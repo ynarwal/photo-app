@@ -1,0 +1,75 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const ORIGIN = "https://example.com";
+
+async function addEvent(token: string, name: string) {
+  await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind("h@example.com", name, "2026-06-01", token, Date.now())
+    .run();
+}
+
+async function upload(token: string, name: string, bytes: Uint8Array) {
+  const body = new FormData();
+  body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([new Uint8Array(3).fill(1)], "t.jpg", { type: "image/jpeg" }));
+  await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}` } });
+}
+
+function readZip(buf: Uint8Array): { name: string; data: Uint8Array; crc: number }[] {
+  const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const eocd = buf.length - 22;
+  expect(v.getUint32(eocd, true)).toBe(0x06054b50);
+  const count = v.getUint16(eocd + 10, true);
+  let p = v.getUint32(eocd + 16, true);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    expect(v.getUint32(p, true)).toBe(0x02014b50);
+    const crc = v.getUint32(p + 16, true);
+    const size = v.getUint32(p + 24, true);
+    const nameLen = v.getUint16(p + 28, true);
+    const local = v.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
+    const start = local + 30 + v.getUint16(local + 26, true);
+    out.push({ name, crc, data: buf.slice(start, start + size) });
+    p += 46 + nameLen;
+  }
+  return out;
+}
+
+describe("download all", () => {
+  it("zips only this event's original photos, named by uploader and time", async () => {
+    const a = "a1".repeat(16);
+    const b = "b2".repeat(16);
+    await addEvent(a, "Ana's Wedding!");
+    await addEvent(b, "Other");
+    await upload(a, "Cleo", new Uint8Array([1, 2, 3, 4, 5]));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await upload(a, "Dan", new Uint8Array(100_000).fill(9));
+    await upload(b, "Eve", new Uint8Array([7, 7]));
+
+    const response = await exports.default.fetch(`${ORIGIN}/e/${a}/photos.zip`);
+    expect(response.headers.get("content-type")).toBe("application/zip");
+    expect(response.headers.get("content-disposition")).toBe('attachment; filename="ana-s-wedding.zip"');
+    const files = readZip(new Uint8Array(await response.arrayBuffer()));
+    expect(files).toHaveLength(2);
+    expect(files[0]!.name).toMatch(/^cleo-\d{8}T\d{6}-[0-9a-f]{8}\.jpg$/);
+    expect(files[1]!.name).toMatch(/^dan-/);
+    expect([...files[0]!.data]).toEqual([1, 2, 3, 4, 5]);
+    expect(files[1]!.data).toHaveLength(100_000);
+    expect(files.some((f) => f.name.startsWith("eve"))).toBe(false);
+    expect(files[0]!.crc).toBe(0x470b99f4);
+  });
+
+  it("returns 404 for unknown links and offers the button on the event page", async () => {
+    expect((await exports.default.fetch(`${ORIGIN}/e/${"f".repeat(32)}/photos.zip`)).status).toBe(404);
+    const token = "c3".repeat(16);
+    await addEvent(token, "Party");
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    expect(page).toContain(`href="/e/${token}/photos.zip"`);
+    expect(page).toContain("Download all");
+  });
+});

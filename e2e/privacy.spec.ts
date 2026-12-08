@@ -47,3 +47,37 @@ test("each event is visible only through its own link", async ({ browser, page }
   const malformed = await page.goto("/e/not-a-token");
   expect(malformed?.status()).toBe(404);
 });
+
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("an event's zip holds only its own photos", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `zip-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `zip-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Zip A ${RUN}`);
+  const benPath = await createEvent(ben, `Zip B ${RUN}`);
+
+  for (const [path, who] of [[anaPath, "Alma"], [benPath, "Bruno"]] as const) {
+    await page.context().clearCookies();
+    await page.goto(path);
+    await page.getByLabel("Your name").fill(who);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.locator("button.open")).toHaveCount(1);
+  }
+
+  const zip = async (path: string) => Buffer.from(await (await request.get(`${path}/photos.zip`)).body());
+  const anaZip = await zip(anaPath);
+  const benZip = await zip(benPath);
+  expect(anaZip.includes("alma-")).toBe(true);
+  expect(anaZip.includes("bruno-")).toBe(false);
+  expect(benZip.includes("bruno-")).toBe(true);
+  expect(benZip.includes("alma-")).toBe(false);
+
+  await page.goto(anaPath);
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download all" }).click();
+  expect((await download).suggestedFilename()).toBe(`zip-a-${RUN}.zip`);
+});

@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { zipStream } from "./zip";
 
 const STYLES = `<style>
 :root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #fff; }
@@ -42,6 +43,8 @@ img { max-width: 100%; }
 #full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 #top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
+#top h1 { padding-right: 130px; }
+#download-all { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 16px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-size: 14px; font-weight: 700; text-decoration: none; }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
@@ -127,6 +130,7 @@ const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
+const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
@@ -198,6 +202,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <header id="top">
 <h1>${escapeHtml(event.name)}</h1>
 <p id="count">${photoCount(photos.results.length)}</p>
+<a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
 </header>
 <p>${escapeHtml(event.event_date)}</p>
 <p>Expires ${expiryDate(event)}</p>
@@ -450,6 +455,33 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   if (deleted.meta.changes === 0) return notFound();
   await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`]);
   return new Response(null, { status: 204 });
+}
+
+function slug(text: string, fallback: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
+}
+
+async function downloadAll(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const photos = await env.DB.prepare(
+    "SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? ORDER BY created_at, rowid",
+  )
+    .bind(event.id)
+    .all<{ id: string; guest_name: string; content_type: string; created_at: number }>();
+  const entries = photos.results.map((p) => ({
+    name: `${slug(p.guest_name, "guest")}-${new Date(p.created_at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
+    time: p.created_at,
+    open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
+  }));
+  return new Response(zipStream(entries), {
+    headers: {
+      "content-type": "application/zip",
+      "content-disposition": `attachment; filename="${slug(event.name, "event")}.zip"`,
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
 }
 
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
@@ -789,6 +821,8 @@ export default {
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
     }
+    const zipMatch = ZIP_PATH_PATTERN.exec(url.pathname);
+    if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!) : notFound();
     const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(url.pathname);
     if (fileMatch) {
       const download = url.searchParams.has("download");
