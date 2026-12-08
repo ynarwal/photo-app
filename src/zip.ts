@@ -1,0 +1,108 @@
+export type ZipEntry = { name: string; time: number; open: () => Promise<ReadableStream<Uint8Array> | null> };
+
+const CRC_TABLE = new Uint32Array(256).map((_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+
+function crc32(crc: number, chunk: Uint8Array): number {
+  let c = ~crc;
+  for (const byte of chunk) c = CRC_TABLE[(c ^ byte) & 0xff]! ^ (c >>> 8);
+  return ~c >>> 0;
+}
+
+function dosDateTime(ms: number): { date: number; time: number } {
+  const d = new Date(Math.max(ms, Date.UTC(1980, 0, 1)));
+  return {
+    date: ((d.getUTCFullYear() - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate(),
+    time: (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1),
+  };
+}
+
+function record(size: number, name: Uint8Array | null, fill: (v: DataView) => void): Uint8Array {
+  const out = new Uint8Array(size + (name?.length ?? 0));
+  fill(new DataView(out.buffer));
+  if (name) out.set(name, size);
+  return out;
+}
+
+const FLAGS = 0x0808; // sizes follow the data; names are UTF-8
+
+async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
+  const encoder = new TextEncoder();
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const body = await entry.open();
+    if (!body) continue;
+    const name = encoder.encode(entry.name);
+    const { date, time } = dosDateTime(entry.time);
+    const header = record(30, name, (v) => {
+      v.setUint32(0, 0x04034b50, true);
+      v.setUint16(4, 20, true);
+      v.setUint16(6, FLAGS, true);
+      v.setUint16(10, time, true);
+      v.setUint16(12, date, true);
+      v.setUint16(26, name.length, true);
+    });
+    yield header;
+    let crc = 0;
+    let size = 0;
+    const reader = body.getReader();
+    for (let r = await reader.read(); !r.done; r = await reader.read()) {
+      crc = crc32(crc, r.value);
+      size += r.value.length;
+      yield r.value;
+    }
+    yield record(16, null, (v) => {
+      v.setUint32(0, 0x08074b50, true);
+      v.setUint32(4, crc, true);
+      v.setUint32(8, size, true);
+      v.setUint32(12, size, true);
+    });
+    central.push(
+      record(46, name, (v) => {
+        v.setUint32(0, 0x02014b50, true);
+        v.setUint16(4, 20, true);
+        v.setUint16(6, 20, true);
+        v.setUint16(8, FLAGS, true);
+        v.setUint16(12, time, true);
+        v.setUint16(14, date, true);
+        v.setUint32(16, crc, true);
+        v.setUint32(20, size, true);
+        v.setUint32(24, size, true);
+        v.setUint16(28, name.length, true);
+        v.setUint32(42, offset, true);
+      }),
+    );
+    offset += header.length + size + 16;
+  }
+  let centralSize = 0;
+  for (const c of central) {
+    centralSize += c.length;
+    yield c;
+  }
+  yield record(22, null, (v) => {
+    v.setUint32(0, 0x06054b50, true);
+    v.setUint16(8, central.length, true);
+    v.setUint16(10, central.length, true);
+    v.setUint32(12, centralSize, true);
+    v.setUint32(16, offset, true);
+  });
+}
+
+// Store-only zip, streamed one chunk at a time. No zip64: at most 4 GB and 65535 files.
+export function zipStream(entries: ZipEntry[]): ReadableStream<Uint8Array> {
+  const chunks = zipChunks(entries);
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const next = await chunks.next();
+      if (next.done) controller.close();
+      else controller.enqueue(next.value);
+    },
+    async cancel() {
+      await chunks.return(undefined);
+    },
+  });
+}
