@@ -52,7 +52,21 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
 }
 
-type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string };
+type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number };
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const EVENT_LIFETIME_MS = 90 * DAY_MS;
+const WARNINGS = [
+  { days: 60, column: "warned_60_at" },
+  { days: 80, column: "warned_80_at" },
+] as const;
+// Rows created by code from before the expiry migration have no expires_at.
+const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
+const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
+
+function expiryDate(event: EventRow): string {
+  return new Date(event.expires_at).toISOString().slice(0, 10);
+}
 
 const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
@@ -80,7 +94,7 @@ function guestName(request: Request): string | null {
 
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare("SELECT id, host_email, name, event_date, share_token FROM events WHERE share_token = ?")
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ?`)
     .bind(token)
     .first<EventRow>();
 }
@@ -126,6 +140,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <body>
 <h1>${escapeHtml(event.name)}</h1>
 <p>${escapeHtml(event.event_date)}</p>
+<p>Expires ${expiryDate(event)}</p>
 <p>Hi, ${escapeHtml(name)}.</p>
 <details><summary>Change your name</summary>
 ${nameForm(event, name, "", "Save")}
@@ -342,11 +357,16 @@ async function photoFile(env: Env, token: string, id: string, kind: string, down
   });
 }
 
-function eventCard(event: EventRow): string {
+function eventCard(event: EventRow & { extended: number }): string {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const extend = event.extended
+    ? ""
+    : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit">Extend by 90 days</button></form>`;
   return `<section class="event">
 <h2>${escapeHtml(event.name)}</h2>
 <p>${escapeHtml(event.event_date)}</p>
+<p>Expires ${expiryDate(event)}</p>
+${extend}
 <p><input type="text" readonly value="${link}" size="50"> <button type="button" class="copy" data-link="${link}">Copy link</button></p>
 <div class="qr">${qrSvg(link)}</div>
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit">Revoke link</button></form>
@@ -362,6 +382,22 @@ async function revokeLink(request: Request, env: Env, id: string): Promise<Respo
     .bind(newShareToken(), id, email)
     .run();
   if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: "/host" } });
+}
+
+async function extendEvent(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const owned = await env.DB.prepare("SELECT extended FROM events WHERE id = ? AND host_email = ?")
+    .bind(id, email)
+    .first<{ extended: number }>();
+  if (!owned) return notFound();
+  if (owned.extended) return badRequest("This event has already been extended once.", 409);
+  await env.DB.prepare(
+    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1 WHERE id = ? AND extended = 0`,
+  )
+    .bind(id)
+    .run();
   return new Response(null, { status: 303, headers: { location: "/host" } });
 }
 
@@ -478,10 +514,11 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   if (!date) return hostPage(email, env, "Please choose the event date.", values, 400);
   if (!isRealDate(date)) return hostPage(email, env, "Please enter a valid event date.", values, 400);
 
+  const now = Date.now();
   await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
   )
-    .bind(email, name, date, newShareToken(), Date.now())
+    .bind(email, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS)
     .run();
   return new Response(null, { status: 303, headers: { location: "/host" } });
 }
@@ -494,10 +531,10 @@ async function hostPage(
   status = 200,
 ): Promise<Response> {
   const events = await env.DB.prepare(
-    "SELECT id, host_email, name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC",
+    `SELECT ${EVENT_COLUMNS}, extended FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
     .bind(email)
-    .all<EventRow>();
+    .all<EventRow & { extended: number }>();
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
@@ -548,7 +585,56 @@ async function logout(request: Request, env: Env): Promise<Response> {
   });
 }
 
+async function sendWarning(env: Env, event: EventRow, days: number): Promise<boolean> {
+  const sent = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_ADDRESS,
+      to: event.host_email,
+      subject: `${event.name} will be deleted on ${expiryDate(event)}`,
+      text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host`,
+    }),
+  });
+  return sent.ok;
+}
+
+async function deleteEvent(env: Env, id: number): Promise<void> {
+  let cursor: string | undefined;
+  do {
+    const page = await env.PHOTOS.list({ prefix: `events/${id}/`, cursor });
+    if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
+  ]);
+}
+
+export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
+  const expired = await env.DB.prepare(`SELECT id FROM events WHERE COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) <= ?`)
+    .bind(now)
+    .all<{ id: number }>();
+  for (const { id } of expired.results) await deleteEvent(env, id);
+
+  for (const { days, column } of WARNINGS) {
+    const due = await env.DB.prepare(
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND created_at + ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+    )
+      .bind(days * DAY_MS, now, now)
+      .all<EventRow>();
+    for (const event of due.results) {
+      if (!(await sendWarning(env, event, days))) continue;
+      await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, event.id).run();
+    }
+  }
+}
+
 export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runExpiry(env));
+  },
   async fetch(request: Request, env: Env): Promise<Response> {
     const route = `${request.method} ${new URL(request.url).pathname}`;
     if (route === "GET /health") return Response.json({ status: "ok" });
@@ -563,6 +649,8 @@ export default {
     if (route === "POST /host") return createEvent(request, env);
     const revokeMatch = REVOKE_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
+    const extendMatch = EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
