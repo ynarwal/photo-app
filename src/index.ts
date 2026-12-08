@@ -169,12 +169,16 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
 <dialog id="viewer" style="max-width:100vw;max-height:100vh;width:100%;height:100%;margin:0;padding:8px;box-sizing:border-box;background:#000;color:#fff">
 <div style="display:flex;flex-direction:column;height:100%;gap:8px">
-<img id="full" alt="" style="flex:1;min-height:0;object-fit:contain;width:100%">
-<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between">
-<button type="button" id="prev">Previous</button>
-<a id="download" href="#" download style="color:#fff;align-self:center">Download</a>
-<button type="button" id="next">Next</button>
-<button type="button" id="close">Close</button>
+<div id="stage" style="flex:1;min-height:0;display:flex;touch-action:none">
+<img id="full" alt="" draggable="false" style="flex:1;min-width:0;object-fit:contain;width:100%">
+</div>
+<div style="display:flex;gap:8px;padding-bottom:env(safe-area-inset-bottom)">
+<button type="button" id="prev" style="flex:1;min-height:56px;font-size:20px">Previous</button>
+<button type="button" id="next" style="flex:1;min-height:56px;font-size:20px">Next</button>
+</div>
+<div style="display:flex;gap:8px;justify-content:space-between">
+<a id="download" href="#" download style="color:#fff;min-height:44px;display:flex;align-items:center">Download</a>
+<button type="button" id="close" style="min-height:44px;min-width:96px">Close</button>
 </div></div>
 </dialog>
 <div id="bar" style="position:fixed;left:0;right:0;bottom:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ccc;text-align:center">
@@ -231,6 +235,19 @@ grid.addEventListener("click", async (e) => {
 document.getElementById("prev").addEventListener("click", () => show(current.closest("figure").previousElementSibling?.querySelector("button.open")));
 document.getElementById("next").addEventListener("click", () => show(current.closest("figure").nextElementSibling?.querySelector("button.open")));
 document.getElementById("close").addEventListener("click", () => viewer.close());
+const SWIPE_DISTANCE = 50;
+const stage = document.getElementById("stage");
+let swipeStart = null;
+stage.addEventListener("pointerdown", (e) => { swipeStart = { x: e.clientX, y: e.clientY }; });
+stage.addEventListener("pointercancel", () => { swipeStart = null; });
+stage.addEventListener("pointerup", (e) => {
+  if (!swipeStart) return;
+  const dx = e.clientX - swipeStart.x;
+  const dy = e.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) document.getElementById(dx < 0 ? "next" : "prev").click();
+  else if (dy >= SWIPE_DISTANCE && dy > Math.abs(dx)) viewer.close();
+});
 viewer.addEventListener("close", () => full.removeAttribute("src"));
 const THUMB_SIZE = 400;
 const list = document.getElementById("uploads");
