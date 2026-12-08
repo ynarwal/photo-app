@@ -158,10 +158,11 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event", { hasText: name });
   const extend = card.getByRole("button", { name: "Extend by 90 days" });
-  const before = await card.locator("a.row small").textContent();
+  const before = await card.locator("p.when").textContent();
   await extend.click();
   await expect(extend).toHaveCount(0);
-  expect(await card.locator("a.row small").textContent()).not.toBe(before);
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  expect(await card.locator("p.when").textContent()).not.toBe(before);
 });
 
 test("event header stays visible while scrolling and the count updates", async ({ browser, page }) => {

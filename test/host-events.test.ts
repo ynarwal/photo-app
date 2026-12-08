@@ -80,12 +80,14 @@ describe("host events", () => {
     expect(response.headers.get("location")).toContain("/login");
   });
 
-  it("lists each event as a tappable row to its page, with Revoke in red", async () => {
+  it("lists each event as a compact row to its host page, without link, QR or Revoke", async () => {
     const cookie = await signIn("theme@example.com");
     await create(cookie, { name: "Row party", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toMatch(/<a class="row" href="\/e\/[0-9a-f]+"><strong>Row party<\/strong>/);
-    expect(page).toContain('class="danger">Revoke link');
+    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><strong>Row party<\/strong>/);
+    expect(page).not.toContain("Revoke link");
+    expect(page).not.toContain("<svg");
+    expect(page).not.toMatch(/\/e\/[0-9a-f]{32}/);
     expect(page).toContain('class="card"');
   });
 });

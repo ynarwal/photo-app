@@ -55,7 +55,9 @@ describe("expiry", () => {
     const cookie = await signIn("exp2@example.com", "tok-exp-2");
     const created = Date.now();
     const id = await makeEvent("exp2@example.com", "1".repeat(32), created);
-    expect((await extend(id, cookie)).status).toBe(303);
+    const extended = await extend(id, cookie);
+    expect(extended.status).toBe(303);
+    expect(extended.headers.get("location")).toBe(`/host/events/${id}`);
     const row = () => env.DB.prepare("SELECT expires_at FROM events WHERE id = ?").bind(id).first<{ expires_at: number }>();
     expect((await row())!.expires_at).toBe(created + 180 * DAY);
     expect((await extend(id, cookie)).status).toBe(409);

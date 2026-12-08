@@ -774,18 +774,67 @@ async function photoFile(env: Env, token: string, id: string, kind: string, down
   });
 }
 
-function eventCard(event: EventRow & { extended: number }): string {
+function eventRow(event: EventRow): string {
+  return `<a class="row" href="/host/events/${event.id}"><strong>${escapeHtml(event.name)}</strong><small>${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</small></a>`;
+}
+
+const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
+
+async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return notFound();
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended FROM events WHERE id = ? AND host_email = ?`)
+    .bind(id, email)
+    .first<EventRow & { extended: number }>();
+  if (!event) return notFound();
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
     ? ""
-    : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit">Extend by 90 days</button></form>`;
-  return `<section class="event">
-<a class="row" href="/e/${event.share_token}"><strong>${escapeHtml(event.name)}</strong><small>${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</small></a>
-${extend}
-<p><input type="text" readonly value="${link}"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
+    : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit" class="secondary">Extend by 90 days</button></form>`;
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>
+${STYLES}
+<style>
+.qr svg { width: 100%; max-width: 240px; height: auto; }
+a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+@media print {
+  body > *:not(.event) { display: none; }
+  .event > *:not(.qr, h1) { display: none; }
+  .qr svg { width: 15cm; max-width: none; height: 15cm; }
+}
+</style></head>
+<body>
+<p><a href="/host">All events</a></p>
+<section class="event">
+<h1>${escapeHtml(event.name)}</h1>
+<p class="when">${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</p>
+<a class="pill" href="/e/${event.share_token}">Open event</a>
+<p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
+<p><button type="button" class="secondary print">Print QR code</button></p>
+${extend}
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
-</section>`;
+</section>
+<script>
+document.querySelector(".revoke").addEventListener("submit", (e) => {
+  if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
+});
+document.querySelector(".print").addEventListener("click", () => print());
+document.querySelector(".copy").addEventListener("click", async (e) => {
+  await navigator.clipboard.writeText(e.target.dataset.link);
+  e.target.textContent = "Copied";
+});
+if (navigator.share) {
+  const button = document.querySelector(".share");
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
+  });
+}
+</script>
+</body>
+</html>`);
 }
 
 const REVOKE_PATH_PATTERN = /^\/host\/events\/(\d+)\/revoke$/;
@@ -797,7 +846,7 @@ async function revokeLink(request: Request, env: Env, id: string): Promise<Respo
     .bind(newShareToken(), id, email)
     .run();
   if (updated.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: "/host" } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
 async function extendEvent(request: Request, env: Env, id: string): Promise<Response> {
@@ -813,7 +862,7 @@ async function extendEvent(request: Request, env: Env, id: string): Promise<Resp
   )
     .bind(id)
     .run();
-  return new Response(null, { status: 303, headers: { location: "/host" } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -930,12 +979,12 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   if (!isRealDate(date)) return hostPage(email, env, "Please enter a valid event date.", values, 400);
 
   const now = Date.now();
-  await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+  const created = await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
   )
     .bind(email, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS)
-    .run();
-  return new Response(null, { status: 303, headers: { location: "/host" } });
+    .first<{ id: number }>();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}` } });
 }
 
 async function hostPage(
@@ -946,23 +995,15 @@ async function hostPage(
   status = 200,
 ): Promise<Response> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
+    `SELECT ${EVENT_COLUMNS} FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
     .bind(email)
-    .all<EventRow & { extended: number }>();
+    .all<EventRow>();
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
 ${STYLES}
-<style>
-.qr svg { width: 100%; max-width: 240px; height: auto; }
-@media print {
-  body > *:not(.events) { display: none; }
-  .event { break-inside: avoid; page-break-after: always; }
-  .event input, .event button, .revoke { display: none; }
-  .qr svg { width: 15cm; max-width: none; height: 15cm; }
-}
-</style></head>
+</head>
 <body>
 <p>Signed in as ${escapeHtml(email)}</p>
 <form method="post" action="/host" class="card">
@@ -971,28 +1012,7 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Date <input type="date" name="date" value="${escapeHtml(values.date)}" required></label>
 <button type="submit">Create event</button>
 </form>
-<div class="events">${events.results.map(eventCard).join("\n")}</div>
-<script>
-document.querySelectorAll(".revoke").forEach((form) => {
-  form.addEventListener("submit", (e) => {
-    if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
-  });
-});
-document.querySelectorAll(".copy").forEach((button) => {
-  button.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(button.dataset.link);
-    button.textContent = "Copied";
-  });
-});
-if (navigator.share) {
-  document.querySelectorAll(".share").forEach((button) => {
-    button.hidden = false;
-    button.addEventListener("click", () => {
-      navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
-    });
-  });
-}
-</script>
+<div class="events">${events.results.map(eventRow).join("\n")}</div>
 <form method="post" action="/logout"><button type="submit">Sign out</button></form>
 </body>
 </html>`, status);
@@ -1074,6 +1094,8 @@ export default {
       return hostPage(email, env);
     }
     if (route === "POST /host") return createEvent(request, env);
+    const hostEventMatch = HOST_EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (hostEventMatch && request.method === "GET") return hostEventPage(request, env, hostEventMatch[1]!);
     const revokeMatch = REVOKE_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     const extendMatch = EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
