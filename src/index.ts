@@ -1,3 +1,5 @@
+import qrcode from "qrcode-generator";
+
 const PAGE = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,6 +36,50 @@ function toHex(bytes: Uint8Array): string {
 
 function randomToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+const SHARE_ORIGIN = "https://photos.ynarwal.com";
+const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
+
+// 128 random bits, for the event creation code to call.
+export function newShareToken(): string {
+  return toHex(crypto.getRandomValues(new Uint8Array(16)));
+}
+
+function qrSvg(text: string): string {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+}
+
+type EventRow = { name: string; event_date: string; share_token: string };
+
+async function eventPage(token: string, env: Env): Promise<Response> {
+  const notFound = new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
+  if (!SHARE_TOKEN_PATTERN.test(token)) return notFound;
+  const event = await env.DB.prepare("SELECT name, event_date, share_token FROM events WHERE share_token = ?")
+    .bind(token)
+    .first<EventRow>();
+  if (!event) return notFound;
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title></head>
+<body>
+<h1>${escapeHtml(event.name)}</h1>
+<p>${escapeHtml(event.event_date)}</p>
+</body>
+</html>`);
+}
+
+function eventCard(event: EventRow): string {
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  return `<section class="event">
+<h2>${escapeHtml(event.name)}</h2>
+<p>${escapeHtml(event.event_date)}</p>
+<p><input type="text" readonly value="${link}" size="50"> <button type="button" class="copy" data-link="${link}">Copy link</button></p>
+<div class="qr">${qrSvg(link)}</div>
+</section>`;
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -129,11 +175,34 @@ async function verifyLogin(request: Request, env: Env): Promise<Response> {
 async function hostPage(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const events = await env.DB.prepare(
+    "SELECT name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC",
+  )
+    .bind(email)
+    .all<EventRow>();
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
+<style>
+.qr svg { width: 240px; height: 240px; }
+@media print {
+  body > *:not(.events) { display: none; }
+  .event { break-inside: avoid; page-break-after: always; }
+  .event input, .event button { display: none; }
+  .qr svg { width: 15cm; height: 15cm; }
+}
+</style></head>
 <body>
 <p>Signed in as ${escapeHtml(email)}</p>
+<div class="events">${events.results.map(eventCard).join("\n")}</div>
+<script>
+document.querySelectorAll(".copy").forEach((button) => {
+  button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(button.dataset.link);
+    button.textContent = "Copied";
+  });
+});
+</script>
 <form method="post" action="/logout"><button type="submit">Sign out</button></form>
 </body>
 </html>`);
@@ -159,6 +228,8 @@ export default {
     if (route === "GET /login/verify") return verifyLogin(request, env);
     if (route === "GET /host") return hostPage(request, env);
     if (route === "POST /logout") return logout(request, env);
+    const path = new URL(request.url).pathname;
+    if (request.method === "GET" && path.startsWith("/e/")) return eventPage(path.slice(3), env);
     return html(PAGE);
   },
 } satisfies ExportedHandler<Env>;
