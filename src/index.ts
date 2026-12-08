@@ -117,19 +117,21 @@ ${STYLES}
 <h1>One link for everyone's photos.</h1>
 <p>${LANDING_SUBHEAD}</p>
 <p><a class="cta" href="${isHost ? "/host" : "/login"}">${isHost ? "Your events" : "Create an event"}</a></p>
+${isHost ? "" : `<p><small>Already have an event? <a href="/login">Sign in</a></small></p>`}
 <h2>How it works</h2>
 <ol>
 <li>Create an event and print its QR code.</li>
 <li>Guests scan it and add photos from their camera roll.</li>
-<li>Everyone sees every photo, newest first, and can download them all.</li>
+<li>Everyone sees every photo and can download them all.</li>
 </ol>
+<p><small style="color:var(--muted)">Looking for an event? Open the link or QR code your host shared.</small></p>
 </div>
 <div class="phone" aria-hidden="true">
 <header><strong>Sam and Alex's wedding</strong><span>12 photos</span></header>
 <div class="tiles">${tiles}</div>
 </div>
 </main>
-<footer><small>Events and their photos are deleted after 90 days. Only people with the link can see them.</small></footer>
+<footer><small>Events and their photos are deleted after 90 days. The host gets a warning email first and can extend once. Only people with the link can see them.</small></footer>
 </body>
 </html>`;
 }

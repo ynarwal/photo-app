@@ -14,6 +14,10 @@ describe("home page", () => {
     expect(page).toContain("<title>Photos: one link for everyone's photos</title>");
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
+    expect(page).toContain('Already have an event? <a href="/login">Sign in</a>');
+    expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
+    expect(page).toContain("Everyone sees every photo and can download them all.");
+    expect(page).toContain("The host gets a warning email first and can extend once.");
   });
 
   it("sends a signed-in host to their events", async () => {
@@ -27,6 +31,7 @@ describe("home page", () => {
     const page = await response.text();
     expect(page).toContain('<a class="cta" href="/host">Your events</a>');
     expect(page).not.toContain('href="/login"');
+    expect(page).not.toContain("Sign in");
   });
 });
 
