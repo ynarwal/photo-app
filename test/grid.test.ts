@@ -87,5 +87,8 @@ describe("photo grid", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
     expect(page).toContain(`data-id="${id}"`);
     expect(page).toContain('id="viewer"');
+    expect(page).toContain('id="stage"');
+    expect(page).toContain("touch-action:none");
+    expect(page).toContain('addEventListener("pointerup"');
   });
 });

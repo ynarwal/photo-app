@@ -42,6 +42,25 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.locator("#prev").click();
   expect(await page.locator("#full").getAttribute("src")).toBe(first);
 
+  const swipe = (dx: number, dy: number) =>
+    page.locator("#stage").evaluate(
+      (el, [x, y]) => {
+        const fire = (type: string, cx: number, cy: number) =>
+          el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: cx, clientY: cy, pointerType: "touch" }));
+        fire("pointerdown", 200, 200);
+        fire("pointerup", 200 + x, 200 + y);
+      },
+      [dx, dy],
+    );
+  await swipe(-120, 5);
+  expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
+  await swipe(120, 5);
+  expect(await page.locator("#full").getAttribute("src")).toBe(first);
+  await swipe(5, 150);
+  await expect(page.locator("#viewer")).toBeHidden();
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#viewer")).toBeVisible();
+
   const download = page.waitForEvent("download");
   await page.locator("#download").click();
   expect((await download).suggestedFilename()).toMatch(/\.png$/);
