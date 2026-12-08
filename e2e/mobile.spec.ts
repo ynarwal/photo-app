@@ -71,7 +71,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await expectNoSidewaysScroll(page);
 });
 
-test("guest taps a big fixed Add photos button and uploaded photos appear", async ({ browser, page }) => {
+test("guest taps a round floating Add photos button and uploaded photos appear", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'upload-${RUN}@example.com', ${Date.now() + 3600_000})`;
@@ -91,7 +91,8 @@ test("guest taps a big fixed Add photos button and uploaded photos appear", asyn
   await page.getByRole("button", { name: "Continue" }).click();
   const add = page.getByRole("button", { name: "Add photos" });
   await expect(add).toBeInViewport();
-  expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+  expect((await add.boundingBox())!.height).toBe(56);
+  expect((await add.boundingBox())!.width).toBe(56);
 
   const chooser = page.waitForEvent("filechooser");
   await add.click();
@@ -103,6 +104,8 @@ test("guest taps a big fixed Add photos button and uploaded photos appear", asyn
     { name: "a.png", mimeType: "image/png", buffer: png },
     { name: "b.png", mimeType: "image/png", buffer: png },
   ]);
+  await expect(page.locator("#status")).toBeVisible();
+  await expect(page.locator("#status")).toHaveText(/Uploading \d of 2|All 2 uploaded/);
   await expect(page.locator("button.open")).toHaveCount(2);
   await expect(page.locator("#status")).toHaveText("All 2 uploaded");
   await expect(add).toBeInViewport();
