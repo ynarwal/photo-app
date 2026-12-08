@@ -26,6 +26,18 @@ async function upload(token: string, name: string) {
 }
 
 describe("photo grid", () => {
+  it("has a fixed Add photos button wired to a multi-image picker", async () => {
+    const token = "a".repeat(32);
+    await addEvent(token);
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
+    const page = await response.text();
+    expect(page).toContain('id="add"');
+    expect(page).toContain(">Add photos</button>");
+    expect(page).toContain('accept="image/*" multiple');
+    expect(page).toContain("position:fixed");
+    expect(page).toContain('"Uploading "');
+  });
+
   it("lists thumbnails lazily, newest first, with uploader names", async () => {
     const token = "3".repeat(32);
     await addEvent(token);
