@@ -83,7 +83,7 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT }}
-          settings: .claude/settings.json
+          settings: ${{ github.workspace }}/.claude/settings.json
           bot_id: ${{ steps.bot.outputs.id }}
           bot_name: ${{ vars.FACTORY_BOT }}
           restrict_untrusted_prs: "false"
