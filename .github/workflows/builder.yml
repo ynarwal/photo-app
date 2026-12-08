@@ -9,10 +9,6 @@ on:
     - cron: "17 * * * *"
   workflow_dispatch:
 
-concurrency:
-  group: builder
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -24,6 +20,9 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: builder
+      cancel-in-progress: false
     steps:
       - id: app
         uses: actions/create-github-app-token@v3
@@ -55,15 +54,14 @@ jobs:
           token: ${{ steps.app.outputs.token }}
           fetch-depth: 0
 
-      - if: steps.pick.outputs.issue
+      - id: bot
+        if: steps.pick.outputs.issue
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SLUG: ${{ steps.app.outputs.app-slug }}
           ISSUE: ${{ steps.pick.outputs.issue }}
         run: |
-          bot_id=$(gh api "/users/${SLUG}[bot]" --jq .id)
-          git config --global user.name "${SLUG}[bot]"
-          git config --global user.email "${bot_id}+${SLUG}[bot]@users.noreply.github.com"
+          echo "id=$(gh api "/users/${SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
           git checkout -b "factory/issue-${ISSUE}"
 
       - if: steps.pick.outputs.issue
@@ -84,6 +82,8 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT }}
+          bot_id: ${{ steps.bot.outputs.id }}
+          bot_name: ${{ vars.FACTORY_BOT }}
           prompt: |
             You are the builder in this repo's software factory. Implement issue #${{ steps.pick.outputs.issue }}.
 
