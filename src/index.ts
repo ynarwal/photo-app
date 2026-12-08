@@ -61,9 +61,12 @@ img { max-width: 100%; }
 #stage { flex: 1; min-height: 0; display: flex; touch-action: none; }
 #full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bar h1 { margin: 0; font-size: 20px; }
 #top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
 #top h1 { padding-right: 130px; }
 #download-all { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 16px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-size: 14px; font-weight: 700; text-decoration: none; }
+#manage { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 700; }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
@@ -247,6 +250,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <h1>${escapeHtml(event.name)}</h1>
 <p id="count">${photoCount(photos.results.length)}</p>
 <a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 </header>
 <p>${escapeHtml(event.event_date)}</p>
 <p>Expires ${expiryDate(event)}</p>
@@ -814,7 +818,7 @@ a.pill { justify-content: center; width: 100%; border-radius: 999px; background:
 }
 </style></head>
 <body>
-<p><a href="/host">All events</a></p>
+<p><a href="/host">Your events</a></p>
 <section class="event">
 <h1>${escapeHtml(event.name)}</h1>
 <p class="when">${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</p>
@@ -1014,6 +1018,8 @@ async function hostPage(
 ${STYLES}
 </head>
 <body>
+<header class="bar"><h1>Your events</h1>
+<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form></header>
 <p>Signed in as ${escapeHtml(email)}</p>
 <form method="post" action="/host" class="card">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
@@ -1022,7 +1028,6 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <button type="submit">Create event</button>
 </form>
 <div class="events">${events.results.map(eventRow).join("\n")}</div>
-<form method="post" action="/logout"><button type="submit">Sign out</button></form>
 </body>
 </html>`, status);
 }
