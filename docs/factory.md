@@ -21,3 +21,13 @@ The reviewer (`.github/workflows/reviewer.yml`) runs on pull requests opened by 
 Agents only follow the owner and the bot. Only people with write access can apply labels, the builder reads an issue's title and body but not its comments, and pull requests from forks are skipped.
 
 Setup it needs: repository variables `FACTORY_ENABLED` (`true` to run), `FACTORY_APP_CLIENT_ID` and `FACTORY_BOT` (the App's bot login), and secrets `FACTORY_APP_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`). Factory runs count against the owner's Claude subscription limits.
+
+## Stage 3: the full gate and auto-merge
+
+A pull request now merges by itself when four checks pass: `test` (type check and unit tests), `e2e` (Playwright against a local `wrangler dev`), `factory/review` (the reviewer found nothing wrong) and `factory/owner` (nothing needs the owner). Branch protection on `main` makes those four required, and the reviewer turns on GitHub's auto-merge once its two statuses are green.
+
+`factory/owner` stays pending while the pull request has the `needs-owner` label. The builder or the reviewer adds that label when a change touches the approval list in `CLAUDE.md`, and the label is never removed by an agent. Adding it by hand also works: `.github/workflows/owner-gate.yml` sets the status back to pending and turns auto-merge off. The owner reads those pull requests and merges them with `gh pr merge N --squash --admin`. `.github/CODEOWNERS` backs this up for the paths GitHub can see, such as migrations and the config, which then need the owner's approving review.
+
+The e2e tests run on a local copy of the Worker, D1 and R2 rather than a preview deploy. A preview would need the Cloudflare token inside pull request jobs that run the bot's code, and that token can deploy production.
+
+After each deploy, CI checks `/health`, `/login` and that an unknown event link returns 404, which queries the production database. If that still fails after a minute, it runs `wrangler rollback` to the previous version and the run goes red. Rollback restores code only. Migrations stay applied, which is why a migration must work with the code that is already running.

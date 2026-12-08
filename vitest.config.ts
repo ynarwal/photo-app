@@ -10,6 +10,6 @@ export default defineConfig(async () => {
         miniflare: { bindings: { TEST_MIGRATIONS: migrations, RESEND_API_KEY: "test-key" } },
       }),
     ],
-    test: { setupFiles: ["./test/apply-migrations.ts"] },
+    test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/apply-migrations.ts"] },
   };
 });

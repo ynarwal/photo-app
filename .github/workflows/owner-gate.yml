@@ -1,0 +1,25 @@
+name: Owner gate
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  statuses: write
+  pull-requests: write
+  contents: write
+
+jobs:
+  hold:
+    if: github.event.label.name == 'needs-owner'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTO_MERGE: ${{ github.event.pull_request.auto_merge != null }}
+        run: |
+          gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/owner -f description="Waiting for the owner to merge"
+          if [ "$AUTO_MERGE" = "true" ]; then gh pr merge "$PR" --repo "$REPO" --disable-auto; fi

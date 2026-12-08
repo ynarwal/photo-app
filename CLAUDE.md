@@ -18,6 +18,8 @@ Schema changes are new numbered SQL files in `migrations/`, made with `npx wrang
 
 Tests run inside the Workers runtime against a local D1 and R2, with all migrations applied. Call the Worker with `exports.default.fetch(...)` from `cloudflare:workers`, and reach the bindings with `env` from `cloudflare:test`. See `test/` for examples.
 
+End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only in CI (`npm run e2e`), so don't try to run them yourself. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does.
+
 ## Code style
 
 - TypeScript, strict. Keep code simple and flat: early returns, plain functions, no layers that only forward calls.
