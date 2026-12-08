@@ -11,5 +11,6 @@
       "migrations_dir": "migrations"
     }
   ],
+  "triggers": { "crons": ["0 3 * * *"] },
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-app-photos" }]
 }

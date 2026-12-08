@@ -114,3 +114,25 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   expect((await page.request.get(new URL(oldLink).pathname)).status()).toBe(404);
   expect((await page.request.get(new URL(newLink).pathname)).status()).toBe(200);
 });
+
+test("host sees the expiry date and extends the event once", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `expiry-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Expiry party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const card = host.locator("section.event", { hasText: name });
+  const extend = card.getByRole("button", { name: "Extend by 90 days" });
+  const before = await card.getByText(/^Expires /).textContent();
+  await extend.click();
+  await expect(extend).toHaveCount(0);
+  expect(await card.getByText(/^Expires /).textContent()).not.toBe(before);
+});

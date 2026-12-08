@@ -1,0 +1,6 @@
+ALTER TABLE events ADD COLUMN expires_at INTEGER;
+ALTER TABLE events ADD COLUMN extended INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE events ADD COLUMN warned_60_at INTEGER;
+ALTER TABLE events ADD COLUMN warned_80_at INTEGER;
+
+UPDATE events SET expires_at = created_at + 7776000000;
