@@ -1,11 +1,29 @@
 import qrcode from "qrcode-generator";
 
+const STYLES = `<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; overflow-wrap: anywhere; }
+label { display: block; margin: 12px 0; }
+input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
+input { display: block; width: 100%; margin-top: 4px; }
+input[type="file"] { padding: 8px 0; }
+button { cursor: pointer; }
+summary, a { display: inline-flex; align-items: center; min-height: 44px; }
+form button, p button { width: 100%; margin: 4px 0; }
+button.open { width: 100%; min-height: 0; padding: 0; border: 0; background: none; margin: 0; }
+button.open img { display: block; width: 100%; height: auto; }
+figure { margin: 0; }
+img { max-width: 100%; }
+@media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
+</style>`;
+
 const PAGE = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Photos</title>
+${STYLES}
 </head>
 <body>
 <h1>Photos</h1>
@@ -102,7 +120,7 @@ async function findEvent(token: string, env: Env): Promise<EventRow | null> {
 function eventHead(title: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title></head>`;
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>`;
 }
 
 function nameForm(event: EventRow, value: string, error: string, button: string): string {
@@ -153,7 +171,7 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 <dialog id="viewer" style="max-width:100vw;max-height:100vh;width:100%;height:100%;margin:0;padding:8px;box-sizing:border-box;background:#000;color:#fff">
 <div style="display:flex;flex-direction:column;height:100%;gap:8px">
 <img id="full" alt="" style="flex:1;min-height:0;object-fit:contain;width:100%">
-<div style="display:flex;gap:8px;justify-content:space-between">
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between">
 <button type="button" id="prev">Previous</button>
 <a id="download" href="#" download style="color:#fff;align-self:center">Download</a>
 <button type="button" id="next">Next</button>
@@ -367,7 +385,7 @@ function eventCard(event: EventRow & { extended: number }): string {
 <p>${escapeHtml(event.event_date)}</p>
 <p>Expires ${expiryDate(event)}</p>
 ${extend}
-<p><input type="text" readonly value="${link}" size="50"> <button type="button" class="copy" data-link="${link}">Copy link</button></p>
+<p><input type="text" readonly value="${link}"> <button type="button" class="copy" data-link="${link}">Copy link</button></p>
 <div class="qr">${qrSvg(link)}</div>
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit">Revoke link</button></form>
 </section>`;
@@ -430,7 +448,7 @@ async function sessionEmail(request: Request, env: Env): Promise<string | null> 
 function loginPage(): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title>${STYLES}</head>
 <body>
 <h1>Sign in</h1>
 <form method="post" action="/login">
@@ -538,6 +556,7 @@ async function hostPage(
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
+${STYLES}
 <style>
 .qr svg { width: 240px; height: 240px; }
 @media print {

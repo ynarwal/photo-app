@@ -1,0 +1,47 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const VIEWPORT = { width: 360, height: 740 };
+
+test.use({ viewport: VIEWPORT });
+
+async function expectNoSidewaysScroll(page: Page) {
+  const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  expect(fits).toBe(true);
+}
+
+test("login, host and event pages fit a 360px screen with tappable controls", async ({ browser, page }) => {
+  await page.goto("/login");
+  await expectNoSidewaysScroll(page);
+
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'mobile-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Mobile party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const card = host.locator("section.event", { hasText: name });
+  const link = await card.getByRole("textbox").inputValue();
+  await expectNoSidewaysScroll(host);
+  for (const button of await host.getByRole("button").all()) {
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  await page.goto(new URL(link).pathname);
+  await page.getByLabel("Your name").fill("Cleo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expectNoSidewaysScroll(page);
+  await page.locator("summary").click();
+  const input = page.getByLabel("Your name");
+  expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
+});
