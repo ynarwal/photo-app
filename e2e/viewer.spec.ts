@@ -196,3 +196,25 @@ test("event header stays visible while scrolling and the count updates", async (
   await expect(page.locator("#top h1")).toHaveText(name);
   await expect(page.locator("#count")).toHaveText("24 photos");
 });
+
+test("host turns on photos I am in and it stays after reload", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `faces-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Faces party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-19");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const box = host.getByLabel("Let guests find photos they're in");
+  await expect(box).not.toBeChecked();
+  await expect(host.getByText("Only guests who opt in later will be matched")).toBeVisible();
+  await box.check();
+  await host.getByRole("button", { name: "Save" }).click();
+  await host.reload();
+  await expect(host.getByLabel("Let guests find photos they're in")).toBeChecked();
+});

@@ -856,9 +856,9 @@ const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { extended: number }>();
+    .first<EventRow & { extended: number; faces_enabled: number }>();
   if (!event) return notFound();
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
@@ -886,6 +886,12 @@ a.pill { justify-content: center; width: 100%; border-radius: 999px; background:
 <p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
 <p><button type="button" class="secondary print">Print QR code</button></p>
+<form method="post" action="/host/events/${event.id}/faces" class="faces">
+<h2>Photos I'm in</h2>
+<p><label><input type="checkbox" name="faces" value="1"${event.faces_enabled ? " checked" : ""}> Let guests find photos they're in</label></p>
+<p><small>Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</small></p>
+<button type="submit" class="secondary">Save</button>
+</form>
 ${extend}
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
 </section>
@@ -910,7 +916,22 @@ if (navigator.share) {
 </html>`);
 }
 
-const REVOKE_PATH_PATTERN = /^\/host\/events\/(\d+)\/revoke$/;
+const FACES_PATH_PATTERN = /^\/host\/events\/(\d+)\/faces$/;
+
+async function setFaces(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const enabled = form.get("faces") === "1" ? 1 : 0;
+  const updated = await env.DB.prepare("UPDATE events SET faces_enabled = ? WHERE id = ? AND host_email = ?")
+    .bind(enabled, id, email)
+    .run();
+  if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
 
 async function revokeLink(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
@@ -1187,7 +1208,9 @@ export default {
     if (hostEventMatch && request.method === "GET") return hostEventPage(request, env, hostEventMatch[1]!);
     const revokeMatch = REVOKE_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
-    const extendMatch = EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
+    const facesMatch = FACES_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (facesMatch && request.method === "POST") return setFaces(request, env, facesMatch[1]!);
+    const extendMatch =EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
