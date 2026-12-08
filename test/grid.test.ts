@@ -32,9 +32,10 @@ describe("photo grid", () => {
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
     const page = await response.text();
     expect(page).toContain('id="add"');
-    expect(page).toContain(">Add photos</button>");
+    expect(page).toContain('aria-label="Add photos"');
+    expect(page).toContain("<svg");
     expect(page).toContain('accept="image/*" multiple');
-    expect(page).toContain("#bar { position: fixed;");
+    expect(page).toContain("#add { width: 56px; height: 56px;");
     expect(page).not.toContain("style=");
     expect(page).toContain('"Uploading "');
   });

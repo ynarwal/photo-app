@@ -5,7 +5,7 @@ const STYLES = `<style>
 @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1a8cd8; } }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px 112px; max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
+body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--accent); }
 figcaption { color: var(--muted); font-size: 14px; }
 section.event { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -37,9 +37,12 @@ img { max-width: 100%; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 #top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
-#bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); text-align: center; }
-#status { margin: 0 0 4px; color: var(--muted); }
-#add { width: 100%; max-width: 28rem; min-height: 56px; font-size: 20px; margin: 0; }
+#bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
+#status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+#uploads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+#uploads button { min-height: 32px; padding: 2px 12px; margin-left: 8px; }
+#add { width: 56px; height: 56px; min-height: 56px; padding: 0; margin: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+#add svg { width: 28px; height: 28px; }
 @media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
 </style>`;
 
@@ -196,7 +199,6 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <details><summary>Change your name</summary>
 ${nameForm(event, name, "", "Save")}
 </details>
-<ul id="uploads"></ul>
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
@@ -216,8 +218,9 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </dialog>
 <div id="bar">
 <p id="status" role="status" hidden></p>
+<ul id="uploads"></ul>
 <input type="file" id="pick" accept="image/*" multiple hidden>
-<button type="button" id="add">Add photos</button>
+<button type="button" id="add" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
 <script>
 const IS_HOST = ${isHost};
@@ -299,7 +302,7 @@ let failed = 0;
 function showStatus() {
   status.hidden = false;
   if (finished < total) status.textContent = "Uploading " + (finished + 1) + " of " + total;
-  else status.textContent = failed ? failed + " failed. Tap Retry above." : "All " + total + " uploaded";
+  else status.textContent = failed ? failed + " failed. Tap Retry." : "All " + total + " uploaded";
 }
 function run(file) {
   queue = queue.then(async () => {
