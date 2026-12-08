@@ -35,10 +35,12 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 
 ## Needs owner approval
 
-If a change touches any of these, say so in your summary so the pull request gets the `needs-owner` label:
+If a change does any of these, say so in your summary so the pull request gets the `needs-owner` label:
 
-- Who can see or upload to an event (access rules, links, auth).
-- Deleting or migrating stored data, including the expiry job.
-- Anything that adds cost.
-- The factory's own workflows and permissions.
-- `PRODUCT.md`.
+- Changes the access rules themselves: how sign-in or sessions work, what an event link or token grants, or lets someone see or change an event they could not before.
+- Drops, rewrites or deletes existing stored data in a migration, or changes which events the expiry job deletes or when.
+- Adds cost.
+- Changes the factory's own workflows and permissions.
+- Changes `PRODUCT.md`.
+
+These don't need the owner on their own: a new route or page that uses the existing event-link or host checks, an additive migration (new table, new nullable column), a host-only action on the host's own event, or cleaning up a new table's rows when its photo or event is deleted.
