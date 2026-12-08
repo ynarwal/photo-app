@@ -54,21 +54,87 @@ function qrSvg(text: string): string {
 
 type EventRow = { name: string; event_date: string; share_token: string };
 
-async function eventPage(token: string, env: Env): Promise<Response> {
-  const notFound = new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
-  if (!SHARE_TOKEN_PATTERN.test(token)) return notFound;
-  const event = await env.DB.prepare("SELECT name, event_date, share_token FROM events WHERE share_token = ?")
+const GUEST_COOKIE = "guest_name";
+const GUEST_NAME_MAX = 100;
+const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
+const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name)?$/;
+
+function notFound(): Response {
+  return new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
+}
+
+function guestName(request: Request): string | null {
+  const raw = getCookie(request, GUEST_COOKIE);
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+async function findEvent(token: string, env: Env): Promise<EventRow | null> {
+  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
+  return env.DB.prepare("SELECT name, event_date, share_token FROM events WHERE share_token = ?")
     .bind(token)
     .first<EventRow>();
-  if (!event) return notFound;
-  return html(`<!DOCTYPE html>
+}
+
+function eventHead(title: string): string {
+  return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title></head>`;
+}
+
+function nameForm(event: EventRow, value: string, error: string, button: string): string {
+  return `<form method="post" action="/e/${event.share_token}/name">
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<label>Your name <input type="text" name="name" value="${escapeHtml(value)}" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"></label>
+<button type="submit">${button}</button>
+</form>`;
+}
+
+function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
+  return html(`${eventHead(event.name)}
+<body>
+<h1>${escapeHtml(event.name)}</h1>
+${nameForm(event, value, error, "Continue")}
+</body>
+</html>`, status);
+}
+
+function eventPage(event: EventRow, name: string): Response {
+  return html(`${eventHead(event.name)}
 <body>
 <h1>${escapeHtml(event.name)}</h1>
 <p>${escapeHtml(event.event_date)}</p>
+<p>Hi, ${escapeHtml(name)}.</p>
+<details><summary>Change your name</summary>
+${nameForm(event, name, "", "Save")}
+</details>
 </body>
 </html>`);
+}
+
+async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if (!isNameSubmit) {
+    const name = guestName(request);
+    return name ? eventPage(event, name) : namePrompt(event);
+  }
+  const name = String((await request.formData()).get("name") ?? "").trim();
+  if (!name) return namePrompt(event, "", "Please enter your name.", 400);
+  if (name.length > GUEST_NAME_MAX) {
+    return namePrompt(event, name, `Your name must be ${GUEST_NAME_MAX} characters or fewer.`, 400);
+  }
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `/e/${event.share_token}`,
+      "set-cookie": `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`,
+    },
+  });
 }
 
 function eventCard(event: EventRow): string {
@@ -273,8 +339,13 @@ export default {
     }
     if (route === "POST /host") return createEvent(request, env);
     if (route === "POST /logout") return logout(request, env);
-    const path = new URL(request.url).pathname;
-    if (request.method === "GET" && path.startsWith("/e/")) return eventPage(path.slice(3), env);
+    const match = EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (match) {
+      const isNameSubmit = match[2] !== undefined;
+      if (request.method === (isNameSubmit ? "POST" : "GET")) {
+        return guestEvent(request, env, match[1]!, isNameSubmit);
+      }
+    }
     return html(PAGE);
   },
 } satisfies ExportedHandler<Env>;
