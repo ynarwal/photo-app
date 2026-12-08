@@ -25,7 +25,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Mobile party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -55,7 +55,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Theme party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -81,7 +81,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Upload party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();

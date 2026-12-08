@@ -984,12 +984,12 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   const name = String(form.get("name") ?? "").trim();
   const date = String(form.get("date") ?? "").trim();
   const values = { name, date };
-  if (!name) return hostPage(email, env, "Please enter an event name.", values, 400);
+  if (!name) return newEventPage("Please enter an event name.", values, 400);
   if (name.length > EVENT_NAME_MAX) {
-    return hostPage(email, env, `The event name must be ${EVENT_NAME_MAX} characters or fewer.`, values, 400);
+    return newEventPage(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`, values, 400);
   }
-  if (!date) return hostPage(email, env, "Please choose the event date.", values, 400);
-  if (!isRealDate(date)) return hostPage(email, env, "Please enter a valid event date.", values, 400);
+  if (!date) return newEventPage("Please choose the event date.", values, 400);
+  if (!isRealDate(date)) return newEventPage("Please enter a valid event date.", values, 400);
 
   const now = Date.now();
   const created = await env.DB.prepare(
@@ -1000,13 +1000,26 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
   return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}` } });
 }
 
-async function hostPage(
-  email: string,
-  env: Env,
-  error = "",
-  values = { name: "", date: "" },
-  status = 200,
-): Promise<Response> {
+function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>
+${STYLES}
+</head>
+<body>
+<p><a href="/host">Your events</a></p>
+<h1>New event</h1>
+<form method="post" action="/host" class="card">
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
+<label>Date <input type="date" name="date" value="${escapeHtml(values.date)}" required></label>
+<button type="submit">Create event</button>
+</form>
+</body>
+</html>`, status);
+}
+
+async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS} FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
@@ -1016,20 +1029,18 @@ async function hostPage(
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
 ${STYLES}
+<style>
+a.pill { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+</style>
 </head>
 <body>
 <header class="bar"><h1>Your events</h1>
 <form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form></header>
 <p>Signed in as ${escapeHtml(email)}</p>
-<form method="post" action="/host" class="card">
-${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
-<label>Date <input type="date" name="date" value="${escapeHtml(values.date)}" required></label>
-<button type="submit">Create event</button>
-</form>
-<div class="events">${events.results.map(eventRow).join("\n")}</div>
+<p><a class="pill" href="/host/new">New event</a></p>
+${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : "<p>No events yet</p>"}
 </body>
-</html>`, status);
+</html>`);
 }
 
 async function logout(request: Request, env: Env): Promise<Response> {
@@ -1106,6 +1117,10 @@ export default {
       const email = await sessionEmail(request, env);
       if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
       return hostPage(email, env);
+    }
+    if (route === "GET /host/new") {
+      if (!(await sessionEmail(request, env))) return Response.redirect(new URL("/login", request.url).href, 302);
+      return newEventPage();
     }
     if (route === "POST /host") return createEvent(request, env);
     const hostEventMatch = HOST_EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);

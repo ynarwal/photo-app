@@ -88,6 +88,44 @@ describe("host events", () => {
     expect(page).not.toContain("Revoke link");
     expect(page).not.toContain("<svg");
     expect(page).not.toMatch(/\/e\/[0-9a-f]{32}/);
-    expect(page).toContain('class="card"');
+    expect(page).not.toContain("<form method=\"post\" action=\"/host\"");
+  });
+
+  it("shows the empty state and a New event button when the host has no events", async () => {
+    const page = await list(await signIn("empty@example.com"));
+    expect(page).toContain("No events yet");
+    expect(page).toContain('<a class="pill" href="/host/new">New event</a>');
+  });
+
+  it("shows the New event button above existing events", async () => {
+    const cookie = await signIn("button@example.com");
+    await create(cookie, { name: "Has events", date: "2026-06-01" });
+    const page = await list(cookie);
+    expect(page).toContain('href="/host/new"');
+    expect(page).not.toContain("No events yet");
+  });
+
+  it("serves the new-event form with today's date and requires sign-in", async () => {
+    const cookie = await signIn("newform@example.com");
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/new`, { headers: { cookie } })).text();
+    expect(page).toContain('<form method="post" action="/host"');
+    expect(page).toContain(`value="${new Date().toISOString().slice(0, 10)}"`);
+    expect(page).toContain("Create event");
+    expect(page).not.toContain("class=\"events\"");
+
+    const anon = await exports.default.fetch(`${ORIGIN}/host/new`, { redirect: "manual" });
+    expect(anon.status).toBe(302);
+    expect(anon.headers.get("location")).toContain("/login");
+  });
+
+  it("re-renders the new-event form, not the list, with the values kept on error", async () => {
+    const cookie = await signIn("keep@example.com");
+    await create(cookie, { name: "Existing", date: "2026-06-01" });
+    const body = await (await create(cookie, { name: "Kept name", date: "2026-02-31" })).text();
+    expect(body).toContain("Please enter a valid event date.");
+    expect(body).toContain('value="Kept name"');
+    expect(body).toContain('value="2026-02-31"');
+    expect(body).toContain("<h1>New event</h1>");
+    expect(body).not.toContain("Existing");
   });
 });

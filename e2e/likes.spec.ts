@@ -19,7 +19,7 @@ test("guests like and unlike a photo from the grid and the viewer", async ({ bro
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Likes party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();

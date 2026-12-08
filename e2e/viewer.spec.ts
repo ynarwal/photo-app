@@ -19,7 +19,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Viewer party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -82,7 +82,7 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Delete party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -121,7 +121,7 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Revoke party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -152,7 +152,7 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Expiry party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -175,7 +175,7 @@ test("event header stays visible while scrolling and the count updates", async (
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   const name = `Header party ${RUN}`;
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
