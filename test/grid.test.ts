@@ -60,4 +60,20 @@ describe("photo grid", () => {
     const unknown = await exports.default.fetch(`${ORIGIN}/e/${"9".repeat(32)}/photos/${id}/thumb`);
     expect(unknown.status).toBe(404);
   });
+
+  it("downloads the original with a filename only when asked, and renders a viewer", async () => {
+    const token = "6".repeat(32);
+    await addEvent(token);
+    const id = await upload(token, "Ann");
+    const base = `${ORIGIN}/e/${token}/photos/${id}/original`;
+    const plain = await exports.default.fetch(base);
+    expect(plain.headers.get("content-disposition")).toBeNull();
+    const saved = await exports.default.fetch(`${base}?download=1`);
+    expect(saved.headers.get("content-disposition")).toBe(`attachment; filename="party-${id.slice(0, 8)}.jpg"`);
+    const other = await exports.default.fetch(`${ORIGIN}/e/${"7".repeat(32)}/photos/${id}/original?download=1`);
+    expect(other.status).toBe(404);
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    expect(page).toContain(`data-id="${id}"`);
+    expect(page).toContain('id="viewer"');
+  });
 });
