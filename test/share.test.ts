@@ -61,6 +61,9 @@ describe("share links", () => {
     expect(body).toContain(`https://photos.ynarwal.com/e/${token}`);
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
+    expect(body).toContain('class="share"');
+    expect(body).toContain("navigator.share");
+    expect(body).toContain(".qr svg { width: 100%; max-width: 240px;");
     expect(body).not.toContain("Not mine");
   });
 });

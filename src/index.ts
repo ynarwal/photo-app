@@ -443,7 +443,7 @@ function eventCard(event: EventRow & { extended: number }): string {
 <p>${escapeHtml(event.event_date)}</p>
 <p>Expires ${expiryDate(event)}</p>
 ${extend}
-<p><input type="text" readonly value="${link}"> <button type="button" class="copy" data-link="${link}">Copy link</button></p>
+<p><input type="text" readonly value="${link}"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit">Revoke link</button></form>
 </section>`;
@@ -616,12 +616,12 @@ async function hostPage(
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
 ${STYLES}
 <style>
-.qr svg { width: 240px; height: 240px; }
+.qr svg { width: 100%; max-width: 240px; height: auto; }
 @media print {
   body > *:not(.events) { display: none; }
   .event { break-inside: avoid; page-break-after: always; }
   .event input, .event button, .revoke { display: none; }
-  .qr svg { width: 15cm; height: 15cm; }
+  .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 </style></head>
 <body>
@@ -645,6 +645,14 @@ document.querySelectorAll(".copy").forEach((button) => {
     button.textContent = "Copied";
   });
 });
+if (navigator.share) {
+  document.querySelectorAll(".share").forEach((button) => {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
+    });
+  });
+}
 </script>
 <form method="post" action="/logout"><button type="submit">Sign out</button></form>
 </body>
