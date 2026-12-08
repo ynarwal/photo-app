@@ -5,17 +5,21 @@ on:
     types: [labeled]
 
 permissions:
-  statuses: write
-  pull-requests: write
-  contents: write
+  contents: read
 
 jobs:
   hold:
     if: github.event.label.name == 'needs-owner'
     runs-on: ubuntu-latest
     steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
       - env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}

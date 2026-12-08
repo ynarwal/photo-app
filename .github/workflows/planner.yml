@@ -1,0 +1,98 @@
+name: Planner
+
+on:
+  schedule:
+    - cron: "23 15 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: planner
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - id: queue
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BOT: ${{ vars.FACTORY_BOT }}
+          MIN_QUEUE: 3
+          MAX_QUEUE: 5
+        run: |
+          gh api --paginate "repos/${REPO}/issues?state=all&per_page=100" \
+            | jq -s --arg bot "$BOT" --arg owner "$GITHUB_REPOSITORY_OWNER" \
+              '[add[] | select(.pull_request == null and (.user.login == $bot or .user.login == $owner)) | {number, state, title, labels: [.labels[].name]}]' \
+            > "${RUNNER_TEMP}/issues.json"
+          queued=$(jq '[.[] | select(.state == "open" and any(.labels[]; . == "ready" or . == "in-progress"))] | length' "${RUNNER_TEMP}/issues.json")
+          echo "Queued: $queued"
+          if [ "$queued" -ge "$MIN_QUEUE" ]; then echo "Queue is full enough."; exit 0; fi
+          echo "slots=$((MAX_QUEUE - queued))" >> "$GITHUB_OUTPUT"
+
+      - if: steps.queue.outputs.slots
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 50
+
+      - if: steps.queue.outputs.slots
+        run: |
+          {
+            echo "# Issues by the owner or the factory"
+            echo
+            jq -r '.[] | "- #\(.number) [\(.state)] \(.title) (\(.labels | join(", ")))"' "${RUNNER_TEMP}/issues.json"
+          } > "${RUNNER_TEMP}/issues.md"
+
+      - id: claude
+        if: steps.queue.outputs.slots
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          prompt: |
+            You are the planner in this repo's software factory. Propose up to ${{ steps.queue.outputs.slots }} new issues for the builder, in the order they should be built.
+
+            Read PRODUCT.md, CLAUDE.md and docs/factory.md. Read the code and `git log --oneline -50` to see what is already built.
+            ${{ runner.temp }}/issues.md lists every issue so far. Don't repeat one that is open, done or marked needs-human.
+
+            Take work from PRODUCT.md in order: finish Version 1 before the roadmap, and the roadmap in its listed order.
+            Each issue is one small pull request: a single behaviour a guest or host would notice, or one piece of groundwork it needs.
+            The body says what to build and how we'll know it works, in plain English, with no implementation plan. Leave out anything PRODUCT.md doesn't ask for.
+            For each issue, quote the exact line of PRODUCT.md it serves, copied character for character. An issue without a real quote is dropped.
+            If nothing in PRODUCT.md is left to build, return no issues.
+          claude_args: >-
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Bash(git log:*)"
+            --json-schema '{"type":"object","properties":{"issues":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"},"product_quote":{"type":"string"}},"required":["title","body","product_quote"]}}},"required":["issues"]}'
+
+      - if: steps.queue.outputs.slots && steps.claude.outputs.structured_output
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          SLOTS: ${{ steps.queue.outputs.slots }}
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          created=0
+          while read -r issue; do
+            [ "$created" -ge "$SLOTS" ] && break
+            title=$(jq -r .title <<<"$issue")
+            quote=$(jq -r .product_quote <<<"$issue")
+            if [ -z "$quote" ] || ! grep -qF -- "$quote" PRODUCT.md; then echo "Dropped, quote not in PRODUCT.md: $title"; continue; fi
+            if jq -e --arg title "$title" 'any(.[]; .state == "open" and .title == $title)' "${RUNNER_TEMP}/issues.json" >/dev/null; then echo "Dropped, already open: $title"; continue; fi
+            body=$(printf '%s\n\nFrom PRODUCT.md:\n> %s' "$(jq -r .body <<<"$issue")" "$quote")
+            gh issue create --repo "$REPO" --title "$title" --body "$body" --label ready
+            created=$((created + 1))
+          done < <(jq -c '.issues[]' <<<"$RESULT")
+          echo "Created $created issues."

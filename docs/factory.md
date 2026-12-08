@@ -31,3 +31,17 @@ A pull request now merges by itself when four checks pass: `test` (type check an
 The e2e tests run on a local copy of the Worker, D1 and R2 rather than a preview deploy. A preview would need the Cloudflare token inside pull request jobs that run the bot's code, and that token can deploy production.
 
 After each deploy, CI checks `/health`, `/login` and that an unknown event link returns 404, which queries the production database. If that still fails after a minute, it runs `wrangler rollback` to the previous version and the run goes red. Rollback restores code only. Migrations stay applied, which is why a migration must work with the code that is already running.
+
+## Stage 4: fixer and planner
+
+The line now feeds and repairs itself. A person is needed only for `needs-owner` merges and for anything labelled `needs-human`.
+
+The fixer (`.github/workflows/fixer.yml`) runs whenever CI or the reviewer finishes on a `factory/issue-N` pull request. It waits until `test`, `e2e` and `factory/review` have all finished on the latest commit, and acts only if one of them failed. The workflow, not Claude, gathers the failed CI log and the reviewer's last comment into a file, so the fixer never reads comments from strangers on this public repo. It pushes a fix to the same branch, which reruns every check. Each attempt leaves a comment with a hidden marker naming the commit, so a commit is never fixed twice and attempts can be counted. After three, it labels the pull request `needs-human` and assigns the owner. The builder waits behind that pull request on purpose: one change in flight at a time. A reviewer that "did not report back" is treated as a broken run, not broken code, so the fixer leaves it alone. To rerun the fixer by hand: `gh workflow run fixer.yml -f pr=27`.
+
+The builder now retries. If a build fails, it deletes the half-built branch and puts the issue back in `ready`, which starts the next try straight away. The third failure labels the issue `needs-human`. A hiccup such as hitting the subscription's usage limit can use up all three tries in a row.
+
+The builder and fixer both install Chromium and run the e2e tests before pushing, so most e2e failures are caught before CI sees them.
+
+The planner (`.github/workflows/planner.yml`) runs nightly at 15:23 UTC, and by hand with `gh workflow run planner.yml`. When fewer than three issues are `ready` or `in-progress`, it asks Claude for enough new issues to bring the queue back to five, taken from `PRODUCT.md` in order. Claude only reads; the workflow files the issues. It drops any issue whose quoted line isn't really in `PRODUCT.md` and any title that matches an open issue. It sees only issues written by the owner or the bot.
+
+The owner gate now uses the App's token, because branch protection ties each required check to the app that reports it. `factory/owner` belongs to the factory App, and a status from GitHub Actions' own token doesn't count.
