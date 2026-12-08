@@ -1,0 +1,64 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const ORIGIN = "https://example.com";
+
+afterEach(() => vi.restoreAllMocks());
+
+async function signIn(email: string) {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+  await exports.default.fetch(`${ORIGIN}/login`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email }),
+  });
+  const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)[0] as string;
+  vi.restoreAllMocks();
+  const response = await exports.default.fetch(link, { redirect: "manual" });
+  return response.headers.get("set-cookie")!.split(";")[0]!;
+}
+
+async function addEvent(email: string, token: string, name: string) {
+  await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(email, name, "2026-06-01", token, Date.now())
+    .run();
+}
+
+describe("share links", () => {
+  it("shows the event name and date at the share link", async () => {
+    const token = "a".repeat(32);
+    await addEvent("h@example.com", token, "Anna & Ben");
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`);
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("Anna &#38; Ben");
+    expect(body).toContain("2026-06-01");
+  });
+
+  it("returns the same plain 404 for unknown and malformed tokens", async () => {
+    const unknown = await exports.default.fetch(`${ORIGIN}/e/${"b".repeat(32)}`);
+    const malformed = await exports.default.fetch(`${ORIGIN}/e/nope`);
+
+    expect(unknown.status).toBe(404);
+    expect(malformed.status).toBe(404);
+    expect(await unknown.text()).toBe(await malformed.text());
+    expect(unknown.headers.get("content-type")).toBe("text/plain");
+  });
+
+  it("shows each of the host's events with link, copy button and QR code", async () => {
+    const token = "c".repeat(32);
+    await addEvent("owner@example.com", token, "Mine");
+    await addEvent("other@example.com", "d".repeat(32), "Not mine");
+    const cookie = await signIn("owner@example.com");
+    const body = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
+
+    expect(body).toContain(`https://photos.ynarwal.com/e/${token}`);
+    expect(body).toContain("Copy link");
+    expect(body).toContain("<svg");
+    expect(body).not.toContain("Not mine");
+  });
+});
