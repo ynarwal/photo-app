@@ -18,7 +18,7 @@ test("the host uploads to their own event without typing a name", async ({ brows
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const page = await context.newPage();
-  await page.goto("/host");
+  await page.goto("/host/new");
   await page.getByLabel("Event name").fill(`Host upload ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();

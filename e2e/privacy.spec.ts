@@ -17,7 +17,7 @@ async function signedInHost(browser: Browser, email: string): Promise<Page> {
 }
 
 async function createEvent(host: Page, name: string): Promise<string> {
-  await host.goto("/host");
+  await host.goto("/host/new");
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
