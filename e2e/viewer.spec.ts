@@ -83,3 +83,34 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await host.reload();
   await expect(host.locator("button.open")).toHaveCount(0);
 });
+
+test("host revokes a link after confirming; the old link 404s and the new one shows", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `revoker-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Revoke party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-17");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const card = host.locator("section.event", { hasText: name });
+  const oldLink = await card.getByRole("textbox").inputValue();
+
+  host.once("dialog", (d) => d.dismiss());
+  await card.getByRole("button", { name: "Revoke link" }).click();
+  expect(await card.getByRole("textbox").inputValue()).toBe(oldLink);
+
+  host.once("dialog", (d) => d.accept());
+  await card.getByRole("button", { name: "Revoke link" }).click();
+  await expect(card.getByRole("textbox")).not.toHaveValue(oldLink);
+  const newLink = await card.getByRole("textbox").inputValue();
+  await expect(card.locator(".qr svg")).toBeVisible();
+
+  expect((await page.request.get(new URL(oldLink).pathname)).status()).toBe(404);
+  expect((await page.request.get(new URL(newLink).pathname)).status()).toBe(200);
+});
