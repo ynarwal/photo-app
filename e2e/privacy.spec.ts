@@ -25,6 +25,21 @@ async function createEvent(host: Page, name: string): Promise<string> {
   return new URL(link).pathname;
 }
 
+test("one host cannot open another host's event page", async ({ browser, page }) => {
+  const ana = await signedInHost(browser, `page-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `page-ben-${RUN}@example.com`);
+  await createEvent(ana, `Page A ${RUN}`);
+  const anaPage = new URL(ana.url()).pathname;
+  expect(anaPage).toMatch(/^\/host\/events\/\d+$/);
+  await expect(ana.getByRole("link", { name: "Open event" })).toBeVisible();
+
+  const unknown = await ben.request.get("/host/events/99999999");
+  const foreign = await ben.request.get(anaPage);
+  expect(foreign.status()).toBe(404);
+  expect(await foreign.text()).toBe(await unknown.text());
+  expect((await page.goto(anaPage))?.status()).toBe(404);
+});
+
 test("each event is visible only through its own link", async ({ browser, page }) => {
   const wedding = `Ana's wedding ${RUN}`;
   const trip = `Ben's trip ${RUN}`;

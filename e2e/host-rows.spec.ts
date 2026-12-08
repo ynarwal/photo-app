@@ -21,9 +21,16 @@ test("host page has no sideways scroll and tapping an event row opens the event"
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await expect(host.getByRole("textbox", { name: "Share link" })).toHaveValue(/\/e\/[0-9a-f]+$/);
+  await expect(host.locator(".qr svg")).toBeVisible();
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
+  await host.goto("/host");
+  expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await host.locator("a.row", { hasText: name }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await host.getByRole("link", { name: "Open event" }).click();
   await expect(host).toHaveURL(/\/e\/[0-9a-f]+$/);
   await expect(host.getByRole("heading", { name })).toBeVisible();
 });

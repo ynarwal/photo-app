@@ -1,0 +1,67 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const ORIGIN = "https://example.com";
+
+async function hash(token: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function signIn(email: string, token: string) {
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hash(token), email, Date.now() + 3600_000)
+    .run();
+  return `session=${token}`;
+}
+
+const page = (id: number | string, cookie?: string) =>
+  exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+
+describe("host event page", () => {
+  it("redirects creating an event to its page, which shows the link, QR and actions", async () => {
+    const cookie = await signIn("page1@example.com", "tok-page-1");
+    const created = await exports.default.fetch(`${ORIGIN}/host`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ name: "Garden party", date: "2026-08-01" }),
+    });
+    expect(created.status).toBe(303);
+    const row = await env.DB.prepare("SELECT id, share_token FROM events WHERE host_email = ?")
+      .bind("page1@example.com")
+      .first<{ id: number; share_token: string }>();
+    expect(created.headers.get("location")).toBe(`/host/events/${row!.id}`);
+
+    const response = await page(row!.id, cookie);
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(body).toContain("Garden party");
+    expect(body).toContain("2026-08-01");
+    expect(body).toContain(`href="/e/${row!.share_token}">Open event`);
+    expect(body).toContain(`https://photos.ynarwal.com/e/${row!.share_token}`);
+    expect(body).toContain("Copy link");
+    expect(body).toContain("<svg");
+    expect(body).toContain("Extend by 90 days");
+    expect(body).toContain("Revoke link");
+  });
+
+  it("gives the same 404 to other hosts, visitors and unknown ids", async () => {
+    const owner = await signIn("page2@example.com", "tok-page-2");
+    const other = await signIn("page3@example.com", "tok-page-3");
+    const row = await env.DB.prepare(
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Private', '2026-06-01', ?, ?) RETURNING id",
+    )
+      .bind("page2@example.com", "e".repeat(32), Date.now())
+      .first<{ id: number }>();
+    expect((await page(row!.id, owner)).status).toBe(200);
+
+    const unknown = await page(999999, owner);
+    expect(unknown.status).toBe(404);
+    for (const response of [await page(row!.id, other), await page(row!.id)]) {
+      expect(response.status).toBe(404);
+      expect(await response.text()).toBe(await unknown.clone().text());
+    }
+  });
+});

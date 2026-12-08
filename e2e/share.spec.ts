@@ -34,8 +34,8 @@ test("host sees Share only when the browser can share, and the QR fits the scree
       shared.push(data);
     };
   });
-  await host.goto("/host");
-  const link = await card.getByRole("textbox").inputValue();
+  await host.reload();
+  const link =await card.getByRole("textbox").inputValue();
   await card.getByRole("button", { name: "Share" }).click();
   const shared = await host.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
   expect(shared).toEqual([{ title: name, text: name, url: link }]);

@@ -47,7 +47,8 @@ describe("host revokes a link", () => {
     expect((await exports.default.fetch(`${ORIGIN}/e/${old}`)).status).toBe(404);
     expect((await exports.default.fetch(`${ORIGIN}/e/${row!.share_token}`)).status).toBe(200);
     expect(await env.DB.prepare("SELECT id FROM photos WHERE event_id = ?").bind(id).first()).not.toBeNull();
-    const page = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
+    expect(res.headers.get("location")).toBe(`/host/events/${id}`);
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
     expect(page).toContain(row!.share_token);
     expect(page).not.toContain(old);
   });

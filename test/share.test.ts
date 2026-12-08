@@ -51,12 +51,13 @@ describe("share links", () => {
     expect(unknown.headers.get("content-type")).toBe("text/plain");
   });
 
-  it("shows each of the host's events with link, copy button and QR code", async () => {
+  it("shows the host's event page with link, copy button and QR code", async () => {
     const token = "c".repeat(32);
     await addEvent("owner@example.com", token, "Mine");
     await addEvent("other@example.com", "d".repeat(32), "Not mine");
     const cookie = await signIn("owner@example.com");
-    const body = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
+    const id = (await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>())!.id;
+    const body = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
 
     expect(body).toContain(`https://photos.ynarwal.com/e/${token}`);
     expect(body).toContain("Copy link");
