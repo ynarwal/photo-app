@@ -27,6 +27,12 @@ form button, p button { width: 100%; margin: 4px 0; }
 button.open { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; margin: 0; }
 button.open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 figure { margin: 0; }
+#tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
+.tab { flex: none; width: auto; margin: 0; min-height: 36px; padding: 4px 14px; background: transparent; color: var(--fg); border-color: var(--line); font-size: 14px; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+#album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+#album-tools button { width: auto; margin: 0; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+#album { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: #f91880; }
@@ -143,6 +149,8 @@ const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const COMMENT_MAX = 500;
+const ALBUM_NAME_MAX = 50;
+const ALBUMS_PATH_PATTERN = /^\/e\/([^/]+)\/albums(?:\/(\d+)\/(rename|delete))?$/;
 const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$/;
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
@@ -196,7 +204,8 @@ ${nameForm(event, value, error, "Continue")}
 </html>`, status);
 }
 
-type PhotoRow = { id: string; guest_name: string; likes: number; liked: number };
+type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number };
+type AlbumRow = { id: number; name: string };
 
 const DELETE_BUTTON = '<button type="button" id="delete" class="pill" aria-label="Delete photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
 
@@ -207,7 +216,7 @@ function likeButton(liked: boolean, count: number): string {
 }
 
 function photoFigure(event: EventRow, photo: PhotoRow): string {
-  return `<figure><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
+  return `<figure data-album="${photo.album_id ?? ""}"><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
 }
 
 function photoCount(n: number): string {
@@ -216,13 +225,14 @@ function photoCount(n: number): string {
 
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env): Promise<Response> {
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name,
+    `SELECT id, guest_name, album_id,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked
     FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC`,
   )
     .bind(name, event.id)
     .all<PhotoRow>();
+  const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   return html(`${eventHead(event.name)}
 <body>
 <header id="top">
@@ -236,6 +246,15 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <details><summary>Change your name</summary>
 ${nameForm(event, name, "", "Save")}
 </details>
+<nav id="tabs">
+<button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
+${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
+</nav>
+${isHost ? `<div id="album-tools">
+<button type="button" id="album-new" class="secondary">New album</button>
+<button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
+<button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
+</div>` : ""}
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 </div>
@@ -266,6 +285,10 @@ ${isHost ? DELETE_BUTTON : ""}
 <div id="bar">
 <p id="status" role="status" hidden></p>
 <ul id="uploads"></ul>
+<select id="album" aria-label="Album for new photos"${albums.length ? "" : " hidden"}>
+<option value="">All photos</option>
+${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("\n")}
+</select>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <button type="button" id="add" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 </div>
@@ -273,8 +296,46 @@ ${isHost ? DELETE_BUTTON : ""}
 const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const grid = document.getElementById("grid");
+const albumSelect = document.getElementById("album");
+const tabs = [...document.querySelectorAll("#tabs .tab")];
+let activeAlbum = "";
+function selectAlbum(id) {
+  activeAlbum = tabs.some((t) => t.dataset.album === id) ? id : "";
+  for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.album === activeAlbum));
+  for (const f of grid.children) f.hidden = activeAlbum !== "" && f.dataset.album !== activeAlbum;
+  albumSelect.value = activeAlbum;
+  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = activeAlbum === "";
+  history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
+  updateCount();
+}
+for (const t of tabs) t.addEventListener("click", () => selectAlbum(t.dataset.album));
+async function albumRequest(path, name) {
+  const res = await fetch("/e/${event.share_token}/albums" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+  if (!res.ok) { alert((await res.text()) || "Couldn't save the album."); return null; }
+  return res;
+}
+document.getElementById("album-new")?.addEventListener("click", async () => {
+  const name = prompt("Album name");
+  if (!name) return;
+  const res = await albumRequest("", name);
+  if (!res) return;
+  history.replaceState(null, "", "#album-" + (await res.json()).id);
+  location.reload();
+});
+document.getElementById("album-rename")?.addEventListener("click", async () => {
+  const current = tabs.find((t) => t.dataset.album === activeAlbum);
+  const name = prompt("New album name", current.textContent);
+  if (name && (await albumRequest("/" + activeAlbum + "/rename", name))) location.reload();
+});
+document.getElementById("album-delete")?.addEventListener("click", async () => {
+  if (!confirm("Delete this album? Its photos stay in All photos.")) return;
+  const res = await fetch("/e/${event.share_token}/albums/" + activeAlbum + "/delete", { method: "POST" });
+  if (!res.ok) { alert("Couldn't delete the album."); return; }
+  history.replaceState(null, "", location.pathname + location.search);
+  location.reload();
+});
 function updateCount() {
-  const n = grid.children.length;
+  const n = [...grid.children].filter((f) => !f.hidden).length;
   document.getElementById("count").textContent = n + (n === 1 ? " photo" : " photos");
 }
 function addPhoto(id) {
@@ -288,6 +349,8 @@ function addPhoto(id) {
   img.alt = "Photo by " + GUEST;
   button.append(img);
   button.dataset.name = GUEST;
+  figure.dataset.album = albumSelect.value;
+  figure.hidden = activeAlbum !== "" && figure.dataset.album !== activeAlbum;
   figure.append(button);
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
   grid.prepend(figure);
@@ -379,9 +442,15 @@ document.getElementById("delete")?.addEventListener("click", async () => {
   viewer.close();
   updateCount();
 });
-document.getElementById("prev").addEventListener("click", () => show(current.closest("figure").previousElementSibling?.querySelector("button.open")));
-document.getElementById("next").addEventListener("click", () => show(current.closest("figure").nextElementSibling?.querySelector("button.open")));
+function neighbour(figure, key) {
+  let f = figure[key];
+  while (f?.hidden) f = f[key];
+  return f?.querySelector("button.open");
+}
+document.getElementById("prev").addEventListener("click", () => show(neighbour(current.closest("figure"), "previousElementSibling")));
+document.getElementById("next").addEventListener("click", () => show(neighbour(current.closest("figure"), "nextElementSibling")));
 document.getElementById("close").addEventListener("click", () => viewer.close());
+selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice(7) : "");
 const SWIPE_DISTANCE = 50;
 const stage = document.getElementById("stage");
 let swipeStart = null;
@@ -446,6 +515,7 @@ async function upload(file) {
     if (file.size > ${PHOTO_MAX_BYTES}) throw new Error("over 25 MB");
     const body = new FormData();
     body.append("original", file);
+    body.append("album", albumSelect.value);
     body.append("thumb", await thumbnail(file), "thumb.jpg");
     const id = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -521,6 +591,16 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   if (original.size === 0 || original.size > PHOTO_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
 
+  const albumField = String(form.get("album") ?? "");
+  let albumId: number | null = null;
+  if (albumField) {
+    const album = await env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?")
+      .bind(Number(albumField), event.id)
+      .first<{ id: number }>();
+    if (!album) return badRequest("Unknown album.");
+    albumId = album.id;
+  }
+
   const id = crypto.randomUUID();
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
@@ -528,15 +608,42 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
     await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
     await env.DB.prepare(
-      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id) VALUES (?, ?, ?, ?, ?, ?)",
     )
-      .bind(id, event.id, name, original.type, Date.now())
+      .bind(id, event.id, name, original.type, Date.now(), albumId)
       .run();
   } catch (err) {
     await env.PHOTOS.delete([originalKey, thumbKey]);
     throw err;
   }
   return Response.json({ id }, { status: 201 });
+}
+
+async function manageAlbums(request: Request, env: Env, token: string, id: string | undefined, action: string | undefined): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can manage albums.", 403);
+  if (action === "delete") {
+    const [, deleted] = await env.DB.batch([
+      env.DB.prepare("UPDATE photos SET album_id = NULL WHERE album_id = ? AND event_id = ?").bind(Number(id), event.id),
+      env.DB.prepare("DELETE FROM albums WHERE id = ? AND event_id = ?").bind(Number(id), event.id),
+    ]);
+    return deleted!.meta.changes === 0 ? notFound() : new Response(null, { status: 204 });
+  }
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "name" in data ? data.name : null;
+  const name = typeof raw === "string" ? raw.trim() : "";
+  if (!name) return badRequest("Enter an album name.");
+  if (name.length > ALBUM_NAME_MAX) return badRequest(`Album names must be ${ALBUM_NAME_MAX} characters or fewer.`);
+  if (action === "rename") {
+    const renamed = await env.DB.prepare("UPDATE albums SET name = ? WHERE id = ? AND event_id = ?").bind(name, Number(id), event.id).run();
+    return renamed.meta.changes === 0 ? notFound() : Response.json({ id: Number(id), name });
+  }
+  const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
+    .bind(event.id, name, Date.now())
+    .first<{ id: number }>();
+  return Response.json({ id: row!.id, name }, { status: 201 });
 }
 
 async function likePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
@@ -927,6 +1034,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
 }
@@ -976,6 +1084,8 @@ export default {
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
     }
+    const albumsMatch = ALBUMS_PATH_PATTERN.exec(url.pathname);
+    if (albumsMatch) return manageAlbums(request, env, albumsMatch[1]!, albumsMatch[2], albumsMatch[3]);
     const commentsMatch = COMMENTS_PATH_PATTERN.exec(url.pathname);
     if (commentsMatch) {
       const [, t, id] = commentsMatch;
