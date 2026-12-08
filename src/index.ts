@@ -12,7 +12,10 @@ const PAGE = `<!DOCTYPE html>
 </html>`;
 
 export default {
-  fetch(): Response {
+  fetch(request: Request): Response {
+    if (new URL(request.url).pathname === "/health") {
+      return Response.json({ status: "ok" });
+    }
     return new Response(PAGE, {
       headers: { "content-type": "text/html; charset=utf-8" },
     });
