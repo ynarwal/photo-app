@@ -80,7 +80,7 @@ body.landing { max-width: 32rem; }
 .landing ol { padding-left: 24px; margin: 0; }
 .landing li { margin: 8px 0; }
 a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
-.phone { width: 14rem; margin: 32px auto; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); }
+.phone { width: 14rem; margin: 16px auto; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); }
 @media (prefers-color-scheme: light) { .phone { border-color: var(--muted); } }
 .screen { position: relative; border-radius: 28px; overflow: hidden; padding: 12px 6px 6px; background: var(--bg); }
 .phone header { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 0 6px 8px; font-size: 13px; }
@@ -92,7 +92,7 @@ a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-r
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 .tiles i { aspect-ratio: 1; }
 .landing footer { margin-top: 16px; color: var(--muted); }
-@media (min-width: 48rem) { body.landing { max-width: 52rem; } .landing main { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; } .landing main > div:first-child { max-width: 32rem; } }
+@media (min-width: 48rem) { body.landing { max-width: 52rem; padding-top: 10vh; } .phone { width: 18rem; margin: 32px auto; } .landing main { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; } .landing main > div:first-child { max-width: 32rem; } }
 @media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
 </style>`;
 
