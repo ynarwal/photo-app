@@ -52,12 +52,13 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
 }
 
-type EventRow = { id: number; name: string; event_date: string; share_token: string };
+type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string };
 
 const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
+const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -79,7 +80,7 @@ function guestName(request: Request): string | null {
 
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare("SELECT id, name, event_date, share_token FROM events WHERE share_token = ?")
+  return env.DB.prepare("SELECT id, host_email, name, event_date, share_token FROM events WHERE share_token = ?")
     .bind(token)
     .first<EventRow>();
 }
@@ -109,11 +110,13 @@ ${nameForm(event, value, error, "Continue")}
 
 type PhotoRow = { id: string; guest_name: string };
 
-function photoFigure(event: EventRow, photo: PhotoRow): string {
-  return `<figure><button type="button" class="open" data-id="${photo.id}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button><figcaption>${escapeHtml(photo.guest_name)}</figcaption></figure>`;
+const DELETE_BUTTON = '<button type="button" class="delete">Delete</button>';
+
+function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
+  return `<figure><button type="button" class="open" data-id="${photo.id}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button><figcaption>${escapeHtml(photo.guest_name)}</figcaption>${isHost ? DELETE_BUTTON : ""}</figure>`;
 }
 
-async function eventPage(event: EventRow, name: string, env: Env): Promise<Response> {
+async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env): Promise<Response> {
   const photos = await env.DB.prepare(
     "SELECT id, guest_name FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC",
   )
@@ -130,7 +133,7 @@ ${nameForm(event, name, "", "Save")}
 <input type="file" id="pick" accept="image/*" multiple>
 <ul id="uploads"></ul>
 <div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px">
-${photos.results.map((p) => photoFigure(event, p)).join("\n")}
+${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
 <dialog id="viewer" style="max-width:100vw;max-height:100vh;width:100%;height:100%;margin:0;padding:8px;box-sizing:border-box;background:#000;color:#fff">
 <div style="display:flex;flex-direction:column;height:100%;gap:8px">
@@ -143,6 +146,7 @@ ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 </div></div>
 </dialog>
 <script>
+const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const grid = document.getElementById("grid");
 function addPhoto(id) {
@@ -158,6 +162,7 @@ function addPhoto(id) {
   const caption = document.createElement("figcaption");
   caption.textContent = GUEST;
   figure.append(button, caption);
+  if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(DELETE_BUTTON)});
   grid.prepend(figure);
 }
 const viewer = document.getElementById("viewer");
@@ -171,7 +176,16 @@ function show(button) {
   full.alt = button.querySelector("img").alt;
   document.getElementById("download").href = base + "?download=1";
 }
-grid.addEventListener("click", (e) => {
+grid.addEventListener("click", async (e) => {
+  const del = e.target.closest("button.delete");
+  if (del) {
+    const figure = del.closest("figure");
+    if (!confirm("Delete this photo for everyone? This can't be undone.")) return;
+    const res = await fetch("/e/${event.share_token}/photos/" + figure.querySelector("button.open").dataset.id + "/delete", { method: "POST" });
+    if (res.ok) figure.remove();
+    else alert("Couldn't delete the photo.");
+    return;
+  }
   const button = e.target.closest("button.open");
   if (!button) return;
   show(button);
@@ -234,7 +248,8 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   if (!event) return notFound();
   if (!isNameSubmit) {
     const name = guestName(request);
-    return name ? eventPage(event, name, env) : namePrompt(event);
+    if (!name) return namePrompt(event);
+    return eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env);
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
   if (!name) return namePrompt(event, "", "Please enter your name.", 400);
@@ -284,6 +299,17 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     throw err;
   }
   return Response.json({ id }, { status: 201 });
+}
+
+async function deletePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const email = await sessionEmail(request, env);
+  if (email !== event.host_email) return badRequest("Only the host can delete photos.", 403);
+  const deleted = await env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).run();
+  if (deleted.meta.changes === 0) return notFound();
+  await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`]);
+  return new Response(null, { status: 204 });
 }
 
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
@@ -455,7 +481,7 @@ async function hostPage(
   status = 200,
 ): Promise<Response> {
   const events = await env.DB.prepare(
-    "SELECT id, name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC",
+    "SELECT id, host_email, name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC",
   )
     .bind(email)
     .all<EventRow>();
@@ -519,6 +545,10 @@ export default {
     if (route === "POST /host") return createEvent(request, env);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
+    const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
+    if (deleteMatch) {
+      return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
+    }
     const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(url.pathname);
     if (fileMatch) {
       const download = url.searchParams.has("download");

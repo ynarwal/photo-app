@@ -46,3 +46,40 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.locator("#download").click();
   expect((await download).suggestedFilename()).toMatch(/\.png$/);
 });
+
+test("host deletes a photo after confirming; guests have no delete button", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `deleter-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Delete party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-16");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const path = new URL(link).pathname;
+
+  await page.goto(path);
+  await page.getByLabel("Your name").fill("Cleo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator("button.delete")).toHaveCount(0);
+
+  await context.addCookies([{ name: "guest_name", value: "Host", url: BASE_URL }]);
+  await host.goto(path);
+  await expect(host.locator("button.open")).toHaveCount(1);
+  host.once("dialog", (d) => d.dismiss());
+  await host.locator("button.delete").click();
+  await expect(host.locator("button.open")).toHaveCount(1);
+  host.once("dialog", (d) => d.accept());
+  await host.locator("button.delete").click();
+  await expect(host.locator("button.open")).toHaveCount(0);
+  await host.reload();
+  await expect(host.locator("button.open")).toHaveCount(0);
+});
