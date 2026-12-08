@@ -1,0 +1,82 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const ORIGIN = "https://example.com";
+
+afterEach(() => vi.restoreAllMocks());
+
+async function signIn(email: string) {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+  await exports.default.fetch(`${ORIGIN}/login`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email }),
+  });
+  const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)[0] as string;
+  vi.restoreAllMocks();
+  const response = await exports.default.fetch(link, { redirect: "manual" });
+  return response.headers.get("set-cookie")!.split(";")[0]!;
+}
+
+function create(cookie: string, fields: Record<string, string>) {
+  return exports.default.fetch(`${ORIGIN}/host`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields),
+  });
+}
+
+async function list(cookie: string) {
+  return (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
+}
+
+describe("host events", () => {
+  it("creates an event owned by the host and lists newest first", async () => {
+    const cookie = await signIn("create@example.com");
+    expect((await create(cookie, { name: "First party", date: "2026-06-01" })).status).toBe(303);
+    await create(cookie, { name: "Second party", date: "2026-07-01" });
+
+    const body = await list(cookie);
+    expect(body).toContain("First party");
+    expect(body.indexOf("Second party")).toBeLessThan(body.indexOf("First party"));
+    const row = await env.DB.prepare("SELECT host_email, event_date, share_token FROM events WHERE name = ?")
+      .bind("First party")
+      .first<{ host_email: string; event_date: string; share_token: string }>();
+    expect(row?.host_email).toBe("create@example.com");
+    expect(row?.event_date).toBe("2026-06-01");
+    expect(row?.share_token).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it("never shows another host's events", async () => {
+    const a = await signIn("a-host@example.com");
+    const b = await signIn("b-host@example.com");
+    await create(a, { name: "Secret of A", date: "2026-06-01" });
+
+    expect(await list(b)).not.toContain("Secret of A");
+  });
+
+  it("rejects an empty name or missing date with a message", async () => {
+    const cookie = await signIn("invalid@example.com");
+    const noName = await create(cookie, { name: "   ", date: "2026-06-01" });
+    const noDate = await create(cookie, { name: "Nameless date", date: "" });
+    const badDate = await create(cookie, { name: "Bad date", date: "2026-02-31" });
+
+    expect(noName.status).toBe(400);
+    expect(await noName.text()).toContain("Please enter an event name.");
+    expect(noDate.status).toBe(400);
+    expect(await noDate.text()).toContain("Please choose the event date.");
+    expect(badDate.status).toBe(400);
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE host_email = ?")
+      .bind("invalid@example.com")
+      .first<{ n: number }>();
+    expect(count?.n).toBe(0);
+  });
+
+  it("redirects signed-out posts to login", async () => {
+    const response = await create("", { name: "X", date: "2026-06-01" });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toContain("/login");
+  });
+});

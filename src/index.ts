@@ -41,7 +41,6 @@ function randomToken(): string {
 const SHARE_ORIGIN = "https://photos.ynarwal.com";
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
-// 128 random bits, for the event creation code to call.
 export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
@@ -172,11 +171,46 @@ async function verifyLogin(request: Request, env: Env): Promise<Response> {
   });
 }
 
-async function hostPage(request: Request, env: Env): Promise<Response> {
+const EVENT_NAME_MAX = 200;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isRealDate(text: string): boolean {
+  if (!DATE_PATTERN.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(text);
+}
+
+async function createEvent(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData();
+  const name = String(form.get("name") ?? "").trim();
+  const date = String(form.get("date") ?? "").trim();
+  const values = { name, date };
+  if (!name) return hostPage(email, env, "Please enter an event name.", values, 400);
+  if (name.length > EVENT_NAME_MAX) {
+    return hostPage(email, env, `The event name must be ${EVENT_NAME_MAX} characters or fewer.`, values, 400);
+  }
+  if (!date) return hostPage(email, env, "Please choose the event date.", values, 400);
+  if (!isRealDate(date)) return hostPage(email, env, "Please enter a valid event date.", values, 400);
+
+  await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(email, name, date, newShareToken(), Date.now())
+    .run();
+  return new Response(null, { status: 303, headers: { location: "/host" } });
+}
+
+async function hostPage(
+  email: string,
+  env: Env,
+  error = "",
+  values = { name: "", date: "" },
+  status = 200,
+): Promise<Response> {
   const events = await env.DB.prepare(
-    "SELECT name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC",
+    "SELECT name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC",
   )
     .bind(email)
     .all<EventRow>();
@@ -194,6 +228,12 @@ async function hostPage(request: Request, env: Env): Promise<Response> {
 </style></head>
 <body>
 <p>Signed in as ${escapeHtml(email)}</p>
+<form method="post" action="/host">
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
+<label>Date <input type="date" name="date" value="${escapeHtml(values.date)}" required></label>
+<button type="submit">Create event</button>
+</form>
 <div class="events">${events.results.map(eventCard).join("\n")}</div>
 <script>
 document.querySelectorAll(".copy").forEach((button) => {
@@ -205,7 +245,7 @@ document.querySelectorAll(".copy").forEach((button) => {
 </script>
 <form method="post" action="/logout"><button type="submit">Sign out</button></form>
 </body>
-</html>`);
+</html>`, status);
 }
 
 async function logout(request: Request, env: Env): Promise<Response> {
@@ -226,7 +266,12 @@ export default {
     if (route === "GET /login") return loginPage();
     if (route === "POST /login") return sendLoginEmail(request, env);
     if (route === "GET /login/verify") return verifyLogin(request, env);
-    if (route === "GET /host") return hostPage(request, env);
+    if (route === "GET /host") {
+      const email = await sessionEmail(request, env);
+      if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+      return hostPage(email, env);
+    }
+    if (route === "POST /host") return createEvent(request, env);
     if (route === "POST /logout") return logout(request, env);
     const path = new URL(request.url).pathname;
     if (request.method === "GET" && path.startsWith("/e/")) return eventPage(path.slice(3), env);
