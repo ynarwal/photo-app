@@ -31,7 +31,9 @@ describe("share links", () => {
   it("shows the event name and date at the share link", async () => {
     const token = "a".repeat(32);
     await addEvent("h@example.com", token, "Anna & Ben");
-    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`);
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, {
+      headers: { cookie: "guest_name=Zoe" },
+    });
     const body = await response.text();
 
     expect(response.status).toBe(200);
@@ -60,5 +62,47 @@ describe("share links", () => {
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
     expect(body).not.toContain("Not mine");
+  });
+});
+
+describe("guest name", () => {
+  const token = "e".repeat(32);
+  const submit = (name: string, target = token) =>
+    exports.default.fetch(`${ORIGIN}/e/${target}/name`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ name }),
+    });
+
+  it("asks for a name on first visit and remembers it afterwards", async () => {
+    await addEvent("h@example.com", token, "Party");
+    const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
+    expect(first).toContain('name="name"');
+    expect(first).not.toContain("2026-06-01");
+
+    const saved = await submit("  Zoë  ");
+    expect(saved.status).toBe(303);
+    expect(saved.headers.get("location")).toBe(`/e/${token}`);
+    const cookie = saved.headers.get("set-cookie")!.split(";")[0]!;
+
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
+    expect(page).toContain("2026-06-01");
+    expect(page).toContain("Hi, Zoë.");
+    expect(page).toContain("Change your name");
+  });
+
+  it("uses the same name cookie at another event", async () => {
+    const other = "f".repeat(32);
+    await addEvent("h@example.com", other, "Trip");
+    const cookie = (await submit("Sam")).headers.get("set-cookie")!.split(";")[0]!;
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${other}`, { headers: { cookie } })).text();
+    expect(page).toContain("Hi, Sam.");
+  });
+
+  it("rejects empty and overlong names and unknown events", async () => {
+    expect((await submit("   ")).status).toBe(400);
+    expect((await submit("x".repeat(101))).status).toBe(400);
+    expect((await submit("Sam", "9".repeat(32))).status).toBe(404);
   });
 });
