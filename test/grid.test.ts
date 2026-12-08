@@ -1,0 +1,63 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const ORIGIN = "https://example.com";
+const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+
+async function addEvent(token: string) {
+  await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind("h@example.com", "Party", "2026-06-01", token, Date.now())
+    .run();
+}
+
+async function upload(token: string, name: string) {
+  const body = new FormData();
+  body.append("original", jpeg(7));
+  body.append("thumb", jpeg(3));
+  const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
+    method: "POST",
+    body,
+    headers: { cookie: `guest_name=${name}` },
+  });
+  return ((await response.json()) as { id: string }).id;
+}
+
+describe("photo grid", () => {
+  it("lists thumbnails lazily, newest first, with uploader names", async () => {
+    const token = "3".repeat(32);
+    await addEvent(token);
+    const first = await upload(token, "Ann");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const second = await upload(token, "Bob");
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
+    const page = await response.text();
+    const a = page.indexOf(`${first}/thumb`);
+    const b = page.indexOf(`${second}/thumb`);
+    expect(b).toBeGreaterThan(-1);
+    expect(a).toBeGreaterThan(b);
+    expect(page).toContain('loading="lazy"');
+    expect(page).toContain("<figcaption>Bob</figcaption>");
+    expect(page).not.toContain(`${first}/original`);
+  });
+
+  it("serves files only for the event's own token", async () => {
+    const token = "5".repeat(32);
+    const other = "4".repeat(32);
+    await addEvent(token);
+    await addEvent(other);
+    const id = await upload(token, "Ann");
+    const ok = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/thumb`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get("content-type")).toBe("image/jpeg");
+    expect((await ok.arrayBuffer()).byteLength).toBe(3);
+    const full = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/original`);
+    expect((await full.arrayBuffer()).byteLength).toBe(7);
+    const wrongEvent = await exports.default.fetch(`${ORIGIN}/e/${other}/photos/${id}/thumb`);
+    expect(wrongEvent.status).toBe(404);
+    const unknown = await exports.default.fetch(`${ORIGIN}/e/${"9".repeat(32)}/photos/${id}/thumb`);
+    expect(unknown.status).toBe(404);
+  });
+});

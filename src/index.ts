@@ -58,6 +58,7 @@ const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
+const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
@@ -106,7 +107,18 @@ ${nameForm(event, value, error, "Continue")}
 </html>`, status);
 }
 
-function eventPage(event: EventRow, name: string): Response {
+type PhotoRow = { id: string; guest_name: string };
+
+function photoFigure(event: EventRow, photo: PhotoRow): string {
+  return `<figure><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"><figcaption>${escapeHtml(photo.guest_name)}</figcaption></figure>`;
+}
+
+async function eventPage(event: EventRow, name: string, env: Env): Promise<Response> {
+  const photos = await env.DB.prepare(
+    "SELECT id, guest_name FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC",
+  )
+    .bind(event.id)
+    .all<PhotoRow>();
   return html(`${eventHead(event.name)}
 <body>
 <h1>${escapeHtml(event.name)}</h1>
@@ -117,7 +129,22 @@ ${nameForm(event, name, "", "Save")}
 </details>
 <input type="file" id="pick" accept="image/*" multiple>
 <ul id="uploads"></ul>
+<div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px">
+${photos.results.map((p) => photoFigure(event, p)).join("\n")}
+</div>
 <script>
+const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
+const grid = document.getElementById("grid");
+function addPhoto(id) {
+  const figure = document.createElement("figure");
+  const img = document.createElement("img");
+  img.src = "/e/${event.share_token}/photos/" + id + "/thumb";
+  img.alt = "Photo by " + GUEST;
+  const caption = document.createElement("figcaption");
+  caption.textContent = GUEST;
+  figure.append(img, caption);
+  grid.prepend(figure);
+}
 const THUMB_SIZE = 400;
 const list = document.getElementById("uploads");
 document.getElementById("pick").addEventListener("change", (e) => {
@@ -145,16 +172,17 @@ async function upload(file) {
     const body = new FormData();
     body.append("original", file);
     body.append("thumb", await thumbnail(file), "thumb.jpg");
-    await new Promise((resolve, reject) => {
+    const id = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/e/${event.share_token}/photos");
       xhr.upload.onprogress = (p) => {
         if (p.lengthComputable) item.textContent = label + Math.round((p.loaded / p.total) * 100) + "%";
       };
-      xhr.onload = () => (xhr.status === 201 ? resolve() : reject(new Error(xhr.responseText || "upload failed")));
+      xhr.onload = () => (xhr.status === 201 ? resolve(JSON.parse(xhr.responseText).id) : reject(new Error(xhr.responseText || "upload failed")));
       xhr.onerror = () => reject(new Error("network error"));
       xhr.send(body);
     });
+    addPhoto(id);
     item.textContent = label + "done";
   } catch (err) {
     item.textContent = label + "failed (" + err.message + ")";
@@ -170,7 +198,7 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   if (!event) return notFound();
   if (!isNameSubmit) {
     const name = guestName(request);
-    return name ? eventPage(event, name) : namePrompt(event);
+    return name ? eventPage(event, name, env) : namePrompt(event);
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
   if (!name) return namePrompt(event, "", "Please enter your name.", 400);
@@ -220,6 +248,24 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     throw err;
   }
   return Response.json({ id }, { status: 201 });
+}
+
+async function photoFile(env: Env, token: string, id: string, kind: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const photo = await env.DB.prepare("SELECT content_type FROM photos WHERE id = ? AND event_id = ?")
+    .bind(id, event.id)
+    .first<{ content_type: string }>();
+  if (!photo) return notFound();
+  const object = await env.PHOTOS.get(`events/${event.id}/${id}/${kind}`);
+  if (!object) return notFound();
+  return new Response(object.body, {
+    headers: {
+      "content-type": kind === "thumb" ? "image/jpeg" : photo.content_type,
+      "cache-control": "private, max-age=86400",
+      "x-content-type-options": "nosniff",
+    },
+  });
 }
 
 function eventCard(event: EventRow): string {
@@ -424,6 +470,10 @@ export default {
     }
     if (route === "POST /host") return createEvent(request, env);
     if (route === "POST /logout") return logout(request, env);
+    const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (fileMatch) {
+      return request.method === "GET" ? photoFile(env, fileMatch[1]!, fileMatch[2]!, fileMatch[3]!) : notFound();
+    }
     const match = EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (match) {
       if (match[2] === "/photos") {
