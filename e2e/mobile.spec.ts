@@ -45,3 +45,40 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
 });
+
+test("guest taps a big fixed Add photos button and uploaded photos appear", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'upload-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Upload party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+
+  await page.goto(new URL(link).pathname);
+  await page.getByLabel("Your name").fill("Cleo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  const add = page.getByRole("button", { name: "Add photos" });
+  await expect(add).toBeInViewport();
+  expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+
+  const chooser = page.waitForEvent("filechooser");
+  await add.click();
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await (await chooser).setFiles([
+    { name: "a.png", mimeType: "image/png", buffer: png },
+    { name: "b.png", mimeType: "image/png", buffer: png },
+  ]);
+  await expect(page.locator("button.open")).toHaveCount(2);
+  await expect(page.locator("#status")).toHaveText("All 2 uploaded");
+  await expect(add).toBeInViewport();
+});

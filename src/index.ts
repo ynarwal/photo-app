@@ -2,7 +2,7 @@ import qrcode from "qrcode-generator";
 
 const STYLES = `<style>
 *, *::before, *::after { box-sizing: border-box; }
-body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px; max-width: 40rem; overflow-wrap: anywhere; }
+body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px 112px; max-width: 40rem; overflow-wrap: anywhere; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
 input { display: block; width: 100%; margin-top: 4px; }
@@ -163,7 +163,6 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <details><summary>Change your name</summary>
 ${nameForm(event, name, "", "Save")}
 </details>
-<input type="file" id="pick" accept="image/*" multiple>
 <ul id="uploads"></ul>
 <div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
@@ -178,6 +177,11 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 <button type="button" id="close">Close</button>
 </div></div>
 </dialog>
+<div id="bar" style="position:fixed;left:0;right:0;bottom:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ccc;text-align:center">
+<p id="status" role="status" style="margin:0 0 4px" hidden></p>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<button type="button" id="add" style="width:100%;max-width:28rem;min-height:56px;font-size:20px;font-weight:600">Add photos</button>
+</div>
 <script>
 const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
@@ -230,8 +234,32 @@ document.getElementById("close").addEventListener("click", () => viewer.close())
 viewer.addEventListener("close", () => full.removeAttribute("src"));
 const THUMB_SIZE = 400;
 const list = document.getElementById("uploads");
-document.getElementById("pick").addEventListener("change", (e) => {
-  for (const file of e.target.files) upload(file);
+const status = document.getElementById("status");
+const pick = document.getElementById("pick");
+document.getElementById("add").addEventListener("click", () => pick.click());
+let queue = Promise.resolve();
+let total = 0;
+let finished = 0;
+let failed = 0;
+function showStatus() {
+  status.hidden = false;
+  if (finished < total) status.textContent = "Uploading " + (finished + 1) + " of " + total;
+  else status.textContent = failed ? failed + " failed. Tap Retry above." : "All " + total + " uploaded";
+}
+function run(file) {
+  queue = queue.then(async () => {
+    const ok = await upload(file);
+    finished++;
+    if (!ok) failed++;
+    showStatus();
+  });
+}
+pick.addEventListener("change", (e) => {
+  if (finished === total) { total = 0; finished = 0; failed = 0; }
+  const files = [...e.target.files];
+  total += files.length;
+  showStatus();
+  for (const file of files) run(file);
   e.target.value = "";
 });
 async function thumbnail(file) {
@@ -266,9 +294,22 @@ async function upload(file) {
       xhr.send(body);
     });
     addPhoto(id);
-    item.textContent = label + "done";
+    item.remove();
+    return true;
   } catch (err) {
-    item.textContent = label + "failed (" + err.message + ")";
+    item.textContent = label + "failed (" + err.message + ") ";
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Retry";
+    retry.addEventListener("click", () => {
+      item.remove();
+      failed--;
+      finished--;
+      showStatus();
+      run(file);
+    });
+    item.append(retry);
+    return false;
   }
 }
 </script>
