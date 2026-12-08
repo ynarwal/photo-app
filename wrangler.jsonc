@@ -1,0 +1,6 @@
+{
+  "name": "photo-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "photos.ynarwal.com", "custom_domain": true }]
+}
