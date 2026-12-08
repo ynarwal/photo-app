@@ -7,7 +7,12 @@ const STYLES = `<style>
 [hidden] { display: none !important; }
 body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--accent); }
-section.event { border-top: 1px solid var(--line); padding-top: 8px; }
+section.event { border-top: 1px solid var(--line); }
+a.row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; padding: 12px 0; color: var(--fg); text-decoration: none; }
+a.row strong { font-size: 17px; }
+a.row small { color: var(--muted); font-size: 13px; }
+form.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
+button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
 input { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
@@ -483,13 +488,11 @@ function eventCard(event: EventRow & { extended: number }): string {
     ? ""
     : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit">Extend by 90 days</button></form>`;
   return `<section class="event">
-<h2>${escapeHtml(event.name)}</h2>
-<p>${escapeHtml(event.event_date)}</p>
-<p>Expires ${expiryDate(event)}</p>
+<a class="row" href="/e/${event.share_token}"><strong>${escapeHtml(event.name)}</strong><small>${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</small></a>
 ${extend}
 <p><input type="text" readonly value="${link}"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
-<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="secondary">Revoke link</button></form>
+<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
 </section>`;
 }
 
@@ -670,7 +673,7 @@ ${STYLES}
 </style></head>
 <body>
 <p>Signed in as ${escapeHtml(email)}</p>
-<form method="post" action="/host">
+<form method="post" action="/host" class="card">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
 <label>Date <input type="date" name="date" value="${escapeHtml(values.date)}" required></label>

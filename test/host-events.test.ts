@@ -79,4 +79,13 @@ describe("host events", () => {
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toContain("/login");
   });
+
+  it("lists each event as a tappable row to its page, with Revoke in red", async () => {
+    const cookie = await signIn("theme@example.com");
+    await create(cookie, { name: "Row party", date: "2026-06-01" });
+    const page = await list(cookie);
+    expect(page).toMatch(/<a class="row" href="\/e\/[0-9a-f]+"><strong>Row party<\/strong>/);
+    expect(page).toContain('class="danger">Revoke link');
+    expect(page).toContain('class="card"');
+  });
 });
