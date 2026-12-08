@@ -1,0 +1,11 @@
+import { expect, test } from "@playwright/test";
+
+test.use({ viewport: { width: 360, height: 740 } });
+
+test("the landing page leads to the sign-in page", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "One link for everyone's photos." })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("link", { name: "Create an event" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});

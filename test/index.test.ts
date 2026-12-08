@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 
 describe("home page", () => {
@@ -7,7 +8,25 @@ describe("home page", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
-    expect(await response.text()).toContain("<h1>Photos</h1>");
+    const page = await response.text();
+    expect(page).toContain("<h1>One link for everyone's photos.</h1>");
+    expect(page).toContain('<a class="cta" href="/login">Create an event</a>');
+    expect(page).toContain("<title>Photos: one link for everyone's photos</title>");
+    expect(page).toContain('<meta name="description"');
+    expect(page).not.toContain("Coming soon");
+  });
+
+  it("sends a signed-in host to their events", async () => {
+    const token = "landing-host-token";
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(hash, "landing@example.com", Date.now() + 3600_000)
+      .run();
+    const response = await exports.default.fetch("https://example.com/", { headers: { cookie: `session=${token}` } });
+    const page = await response.text();
+    expect(page).toContain('<a class="cta" href="/host">Your events</a>');
+    expect(page).not.toContain('href="/login"');
   });
 });
 
