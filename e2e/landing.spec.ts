@@ -9,3 +9,9 @@ test("the landing page leads to the sign-in page", async ({ page }) => {
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("a returning host can tap Sign in", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+});
