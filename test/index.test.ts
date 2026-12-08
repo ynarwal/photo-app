@@ -3,6 +3,16 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 
 describe("home page", () => {
+  it("draws a varied phone preview with the add button and Download all pill", async () => {
+    const page = await (await exports.default.fetch("https://example.com/")).text();
+    const fills = [...page.matchAll(/<i style="background:([^"]+)"><\/i>/g)].map((m) => m[1]);
+    expect(fills).toHaveLength(12);
+    expect(new Set(fills).size).toBe(12);
+    expect(page).toContain('<div class="phone" aria-hidden="true">');
+    expect(page).toContain('<b class="add">');
+    expect(page).toContain('<b class="pill">Download all</b>');
+  });
+
   it("serves the landing page as HTML", async () => {
     const response = await exports.default.fetch("https://example.com/");
 

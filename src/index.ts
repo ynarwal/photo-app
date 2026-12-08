@@ -80,9 +80,15 @@ body.landing { max-width: 32rem; }
 .landing ol { padding-left: 24px; margin: 0; }
 .landing li { margin: 8px 0; }
 a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
-.phone { width: 14rem; margin: 32px auto; border: 2px solid var(--line); border-radius: 28px; padding: 16px 8px 8px; }
-.phone header { display: flex; flex-direction: column; padding: 0 8px 8px; font-size: 14px; }
+.phone { width: 14rem; margin: 32px auto; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); }
+@media (prefers-color-scheme: light) { .phone { border-color: var(--muted); } }
+.screen { position: relative; border-radius: 28px; overflow: hidden; padding: 12px 6px 6px; background: var(--bg); }
+.phone header { display: flex; align-items: flex-start; justify-content: space-between; gap: 4px; padding: 0 6px 8px; font-size: 13px; }
+.phone header div { display: flex; flex-direction: column; min-width: 0; }
 .phone header span { color: var(--muted); font-size: 12px; }
+.phone .pill { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 10px; }
+.phone .add { position: absolute; right: 10px; bottom: 10px; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.phone .add svg { width: 16px; height: 16px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 .tiles i { aspect-ratio: 1; }
 .landing footer { margin-top: 16px; color: var(--muted); }
@@ -92,16 +98,22 @@ a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-r
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
 const LANDING_TILES = [
+  "color-mix(in srgb, var(--accent) 70%, var(--bg))",
+  "color-mix(in srgb, var(--fg) 40%, var(--bg))",
+  "color-mix(in srgb, var(--muted) 60%, var(--bg))",
   "var(--accent)",
-  "var(--line)",
-  "color-mix(in srgb, var(--accent) 50%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 35%, var(--bg))",
+  "color-mix(in srgb, var(--fg) 65%, var(--bg))",
   "var(--muted)",
+  "color-mix(in srgb, var(--accent) 50%, var(--fg))",
   "color-mix(in srgb, var(--fg) 25%, var(--bg))",
-  "color-mix(in srgb, var(--accent) 25%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 50%, var(--muted))",
+  "color-mix(in srgb, var(--muted) 35%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 20%, var(--fg))",
 ];
 
 function landingPage(isHost: boolean): string {
-  const tiles = Array.from({ length: 12 }, (_, i) => `<i style="background:${LANDING_TILES[(i * 5) % LANDING_TILES.length]}"></i>`).join("");
+  const tiles = LANDING_TILES.map((fill) => `<i style="background:${fill}"></i>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -127,8 +139,11 @@ ${isHost ? "" : `<p><small>Already have an event? <a href="/login">Sign in</a></
 <p><small style="color:var(--muted)">Looking for an event? Open the link or QR code your host shared.</small></p>
 </div>
 <div class="phone" aria-hidden="true">
-<header><strong>Sam and Alex's wedding</strong><span>12 photos</span></header>
+<div class="screen">
+<header><div><strong>Sam and Alex's wedding</strong><span>12 photos</span></div><b class="pill">Download all</b></header>
 <div class="tiles">${tiles}</div>
+<b class="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></b>
+</div>
 </div>
 </main>
 <footer><small>Events and their photos are deleted after 90 days. The host gets a warning email first and can extend once. Only people with the link can see them.</small></footer>
