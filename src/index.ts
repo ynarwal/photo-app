@@ -110,7 +110,7 @@ ${nameForm(event, value, error, "Continue")}
 type PhotoRow = { id: string; guest_name: string };
 
 function photoFigure(event: EventRow, photo: PhotoRow): string {
-  return `<figure><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"><figcaption>${escapeHtml(photo.guest_name)}</figcaption></figure>`;
+  return `<figure><button type="button" class="open" data-id="${photo.id}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button><figcaption>${escapeHtml(photo.guest_name)}</figcaption></figure>`;
 }
 
 async function eventPage(event: EventRow, name: string, env: Env): Promise<Response> {
@@ -132,19 +132,55 @@ ${nameForm(event, name, "", "Save")}
 <div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px">
 ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 </div>
+<dialog id="viewer" style="max-width:100vw;max-height:100vh;width:100%;height:100%;margin:0;padding:8px;box-sizing:border-box;background:#000;color:#fff">
+<div style="display:flex;flex-direction:column;height:100%;gap:8px">
+<img id="full" alt="" style="flex:1;min-height:0;object-fit:contain;width:100%">
+<div style="display:flex;gap:8px;justify-content:space-between">
+<button type="button" id="prev">Previous</button>
+<a id="download" href="#" download style="color:#fff;align-self:center">Download</a>
+<button type="button" id="next">Next</button>
+<button type="button" id="close">Close</button>
+</div></div>
+</dialog>
 <script>
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const grid = document.getElementById("grid");
 function addPhoto(id) {
   const figure = document.createElement("figure");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "open";
+  button.dataset.id = id;
   const img = document.createElement("img");
   img.src = "/e/${event.share_token}/photos/" + id + "/thumb";
   img.alt = "Photo by " + GUEST;
+  button.append(img);
   const caption = document.createElement("figcaption");
   caption.textContent = GUEST;
-  figure.append(img, caption);
+  figure.append(button, caption);
   grid.prepend(figure);
 }
+const viewer = document.getElementById("viewer");
+const full = document.getElementById("full");
+let current = null;
+function show(button) {
+  if (!button) return;
+  current = button;
+  const base = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
+  full.src = base;
+  full.alt = button.querySelector("img").alt;
+  document.getElementById("download").href = base + "?download=1";
+}
+grid.addEventListener("click", (e) => {
+  const button = e.target.closest("button.open");
+  if (!button) return;
+  show(button);
+  viewer.showModal();
+});
+document.getElementById("prev").addEventListener("click", () => show(current.closest("figure").previousElementSibling?.querySelector("button.open")));
+document.getElementById("next").addEventListener("click", () => show(current.closest("figure").nextElementSibling?.querySelector("button.open")));
+document.getElementById("close").addEventListener("click", () => viewer.close());
+viewer.addEventListener("close", () => full.removeAttribute("src"));
 const THUMB_SIZE = 400;
 const list = document.getElementById("uploads");
 document.getElementById("pick").addEventListener("change", (e) => {
@@ -250,7 +286,14 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   return Response.json({ id }, { status: 201 });
 }
 
-async function photoFile(env: Env, token: string, id: string, kind: string): Promise<Response> {
+const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
+
+function downloadName(eventName: string, id: string, contentType: string): string {
+  const slug = eventName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "photo";
+  return `${slug}-${id.slice(0, 8)}.${EXTENSIONS[contentType] ?? "jpg"}`;
+}
+
+async function photoFile(env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const photo = await env.DB.prepare("SELECT content_type FROM photos WHERE id = ? AND event_id = ?")
@@ -259,8 +302,13 @@ async function photoFile(env: Env, token: string, id: string, kind: string): Pro
   if (!photo) return notFound();
   const object = await env.PHOTOS.get(`events/${event.id}/${id}/${kind}`);
   if (!object) return notFound();
+  const disposition: Record<string, string> =
+    download && kind === "original"
+      ? { "content-disposition": `attachment; filename="${downloadName(event.name, id, photo.content_type)}"` }
+      : {};
   return new Response(object.body, {
     headers: {
+      ...disposition,
       "content-type": kind === "thumb" ? "image/jpeg" : photo.content_type,
       "cache-control": "private, max-age=86400",
       "x-content-type-options": "nosniff",
@@ -470,9 +518,11 @@ export default {
     }
     if (route === "POST /host") return createEvent(request, env);
     if (route === "POST /logout") return logout(request, env);
-    const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(new URL(request.url).pathname);
+    const url = new URL(request.url);
+    const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(url.pathname);
     if (fileMatch) {
-      return request.method === "GET" ? photoFile(env, fileMatch[1]!, fileMatch[2]!, fileMatch[3]!) : notFound();
+      const download = url.searchParams.has("download");
+      return request.method === "GET" ? photoFile(env, fileMatch[1]!, fileMatch[2]!, fileMatch[3]!, download) : notFound();
     }
     const match = EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (match) {
