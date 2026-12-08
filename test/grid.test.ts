@@ -27,7 +27,7 @@ async function upload(token: string, name: string) {
 
 describe("photo grid", () => {
   it("has a fixed Add photos button wired to a multi-image picker", async () => {
-    const token = "4".repeat(32);
+    const token = "a".repeat(32);
     await addEvent(token);
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
     const page = await response.text();
