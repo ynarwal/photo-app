@@ -174,6 +174,14 @@ function guestName(request: Request): string | null {
   }
 }
 
+const HOST_NAME = "Host";
+
+async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
+  const name = guestName(request);
+  if (name) return name;
+  return (await sessionEmail(request, env)) === event.host_email ? HOST_NAME : null;
+}
+
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
   return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ?`)
@@ -555,7 +563,7 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   const event = await findEvent(token, env);
   if (!event) return notFound();
   if (!isNameSubmit) {
-    const name = guestName(request);
+    const name = await actingName(request, env, event);
     if (!name) return namePrompt(event);
     return eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env);
   }
@@ -580,7 +588,7 @@ function badRequest(message: string, status = 400): Response {
 async function uploadPhoto(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const name = guestName(request);
+  const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
 
   const form = await request.formData();
@@ -649,7 +657,7 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
 async function likePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const name = guestName(request);
+  const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
   if (!photo) return notFound();
@@ -678,8 +686,9 @@ async function listComments(env: Env, token: string, id: string): Promise<Respon
 }
 
 async function addComment(request: Request, env: Env, token: string, id: string): Promise<Response> {
-  if (!(await photoInEvent(env, token, id))) return notFound();
-  const name = guestName(request);
+  const found = await photoInEvent(env, token, id);
+  if (!found) return notFound();
+  const name = await actingName(request, env, found.event);
   if (!name) return badRequest("Enter your name first.", 403);
   const data: unknown = await request.json().catch(() => null);
   const raw = data && typeof data === "object" && "body" in data ? data.body : null;

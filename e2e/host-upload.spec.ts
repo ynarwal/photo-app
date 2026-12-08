@@ -1,0 +1,32 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("the host uploads to their own event without typing a name", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `hostup-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const page = await context.newPage();
+  await page.goto("/host");
+  await page.getByLabel("Event name").fill(`Host upload ${RUN}`);
+  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByRole("button", { name: "Create event" }).click();
+  const link = await page.getByRole("textbox").first().inputValue();
+
+  await page.goto(new URL(link).pathname);
+  await expect(page.getByText("Hi, Host.")).toBeVisible();
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator("button.open")).toHaveAttribute("data-name", "Host");
+});
