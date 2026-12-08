@@ -34,6 +34,9 @@ img { max-width: 100%; }
 #viewer a { color: #fff; }
 #stage { flex: 1; min-height: 0; display: flex; touch-action: none; }
 #full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
+#top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+#top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
+#count { margin: 0; color: var(--muted); font-size: 13px; }
 #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); text-align: center; }
 #status { margin: 0 0 4px; color: var(--muted); }
 #add { width: 100%; max-width: 28rem; min-height: 56px; font-size: 20px; margin: 0; }
@@ -171,6 +174,10 @@ function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string 
   return `<figure><button type="button" class="open" data-id="${photo.id}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button><figcaption>${escapeHtml(photo.guest_name)}</figcaption>${isHost ? DELETE_BUTTON : ""}</figure>`;
 }
 
+function photoCount(n: number): string {
+  return `${n} ${n === 1 ? "photo" : "photos"}`;
+}
+
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env): Promise<Response> {
   const photos = await env.DB.prepare(
     "SELECT id, guest_name FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC",
@@ -179,7 +186,10 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     .all<PhotoRow>();
   return html(`${eventHead(event.name)}
 <body>
+<header id="top">
 <h1>${escapeHtml(event.name)}</h1>
+<p id="count">${photoCount(photos.results.length)}</p>
+</header>
 <p>${escapeHtml(event.event_date)}</p>
 <p>Expires ${expiryDate(event)}</p>
 <p>Hi, ${escapeHtml(name)}.</p>
@@ -213,6 +223,10 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const grid = document.getElementById("grid");
+function updateCount() {
+  const n = grid.children.length;
+  document.getElementById("count").textContent = n + (n === 1 ? " photo" : " photos");
+}
 function addPhoto(id) {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
@@ -228,6 +242,7 @@ function addPhoto(id) {
   figure.append(button, caption);
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(DELETE_BUTTON)});
   grid.prepend(figure);
+  updateCount();
 }
 const viewer = document.getElementById("viewer");
 const full = document.getElementById("full");
@@ -246,7 +261,7 @@ grid.addEventListener("click", async (e) => {
     const figure = del.closest("figure");
     if (!confirm("Delete this photo for everyone? This can't be undone.")) return;
     const res = await fetch("/e/${event.share_token}/photos/" + figure.querySelector("button.open").dataset.id + "/delete", { method: "POST" });
-    if (res.ok) figure.remove();
+    if (res.ok) { figure.remove(); updateCount(); }
     else alert("Couldn't delete the photo.");
     return;
   }
