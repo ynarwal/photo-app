@@ -46,6 +46,31 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
 });
 
+test("event page is dark with an accent Add photos button", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'theme-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Theme party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+
+  const page = await context.newPage();
+  await page.goto(new URL(link).pathname);
+  await page.getByLabel("Your name").fill("Cleo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
+  const add = page.getByRole("button", { name: "Add photos" });
+  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(29, 155, 240)");
+  await expectNoSidewaysScroll(page);
+});
+
 test("guest taps a big fixed Add photos button and uploaded photos appear", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

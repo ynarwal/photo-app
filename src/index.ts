@@ -1,19 +1,42 @@
 import qrcode from "qrcode-generator";
 
 const STYLES = `<style>
+:root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #fff; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1a8cd8; } }
 *, *::before, *::after { box-sizing: border-box; }
-body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px 112px; max-width: 40rem; overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px 112px; max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
+a { color: var(--accent); }
+figcaption { color: var(--muted); font-size: 14px; }
+section.event { border-top: 1px solid var(--line); padding-top: 8px; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
-input { display: block; width: 100%; margin-top: 4px; }
+input { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+input:focus { outline: none; border-color: var(--accent); }
 input[type="file"] { padding: 8px 0; }
-button { cursor: pointer; }
+button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
+button.secondary, button.delete, button.copy, button.share { background: transparent; color: var(--accent); }
+button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 summary, a { display: inline-flex; align-items: center; min-height: 44px; }
 form button, p button { width: 100%; margin: 4px 0; }
-button.open { width: 100%; min-height: 0; padding: 0; border: 0; background: none; margin: 0; }
+button.open { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; margin: 0; }
 button.open img { display: block; width: 100%; height: auto; }
 figure { margin: 0; }
 img { max-width: 100%; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; }
+#viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 8px; border: 0; background: #000; color: #fff; }
+#viewer .col { display: flex; flex-direction: column; height: 100%; gap: 8px; }
+#viewer .row { display: flex; gap: 8px; }
+#viewer .nav { padding-bottom: env(safe-area-inset-bottom); }
+#viewer .nav button { flex: 1; min-height: 56px; font-size: 20px; margin: 0; }
+#viewer .end { justify-content: space-between; }
+#viewer #close { min-width: 96px; width: auto; margin: 0; }
+#viewer a { color: #fff; }
+#stage { flex: 1; min-height: 0; display: flex; touch-action: none; }
+#full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
+#bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); text-align: center; }
+#status { margin: 0 0 4px; color: var(--muted); }
+#add { width: 100%; max-width: 28rem; min-height: 56px; font-size: 20px; margin: 0; }
 @media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
 </style>`;
 
@@ -164,27 +187,27 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 ${nameForm(event, name, "", "Save")}
 </details>
 <ul id="uploads"></ul>
-<div id="grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:4px">
+<div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
-<dialog id="viewer" style="max-width:100vw;max-height:100vh;width:100%;height:100%;margin:0;padding:8px;box-sizing:border-box;background:#000;color:#fff">
-<div style="display:flex;flex-direction:column;height:100%;gap:8px">
-<div id="stage" style="flex:1;min-height:0;display:flex;touch-action:none">
-<img id="full" alt="" draggable="false" style="flex:1;min-width:0;object-fit:contain;width:100%">
+<dialog id="viewer">
+<div class="col">
+<div id="stage">
+<img id="full" alt="" draggable="false">
 </div>
-<div style="display:flex;gap:8px;padding-bottom:env(safe-area-inset-bottom)">
-<button type="button" id="prev" style="flex:1;min-height:56px;font-size:20px">Previous</button>
-<button type="button" id="next" style="flex:1;min-height:56px;font-size:20px">Next</button>
+<div class="row nav">
+<button type="button" id="prev" class="secondary">Previous</button>
+<button type="button" id="next" class="secondary">Next</button>
 </div>
-<div style="display:flex;gap:8px;justify-content:space-between">
-<a id="download" href="#" download style="color:#fff;min-height:44px;display:flex;align-items:center">Download</a>
-<button type="button" id="close" style="min-height:44px;min-width:96px">Close</button>
+<div class="row end">
+<a id="download" href="#" download>Download</a>
+<button type="button" id="close" class="secondary">Close</button>
 </div></div>
 </dialog>
-<div id="bar" style="position:fixed;left:0;right:0;bottom:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #ccc;text-align:center">
-<p id="status" role="status" style="margin:0 0 4px" hidden></p>
+<div id="bar">
+<p id="status" role="status" hidden></p>
 <input type="file" id="pick" accept="image/*" multiple hidden>
-<button type="button" id="add" style="width:100%;max-width:28rem;min-height:56px;font-size:20px;font-weight:600">Add photos</button>
+<button type="button" id="add">Add photos</button>
 </div>
 <script>
 const IS_HOST = ${isHost};
@@ -445,7 +468,7 @@ function eventCard(event: EventRow & { extended: number }): string {
 ${extend}
 <p><input type="text" readonly value="${link}"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
-<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit">Revoke link</button></form>
+<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="secondary">Revoke link</button></form>
 </section>`;
 }
 
