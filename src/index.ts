@@ -74,22 +74,65 @@ img { max-width: 100%; }
 #uploads button { min-height: 32px; padding: 2px 12px; margin-left: 8px; }
 #add { width: 56px; height: 56px; min-height: 56px; padding: 0; margin: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 #add svg { width: 28px; height: 28px; }
+body.landing { max-width: 32rem; }
+.landing h1 { font-size: 32px; line-height: 1.15; margin: 24px 0 12px; }
+.landing h2 { font-size: 20px; margin: 24px 0 4px; }
+.landing ol { padding-left: 24px; margin: 0; }
+.landing li { margin: 8px 0; }
+a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+.phone { width: 14rem; margin: 32px auto; border: 2px solid var(--line); border-radius: 28px; padding: 16px 8px 8px; }
+.phone header { display: flex; flex-direction: column; padding: 0 8px 8px; font-size: 14px; }
+.phone header span { color: var(--muted); font-size: 12px; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.tiles i { aspect-ratio: 1; }
+.landing footer { margin-top: 16px; color: var(--muted); }
+@media (min-width: 48rem) { body.landing { max-width: 52rem; } .landing main { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; } .landing main > div:first-child { max-width: 32rem; } }
 @media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
 </style>`;
 
-const PAGE = `<!DOCTYPE html>
+const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
+const LANDING_TILES = [
+  "var(--accent)",
+  "var(--line)",
+  "color-mix(in srgb, var(--accent) 50%, var(--bg))",
+  "var(--muted)",
+  "color-mix(in srgb, var(--fg) 25%, var(--bg))",
+  "color-mix(in srgb, var(--accent) 25%, var(--bg))",
+];
+
+function landingPage(isHost: boolean): string {
+  const tiles = Array.from({ length: 12 }, (_, i) => `<i style="background:${LANDING_TILES[(i * 5) % LANDING_TILES.length]}"></i>`).join("");
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photos</title>
+<title>Photos: one link for everyone's photos</title>
+<meta name="description" content="${LANDING_SUBHEAD}">
 ${STYLES}
 </head>
-<body>
-<h1>Photos</h1>
-<p>Share photos from your wedding, trip or party in one place. Coming soon.</p>
+<body class="landing">
+<main>
+<div>
+<h1>One link for everyone's photos.</h1>
+<p>${LANDING_SUBHEAD}</p>
+<p><a class="cta" href="${isHost ? "/host" : "/login"}">${isHost ? "Your events" : "Create an event"}</a></p>
+<h2>How it works</h2>
+<ol>
+<li>Create an event and print its QR code.</li>
+<li>Guests scan it and add photos from their camera roll.</li>
+<li>Everyone sees every photo, newest first, and can download them all.</li>
+</ol>
+</div>
+<div class="phone" aria-hidden="true">
+<header><strong>Sam and Alex's wedding</strong><span>12 photos</span></header>
+<div class="tiles">${tiles}</div>
+</div>
+</main>
+<footer><small>Events and their photos are deleted after 90 days. Only people with the link can see them.</small></footer>
 </body>
 </html>`;
+}
 
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 const SESSION_TTL_S = 30 * 24 * 60 * 60;
@@ -1170,6 +1213,6 @@ export default {
         return guestEvent(request, env, match[1]!, isNameSubmit);
       }
     }
-    return html(PAGE);
+    return html(landingPage((await sessionEmail(request, env)) !== null));
   },
 } satisfies ExportedHandler<Env>;
