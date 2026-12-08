@@ -15,3 +15,10 @@ test("a returning host can tap Sign in", async ({ page }) => {
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
+
+test("the Create an event pill is visible without scrolling on a phone", async ({ page }) => {
+  await page.goto("/");
+  const box = await page.getByRole("link", { name: "Create an event" }).boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(740);
+});
