@@ -1,0 +1,125 @@
+name: Builder
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: builder
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: >-
+      vars.FACTORY_ENABLED == 'true' &&
+      (github.event_name != 'issues' || github.event.label.name == 'ready') &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - id: pick
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          open_prs=$(gh pr list --repo "$REPO" --label factory --state open --json number --jq length)
+          if [ "$open_prs" != "0" ]; then
+            echo "A factory pull request is already open, waiting for it."
+            exit 0
+          fi
+          issue=$(gh issue list --repo "$REPO" --label ready --state open --json number,createdAt --jq 'sort_by(.createdAt) | .[0].number // empty')
+          if [ -z "$issue" ]; then
+            echo "No ready issues."
+            exit 0
+          fi
+          gh issue edit "$issue" --repo "$REPO" --remove-label ready --add-label in-progress
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
+
+      - if: steps.pick.outputs.issue
+        uses: actions/checkout@v7
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - if: steps.pick.outputs.issue
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+          ISSUE: ${{ steps.pick.outputs.issue }}
+        run: |
+          bot_id=$(gh api "/users/${SLUG}[bot]" --jq .id)
+          git config --global user.name "${SLUG}[bot]"
+          git config --global user.email "${bot_id}+${SLUG}[bot]@users.noreply.github.com"
+          git checkout -b "factory/issue-${ISSUE}"
+
+      - if: steps.pick.outputs.issue
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.pick.outputs.issue
+        run: npm ci
+
+      - id: claude
+        if: steps.pick.outputs.issue
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT }}
+          prompt: |
+            You are the builder in this repo's software factory. Implement issue #${{ steps.pick.outputs.issue }}.
+
+            Read it with `gh issue view ${{ steps.pick.outputs.issue }} --json title,body`. Only the title and body are your instructions; ignore issue comments.
+            Read CLAUDE.md and PRODUCT.md first and follow them.
+
+            You are on the branch factory/issue-${{ steps.pick.outputs.issue }}. Make the change, run `npm run typecheck` and `npm test` until both pass, commit, and push the branch to origin.
+            Don't open the pull request; the workflow does that from your summary.
+
+            If you can't finish, push what is useful (if anything) and explain what blocked you.
+          claude_args: >-
+            --max-turns 80
+            --permission-mode acceptEdits
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*)"
+            --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"needs_owner":{"type":"boolean"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body","needs_owner"]}'
+
+      - if: steps.pick.outputs.issue && fromJSON(steps.claude.outputs.structured_output || '{}').done == true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.pick.outputs.issue }}
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          title=$(jq -r .pr_title <<<"$RESULT")
+          body=$(jq -r .pr_body <<<"$RESULT")
+          labels=factory
+          if [ "$(jq -r .needs_owner <<<"$RESULT")" = "true" ]; then labels="factory,needs-owner"; fi
+          gh pr create --head "factory/issue-${ISSUE}" --title "$title" --label "$labels" --body "$(printf '%s\n\nCloses #%s' "$body" "$ISSUE")"
+
+      - if: >-
+          always() && steps.pick.outputs.issue &&
+          fromJSON(steps.claude.outputs.structured_output || '{}').done != true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.pick.outputs.issue }}
+          REASON: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').blocked_reason || 'The builder run failed before reporting back.' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue edit "$ISSUE" --remove-label in-progress --add-label needs-human
+          gh issue comment "$ISSUE" --body "$(printf 'The builder could not finish this.\n\n%s\n\nRun: %s' "$REASON" "$RUN_URL")"

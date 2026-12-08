@@ -1,0 +1,80 @@
+name: Reviewer
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reviewer-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: >-
+      vars.FACTORY_ENABLED == 'true' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.pull_request.user.login == vars.FACTORY_BOT || github.event.pull_request.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+        run: gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: claude
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT }}
+          prompt: |
+            You are the reviewer in this repo's software factory. You did not write this change. Review pull request #${{ github.event.pull_request.number }}.
+
+            Read CLAUDE.md and PRODUCT.md, then the diff with `git diff origin/${{ github.event.pull_request.base.ref }}...HEAD`.
+            CI runs the tests separately, so don't run them. Check:
+            - It does what its linked issue asks and nothing PRODUCT.md rules out.
+            - It has tests for the behaviour it adds, and they would fail without the change.
+            - It is simple and follows CLAUDE.md.
+            - Whether it touches anything in the "Needs owner approval" list.
+
+            Post your review as one comment with `gh pr comment ${{ github.event.pull_request.number }} --body "..."`: a verdict line, then only the problems that matter, each with file and line.
+            Pass it unless something is wrong; don't block on taste.
+          claude_args: >-
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
+            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"needs_owner":{"type":"boolean"},"summary":{"type":"string"}},"required":["pass","needs_owner","summary"]}'
+
+      - if: always()
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          if [ -z "$RESULT" ]; then
+            gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Reviewer did not report back"
+            exit 1
+          fi
+          state=failure
+          if [ "$(jq -r .pass <<<"$RESULT")" = "true" ]; then state=success; fi
+          description=$(jq -r .summary <<<"$RESULT" | cut -c1-140)
+          gh api "repos/${REPO}/statuses/${SHA}" -f state="$state" -f context=factory/review -f description="$description"
+          if [ "$(jq -r .needs_owner <<<"$RESULT")" = "true" ]; then gh pr edit "$PR" --repo "$REPO" --add-label needs-owner; fi
