@@ -33,6 +33,13 @@ button.like[aria-pressed="true"] { color: #f91880; }
 button.like[aria-pressed="true"] svg { fill: currentColor; }
 #viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; color: #fff; font-size: 14px; }
 #viewer .pill.like[aria-pressed="true"] { color: #f91880; }
+#comments { max-height: 30vh; overflow-y: auto; padding: 0 16px; font-size: 14px; }
+#comments p { margin: 4px 0; }
+#comments .by { font-weight: 700; margin-right: 6px; }
+#comments button { min-height: 32px; margin: 0 0 0 6px; padding: 0 10px; font-size: 12px; }
+#comment-form { display: flex; gap: 8px; padding: 8px 16px 0; }
+#comment-form input { flex: 1; margin: 0; }
+#comment-form button { margin: 0; }
 img { max-width: 100%; }
 #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
@@ -135,6 +142,9 @@ const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
+const COMMENT_MAX = 500;
+const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$/;
+const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
@@ -239,6 +249,11 @@ ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 <button type="button" id="prev" class="secondary">Previous</button>
 <button type="button" id="next" class="secondary">Next</button>
 </div>
+<div id="comments"></div>
+<form id="comment-form">
+<input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment" aria-label="Add a comment" required>
+<button type="submit">Post</button>
+</form>
 <div class="info">
 <span id="who"></span>
 <div class="actions">
@@ -290,7 +305,46 @@ function show(button) {
   document.getElementById("who").textContent = button.dataset.name;
   document.getElementById("download").href = base + "?download=1";
   syncLike();
+  loadComments();
 }
+async function loadComments() {
+  const box = document.getElementById("comments");
+  const id = current.dataset.id;
+  box.replaceChildren();
+  const res = await fetch(commentsUrl(id));
+  if (!res.ok || current.dataset.id !== id) return;
+  for (const c of (await res.json()).comments) box.append(commentRow(id, c));
+}
+function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
+function commentRow(photoId, c) {
+  const row = document.createElement("p");
+  const by = document.createElement("span");
+  by.className = "by";
+  by.textContent = c.guest_name;
+  row.append(by, document.createTextNode(c.body));
+  if (IS_HOST) {
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "secondary";
+    del.textContent = "Delete";
+    del.setAttribute("aria-label", "Delete comment");
+    del.addEventListener("click", async () => {
+      const res = await fetch(commentsUrl(photoId) + "/" + c.id + "/delete", { method: "POST" });
+      if (res.ok) row.remove();
+    });
+    row.append(del);
+  }
+  return row;
+}
+document.getElementById("comment-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("comment-input");
+  const id = current.dataset.id;
+  const res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: input.value }) });
+  if (!res.ok) { alert("Couldn't post the comment."); return; }
+  input.value = "";
+  if (current.dataset.id === id) document.getElementById("comments").append(commentRow(id, await res.json()));
+});
 function syncLike() {
   const src = current.closest("figure").querySelector("button.like");
   const dst = document.getElementById("like-full");
@@ -503,12 +557,51 @@ async function likePhoto(request: Request, env: Env, token: string, id: string):
   return Response.json({ liked, count: count!.results[0]!.n });
 }
 
+async function photoInEvent(env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {
+  const event = await findEvent(token, env);
+  if (!event) return null;
+  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
+  return photo ? { event } : null;
+}
+
+async function listComments(env: Env, token: string, id: string): Promise<Response> {
+  if (!(await photoInEvent(env, token, id))) return notFound();
+  const rows = await env.DB.prepare("SELECT id, guest_name, body FROM comments WHERE photo_id = ? ORDER BY id").bind(id).all();
+  return Response.json({ comments: rows.results });
+}
+
+async function addComment(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  if (!(await photoInEvent(env, token, id))) return notFound();
+  const name = guestName(request);
+  if (!name) return badRequest("Enter your name first.", 403);
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "body" in data ? data.body : null;
+  const body = typeof raw === "string" ? raw.trim() : "";
+  if (!body) return badRequest("Write a comment first.");
+  if (body.length > COMMENT_MAX) return badRequest(`Comments must be ${COMMENT_MAX} characters or fewer.`);
+  const row = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
+    .bind(id, name, body, Date.now())
+    .first<{ id: number }>();
+  return Response.json({ id: row!.id, guest_name: name, body }, { status: 201 });
+}
+
+async function deleteComment(request: Request, env: Env, token: string, id: string, commentId: string): Promise<Response> {
+  const found = await photoInEvent(env, token, id);
+  if (!found) return notFound();
+  const email = await sessionEmail(request, env);
+  if (email !== found.event.host_email) return badRequest("Only the host can delete comments.", 403);
+  const deleted = await env.DB.prepare("DELETE FROM comments WHERE id = ? AND photo_id = ?").bind(Number(commentId), id).run();
+  if (deleted.meta.changes === 0) return notFound();
+  return new Response(null, { status: 204 });
+}
+
 async function deletePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
   if (email !== event.host_email) return badRequest("Only the host can delete photos.", 403);
-  const [, deleted] = await env.DB.batch([
+  const [, , deleted] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id),
   ]);
@@ -831,6 +924,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
@@ -881,6 +975,17 @@ export default {
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
+    }
+    const commentsMatch = COMMENTS_PATH_PATTERN.exec(url.pathname);
+    if (commentsMatch) {
+      const [, t, id] = commentsMatch;
+      if (request.method === "GET") return listComments(env, t!, id!);
+      return request.method === "POST" ? addComment(request, env, t!, id!) : notFound();
+    }
+    const commentDeleteMatch = COMMENT_DELETE_PATH_PATTERN.exec(url.pathname);
+    if (commentDeleteMatch) {
+      const [, t, id, cid] = commentDeleteMatch;
+      return request.method === "POST" ? deleteComment(request, env, t!, id!, cid!) : notFound();
     }
     const likeMatch = LIKE_PATH_PATTERN.exec(url.pathname);
     if (likeMatch) {
