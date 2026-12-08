@@ -27,6 +27,12 @@ form button, p button { width: 100%; margin: 4px 0; }
 button.open { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; margin: 0; }
 button.open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 figure { margin: 0; }
+button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
+button.like svg { width: 16px; height: 16px; }
+button.like[aria-pressed="true"] { color: #f91880; }
+button.like[aria-pressed="true"] svg { fill: currentColor; }
+#viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; color: #fff; font-size: 14px; }
+#viewer .pill.like[aria-pressed="true"] { color: #f91880; }
 img { max-width: 100%; }
 #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
@@ -129,6 +135,7 @@ const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
+const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
@@ -179,12 +186,18 @@ ${nameForm(event, value, error, "Continue")}
 </html>`, status);
 }
 
-type PhotoRow = { id: string; guest_name: string };
+type PhotoRow = { id: string; guest_name: string; likes: number; liked: number };
 
 const DELETE_BUTTON = '<button type="button" id="delete" class="pill" aria-label="Delete photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
 
-function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
-  return `<figure><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button></figure>`;
+const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></svg>';
+
+function likeButton(liked: boolean, count: number): string {
+  return `<button type="button" class="like" aria-pressed="${liked}" aria-label="Like">${HEART}<span class="n">${count}</span></button>`;
+}
+
+function photoFigure(event: EventRow, photo: PhotoRow): string {
+  return `<figure><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
 }
 
 function photoCount(n: number): string {
@@ -193,9 +206,12 @@ function photoCount(n: number): string {
 
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env): Promise<Response> {
   const photos = await env.DB.prepare(
-    "SELECT id, guest_name FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC",
+    `SELECT id, guest_name,
+      (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
+      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked
+    FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC`,
   )
-    .bind(event.id)
+    .bind(name, event.id)
     .all<PhotoRow>();
   return html(`${eventHead(event.name)}
 <body>
@@ -211,7 +227,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 ${nameForm(event, name, "", "Save")}
 </details>
 <div id="grid">
-${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
+${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 </div>
 <dialog id="viewer">
 <div class="col">
@@ -226,6 +242,7 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 <div class="info">
 <span id="who"></span>
 <div class="actions">
+<button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
 ${isHost ? DELETE_BUTTON : ""}
 <a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </div>
@@ -257,6 +274,7 @@ function addPhoto(id) {
   button.append(img);
   button.dataset.name = GUEST;
   figure.append(button);
+  figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
   grid.prepend(figure);
   updateCount();
 }
@@ -271,8 +289,29 @@ function show(button) {
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
   document.getElementById("download").href = base + "?download=1";
+  syncLike();
 }
+function syncLike() {
+  const src = current.closest("figure").querySelector("button.like");
+  const dst = document.getElementById("like-full");
+  dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
+  dst.querySelector(".n").textContent = src.querySelector(".n").textContent;
+}
+async function toggleLike(figure) {
+  const button = figure.querySelector("button.like");
+  const id = figure.querySelector("button.open").dataset.id;
+  const liked = button.getAttribute("aria-pressed") !== "true";
+  const res = await fetch("/e/${event.share_token}/photos/" + id + "/like", { method: liked ? "POST" : "DELETE" });
+  if (!res.ok) return;
+  const data = await res.json();
+  button.setAttribute("aria-pressed", String(data.liked));
+  button.querySelector(".n").textContent = data.count;
+  if (current && current.closest("figure") === figure) syncLike();
+}
+document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
 grid.addEventListener("click", (e) => {
+  const like = e.target.closest("button.like");
+  if (like) { toggleLike(like.closest("figure")); return; }
   const button = e.target.closest("button.open");
   if (!button) return;
   show(button);
@@ -446,13 +485,34 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   return Response.json({ id }, { status: 201 });
 }
 
+async function likePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const name = guestName(request);
+  if (!name) return badRequest("Enter your name first.", 403);
+  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
+  if (!photo) return notFound();
+  const liked = request.method === "POST";
+  const change = liked
+    ? env.DB.prepare("INSERT OR IGNORE INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, ?)").bind(id, name, Date.now())
+    : env.DB.prepare("DELETE FROM likes WHERE photo_id = ? AND guest_name = ?").bind(id, name);
+  const [, count] = await env.DB.batch<{ n: number }>([
+    change,
+    env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(id),
+  ]);
+  return Response.json({ liked, count: count!.results[0]!.n });
+}
+
 async function deletePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
   if (email !== event.host_email) return badRequest("Only the host can delete photos.", 403);
-  const deleted = await env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).run();
-  if (deleted.meta.changes === 0) return notFound();
+  const [, deleted] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
+    env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id),
+  ]);
+  if (deleted!.meta.changes === 0) return notFound();
   await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`]);
   return new Response(null, { status: 204 });
 }
@@ -771,6 +831,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
@@ -820,6 +881,11 @@ export default {
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
+    }
+    const likeMatch = LIKE_PATH_PATTERN.exec(url.pathname);
+    if (likeMatch) {
+      const allowed = request.method === "POST" || request.method === "DELETE";
+      return allowed ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
     }
     const zipMatch = ZIP_PATH_PATTERN.exec(url.pathname);
     if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!) : notFound();
