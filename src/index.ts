@@ -7,7 +7,6 @@ const STYLES = `<style>
 [hidden] { display: none !important; }
 body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--accent); }
-figcaption { color: var(--muted); font-size: 14px; }
 section.event { border-top: 1px solid var(--line); padding-top: 8px; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
@@ -15,23 +14,25 @@ input { display: block; width: 100%; margin-top: 4px; background: var(--bg); col
 input:focus { outline: none; border-color: var(--accent); }
 input[type="file"] { padding: 8px 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
-button.secondary, button.delete, button.copy, button.share { background: transparent; color: var(--accent); }
+button.secondary, button.copy, button.share { background: transparent; color: var(--accent); }
 button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 summary, a { display: inline-flex; align-items: center; min-height: 44px; }
 form button, p button { width: 100%; margin: 4px 0; }
 button.open { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; margin: 0; }
-button.open img { display: block; width: 100%; height: auto; }
+button.open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 figure { margin: 0; }
 img { max-width: 100%; }
-#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; }
-#viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 8px; border: 0; background: #000; color: #fff; }
-#viewer .col { display: flex; flex-direction: column; height: 100%; gap: 8px; }
-#viewer .row { display: flex; gap: 8px; }
-#viewer .nav { padding-bottom: env(safe-area-inset-bottom); }
-#viewer .nav button { flex: 1; min-height: 56px; font-size: 20px; margin: 0; }
-#viewer .end { justify-content: space-between; }
-#viewer #close { min-width: 96px; width: auto; margin: 0; }
-#viewer a { color: #fff; }
+#grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+#viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
+#viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
+#viewer .nav { display: flex; gap: 8px; padding: 8px; }
+#viewer .nav button { flex: 1; min-height: 44px; margin: 0; }
+#viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 28px; line-height: 1; }
+#viewer .info { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
+#viewer #who { font-weight: 700; min-width: 0; }
+#viewer .actions { display: flex; gap: 8px; align-items: center; }
+#viewer .pill { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: #fff; }
+#viewer .pill svg { width: 22px; height: 22px; }
 #stage { flex: 1; min-height: 0; display: flex; touch-action: none; }
 #full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
@@ -171,10 +172,10 @@ ${nameForm(event, value, error, "Continue")}
 
 type PhotoRow = { id: string; guest_name: string };
 
-const DELETE_BUTTON = '<button type="button" class="delete">Delete</button>';
+const DELETE_BUTTON = '<button type="button" id="delete" class="pill" aria-label="Delete photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
 
 function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
-  return `<figure><button type="button" class="open" data-id="${photo.id}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button><figcaption>${escapeHtml(photo.guest_name)}</figcaption>${isHost ? DELETE_BUTTON : ""}</figure>`;
+  return `<figure><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button></figure>`;
 }
 
 function photoCount(n: number): string {
@@ -204,16 +205,20 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
 <dialog id="viewer">
 <div class="col">
+<button type="button" id="close" class="round" aria-label="Close">×</button>
 <div id="stage">
 <img id="full" alt="" draggable="false">
 </div>
-<div class="row nav">
+<div class="nav">
 <button type="button" id="prev" class="secondary">Previous</button>
 <button type="button" id="next" class="secondary">Next</button>
 </div>
-<div class="row end">
-<a id="download" href="#" download>Download</a>
-<button type="button" id="close" class="secondary">Close</button>
+<div class="info">
+<span id="who"></span>
+<div class="actions">
+${isHost ? DELETE_BUTTON : ""}
+<a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+</div>
 </div></div>
 </dialog>
 <div id="bar">
@@ -240,10 +245,8 @@ function addPhoto(id) {
   img.src = "/e/${event.share_token}/photos/" + id + "/thumb";
   img.alt = "Photo by " + GUEST;
   button.append(img);
-  const caption = document.createElement("figcaption");
-  caption.textContent = GUEST;
-  figure.append(button, caption);
-  if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(DELETE_BUTTON)});
+  button.dataset.name = GUEST;
+  figure.append(button);
   grid.prepend(figure);
   updateCount();
 }
@@ -256,22 +259,22 @@ function show(button) {
   const base = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
   full.src = base;
   full.alt = button.querySelector("img").alt;
+  document.getElementById("who").textContent = button.dataset.name;
   document.getElementById("download").href = base + "?download=1";
 }
-grid.addEventListener("click", async (e) => {
-  const del = e.target.closest("button.delete");
-  if (del) {
-    const figure = del.closest("figure");
-    if (!confirm("Delete this photo for everyone? This can't be undone.")) return;
-    const res = await fetch("/e/${event.share_token}/photos/" + figure.querySelector("button.open").dataset.id + "/delete", { method: "POST" });
-    if (res.ok) { figure.remove(); updateCount(); }
-    else alert("Couldn't delete the photo.");
-    return;
-  }
+grid.addEventListener("click", (e) => {
   const button = e.target.closest("button.open");
   if (!button) return;
   show(button);
   viewer.showModal();
+});
+document.getElementById("delete")?.addEventListener("click", async () => {
+  if (!confirm("Delete this photo for everyone? This can't be undone.")) return;
+  const res = await fetch("/e/${event.share_token}/photos/" + current.dataset.id + "/delete", { method: "POST" });
+  if (!res.ok) { alert("Couldn't delete the photo."); return; }
+  current.closest("figure").remove();
+  viewer.close();
+  updateCount();
 });
 document.getElementById("prev").addEventListener("click", () => show(current.closest("figure").previousElementSibling?.querySelector("button.open")));
 document.getElementById("next").addEventListener("click", () => show(current.closest("figure").nextElementSibling?.querySelector("button.open")));

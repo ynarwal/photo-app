@@ -33,6 +33,10 @@ test("guests open photos full size, step through them and download", async ({ br
     { name: "b.png", mimeType: "image/png", buffer: PNG },
   ]);
   await expect(page.locator("button.open")).toHaveCount(2);
+  await page.setViewportSize({ width: 360, height: 640 });
+  const tile = await page.locator("button.open img").first().boundingBox();
+  expect(Math.abs(tile!.width - tile!.height)).toBeLessThan(1);
+  expect(tile!.width).toBeLessThan(120);
 
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
@@ -61,6 +65,8 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
 
+  await expect(page.locator("#who")).toHaveText("Cleo");
+  await expect(page.locator("#download")).toHaveAttribute("href", /\/original\?download=1$/);
   const download = page.waitForEvent("download");
   await page.locator("#download").click();
   expect((await download).suggestedFilename()).toMatch(/\.png$/);
@@ -88,16 +94,18 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
-  await expect(page.locator("button.delete")).toHaveCount(0);
+  await expect(page.locator("#delete")).toHaveCount(0);
 
   await context.addCookies([{ name: "guest_name", value: "Host", url: BASE_URL }]);
   await host.goto(path);
   await expect(host.locator("button.open")).toHaveCount(1);
+  await host.locator("button.open").click();
   host.once("dialog", (d) => d.dismiss());
-  await host.locator("button.delete").click();
+  await host.locator("#delete").click();
   await expect(host.locator("button.open")).toHaveCount(1);
   host.once("dialog", (d) => d.accept());
-  await host.locator("button.delete").click();
+  await host.locator("#delete").click();
+  await expect(host.locator("#viewer")).toBeHidden();
   await expect(host.locator("button.open")).toHaveCount(0);
   await host.reload();
   await expect(host.locator("button.open")).toHaveCount(0);
