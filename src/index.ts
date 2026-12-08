@@ -52,12 +52,15 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
 }
 
-type EventRow = { name: string; event_date: string; share_token: string };
+type EventRow = { id: number; name: string; event_date: string; share_token: string };
 
 const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
-const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name)?$/;
+const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
+const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
+const THUMB_MAX_BYTES = 2 * 1024 * 1024;
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 
 function notFound(): Response {
   return new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
@@ -75,7 +78,7 @@ function guestName(request: Request): string | null {
 
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare("SELECT name, event_date, share_token FROM events WHERE share_token = ?")
+  return env.DB.prepare("SELECT id, name, event_date, share_token FROM events WHERE share_token = ?")
     .bind(token)
     .first<EventRow>();
 }
@@ -112,6 +115,52 @@ function eventPage(event: EventRow, name: string): Response {
 <details><summary>Change your name</summary>
 ${nameForm(event, name, "", "Save")}
 </details>
+<input type="file" id="pick" accept="image/*" multiple>
+<ul id="uploads"></ul>
+<script>
+const THUMB_SIZE = 400;
+const list = document.getElementById("uploads");
+document.getElementById("pick").addEventListener("change", (e) => {
+  for (const file of e.target.files) upload(file);
+  e.target.value = "";
+});
+async function thumbnail(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, THUMB_SIZE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("thumbnail failed"))), "image/jpeg", 0.8));
+}
+async function upload(file) {
+  const item = document.createElement("li");
+  const label = file.name + ": ";
+  item.textContent = label + "preparing";
+  list.append(item);
+  try {
+    if (!file.type.startsWith("image/")) throw new Error("not an image");
+    if (file.size > ${PHOTO_MAX_BYTES}) throw new Error("over 25 MB");
+    const body = new FormData();
+    body.append("original", file);
+    body.append("thumb", await thumbnail(file), "thumb.jpg");
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/e/${event.share_token}/photos");
+      xhr.upload.onprogress = (p) => {
+        if (p.lengthComputable) item.textContent = label + Math.round((p.loaded / p.total) * 100) + "%";
+      };
+      xhr.onload = () => (xhr.status === 201 ? resolve() : reject(new Error(xhr.responseText || "upload failed")));
+      xhr.onerror = () => reject(new Error("network error"));
+      xhr.send(body);
+    });
+    item.textContent = label + "done";
+  } catch (err) {
+    item.textContent = label + "failed (" + err.message + ")";
+  }
+}
+</script>
 </body>
 </html>`);
 }
@@ -135,6 +184,42 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
       "set-cookie": `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`,
     },
   });
+}
+
+function badRequest(message: string, status = 400): Response {
+  return new Response(message, { status, headers: { "content-type": "text/plain" } });
+}
+
+async function uploadPhoto(request: Request, env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const name = guestName(request);
+  if (!name) return badRequest("Enter your name first.", 403);
+
+  const form = await request.formData();
+  const original = form.get("original");
+  const thumb = form.get("thumb");
+  if (!(original instanceof File) || !(thumb instanceof File)) return badRequest("Missing photo.");
+  if (!IMAGE_TYPES.has(original.type) || thumb.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
+  if (original.size === 0 || original.size > PHOTO_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
+  if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
+
+  const id = crypto.randomUUID();
+  const originalKey = `events/${event.id}/${id}/original`;
+  const thumbKey = `events/${event.id}/${id}/thumb`;
+  try {
+    await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
+    await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
+    await env.DB.prepare(
+      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind(id, event.id, name, original.type, Date.now())
+      .run();
+  } catch (err) {
+    await env.PHOTOS.delete([originalKey, thumbKey]);
+    throw err;
+  }
+  return Response.json({ id }, { status: 201 });
 }
 
 function eventCard(event: EventRow): string {
@@ -276,7 +361,7 @@ async function hostPage(
   status = 200,
 ): Promise<Response> {
   const events = await env.DB.prepare(
-    "SELECT name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC",
+    "SELECT id, name, event_date, share_token FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC",
   )
     .bind(email)
     .all<EventRow>();
@@ -341,6 +426,9 @@ export default {
     if (route === "POST /logout") return logout(request, env);
     const match = EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (match) {
+      if (match[2] === "/photos") {
+        return request.method === "POST" ? uploadPhoto(request, env, match[1]!) : notFound();
+      }
       const isNameSubmit = match[2] !== undefined;
       if (request.method === (isNameSubmit ? "POST" : "GET")) {
         return guestEvent(request, env, match[1]!, isNameSubmit);
