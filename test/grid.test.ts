@@ -53,7 +53,11 @@ describe("photo grid", () => {
     expect(b).toBeGreaterThan(-1);
     expect(a).toBeGreaterThan(b);
     expect(page).toContain('loading="lazy"');
-    expect(page).toContain("<figcaption>Bob</figcaption>");
+    expect(page).toContain('data-name="Bob"');
+    expect(page).not.toContain("<figcaption");
+    expect(page).toContain("aspect-ratio: 1; object-fit: cover");
+    expect(page).toContain("repeat(3, 1fr); gap: 2px");
+    expect(page).toContain('id="who"');
     expect(page).not.toContain(`${first}/original`);
   });
 

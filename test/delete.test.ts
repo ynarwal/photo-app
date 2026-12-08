@@ -3,7 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
-const DELETE_MARKUP = '<button type="button" class="delete">';
+const DELETE_MARKUP = '<button type="button" id="delete"';
 const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
