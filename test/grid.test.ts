@@ -93,3 +93,19 @@ describe("photo grid", () => {
     expect(page).toContain('addEventListener("pointerup"');
   });
 });
+
+describe("event header", () => {
+  it("is sticky, blurred, and shows the name and photo count", async () => {
+    const token = "b".repeat(32);
+    await addEvent(token);
+    await upload(token, "Zoe");
+    await upload(token, "Zoe");
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
+    const page = await response.text();
+    expect(page).toContain('<header id="top">');
+    expect(page).toContain("position: sticky");
+    expect(page).toContain("backdrop-filter: blur");
+    expect(page).toContain("env(safe-area-inset-top)");
+    expect(page).toContain('<p id="count">2 photos</p>');
+  });
+});

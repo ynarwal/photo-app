@@ -155,3 +155,35 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await expect(extend).toHaveCount(0);
   expect(await card.getByText(/^Expires /).textContent()).not.toBe(before);
 });
+
+test("event header stays visible while scrolling and the count updates", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `header-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  const name = `Header party ${RUN}`;
+  await host.goto("/host");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+
+  await page.goto(new URL(link).pathname);
+  await page.getByLabel("Your name").fill("Cleo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator("#count")).toHaveText("0 photos");
+  const files = Array.from({ length: 24 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("button.open")).toHaveCount(24);
+  await expect(page.locator("#count")).toHaveText("24 photos");
+
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(page.locator("#top")).toBeInViewport();
+  await expect(page.locator("#top h1")).toHaveText(name);
+  await expect(page.locator("#count")).toHaveText("24 photos");
+});
