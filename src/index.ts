@@ -349,7 +349,20 @@ function eventCard(event: EventRow): string {
 <p>${escapeHtml(event.event_date)}</p>
 <p><input type="text" readonly value="${link}" size="50"> <button type="button" class="copy" data-link="${link}">Copy link</button></p>
 <div class="qr">${qrSvg(link)}</div>
+<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit">Revoke link</button></form>
 </section>`;
+}
+
+const REVOKE_PATH_PATTERN = /^\/host\/events\/(\d+)\/revoke$/;
+
+async function revokeLink(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const updated = await env.DB.prepare("UPDATE events SET share_token = ? WHERE id = ? AND host_email = ?")
+    .bind(newShareToken(), id, email)
+    .run();
+  if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: "/host" } });
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -493,7 +506,7 @@ async function hostPage(
 @media print {
   body > *:not(.events) { display: none; }
   .event { break-inside: avoid; page-break-after: always; }
-  .event input, .event button { display: none; }
+  .event input, .event button, .revoke { display: none; }
   .qr svg { width: 15cm; height: 15cm; }
 }
 </style></head>
@@ -507,6 +520,11 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 </form>
 <div class="events">${events.results.map(eventCard).join("\n")}</div>
 <script>
+document.querySelectorAll(".revoke").forEach((form) => {
+  form.addEventListener("submit", (e) => {
+    if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
+  });
+});
 document.querySelectorAll(".copy").forEach((button) => {
   button.addEventListener("click", async () => {
     await navigator.clipboard.writeText(button.dataset.link);
@@ -543,6 +561,8 @@ export default {
       return hostPage(email, env);
     }
     if (route === "POST /host") return createEvent(request, env);
+    const revokeMatch = REVOKE_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
