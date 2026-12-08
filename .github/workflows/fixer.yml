@@ -1,0 +1,163 @@
+name: Fixer
+
+on:
+  workflow_run:
+    workflows: [CI, Reviewer]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    if: >-
+      vars.FACTORY_ENABLED == 'true' &&
+      (github.event_name == 'workflow_dispatch' || (
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        startsWith(github.event.workflow_run.head_branch, 'factory/issue-')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: fixer-${{ github.event.workflow_run.head_branch || inputs.pr }}
+      cancel-in-progress: false
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - id: decide
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BOT: ${{ vars.FACTORY_BOT }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_PR: ${{ inputs.pr }}
+          MAX_ATTEMPTS: 3
+        run: |
+          if [ -n "$INPUT_PR" ]; then
+            pr_json=$(gh api "repos/${REPO}/pulls/${INPUT_PR}")
+          else
+            pr_json=$(gh api "repos/${REPO}/pulls?state=open&head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}" --jq '.[0] // empty')
+          fi
+          if [ -z "$pr_json" ]; then echo "No open pull request."; exit 0; fi
+          pr=$(jq -r .number <<<"$pr_json")
+          sha=$(jq -r .head.sha <<<"$pr_json")
+          branch=$(jq -r .head.ref <<<"$pr_json")
+          is_factory_pr=$(jq --arg bot "$BOT" '.state == "open" and .user.login == $bot and (.head.ref | startswith("factory/issue-"))' <<<"$pr_json")
+          if [ "$is_factory_pr" != "true" ]; then echo "Not an open factory pull request."; exit 0; fi
+          if [ -n "$EVENT_SHA" ] && [ "$EVENT_SHA" != "$sha" ]; then echo "Stale run for $EVENT_SHA, head is $sha."; exit 0; fi
+
+          checks=$(gh api "repos/${REPO}/commits/${sha}/check-runs" --jq '[.check_runs[] | select(.name == "test" or .name == "e2e") | {name, status, conclusion}]')
+          review=$(gh api "repos/${REPO}/commits/${sha}/status" --jq '[.statuses[] | select(.context == "factory/review") | .state][0] // "missing"')
+          finished_checks=$(jq '[.[] | select(.status == "completed")] | length' <<<"$checks")
+          if [ "$finished_checks" -lt 2 ] || [ "$review" = "pending" ] || [ "$review" = "missing" ]; then
+            echo "Checks still running."; exit 0
+          fi
+          failed=$(jq -r '[.[] | select(.conclusion == "failure") | .name] | join(" ")' <<<"$checks")
+          if [ "$review" = "failure" ]; then failed="$failed factory/review"; fi
+          failed=$(xargs <<<"$failed")
+          if [ -z "$failed" ]; then echo "Nothing failed."; exit 0; fi
+
+          comments=$(gh api --paginate "repos/${REPO}/issues/${pr}/comments" --jq "[.[] | select(.user.login == \"${BOT}\")]" | jq -s add)
+          if jq -e --arg sha "$sha" 'any(.[]; .body | contains("<!-- fixer-sha: " + $sha + " -->"))' <<<"$comments" >/dev/null; then
+            echo "Already tried this commit."; exit 0
+          fi
+          attempts=$(jq '[.[] | select(.body | contains("<!-- fixer-sha: "))] | length' <<<"$comments")
+          if [ "$attempts" -ge "$MAX_ATTEMPTS" ]; then
+            gh pr edit "$pr" --repo "$REPO" --add-label needs-human --add-assignee "${GITHUB_REPOSITORY_OWNER}"
+            gh pr comment "$pr" --repo "$REPO" --body "$(printf 'The fixer tried %s times and %s still fail. Over to a human.\n\n<!-- fixer-sha: %s -->' "$attempts" "$failed" "$sha")"
+            exit 0
+          fi
+
+          context="${RUNNER_TEMP}/fix-context.md"
+          {
+            printf '# Failing: %s\n\n' "$failed"
+            if [ "$review" = "failure" ]; then
+              printf '## Latest review\n\n'
+              jq -r '[.[] | select(.body | contains("<!-- fixer-sha: ") | not)] | last | .body // "No review comment found."' <<<"$comments"
+              printf '\n\n'
+            fi
+            ci_run=$(gh run list --repo "$REPO" --workflow ci.yml --commit "$sha" --json databaseId --jq '.[0].databaseId // empty')
+            if [ -n "$ci_run" ] && [ "$failed" != "factory/review" ]; then
+              printf '## Failed CI log (last 200 lines)\n\n```\n'
+              gh run view "$ci_run" --repo "$REPO" --log-failed | tail -n 200
+              printf '\n```\n'
+            fi
+          } > "$context"
+
+          {
+            echo "pr=$pr"
+            echo "branch=$branch"
+            echo "sha=$sha"
+            echo "failed=$failed"
+            echo "attempt=$((attempts + 1))"
+            echo "context=$context"
+          } >> "$GITHUB_OUTPUT"
+
+      - if: steps.decide.outputs.pr
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.decide.outputs.branch }}
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+
+      - id: bot
+        if: steps.decide.outputs.pr
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: echo "id=$(gh api "/users/${SLUG}[bot]" --jq .id)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.decide.outputs.pr
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.decide.outputs.pr
+        run: npm ci && npx playwright install --with-deps chromium
+
+      - id: claude
+        if: steps.decide.outputs.pr
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT }}
+          bot_id: ${{ steps.bot.outputs.id }}
+          bot_name: ${{ vars.FACTORY_BOT }}
+          restrict_untrusted_prs: "false"
+          prompt: |
+            You are the fixer in this repo's software factory. Pull request #${{ steps.decide.outputs.pr }} has failing checks: ${{ steps.decide.outputs.failed }}.
+            This is attempt ${{ steps.decide.outputs.attempt }} of 3.
+
+            Read ${{ steps.decide.outputs.context }} for the failure: the CI log, the reviewer's comment, or both. Read CLAUDE.md and PRODUCT.md and follow them.
+            You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
+            Run `npm run typecheck`, `npm test` and `npm run e2e` until all pass, then commit and push to origin.
+            Pushes that change `.github/workflows/` are rejected, so don't edit them.
+          claude_args: >-
+            --max-turns 60
+            --permission-mode acceptEdits
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*)"
+            --json-schema '{"type":"object","properties":{"pushed":{"type":"boolean"},"summary":{"type":"string"}},"required":["pushed","summary"]}'
+
+      - if: always() && steps.decide.outputs.pr
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ steps.decide.outputs.pr }}
+          SHA: ${{ steps.decide.outputs.sha }}
+          ATTEMPT: ${{ steps.decide.outputs.attempt }}
+          SUMMARY: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').summary || 'The fixer run failed before reporting back.' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh pr comment "$PR" --repo "$REPO" --body "$(printf 'Fixer attempt %s of 3.\n\n%s\n\nRun: %s\n\n<!-- fixer-sha: %s -->' "$ATTEMPT" "$SUMMARY" "$RUN_URL" "$SHA")"
