@@ -20,4 +20,4 @@ The reviewer (`.github/workflows/reviewer.yml`) runs on pull requests opened by 
 
 Agents only follow the owner and the bot. Only people with write access can apply labels, the builder reads an issue's title and body but not its comments, and pull requests from forks are skipped.
 
-Setup it needs: repository variables `FACTORY_ENABLED` (`true` to run), `FACTORY_APP_ID` and `FACTORY_BOT` (the App's bot login), and secrets `FACTORY_APP_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`). Factory runs count against the owner's Claude subscription limits.
+Setup it needs: repository variables `FACTORY_ENABLED` (`true` to run), `FACTORY_APP_CLIENT_ID` and `FACTORY_BOT` (the App's bot login), and secrets `FACTORY_APP_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`). Factory runs count against the owner's Claude subscription limits.
