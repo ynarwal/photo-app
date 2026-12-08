@@ -2,5 +2,14 @@
   "name": "photo-app",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "routes": [{ "pattern": "photos.ynarwal.com", "custom_domain": true }]
+  "routes": [{ "pattern": "photos.ynarwal.com", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "photo-app",
+      "database_id": "6a0f868c-6ba7-4e90-bcee-6c7351d46890",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-app-photos" }]
 }

@@ -10,6 +10,14 @@
 - Don't edit `.github/workflows/`. The factory's bot is not allowed to, and the push will be rejected.
 - Don't add a paid service or anything with a running cost.
 
+## Storage and tests
+
+The Worker has two bindings, typed in `src/env.d.ts`: `DB` is a D1 (SQLite) database and `PHOTOS` is an R2 bucket for photo files.
+
+Schema changes are new numbered SQL files in `migrations/`, made with `npx wrangler d1 migrations create photo-app <name>`. Never edit a migration that is already on main. Deploys apply new migrations before the new code goes live, so a migration must work with the code that is running now.
+
+Tests run inside the Workers runtime against a local D1 and R2, with all migrations applied. Call the Worker with `exports.default.fetch(...)` from `cloudflare:workers`, and reach the bindings with `env` from `cloudflare:test`. See `test/` for examples.
+
 ## Code style
 
 - TypeScript, strict. Keep code simple and flat: early returns, plain functions, no layers that only forward calls.

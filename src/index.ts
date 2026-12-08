@@ -20,4 +20,4 @@ export default {
       headers: { "content-type": "text/html; charset=utf-8" },
     });
   },
-} satisfies ExportedHandler;
+} satisfies ExportedHandler<Env>;
