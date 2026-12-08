@@ -61,7 +61,8 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
 
-  const page = await context.newPage();
+  const guest = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
+  const page = await guest.newPage();
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
   await page.getByRole("button", { name: "Continue" }).click();

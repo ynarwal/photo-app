@@ -38,8 +38,6 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await expect(page.locator("#comments button")).toHaveCount(0);
 
   await host.goto(path);
-  await host.getByLabel("Your name").fill("Host");
-  await host.getByRole("button", { name: "Continue" }).click();
   await host.locator("button.open").click();
   await expect(host.locator("#comments p")).toHaveText(/<b>Lovely<\/b>/);
   await host.getByRole("button", { name: "Delete comment" }).click();

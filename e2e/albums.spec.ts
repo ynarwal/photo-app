@@ -27,8 +27,6 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   const path = new URL(link).pathname;
 
   await host.goto(path);
-  await host.getByLabel("Your name").fill("Host");
-  await host.getByRole("button", { name: "Continue" }).click();
   host.once("dialog", (d) => d.accept("Ceremony"));
   await host.getByRole("button", { name: "New album" }).click();
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Ceremony"]);
