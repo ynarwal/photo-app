@@ -51,6 +51,7 @@ jobs:
       - if: steps.pick.outputs.issue
         uses: actions/checkout@v7
         with:
+          ref: main
           token: ${{ steps.app.outputs.token }}
           fetch-depth: 0
 
@@ -84,6 +85,7 @@ jobs:
           allowed_bots: ${{ vars.FACTORY_BOT }}
           bot_id: ${{ steps.bot.outputs.id }}
           bot_name: ${{ vars.FACTORY_BOT }}
+          restrict_untrusted_prs: "false"
           prompt: |
             You are the builder in this repo's software factory. Implement issue #${{ steps.pick.outputs.issue }}.
 
