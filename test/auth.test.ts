@@ -1,0 +1,119 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const ORIGIN = "https://example.com";
+
+afterEach(() => vi.restoreAllMocks());
+
+async function requestLink(email: string) {
+  const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+  const response = await exports.default.fetch(`${ORIGIN}/login`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ email }),
+  });
+  const call = spy.mock.calls[0];
+  const sent = call ? JSON.parse(String(call[1]?.body)) : null;
+  const link = sent?.text.match(/https:\/\/\S+/)?.[0] as string | undefined;
+  return { response, spy, sent, link };
+}
+
+async function signIn(email: string) {
+  const { link } = await requestLink(email);
+  vi.restoreAllMocks();
+  const response = await exports.default.fetch(link!, { redirect: "manual" });
+  return response.headers.get("set-cookie")!.split(";")[0]!;
+}
+
+describe("login", () => {
+  it("shows an email form", async () => {
+    const response = await exports.default.fetch(`${ORIGIN}/login`);
+    expect(await response.text()).toContain('type="email"');
+  });
+
+  it("emails a link through Resend and says to check email", async () => {
+    const { response, spy, sent } = await requestLink("Host@Example.com");
+
+    expect(await response.text()).toContain("Check your email");
+    expect(spy.mock.calls[0]![0]).toBe("https://api.resend.com/emails");
+    expect(sent.to).toBe("host@example.com");
+    expect(sent.from).toBe("photos@ynarwal.com");
+  });
+
+  it("stores only a hash of the token", async () => {
+    const { link } = await requestLink("a@example.com");
+    const token = new URL(link!).searchParams.get("token")!;
+    const rows = await env.DB.prepare("SELECT token_hash FROM login_tokens").all<{ token_hash: string }>();
+
+    expect(rows.results.length).toBeGreaterThan(0);
+    expect(rows.results.some((r) => r.token_hash === token)).toBe(false);
+  });
+
+  it("starts a session with a safe cookie and lands on /host", async () => {
+    const { link } = await requestLink("a@example.com");
+    vi.restoreAllMocks();
+    const response = await exports.default.fetch(link!, { redirect: "manual" });
+    const cookie = response.headers.get("set-cookie")!;
+
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/host");
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("Secure");
+    expect(cookie).toContain("SameSite=Lax");
+  });
+
+  it("works only once", async () => {
+    const { link } = await requestLink("a@example.com");
+    vi.restoreAllMocks();
+    await exports.default.fetch(link!, { redirect: "manual" });
+    const second = await exports.default.fetch(link!, { redirect: "manual" });
+
+    expect(second.status).toBe(400);
+    expect(second.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("expires after 15 minutes", async () => {
+    const { link } = await requestLink("a@example.com");
+    vi.restoreAllMocks();
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 16 * 60 * 1000);
+    const response = await exports.default.fetch(link!, { redirect: "manual" });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects an unknown token", async () => {
+    const response = await exports.default.fetch(`${ORIGIN}/login/verify?token=nope`, { redirect: "manual" });
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects an invalid email without sending", async () => {
+    const { response, spy } = await requestLink("not-an-email");
+
+    expect(response.status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("/host", () => {
+  it("redirects to /login without a session", async () => {
+    const response = await exports.default.fetch(`${ORIGIN}/host`, { redirect: "manual" });
+
+    expect(response.status).toBe(302);
+    expect(new URL(response.headers.get("location")!).pathname).toBe("/login");
+  });
+
+  it("shows the signed-in email and signs out", async () => {
+    const cookie = await signIn("me@example.com");
+    const page = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } });
+    const body = await page.text();
+
+    expect(body).toContain("Signed in as me@example.com");
+    expect(body).toContain("Sign out");
+
+    const out = await exports.default.fetch(`${ORIGIN}/logout`, { method: "POST", headers: { cookie }, redirect: "manual" });
+    expect(out.status).toBe(302);
+    const after = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie }, redirect: "manual" });
+    expect(after.status).toBe(302);
+  });
+});
