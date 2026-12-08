@@ -34,7 +34,8 @@ describe("photo grid", () => {
     expect(page).toContain('id="add"');
     expect(page).toContain(">Add photos</button>");
     expect(page).toContain('accept="image/*" multiple');
-    expect(page).toContain("position:fixed");
+    expect(page).toContain("#bar { position: fixed;");
+    expect(page).not.toContain("style=");
     expect(page).toContain('"Uploading "');
   });
 
@@ -88,7 +89,7 @@ describe("photo grid", () => {
     expect(page).toContain(`data-id="${id}"`);
     expect(page).toContain('id="viewer"');
     expect(page).toContain('id="stage"');
-    expect(page).toContain("touch-action:none");
+    expect(page).toContain("touch-action: none");
     expect(page).toContain('addEventListener("pointerup"');
   });
 });
