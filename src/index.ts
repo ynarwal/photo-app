@@ -107,6 +107,7 @@ export function expiryBanner(event: EventRow, now = Date.now()): string {
 const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
+const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;
 const UNSUBSCRIBE_PATH_PATTERN = /^\/unsubscribe\/([0-9a-f]{32})$/;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
@@ -369,6 +370,29 @@ const SORT_ORDER: Record<Sort, string> = {
 };
 
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+  const faces = await env.DB.prepare(
+    "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
+  )
+    .bind(gid, event.id)
+    .first<{ enabled: number; opted: number }>();
+  const facesOptIn =
+    faces?.enabled === 1
+      ? `<label class="switch-row" id="optin-row"><span>Find photos I'm in<small>Your face will be matched in this event's photos. Optional, and you can turn it off any time.</small></span><input type="checkbox" role="switch" id="optin-switch"${faces.opted === 1 ? " checked" : ""}></label>
+<p id="optin-status" role="status"></p>`
+      : "";
+  const facesScript =
+    faces?.enabled === 1
+      ? `const optinSwitch = document.getElementById("optin-switch");
+optinSwitch.addEventListener("change", async () => {
+  const want = optinSwitch.checked;
+  const status = document.getElementById("optin-status");
+  status.textContent = "";
+  const res = await fetch("/e/${event.share_token}/faces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin: want }) }).catch(() => null);
+  if (res && res.ok) return;
+  optinSwitch.checked = !want;
+  status.textContent = "Couldn't save your choice. Try again.";
+});`
+      : "";
   const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) ORDER BY guest_name").bind(event.id, gid).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
@@ -404,6 +428,7 @@ ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 </header>
 <dialog id="me-sheet">
 ${nameForm(event, name, "", "Save")}
+${facesOptIn}
 <button type="button" id="me-close" class="secondary">Cancel</button>
 </dialog>
 ${expiryBanner(event)}
@@ -763,6 +788,7 @@ stage.addEventListener("pointerup", (e) => {
 });
 viewer.addEventListener("close", () => full.removeAttribute("src"));
 const THUMB_SIZE = 400;
+${facesScript}
 let digestDone = false;
 const digestForm = document.getElementById("digest");
 digestForm.addEventListener("submit", async (e) => {
@@ -1790,6 +1816,24 @@ async function subscribeDigest(request: Request, env: Env, token: string): Promi
   return new Response(null, { status: 204 });
 }
 
+async function setGuestFaces(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const enabled = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND faces_enabled = 1").bind(event.id).first();
+  if (!enabled) return notFound();
+  const gid = guestId(request, token);
+  if (!gid) return badRequest("Open the event page first.", 403);
+  const data: unknown = await request.json().catch(() => null);
+  const optin = data && typeof data === "object" && "optin" in data ? data.optin : null;
+  if (typeof optin !== "boolean") return badRequest("Say whether to opt in.");
+  const statement = optin
+    ? env.DB.prepare("INSERT INTO face_optins (event_id, guest_id, created_at) VALUES (?, ?, ?) ON CONFLICT (event_id, guest_id) DO NOTHING").bind(event.id, gid, Date.now())
+    : env.DB.prepare("DELETE FROM face_optins WHERE event_id = ? AND guest_id = ?").bind(event.id, gid);
+  await statement.run();
+  return new Response(null, { status: 204 });
+}
+
 async function unsubscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
   if (request.method !== "GET" && request.method !== "POST") return notFound();
   await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
@@ -1849,6 +1893,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM face_optins WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
@@ -1910,6 +1955,8 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
     }
+    const guestFacesMatch = GUEST_FACES_PATH_PATTERN.exec(url.pathname);
+    if (guestFacesMatch) return setGuestFaces(request, env, guestFacesMatch[1]!);
     const digestMatch = DIGEST_PATH_PATTERN.exec(url.pathname);
     if (digestMatch) return subscribeDigest(request, env, digestMatch[1]!);
     const albumsMatch = ALBUMS_PATH_PATTERN.exec(url.pathname);
