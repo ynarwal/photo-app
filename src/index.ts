@@ -47,6 +47,7 @@ figure { margin: 0; }
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+#view .mine { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 #view { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #sort, #by { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 #album { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
@@ -302,6 +303,20 @@ function guestName(request: Request): string | null {
 }
 
 const HOST_NAME = "Host";
+const GUEST_ID_PATTERN = /^[0-9a-f-]{36}$/;
+
+function guestIdCookie(token: string): string {
+  return `guest_id_${token}`;
+}
+
+function guestId(request: Request, token: string): string | null {
+  const raw = getCookie(request, guestIdCookie(token));
+  return raw && GUEST_ID_PATTERN.test(raw) ? raw : null;
+}
+
+function guestIdSetCookie(token: string, id: string): string {
+  return `${guestIdCookie(token)}=${id}; Path=/e/${token}; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
+}
 
 async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
   const name = guestName(request);
@@ -475,10 +490,12 @@ function namePrompt(event: EventRow, value = "", error = "", status = 200): Resp
   return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
-type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number };
+type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number };
 type AlbumRow = { id: number; name: string };
 
-const DELETE_BUTTON = '<button type="button" id="delete" class="pill" aria-label="Delete photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
+function deleteButton(hidden: boolean): string {
+  return `<button type="button" id="delete" class="pill" aria-label="Delete photo"${hidden ? " hidden" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+}
 
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></svg>';
 
@@ -487,7 +504,7 @@ function likeButton(liked: boolean, count: number): string {
 }
 
 function photoFigure(event: EventRow, photo: PhotoRow): string {
-  return `<figure data-album="${photo.album_id ?? ""}"><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
+  return `<figure data-album="${photo.album_id ?? ""}"${photo.mine === 1 ? ' data-mine="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
 }
 
 function photoCount(n: number): string {
@@ -502,15 +519,16 @@ const SORT_ORDER: Record<Sort, string> = {
   liked: "likes DESC, created_at DESC, rowid DESC",
 };
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, sort: Sort = "newest", by = ""): Promise<Response> {
+async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? ORDER BY guest_name").bind(event.id).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
     `SELECT id, guest_name, album_id,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
-      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked
-    FROM photos WHERE event_id = ? AND (? = '' OR guest_name = ?) ORDER BY ${SORT_ORDER[sort]}`,
+      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
+      COALESCE(guest_id = ?, 0) AS mine
+    FROM photos WHERE event_id = ? AND (? = '' OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, event.id, by, by)
+    .bind(name, gid, event.id, by, by, mine ? 1 : 0, gid)
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const eventDate = formatEventDate(event.event_date);
@@ -545,6 +563,7 @@ ${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria
 <option value="">Everyone</option>
 ${uploaders.map((u) => `<option value="${escapeHtml(u.guest_name)}"${u.guest_name === by ? " selected" : ""}>${escapeHtml(u.guest_name)}</option>`).join("\n")}
 </select>
+<label class="mine"><input type="checkbox" id="mine" name="mine" value="1"${mine ? " checked" : ""}> Mine</label>
 </form>
 ${isHost ? `<div id="album-tools">
 <button type="button" id="album-new" class="secondary">New album</button>
@@ -573,7 +592,7 @@ ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 <span id="who"></span>
 <div class="actions">
 <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
-${isHost ? DELETE_BUTTON : ""}
+${deleteButton(!isHost)}
 <a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </div>
 </div></div>
@@ -610,10 +629,11 @@ function selectAlbum(id) {
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
   updateCount();
 }
-for (const s of document.querySelectorAll("#view select")) s.addEventListener("change", () => {
+for (const s of document.querySelectorAll("#view select, #mine")) s.addEventListener("change", () => {
   const url = new URL(location.href);
   url.searchParams.set("sort", document.getElementById("sort").value);
   url.searchParams.set("by", document.getElementById("by").value);
+  if (document.getElementById("mine").checked) url.searchParams.set("mine", "1"); else url.searchParams.delete("mine");
   location.href = url;
 });
 for (const t of tabs) t.addEventListener("click", () => selectAlbum(t.dataset.album));
@@ -658,6 +678,7 @@ function addPhoto(id) {
   button.append(img);
   button.dataset.name = GUEST;
   figure.dataset.album = albumSelect.value;
+  figure.dataset.mine = "1";
   figure.hidden = (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
   figure.append(button);
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
@@ -674,6 +695,7 @@ function show(button) {
   full.src = base;
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
+  document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
   syncLike();
   loadComments();
@@ -742,8 +764,8 @@ grid.addEventListener("click", (e) => {
   show(button);
   viewer.showModal();
 });
-document.getElementById("delete")?.addEventListener("click", async () => {
-  if (!confirm("Delete this photo for everyone? This can't be undone.")) return;
+document.getElementById("delete").addEventListener("click", async () => {
+  if (!confirm(IS_HOST ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.")) return;
   const res = await fetch("/e/${event.share_token}/photos/" + current.dataset.id + "/delete", { method: "POST" });
   if (!res.ok) { alert("Couldn't delete the photo."); return; }
   current.closest("figure").remove();
@@ -868,7 +890,11 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
     const params = new URL(request.url).searchParams;
     const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
     const by = params.get("by") ?? "";
-    return eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env, sort, by);
+    const existing = guestId(request, token);
+    const gid = existing ?? crypto.randomUUID();
+    const page = await eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env, gid, sort, by, params.get("mine") === "1");
+    if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
+    return page;
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
   if (!name) return namePrompt(event, "", "Please enter your name.", 400);
@@ -912,6 +938,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     albumId = album.id;
   }
 
+  const existingGuestId = guestId(request, token);
+  const gid = existingGuestId ?? crypto.randomUUID();
   const id = crypto.randomUUID();
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
@@ -919,15 +947,17 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
     await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
     await env.DB.prepare(
-      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(id, event.id, name, original.type, Date.now(), albumId)
+      .bind(id, event.id, name, original.type, Date.now(), albumId, gid)
       .run();
   } catch (err) {
     await env.PHOTOS.delete([originalKey, thumbKey]);
     throw err;
   }
-  return Response.json({ id }, { status: 201 });
+  const created = Response.json({ id }, { status: 201 });
+  if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  return created;
 }
 
 async function manageAlbums(request: Request, env: Env, token: string, id: string | undefined, action: string | undefined): Promise<Response> {
@@ -1018,7 +1048,11 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
-  if (email !== event.host_email) return badRequest("Only the host can delete photos.", 403);
+  if (email !== event.host_email) {
+    const gid = guestId(request, token);
+    const own = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?").bind(id, event.id, gid).first());
+    if (!own) return badRequest("Only the host or the uploader can delete a photo.", 403);
+  }
   const [, , deleted] = await env.DB.batch([
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),

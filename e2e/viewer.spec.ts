@@ -94,7 +94,8 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
-  await expect(page.locator("#delete")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#delete")).toBeHidden();
 
   await context.addCookies([{ name: "guest_name", value: "Host", url: BASE_URL }]);
   await host.goto(path);
