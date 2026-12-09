@@ -79,6 +79,15 @@ img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 body.auth form { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
+#selectbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+#selectbar[hidden] { display: none; }
+#selectbar span { flex: 1; font-weight: 700; }
+#selectbar button { width: auto; min-height: 44px; margin: 0; }
+#select-toggle { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; font-weight: 700; }
+body.selecting #bar { display: none; }
+body.selecting figure button.like, body.selecting figure button.star { display: none; }
+figure.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
+figure.selected img { opacity: 0.6; }
 #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
@@ -575,6 +584,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 </div>
 <div class="actions">
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
+<button type="button" id="select-toggle" class="secondary">Select</button>
 <a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
 <button type="button" id="me" aria-label="Change name, now ${escapeHtml(name)}">${escapeHtml([...name][0] ?? "?")}</button>
 </div>
@@ -639,6 +649,11 @@ ${deleteButton(!isHost)}
 </div>
 </div></div>
 </dialog>
+<div id="selectbar" hidden>
+<span id="selected-count">0 selected</span>
+<button type="button" id="selected-download" disabled>Download</button>
+<button type="button" id="selected-share" class="secondary" hidden>Share</button>
+</div>
 <div id="bar">
 <p id="status" role="status" hidden></p>
 <ul id="uploads"></ul>
@@ -838,7 +853,53 @@ async function toggleLike(figure) {
   if (current && current.closest("figure") === figure) syncLike();
 }
 document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
+const SELECTION_MAX = ${SELECTION_MAX};
+const SHARE_MAX = 10;
+const selectBar = document.getElementById("selectbar");
+const selectToggle = document.getElementById("select-toggle");
+const shareButton = document.getElementById("selected-share");
+const canShareFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
+function selectedIds() { return [...grid.querySelectorAll("figure.selected button.open")].map((b) => b.dataset.id); }
+function syncSelection() {
+  const n = selectedIds().length;
+  document.getElementById("selected-count").textContent = n + " selected";
+  document.getElementById("selected-download").disabled = n === 0;
+  shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
+}
+selectToggle.addEventListener("click", () => {
+  const on = !document.body.classList.contains("selecting");
+  document.body.classList.toggle("selecting", on);
+  selectBar.hidden = !on;
+  selectToggle.textContent = on ? "Cancel" : "Select";
+  if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
+  syncSelection();
+});
+document.getElementById("selected-download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = "/e/${event.share_token}/photos.zip?ids=" + selectedIds().join(",");
+  a.download = "";
+  document.body.append(a);
+  a.click();
+  a.remove();
+});
+shareButton.addEventListener("click", async () => {
+  try {
+    const files = await Promise.all(selectedIds().map(async (id) => {
+      const blob = await (await fetch("/e/${event.share_token}/photos/" + id + "/original")).blob();
+      return new File([blob], id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+    }));
+    await navigator.share({ files });
+  } catch {}
+});
 grid.addEventListener("click", (e) => {
+  if (document.body.classList.contains("selecting")) {
+    const figure = e.target.closest("figure");
+    if (!figure) return;
+    if (!figure.classList.contains("selected") && selectedIds().length >= SELECTION_MAX) { alert("You can select up to " + SELECTION_MAX + " photos at a time."); return; }
+    figure.classList.toggle("selected");
+    syncSelection();
+    return;
+  }
   const star = e.target.closest("button.star");
   if (star) { toggleStar(star.closest("figure")); return; }
   const like = e.target.closest("button.like");
@@ -1284,13 +1345,20 @@ function slug(text: string, fallback: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
 }
 
-async function downloadAll(env: Env, token: string): Promise<Response> {
+const SELECTION_MAX = 50;
+
+async function downloadAll(env: Env, token: string, ids: string | null): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
+  const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
+  if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
+    return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
+  }
+  const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
   const photos = await env.DB.prepare(
-    "SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid",
+    `SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1${filter} ORDER BY created_at, rowid`,
   )
-    .bind(event.id)
+    .bind(event.id, ...(selected ?? []))
     .all<{ id: string; guest_name: string; content_type: string; created_at: number }>();
   const entries = photos.results.map((p) => ({
     name: `${slug(p.guest_name, "guest")}-${new Date(p.created_at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
@@ -2132,7 +2200,7 @@ export default {
       return slideshowMatch[2] ? slideshowPhotos(env, slideshowMatch[1]!) : slideshowPage(env, slideshowMatch[1]!);
     }
     const zipMatch = ZIP_PATH_PATTERN.exec(url.pathname);
-    if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!) : notFound();
+    if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
     const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(url.pathname);
     if (fileMatch) {
       const download = url.searchParams.has("download");
