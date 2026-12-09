@@ -1007,7 +1007,6 @@ button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px
 div.card h2 { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
-button.danger.text { border: 0; background: none; color: #f4212e; text-align: left; padding: 0; margin: 0; }
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 @media print {
   body > *:not(.event) { display: none; }
@@ -1044,7 +1043,7 @@ ${appBar(event.name)}
 <h2>Event</h2>
 <p class="note">${formatExpiry(event.expires_at)}</p>
 ${extend}
-<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger text">Revoke link</button></form>
+<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
 <p class="note">Old link and QR code stop working. Photos stay.</p>
 </div>
 </section>
