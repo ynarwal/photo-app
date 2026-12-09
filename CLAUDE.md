@@ -9,6 +9,7 @@
 - Every change in behaviour comes with a test that would fail without it.
 - Don't edit `.github/workflows/`. The factory's bot is not allowed to, and the push will be rejected.
 - Don't add a paid service or anything with a running cost.
+- For any change to a page's HTML, CSS or layout, follow the `ui-review` skill in `.claude/skills/ui-review/`: look at the screenshots before you finish.
 
 ## Storage and tests
 
