@@ -57,10 +57,18 @@ small.pending { display: block; padding: 2px 8px; color: var(--muted); font-size
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 36px; padding: 4px 14px; font-size: 14px; }
-#view .mine { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-#view { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
-#sort, #by { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
-#album { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
+#view .mine { display: flex; align-items: center; gap: 6px; margin: 0; min-height: 44px; font-size: 14px; }
+#view { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
+#toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+#toolbar #tabs, #toolbar #album-tools { padding: 0; max-width: 100%; }
+#digest { display: block; margin: 16px 0; padding: 12px 16px; }
+#digest label { margin: 0 0 4px; }
+#digest .row { display: flex; gap: 8px; align-items: center; }
+#digest input { flex: 1; min-width: 0; max-width: none; margin: 0; }
+#digest button { flex: none; width: auto; margin: 0; }
+#digest p { margin: 4px 0 0; }
+#sort, #by { height: 44px; min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
+#album { height: 44px; min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: #f91880; }
@@ -94,7 +102,7 @@ body.selecting #bar { display: none; }
 body.selecting figure button.like, body.selecting figure button.star { display: none; }
 figure.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
 figure.selected img { opacity: 0.6; }
-#grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+#grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
 #viewer .nav { display: flex; gap: 8px; padding: 8px; }
@@ -608,6 +616,7 @@ ${nameForm(event, name, "", "Save")}
 </dialog>
 ${expiryBanner(event)}
 ${cover}${note}
+<div id="toolbar">
 <nav id="tabs">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
 ${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
@@ -630,14 +639,15 @@ ${isHost ? `<div id="album-tools">
 <button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
 <button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
 </div>` : ""}
-<form id="digest" class="card" hidden>
-<label>Email me when new photos are added <input type="email" id="digest-email" required autocomplete="email" maxlength="254"></label>
-<button type="submit">Notify me</button>
-<p id="digest-status" role="status"></p>
-</form>
+</div>
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
+<form id="digest" class="card" hidden>
+<label for="digest-email">Email me when new photos are added</label>
+<div class="row"><input type="email" id="digest-email" required autocomplete="email" maxlength="254"><button type="submit">Notify me</button></div>
+<p id="digest-status" role="status"></p>
+</form>
 <dialog id="viewer">
 <div class="col">
 <button type="button" id="close" class="round" aria-label="Close">×</button>
@@ -1588,7 +1598,7 @@ ${pending
 </div>`
     : "";
   const covers = photoIds
-    .map((p) => `<label class="pick"><input type="radio" name="cover" value="${p.id}"${p.id === event.cover_photo_id ? " checked" : ""}><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo"></label>`)
+    .map((p) => `<label class="pick"><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo"><input type="radio" name="cover" value="${p.id}"${p.id === event.cover_photo_id ? " checked" : ""}></label>`)
     .join("");
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
@@ -1613,11 +1623,15 @@ button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px
 div.card h2 { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
-.covers { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0 0 8px; }
-.pick { display: inline-flex; align-items: center; gap: 4px; }
-.pick img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
-.pick:has(input:checked) img { outline: 3px solid var(--accent); }
-textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
+.covers legend { grid-column: 1 / -1; padding: 0; margin-bottom: 4px; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; }
+.pick input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; }
+.pick img, .pick .none { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); color: var(--muted); }
+.pick:has(input:checked) img, .pick:has(input:checked) .none { outline: 3px solid var(--accent); }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+textarea:focus { outline: none; border-color: var(--accent); }
+.welcome-form .note { margin-top: 0; }
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
@@ -1653,7 +1667,7 @@ ${statsCard(await eventStats(env, event.id))}
 <form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">
 <label>Welcome note <textarea name="note" maxlength="${WELCOME_NOTE_MAX}" rows="3">${escapeHtml(event.welcome_note ?? "")}</textarea></label>
 <p class="note">Up to ${WELCOME_NOTE_MAX} characters.</p>
-${covers ? `<fieldset class="covers"><legend>Cover photo</legend><label class="pick"><input type="radio" name="cover" value=""${event.cover_photo_id ? "" : " checked"}><span>None</span></label>${covers}</fieldset>` : '<p class="note">Upload photos to pick a cover.</p>'}
+${covers ? `<fieldset class="covers"><legend>Cover photo</legend><label class="pick"><span class="none">None</span><input type="radio" name="cover" value=""${event.cover_photo_id ? "" : " checked"}></label>${covers}</fieldset>` : '<p class="note">Upload photos to pick a cover.</p>'}
 <button type="submit" class="secondary">Save</button>
 </form>
 </div>
