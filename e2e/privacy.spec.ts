@@ -143,3 +143,26 @@ test("an event's manifest never names another event", async ({ browser, page, re
   const guessed = await request.get(`/e/${randomBytes(16).toString("hex")}/manifest.webmanifest`);
   expect(guessed.status()).toBe(404);
 });
+
+test("a password protected event's photo and thumbnail URLs need the cookie", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `pwp-ana-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Locked ${RUN}`);
+  await page.goto(anaPath);
+  await page.getByLabel("Your name").fill("Alma");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
+  const original = thumb.replace(/thumb$/, "original");
+  expect((await request.get(thumb)).status()).toBe(200);
+
+  await ana.getByRole("switch", { name: "Password protect this event" }).check();
+  await ana.getByLabel("Password", { exact: true }).fill("hunter22");
+  await ana.getByRole("button", { name: "Save password" }).click();
+  await expect(ana.getByText("Guests will also need the password")).toBeVisible();
+
+  for (const url of [thumb, original, `${original}?download`, `${anaPath}/photos.zip`]) {
+    expect((await request.get(url)).status()).toBe(401);
+  }
+  expect((await ana.request.get(thumb)).status()).toBe(200);
+});

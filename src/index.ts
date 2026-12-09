@@ -305,6 +305,90 @@ async function actingName(request: Request, env: Env, event: EventRow): Promise<
   return (await sessionEmail(request, env)) === event.host_email ? HOST_NAME : null;
 }
 
+const PASSWORD_MIN = 4;
+const PASSWORD_MAX = 200;
+const PASSWORD_COOKIE = "event_access";
+const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
+const PASSWORD_ITERATIONS = 100000;
+const ATTEMPT_LIMIT = 10;
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
+const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
+const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
+
+type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
+
+async function hashPassword(password: string, salt: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: PASSWORD_ITERATIONS },
+    key,
+    256,
+  );
+  return toHex(new Uint8Array(bits));
+}
+
+async function accessValue(event: LockedEvent): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
+  return toHex(new Uint8Array(digest));
+}
+
+async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
+  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
+  return env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL`,
+  )
+    .bind(token)
+    .first<LockedEvent>();
+}
+
+function passwordPrompt(event: LockedEvent, error = "", status = 200): Response {
+  const form = `<form method="post" action="/e/${event.share_token}/password">
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
+<button type="submit">Continue</button>
+</form>`;
+  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
+}
+
+async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findLockedEvent(token, env);
+  if (!event) {
+    const open = await findEvent(token, env);
+    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
+  }
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
+    .bind(event.id, ip, Date.now() - ATTEMPT_WINDOW_MS)
+    .first<{ n: number }>();
+  if (recent!.n >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
+  const form = await request.formData().catch(() => null);
+  const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
+  if ((await hashPassword(password, event.password_salt)) !== event.password_hash) {
+    await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(event.id, ip, Date.now()).run();
+    return passwordPrompt(event, "That password is wrong. Try again.", 401);
+  }
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `/e/${event.share_token}`,
+      "set-cookie": `${PASSWORD_COOKIE}=${await accessValue(event)}; Path=/e/${event.share_token}; Max-Age=${PASSWORD_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`,
+    },
+  });
+}
+
+async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
+  if (!match || match[2] === "/manifest.webmanifest") return null;
+  const event = await findLockedEvent(match[1]!, env);
+  if (!event) return null;
+  if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
+  if ((await sessionEmail(request, env)) === event.host_email) return null;
+  if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
+  return badRequest("Password required.", 401);
+}
+
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
   return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ?`)
@@ -982,9 +1066,9 @@ const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { extended: number; faces_enabled: number }>();
+    .first<EventRow & { extended: number; faces_enabled: number; protected: number }>();
   if (!event) return notFound();
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
@@ -1030,6 +1114,7 @@ ${appBar(event.name)}
 <button type="button" class="copy icon" data-link="${link}" aria-label="Copy link">${COPY_ICON}</button>
 <button type="button" class="share icon" data-link="${link}" data-name="${escapeHtml(event.name)}" aria-label="Share" hidden>${SHARE_ICON}</button>
 </div>
+${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}
 <button type="button" class="secondary print">Print QR code</button>
 <div id="toast" role="status"></div>
 </div>
@@ -1039,6 +1124,14 @@ ${appBar(event.name)}
 <label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
 <p class="note">Photos I'm in. Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</p>
 <noscript><button type="submit" class="secondary">Save</button></noscript>
+</form>
+<form method="post" action="/host/events/${event.id}/password" class="protect">
+<label class="switch-row"><span>Password protect this event</span><input type="checkbox" role="switch" name="protect" value="1"${event.protected ? " checked" : ""}></label>
+<div class="pw"${event.protected ? "" : " hidden"}>
+<label>${event.protected ? "New password" : "Password"} <input type="password" name="password" minlength="${PASSWORD_MIN}" maxlength="${PASSWORD_MAX}" autocomplete="new-password"${event.protected ? "" : " disabled"}></label>
+<button type="submit" class="secondary">${event.protected ? "Change password" : "Save password"}</button>
+</div>
+<p class="note">Guests need the link and the password. If you forget it, set a new one.</p>
 </form>
 </div>
 <div class="card">
@@ -1054,6 +1147,15 @@ document.querySelector(".revoke").addEventListener("submit", (e) => {
   if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
 });
 document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
+document.querySelector(".protect input[role=switch]").addEventListener("change", (e) => {
+  const pw = e.target.form.querySelector(".pw");
+  const field = pw.querySelector("input");
+  if (!e.target.checked) return e.target.form.requestSubmit();
+  pw.hidden = false;
+  field.disabled = false;
+  field.required = true;
+  field.focus();
+});
 document.querySelector(".print").addEventListener("click", () => print());
 document.querySelector(".copy").addEventListener("click", async (e) => {
   await navigator.clipboard.writeText(e.currentTarget.dataset.link);
@@ -1087,6 +1189,33 @@ async function setFaces(request: Request, env: Env, id: string): Promise<Respons
     .run();
   if (updated.meta.changes === 0) return notFound();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function setPassword(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const done = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  if (form.get("protect") !== "1") {
+    const cleared = await env.DB.prepare(
+      "UPDATE events SET password_hash = NULL, password_salt = NULL, password_version = password_version + 1 WHERE id = ? AND host_email = ?",
+    )
+      .bind(id, email)
+      .run();
+    return cleared.meta.changes === 0 ? notFound() : done;
+  }
+  const password = String(form.get("password") ?? "");
+  if (password.length === 0) return done;
+  if (password.length < PASSWORD_MIN) return badRequest(`The password must be at least ${PASSWORD_MIN} characters.`);
+  if (password.length > PASSWORD_MAX) return badRequest(`The password must be ${PASSWORD_MAX} characters or fewer.`);
+  const salt = randomToken();
+  const updated = await env.DB.prepare(
+    "UPDATE events SET password_hash = ?, password_salt = ?, password_version = password_version + 1 WHERE id = ? AND host_email = ?",
+  )
+    .bind(await hashPassword(password, salt), salt, id, email)
+    .run();
+  return updated.meta.changes === 0 ? notFound() : done;
 }
 
 const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
@@ -1314,6 +1443,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
 }
@@ -1323,6 +1453,7 @@ export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
     .bind(now)
     .all<{ id: number }>();
   for (const { id } of expired.results) await deleteEvent(env, id);
+  await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
 
   for (const { days, column } of WARNINGS) {
     const due = await env.DB.prepare(
@@ -1368,10 +1499,16 @@ export default {
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     const facesMatch = FACES_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (facesMatch && request.method === "POST") return setFaces(request, env, facesMatch[1]!);
+    const passwordSetMatch = HOST_PASSWORD_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (passwordSetMatch && request.method === "POST") return setPassword(request, env, passwordSetMatch[1]!);
     const extendMatch =EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
+    const passwordMatch = PASSWORD_PATH_PATTERN.exec(url.pathname);
+    if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
+    const blocked = await passwordGate(request, env, url.pathname);
+    if (blocked) return blocked;
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
