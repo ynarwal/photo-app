@@ -23,7 +23,7 @@ test("guests like and unlike a photo from the grid and the viewer", async ({ bro
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");

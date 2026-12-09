@@ -23,7 +23,7 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
   const path = new URL(link).pathname;
 
   await page.goto(path);

@@ -29,6 +29,10 @@ test("the host moves between the list, event settings and the event", async ({ b
   await page.getByRole("link", { name: "Your events" }).click();
   await expect(page).toHaveURL(/\/host$/);
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await page.getByRole("link", { name: "New event" }).click();
+  await expect(page).toHaveURL(/\/host\/new$/);
+  await page.getByRole("link", { name: "Your events" }).click();
+  await expect(page).toHaveURL(/\/host$/);
 
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();

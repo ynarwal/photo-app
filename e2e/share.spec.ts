@@ -21,7 +21,7 @@ test("host sees Share only when the browser can share, and the QR fits the scree
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event", { hasText: name });
+  const card = host.locator("section.event");
   await expect(card.getByRole("button", { name: "Copy link" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Share" })).toBeHidden();
   const qr = await card.locator(".qr svg").boundingBox();

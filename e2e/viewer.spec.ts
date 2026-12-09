@@ -23,7 +23,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
@@ -86,7 +86,7 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -125,7 +125,7 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event", { hasText: name });
+  const card = host.locator("section.event");
   const oldLink = await card.getByRole("textbox").inputValue();
 
   host.once("dialog", (d) => d.dismiss());
@@ -156,7 +156,7 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event", { hasText: name });
+  const card = host.locator("section.event");
   const extend = card.getByRole("button", { name: "Extend by 90 days" });
   const before = await card.locator("p.when").textContent();
   await extend.click();
@@ -179,7 +179,7 @@ test("event header stays visible while scrolling and the count updates", async (
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");

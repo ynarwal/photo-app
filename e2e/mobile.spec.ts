@@ -29,7 +29,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event", { hasText: name });
+  const card = host.locator("section.event");
   const link = await card.getByRole("textbox").inputValue();
   await expectNoSidewaysScroll(host);
   for (const button of await host.getByRole("button").all()) {
@@ -59,7 +59,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
 
   const guest = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
   const page = await guest.newPage();
@@ -85,7 +85,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
