@@ -285,7 +285,9 @@ function expiryDate(event: EventRow): string {
 const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
-const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
+const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;
+const UNSUBSCRIBE_PATH_PATTERN = /^\/unsubscribe\/([0-9a-f]{32})$/;
+const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const COMMENT_MAX = 500;
 const ALBUM_NAME_MAX = 50;
@@ -604,6 +606,11 @@ ${isHost ? `<div id="album-tools">
 <button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
 <button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
 </div>` : ""}
+<form id="digest" class="card" hidden>
+<label>Email me when new photos are added <input type="email" id="digest-email" required autocomplete="email" maxlength="254"></label>
+<button type="submit">Notify me</button>
+<p id="digest-status" role="status"></p>
+</form>
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
@@ -873,6 +880,16 @@ stage.addEventListener("pointerup", (e) => {
 });
 viewer.addEventListener("close", () => full.removeAttribute("src"));
 const THUMB_SIZE = 400;
+let digestDone = false;
+const digestForm = document.getElementById("digest");
+digestForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const note = document.getElementById("digest-status");
+  const res = await fetch("/e/${event.share_token}/digest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: document.getElementById("digest-email").value }) });
+  if (!res.ok) { note.textContent = "Please check the email address and try again."; return; }
+  digestDone = true;
+  digestForm.innerHTML = "<p role='status'>Thanks! We'll email you at most once a day.</p>";
+});
 const list = document.getElementById("uploads");
 const status = document.getElementById("status");
 const pick = document.getElementById("pick");
@@ -935,6 +952,7 @@ async function upload(file) {
       xhr.send(body);
     });
     addPhoto(saved.id, saved.pending);
+    if (!digestDone) document.getElementById("digest").hidden = false;
     item.remove();
     return true;
   } catch (err) {
@@ -1920,6 +1938,75 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
   return sent.ok;
 }
 
+const DIGEST_MAX_SUBSCRIBERS = 200;
+const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
+const DIGEST_THUMBS = 4;
+
+async function subscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "email" in data ? data.email : null;
+  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return badRequest("Enter a valid email address.");
+  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(event.id).first<{ n: number }>();
+  if (count!.n >= DIGEST_MAX_SUBSCRIBERS) return badRequest("Too many subscribers for this event.", 429);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING",
+  )
+    .bind(event.id, email, guestId(request, token), randomToken().slice(0, 32), now, now)
+    .run();
+  return new Response(null, { status: 204 });
+}
+
+async function unsubscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "POST") return notFound();
+  await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
+  return html("<!DOCTYPE html><title>Unsubscribed</title><p>You're unsubscribed. You won't get any more photo emails for this event.</p>");
+}
+
+type Subscriber = { id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+
+export async function runDigests(env: Env, now = Date.now()): Promise<void> {
+  const subs = await env.DB.prepare(
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ?`,
+  )
+    .bind(now - DIGEST_MIN_GAP_MS)
+    .all<Subscriber>();
+  for (const sub of subs.results) {
+    const fresh = await env.DB.prepare(
+      `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND created_at > ?2
+        AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
+      ORDER BY created_at DESC, rowid DESC`,
+    )
+      .bind(sub.event_id, sub.last_sent_at, sub.id)
+      .all<{ id: string }>();
+    const n = fresh.results.length;
+    if (n === 0) continue;
+    const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
+    const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
+    const verb = n === 1 ? "was" : "were";
+    const thumbs = sub.protected ? "" : fresh.results.slice(0, DIGEST_THUMBS).map((p) => `<img src="${link}/photos/${p.id}/thumb" width="120" alt="">`).join(" ");
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: FROM_ADDRESS,
+        to: sub.email,
+        subject: `${photoCount(n)} added to ${sub.name}`,
+        text: `${photoCount(n)} ${verb} added to "${sub.name}".\n\nSee them here:\n${link}\n\nUnsubscribe:\n${unsubscribe}`,
+        html: `<p>${photoCount(n)} ${verb} added to "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See them all</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
+        headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      }),
+    });
+    if (!sent.ok) continue;
+    await env.DB.prepare("UPDATE digest_subscribers SET last_sent_at = ? WHERE id = ?").bind(now, sub.id).run();
+  }
+}
+
 async function deleteEvent(env: Env, id: number): Promise<void> {
   let cursor: string | undefined;
   do {
@@ -1932,6 +2019,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
@@ -1959,7 +2047,7 @@ export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
 
 export default {
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runExpiry(env));
+    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)));
   },
   async fetch(request: Request, env: Env): Promise<Response> {
     const route = `${request.method} ${new URL(request.url).pathname}`;
@@ -2002,6 +2090,8 @@ export default {
     if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
+    const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(url.pathname);
+    if (unsubscribeMatch) return unsubscribeDigest(request, env, unsubscribeMatch[1]!);
     const passwordMatch = PASSWORD_PATH_PATTERN.exec(url.pathname);
     if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
     const blocked = await passwordGate(request, env, url.pathname);
@@ -2010,6 +2100,8 @@ export default {
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
     }
+    const digestMatch = DIGEST_PATH_PATTERN.exec(url.pathname);
+    if (digestMatch) return subscribeDigest(request, env, digestMatch[1]!);
     const albumsMatch = ALBUMS_PATH_PATTERN.exec(url.pathname);
     if (albumsMatch) return manageAlbums(request, env, albumsMatch[1]!, albumsMatch[2], albumsMatch[3]);
     const commentsMatch = COMMENTS_PATH_PATTERN.exec(url.pathname);
