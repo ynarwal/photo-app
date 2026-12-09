@@ -67,8 +67,12 @@ img { max-width: 100%; }
 #stage { flex: 1; min-height: 0; display: flex; touch-action: none; }
 #full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bar h1 { margin: 0; font-size: 20px; }
+.appbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -16px -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; }
+.appbar .back { justify-content: center; flex: none; width: 44px; margin-left: -12px; border-radius: 50%; color: var(--fg); }
+.appbar .back svg { width: 24px; height: 24px; }
+.appbar form { margin: 0; }
+.appbar button { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; }
 #top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
 #top h1 { padding-right: 130px; }
 #download-all { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 16px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-size: 14px; font-weight: 700; text-decoration: none; }
@@ -117,6 +121,13 @@ const LANDING_TILES = [
   "color-mix(in srgb, var(--muted) 35%, var(--bg))",
   "color-mix(in srgb, var(--accent) 20%, var(--fg))",
 ];
+
+const BACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+
+function appBar(title: string, right = ""): string {
+  const back = right ? "" : `<a class="back" href="/host" aria-label="Your events">${BACK_ICON}</a>`;
+  return `<header class="appbar">${back}<h1>${escapeHtml(title)}</h1>${right}</header>`;
+}
 
 function landingPage(isHost: boolean): string {
   const tiles = LANDING_TILES.map((fill) => `<i style="background:${fill}"></i>`).join("");
@@ -879,14 +890,13 @@ ${STYLES}
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 @media print {
   body > *:not(.event) { display: none; }
-  .event > *:not(.qr, h1) { display: none; }
+  .event > *:not(.qr) { display: none; }
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 </style></head>
 <body>
-<p><a href="/host">Your events</a></p>
+${appBar(event.name)}
 <section class="event">
-<h1>${escapeHtml(event.name)}</h1>
 <p class="when">${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</p>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
 <p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
@@ -1095,8 +1105,7 @@ function newEventPage(error = "", values = { name: "", date: new Date().toISOStr
 ${STYLES}
 </head>
 <body>
-<p><a href="/host">Your events</a></p>
-<h1>New event</h1>
+${appBar("New event")}
 <form method="post" action="/host" class="card">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
@@ -1122,8 +1131,7 @@ a.pill { display: flex; align-items: center; justify-content: center; min-height
 </style>
 </head>
 <body>
-<header class="bar"><h1>Your events</h1>
-<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form></header>
+${appBar("Your events", `<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>`)}
 <p>Signed in as ${escapeHtml(email)}</p>
 <p><a class="pill" href="/host/new">New event</a></p>
 ${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : "<p>No events yet</p>"}

@@ -23,7 +23,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event").getByRole("textbox").inputValue();
   const path = new URL(link).pathname;
 
   await host.goto(path);
