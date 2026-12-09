@@ -55,6 +55,12 @@ button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 3
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: #f91880; }
 button.like[aria-pressed="true"] svg { fill: currentColor; }
+button.star { display: inline-flex; align-items: center; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); }
+button.star svg { width: 16px; height: 16px; }
+button.star[aria-pressed="true"] { color: #f5a623; }
+button.star[aria-pressed="true"] svg { fill: currentColor; }
+#viewer .pill.star { color: #fff; }
+#viewer .pill.star[aria-pressed="true"] { color: #f5a623; }
 #viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; color: #fff; font-size: 14px; }
 #viewer .pill.like[aria-pressed="true"] { color: #f91880; }
 #comments { max-height: 30vh; overflow-y: auto; padding: 0 16px; font-size: 14px; }
@@ -280,6 +286,7 @@ const ALBUM_NAME_MAX = 50;
 const ALBUMS_PATH_PATTERN = /^\/e\/([^/]+)\/albums(?:\/(\d+)\/(rename|delete))?$/;
 const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$/;
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
+const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
 const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
@@ -490,7 +497,7 @@ function namePrompt(event: EventRow, value = "", error = "", status = 200): Resp
   return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
-type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number };
+type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
 type AlbumRow = { id: number; name: string };
 
 function deleteButton(hidden: boolean): string {
@@ -503,8 +510,14 @@ function likeButton(liked: boolean, count: number): string {
   return `<button type="button" class="like" aria-pressed="${liked}" aria-label="Like">${HEART}<span class="n">${count}</span></button>`;
 }
 
-function photoFigure(event: EventRow, photo: PhotoRow): string {
-  return `<figure data-album="${photo.album_id ?? ""}"${photo.mine === 1 ? ' data-mine="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
+const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+
+function starButton(starred: boolean): string {
+  return `<button type="button" class="star" aria-pressed="${starred}" aria-label="Highlight">${STAR}</button>`;
+}
+
+function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
+  return `<figure data-album="${photo.album_id ?? ""}"${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
 }
 
 function photoCount(n: number): string {
@@ -522,7 +535,7 @@ const SORT_ORDER: Record<Sort, string> = {
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? ORDER BY guest_name").bind(event.id).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, album_id,
+    `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
       COALESCE(guest_id = ?, 0) AS mine
@@ -551,6 +564,7 @@ ${nameForm(event, name, "", "Save")}
 </dialog>
 <nav id="tabs">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
+${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
 ${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
 </nav>
 <form id="view" method="get">
@@ -571,7 +585,7 @@ ${isHost ? `<div id="album-tools">
 <button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
 </div>` : ""}
 <div id="grid">
-${photos.results.map((p) => photoFigure(event, p)).join("\n")}
+${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
 <dialog id="viewer">
 <div class="col">
@@ -592,6 +606,7 @@ ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 <span id="who"></span>
 <div class="actions">
 <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
+${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">${STAR}</button>` : ""}
 ${deleteButton(!isHost)}
 <a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </div>
@@ -623,9 +638,9 @@ let activeAlbum = "";
 function selectAlbum(id) {
   activeAlbum = tabs.some((t) => t.dataset.album === id) ? id : "";
   for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.album === activeAlbum));
-  for (const f of grid.children) f.hidden = activeAlbum !== "" && f.dataset.album !== activeAlbum;
+  for (const f of grid.children) f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
   albumSelect.value = activeAlbum;
-  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = activeAlbum === "";
+  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = activeAlbum === "" || activeAlbum === "starred";
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
   updateCount();
 }
@@ -637,6 +652,25 @@ for (const s of document.querySelectorAll("#view select, #mine")) s.addEventList
   location.href = url;
 });
 for (const t of tabs) t.addEventListener("click", () => selectAlbum(t.dataset.album));
+function syncStarTab() {
+  const has = grid.querySelector("figure[data-starred]") !== null;
+  const tab = tabs.find((t) => t.dataset.album === "starred");
+  if (has && !tab) {
+    const added = document.createElement("button");
+    added.type = "button";
+    added.className = "tab";
+    added.dataset.album = "starred";
+    added.setAttribute("aria-pressed", "false");
+    added.textContent = "Highlights";
+    added.addEventListener("click", () => selectAlbum("starred"));
+    tabs[0].after(added);
+    tabs.splice(1, 0, added);
+  } else if (!has && tab) {
+    if (activeAlbum === "starred") selectAlbum("");
+    tab.remove();
+    tabs.splice(tabs.indexOf(tab), 1);
+  }
+}
 async function albumRequest(path, name) {
   const res = await fetch("/e/${event.share_token}/albums" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
   if (!res.ok) { alert((await res.text()) || "Couldn't save the album."); return null; }
@@ -679,9 +713,10 @@ function addPhoto(id) {
   button.dataset.name = GUEST;
   figure.dataset.album = albumSelect.value;
   figure.dataset.mine = "1";
-  figure.hidden = (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
+  figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
   figure.append(button);
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
+  if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(starButton(false))});
   if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
   updateCount();
 }
@@ -698,6 +733,7 @@ function show(button) {
   document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
   syncLike();
+  syncStar();
   loadComments();
 }
 async function loadComments() {
@@ -744,6 +780,24 @@ function syncLike() {
   dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
   dst.querySelector(".n").textContent = src.querySelector(".n").textContent;
 }
+function syncStar() {
+  const dst = document.getElementById("star-full");
+  if (dst) dst.setAttribute("aria-pressed", String(current.closest("figure").dataset.starred === "1"));
+}
+async function toggleStar(figure) {
+  const button = figure.querySelector("button.star");
+  const id = figure.querySelector("button.open").dataset.id;
+  const starred = figure.dataset.starred !== "1";
+  const res = await fetch("/e/${event.share_token}/photos/" + id + "/star", { method: starred ? "POST" : "DELETE" });
+  if (!res.ok) return;
+  if (starred) figure.dataset.starred = "1"; else delete figure.dataset.starred;
+  button.setAttribute("aria-pressed", String(starred));
+  if (current && current.closest("figure") === figure) syncStar();
+  if (activeAlbum === "starred") figure.hidden = !starred;
+  syncStarTab();
+  updateCount();
+}
+document.getElementById("star-full")?.addEventListener("click", () => toggleStar(current.closest("figure")));
 async function toggleLike(figure) {
   const button = figure.querySelector("button.like");
   const id = figure.querySelector("button.open").dataset.id;
@@ -757,6 +811,8 @@ async function toggleLike(figure) {
 }
 document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
 grid.addEventListener("click", (e) => {
+  const star = e.target.closest("button.star");
+  if (star) { toggleStar(star.closest("figure")); return; }
   const like = e.target.closest("button.like");
   if (like) { toggleLike(like.closest("figure")); return; }
   const button = e.target.closest("button.open");
@@ -1003,6 +1059,18 @@ async function likePhoto(request: Request, env: Env, token: string, id: string):
     env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(id),
   ]);
   return Response.json({ liked, count: count!.results[0]!.n });
+}
+
+async function starPhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can highlight photos.", 403);
+  const starred = request.method === "POST";
+  const changed = await env.DB.prepare("UPDATE photos SET starred_at = ? WHERE id = ? AND event_id = ?")
+    .bind(starred ? Date.now() : null, id, event.id)
+    .run();
+  if (changed.meta.changes === 0) return notFound();
+  return Response.json({ starred });
 }
 
 async function photoInEvent(env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {
@@ -1690,6 +1758,11 @@ export default {
     if (commentDeleteMatch) {
       const [, t, id, cid] = commentDeleteMatch;
       return request.method === "POST" ? deleteComment(request, env, t!, id!, cid!) : notFound();
+    }
+    const starMatch = STAR_PATH_PATTERN.exec(url.pathname);
+    if (starMatch) {
+      const allowed = request.method === "POST" || request.method === "DELETE";
+      return allowed ? starPhoto(request, env, starMatch[1]!, starMatch[2]!) : notFound();
     }
     const likeMatch = LIKE_PATH_PATTERN.exec(url.pathname);
     if (likeMatch) {
