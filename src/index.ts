@@ -1405,6 +1405,60 @@ ${appBar("Print cards")}
 </body></html>`);
 }
 
+export type EventStats = {
+  guests: number;
+  photos: number;
+  likes: number;
+  comments: number;
+  top: { name: string; photos: number }[];
+  hours: number[];
+};
+
+export async function eventStats(env: Env, eventId: number): Promise<EventStats> {
+  const totals = await env.DB.prepare(
+    `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos,
+      (SELECT COUNT(*) FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS likes,
+      (SELECT COUNT(*) FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS comments
+    FROM photos WHERE event_id = ?1 AND approved = 1`,
+  )
+    .bind(eventId)
+    .first<{ guests: number; photos: number; likes: number; comments: number }>();
+  const top = (
+    await env.DB.prepare("SELECT guest_name AS name, COUNT(*) AS photos FROM photos WHERE event_id = ? AND approved = 1 GROUP BY guest_name ORDER BY photos DESC, name LIMIT 5")
+      .bind(eventId)
+      .all<{ name: string; photos: number }>()
+  ).results;
+  const perHour = (
+    await env.DB.prepare("SELECT (created_at / 3600000) % 24 AS hour, COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 GROUP BY hour")
+      .bind(eventId)
+      .all<{ hour: number; n: number }>()
+  ).results;
+  const hours = new Array<number>(24).fill(0);
+  for (const row of perHour) hours[row.hour] = row.n;
+  return { ...totals!, top, hours };
+}
+
+function statsCard(stats: EventStats): string {
+  const max = Math.max(1, ...stats.hours);
+  const bars = stats.hours
+    .map((n, hour) => {
+      const h = Math.round((n / max) * 40);
+      return `<rect x="${hour * 10 + 1}" y="${40 - h}" width="8" height="${h}" fill="currentColor"><title>${String(hour).padStart(2, "0")}:00 UTC: ${photoCount(n)}</title></rect>`;
+    })
+    .join("");
+  const top = stats.top.length
+    ? `<ol class="top">${stats.top.map((t) => `<li>${escapeHtml(t.name)} · ${photoCount(t.photos)}</li>`).join("")}</ol>`
+    : "";
+  return `<div class="card stats" id="stats">
+<h2>Stats</h2>
+<p><span id="stat-guests">${stats.guests}</span> guests · <span id="stat-photos">${stats.photos}</span> photos · <span id="stat-likes">${stats.likes}</span> likes · <span id="stat-comments">${stats.comments}</span> comments</p>
+${top}
+<p class="note">Uploads per hour (UTC)</p>
+<svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" role="img" aria-label="Uploads per hour" style="color:var(--accent)">${bars}</svg>
+</div>
+`;
+}
+
 const HOST_EVENT_PATH_PATTERN =/^\/host\/events\/(\d+)$/;
 
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
@@ -1487,6 +1541,7 @@ ${event.protected ? '<p class="note">Guests will also need the password</p>' : "
 <div id="toast" role="status"></div>
 </div>
 ${review}
+${statsCard(await eventStats(env, event.id))}
 <div class="card">
 <h2>Guest page</h2>
 <form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">

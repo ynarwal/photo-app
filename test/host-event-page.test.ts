@@ -60,7 +60,7 @@ describe("host event page", () => {
     );
     expect(at.every((i) => i >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
-    expect(body.match(/<h2>/g)).toHaveLength(4);
+    expect(body.match(/<h2>/g)).toHaveLength(5);
     expect(body.match(/class="pill"/g)).toHaveLength(1);
     const buttons = body.match(/<button [^>]*>/g)!;
     expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b))).toEqual([]);
