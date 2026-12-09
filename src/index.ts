@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { ICON_180_BASE64, ICON_512_BASE64 } from "./icons";
 import { zipStream } from "./zip";
 
 const APP_NAME = "Photos";
@@ -308,16 +309,60 @@ async function findEvent(token: string, env: Env): Promise<EventRow | null> {
     .first<EventRow>();
 }
 
-function eventHead(title: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>`;
+const THEME_DARK = "#000000";
+const THEME_LIGHT = "#ffffff";
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1d9bf0"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
+const HOST_MANIFEST_PATH = "/manifest.webmanifest";
+const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
+const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {
+  "/icon.svg": { type: "image/svg+xml", body: () => ICON_SVG },
+  "/icon-180.png": { type: "image/png", body: () => base64Bytes(ICON_180_BASE64) },
+  "/icon-512.png": { type: "image/png", body: () => base64Bytes(ICON_512_BASE64) },
+};
+
+function base64Bytes(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
-function authPage(title: string, heading: string, lead: string, content: string, status = 200): Response {
+function installHead(manifestHref: string): string {
+  return `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)"><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+}
+
+function manifestResponse(name: string, startUrl: string, scope: string): Response {
+  const manifest = {
+    name,
+    short_name: name,
+    display: "standalone",
+    start_url: startUrl,
+    scope,
+    theme_color: THEME_DARK,
+    background_color: THEME_DARK,
+    icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/icon-180.png", sizes: "180x180", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+  };
+  return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json" } });
+}
+
+async function eventManifest(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const path = `/e/${event.share_token}`;
+  return manifestResponse(event.name, path, path);
+}
+
+function eventHead(title: string, token: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${installHead(`/e/${token}/manifest.webmanifest`)}${STYLES}</head>`;
+}
+
+function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${extraHead}${STYLES}</head>
 <body class="auth">
 <p class="wordmark">${APP_NAME}</p>
 <h1>${heading}</h1>
@@ -336,7 +381,7 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 }
 
 function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
-  return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status);
+  return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
 type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number };
@@ -369,7 +414,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const eventDate = formatEventDate(event.event_date);
-  return html(`${eventHead(event.name)}
+  return html(`${eventHead(event.name, event.share_token)}
 <body>
 <header id="top">
 <div class="title">
@@ -944,7 +989,7 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
     : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit" class="secondary">Extend by 90 days</button></form>`;
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 <style>
 .qr { display: flex; justify-content: center; margin: 8px 0; }
@@ -1188,7 +1233,7 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
 function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 </head>
 <body>
@@ -1214,7 +1259,7 @@ async function hostPage(email: string, env: Env): Promise<Response> {
     .all<EventCard>();
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 <style>
 a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
@@ -1296,6 +1341,11 @@ export default {
   },
   async fetch(request: Request, env: Env): Promise<Response> {
     const route = `${request.method} ${new URL(request.url).pathname}`;
+    const iconRoute = request.method === "GET" ? ICON_PATHS[new URL(request.url).pathname] : undefined;
+    if (iconRoute) return new Response(iconRoute.body(), { headers: { "content-type": iconRoute.type, "cache-control": "public, max-age=86400" } });
+    if (route === `GET ${HOST_MANIFEST_PATH}`) return manifestResponse(APP_NAME, "/host", "/");
+    const eventManifestMatch = EVENT_MANIFEST_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (eventManifestMatch && request.method === "GET") return eventManifest(env, eventManifestMatch[1]!);
     if (route === "GET /health") return Response.json({ status: "ok" });
     if (route === "GET /login") return loginPage();
     if (route === "POST /login") return sendLoginEmail(request, env);

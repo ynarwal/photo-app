@@ -121,3 +121,25 @@ test("a host's events list shows only covers from their own events", async ({ br
   await expect(ben.locator("img.cover")).toHaveCount(0);
   expect(await ben.content()).not.toContain(anaPath);
 });
+
+test("an event's manifest never names another event", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `man-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `man-ben-${RUN}@example.com`);
+  const anaName = `Manifest A ${RUN}`;
+  const benName = `Manifest B ${RUN}`;
+  const anaPath = await createEvent(ana, anaName);
+  const benPath = await createEvent(ben, benName);
+
+  const anaManifest = await (await request.get(`${anaPath}/manifest.webmanifest`)).json();
+  expect(anaManifest.name).toBe(anaName);
+  expect(anaManifest.start_url).toBe(anaPath);
+  expect(JSON.stringify(anaManifest)).not.toContain(benName);
+  expect(JSON.stringify(anaManifest)).not.toContain(benPath);
+
+  await page.goto(anaPath);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", `${anaPath}/manifest.webmanifest`);
+  expect(await page.content()).not.toContain(benPath);
+
+  const guessed = await request.get(`/e/${randomBytes(16).toString("hex")}/manifest.webmanifest`);
+  expect(guessed.status()).toBe(404);
+});
