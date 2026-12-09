@@ -279,6 +279,7 @@ const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
+const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -995,6 +996,100 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   return new Response(null, { status: 204 });
 }
 
+async function slideshowPhotos(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? ORDER BY created_at, rowid").bind(event.id).all<{ id: string }>();
+  return Response.json({ ids: rows.results.map((r) => r.id) }, { headers: { "cache-control": "no-store" } });
+}
+
+const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+#stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
+#stage img.on { opacity: 1; }
+#empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+#empty[hidden] { display: none; }
+#controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
+#controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
+#controls button, #controls a { font: inherit; color: #fff; background: rgba(40, 40, 40, 0.85); border: 1px solid #666; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+
+const SLIDESHOW_SCRIPT = `
+const SLIDE_MS = 6000, POLL_MS = 20000, HIDE_MS = 4000;
+const imgs = document.querySelectorAll("#stage img");
+const controls = document.getElementById("controls");
+const known = new Set();
+let loop = [], fresh = [], pos = 0, front = 0, paused = false, timer = null, hideTimer = null, started = false;
+async function poll() {
+  try {
+    const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
+    if (!res.ok) return;
+    const { ids } = await res.json();
+    for (const id of ids) {
+      if (known.has(id)) continue;
+      known.add(id);
+      loop.push(id);
+      if (started) fresh.push(id);
+    }
+    if (!started && loop.length) { started = true; document.getElementById("empty").hidden = true; advance(); }
+  } catch {}
+}
+function advance() {
+  clearTimeout(timer);
+  const id = fresh.length ? fresh.shift() : loop[pos++ % loop.length];
+  const back = imgs[1 - front];
+  back.onload = () => { back.classList.add("on"); imgs[front].classList.remove("on"); front = 1 - front; };
+  back.src = BASE + "/photos/" + id + "/original";
+  if (!paused) timer = setTimeout(advance, SLIDE_MS);
+}
+function showControls() {
+  controls.hidden = false;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => { controls.hidden = true; }, HIDE_MS);
+}
+function togglePause() {
+  paused = !paused;
+  document.getElementById("pause").textContent = paused ? "Play" : "Pause";
+  if (paused) clearTimeout(timer); else if (started) timer = setTimeout(advance, SLIDE_MS);
+}
+document.addEventListener("click", (e) => { if (!controls.contains(e.target)) showControls(); });
+document.addEventListener("keydown", (e) => {
+  showControls();
+  if (e.key === "ArrowRight" && started) advance();
+  if (e.key === " ") togglePause();
+});
+document.getElementById("pause").onclick = () => { togglePause(); showControls(); };
+document.getElementById("next").onclick = () => { if (started) advance(); showControls(); };
+async function keepAwake() {
+  try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", keepAwake);
+document.addEventListener("click", () => {
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+}, { once: true });
+keepAwake();
+poll();
+setInterval(poll, POLL_MS);`;
+
+async function slideshowPage(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const base = `/e/${event.share_token}`;
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
+<style>${SLIDESHOW_STYLES}</style></head>
+<body>
+<div id="stage"><img alt=""><img alt=""></div>
+<p id="empty">Waiting for photos…</p>
+<div id="controls" hidden>
+<button type="button" id="pause">Pause</button>
+<button type="button" id="next">Next</button>
+<a id="exit" href="${base}">Exit</a>
+</div>
+<script>const BASE = "${base}";${SLIDESHOW_SCRIPT}</script>
+</body>
+</html>`);
+}
+
 function slug(text: string, fallback: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
 }
@@ -1095,6 +1190,7 @@ div.card h2 { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
   body > *:not(.event) { display: none; }
   .event > *:not(.sharecard), .sharecard > *:not(.qr) { display: none; }
@@ -1107,6 +1203,7 @@ ${appBar(event.name)}
 <section class="event">
 <p class="when">${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</p>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
+<a class="outline" id="slideshow" href="/e/${event.share_token}/slideshow">Start slideshow</a>
 <div class="card sharecard">
 <h2>Share with guests</h2>
 <div class="qr"><div class="tile">${qrSvg(link)}</div></div>
@@ -1531,6 +1628,11 @@ export default {
     if (likeMatch) {
       const allowed = request.method === "POST" || request.method === "DELETE";
       return allowed ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
+    }
+    const slideshowMatch = SLIDESHOW_PATH_PATTERN.exec(url.pathname);
+    if (slideshowMatch) {
+      if (request.method !== "GET") return notFound();
+      return slideshowMatch[2] ? slideshowPhotos(env, slideshowMatch[1]!) : slideshowPage(env, slideshowMatch[1]!);
     }
     const zipMatch = ZIP_PATH_PATTERN.exec(url.pathname);
     if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!) : notFound();
