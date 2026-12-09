@@ -25,7 +25,7 @@ test("the host uploads to their own event without typing a name", async ({ brows
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await expect(page.getByText("Hi, Host.")).toBeVisible();
+  await expect(page.locator("#me")).toHaveText("H");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator("button.open")).toHaveAttribute("data-name", "Host");

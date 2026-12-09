@@ -44,13 +44,13 @@ describe("host on their own event", () => {
 
     const page = await open(owner);
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("Hi, Host.");
+    expect(await page.text()).toContain('aria-label="Change name, now Host"');
 
     const response = await upload(owner);
     expect(response.status).toBe(201);
     expect(await storedName(response)).toBe("Host");
 
-    expect(await (await open(other)).text()).not.toContain("Hi, ");
+    expect(await (await open(other)).text()).not.toContain('aria-label="Change name, now');
     expect((await upload(other)).status).toBe(403);
 
     expect(await storedName(await upload(`${owner}; guest_name=Sam`))).toBe("Sam");

@@ -184,17 +184,17 @@ test("event header stays visible while scrolling and the count updates", async (
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.locator("#count")).toHaveText("0 photos");
+  await expect(page.locator("#count")).toHaveText(/ · 0 photos$/);
   const files = Array.from({ length: 24 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(24);
-  await expect(page.locator("#count")).toHaveText("24 photos");
+  await expect(page.locator("#count")).toHaveText(/ · 24 photos$/);
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(page.locator("#top")).toBeInViewport();
   await expect(page.locator("#top h1")).toHaveText(name);
-  await expect(page.locator("#count")).toHaveText("24 photos");
+  await expect(page.locator("#count")).toHaveText(/ · 24 photos$/);
 });
 
 test("host turns on photos I am in and it stays after reload", async ({ browser }) => {

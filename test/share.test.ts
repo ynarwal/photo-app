@@ -94,8 +94,9 @@ describe("guest name", () => {
 
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
     expect(page).toContain("Mon 1 Jun");
-    expect(page).toContain("Hi, Zoë.");
-    expect(page).toContain("Change your name");
+    expect(page).toContain('id="me" aria-label="Change name, now Zoë">Z</button>');
+    expect(page).toContain('<dialog id="me-sheet">');
+    expect(page).not.toContain("Expires in");
   });
 
   it("uses the same name cookie at another event", async () => {
@@ -103,7 +104,7 @@ describe("guest name", () => {
     await addEvent("h@example.com", other, "Trip");
     const cookie = (await submit("Sam")).headers.get("set-cookie")!.split(";")[0]!;
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${other}`, { headers: { cookie } })).text();
-    expect(page).toContain("Hi, Sam.");
+    expect(page).toContain('aria-label="Change name, now Sam"');
   });
 
   it("rejects empty and overlong names and unknown events", async () => {
