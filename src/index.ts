@@ -19,6 +19,11 @@ a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }
 a.row .chev { flex: none; color: var(--muted); }
 .warn { color: var(--warn); }
+#expiry-banner { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 4px 4px 4px 12px; border: 1px solid var(--warn); border-radius: 8px; font-size: 14px; }
+#expiry-banner[hidden] { display: none; }
+#expiry-banner span { flex: 1; }
+#expiry-banner a { color: var(--accent); }
+#expiry-banner button { flex: none; background: transparent; color: var(--fg); border: 0; min-width: 44px; }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
 label { display: block; margin: 12px 0; }
@@ -289,6 +294,11 @@ export function formatExpiry(expiresAt: number, now = Date.now()): string {
 
 function expiryDate(event: EventRow): string {
   return new Date(event.expires_at).toISOString().slice(0, 10);
+}
+
+export function expiryBanner(event: EventRow, now = Date.now()): string {
+  if (event.expires_at - now > EXPIRY_WARNING_DAYS * DAY_MS) return "";
+  return `<div id="expiry-banner" role="status" hidden><span>Photos will be deleted on ${formatEventDate(expiryDate(event), now)}. <a href="/e/${event.share_token}/photos.zip" download>Download them now.</a></span><button type="button" id="expiry-dismiss" aria-label="Dismiss">×</button></div>`;
 }
 
 const GUEST_COOKIE = "guest_name";
@@ -593,6 +603,7 @@ ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 ${nameForm(event, name, "", "Save")}
 <button type="button" id="me-close" class="secondary">Cancel</button>
 </dialog>
+${expiryBanner(event)}
 ${cover}${note}
 <nav id="tabs">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
@@ -670,6 +681,12 @@ const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const SORT = ${JSON.stringify(sort)};
 const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
 const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
+const expiryBanner = document.getElementById("expiry-banner");
+if (expiryBanner) {
+  const key = "expiry-dismissed-${event.share_token}";
+  expiryBanner.hidden = sessionStorage.getItem(key) === "1";
+  document.getElementById("expiry-dismiss").addEventListener("click", () => { sessionStorage.setItem(key, "1"); expiryBanner.hidden = true; });
+}
 const meSheet = document.getElementById("me-sheet");
 document.getElementById("me").addEventListener("click", () => meSheet.showModal());
 document.getElementById("me-close").addEventListener("click", () => meSheet.close());
