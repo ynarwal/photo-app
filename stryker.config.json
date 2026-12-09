@@ -4,12 +4,12 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": [
     "src/zip.ts",
-    "src/index.ts:363-456",
-    "src/index.ts:1167-1177",
-    "src/index.ts:1207-1212",
-    "src/index.ts:1363-1430",
-    "src/index.ts:1844-1930",
-    "src/index.ts:2098-2135"
+    "src/index.ts:364-457",
+    "src/index.ts:1168-1178",
+    "src/index.ts:1208-1213",
+    "src/index.ts:1364-1431",
+    "src/index.ts:1845-1931",
+    "src/index.ts:2099-2136"
   ],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "html", "json"],
