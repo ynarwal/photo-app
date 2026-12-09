@@ -1330,7 +1330,82 @@ function eventRow(event: EventCard): string {
   return `<a class="row" href="/host/events/${event.id}">${cover}<span class="text"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${photos}</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 }
 
-const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
+const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
+const CARD_LAYOUTS = { a6: "A6 card", tent: "Tent card", a4: "A4 sign" } as const;
+type CardLayout = keyof typeof CARD_LAYOUTS;
+const CARD_PAGE_SIZE: Record<CardLayout, string> = { a6: "A6", tent: "A4 landscape", a4: "A4" };
+
+function isCardLayout(value: string | null): value is CardLayout {
+  return value !== null && Object.hasOwn(CARD_LAYOUTS, value);
+}
+
+async function cardsPage(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return notFound();
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`)
+    .bind(id, email)
+    .first<EventRow>();
+  if (!event) return notFound();
+  const asked = new URL(request.url).searchParams.get("layout");
+  const layout: CardLayout = isCardLayout(asked) ? asked : "a6";
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const face = (flip = false) => `<div class="face${flip ? " flip" : ""}">
+<h2>${escapeHtml(event.name)}</h2>
+<p class="when">${formatEventDate(event.event_date)}</p>
+<div class="qr">${qrSvg(link)}</div>
+<p class="how">Scan to add your photos, no app needed</p>
+<p class="url">${escapeHtml(link.replace(/^https?:\/\//, ""))}</p>
+</div>`;
+  const faces = layout === "tent" ? face(true) + face() : face();
+  const tabs = (Object.keys(CARD_LAYOUTS) as CardLayout[])
+    .map((key) => `<a href="/host/events/${event.id}/cards?layout=${key}"${key === layout ? ' aria-current="page"' : ""}>${CARD_LAYOUTS[key]}</a>`)
+    .join("");
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Print cards · ${escapeHtml(event.name)}</title>
+${STYLES}
+<style>
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
+.tabs a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; text-decoration: none; }
+.tabs a[aria-current] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.sheet { background: #fff; color: #000; border-radius: 12px; padding: 12px; margin-top: 16px; }
+.sheet.tent { display: flex; flex-direction: column; }
+.face { text-align: center; padding: 16px; }
+.face.flip { transform: rotate(180deg); }
+.sheet.tent .face + .face { border-top: 1px dashed #000; }
+.face h2 { font-size: 24px; margin: 0; }
+.face p { margin: 4px 0; }
+.face .qr { width: 60%; max-width: 280px; margin: 12px auto; line-height: 0; }
+.face .qr svg { width: 100%; height: auto; }
+.face .how { font-weight: 700; }
+.face .url { font-family: ui-monospace, monospace; font-size: 14px; }
+.sheet.a4 .face h2 { font-size: 48px; }
+.sheet.a4 .face p { font-size: 24px; }
+.sheet.a4 .face .qr { max-width: 12cm; }
+@page { size: ${CARD_PAGE_SIZE[layout]}; margin: 0; }
+@media print {
+  body { padding: 0; max-width: none; background: #fff; }
+  .noprint { display: none !important; }
+  .sheet { border-radius: 0; padding: 0; margin: 0; }
+  .sheet.a6 .face { padding: 8mm; }
+  .sheet.tent { height: 100vh; }
+  .sheet.tent .face { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  .sheet.a4 .face { padding: 20mm; }
+}
+</style></head>
+<body>
+<div class="noprint">
+${appBar("Print cards")}
+<nav class="tabs" aria-label="Layout">${tabs}</nav>
+<p class="note">Use your browser's Print, or Save as PDF.</p>
+<button type="button" class="secondary print">Print</button>
+</div>
+<section class="sheet ${layout}">${faces}</section>
+<script>document.querySelector(".print").addEventListener("click", () => print());</script>
+</body></html>`);
+}
+
+const HOST_EVENT_PATH_PATTERN =/^\/host\/events\/(\d+)$/;
 
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
@@ -1408,6 +1483,7 @@ ${appBar(event.name)}
 </div>
 ${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}
 <button type="button" class="secondary print">Print QR code</button>
+<a class="outline" id="cards" href="/host/events/${event.id}/cards">Print cards</a>
 <div id="toast" role="status"></div>
 </div>
 ${review}
@@ -1853,6 +1929,8 @@ export default {
     if (route === "POST /host") return createEvent(request, env);
     const hostEventMatch = HOST_EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (hostEventMatch && request.method === "GET") return hostEventPage(request, env, hostEventMatch[1]!);
+    const cardsMatch = CARDS_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (cardsMatch && request.method === "GET") return cardsPage(request, env, cardsMatch[1]!);
     const revokeMatch = REVOKE_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     const facesMatch = FACES_PATH_PATTERN.exec(new URL(request.url).pathname);
