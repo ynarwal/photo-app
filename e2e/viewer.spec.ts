@@ -213,8 +213,32 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   const box = host.getByLabel("Let guests find photos they're in");
   await expect(box).not.toBeChecked();
   await expect(host.getByText("Only guests who opt in later will be matched")).toBeVisible();
+  const saved = host.waitForEvent("load");
   await box.check();
-  await host.getByRole("button", { name: "Save" }).click();
+  await saved;
   await host.reload();
   await expect(host.getByLabel("Let guests find photos they're in")).toBeChecked();
+});
+
+test("photos I am in switch sits on one row with its label and saves on flip", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'switch-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Switch party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-20");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const toggle = host.getByRole("switch", { name: "Let guests find photos they're in" });
+  const [t, l] = [await toggle.boundingBox(), await host.locator(".switch-row span").boundingBox()];
+  expect(t!.width).toBeLessThan(60);
+  expect(Math.abs(t!.y + t!.height / 2 - (l!.y + l!.height / 2))).toBeLessThan(6);
+  const saved = host.waitForEvent("load");
+  await toggle.click();
+  await saved;
+  await host.reload();
+  await expect(host.getByRole("switch", { name: "Let guests find photos they're in" })).toBeChecked();
 });

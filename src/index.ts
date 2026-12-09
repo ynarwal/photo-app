@@ -16,8 +16,14 @@ form.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16p
 button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
-input { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 input:focus { outline: none; border-color: var(--accent); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+input[role="switch"] { appearance: none; position: relative; flex: none; width: 52px; height: 32px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background 0.15s; }
+input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: transform 0.15s; }
+input[role="switch"]:checked { background: var(--accent); }
+input[role="switch"]:checked::before { transform: translateX(20px); }
+input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="file"] { padding: 8px 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
 button.secondary, button.copy, button.share { background: transparent; color: var(--accent); }
@@ -93,7 +99,7 @@ a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-r
 .tiles i { aspect-ratio: 1; }
 .landing footer { margin-top: 16px; color: var(--muted); }
 @media (min-width: 48rem) { body.landing { max-width: 52rem; padding-top: 10vh; } .phone { width: 18rem; margin: 32px auto; } .landing main { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; } .landing main > div:first-child { max-width: 32rem; } }
-@media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
+@media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 </style>`;
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
@@ -888,9 +894,9 @@ a.pill { justify-content: center; width: 100%; border-radius: 999px; background:
 <p><button type="button" class="secondary print">Print QR code</button></p>
 <form method="post" action="/host/events/${event.id}/faces" class="faces">
 <h2>Photos I'm in</h2>
-<p><label><input type="checkbox" name="faces" value="1"${event.faces_enabled ? " checked" : ""}> Let guests find photos they're in</label></p>
+<label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
 <p><small>Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</small></p>
-<button type="submit" class="secondary">Save</button>
+<noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
 ${extend}
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
@@ -899,6 +905,7 @@ ${extend}
 document.querySelector(".revoke").addEventListener("submit", (e) => {
   if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
 });
+document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".print").addEventListener("click", () => print());
 document.querySelector(".copy").addEventListener("click", async (e) => {
   await navigator.clipboard.writeText(e.target.dataset.link);

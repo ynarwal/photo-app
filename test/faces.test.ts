@@ -47,6 +47,9 @@ describe("host face recognition switch", () => {
     const page = await hostPage(id, cookie);
     expect(page).toContain("Only guests who opt in later will be matched");
     expect(page).not.toMatch(/name="faces"[^>]*checked/);
+    expect(page).toContain('type="checkbox" role="switch" name="faces"');
+    expect(page).toContain('<noscript><button type="submit" class="secondary">Save</button></noscript>');
+    expect(page).toContain('input:not([type="checkbox"]) {');
 
     const res = await setFaces(id, true, cookie);
     expect(res.status).toBe(303);
