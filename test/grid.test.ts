@@ -35,9 +35,18 @@ describe("photo grid", () => {
     expect(page).toContain('aria-label="Add photos"');
     expect(page).toContain("<svg");
     expect(page).toContain('accept="image/*" multiple');
-    expect(page).toContain("#add { width: 56px; height: 56px;");
+    expect(page).toContain("body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px;");
     expect(page).not.toContain("style=");
     expect(page).toContain('"Uploading "');
+  });
+
+  it("shows a 000 counter and a shutter hint when the event has no photos", async () => {
+    const token = "9".repeat(32);
+    await addEvent(token);
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    expect(page).toContain('aria-label="0 photos">000</span>');
+    expect(page).toContain('<p id="empty">No photos yet. Tap the shutter');
+    expect(page).toContain("--wrapper-cobalt: #1f4fd8");
   });
 
   it("lists thumbnails lazily, newest first, with uploader names", async () => {
@@ -111,6 +120,7 @@ describe("event header", () => {
     expect(page).toContain("position: sticky");
     expect(page).toContain("backdrop-filter: blur");
     expect(page).toContain("env(safe-area-inset-top)");
-    expect(page).toContain('<p id="count">Mon 1 Jun · 2 photos</p>');
+    expect(page).toContain('<span id="counter" role="img" aria-label="2 photos">002</span>');
+    expect(page).toContain("Mon 1 Jun · ");
   });
 });

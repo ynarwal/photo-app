@@ -32,7 +32,8 @@ test("guest header keeps photos above the fold and lets guests change their name
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
 
-  await expect(page.locator("#count")).toHaveText("Fri 15 Jan 2027 · 1 photo");
+  await expect(page.locator("#counter")).toHaveText("001");
+  await expect(page.locator("#dateline")).toContainText("Fri 15 Jan 2027 · ");
   await expect(page.getByText("Expires")).toHaveCount(0);
   await expect(page.locator("#manage")).toHaveCount(0);
   const tile = await page.locator("button.open").first().boundingBox();
