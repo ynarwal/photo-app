@@ -42,6 +42,10 @@ form button, p button { width: 100%; margin: 4px 0; }
 button.open { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; margin: 0; }
 button.open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 figure { margin: 0; }
+small.pending { display: block; padding: 2px 8px; color: var(--muted); font-size: 12px; }
+.pending-photo { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+.pending-photo span { flex: 1; min-width: 0; }
 #tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
 .tab { flex: none; width: auto; margin: 0; min-height: 36px; padding: 4px 14px; background: transparent; color: var(--fg); border-color: var(--line); font-size: 14px; }
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
@@ -344,6 +348,8 @@ const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
 const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
 const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
 const WELCOME_NOTE_MAX = 280;
+const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
+const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 
 type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
@@ -501,7 +507,7 @@ function namePrompt(event: EventRow, value = "", error = "", status = 200): Resp
   return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
-type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
+type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
 type AlbumRow = { id: number; name: string };
 
 function deleteButton(hidden: boolean): string {
@@ -520,8 +526,10 @@ function starButton(starred: boolean): string {
   return `<button type="button" class="star" aria-pressed="${starred}" aria-label="Highlight">${STAR}</button>`;
 }
 
+const PENDING_LABEL = '<small class="pending">Waiting for the host</small>';
+
 function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
-  return `<figure data-album="${photo.album_id ?? ""}"${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
+  return `<figure data-album="${photo.album_id ?? ""}"${photo.pending === 1 ? ' data-pending="1"' : ""}${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${photo.pending === 1 ? PENDING_LABEL : ""}${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
 }
 
 function photoCount(n: number): string {
@@ -537,20 +545,20 @@ const SORT_ORDER: Record<Sort, string> = {
 };
 
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
-  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? ORDER BY guest_name").bind(event.id).all<{ guest_name: string }>()).results;
+  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) ORDER BY guest_name").bind(event.id, gid).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
-      COALESCE(guest_id = ?, 0) AS mine
-    FROM photos WHERE event_id = ? AND (? = '' OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
+      COALESCE(guest_id = ?, 0) AS mine, approved = 0 AS pending
+    FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) AND (? = ''OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, gid, event.id, by, by, mine ? 1 : 0, gid)
+    .bind(name, gid, event.id, gid, by, by, mine ? 1 : 0, gid)
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const eventDate = formatEventDate(event.event_date);
   const welcome = await env.DB.prepare(
-    "SELECT welcome_note AS note, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id) AS cover FROM events WHERE id = ?",
+    "SELECT welcome_note AS note, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1) AS cover FROM events WHERE id = ?",
   )
     .bind(event.id)
     .first<{ note: string | null; cover: string | null }>();
@@ -712,7 +720,7 @@ function updateCount() {
   const n = [...grid.children].filter((f) => !f.hidden).length;
   document.getElementById("count").textContent = EVENT_DATE + " · " + n + (n === 1 ? " photo" : " photos");
 }
-function addPhoto(id) {
+function addPhoto(id, pending) {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -727,6 +735,7 @@ function addPhoto(id) {
   figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
   figure.append(button);
+  if (pending) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(PENDING_LABEL)});
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(starButton(false))});
   if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
@@ -915,17 +924,17 @@ async function upload(file) {
     body.append("original", file);
     body.append("album", albumSelect.value);
     body.append("thumb", await thumbnail(file), "thumb.jpg");
-    const id = await new Promise((resolve, reject) => {
+    const saved = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/e/${event.share_token}/photos");
       xhr.upload.onprogress = (p) => {
         if (p.lengthComputable) item.textContent = label + Math.round((p.loaded / p.total) * 100) + "%";
       };
-      xhr.onload = () => (xhr.status === 201 ? resolve(JSON.parse(xhr.responseText).id) : reject(new Error(xhr.responseText || "upload failed")));
+      xhr.onload = () => (xhr.status === 201 ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(xhr.responseText || "upload failed")));
       xhr.onerror = () => reject(new Error("network error"));
       xhr.send(body);
     });
-    addPhoto(id);
+    addPhoto(saved.id, saved.pending);
     item.remove();
     return true;
   } catch (err) {
@@ -1006,6 +1015,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     albumId = album.id;
   }
 
+  const approval = await env.DB.prepare("SELECT approval_required AS required FROM events WHERE id = ?").bind(event.id).first<{ required: number }>();
+  const pending = approval?.required === 1 && (await sessionEmail(request, env)) !== event.host_email;
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
   const id = crypto.randomUUID();
@@ -1015,15 +1026,15 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
     await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
     await env.DB.prepare(
-      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(id, event.id, name, original.type, Date.now(), albumId, gid)
+      .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1)
       .run();
   } catch (err) {
     await env.PHOTOS.delete([originalKey, thumbKey]);
     throw err;
   }
-  const created = Response.json({ id }, { status: 201 });
+  const created = Response.json({ id, pending }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
 }
@@ -1055,13 +1066,23 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
   return Response.json({ id: row!.id, name }, { status: 201 });
 }
 
+async function canView(request: Request, env: Env, event: EventRow, id: string): Promise<boolean> {
+  const photo = await env.DB.prepare("SELECT approved, guest_id FROM photos WHERE id = ? AND event_id = ?")
+    .bind(id, event.id)
+    .first<{ approved: number; guest_id: string | null }>();
+  if (!photo) return false;
+  if (photo.approved === 1) return true;
+  const gid = guestId(request, event.share_token);
+  if (gid && gid === photo.guest_id) return true;
+  return (await sessionEmail(request, env)) === event.host_email;
+}
+
 async function likePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
-  if (!photo) return notFound();
+  if (!(await canView(request, env, event, id))) return notFound();
   const liked = request.method === "POST";
   const change = liked
     ? env.DB.prepare("INSERT OR IGNORE INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, ?)").bind(id, name, Date.now())
@@ -1085,21 +1106,20 @@ async function starPhoto(request: Request, env: Env, token: string, id: string):
   return Response.json({ starred });
 }
 
-async function photoInEvent(env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {
+async function photoInEvent(request: Request, env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {
   const event = await findEvent(token, env);
   if (!event) return null;
-  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
-  return photo ? { event } : null;
+  return (await canView(request, env, event, id)) ? { event } : null;
 }
 
-async function listComments(env: Env, token: string, id: string): Promise<Response> {
-  if (!(await photoInEvent(env, token, id))) return notFound();
+async function listComments(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  if (!(await photoInEvent(request, env, token, id))) return notFound();
   const rows = await env.DB.prepare("SELECT id, guest_name, body FROM comments WHERE photo_id = ? ORDER BY id").bind(id).all();
   return Response.json({ comments: rows.results });
 }
 
 async function addComment(request: Request, env: Env, token: string, id: string): Promise<Response> {
-  const found = await photoInEvent(env, token, id);
+  const found = await photoInEvent(request, env, token, id);
   if (!found) return notFound();
   const name = await actingName(request, env, found.event);
   if (!name) return badRequest("Enter your name first.", 403);
@@ -1115,7 +1135,7 @@ async function addComment(request: Request, env: Env, token: string, id: string)
 }
 
 async function deleteComment(request: Request, env: Env, token: string, id: string, commentId: string): Promise<Response> {
-  const found = await photoInEvent(env, token, id);
+  const found = await photoInEvent(request, env, token, id);
   if (!found) return notFound();
   const email = await sessionEmail(request, env);
   if (email !== found.event.host_email) return badRequest("Only the host can delete comments.", 403);
@@ -1133,6 +1153,10 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
     const own = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?").bind(id, event.id, gid).first());
     if (!own) return badRequest("Only the host or the uploader can delete a photo.", 403);
   }
+  return removePhoto(env, event, id);
+}
+
+async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , deleted] = await env.DB.batch([
     env.DB.prepare("UPDATE events SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?").bind(event.id, id),
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
@@ -1147,7 +1171,7 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
 async function slideshowPhotos(env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? ORDER BY created_at, rowid").bind(event.id).all<{ id: string }>();
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid").bind(event.id).all<{ id: string }>();
   return Response.json({ ids: rows.results.map((r) => r.id) }, { headers: { "cache-control": "no-store" } });
 }
 
@@ -1246,7 +1270,7 @@ async function downloadAll(env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const photos = await env.DB.prepare(
-    "SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? ORDER BY created_at, rowid",
+    "SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid",
   )
     .bind(event.id)
     .all<{ id: string; guest_name: string; content_type: string; created_at: number }>();
@@ -1272,11 +1296,12 @@ function downloadName(eventName: string, id: string, contentType: string): strin
   return `${slug}-${id.slice(0, 8)}.${EXTENSIONS[contentType] ?? "jpg"}`;
 }
 
-async function photoFile(env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
+async function photoFile(request: Request, env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const photo = await env.DB.prepare("SELECT content_type FROM photos WHERE id = ? AND event_id = ?")
-    .bind(id, event.id)
+  if (!(await canView(request, env, event, id))) return notFound();
+  const photo = await env.DB.prepare("SELECT content_type FROM photos WHERE id = ?")
+    .bind(id)
     .first<{ content_type: string }>();
   if (!photo) return notFound();
   const object = await env.PHOTOS.get(`events/${event.id}/${id}/${kind}`);
@@ -1310,11 +1335,23 @@ const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null }>();
+    .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null; approval_required: number }>();
   if (!event) return notFound();
-  const photoIds = (await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 60").bind(event.id).all<{ id: string }>()).results;
+  const photoIds = (await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 60").bind(event.id).all<{ id: string }>()).results;
+  const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>()).results;
+  const review = pending.length
+    ? `<div class="card review">
+<h2>To review (${pending.length})</h2>
+<form method="post" action="/host/events/${event.id}/review/all/approve"><button type="submit" class="secondary">Approve all</button></form>
+${pending
+  .map(
+    (p) => `<div class="pending-photo"><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo by ${escapeHtml(p.guest_name)}"><span>${escapeHtml(p.guest_name)}</span><form method="post" action="/host/events/${event.id}/review/${p.id}/approve"><button type="submit" class="secondary">Approve</button></form><form method="post" action="/host/events/${event.id}/review/${p.id}/delete"><button type="submit" class="danger">Delete</button></form></div>`,
+  )
+  .join("\n")}
+</div>`
+    : "";
   const covers = photoIds
     .map((p) => `<label class="pick"><input type="radio" name="cover" value="${p.id}"${p.id === event.cover_photo_id ? " checked" : ""}><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo"></label>`)
     .join("");
@@ -1373,6 +1410,7 @@ ${event.protected ? '<p class="note">Guests will also need the password</p>' : "
 <button type="button" class="secondary print">Print QR code</button>
 <div id="toast" role="status"></div>
 </div>
+${review}
 <div class="card">
 <h2>Guest page</h2>
 <form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">
@@ -1387,6 +1425,11 @@ ${covers ? `<fieldset class="covers"><legend>Cover photo</legend><label class="p
 <form method="post" action="/host/events/${event.id}/faces" class="faces">
 <label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
 <p class="note">Photos I'm in. Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</p>
+<noscript><button type="submit" class="secondary">Save</button></noscript>
+</form>
+<form method="post" action="/host/events/${event.id}/approval" class="approval">
+<label class="switch-row"><span>Approve photos before guests see them</span><input type="checkbox" role="switch" name="approval" value="1"${event.approval_required ? " checked" : ""}></label>
+<p class="note">Off by default. New uploads wait in To review. Uploaders still see their own.</p>
 <noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
 <form method="post" action="/host/events/${event.id}/password" class="protect">
@@ -1410,6 +1453,7 @@ ${extend}
 document.querySelector(".revoke").addEventListener("submit", (e) => {
   if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
 });
+document.querySelector(".approval input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".protect input[role=switch]").addEventListener("change", (e) => {
   const pw = e.target.form.querySelector(".pw");
@@ -1453,6 +1497,38 @@ async function setFaces(request: Request, env: Env, id: string): Promise<Respons
     .run();
   if (updated.meta.changes === 0) return notFound();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function setApproval(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const required = form.get("approval") === "1" ? 1 : 0;
+  const updated = await env.DB.prepare("UPDATE events SET approval_required = ? WHERE id = ? AND host_email = ?")
+    .bind(required, id, email)
+    .run();
+  if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function reviewPhoto(request: Request, env: Env, id: string, target: string, action: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`).bind(id, email).first<EventRow>();
+  if (!event) return notFound();
+  const back = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  if (action === "approve") {
+    const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ? AND approved = 0 AND (? = 'all' OR id = ?)")
+      .bind(event.id, target, target)
+      .run();
+    return approved.meta.changes === 0 && target !== "all" ? notFound() : back;
+  }
+  if (target === "all") return notFound();
+  const pending = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND approved = 0").bind(target, event.id).first();
+  if (!pending) return notFound();
+  const removed = await removePhoto(env, event, target);
+  return removed.status === 204 ? back : removed;
 }
 
 async function setWelcome(request: Request, env: Env, id: string): Promise<Response> {
@@ -1665,7 +1741,7 @@ async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS},
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
-      (SELECT id FROM photos WHERE event_id = events.id ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
+      (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
     FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
     .bind(email)
@@ -1781,6 +1857,10 @@ export default {
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     const facesMatch = FACES_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (facesMatch && request.method === "POST") return setFaces(request, env, facesMatch[1]!);
+    const approvalMatch = APPROVAL_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (approvalMatch && request.method === "POST") return setApproval(request, env, approvalMatch[1]!);
+    const reviewMatch = REVIEW_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (reviewMatch && request.method === "POST") return reviewPhoto(request, env, reviewMatch[1]!, reviewMatch[2]!, reviewMatch[3]!);
     const welcomeMatch = WELCOME_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (welcomeMatch && request.method === "POST") return setWelcome(request, env, welcomeMatch[1]!);
     const passwordSetMatch = HOST_PASSWORD_PATH_PATTERN.exec(new URL(request.url).pathname);
@@ -1802,7 +1882,7 @@ export default {
     const commentsMatch = COMMENTS_PATH_PATTERN.exec(url.pathname);
     if (commentsMatch) {
       const [, t, id] = commentsMatch;
-      if (request.method === "GET") return listComments(env, t!, id!);
+      if (request.method === "GET") return listComments(request, env, t!, id!);
       return request.method === "POST" ? addComment(request, env, t!, id!) : notFound();
     }
     const commentDeleteMatch = COMMENT_DELETE_PATH_PATTERN.exec(url.pathname);
@@ -1830,7 +1910,7 @@ export default {
     const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(url.pathname);
     if (fileMatch) {
       const download = url.searchParams.has("download");
-      return request.method === "GET" ? photoFile(env, fileMatch[1]!, fileMatch[2]!, fileMatch[3]!, download) : notFound();
+      return request.method === "GET" ? photoFile(request, env, fileMatch[1]!, fileMatch[2]!, fileMatch[3]!, download) : notFound();
     }
     const match = EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (match) {
