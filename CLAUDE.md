@@ -27,6 +27,10 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 - Constants are `UPPER_CASE` with no leading underscore.
 - Parse input at the edge into precise types, and pass those types inward. Don't re-check them later.
 
+## Design work
+
+For pages and components that guests or hosts see, use the impeccable skill in `.claude/skills/impeccable`. Keep the current look unless the issue asks for a redesign. Never run its `init` or let it edit `PRODUCT.md`: the owner writes that file. It may write `DESIGN.md`.
+
 ## Commits and pull requests
 
 - Commit messages are one line, in the imperative ("Add guest upload form").

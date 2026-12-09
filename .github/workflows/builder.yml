@@ -97,10 +97,13 @@ jobs:
             Don't open the pull request; the workflow does that from your summary.
 
             If you can't finish, push what is useful (if anything) and explain what blocked you.
+
+            If the issue changes what guests or hosts see, use the impeccable skill, and run its launcher as `.claude/skills/impeccable/scripts/impeccable` from the repo root.
+            Nobody can answer questions during this run: when the skill would ask, pick the sensible default and say what you picked in the pull request body.
           claude_args: >-
-            --max-turns 80
+            --max-turns 100
             --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(.claude/skills/impeccable/scripts/impeccable:*)"
             --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body"]}'
 
       - if: steps.pick.outputs.issue && fromJSON(steps.claude.outputs.structured_output || '{}').done == true

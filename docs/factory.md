@@ -44,4 +44,6 @@ The builder and fixer both install Chromium and run the e2e tests before pushing
 
 The planner (`.github/workflows/planner.yml`) runs nightly at 15:23 UTC, and by hand with `gh workflow run planner.yml`. When fewer than three issues are `ready` or `in-progress`, it asks Claude for enough new issues to bring the queue back to five, taken from `PRODUCT.md` in order. Claude only reads; the workflow files the issues. It drops any issue whose quoted line isn't really in `PRODUCT.md` and any title that matches an open issue. It sees only issues written by the owner or the bot.
 
+For an issue that changes what guests or hosts see, the builder uses the impeccable design skill, committed in `.claude/skills/impeccable`. Its launcher downloads a small binary from impeccable's GitHub releases on first use in each run. Nobody can answer its questions during a run, so the builder picks the sensible default and says what it picked in the pull request body. The fixer and reviewer don't use it.
+
 Branch protection ties each required check to the app that reports it. `factory/review` belongs to the factory App, so a status from GitHub Actions' own token doesn't count.
