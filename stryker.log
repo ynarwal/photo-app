@@ -1,0 +1,322 @@
+09:44:14 (7705) DEBUG ConfigReader Loading config from stryker.config.json
+09:44:14 (7705) DEBUG ConfigReader Loaded config: {
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": [
+    "@stryker-mutator/vitest-runner"
+  ],
+  "mutate": [
+    "src/zip.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": [
+    "clear-text"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": 80
+  },
+  "ignoreStatic": true,
+  "tempDirName": ".stryker-tmp",
+  "cleanTempDir": true,
+  "inPlace": true,
+  "dryRunOnly": true,
+  "fileLogLevel": "trace",
+  "logLevel": "info",
+  "allowConsoleColors": true,
+  "checkers": [],
+  "checkerNodeArgs": [],
+  "commandRunner": {
+    "command": "npm test"
+  },
+  "clearTextReporter": {
+    "allowColor": true,
+    "allowEmojis": false,
+    "logTests": true,
+    "maxTestsToLog": 3,
+    "reportTests": true,
+    "reportMutants": true,
+    "reportScoreTable": true,
+    "skipFull": false
+  },
+  "dashboard": {
+    "baseUrl": "https://dashboard.stryker-mutator.io/api/reports",
+    "reportType": "full"
+  },
+  "eventReporter": {
+    "baseDir": "reports/mutation/events"
+  },
+  "ignorePatterns": [],
+  "incremental": false,
+  "incrementalFile": "reports/stryker-incremental.json",
+  "force": false,
+  "maxConcurrentTestRunners": 9007199254740991,
+  "maxTestRunnerReuse": 0,
+  "mutator": {
+    "plugins": null,
+    "excludedMutations": []
+  },
+  "appendPlugins": [],
+  "disableTypeChecks": true,
+  "symlinkNodeModules": true,
+  "testRunnerNodeArgs": [],
+  "timeoutFactor": 1.5,
+  "timeoutMS": 5000,
+  "dryRunTimeoutMinutes": 5,
+  "tsconfigFile": "tsconfig.json",
+  "warnings": true,
+  "disableBail": false,
+  "allowEmpty": false,
+  "ignorers": [],
+  "testFiles": []
+}
+09:44:14 (7705) DEBUG PluginLoader Loading plugin @stryker-mutator/vitest-runner
+09:44:14 (7705) DEBUG PluginLoader Loading plugin file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/instrumenter/dist/src/frameworks/index.js
+09:44:14 (7705) DEBUG PluginLoader Loading plugin file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/core/dist/src/reporters/index.js
+09:44:14 (7705) DEBUG MetaSchemaBuilder Contributing 1 schemas from plugins to options validation.
+09:44:14 (7705) INFO ProjectReader Found 1 of 118 file(s) to be mutated.
+09:44:14 (7705) DEBUG ProjectReader All input files: [
+  "/home/runner/work/photo-app/photo-app/.claude/settings.json",
+  "/home/runner/work/photo-app/photo-app/.claude-pr/.claude/settings.json",
+  "/home/runner/work/photo-app/photo-app/.claude-pr/CLAUDE.md",
+  "/home/runner/work/photo-app/photo-app/.github/workflows/builder.yml",
+  "/home/runner/work/photo-app/photo-app/.github/workflows/ci.yml",
+  "/home/runner/work/photo-app/photo-app/.github/workflows/fixer.yml",
+  "/home/runner/work/photo-app/photo-app/.github/workflows/planner.yml",
+  "/home/runner/work/photo-app/photo-app/.github/workflows/reviewer.yml",
+  "/home/runner/work/photo-app/photo-app/.gitignore",
+  "/home/runner/work/photo-app/photo-app/CLAUDE.md",
+  "/home/runner/work/photo-app/photo-app/PRODUCT.md",
+  "/home/runner/work/photo-app/photo-app/README.md",
+  "/home/runner/work/photo-app/photo-app/docs/factory.md",
+  "/home/runner/work/photo-app/photo-app/e2e/albums.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/approval.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/auth-screens.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/cards.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/comments.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/digest.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/expiry-banner.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/guest-header.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/highlights.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/host-rows.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/host-upload.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/landing.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/layout.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/layout.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/likes.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/mine.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/mobile.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/navigation.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/password.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/privacy.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/select.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/share.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/slideshow.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/guest-empty-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/guest-empty-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/guest-photos-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/guest-photos-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/host-event-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/host-event-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/host-events-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/host-events-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/host-new-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/host-new-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/landing-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/landing-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/login-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/login-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/viewer-dark-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/snapshots.spec.ts-snapshots/viewer-light-phone-linux.png",
+  "/home/runner/work/photo-app/photo-app/e2e/sort.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/stats.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/viewer.spec.ts",
+  "/home/runner/work/photo-app/photo-app/e2e/welcome.spec.ts",
+  "/home/runner/work/photo-app/photo-app/migrations/.gitkeep",
+  "/home/runner/work/photo-app/photo-app/migrations/0001_host_auth.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0002_events.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0003_photos.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0004_event_expiry.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0005_likes.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0006_comments.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0007_albums.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0008_event_faces.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0009_event_password.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0010_photo_guest_id.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0011_photo_starred.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0012_event_cover_note.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0013_approval.sql",
+  "/home/runner/work/photo-app/photo-app/migrations/0014_digest_subscribers.sql",
+  "/home/runner/work/photo-app/photo-app/package-lock.json",
+  "/home/runner/work/photo-app/photo-app/package.json",
+  "/home/runner/work/photo-app/photo-app/playwright.config.ts",
+  "/home/runner/work/photo-app/photo-app/src/env.d.ts",
+  "/home/runner/work/photo-app/photo-app/src/icons.ts",
+  "/home/runner/work/photo-app/photo-app/src/index.ts",
+  "/home/runner/work/photo-app/photo-app/src/zip.ts",
+  "/home/runner/work/photo-app/photo-app/stryker.config.json",
+  "/home/runner/work/photo-app/photo-app/test/access.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/albums.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/apply-migrations.ts",
+  "/home/runner/work/photo-app/photo-app/test/approval.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/auth.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/cards.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/comments.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/dates.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/delete.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/digest.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/env.d.ts",
+  "/home/runner/work/photo-app/photo-app/test/expiry-banner.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/expiry.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/faces.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/grid.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/guards.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/host-event-page.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/host-events.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/host-upload.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/index.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/install.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/likes.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/navigation.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/password.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/revoke.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/share.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/slideshow.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/sort.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/star.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/stats.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/storage.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/styles.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/upload.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/welcome.test.ts",
+  "/home/runner/work/photo-app/photo-app/test/zip.test.ts",
+  "/home/runner/work/photo-app/photo-app/tsconfig.json",
+  "/home/runner/work/photo-app/photo-app/vitest.config.ts",
+  "/home/runner/work/photo-app/photo-app/wrangler.jsonc"
+]
+09:44:14 (7705) DEBUG ProjectReader Files to mutate: [
+  "/home/runner/work/photo-app/photo-app/src/zip.ts"
+]
+09:44:14 (7705) DEBUG TemporaryDirectory Using temp directory "/home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE"
+09:44:14 (7705) DEBUG Instrumenter Instrumenting 1 source files with mutants
+09:44:14 (7705) DEBUG Instrumenter Instrumented src/zip.ts (74 mutant(s))
+09:44:14 (7705) INFO Instrumenter Instrumented 1 source file(s) with 74 mutant(s)
+09:44:14 (7705) INFO ConcurrencyTokenProvider Creating 4 test runner process(es).
+09:44:14 (7705) DEBUG ChildProcessProxy Started CheckerWorker in worker process 0 with pid 7721 
+09:44:15 (7721) DEBUG PluginLoader Loading plugin @stryker-mutator/vitest-runner
+09:44:15 (7721) DEBUG PluginLoader Loading plugin file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/instrumenter/dist/src/frameworks/index.js
+09:44:15 (7721) DEBUG PluginLoader Loading plugin file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/core/dist/src/reporters/index.js
+09:44:15 (7705) INFO Sandbox In place mode is enabled, Stryker will be overriding YOUR files. Find your backup at: .stryker-tmp/backup-hI8PxE
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/albums.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/src/env.d.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/access.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/auth-screens.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/cards.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/approval.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/comments.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/digest.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/expiry-banner.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/guest-header.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/highlights.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/host-rows.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/host-upload.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/layout.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/layout.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/landing.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/likes.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/mobile.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/mine.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/navigation.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/privacy.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/password.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/select.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/share.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/slideshow.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/snapshots.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/sort.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/stats.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/viewer.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/e2e/welcome.spec.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/playwright.config.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/src/icons.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/albums.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/src/zip.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/src/index.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/apply-migrations.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/approval.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/auth.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/cards.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/comments.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/dates.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/digest.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/expiry-banner.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/delete.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/env.d.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/faces.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/grid.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/guards.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/host-event-page.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/host-events.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/host-upload.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/index.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/install.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/navigation.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/likes.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/expiry.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/revoke.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/password.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/share.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/slideshow.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/sort.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/star.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/storage.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/stats.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/styles.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/welcome.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/upload.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/test/zip.test.ts
+09:44:15 (7705) DEBUG Sandbox Stored backup file at /home/runner/work/photo-app/photo-app/.stryker-tmp/backup-hI8PxE/vitest.config.ts
+09:44:15 (7705) DEBUG Sandbox Start symlink node_modules
+09:44:15 (7705) DEBUG BroadcastReporter Broadcasting to reporters ["clear-text"]
+09:44:15 (7705) DEBUG ChildProcessProxy Started ChildProcessTestRunnerWorker in worker process 0 with pid 7739 
+09:44:15 (7739) DEBUG PluginLoader Loading plugin @stryker-mutator/vitest-runner
+09:44:15 (7739) DEBUG PluginLoader Loading plugin file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/instrumenter/dist/src/frameworks/index.js
+09:44:15 (7739) DEBUG PluginLoader Loading plugin file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/core/dist/src/reporters/index.js
+09:44:16 (7705) DEBUG Stryker Not removing the temp dir because an error occurred
+09:44:16 (7705) ERROR Stryker Unexpected error occurred while running Stryker StrykerError: TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    |     property 'resolvedProjects' -> object with constructor 'Array'
+    |     index 0 -> object with constructor 'Object'
+    |     property 'viteConfig' -> object with constructor 'Object'
+    --- property 'test' closes the circle
+TypeError: Converting circular structure to JSON
+    --> starting at object with constructor 'Object'
+    |     property 'resolvedProjects' -> object with constructor 'Array'
+    |     index 0 -> object with constructor 'Object'
+    |     property 'viteConfig' -> object with constructor 'Object'
+    --- property 'test' closes the circle
+    at JSON.stringify (<anonymous>)
+    at VitestTestRunner.init (file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/vitest-runner/dist/src/vitest-test-runner.js:153:57)
+    at async ChildProcessTestRunnerWorker.init (file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/core/dist/src/test-runner/child-process-test-runner-worker.js:16:13)
+    at async ChildProcessProxyWorker.handleCall (file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/core/dist/src/child-proxy/child-process-proxy-worker.js:87:28)
+    at ChildProcess.<anonymous> (file:///home/runner/work/photo-app/photo-app/node_modules/@stryker-mutator/core/dist/src/child-proxy/child-process-proxy.js:123:33)
+    at ChildProcess.emit (node:events:514:28)
+    at emit (node:internal/child_process:1020:14)
+    at process.processTicksAndRejections (node:internal/process/task_queues:91:21) {
+  innerError: undefined
+}
+09:44:16 (7705) INFO Stryker This might be a known problem with a solution documented in our troubleshooting guide.
+09:44:16 (7705) INFO Stryker You can find it at https://stryker-mutator.io/docs/stryker-js/troubleshooting/
+09:44:16 (7705) DEBUG ChildProcessProxy Disposing of worker process 7739
+09:44:16 (7705) DEBUG ChildProcessProxy Kill 7739
+09:44:16 (7705) INFO Sandbox Resetting your original files from .stryker-tmp/backup-hI8PxE.
+09:44:16 (7705) DEBUG ChildProcessProxy Disposing of worker process 7721
+09:44:16 (7705) DEBUG ChildProcessProxy Kill 7721
