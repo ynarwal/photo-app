@@ -29,7 +29,7 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 
 ## Design work
 
-For pages and components that guests or hosts see, use the impeccable skill in `.claude/skills/impeccable`. Keep the current look unless the issue asks for a redesign. Never run its `init` or let it edit `PRODUCT.md`: the owner writes that file. It may write `DESIGN.md`.
+For pages and components that guests or hosts see, use the impeccable skill in `.claude/skills/impeccable`. `DESIGN.md` is the owner's chosen look and wins over the current styles: anything you touch should move toward it, and never away. Never run its `init` or let it edit `PRODUCT.md`: the owner writes that file. It may refresh `DESIGN.md` from shipped code, but it must not change the direction.
 
 ## Commits and pull requests
 
