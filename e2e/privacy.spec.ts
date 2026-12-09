@@ -166,3 +166,27 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   }
   expect((await ana.request.get(thumb)).status()).toBe(200);
 });
+
+test("a slideshow shows only its own event's photos", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `ss-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `ss-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Slide A ${RUN}`);
+  const benPath = await createEvent(ben, `Slide B ${RUN}`);
+  await page.goto(benPath);
+  await page.getByLabel("Your name").fill("Bruno");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const benPhoto = (await page.locator("button.open img").first().getAttribute("src"))!.split("/")[4]!;
+
+  const anaList = (await (await request.get(`${anaPath}/slideshow/photos`)).json()) as { ids: string[] };
+  expect(anaList.ids).toEqual([]);
+  const benList = (await (await request.get(`${benPath}/slideshow/photos`)).json()) as { ids: string[] };
+  expect(benList.ids).toEqual([benPhoto]);
+
+  await ana.goto(`${anaPath}/slideshow`);
+  await expect(ana.getByText("Waiting for photos")).toBeVisible();
+  await expect(ana.locator("#stage img.on")).toHaveCount(0);
+  expect(await ana.content()).not.toContain(benPhoto);
+  expect((await request.get(`/e/${randomBytes(16).toString("hex")}/slideshow/photos`)).status()).toBe(404);
+});
