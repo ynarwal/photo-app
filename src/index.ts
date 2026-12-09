@@ -47,6 +47,8 @@ figure { margin: 0; }
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+#view { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+#sort, #by { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 #album { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }
@@ -492,14 +494,23 @@ function photoCount(n: number): string {
   return `${n} ${n === 1 ? "photo" : "photos"}`;
 }
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env): Promise<Response> {
+const SORTS = ["newest", "oldest", "liked"] as const;
+type Sort = (typeof SORTS)[number];
+const SORT_ORDER: Record<Sort, string> = {
+  newest: "created_at DESC, rowid DESC",
+  oldest: "created_at ASC, rowid ASC",
+  liked: "likes DESC, created_at DESC, rowid DESC",
+};
+
+async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, sort: Sort = "newest", by = ""): Promise<Response> {
+  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? ORDER BY guest_name").bind(event.id).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
     `SELECT id, guest_name, album_id,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked
-    FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC`,
+    FROM photos WHERE event_id = ? AND (? = '' OR guest_name = ?) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, event.id)
+    .bind(name, event.id, by, by)
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const eventDate = formatEventDate(event.event_date);
@@ -524,6 +535,17 @@ ${nameForm(event, name, "", "Save")}
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
 ${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
 </nav>
+<form id="view" method="get">
+<select id="sort" name="sort" aria-label="Sort photos">
+<option value="newest"${sort === "newest" ? " selected" : ""}>Newest</option>
+<option value="oldest"${sort === "oldest" ? " selected" : ""}>Oldest</option>
+<option value="liked"${sort === "liked" ? " selected" : ""}>Most liked</option>
+</select>
+<select id="by" name="by" aria-label="Filter by uploader"${uploaders.length ? "" : " hidden"}>
+<option value="">Everyone</option>
+${uploaders.map((u) => `<option value="${escapeHtml(u.guest_name)}"${u.guest_name === by ? " selected" : ""}>${escapeHtml(u.guest_name)}</option>`).join("\n")}
+</select>
+</form>
 ${isHost ? `<div id="album-tools">
 <button type="button" id="album-new" class="secondary">New album</button>
 <button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
@@ -569,6 +591,8 @@ ${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).jo
 <script>
 const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
+const SORT = ${JSON.stringify(sort)};
+const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
 const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
 const meSheet = document.getElementById("me-sheet");
 document.getElementById("me").addEventListener("click", () => meSheet.showModal());
@@ -586,6 +610,12 @@ function selectAlbum(id) {
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
   updateCount();
 }
+for (const s of document.querySelectorAll("#view select")) s.addEventListener("change", () => {
+  const url = new URL(location.href);
+  url.searchParams.set("sort", document.getElementById("sort").value);
+  url.searchParams.set("by", document.getElementById("by").value);
+  location.href = url;
+});
 for (const t of tabs) t.addEventListener("click", () => selectAlbum(t.dataset.album));
 async function albumRequest(path, name) {
   const res = await fetch("/e/${event.share_token}/albums" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
@@ -628,10 +658,10 @@ function addPhoto(id) {
   button.append(img);
   button.dataset.name = GUEST;
   figure.dataset.album = albumSelect.value;
-  figure.hidden = activeAlbum !== "" && figure.dataset.album !== activeAlbum;
+  figure.hidden = (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
   figure.append(button);
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
-  grid.prepend(figure);
+  if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
   updateCount();
 }
 const viewer = document.getElementById("viewer");
@@ -835,7 +865,10 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   if (!isNameSubmit) {
     const name = await actingName(request, env, event);
     if (!name) return namePrompt(event);
-    return eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env);
+    const params = new URL(request.url).searchParams;
+    const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
+    const by = params.get("by") ?? "";
+    return eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env, sort, by);
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
   if (!name) return namePrompt(event, "", "Please enter your name.", 400);
