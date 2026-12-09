@@ -74,10 +74,13 @@ img { max-width: 100%; }
 .appbar .back svg { width: 24px; height: 24px; }
 .appbar form { margin: 0; }
 .appbar button { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; }
-#top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
-#top h1 { padding-right: 130px; }
-#download-all { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 16px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-size: 14px; font-weight: 700; text-decoration: none; }
-#manage { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 700; }
+#top { display: flex; align-items: center; gap: 8px; }
+#top .title { flex: 1; min-width: 0; }
+#top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+#top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
+#top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
+#me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
+#me-sheet { max-width: 24rem; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--fg); }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
@@ -350,20 +353,24 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     .bind(name, event.id)
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
+  const eventDate = formatEventDate(event.event_date);
   return html(`${eventHead(event.name)}
 <body>
 <header id="top">
+<div class="title">
 <h1>${escapeHtml(event.name)}</h1>
-<p id="count">${photoCount(photos.results.length)}</p>
-<a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+<p id="count">${escapeHtml(eventDate)} · ${photoCount(photos.results.length)}</p>
+</div>
+<div class="actions">
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
+<a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+<button type="button" id="me" aria-label="Change name, now ${escapeHtml(name)}">${escapeHtml([...name][0] ?? "?")}</button>
+</div>
 </header>
-<p>${formatEventDate(event.event_date)}</p>
-<p>${formatExpiry(event.expires_at)}</p>
-<p>Hi, ${escapeHtml(name)}.</p>
-<details><summary>Change your name</summary>
+<dialog id="me-sheet">
 ${nameForm(event, name, "", "Save")}
-</details>
+<button type="button" id="me-close" class="secondary">Cancel</button>
+</dialog>
 <nav id="tabs">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
 ${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
@@ -413,6 +420,10 @@ ${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).jo
 <script>
 const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
+const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
+const meSheet = document.getElementById("me-sheet");
+document.getElementById("me").addEventListener("click", () => meSheet.showModal());
+document.getElementById("me-close").addEventListener("click", () => meSheet.close());
 const grid = document.getElementById("grid");
 const albumSelect = document.getElementById("album");
 const tabs = [...document.querySelectorAll("#tabs .tab")];
@@ -454,7 +465,7 @@ document.getElementById("album-delete")?.addEventListener("click", async () => {
 });
 function updateCount() {
   const n = [...grid.children].filter((f) => !f.hidden).length;
-  document.getElementById("count").textContent = n + (n === 1 ? " photo" : " photos");
+  document.getElementById("count").textContent = EVENT_DATE + " · " + n + (n === 1 ? " photo" : " photos");
 }
 function addPhoto(id) {
   const figure = document.createElement("figure");

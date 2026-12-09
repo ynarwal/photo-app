@@ -47,7 +47,7 @@ describe("expiry", () => {
     expect(row!.expires_at).toBe(row!.created_at + 90 * DAY);
     expect(await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text()).toContain("Expires in 90 days");
     const page = await exports.default.fetch(`${ORIGIN}/e/${row!.share_token}`, { headers: { cookie: "guest_name=Ann" } });
-    expect(await page.text()).toContain("Expires in 90 days");
+    expect(await page.text()).not.toContain("Expires in");
   });
 
   it("lets the host extend once, by 90 days", async () => {

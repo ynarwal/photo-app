@@ -41,7 +41,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("button", { name: "Add photos" })).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.locator("summary").click();
+  await page.locator("#me").click();
   const input = page.getByLabel("Your name");
   expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
