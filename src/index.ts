@@ -361,6 +361,15 @@ function photoCount(n: number): string {
   return `${n} ${n === 1 ? "photo" : "photos"}`;
 }
 
+function counterDigits(n: number): string {
+  return String(n).padStart(3, "0");
+}
+
+function daysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
+  const days = Math.max(0, Math.ceil((expiresAt - now) / DAY_MS));
+  return { text: `${days} ${days === 1 ? "day" : "days"} left`, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
+}
+
 const SORTS = ["newest", "oldest", "liked"] as const;
 type Sort = (typeof SORTS)[number];
 const SORT_ORDER: Record<Sort, string> = {
@@ -412,13 +421,13 @@ optinSwitch.addEventListener("change", async () => {
     .first<{ note: string | null; cover: string | null }>();
   const cover = welcome?.cover ? `<img class="banner" src="/e/${event.share_token}/photos/${welcome.cover}/thumb" alt="">` : "";
   const note = welcome?.note ? `<p class="welcome">${escapeHtml(welcome.note).replace(/\r?\n/g, "<br>")}</p>` : "";
+  const left = daysLeft(event.expires_at);
   return html(`${eventHead(event.name, event.share_token)}
-<body>
+<body class="event">
 <header id="top">
-<div class="title">
 <h1>${escapeHtml(event.name)}</h1>
-<p id="count">${escapeHtml(eventDate)} · ${photoCount(photos.results.length)}</p>
-</div>
+<span id="counter" role="img" aria-label="${photoCount(photos.results.length)}">${counterDigits(photos.results.length)}</span>
+<p id="dateline">${escapeHtml(eventDate)} · <span id="days-left"${left.soon ? ' class="soon"' : ""}>${left.text}</span></p>
 <div class="actions">
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 <button type="button" id="select-toggle" class="secondary">Select</button>
@@ -460,6 +469,7 @@ ${isHost ? `<div id="album-tools">
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
+<p id="empty"${photos.results.length ? " hidden" : ""}>No photos yet. Tap the shutter to add the first one.</p>
 <form id="digest" class="card" hidden>
 <label for="digest-email">Email me when new photos are added</label>
 <div class="row"><input type="email" id="digest-email" required autocomplete="email" maxlength="254"><button type="submit">Notify me</button></div>
@@ -495,15 +505,18 @@ ${deleteButton(!isHost)}
 <button type="button" id="selected-download" disabled>Download</button>
 <button type="button" id="selected-share" class="secondary" hidden>Share</button>
 </div>
+<div id="flash" aria-hidden="true"></div>
 <div id="bar">
+<div id="progress">
 <p id="status" role="status" hidden></p>
 <ul id="uploads"></ul>
+</div>
 <select id="album" aria-label="Album for new photos"${albums.length ? "" : " hidden"}>
 <option value="">All photos</option>
 ${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("\n")}
 </select>
 <input type="file" id="pick" accept="image/*" multiple hidden>
-<button type="button" id="add" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button type="button" id="add" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg></button>
 </div>
 <script>
 const IS_HOST = ${isHost};
@@ -585,9 +598,29 @@ document.getElementById("album-delete")?.addEventListener("click", async () => {
   history.replaceState(null, "", location.pathname + location.search);
   location.reload();
 });
+const counter = document.getElementById("counter");
+const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
+const COUNTER_STEP_MS = 180;
+const COUNTER_MAX_STEPS = 5;
+let shown = Number(counter.textContent);
+let rolling = 0;
+function showCounter(n) {
+  shown = n;
+  counter.textContent = String(n).padStart(3, "0");
+  counter.setAttribute("aria-label", n + (n === 1 ? " photo" : " photos"));
+}
+function setCounter(n) {
+  clearInterval(rolling);
+  if (REDUCED_MOTION.matches || n <= shown || n - shown > COUNTER_MAX_STEPS) { showCounter(n); return; }
+  rolling = setInterval(() => {
+    showCounter(shown + 1);
+    if (shown >= n) clearInterval(rolling);
+  }, COUNTER_STEP_MS);
+}
 function updateCount() {
   const n = [...grid.children].filter((f) => !f.hidden).length;
-  document.getElementById("count").textContent = EVENT_DATE + " · " + n + (n === 1 ? " photo" : " photos");
+  setCounter(n);
+  document.getElementById("empty").hidden = n > 0;
 }
 function addPhoto(id, pending) {
   const figure = document.createElement("figure");
@@ -802,6 +835,7 @@ digestForm.addEventListener("submit", async (e) => {
 const list = document.getElementById("uploads");
 const status = document.getElementById("status");
 const pick = document.getElementById("pick");
+const flash = document.getElementById("flash");
 document.getElementById("add").addEventListener("click", () => pick.click());
 let queue = Promise.resolve();
 let total = 0;
@@ -823,6 +857,7 @@ function run(file) {
 pick.addEventListener("change", (e) => {
   if (finished === total) { total = 0; finished = 0; failed = 0; }
   const files = [...e.target.files];
+  if (files.length && !REDUCED_MOTION.matches) { flash.classList.add("on"); setTimeout(() => flash.classList.remove("on"), 120); }
   total += files.length;
   showStatus();
   for (const file of files) run(file);

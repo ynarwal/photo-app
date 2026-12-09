@@ -70,8 +70,8 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await page.getByRole("button", { name: "Continue" }).click();
   const add = page.getByRole("button", { name: "Add photos" });
   await add.waitFor();
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(0, 0, 0)");
-  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(29, 155, 240)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(17, 18, 20)");
+  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 210, 63)");
   await expectNoSidewaysScroll(page);
 });
 
@@ -95,8 +95,8 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await page.getByRole("button", { name: "Continue" }).click();
   const add = page.getByRole("button", { name: "Add photos" });
   await expect(add).toBeInViewport();
-  expect((await add.boundingBox())!.height).toBe(56);
-  expect((await add.boundingBox())!.width).toBe(56);
+  expect((await add.boundingBox())!.height).toBe(72);
+  expect((await add.boundingBox())!.width).toBe(72);
 
   const chooser = page.waitForEvent("filechooser");
   await add.click();
