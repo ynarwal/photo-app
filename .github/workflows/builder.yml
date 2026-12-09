@@ -101,7 +101,7 @@ jobs:
             --max-turns 80
             --permission-mode acceptEdits
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*)"
-            --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"needs_owner":{"type":"boolean"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body","needs_owner"]}'
+            --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body"]}'
 
       - if: steps.pick.outputs.issue && fromJSON(steps.claude.outputs.structured_output || '{}').done == true
         env:
@@ -111,9 +111,7 @@ jobs:
         run: |
           title=$(jq -r .pr_title <<<"$RESULT")
           body=$(jq -r .pr_body <<<"$RESULT")
-          labels=factory
-          if [ "$(jq -r .needs_owner <<<"$RESULT")" = "true" ]; then labels="factory,needs-owner"; fi
-          gh pr create --head "factory/issue-${ISSUE}" --title "$title" --label "$labels" --body "$(printf '%s\n\nCloses #%s' "$body" "$ISSUE")"
+          gh pr create --head "factory/issue-${ISSUE}" --title "$title" --label factory --body "$(printf '%s\n\nCloses #%s' "$body" "$ISSUE")"
 
       - if: >-
           always() && steps.pick.outputs.issue &&
