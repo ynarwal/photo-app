@@ -1,24 +1,39 @@
 import qrcode from "qrcode-generator";
+import { ICON_180_BASE64, ICON_512_BASE64 } from "./icons";
 import { zipStream } from "./zip";
 
+const APP_NAME = "Photos";
 const STYLES = `<style>
-:root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #000; }
-@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1470b4; --accent-fg: #fff; } }
+:root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #000; --warn: #ffb020; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1470b4; --accent-fg: #fff; --warn: #b45309; } }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--accent); }
 section.event { border-top: 1px solid var(--line); }
-a.row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; padding: 12px 0; color: var(--fg); text-decoration: none; }
+.appbar + section.event { border-top: 0; }
+a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; color: var(--fg); text-decoration: none; }
+a.row .cover { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--muted); }
+a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }
-form.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
+a.row .chev { flex: none; color: var(--muted); }
+.warn { color: var(--warn); }
+form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
-input { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 input:focus { outline: none; border-color: var(--accent); }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+input[role="switch"] { appearance: none; position: relative; flex: none; width: 52px; height: 32px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background 0.15s; }
+input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: transform 0.15s; }
+input[role="switch"]:checked { background: var(--accent); }
+input[role="switch"]:checked::before { transform: translateX(20px); }
+input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="file"] { padding: 8px 0; }
+input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
 button.secondary, button.copy, button.share { background: transparent; color: var(--accent); }
 button:focus-visible, a.cta:focus-visible, a.pill:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -32,11 +47,20 @@ figure { margin: 0; }
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 36px; padding: 4px 14px; font-size: 14px; }
+#view .mine { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+#view { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+#sort, #by { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 #album { min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: #f91880; }
 button.like[aria-pressed="true"] svg { fill: currentColor; }
+button.star { display: inline-flex; align-items: center; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); }
+button.star svg { width: 16px; height: 16px; }
+button.star[aria-pressed="true"] { color: #f5a623; }
+button.star[aria-pressed="true"] svg { fill: currentColor; }
+#viewer .pill.star { color: #fff; }
+#viewer .pill.star[aria-pressed="true"] { color: #f5a623; }
 #viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; color: #fff; font-size: 14px; }
 #viewer .pill.like[aria-pressed="true"] { color: #f91880; }
 #comments { max-height: 30vh; overflow-y: auto; padding: 0 16px; font-size: 14px; }
@@ -44,9 +68,13 @@ button.like[aria-pressed="true"] svg { fill: currentColor; }
 #comments .by { font-weight: 700; margin-right: 6px; }
 #comments button { min-height: 32px; margin: 0 0 0 6px; padding: 0 10px; font-size: 12px; }
 #comment-form { display: flex; gap: 8px; padding: 8px 16px 0; }
-#comment-form input { flex: 1; margin: 0; }
-#comment-form button { margin: 0; }
+#comment-form input { flex: 1; min-width: 0; min-height: 44px; margin: 0; background: #1c1c1e; color: #fff; border: 1px solid #8e8e93; }
+#comment-form input::placeholder { color: #aeaeb2; }
+#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; }
 img { max-width: 100%; }
+body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
+body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+body.auth form { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
@@ -61,12 +89,19 @@ img { max-width: 100%; }
 #stage { flex: 1; min-height: 0; display: flex; touch-action: none; }
 #full { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bar h1 { margin: 0; font-size: 20px; }
-#top h1 { margin: 0; font-size: 20px; line-height: 1.3; }
-#top h1 { padding-right: 130px; }
-#download-all { position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 16px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; color: var(--fg); font-size: 14px; font-weight: 700; text-decoration: none; }
-#manage { display: inline-block; margin-top: 4px; font-size: 14px; font-weight: 700; }
+.appbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -16px -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+.appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; }
+.appbar .back { justify-content: center; flex: none; width: 44px; margin-left: -12px; border-radius: 50%; color: var(--fg); }
+.appbar .back svg { width: 24px; height: 24px; }
+.appbar form { margin: 0; }
+.appbar button { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; }
+#top { display: flex; align-items: center; gap: 8px; }
+#top .title { flex: 1; min-width: 0; }
+#top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+#top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
+#top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
+#me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
+#me-sheet { max-width: 24rem; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--fg); }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
@@ -93,7 +128,7 @@ a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-r
 .tiles i { aspect-ratio: 1; }
 .landing footer { margin-top: 16px; color: var(--muted); }
 @media (min-width: 48rem) { body.landing { max-width: 52rem; padding-top: 10vh; } .phone { width: 18rem; margin: 32px auto; } .landing main { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; } .landing main > div:first-child { max-width: 32rem; } }
-@media (min-width: 480px) { form button, p button { width: auto; } input { max-width: 28rem; } }
+@media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 </style>`;
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
@@ -111,6 +146,13 @@ const LANDING_TILES = [
   "color-mix(in srgb, var(--muted) 35%, var(--bg))",
   "color-mix(in srgb, var(--accent) 20%, var(--fg))",
 ];
+
+const BACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+
+function appBar(title: string, right = ""): string {
+  const back = right ? "" : `<a class="back" href="/host" aria-label="Your events">${BACK_ICON}</a>`;
+  return `<header class="appbar">${back}<h1>${escapeHtml(title)}</h1>${right}</header>`;
+}
 
 function landingPage(isHost: boolean): string {
   const tiles = LANDING_TILES.map((fill) => `<i style="background:${fill}"></i>`).join("");
@@ -183,6 +225,16 @@ export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+
+// Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
+function shortLink(link: string): string {
+  const bare = link.replace(/^https?:\/\//, "");
+  const tokenStart = bare.lastIndexOf("/") + 1;
+  return `${bare.slice(0, tokenStart + 4)}…${bare.slice(-3)}`;
+}
+
 function qrSvg(text: string): string {
   const qr = qrcode(0, "M");
   qr.addData(text);
@@ -202,6 +254,24 @@ const WARNINGS = [
 const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
 const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
 
+const EXPIRY_WARNING_DAYS = 14;
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// "Wed 9 Dec", or "Sat 14 Feb 2027" when the year is not the current one.
+export function formatEventDate(isoDate: string, now = Date.now()): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  const format = date.getUTCFullYear() === new Date(now).getUTCFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
+  return format.format(date).replace(",", "");
+}
+
+// HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
+export function formatExpiry(expiresAt: number, now = Date.now()): string {
+  const days = Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
+  const text = days === 0 ? "Expires today" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`;
+  return days < EXPIRY_WARNING_DAYS ? `<span class="warn">${text}</span>` : text;
+}
+
 function expiryDate(event: EventRow): string {
   return new Date(event.expires_at).toISOString().slice(0, 10);
 }
@@ -216,8 +286,10 @@ const ALBUM_NAME_MAX = 50;
 const ALBUMS_PATH_PATTERN = /^\/e\/([^/]+)\/albums(?:\/(\d+)\/(rename|delete))?$/;
 const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$/;
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
+const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
+const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -238,11 +310,109 @@ function guestName(request: Request): string | null {
 }
 
 const HOST_NAME = "Host";
+const GUEST_ID_PATTERN = /^[0-9a-f-]{36}$/;
+
+function guestIdCookie(token: string): string {
+  return `guest_id_${token}`;
+}
+
+function guestId(request: Request, token: string): string | null {
+  const raw = getCookie(request, guestIdCookie(token));
+  return raw && GUEST_ID_PATTERN.test(raw) ? raw : null;
+}
+
+function guestIdSetCookie(token: string, id: string): string {
+  return `${guestIdCookie(token)}=${id}; Path=/e/${token}; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
+}
 
 async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
   const name = guestName(request);
   if (name) return name;
   return (await sessionEmail(request, env)) === event.host_email ? HOST_NAME : null;
+}
+
+const PASSWORD_MIN = 4;
+const PASSWORD_MAX = 200;
+const PASSWORD_COOKIE = "event_access";
+const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
+const PASSWORD_ITERATIONS = 100000;
+const ATTEMPT_LIMIT = 10;
+const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
+const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
+const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
+
+type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
+
+async function hashPassword(password: string, salt: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: PASSWORD_ITERATIONS },
+    key,
+    256,
+  );
+  return toHex(new Uint8Array(bits));
+}
+
+async function accessValue(event: LockedEvent): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
+  return toHex(new Uint8Array(digest));
+}
+
+async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
+  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
+  return env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL`,
+  )
+    .bind(token)
+    .first<LockedEvent>();
+}
+
+function passwordPrompt(event: LockedEvent, error = "", status = 200): Response {
+  const form = `<form method="post" action="/e/${event.share_token}/password">
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
+<button type="submit">Continue</button>
+</form>`;
+  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
+}
+
+async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findLockedEvent(token, env);
+  if (!event) {
+    const open = await findEvent(token, env);
+    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
+  }
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
+    .bind(event.id, ip, Date.now() - ATTEMPT_WINDOW_MS)
+    .first<{ n: number }>();
+  if (recent!.n >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
+  const form = await request.formData().catch(() => null);
+  const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
+  if ((await hashPassword(password, event.password_salt)) !== event.password_hash) {
+    await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(event.id, ip, Date.now()).run();
+    return passwordPrompt(event, "That password is wrong. Try again.", 401);
+  }
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `/e/${event.share_token}`,
+      "set-cookie": `${PASSWORD_COOKIE}=${await accessValue(event)}; Path=/e/${event.share_token}; Max-Age=${PASSWORD_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`,
+    },
+  });
+}
+
+async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
+  if (!match || match[2] === "/manifest.webmanifest") return null;
+  const event = await findLockedEvent(match[1]!, env);
+  if (!event) return null;
+  if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
+  if ((await sessionEmail(request, env)) === event.host_email) return null;
+  if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
+  return badRequest("Password required.", 401);
 }
 
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
@@ -252,33 +422,87 @@ async function findEvent(token: string, env: Env): Promise<EventRow | null> {
     .first<EventRow>();
 }
 
-function eventHead(title: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>`;
+const THEME_DARK = "#000000";
+const THEME_LIGHT = "#ffffff";
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1d9bf0"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
+const HOST_MANIFEST_PATH = "/manifest.webmanifest";
+const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
+const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {
+  "/icon.svg": { type: "image/svg+xml", body: () => ICON_SVG },
+  "/icon-180.png": { type: "image/png", body: () => base64Bytes(ICON_180_BASE64) },
+  "/icon-512.png": { type: "image/png", body: () => base64Bytes(ICON_512_BASE64) },
+};
+
+function base64Bytes(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
-function nameForm(event: EventRow, value: string, error: string, button: string): string {
+function installHead(manifestHref: string): string {
+  return `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)"><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+}
+
+function manifestResponse(name: string, startUrl: string, scope: string): Response {
+  const manifest = {
+    name,
+    short_name: name,
+    display: "standalone",
+    start_url: startUrl,
+    scope,
+    theme_color: THEME_DARK,
+    background_color: THEME_DARK,
+    icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/icon-180.png", sizes: "180x180", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+  };
+  return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json" } });
+}
+
+async function eventManifest(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const path = `/e/${event.share_token}`;
+  return manifestResponse(event.name, path, path);
+}
+
+function eventHead(title: string, token: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${installHead(`/e/${token}/manifest.webmanifest`)}${STYLES}</head>`;
+}
+
+function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${extraHead}${STYLES}</head>
+<body class="auth">
+<p class="wordmark">${APP_NAME}</p>
+<h1>${heading}</h1>
+<p>${lead}</p>
+${content}
+</body>
+</html>`, status);
+}
+
+function nameForm(event: EventRow, value: string, error: string, button: string, autofocus = false): string {
   return `<form method="post" action="/e/${event.share_token}/name">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Your name <input type="text" name="name" value="${escapeHtml(value)}" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"></label>
+<label>Your name <input type="text" name="name" value="${escapeHtml(value)}" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"${autofocus ? " autofocus" : ""}></label>
 <button type="submit">${button}</button>
 </form>`;
 }
 
 function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
-  return html(`${eventHead(event.name)}
-<body>
-<h1>${escapeHtml(event.name)}</h1>
-${nameForm(event, value, error, "Continue")}
-</body>
-</html>`, status);
+  return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
-type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number };
+type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
 type AlbumRow = { id: number; name: string };
 
-const DELETE_BUTTON = '<button type="button" id="delete" class="pill" aria-label="Delete photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>';
+function deleteButton(hidden: boolean): string {
+  return `<button type="button" id="delete" class="pill" aria-label="Delete photo"${hidden ? " hidden" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
+}
 
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></svg>';
 
@@ -286,49 +510,82 @@ function likeButton(liked: boolean, count: number): string {
   return `<button type="button" class="like" aria-pressed="${liked}" aria-label="Like">${HEART}<span class="n">${count}</span></button>`;
 }
 
-function photoFigure(event: EventRow, photo: PhotoRow): string {
-  return `<figure data-album="${photo.album_id ?? ""}"><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}</figure>`;
+const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+
+function starButton(starred: boolean): string {
+  return `<button type="button" class="star" aria-pressed="${starred}" aria-label="Highlight">${STAR}</button>`;
+}
+
+function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
+  return `<figure data-album="${photo.album_id ?? ""}"${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
 }
 
 function photoCount(n: number): string {
   return `${n} ${n === 1 ? "photo" : "photos"}`;
 }
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env): Promise<Response> {
+const SORTS = ["newest", "oldest", "liked"] as const;
+type Sort = (typeof SORTS)[number];
+const SORT_ORDER: Record<Sort, string> = {
+  newest: "created_at DESC, rowid DESC",
+  oldest: "created_at ASC, rowid ASC",
+  liked: "likes DESC, created_at DESC, rowid DESC",
+};
+
+async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? ORDER BY guest_name").bind(event.id).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, album_id,
+    `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
-      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked
-    FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC`,
+      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
+      COALESCE(guest_id = ?, 0) AS mine
+    FROM photos WHERE event_id = ? AND (? = '' OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, event.id)
+    .bind(name, gid, event.id, by, by, mine ? 1 : 0, gid)
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
-  return html(`${eventHead(event.name)}
+  const eventDate = formatEventDate(event.event_date);
+  return html(`${eventHead(event.name, event.share_token)}
 <body>
 <header id="top">
+<div class="title">
 <h1>${escapeHtml(event.name)}</h1>
-<p id="count">${photoCount(photos.results.length)}</p>
-<a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+<p id="count">${escapeHtml(eventDate)} · ${photoCount(photos.results.length)}</p>
+</div>
+<div class="actions">
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
+<a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+<button type="button" id="me" aria-label="Change name, now ${escapeHtml(name)}">${escapeHtml([...name][0] ?? "?")}</button>
+</div>
 </header>
-<p>${escapeHtml(event.event_date)}</p>
-<p>Expires ${expiryDate(event)}</p>
-<p>Hi, ${escapeHtml(name)}.</p>
-<details><summary>Change your name</summary>
+<dialog id="me-sheet">
 ${nameForm(event, name, "", "Save")}
-</details>
+<button type="button" id="me-close" class="secondary">Cancel</button>
+</dialog>
 <nav id="tabs">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
+${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
 ${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
 </nav>
+<form id="view" method="get">
+<select id="sort" name="sort" aria-label="Sort photos">
+<option value="newest"${sort === "newest" ? " selected" : ""}>Newest</option>
+<option value="oldest"${sort === "oldest" ? " selected" : ""}>Oldest</option>
+<option value="liked"${sort === "liked" ? " selected" : ""}>Most liked</option>
+</select>
+<select id="by" name="by" aria-label="Filter by uploader"${uploaders.length ? "" : " hidden"}>
+<option value="">Everyone</option>
+${uploaders.map((u) => `<option value="${escapeHtml(u.guest_name)}"${u.guest_name === by ? " selected" : ""}>${escapeHtml(u.guest_name)}</option>`).join("\n")}
+</select>
+<label class="mine"><input type="checkbox" id="mine" name="mine" value="1"${mine ? " checked" : ""}> Mine</label>
+</form>
 ${isHost ? `<div id="album-tools">
 <button type="button" id="album-new" class="secondary">New album</button>
 <button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
 <button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
 </div>` : ""}
 <div id="grid">
-${photos.results.map((p) => photoFigure(event, p)).join("\n")}
+${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
 <dialog id="viewer">
 <div class="col">
@@ -342,14 +599,15 @@ ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 </div>
 <div id="comments"></div>
 <form id="comment-form">
-<input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment" aria-label="Add a comment" required>
+<input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment…" aria-label="Add a comment" required>
 <button type="submit">Post</button>
 </form>
 <div class="info">
 <span id="who"></span>
 <div class="actions">
 <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
-${isHost ? DELETE_BUTTON : ""}
+${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">${STAR}</button>` : ""}
+${deleteButton(!isHost)}
 <a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </div>
 </div></div>
@@ -367,6 +625,12 @@ ${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).jo
 <script>
 const IS_HOST = ${isHost};
 const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
+const SORT = ${JSON.stringify(sort)};
+const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
+const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
+const meSheet = document.getElementById("me-sheet");
+document.getElementById("me").addEventListener("click", () => meSheet.showModal());
+document.getElementById("me-close").addEventListener("click", () => meSheet.close());
 const grid = document.getElementById("grid");
 const albumSelect = document.getElementById("album");
 const tabs = [...document.querySelectorAll("#tabs .tab")];
@@ -374,13 +638,39 @@ let activeAlbum = "";
 function selectAlbum(id) {
   activeAlbum = tabs.some((t) => t.dataset.album === id) ? id : "";
   for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.album === activeAlbum));
-  for (const f of grid.children) f.hidden = activeAlbum !== "" && f.dataset.album !== activeAlbum;
+  for (const f of grid.children) f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
   albumSelect.value = activeAlbum;
-  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = activeAlbum === "";
+  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = activeAlbum === "" || activeAlbum === "starred";
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
   updateCount();
 }
+for (const s of document.querySelectorAll("#view select, #mine")) s.addEventListener("change", () => {
+  const url = new URL(location.href);
+  url.searchParams.set("sort", document.getElementById("sort").value);
+  url.searchParams.set("by", document.getElementById("by").value);
+  if (document.getElementById("mine").checked) url.searchParams.set("mine", "1"); else url.searchParams.delete("mine");
+  location.href = url;
+});
 for (const t of tabs) t.addEventListener("click", () => selectAlbum(t.dataset.album));
+function syncStarTab() {
+  const has = grid.querySelector("figure[data-starred]") !== null;
+  const tab = tabs.find((t) => t.dataset.album === "starred");
+  if (has && !tab) {
+    const added = document.createElement("button");
+    added.type = "button";
+    added.className = "tab";
+    added.dataset.album = "starred";
+    added.setAttribute("aria-pressed", "false");
+    added.textContent = "Highlights";
+    added.addEventListener("click", () => selectAlbum("starred"));
+    tabs[0].after(added);
+    tabs.splice(1, 0, added);
+  } else if (!has && tab) {
+    if (activeAlbum === "starred") selectAlbum("");
+    tab.remove();
+    tabs.splice(tabs.indexOf(tab), 1);
+  }
+}
 async function albumRequest(path, name) {
   const res = await fetch("/e/${event.share_token}/albums" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
   if (!res.ok) { alert((await res.text()) || "Couldn't save the album."); return null; }
@@ -408,7 +698,7 @@ document.getElementById("album-delete")?.addEventListener("click", async () => {
 });
 function updateCount() {
   const n = [...grid.children].filter((f) => !f.hidden).length;
-  document.getElementById("count").textContent = n + (n === 1 ? " photo" : " photos");
+  document.getElementById("count").textContent = EVENT_DATE + " · " + n + (n === 1 ? " photo" : " photos");
 }
 function addPhoto(id) {
   const figure = document.createElement("figure");
@@ -422,10 +712,12 @@ function addPhoto(id) {
   button.append(img);
   button.dataset.name = GUEST;
   figure.dataset.album = albumSelect.value;
-  figure.hidden = activeAlbum !== "" && figure.dataset.album !== activeAlbum;
+  figure.dataset.mine = "1";
+  figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
   figure.append(button);
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
-  grid.prepend(figure);
+  if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(starButton(false))});
+  if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
   updateCount();
 }
 const viewer = document.getElementById("viewer");
@@ -438,8 +730,10 @@ function show(button) {
   full.src = base;
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
+  document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
   syncLike();
+  syncStar();
   loadComments();
 }
 async function loadComments() {
@@ -486,6 +780,24 @@ function syncLike() {
   dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
   dst.querySelector(".n").textContent = src.querySelector(".n").textContent;
 }
+function syncStar() {
+  const dst = document.getElementById("star-full");
+  if (dst) dst.setAttribute("aria-pressed", String(current.closest("figure").dataset.starred === "1"));
+}
+async function toggleStar(figure) {
+  const button = figure.querySelector("button.star");
+  const id = figure.querySelector("button.open").dataset.id;
+  const starred = figure.dataset.starred !== "1";
+  const res = await fetch("/e/${event.share_token}/photos/" + id + "/star", { method: starred ? "POST" : "DELETE" });
+  if (!res.ok) return;
+  if (starred) figure.dataset.starred = "1"; else delete figure.dataset.starred;
+  button.setAttribute("aria-pressed", String(starred));
+  if (current && current.closest("figure") === figure) syncStar();
+  if (activeAlbum === "starred") figure.hidden = !starred;
+  syncStarTab();
+  updateCount();
+}
+document.getElementById("star-full")?.addEventListener("click", () => toggleStar(current.closest("figure")));
 async function toggleLike(figure) {
   const button = figure.querySelector("button.like");
   const id = figure.querySelector("button.open").dataset.id;
@@ -499,6 +811,8 @@ async function toggleLike(figure) {
 }
 document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
 grid.addEventListener("click", (e) => {
+  const star = e.target.closest("button.star");
+  if (star) { toggleStar(star.closest("figure")); return; }
   const like = e.target.closest("button.like");
   if (like) { toggleLike(like.closest("figure")); return; }
   const button = e.target.closest("button.open");
@@ -506,8 +820,8 @@ grid.addEventListener("click", (e) => {
   show(button);
   viewer.showModal();
 });
-document.getElementById("delete")?.addEventListener("click", async () => {
-  if (!confirm("Delete this photo for everyone? This can't be undone.")) return;
+document.getElementById("delete").addEventListener("click", async () => {
+  if (!confirm(IS_HOST ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.")) return;
   const res = await fetch("/e/${event.share_token}/photos/" + current.dataset.id + "/delete", { method: "POST" });
   if (!res.ok) { alert("Couldn't delete the photo."); return; }
   current.closest("figure").remove();
@@ -629,7 +943,14 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   if (!isNameSubmit) {
     const name = await actingName(request, env, event);
     if (!name) return namePrompt(event);
-    return eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env);
+    const params = new URL(request.url).searchParams;
+    const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
+    const by = params.get("by") ?? "";
+    const existing = guestId(request, token);
+    const gid = existing ?? crypto.randomUUID();
+    const page = await eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env, gid, sort, by, params.get("mine") === "1");
+    if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
+    return page;
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
   if (!name) return namePrompt(event, "", "Please enter your name.", 400);
@@ -673,6 +994,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     albumId = album.id;
   }
 
+  const existingGuestId = guestId(request, token);
+  const gid = existingGuestId ?? crypto.randomUUID();
   const id = crypto.randomUUID();
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
@@ -680,15 +1003,17 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
     await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
     await env.DB.prepare(
-      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
-      .bind(id, event.id, name, original.type, Date.now(), albumId)
+      .bind(id, event.id, name, original.type, Date.now(), albumId, gid)
       .run();
   } catch (err) {
     await env.PHOTOS.delete([originalKey, thumbKey]);
     throw err;
   }
-  return Response.json({ id }, { status: 201 });
+  const created = Response.json({ id }, { status: 201 });
+  if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  return created;
 }
 
 async function manageAlbums(request: Request, env: Env, token: string, id: string | undefined, action: string | undefined): Promise<Response> {
@@ -736,6 +1061,18 @@ async function likePhoto(request: Request, env: Env, token: string, id: string):
   return Response.json({ liked, count: count!.results[0]!.n });
 }
 
+async function starPhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can highlight photos.", 403);
+  const starred = request.method === "POST";
+  const changed = await env.DB.prepare("UPDATE photos SET starred_at = ? WHERE id = ? AND event_id = ?")
+    .bind(starred ? Date.now() : null, id, event.id)
+    .run();
+  if (changed.meta.changes === 0) return notFound();
+  return Response.json({ starred });
+}
+
 async function photoInEvent(env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {
   const event = await findEvent(token, env);
   if (!event) return null;
@@ -779,7 +1116,11 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
-  if (email !== event.host_email) return badRequest("Only the host can delete photos.", 403);
+  if (email !== event.host_email) {
+    const gid = guestId(request, token);
+    const own = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?").bind(id, event.id, gid).first());
+    if (!own) return badRequest("Only the host or the uploader can delete a photo.", 403);
+  }
   const [, , deleted] = await env.DB.batch([
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
@@ -788,6 +1129,100 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   if (deleted!.meta.changes === 0) return notFound();
   await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`]);
   return new Response(null, { status: 204 });
+}
+
+async function slideshowPhotos(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? ORDER BY created_at, rowid").bind(event.id).all<{ id: string }>();
+  return Response.json({ ids: rows.results.map((r) => r.id) }, { headers: { "cache-control": "no-store" } });
+}
+
+const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+#stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
+#stage img.on { opacity: 1; }
+#empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+#empty[hidden] { display: none; }
+#controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
+#controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
+#controls button, #controls a { font: inherit; color: #fff; background: rgba(40, 40, 40, 0.85); border: 1px solid #666; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+
+const SLIDESHOW_SCRIPT = `
+const SLIDE_MS = 6000, POLL_MS = 20000, HIDE_MS = 4000;
+const imgs = document.querySelectorAll("#stage img");
+const controls = document.getElementById("controls");
+const known = new Set();
+let loop = [], fresh = [], pos = 0, front = 0, paused = false, timer = null, hideTimer = null, started = false;
+async function poll() {
+  try {
+    const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
+    if (!res.ok) return;
+    const { ids } = await res.json();
+    for (const id of ids) {
+      if (known.has(id)) continue;
+      known.add(id);
+      loop.push(id);
+      if (started) fresh.push(id);
+    }
+    if (!started && loop.length) { started = true; document.getElementById("empty").hidden = true; advance(); }
+  } catch {}
+}
+function advance() {
+  clearTimeout(timer);
+  const id = fresh.length ? fresh.shift() : loop[pos++ % loop.length];
+  const back = imgs[1 - front];
+  back.onload = () => { back.classList.add("on"); imgs[front].classList.remove("on"); front = 1 - front; };
+  back.src = BASE + "/photos/" + id + "/original";
+  if (!paused) timer = setTimeout(advance, SLIDE_MS);
+}
+function showControls() {
+  controls.hidden = false;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => { controls.hidden = true; }, HIDE_MS);
+}
+function togglePause() {
+  paused = !paused;
+  document.getElementById("pause").textContent = paused ? "Play" : "Pause";
+  if (paused) clearTimeout(timer); else if (started) timer = setTimeout(advance, SLIDE_MS);
+}
+document.addEventListener("click", (e) => { if (!controls.contains(e.target)) showControls(); });
+document.addEventListener("keydown", (e) => {
+  showControls();
+  if (e.key === "ArrowRight" && started) advance();
+  if (e.key === " ") togglePause();
+});
+document.getElementById("pause").onclick = () => { togglePause(); showControls(); };
+document.getElementById("next").onclick = () => { if (started) advance(); showControls(); };
+async function keepAwake() {
+  try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch {}
+}
+document.addEventListener("visibilitychange", keepAwake);
+document.addEventListener("click", () => {
+  if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+}, { once: true });
+keepAwake();
+poll();
+setInterval(poll, POLL_MS);`;
+
+async function slideshowPage(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const base = `/e/${event.share_token}`;
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
+<style>${SLIDESHOW_STYLES}</style></head>
+<body>
+<div id="stage"><img alt=""><img alt=""></div>
+<p id="empty">Waiting for photos…</p>
+<div id="controls" hidden>
+<button type="button" id="pause">Pause</button>
+<button type="button" id="next">Next</button>
+<a id="exit" href="${base}">Exit</a>
+</div>
+<script>const BASE = "${base}";${SLIDESHOW_SCRIPT}</script>
+</body>
+</html>`);
 }
 
 function slug(text: string, fallback: string): string {
@@ -847,8 +1282,14 @@ async function photoFile(env: Env, token: string, id: string, kind: string, down
   });
 }
 
-function eventRow(event: EventRow): string {
-  return `<a class="row" href="/host/events/${event.id}"><strong>${escapeHtml(event.name)}</strong><small>${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</small></a>`;
+type EventCard = EventRow & { photo_count: number; cover_id: string | null };
+
+function eventRow(event: EventCard): string {
+  const cover = event.cover_id
+    ? `<img class="cover" src="/e/${event.share_token}/photos/${event.cover_id}/thumb" alt="" loading="lazy">`
+    : `<span class="cover" aria-hidden="true">${escapeHtml(Array.from(event.name)[0]?.toUpperCase() ?? "")}</span>`;
+  const photos = `${event.photo_count} ${event.photo_count === 1 ? "photo" : "photos"}`;
+  return `<a class="row" href="/host/events/${event.id}">${cover}<span class="text"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${photos}</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 }
 
 const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
@@ -856,9 +1297,9 @@ const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { extended: number; faces_enabled: number }>();
+    .first<EventRow & { extended: number; faces_enabled: number; protected: number }>();
   if (!event) return notFound();
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
@@ -866,43 +1307,95 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
     : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit" class="secondary">Extend by 90 days</button></form>`;
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 <style>
-.qr svg { width: 100%; max-width: 240px; height: auto; }
+.qr { display: flex; justify-content: center; margin: 8px 0; }
+.qr .tile { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
+.qr svg { width: 100%; height: auto; }
+.linkrow { display: flex; align-items: center; gap: 4px; }
+.linkrow .link { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--accent); }
+.linkrow button[hidden] { display: none; }
+.linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px; display: block; margin: 8px auto 0; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+#toast.show { opacity: 1; }
+div.card h2 { font-size: 17px; margin: 8px 0; }
+div.card form, div.card p { margin: 0; }
+.note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
   body > *:not(.event) { display: none; }
-  .event > *:not(.qr, h1) { display: none; }
+  .event > *:not(.sharecard), .sharecard > *:not(.qr) { display: none; }
+  .sharecard { border: 0; padding: 0; margin: 0; }
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 </style></head>
 <body>
-<p><a href="/host">Your events</a></p>
+${appBar(event.name)}
 <section class="event">
-<h1>${escapeHtml(event.name)}</h1>
-<p class="when">${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</p>
+<p class="when">${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</p>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
-<p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
-<div class="qr">${qrSvg(link)}</div>
-<p><button type="button" class="secondary print">Print QR code</button></p>
+<a class="outline" id="slideshow" href="/e/${event.share_token}/slideshow">Start slideshow</a>
+<div class="card sharecard">
+<h2>Share with guests</h2>
+<div class="qr"><div class="tile">${qrSvg(link)}</div></div>
+<div class="linkrow">
+<span class="link" data-link="${link}" title="${link}">${shortLink(link)}</span>
+<button type="button" class="copy icon" data-link="${link}" aria-label="Copy link">${COPY_ICON}</button>
+<button type="button" class="share icon" data-link="${link}" data-name="${escapeHtml(event.name)}" aria-label="Share" hidden>${SHARE_ICON}</button>
+</div>
+${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}
+<button type="button" class="secondary print">Print QR code</button>
+<div id="toast" role="status"></div>
+</div>
+<div class="card">
+<h2>Settings</h2>
 <form method="post" action="/host/events/${event.id}/faces" class="faces">
-<h2>Photos I'm in</h2>
-<p><label><input type="checkbox" name="faces" value="1"${event.faces_enabled ? " checked" : ""}> Let guests find photos they're in</label></p>
-<p><small>Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</small></p>
-<button type="submit" class="secondary">Save</button>
+<label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
+<p class="note">Photos I'm in. Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</p>
+<noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
+<form method="post" action="/host/events/${event.id}/password" class="protect">
+<label class="switch-row"><span>Password protect this event</span><input type="checkbox" role="switch" name="protect" value="1"${event.protected ? " checked" : ""}></label>
+<div class="pw"${event.protected ? "" : " hidden"}>
+<label>${event.protected ? "New password" : "Password"} <input type="password" name="password" minlength="${PASSWORD_MIN}" maxlength="${PASSWORD_MAX}" autocomplete="new-password"${event.protected ? "" : " disabled"}></label>
+<button type="submit" class="secondary">${event.protected ? "Change password" : "Save password"}</button>
+</div>
+<p class="note">Guests need the link and the password. If you forget it, set a new one.</p>
+</form>
+</div>
+<div class="card">
+<h2>Event</h2>
+<p class="note">${formatExpiry(event.expires_at)}</p>
 ${extend}
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
+<p class="note">Old link and QR code stop working. Photos stay.</p>
+</div>
 </section>
 <script>
 document.querySelector(".revoke").addEventListener("submit", (e) => {
   if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
 });
+document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
+document.querySelector(".protect input[role=switch]").addEventListener("change", (e) => {
+  const pw = e.target.form.querySelector(".pw");
+  const field = pw.querySelector("input");
+  if (!e.target.checked) return e.target.form.requestSubmit();
+  pw.hidden = false;
+  field.disabled = false;
+  field.required = true;
+  field.focus();
+});
 document.querySelector(".print").addEventListener("click", () => print());
 document.querySelector(".copy").addEventListener("click", async (e) => {
-  await navigator.clipboard.writeText(e.target.dataset.link);
-  e.target.textContent = "Copied";
+  await navigator.clipboard.writeText(e.currentTarget.dataset.link);
+  const toast = document.getElementById("toast");
+  toast.textContent = "Copied";
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 1500);
 });
 if (navigator.share) {
   const button = document.querySelector(".share");
@@ -929,6 +1422,33 @@ async function setFaces(request: Request, env: Env, id: string): Promise<Respons
     .run();
   if (updated.meta.changes === 0) return notFound();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function setPassword(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const done = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  if (form.get("protect") !== "1") {
+    const cleared = await env.DB.prepare(
+      "UPDATE events SET password_hash = NULL, password_salt = NULL, password_version = password_version + 1 WHERE id = ? AND host_email = ?",
+    )
+      .bind(id, email)
+      .run();
+    return cleared.meta.changes === 0 ? notFound() : done;
+  }
+  const password = String(form.get("password") ?? "");
+  if (password.length === 0) return done;
+  if (password.length < PASSWORD_MIN) return badRequest(`The password must be at least ${PASSWORD_MIN} characters.`);
+  if (password.length > PASSWORD_MAX) return badRequest(`The password must be ${PASSWORD_MAX} characters or fewer.`);
+  const salt = randomToken();
+  const updated = await env.DB.prepare(
+    "UPDATE events SET password_hash = ?, password_salt = ?, password_version = password_version + 1 WHERE id = ? AND host_email = ?",
+  )
+    .bind(await hashPassword(password, salt), salt, id, email)
+    .run();
+  return updated.meta.changes === 0 ? notFound() : done;
 }
 
 const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
@@ -986,17 +1506,10 @@ async function sessionEmail(request: Request, env: Env): Promise<string | null> 
 }
 
 function loginPage(): Response {
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title>${STYLES}</head>
-<body>
-<h1>Sign in</h1>
-<form method="post" action="/login">
+  return authPage("Sign in", "Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
 <label>Email <input type="email" name="email" required autocomplete="email"></label>
 <button type="submit">Email me a sign-in link</button>
-</form>
-</body>
-</html>`);
+</form>`);
 }
 
 async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
@@ -1025,7 +1538,7 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   if (!sent.ok) {
     return html("<!DOCTYPE html><title>Sign in</title><p>We couldn't send the email. Please try again.</p>", 502);
   }
-  return html("<!DOCTYPE html><title>Check your email</title><h1>Check your email</h1><p>We sent you a sign-in link.</p>");
+  return authPage("Check your email", "Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
 }
 
 async function verifyLogin(request: Request, env: Env): Promise<Response> {
@@ -1084,12 +1597,11 @@ async function createEvent(request: Request, env: Env): Promise<Response> {
 function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 </head>
 <body>
-<p><a href="/host">Your events</a></p>
-<h1>New event</h1>
+${appBar("New event")}
 <form method="post" action="/host" class="card">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
@@ -1102,24 +1614,27 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 
 async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS} FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
+    `SELECT ${EVENT_COLUMNS},
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
+      (SELECT id FROM photos WHERE event_id = events.id ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
+    FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
     .bind(email)
-    .all<EventRow>();
+    .all<EventCard>();
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 <style>
-a.pill { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
+a.fab svg { width: 28px; height: 28px; }
 </style>
 </head>
 <body>
-<header class="bar"><h1>Your events</h1>
-<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form></header>
+${appBar("Your events", `<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>`)}
 <p>Signed in as ${escapeHtml(email)}</p>
-<p><a class="pill" href="/host/new">New event</a></p>
 ${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : "<p>No events yet</p>"}
+<a class="fab" href="/host/new" aria-label="New event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></a>
 </body>
 </html>`);
 }
@@ -1161,6 +1676,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
 }
@@ -1170,6 +1686,7 @@ export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
     .bind(now)
     .all<{ id: number }>();
   for (const { id } of expired.results) await deleteEvent(env, id);
+  await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
 
   for (const { days, column } of WARNINGS) {
     const due = await env.DB.prepare(
@@ -1190,6 +1707,11 @@ export default {
   },
   async fetch(request: Request, env: Env): Promise<Response> {
     const route = `${request.method} ${new URL(request.url).pathname}`;
+    const iconRoute = request.method === "GET" ? ICON_PATHS[new URL(request.url).pathname] : undefined;
+    if (iconRoute) return new Response(iconRoute.body(), { headers: { "content-type": iconRoute.type, "cache-control": "public, max-age=86400" } });
+    if (route === `GET ${HOST_MANIFEST_PATH}`) return manifestResponse(APP_NAME, "/host", "/");
+    const eventManifestMatch = EVENT_MANIFEST_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (eventManifestMatch && request.method === "GET") return eventManifest(env, eventManifestMatch[1]!);
     if (route === "GET /health") return Response.json({ status: "ok" });
     if (route === "GET /login") return loginPage();
     if (route === "POST /login") return sendLoginEmail(request, env);
@@ -1210,10 +1732,16 @@ export default {
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     const facesMatch = FACES_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (facesMatch && request.method === "POST") return setFaces(request, env, facesMatch[1]!);
+    const passwordSetMatch = HOST_PASSWORD_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (passwordSetMatch && request.method === "POST") return setPassword(request, env, passwordSetMatch[1]!);
     const extendMatch =EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
     if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
+    const passwordMatch = PASSWORD_PATH_PATTERN.exec(url.pathname);
+    if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
+    const blocked = await passwordGate(request, env, url.pathname);
+    if (blocked) return blocked;
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
     if (deleteMatch) {
       return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
@@ -1231,10 +1759,20 @@ export default {
       const [, t, id, cid] = commentDeleteMatch;
       return request.method === "POST" ? deleteComment(request, env, t!, id!, cid!) : notFound();
     }
+    const starMatch = STAR_PATH_PATTERN.exec(url.pathname);
+    if (starMatch) {
+      const allowed = request.method === "POST" || request.method === "DELETE";
+      return allowed ? starPhoto(request, env, starMatch[1]!, starMatch[2]!) : notFound();
+    }
     const likeMatch = LIKE_PATH_PATTERN.exec(url.pathname);
     if (likeMatch) {
       const allowed = request.method === "POST" || request.method === "DELETE";
       return allowed ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
+    }
+    const slideshowMatch = SLIDESHOW_PATH_PATTERN.exec(url.pathname);
+    if (slideshowMatch) {
+      if (request.method !== "GET") return notFound();
+      return slideshowMatch[2] ? slideshowPhotos(env, slideshowMatch[1]!) : slideshowPage(env, slideshowMatch[1]!);
     }
     const zipMatch = ZIP_PATH_PATTERN.exec(url.pathname);
     if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!) : notFound();

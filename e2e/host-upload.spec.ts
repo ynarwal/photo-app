@@ -22,10 +22,10 @@ test("the host uploads to their own event without typing a name", async ({ brows
   await page.getByLabel("Event name").fill(`Host upload ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
-  const link = await page.getByRole("textbox").first().inputValue();
+  const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await expect(page.getByText("Hi, Host.")).toBeVisible();
+  await expect(page.locator("#me")).toHaveText("H");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator("button.open")).toHaveAttribute("data-name", "Host");

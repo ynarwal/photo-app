@@ -23,7 +23,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
@@ -86,7 +86,7 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -94,7 +94,8 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await page.getByRole("button", { name: "Continue" }).click();
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
-  await expect(page.locator("#delete")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#delete")).toBeHidden();
 
   await context.addCookies([{ name: "guest_name", value: "Host", url: BASE_URL }]);
   await host.goto(path);
@@ -125,17 +126,17 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event", { hasText: name });
-  const oldLink = await card.getByRole("textbox").inputValue();
+  const card = host.locator("section.event");
+  const oldLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   host.once("dialog", (d) => d.dismiss());
   await card.getByRole("button", { name: "Revoke link" }).click();
-  expect(await card.getByRole("textbox").inputValue()).toBe(oldLink);
+  await expect(card.locator(".link")).toHaveAttribute("data-link", oldLink);
 
   host.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "Revoke link" }).click();
-  await expect(card.getByRole("textbox")).not.toHaveValue(oldLink);
-  const newLink = await card.getByRole("textbox").inputValue();
+  await expect(card.locator(".link")).not.toHaveAttribute("data-link", oldLink);
+  const newLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
   await expect(card.locator(".qr svg")).toBeVisible();
 
   expect((await page.request.get(new URL(oldLink).pathname)).status()).toBe(404);
@@ -156,7 +157,7 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event", { hasText: name });
+  const card = host.locator("section.event");
   const extend = card.getByRole("button", { name: "Extend by 90 days" });
   const before = await card.locator("p.when").textContent();
   await extend.click();
@@ -179,22 +180,22 @@ test("event header stays visible while scrolling and the count updates", async (
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.locator("#count")).toHaveText("0 photos");
+  await expect(page.locator("#count")).toHaveText(/ · 0 photos$/);
   const files = Array.from({ length: 24 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(24);
-  await expect(page.locator("#count")).toHaveText("24 photos");
+  await expect(page.locator("#count")).toHaveText(/ · 24 photos$/);
 
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await expect(page.locator("#top")).toBeInViewport();
   await expect(page.locator("#top h1")).toHaveText(name);
-  await expect(page.locator("#count")).toHaveText("24 photos");
+  await expect(page.locator("#count")).toHaveText(/ · 24 photos$/);
 });
 
 test("host turns on photos I am in and it stays after reload", async ({ browser }) => {
@@ -213,8 +214,32 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   const box = host.getByLabel("Let guests find photos they're in");
   await expect(box).not.toBeChecked();
   await expect(host.getByText("Only guests who opt in later will be matched")).toBeVisible();
+  const saved = host.waitForEvent("load");
   await box.check();
-  await host.getByRole("button", { name: "Save" }).click();
+  await saved;
   await host.reload();
   await expect(host.getByLabel("Let guests find photos they're in")).toBeChecked();
+});
+
+test("photos I am in switch sits on one row with its label and saves on flip", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'switch-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Switch party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-20");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const toggle = host.getByRole("switch", { name: "Let guests find photos they're in" });
+  const [t, l] = [await toggle.boundingBox(), await host.locator(".switch-row span").first().boundingBox()];
+  expect(t!.width).toBeLessThan(60);
+  expect(Math.abs(t!.y + t!.height / 2 - (l!.y + l!.height / 2))).toBeLessThan(6);
+  const saved = host.waitForEvent("load");
+  await toggle.click();
+  await saved;
+  await host.reload();
+  await expect(host.getByRole("switch", { name: "Let guests find photos they're in" })).toBeChecked();
 });

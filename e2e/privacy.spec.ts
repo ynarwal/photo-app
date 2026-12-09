@@ -21,7 +21,7 @@ async function createEvent(host: Page, name: string): Promise<string> {
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event", { hasText: name }).getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   return new URL(link).pathname;
 }
 
@@ -95,4 +95,98 @@ test("an event's zip holds only its own photos", async ({ browser, page, request
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download all" }).click();
   expect((await download).suggestedFilename()).toBe(`zip-a-${RUN}.zip`);
+});
+
+test("a host's events list shows only covers from their own events", async ({ browser, page }) => {
+  const ana = await signedInHost(browser, `cover-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `cover-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Cover A ${RUN}`);
+  await createEvent(ben, `Cover B ${RUN}`);
+
+  await page.goto(anaPath);
+  await page.getByLabel("Your name").fill("Alma");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  await ana.goto("/host");
+  const anaRow = ana.locator("a.row", { hasText: `Cover A ${RUN}` });
+  await expect(anaRow.locator("img.cover")).toHaveAttribute("src", new RegExp(`^${anaPath}/photos/[0-9a-f-]{36}/thumb$`));
+  await expect(anaRow).toContainText("1 photo");
+
+  await ben.goto("/host");
+  const benRow = ben.locator("a.row", { hasText: `Cover B ${RUN}` });
+  await expect(benRow.locator(".cover")).toHaveText("C");
+  await expect(benRow).toContainText("0 photos");
+  await expect(ben.locator("img.cover")).toHaveCount(0);
+  expect(await ben.content()).not.toContain(anaPath);
+});
+
+test("an event's manifest never names another event", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `man-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `man-ben-${RUN}@example.com`);
+  const anaName = `Manifest A ${RUN}`;
+  const benName = `Manifest B ${RUN}`;
+  const anaPath = await createEvent(ana, anaName);
+  const benPath = await createEvent(ben, benName);
+
+  const anaManifest = await (await request.get(`${anaPath}/manifest.webmanifest`)).json();
+  expect(anaManifest.name).toBe(anaName);
+  expect(anaManifest.start_url).toBe(anaPath);
+  expect(JSON.stringify(anaManifest)).not.toContain(benName);
+  expect(JSON.stringify(anaManifest)).not.toContain(benPath);
+
+  await page.goto(anaPath);
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", `${anaPath}/manifest.webmanifest`);
+  expect(await page.content()).not.toContain(benPath);
+
+  const guessed = await request.get(`/e/${randomBytes(16).toString("hex")}/manifest.webmanifest`);
+  expect(guessed.status()).toBe(404);
+});
+
+test("a password protected event's photo and thumbnail URLs need the cookie", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `pwp-ana-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Locked ${RUN}`);
+  await page.goto(anaPath);
+  await page.getByLabel("Your name").fill("Alma");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
+  const original = thumb.replace(/thumb$/, "original");
+  expect((await request.get(thumb)).status()).toBe(200);
+
+  await ana.getByRole("switch", { name: "Password protect this event" }).check();
+  await ana.getByLabel("Password", { exact: true }).fill("hunter22");
+  await ana.getByRole("button", { name: "Save password" }).click();
+  await expect(ana.getByText("Guests will also need the password")).toBeVisible();
+
+  for (const url of [thumb, original, `${original}?download`, `${anaPath}/photos.zip`]) {
+    expect((await request.get(url)).status()).toBe(401);
+  }
+  expect((await ana.request.get(thumb)).status()).toBe(200);
+});
+
+test("a slideshow shows only its own event's photos", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `ss-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `ss-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Slide A ${RUN}`);
+  const benPath = await createEvent(ben, `Slide B ${RUN}`);
+  await page.goto(benPath);
+  await page.getByLabel("Your name").fill("Bruno");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const benPhoto = (await page.locator("button.open img").first().getAttribute("src"))!.split("/")[4]!;
+
+  const anaList = (await (await request.get(`${anaPath}/slideshow/photos`)).json()) as { ids: string[] };
+  expect(anaList.ids).toEqual([]);
+  const benList = (await (await request.get(`${benPath}/slideshow/photos`)).json()) as { ids: string[] };
+  expect(benList.ids).toEqual([benPhoto]);
+
+  await ana.goto(`${anaPath}/slideshow`);
+  await expect(ana.getByText("Waiting for photos")).toBeVisible();
+  await expect(ana.locator("#stage img.on")).toHaveCount(0);
+  expect(await ana.content()).not.toContain(benPhoto);
+  expect((await request.get(`/e/${randomBytes(16).toString("hex")}/slideshow/photos`)).status()).toBe(404);
 });

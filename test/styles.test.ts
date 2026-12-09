@@ -54,7 +54,19 @@ it("gives pill links the same focus outline as buttons", async () => {
   expect(page).toContain("a.pill:focus-visible");
 });
 
+it("keeps date inputs inside their card and left-aligned on iOS Safari", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain('input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }');
+  expect(page).toContain('input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }');
+});
+
 it("serves the shared stylesheet on the landing page", async () => {
   const page = await (await exports.default.fetch("https://example.com/")).text();
   expect(page).toContain("min-height: 44px");
+});
+
+it("keeps the viewer comment button compact so the input fills the row", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("#comment-form button { width: auto; flex: none;");
+  expect(page).toContain("#comment-form input { flex: 1; min-width: 0;");
 });

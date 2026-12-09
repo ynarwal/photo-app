@@ -43,7 +43,7 @@ describe("navigation", () => {
   it("links back to Your events and puts sign out in the list header", async () => {
     const cookie = await signIn("nav-back@example.com", "tok-nav-3");
     const ev = await eventFor("nav-back@example.com");
-    expect(await get(`/host/events/${ev!.id}`, cookie)).toContain('<a href="/host">Your events</a>');
-    expect(await get("/host", cookie)).toMatch(/<header class="bar"><h1>Your events<\/h1>[\s\S]*Sign out/);
+    expect(await get(`/host/events/${ev!.id}`, cookie)).toMatch(/<header class="appbar"><a class="back" href="\/host" aria-label="Your events">[\s\S]*<h1>Nav<\/h1>/);
+    expect(await get("/host", cookie)).toMatch(/<header class="appbar"><h1>Your events<\/h1>[\s\S]*Sign out/);
   });
 });

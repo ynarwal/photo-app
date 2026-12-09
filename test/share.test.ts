@@ -38,7 +38,7 @@ describe("share links", () => {
 
     expect(response.status).toBe(200);
     expect(body).toContain("Anna &#38; Ben");
-    expect(body).toContain("2026-06-01");
+    expect(body).toContain("Mon 1 Jun");
   });
 
   it("returns the same plain 404 for unknown and malformed tokens", async () => {
@@ -62,9 +62,11 @@ describe("share links", () => {
     expect(body).toContain(`https://photos.ynarwal.com/e/${token}`);
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
-    expect(body).toContain('class="share"');
+    expect(body).toContain('class="share icon"');
     expect(body).toContain("navigator.share");
-    expect(body).toContain(".qr svg { width: 100%; max-width: 240px;");
+    expect(body).toContain(".qr .tile { background: #fff;");
+    expect(body).toContain(`>photos.ynarwal.com/e/cccc…ccc</span>`);
+    expect(body).toContain('aria-label="Copy link"');
     expect(body).not.toContain("Not mine");
   });
 });
@@ -83,7 +85,7 @@ describe("guest name", () => {
     await addEvent("h@example.com", token, "Party");
     const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
     expect(first).toContain('name="name"');
-    expect(first).not.toContain("2026-06-01");
+    expect(first).not.toContain("Mon 1 Jun");
 
     const saved = await submit("  Zoë  ");
     expect(saved.status).toBe(303);
@@ -91,9 +93,10 @@ describe("guest name", () => {
     const cookie = saved.headers.get("set-cookie")!.split(";")[0]!;
 
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
-    expect(page).toContain("2026-06-01");
-    expect(page).toContain("Hi, Zoë.");
-    expect(page).toContain("Change your name");
+    expect(page).toContain("Mon 1 Jun");
+    expect(page).toContain('id="me" aria-label="Change name, now Zoë">Z</button>');
+    expect(page).toContain('<dialog id="me-sheet">');
+    expect(page).not.toContain("Expires in");
   });
 
   it("uses the same name cookie at another event", async () => {
@@ -101,7 +104,7 @@ describe("guest name", () => {
     await addEvent("h@example.com", other, "Trip");
     const cookie = (await submit("Sam")).headers.get("set-cookie")!.split(";")[0]!;
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${other}`, { headers: { cookie } })).text();
-    expect(page).toContain("Hi, Sam.");
+    expect(page).toContain('aria-label="Change name, now Sam"');
   });
 
   it("rejects empty and overlong names and unknown events", async () => {

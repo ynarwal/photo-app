@@ -111,6 +111,6 @@ describe("event header", () => {
     expect(page).toContain("position: sticky");
     expect(page).toContain("backdrop-filter: blur");
     expect(page).toContain("env(safe-area-inset-top)");
-    expect(page).toContain('<p id="count">2 photos</p>');
+    expect(page).toContain('<p id="count">Mon 1 Jun · 2 photos</p>');
   });
 });
