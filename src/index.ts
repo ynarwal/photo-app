@@ -2,8 +2,8 @@ import qrcode from "qrcode-generator";
 import { zipStream } from "./zip";
 
 const STYLES = `<style>
-:root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #000; }
-@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1470b4; --accent-fg: #fff; } }
+:root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #000; --warn: #ffb020; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1470b4; --accent-fg: #fff; --warn: #b45309; } }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
@@ -12,6 +12,7 @@ section.event { border-top: 1px solid var(--line); }
 a.row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; padding: 12px 0; color: var(--fg); text-decoration: none; }
 a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }
+.warn { color: var(--warn); }
 form.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
 label { display: block; margin: 12px 0; }
@@ -219,6 +220,24 @@ const WARNINGS = [
 const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
 const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
 
+const EXPIRY_WARNING_DAYS = 14;
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+// "Wed 9 Dec", or "Sat 14 Feb 2027" when the year is not the current one.
+export function formatEventDate(isoDate: string, now = Date.now()): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  const format = date.getUTCFullYear() === new Date(now).getUTCFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
+  return format.format(date).replace(",", "");
+}
+
+// HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
+export function formatExpiry(expiresAt: number, now = Date.now()): string {
+  const days = Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
+  const text = days === 0 ? "Expires today" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`;
+  return days < EXPIRY_WARNING_DAYS ? `<span class="warn">${text}</span>` : text;
+}
+
 function expiryDate(event: EventRow): string {
   return new Date(event.expires_at).toISOString().slice(0, 10);
 }
@@ -329,8 +348,8 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 <a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 </header>
-<p>${escapeHtml(event.event_date)}</p>
-<p>Expires ${expiryDate(event)}</p>
+<p>${formatEventDate(event.event_date)}</p>
+<p>${formatExpiry(event.expires_at)}</p>
 <p>Hi, ${escapeHtml(name)}.</p>
 <details><summary>Change your name</summary>
 ${nameForm(event, name, "", "Save")}
@@ -865,7 +884,7 @@ async function photoFile(env: Env, token: string, id: string, kind: string, down
 }
 
 function eventRow(event: EventRow): string {
-  return `<a class="row" href="/host/events/${event.id}"><strong>${escapeHtml(event.name)}</strong><small>${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</small></a>`;
+  return `<a class="row" href="/host/events/${event.id}"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</small></a>`;
 }
 
 const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
@@ -897,7 +916,7 @@ a.pill { justify-content: center; width: 100%; border-radius: 999px; background:
 <body>
 ${appBar(event.name)}
 <section class="event">
-<p class="when">${escapeHtml(event.event_date)} · Expires ${expiryDate(event)}</p>
+<p class="when">${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</p>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
 <p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
