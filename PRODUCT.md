@@ -7,7 +7,7 @@ This file steers the factory. It wins over every other input. Only the owner cha
 ## Principles
 
 - Guests should get from scanning the QR code to uploading in under 30 seconds.
-- The event link is the permission. Anyone with it can view and upload; nobody without it can see anything.
+- The event link is the permission. Anyone with it can view and upload; nobody without it can see anything. A host can optionally add a password, and then guests need both the link and the password.
 - Photos belong to the event's people. Never make them visible outside the event.
 - Keep hosting under $50 a month in total.
 

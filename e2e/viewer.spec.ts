@@ -233,7 +233,7 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   await host.getByLabel("Date").fill("2027-01-20");
   await host.getByRole("button", { name: "Create event" }).click();
   const toggle = host.getByRole("switch", { name: "Let guests find photos they're in" });
-  const [t, l] = [await toggle.boundingBox(), await host.locator(".switch-row span").boundingBox()];
+  const [t, l] = [await toggle.boundingBox(), await host.locator(".switch-row span").first().boundingBox()];
   expect(t!.width).toBeLessThan(60);
   expect(Math.abs(t!.y + t!.height / 2 - (l!.y + l!.height / 2))).toBeLessThan(6);
   const saved = host.waitForEvent("load");
