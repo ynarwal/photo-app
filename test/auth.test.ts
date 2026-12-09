@@ -41,6 +41,13 @@ describe("login", () => {
     expect(sent.from).toBe("photos@ynarwal.com");
   });
 
+  it("styles the check-email page and links back to sign-in", async () => {
+    const { response } = await requestLink("styled@example.com");
+    const page = await response.text();
+    expect(page).toContain("<style>");
+    expect(page).toContain('<a href="/login">Use a different email</a>');
+  });
+
   it("stores only a hash of the token", async () => {
     const { link } = await requestLink("a@example.com");
     const token = new URL(link!).searchParams.get("token")!;
