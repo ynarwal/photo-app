@@ -1,0 +1,26 @@
+import { expect, test } from "@playwright/test";
+import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
+
+test("#118 the comment input fills the row and the Post button stays compact", async ({ browser, page }) => {
+  const host = await signedInHost(browser, "reg118");
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Reg 118 ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(new URL(link, BASE_URL).pathname);
+  await page.getByLabel("Your name").fill("Cleo");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator("button.open").click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  const input = (await page.locator("#comment-input").boundingBox())!;
+  const post = (await page.locator("#comment-form button").boundingBox())!;
+  const viewer = (await page.locator("#viewer").boundingBox())!;
+  expect(input.width).toBeGreaterThan(post.width * 2);
+  expect(post.x + post.width).toBeLessThanOrEqual(viewer.x + viewer.width);
+  expect(input.height).toBeGreaterThanOrEqual(44);
+  expect(post.height).toBeGreaterThanOrEqual(44);
+});
