@@ -1,7 +1,9 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import source from "../src/index.ts?raw";
+
+const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
+const source = Object.values(SOURCE_FILES).join("\n");
 
 const ORIGIN = "https://example.com";
 const UNKNOWN_TOKEN = "0".repeat(32);
