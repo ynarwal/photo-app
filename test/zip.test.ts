@@ -73,3 +73,42 @@ describe("download all", () => {
     expect(page).toContain("Download all");
   });
 });
+
+describe("download selected", () => {
+  it("zips only the selected photos of this event", async () => {
+    const a = "d4".repeat(16);
+    const b = "e5".repeat(16);
+    await addEvent(a, "Sel A");
+    await addEvent(b, "Sel B");
+    await upload(a, "Cleo", new Uint8Array([1]));
+    await upload(a, "Dan", new Uint8Array([2, 2]));
+    await upload(a, "Fay", new Uint8Array([3, 3, 3]));
+    await upload(b, "Eve", new Uint8Array([7]));
+    const rows = async (token: string) =>
+      (await env.DB.prepare("SELECT id FROM photos WHERE event_id = (SELECT id FROM events WHERE share_token = ?) ORDER BY rowid").bind(token).all<{ id: string }>()).results.map((r) => r.id);
+    const second = (await rows(a))[1]!;
+    const other = (await rows(b))[0]!;
+
+    const response = await exports.default.fetch(`${ORIGIN}/e/${a}/photos.zip?ids=${second},${other}`);
+    const files = readZip(new Uint8Array(await response.arrayBuffer()));
+    expect(files).toHaveLength(1);
+    expect(files[0]!.name).toMatch(/^dan-/);
+    expect(files[0]!.name).toContain(second.slice(0, 8));
+  });
+
+  it("rejects empty and oversized selections", async () => {
+    const token = "f6".repeat(16);
+    await addEvent(token, "Cap");
+    expect((await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip?ids=`)).status).toBe(400);
+    const many = Array.from({ length: 51 }, (_, i) => `id${i}`).join(",");
+    expect((await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip?ids=${many}`)).status).toBe(400);
+  });
+
+  it("offers Select mode on the event page", async () => {
+    const token = "a7".repeat(16);
+    await addEvent(token, "Pick");
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    expect(page).toContain('id="select-toggle"');
+    expect(page).toContain('id="selected-download"');
+  });
+});
