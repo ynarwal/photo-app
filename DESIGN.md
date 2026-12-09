@@ -1,0 +1,247 @@
+---
+name: Photo App
+description: The disposable camera on the reception table, rebuilt as a web app.
+colors:
+  wrapper-cobalt: "#1f4fd8"
+  wrapper-cobalt-deep: "#163a9e"
+  flash-yellow: "#ffd23f"
+  body-black: "#111214"
+  body-raised: "#1c1d21"
+  counter-black: "#000000"
+  print-white: "#f4f5f7"
+  ink: "#0f1115"
+  muted-dark: "#8b8f98"
+  muted-light: "#5b606b"
+  line-dark: "#2a2c31"
+  line-light: "#d5d8de"
+  void-red: "#e5484d"
+typography:
+  wrapper:
+    fontFamily: "\"Avenir Next Condensed\", \"Roboto Condensed\", \"Arial Narrow\", system-ui, sans-serif"
+    fontSize: "1.375rem"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "0.02em"
+  counter:
+    fontFamily: "ui-monospace, \"SF Mono\", \"Roboto Mono\", Menlo, monospace"
+    fontSize: "1.125rem"
+    fontWeight: 700
+    lineHeight: 1
+    fontFeature: "\"tnum\""
+  title:
+    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.3
+  body:
+    fontFamily: "system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "\"Avenir Next Condensed\", \"Roboto Condensed\", \"Arial Narrow\", system-ui, sans-serif"
+    fontSize: "0.8125rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "0.06em"
+rounded:
+  tile: "0px"
+  counter: "6px"
+  control: "12px"
+  sheet: "20px"
+  pill: "999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+components:
+  shutter:
+    backgroundColor: "{colors.flash-yellow}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    size: "72px"
+  wrapper-band:
+    backgroundColor: "{colors.wrapper-cobalt}"
+    textColor: "{colors.print-white}"
+    typography: "{typography.wrapper}"
+    padding: "16px"
+  frame-counter:
+    backgroundColor: "{colors.counter-black}"
+    textColor: "{colors.flash-yellow}"
+    typography: "{typography.counter}"
+    rounded: "{rounded.counter}"
+    padding: "6px 10px"
+  button-primary:
+    backgroundColor: "{colors.wrapper-cobalt}"
+    textColor: "{colors.print-white}"
+    rounded: "{rounded.pill}"
+    height: "48px"
+    padding: "0 24px"
+  button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.wrapper-cobalt}"
+    rounded: "{rounded.pill}"
+    height: "48px"
+    padding: "0 24px"
+  tab:
+    backgroundColor: "transparent"
+    textColor: "{colors.muted-dark}"
+    typography: "{typography.label}"
+    height: "40px"
+  tab-selected:
+    backgroundColor: "{colors.print-white}"
+    textColor: "{colors.ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+  input:
+    backgroundColor: "{colors.body-raised}"
+    textColor: "{colors.print-white}"
+    rounded: "{rounded.control}"
+    height: "48px"
+    padding: "0 16px"
+  sheet:
+    backgroundColor: "{colors.body-raised}"
+    textColor: "{colors.print-white}"
+    rounded: "{rounded.sheet}"
+    padding: "24px 16px"
+---
+
+<!-- SEED: chosen by the owner before implementation; re-run /impeccable document once the redesign has shipped to capture the real tokens and components. -->
+
+# Design System: Photo App
+
+## Overview
+
+**Creative North Star: "The camera on the table"**
+
+At a wedding or a party, someone leaves single-use cameras on the tables, and everyone takes a few shots. This app replaces that camera, so it borrows the camera's look: a bold printed cardboard wrapper, a black plastic body, a little frame-counter window, and one big button you press without thinking. Guests open the link at night with their phone dimmed, so the photos sit on a dark body, and the wrapper colour carries the brand.
+
+The world lends the app four things only: its palette, its condensed printed type, its density and one signature move. It never supplies the layout or the controls. Navigation, tabs, inputs, sheets and the photo viewer are the standard ones a phone user already knows. A guest should know where everything is before they notice the camera.
+
+The signature move is the frame counter. Every event shows its photo count in a black window with yellow digits, and the number ticks up when a photo lands. The upload button is the shutter: a big round yellow button in the thumb zone, and the fastest thing to reach on any guest screen.
+
+**Key Characteristics:**
+- A cobalt wrapper band owns the top of every event screen.
+- Photos sit edge to edge on near-black, with no frames, borders or captions over them.
+- One yellow shutter per screen, bottom centre.
+- Condensed uppercase labels, the way a camera wrapper prints them.
+- It feels like an app: bottom sheets instead of new pages, a fixed bottom bar and quick transitions.
+
+## Colors
+
+A committed two-colour wrapper (cobalt and yellow) on a black body. Colour fills whole regions rather than being sprinkled on as accents.
+
+### Primary
+- **Wrapper Cobalt** (wrapper-cobalt): the event's top band, primary buttons and the selected state of links. It fills the whole band edge to edge, never just a stripe. Wrapper Cobalt Deep is its pressed state and the band's bottom edge.
+
+### Secondary
+- **Flash Yellow** (flash-yellow): the shutter and the frame-counter digits, and nothing else. The flash on a camera is the only bright thing on it.
+
+### Neutral
+- **Body Black** (body-black): the ground behind photos in dark mode.
+- **Body Raised** (body-raised): sheets, inputs and list rows lifted off the body.
+- **Counter Black** (counter-black): the inside of the frame-counter window only.
+- **Print White** (print-white): text on cobalt and on black, and the light-mode ground.
+- **Ink** (ink): text in light mode and on yellow.
+- **Muted** (muted-dark / muted-light): secondary text such as dates, uploader names and hints.
+- **Line** (line-dark / line-light): dividers and input borders.
+
+### State
+- **Void Red** (void-red): delete, revoked links, expired events and upload errors. It only appears when it means something.
+
+### Named Rules
+**The One Flash Rule.** Flash Yellow appears on at most two things per screen: the shutter and the frame counter. A yellow button, badge or highlight anywhere else is a bug.
+
+**The Wrapper Owns the Top Rule.** On event screens the cobalt band is a full-width region, not a thin accent line. Never swap it for a grey header with a blue accent.
+
+**The Photos Are the Only Colour Rule.** Inside the grid and viewer there is no tint, overlay, gradient or frame on a photo. The body behind them stays neutral.
+
+Light mode (from `prefers-color-scheme: light`) keeps the cobalt band, the shutter and the counter exactly as they are. Only the body turns to Print White, with Ink text and light lines.
+
+## Typography
+
+**Wrapper Font:** Avenir Next Condensed on Apple devices, Roboto Condensed on Android, and Arial Narrow elsewhere, falling back to the system sans. All are system fonts, so nothing is downloaded.
+**Body Font:** the system UI stack.
+**Counter Font:** the system monospace with tabular figures.
+
+**Character:** loud condensed caps for anything the camera would print on its wrapper, and the quiet system face for everything people read.
+
+### Hierarchy
+- **Wrapper** (800, 1.375rem, uppercase): the event name in the band and the page titles. Only one per screen.
+- **Counter** (700, 1.125rem, tabular): the frame counter only.
+- **Title** (600, 1.0625rem): list row titles and sheet headings.
+- **Body** (400, 1rem, 1.5): everything else. Inputs stay at 16px so iOS doesn't zoom on focus.
+- **Label** (700, 0.8125rem, uppercase, 0.06em tracking): tabs, small section labels and the date line in the band.
+
+### Named Rules
+**The Printed vs Read Rule.** Condensed caps are for short printed labels of up to about four words. Any sentence, hint or error message is set in the body face, in sentence case.
+
+## Layout
+
+The app is phone-first and runs as one column. On wider screens the content is capped at 40rem and centred, and the wrapper band still spans the full width. Spacing follows a 4px base: 4, 8, 16, 24 and 32.
+
+An event screen has three fixed parts. The wrapper band sits at the top, with the event name on the left, the frame counter on the right, and the date and days left below them in Label type. The photo grid fills the middle: three square columns on phones, four from 600px, with 2px gaps and no outer padding, so the grid runs edge to edge. The bottom bar is fixed, with the shutter in the centre, a secondary action on each side, and padding for `env(safe-area-inset-bottom)`.
+
+Tabs or filters (everyone, mine, albums) sit in one scrollable row directly under the band. They're standard tabs, not part of the wrapper.
+
+Forms, the guest's name entry, settings and confirmations open as bottom sheets over the current screen rather than as new pages. Host pages such as the event list and the sign-in screen use the same band, with a page title in place of the event name and no counter.
+
+## Elevation & Depth
+
+The app is mostly flat. Depth comes from tone: Body Raised sits on Body Black. Only two things cast a shadow: bottom sheets, which also dim the page behind them to 60% black, and the shutter, which has a soft shadow so it reads as a physical button above the grid.
+
+## Shapes
+
+Photos have square corners and are cropped square in the grid. The shutter and the buttons are fully round, like plastic camera controls. Inputs and list rows are softly rounded (12px). Sheets have 20px top corners. The counter window has small corners (6px), like a moulded plastic window.
+
+## Components
+
+### Shutter
+The single most important control. It's a 72px yellow circle with a 4px Body Black ring and an Ink camera-plus icon in the centre. Pressing it opens the photo picker directly, with no step in between. On press it scales to 0.94, and when an upload starts, a white flash fills the screen at 40% opacity for 120ms. With `prefers-reduced-motion` there is no flash and no scaling. It needs an accessible name, for example "Add photos".
+
+### Frame counter
+A black window with yellow tabular digits showing the event's photo count. When new photos arrive, the digits roll up one step at a time (180ms each, at most 5 steps, then it jumps to the final number). With reduced motion the number just changes. It isn't interactive.
+
+### Wrapper band
+A full-width Wrapper Cobalt region with Wrapper Cobalt Deep along its bottom 3px. It holds the event name, the date and the days left in Label type, and the counter. When the event is close to expiry, the days-left text turns Flash Yellow on cobalt. That is the counter's one exception to the One Flash Rule, and only within the band.
+
+### Photo grid
+Square tiles with 2px gaps. Photos the guest is still uploading appear first, dimmed to 50%, with a thin progress ring. They come up to full opacity when the upload finishes. Tapping a photo opens the viewer.
+
+### Viewer
+A full-screen black view. Swipe sideways for the next photo and swipe down to close. The uploader's name and the actions (download, and delete for the host) sit in a bar at the bottom that hides after 3 seconds and comes back on tap.
+
+### Buttons
+- **Primary:** fully round Wrapper Cobalt with Print White text, 48px tall. For confirming a sheet or form.
+- **Secondary:** transparent with Wrapper Cobalt text and a 1px cobalt border.
+- **Danger:** transparent with Void Red text and border. A delete or revoke always asks for confirmation in a sheet first.
+- **Focus:** a 2px ring in the text colour, offset 2px, on every control.
+
+### Tabs
+Uppercase Label type. The selected tab is a Print White pill with Ink text, and unselected tabs are Muted text with no fill. They sit in one row that scrolls sideways.
+
+### Inputs
+Body Raised fill, a 1px Line border and 12px corners, 48px tall. On focus the border turns Wrapper Cobalt. Errors show the border in Void Red and a body-type message underneath.
+
+### Sheets
+They slide up from the bottom in 220ms (ease-out) and close by swiping down, tapping the dimmed page or pressing Escape. Focus is trapped inside while a sheet is open and returns to the trigger when it closes.
+
+### Stamped states
+A revoked link or an expired event never just disappears. The screen shows the band and the counter as normal, with a Void Red "Expired" or "Link revoked" label in Label type across the grid area and a body-type explanation underneath.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** keep the guest's first screen down to the band, the grid and the shutter. Scanning the code to uploading must take under 30 seconds.
+- **Do** use standard phone patterns (bottom sheets, swipe to close, a fixed bottom bar) so the app feels installed, not like a web page.
+- **Do** use system fonts and inline SVG icons. Nothing is loaded from another host.
+- **Do** design empty states: a new event with no photos shows the band, a counter at 000 and one line pointing at the shutter.
+
+### Don't:
+- **Don't** draw the camera itself. No cardboard textures, plastic grain, fake lenses, viewfinder frames or film-strip borders. The world provides colour, type and the counter, not illustrations.
+- **Don't** put Flash Yellow on anything other than the shutter and the counter.
+- **Don't** put overlays, captions or gradients on photos in the grid.
+- **Don't** open a new page for something a sheet can hold.
+- **Don't** go back to a grey header with a blue accent link. That's the look this replaces.
