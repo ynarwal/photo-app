@@ -201,6 +201,16 @@ export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
+const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+
+// Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
+function shortLink(link: string): string {
+  const bare = link.replace(/^https?:\/\//, "");
+  const tokenStart = bare.lastIndexOf("/") + 1;
+  return `${bare.slice(0, tokenStart + 4)}…${bare.slice(-3)}`;
+}
+
 function qrSvg(text: string): string {
   const qr = qrcode(0, "M");
   qr.addData(text);
@@ -905,7 +915,17 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>
 ${STYLES}
 <style>
-.qr svg { width: 100%; max-width: 240px; height: auto; }
+.qr { display: flex; justify-content: center; margin: 8px 0; }
+.qr .tile { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
+.qr svg { width: 100%; height: auto; }
+.linkrow { display: flex; align-items: center; gap: 4px; }
+.linkrow .link { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--accent); }
+.linkrow button[hidden] { display: none; }
+.linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px; display: block; margin: 8px auto 0; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+#toast.show { opacity: 1; }
 div.card h2 { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
@@ -925,9 +945,14 @@ ${appBar(event.name)}
 <a class="pill" href="/e/${event.share_token}">Open event</a>
 <div class="card sharecard">
 <h2>Share with guests</h2>
-<p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
-<div class="qr">${qrSvg(link)}</div>
-<p><button type="button" class="secondary print">Print QR code</button></p>
+<div class="qr"><div class="tile">${qrSvg(link)}</div></div>
+<div class="linkrow">
+<span class="link" data-link="${link}" title="${link}">${shortLink(link)}</span>
+<button type="button" class="copy icon" data-link="${link}" aria-label="Copy link">${COPY_ICON}</button>
+<button type="button" class="share icon" data-link="${link}" data-name="${escapeHtml(event.name)}" aria-label="Share" hidden>${SHARE_ICON}</button>
+</div>
+<button type="button" class="secondary print">Print QR code</button>
+<div id="toast" role="status"></div>
 </div>
 <div class="card">
 <h2>Settings</h2>
@@ -952,8 +977,11 @@ document.querySelector(".revoke").addEventListener("submit", (e) => {
 document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".print").addEventListener("click", () => print());
 document.querySelector(".copy").addEventListener("click", async (e) => {
-  await navigator.clipboard.writeText(e.target.dataset.link);
-  e.target.textContent = "Copied";
+  await navigator.clipboard.writeText(e.currentTarget.dataset.link);
+  const toast = document.getElementById("toast");
+  toast.textContent = "Copied";
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 1500);
 });
 if (navigator.share) {
   const button = document.querySelector(".share");
