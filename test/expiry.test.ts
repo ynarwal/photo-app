@@ -45,7 +45,8 @@ describe("expiry", () => {
       .bind("exp1@example.com")
       .first<{ expires_at: number; created_at: number; share_token: string }>();
     expect(row!.expires_at).toBe(row!.created_at + 90 * DAY);
-    expect(await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text()).toContain("Expires in 90 days");
+    const hostEvent = await env.DB.prepare("SELECT id FROM events WHERE host_email = ?").bind("exp1@example.com").first<{ id: number }>();
+    expect(await (await exports.default.fetch(`${ORIGIN}/host/events/${hostEvent!.id}`, { headers: { cookie } })).text()).toContain("Expires in 90 days");
     const page = await exports.default.fetch(`${ORIGIN}/e/${row!.share_token}`, { headers: { cookie: "guest_name=Ann" } });
     expect(await page.text()).not.toContain("Expires in");
   });

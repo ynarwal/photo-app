@@ -80,28 +80,68 @@ describe("host events", () => {
     expect(response.headers.get("location")).toContain("/login");
   });
 
-  it("lists each event as a compact row to its host page, without link, QR or Revoke", async () => {
+  async function addPhoto(eventName: string, id: string, createdAt: number) {
+    const event = await env.DB.prepare("SELECT id FROM events WHERE name = ?").bind(eventName).first<{ id: number }>();
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Cleo', 'image/jpeg', ?)")
+      .bind(id, event!.id, createdAt)
+      .run();
+  }
+
+  it("lists each event as a card with a placeholder initial when it has no photos", async () => {
     const cookie = await signIn("theme@example.com");
-    await create(cookie, { name: "Row party", date: "2026-06-01" });
+    await create(cookie, { name: "row party", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><strong>Row party<\/strong>/);
+    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><span class="cover" aria-hidden="true">R<\/span>/);
+    expect(page).toContain("<strong>row party</strong>");
+    expect(page).toContain("· 0 photos</small>");
+    expect(page).not.toContain("<img");
     expect(page).not.toContain("Revoke link");
-    expect(page).not.toContain("<svg");
-    expect(page).not.toMatch(/\/e\/[0-9a-f]{32}/);
     expect(page).not.toContain("<form method=\"post\" action=\"/host\"");
   });
 
-  it("shows the empty state and a New event button when the host has no events", async () => {
-    const page = await list(await signIn("empty@example.com"));
-    expect(page).toContain("No events yet");
-    expect(page).toContain('<a class="pill" href="/host/new">New event</a>');
+  it("shows the photo count and the newest photo's thumbnail as the cover", async () => {
+    const cookie = await signIn("cover@example.com");
+    await create(cookie, { name: "Cover party", date: "2026-06-01" });
+    const event = await env.DB.prepare("SELECT share_token FROM events WHERE name = ?")
+      .bind("Cover party")
+      .first<{ share_token: string }>();
+    const older = "11111111-1111-1111-1111-111111111111";
+    const newer = "22222222-2222-2222-2222-222222222222";
+    await addPhoto("Cover party", older, 1000);
+    await addPhoto("Cover party", newer, 2000);
+    const page = await list(cookie);
+    expect(page).toContain(`<img class="cover" src="/e/${event!.share_token}/photos/${newer}/thumb"`);
+    expect(page).not.toContain(older);
+    expect(page).toContain("· 2 photos</small>");
+    expect(page).not.toContain('class="cover" aria-hidden');
   });
 
-  it("shows the New event button above existing events", async () => {
+  it("uses the singular for one photo", async () => {
+    const cookie = await signIn("single@example.com");
+    await create(cookie, { name: "Single", date: "2026-06-01" });
+    await addPhoto("Single", "33333333-3333-3333-3333-333333333333", 1);
+    expect(await list(cookie)).toContain("· 1 photo</small>");
+  });
+
+  it("never shows another host's cover photo", async () => {
+    const a = await signIn("cover-a@example.com");
+    const b = await signIn("cover-b@example.com");
+    await create(a, { name: "A cover", date: "2026-06-01" });
+    await addPhoto("A cover", "44444444-4444-4444-4444-444444444444", 1);
+    expect(await list(b)).not.toContain("44444444-4444-4444-4444-444444444444");
+  });
+
+  it("shows the empty state and a floating New event button when the host has no events", async () => {
+    const page = await list(await signIn("empty@example.com"));
+    expect(page).toContain("No events yet");
+    expect(page).toContain('<a class="fab" href="/host/new" aria-label="New event">');
+  });
+
+  it("keeps the New event button when the host has events", async () => {
     const cookie = await signIn("button@example.com");
     await create(cookie, { name: "Has events", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toContain('href="/host/new"');
+    expect(page).toContain('<a class="fab" href="/host/new"');
     expect(page).not.toContain("No events yet");
   });
 

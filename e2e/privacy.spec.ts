@@ -96,3 +96,28 @@ test("an event's zip holds only its own photos", async ({ browser, page, request
   await page.getByRole("link", { name: "Download all" }).click();
   expect((await download).suggestedFilename()).toBe(`zip-a-${RUN}.zip`);
 });
+
+test("a host's events list shows only covers from their own events", async ({ browser, page }) => {
+  const ana = await signedInHost(browser, `cover-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `cover-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Cover A ${RUN}`);
+  await createEvent(ben, `Cover B ${RUN}`);
+
+  await page.goto(anaPath);
+  await page.getByLabel("Your name").fill("Alma");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  await ana.goto("/host");
+  const anaRow = ana.locator("a.row", { hasText: `Cover A ${RUN}` });
+  await expect(anaRow.locator("img.cover")).toHaveAttribute("src", new RegExp(`^${anaPath}/photos/[0-9a-f-]{36}/thumb$`));
+  await expect(anaRow).toContainText("1 photo");
+
+  await ben.goto("/host");
+  const benRow = ben.locator("a.row", { hasText: `Cover B ${RUN}` });
+  await expect(benRow.locator(".cover")).toHaveText("C");
+  await expect(benRow).toContainText("0 photos");
+  await expect(ben.locator("img.cover")).toHaveCount(0);
+  expect(await ben.content()).not.toContain(anaPath);
+});
