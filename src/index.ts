@@ -475,16 +475,15 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 <div class="row"><input type="email" id="digest-email" required autocomplete="email" maxlength="254"><button type="submit">Notify me</button></div>
 <p id="digest-status" role="status"></p>
 </form>
-<dialog id="viewer">
+<dialog id="viewer" aria-label="Photo">
 <div class="col">
 <button type="button" id="close" class="round" aria-label="Close">×</button>
 <div id="stage">
 <img id="full" alt="" draggable="false">
 </div>
-<div class="nav">
-<button type="button" id="prev" class="secondary">Previous</button>
-<button type="button" id="next" class="secondary">Next</button>
-</div>
+<button type="button" id="prev" class="step" aria-label="Previous photo">‹</button>
+<button type="button" id="next" class="step" aria-label="Next photo">›</button>
+<div id="viewer-bar">
 <div id="comments"></div>
 <form id="comment-form">
 <input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment…" aria-label="Add a comment" required>
@@ -498,7 +497,14 @@ ${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed=
 ${deleteButton(!isHost)}
 <a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </div>
-</div></div>
+</div>
+</div>
+</div>
+<dialog id="delete-sheet" aria-labelledby="delete-title">
+<p id="delete-title"></p>
+<button type="button" id="delete-confirm" class="danger">Delete</button>
+<button type="button" id="delete-cancel" class="secondary">Cancel</button>
+</dialog>
 </dialog>
 <div id="selectbar" hidden>
 <span id="selected-count">0 selected</span>
@@ -643,7 +649,9 @@ function addPhoto(id, pending) {
   if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
   updateCount();
 }
+const SWIPE_DISTANCE = 50;
 const viewer = document.getElementById("viewer");
+let opener = null;
 const full = document.getElementById("full");
 let current = null;
 function show(button) {
@@ -786,14 +794,31 @@ grid.addEventListener("click", (e) => {
   if (like) { toggleLike(like.closest("figure")); return; }
   const button = e.target.closest("button.open");
   if (!button) return;
+  opener = button;
   show(button);
   viewer.showModal();
+  revealBar();
 });
-document.getElementById("delete").addEventListener("click", async () => {
-  if (!confirm(IS_HOST ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.")) return;
+const deleteSheet = document.getElementById("delete-sheet");
+document.getElementById("delete").addEventListener("click", () => {
+  document.getElementById("delete-title").textContent = IS_HOST ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.";
+  deleteSheet.showModal();
+});
+document.getElementById("delete-cancel").addEventListener("click", () => deleteSheet.close());
+deleteSheet.addEventListener("click", (e) => { if (e.target === deleteSheet) deleteSheet.close(); });
+let sheetStartY = null;
+deleteSheet.addEventListener("pointerdown", (e) => { sheetStartY = e.clientY; });
+deleteSheet.addEventListener("pointerup", (e) => {
+  if (sheetStartY !== null && e.clientY - sheetStartY >= SWIPE_DISTANCE) deleteSheet.close();
+  sheetStartY = null;
+});
+document.getElementById("delete-confirm").addEventListener("click", async () => {
   const res = await fetch("/e/${event.share_token}/photos/" + current.dataset.id + "/delete", { method: "POST" });
   if (!res.ok) { alert("Couldn't delete the photo."); return; }
-  current.closest("figure").remove();
+  const figure = current.closest("figure");
+  opener = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || document.getElementById("add");
+  figure.remove();
+  deleteSheet.close();
   viewer.close();
   updateCount();
 });
@@ -806,7 +831,6 @@ document.getElementById("prev").addEventListener("click", () => show(neighbour(c
 document.getElementById("next").addEventListener("click", () => show(neighbour(current.closest("figure"), "nextElementSibling")));
 document.getElementById("close").addEventListener("click", () => viewer.close());
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice(7) : "");
-const SWIPE_DISTANCE = 50;
 const stage = document.getElementById("stage");
 let swipeStart = null;
 stage.addEventListener("pointerdown", (e) => { swipeStart = { x: e.clientX, y: e.clientY }; });
@@ -818,8 +842,33 @@ stage.addEventListener("pointerup", (e) => {
   swipeStart = null;
   if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) document.getElementById(dx < 0 ? "next" : "prev").click();
   else if (dy >= SWIPE_DISTANCE && dy > Math.abs(dx)) viewer.close();
+  else revealBar();
 });
-viewer.addEventListener("close", () => full.removeAttribute("src"));
+viewer.addEventListener("close", () => {
+  full.removeAttribute("src");
+  clearTimeout(barTimer);
+  opener?.focus();
+});
+const BAR_HIDE_MS = 3000;
+const viewerBar = document.getElementById("viewer-bar");
+let barTimer = 0;
+function revealBar() {
+  viewerBar.classList.remove("away");
+  clearTimeout(barTimer);
+  barTimer = setTimeout(() => {
+    if (viewerBar.contains(document.activeElement) || deleteSheet.open) { revealBar(); return; }
+    viewerBar.classList.add("away");
+  }, BAR_HIDE_MS);
+}
+viewerBar.addEventListener("focusin", revealBar);
+viewerBar.addEventListener("click", revealBar);
+viewer.addEventListener("keydown", (e) => {
+  if (deleteSheet.open || e.target.matches("input")) return;
+  if (e.key === "ArrowRight") document.getElementById("next").click();
+  else if (e.key === "ArrowLeft") document.getElementById("prev").click();
+  else return;
+  revealBar();
+});
 const THUMB_SIZE = 400;
 ${facesScript}
 let digestDone = false;

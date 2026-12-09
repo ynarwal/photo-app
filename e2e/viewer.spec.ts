@@ -62,8 +62,24 @@ test("guests open photos full size, step through them and download", async ({ br
   expect(await page.locator("#full").getAttribute("src")).toBe(first);
   await swipe(5, 150);
   await expect(page.locator("#viewer")).toBeHidden();
+  await expect(page.locator("button.open").first()).toBeFocused();
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
+
+  await page.keyboard.press("ArrowRight");
+  expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
+  await page.keyboard.press("ArrowLeft");
+  expect(await page.locator("#full").getAttribute("src")).toBe(first);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#viewer")).toBeHidden();
+  await expect(page.locator("button.open").first()).toBeFocused();
+  await page.locator("button.open").first().click();
+
+  await page.locator("#download").focus();
+  await page.locator("#download").blur();
+  await expect(page.locator("#viewer-bar")).toBeHidden({ timeout: 6000 });
+  await page.locator("#stage").click();
+  await expect(page.locator("#viewer-bar")).toBeVisible();
 
   await expect(page.locator("#who")).toHaveText("Cleo");
   await expect(page.locator("#download")).toHaveAttribute("href", /\/original\?download=1$/);
@@ -101,11 +117,13 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await host.goto(path);
   await expect(host.locator("button.open")).toHaveCount(1);
   await host.locator("button.open").click();
-  host.once("dialog", (d) => d.dismiss());
   await host.locator("#delete").click();
+  await expect(host.locator("#delete-sheet")).toBeVisible();
+  await host.locator("#delete-cancel").click();
+  await expect(host.locator("#delete-sheet")).toBeHidden();
   await expect(host.locator("button.open")).toHaveCount(1);
-  host.once("dialog", (d) => d.accept());
   await host.locator("#delete").click();
+  await host.locator("#delete-confirm").click();
   await expect(host.locator("#viewer")).toBeHidden();
   await expect(host.locator("button.open")).toHaveCount(0);
   await host.reload();
