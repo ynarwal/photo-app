@@ -21,7 +21,7 @@ async function createEvent(host: Page, name: string): Promise<string> {
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event").getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   return new URL(link).pathname;
 }
 

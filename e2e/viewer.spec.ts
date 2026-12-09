@@ -23,7 +23,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event").getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
@@ -86,7 +86,7 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-16");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event").getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
   await page.goto(path);
@@ -126,16 +126,16 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await host.getByLabel("Date").fill("2027-01-17");
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
-  const oldLink = await card.getByRole("textbox").inputValue();
+  const oldLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   host.once("dialog", (d) => d.dismiss());
   await card.getByRole("button", { name: "Revoke link" }).click();
-  expect(await card.getByRole("textbox").inputValue()).toBe(oldLink);
+  await expect(card.locator(".link")).toHaveAttribute("data-link", oldLink);
 
   host.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "Revoke link" }).click();
-  await expect(card.getByRole("textbox")).not.toHaveValue(oldLink);
-  const newLink = await card.getByRole("textbox").inputValue();
+  await expect(card.locator(".link")).not.toHaveAttribute("data-link", oldLink);
+  const newLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
   await expect(card.locator(".qr svg")).toBeVisible();
 
   expect((await page.request.get(new URL(oldLink).pathname)).status()).toBe(404);
@@ -179,7 +179,7 @@ test("event header stays visible while scrolling and the count updates", async (
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const link = await host.locator("section.event").getByRole("textbox").inputValue();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
   await page.getByLabel("Your name").fill("Cleo");
