@@ -1,6 +1,7 @@
 import qrcode from "qrcode-generator";
 import { zipStream } from "./zip";
 
+const APP_NAME = "Photos";
 const STYLES = `<style>
 :root { color-scheme: dark; --bg: #000; --fg: #e7e9ea; --muted: #71767b; --line: #2f3336; --accent: #1d9bf0; --accent-fg: #000; --warn: #ffb020; }
 @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: #fff; --fg: #0f1419; --muted: #536471; --line: #cfd9de; --accent: #1470b4; --accent-fg: #fff; --warn: #b45309; } }
@@ -57,6 +58,9 @@ button.like[aria-pressed="true"] svg { fill: currentColor; }
 #comment-form input { flex: 1; margin: 0; }
 #comment-form button { margin: 0; }
 img { max-width: 100%; }
+body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
+body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+body.auth form { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 #grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
@@ -310,21 +314,29 @@ function eventHead(title: string): string {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>`;
 }
 
-function nameForm(event: EventRow, value: string, error: string, button: string): string {
+function authPage(title: string, heading: string, lead: string, content: string, status = 200): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<body class="auth">
+<p class="wordmark">${APP_NAME}</p>
+<h1>${heading}</h1>
+<p>${lead}</p>
+${content}
+</body>
+</html>`, status);
+}
+
+function nameForm(event: EventRow, value: string, error: string, button: string, autofocus = false): string {
   return `<form method="post" action="/e/${event.share_token}/name">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Your name <input type="text" name="name" value="${escapeHtml(value)}" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"></label>
+<label>Your name <input type="text" name="name" value="${escapeHtml(value)}" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"${autofocus ? " autofocus" : ""}></label>
 <button type="submit">${button}</button>
 </form>`;
 }
 
 function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
-  return html(`${eventHead(event.name)}
-<body>
-<h1>${escapeHtml(event.name)}</h1>
-${nameForm(event, value, error, "Continue")}
-</body>
-</html>`, status);
+  return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status);
 }
 
 type PhotoRow = { id: string; guest_name: string; album_id: number | null; likes: number; liked: number };
@@ -1085,17 +1097,10 @@ async function sessionEmail(request: Request, env: Env): Promise<string | null> 
 }
 
 function loginPage(): Response {
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign in</title>${STYLES}</head>
-<body>
-<h1>Sign in</h1>
-<form method="post" action="/login">
+  return authPage("Sign in", "Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
 <label>Email <input type="email" name="email" required autocomplete="email"></label>
 <button type="submit">Email me a sign-in link</button>
-</form>
-</body>
-</html>`);
+</form>`);
 }
 
 async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
@@ -1124,7 +1129,7 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   if (!sent.ok) {
     return html("<!DOCTYPE html><title>Sign in</title><p>We couldn't send the email. Please try again.</p>", 502);
   }
-  return html("<!DOCTYPE html><title>Check your email</title><h1>Check your email</h1><p>We sent you a sign-in link.</p>");
+  return authPage("Check your email", "Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
 }
 
 async function verifyLogin(request: Request, env: Env): Promise<Response> {
