@@ -270,6 +270,8 @@ const WARNINGS = [
   { days: 60, column: "warned_60_at" },
   { days: 80, column: "warned_80_at" },
 ] as const;
+const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
+
 // Rows created by code from before the expiry migration have no expires_at.
 const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
 const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
@@ -393,9 +395,9 @@ async function accessValue(event: LockedEvent): Promise<string> {
 async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
   return env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL`,
+    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`,
   )
-    .bind(token)
+    .bind(token, Date.now())
     .first<LockedEvent>();
 }
 
@@ -448,8 +450,8 @@ async function passwordGate(request: Request, env: Env, pathname: string): Promi
 
 async function findEvent(token: string, env: Env): Promise<EventRow | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ?`)
-    .bind(token)
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+    .bind(token, Date.now())
     .first<EventRow>();
 }
 
