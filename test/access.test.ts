@@ -9,6 +9,8 @@ const A_TOKEN = "a1".repeat(16);
 const B_TOKEN = "b2".repeat(16);
 const A_PHOTO = "aaaaaaaa-0000-0000-0000-000000000001";
 const B_PHOTO = "bbbbbbbb-0000-0000-0000-000000000002";
+const C_TOKEN = "c3".repeat(16);
+const C_PHOTO = "cccccccc-0000-0000-0000-000000000003";
 const SECRET_NAME = "Secret party of host A";
 
 const COVERED_ROUTES = [
@@ -20,10 +22,12 @@ const COVERED_ROUTES = [
   "GET /host/new",
   "POST /host",
   "POST /logout",
+  "GET ${HOST_MANIFEST_PATH}",
   "HOST_EVENT_PATH_PATTERN",
   "REVOKE_PATH_PATTERN",
   "FACES_PATH_PATTERN",
   "EXTEND_PATH_PATTERN",
+  "HOST_PASSWORD_PATH_PATTERN",
   "EVENT_PATH_PATTERN",
   "PHOTO_DELETE_PATH_PATTERN",
   "ALBUMS_PATH_PATTERN",
@@ -32,10 +36,16 @@ const COVERED_ROUTES = [
   "LIKE_PATH_PATTERN",
   "PHOTO_FILE_PATH_PATTERN",
   "ZIP_PATH_PATTERN",
+  "STAR_PATH_PATTERN",
+  "SLIDESHOW_PATH_PATTERN",
+  "EVENT_MANIFEST_PATH_PATTERN",
+  "PASSWORD_PATH_PATTERN",
+  "EVENT_ANY_PATH_PATTERN",
 ];
 
 let aId = 0;
 let bId = 0;
+let cId = 0;
 let aComment = 0;
 let aAlbum = 0;
 let hostA = "";
@@ -80,6 +90,9 @@ beforeAll(async () => {
   aAlbum = album!.id;
   hostA = await signIn("access-a@example.com", "tok-access-a");
   hostB = await signIn("access-b@example.com", "tok-access-b");
+  cId = await makeEvent("access-c@example.com", "Locked party C", C_TOKEN, C_PHOTO);
+  const hostC = await signIn("access-c@example.com", "tok-access-c");
+  expect((await call("POST", `/host/events/${cId}/password`, hostC)).status).toBe(303);
 });
 
 async function call(method: string, path: string, cookie = "") {
@@ -87,17 +100,17 @@ async function call(method: string, path: string, cookie = "") {
   const res = await exports.default.fetch(`${ORIGIN}${path}`, {
     method,
     headers: { cookie, "content-type": isForm ? "application/x-www-form-urlencoded" : "application/json" },
-    body: method === "GET" ? undefined : isForm ? "faces=1&name=x&date=2026-06-01" : JSON.stringify({ name: "x", body: "x" }),
+    body: method === "GET" ? undefined : isForm ? "faces=1&protect=1&password=open-sesame&name=x&date=2026-06-01" : JSON.stringify({ name: "x", body: "x" }),
     redirect: "manual",
   });
   return { status: res.status, location: res.headers.get("location"), text: await res.text() };
 }
 
 async function eventAUnchanged() {
-  const event = await env.DB.prepare("SELECT share_token, extended, faces_enabled FROM events WHERE id = ?")
+  const event = await env.DB.prepare("SELECT share_token, extended, faces_enabled, password_hash, starred_at FROM events JOIN photos ON photos.event_id = events.id WHERE events.id = ?")
     .bind(aId)
-    .first<{ share_token: string; extended: number; faces_enabled: number }>();
-  expect(event).toEqual({ share_token: A_TOKEN, extended: 0, faces_enabled: 0 });
+    .first();
+  expect(event).toEqual({ share_token: A_TOKEN, extended: 0, faces_enabled: 0, password_hash: null, starred_at: null });
   const counts = await env.DB.prepare(
     "SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1) AS photos, (SELECT COUNT(*) FROM comments WHERE photo_id = ?2) AS comments, (SELECT COUNT(*) FROM likes WHERE photo_id = ?2) AS likes, (SELECT name FROM albums WHERE id = ?3) AS album",
   )
@@ -109,28 +122,39 @@ async function eventAUnchanged() {
 
 describe("route inventory", () => {
   it("covers every route the Worker serves", () => {
-    const exactRoutes = [...source.matchAll(/route === "([A-Z]+ \/[^"]*)"/g)].map((m) => m[1]!);
+    const exactRoutes = [...source.matchAll(/route === ["`]([A-Z]+ [^"`]*)["`]/g)].map((m) => m[1]!);
     const patterns = [...source.matchAll(/const ([A-Z_]+_PATH_PATTERN) =/g)].map((m) => m[1]!);
     expect([...exactRoutes, ...patterns].sort()).toEqual([...COVERED_ROUTES].sort());
   });
 });
 
+function eventPaths(token: string, photo: string) {
+  return [
+    ["GET", `/e/${token}`],
+    ["POST", `/e/${token}/name`],
+    ["POST", `/e/${token}/photos`],
+    ["GET", `/e/${token}/photos.zip`],
+    ["GET", `/e/${token}/slideshow`],
+    ["GET", `/e/${token}/slideshow/photos`],
+    ["GET", `/e/${token}/photos/${photo}/thumb`],
+    ["GET", `/e/${token}/photos/${photo}/original`],
+    ["GET", `/e/${token}/photos/${photo}/comments`],
+    ["POST", `/e/${token}/photos/${photo}/comments`],
+    ["POST", `/e/${token}/photos/${photo}/comments/${aComment}/delete`],
+    ["POST", `/e/${token}/photos/${photo}/like`],
+    ["POST", `/e/${token}/photos/${photo}/star`],
+    ["POST", `/e/${token}/photos/${photo}/delete`],
+    ["POST", `/e/${token}/albums`],
+    ["POST", `/e/${token}/albums/${aAlbum}/rename`],
+    ["POST", `/e/${token}/albums/${aAlbum}/delete`],
+  ];
+}
+
 describe("a stranger without the event link", () => {
   const paths = () => [
-    ["GET", `/e/${UNKNOWN_TOKEN}`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/name`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/photos`],
-    ["GET", `/e/${UNKNOWN_TOKEN}/photos.zip`],
-    ["GET", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/thumb`],
-    ["GET", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/original`],
-    ["GET", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/comments`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/comments`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/like`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/photos/${A_PHOTO}/delete`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/albums`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/albums/${aAlbum}/rename`],
-    ["POST", `/e/${UNKNOWN_TOKEN}/albums/${aAlbum}/delete`],
+    ...eventPaths(UNKNOWN_TOKEN, A_PHOTO),
+    ["GET", `/e/${UNKNOWN_TOKEN}/manifest.webmanifest`],
+    ["POST", `/e/${UNKNOWN_TOKEN}/password`],
   ];
 
   it("gets 404 from every event route, even when signed in as the host", async () => {
@@ -167,14 +191,17 @@ describe("a guest of event B", () => {
     expect(page.status).toBe(200);
     expect(page.text).not.toContain(SECRET_NAME);
     expect(page.text).not.toContain(A_PHOTO);
-    const zip = await call("GET", `/e/${B_TOKEN}/photos.zip`, "guest_name=Bob");
-    expect(zip.status).toBe(200);
-    expect(zip.text).not.toContain(A_PHOTO);
+    for (const path of [`/e/${B_TOKEN}/photos.zip`, `/e/${B_TOKEN}/slideshow`, `/e/${B_TOKEN}/slideshow/photos`]) {
+      const res = await call("GET", path, "guest_name=Bob");
+      expect(res.status, path).toBe(200);
+      expect(res.text, path).not.toContain(A_PHOTO);
+    }
   });
 
   it("cannot do host-only actions on event A even with its link", async () => {
     const hostOnly = [
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/delete`],
+      ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/star`],
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`],
       ["POST", `/e/${A_TOKEN}/albums`],
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/rename`],
@@ -194,6 +221,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/extend`],
+      ["POST", `/host/events/${aId}/password`],
     ];
     for (const [method, path] of hostRoutes) {
       const res = await call(method!, path!, hostB);
@@ -208,6 +236,7 @@ describe("host B", () => {
 
   it("cannot use event B's host powers on event A's photos", async () => {
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/delete`, hostB)).status).toBe(404);
+    expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/star`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/rename`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/delete`, hostB)).status).toBe(404);
@@ -234,6 +263,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/extend`],
+      ["POST", `/host/events/${aId}/password`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);
@@ -242,5 +272,16 @@ describe("a visitor with no session", () => {
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
     await eventAUnchanged();
+  });
+});
+
+describe("a guest with the link of a password-protected event", () => {
+  it("is refused on every event route until they enter the password", async () => {
+    for (const [method, path] of eventPaths(C_TOKEN, C_PHOTO)) {
+      const res = await call(method!, path!, "guest_name=Bob");
+      expect(res.status, `${method} ${path}`).toBe(401);
+      expect(res.text, `${method} ${path}`).not.toContain(C_PHOTO);
+    }
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(cId).first()).toEqual({ n: 1 });
   });
 });
