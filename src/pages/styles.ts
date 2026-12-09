@@ -26,6 +26,8 @@ input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 1
 input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 input:focus { outline: none; border-color: var(--accent); }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.switch-row small { display: block; font-size: 0.8rem; opacity: 0.7; font-weight: 400; }
+#optin-row { margin-top: 16px; }
 input[role="switch"] { appearance: none; position: relative; flex: none; width: 52px; height: 32px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background 0.15s; }
 input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: transform 0.15s; }
 input[role="switch"]:checked { background: var(--accent); }
