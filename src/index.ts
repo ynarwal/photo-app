@@ -59,8 +59,9 @@ button.like[aria-pressed="true"] svg { fill: currentColor; }
 #comments .by { font-weight: 700; margin-right: 6px; }
 #comments button { min-height: 32px; margin: 0 0 0 6px; padding: 0 10px; font-size: 12px; }
 #comment-form { display: flex; gap: 8px; padding: 8px 16px 0; }
-#comment-form input { flex: 1; margin: 0; }
-#comment-form button { margin: 0; }
+#comment-form input { flex: 1; min-width: 0; min-height: 44px; margin: 0; background: #1c1c1e; color: #fff; border: 1px solid #8e8e93; }
+#comment-form input::placeholder { color: #aeaeb2; }
+#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; }
 img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -542,7 +543,7 @@ ${photos.results.map((p) => photoFigure(event, p)).join("\n")}
 </div>
 <div id="comments"></div>
 <form id="comment-form">
-<input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment" aria-label="Add a comment" required>
+<input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment…" aria-label="Add a comment" required>
 <button type="submit">Post</button>
 </form>
 <div class="info">
