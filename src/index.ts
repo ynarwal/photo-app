@@ -9,9 +9,12 @@ const STYLES = `<style>
 body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--accent); }
 section.event { border-top: 1px solid var(--line); }
-a.row { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; width: 100%; padding: 12px 0; color: var(--fg); text-decoration: none; }
+a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; color: var(--fg); text-decoration: none; }
+a.row .cover { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--muted); }
+a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }
+a.row .chev { flex: none; color: var(--muted); }
 .warn { color: var(--warn); }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
@@ -904,8 +907,14 @@ async function photoFile(env: Env, token: string, id: string, kind: string, down
   });
 }
 
-function eventRow(event: EventRow): string {
-  return `<a class="row" href="/host/events/${event.id}"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</small></a>`;
+type EventCard = EventRow & { photo_count: number; cover_id: string | null };
+
+function eventRow(event: EventCard): string {
+  const cover = event.cover_id
+    ? `<img class="cover" src="/e/${event.share_token}/photos/${event.cover_id}/thumb" alt="" loading="lazy">`
+    : `<span class="cover" aria-hidden="true">${escapeHtml(Array.from(event.name)[0]?.toUpperCase() ?? "")}</span>`;
+  const photos = `${event.photo_count} ${event.photo_count === 1 ? "photo" : "photos"}`;
+  return `<a class="row" href="/host/events/${event.id}">${cover}<span class="text"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${photos}</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 }
 
 const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
@@ -1191,23 +1200,27 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 
 async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS} FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
+    `SELECT ${EVENT_COLUMNS},
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
+      (SELECT id FROM photos WHERE event_id = events.id ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
+    FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
     .bind(email)
-    .all<EventRow>();
+    .all<EventCard>();
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>
 ${STYLES}
 <style>
-a.pill { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
+a.fab svg { width: 28px; height: 28px; }
 </style>
 </head>
 <body>
 ${appBar("Your events", `<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>`)}
 <p>Signed in as ${escapeHtml(email)}</p>
-<p><a class="pill" href="/host/new">New event</a></p>
 ${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : "<p>No events yet</p>"}
+<a class="fab" href="/host/new" aria-label="New event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></a>
 </body>
 </html>`);
 }
