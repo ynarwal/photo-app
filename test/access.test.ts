@@ -44,6 +44,8 @@ const COVERED_ROUTES = [
   "SLIDESHOW_PATH_PATTERN",
   "EVENT_MANIFEST_PATH_PATTERN",
   "PASSWORD_PATH_PATTERN",
+  "DIGEST_PATH_PATTERN",
+  "UNSUBSCRIBE_PATH_PATTERN",
   "EVENT_ANY_PATH_PATTERN",
 ];
 
@@ -137,6 +139,7 @@ function eventPaths(token: string, photo: string) {
     ["GET", `/e/${token}`],
     ["POST", `/e/${token}/name`],
     ["POST", `/e/${token}/photos`],
+    ["POST", `/e/${token}/digest`],
     ["GET", `/e/${token}/photos.zip`],
     ["GET", `/e/${token}/slideshow`],
     ["GET", `/e/${token}/slideshow/photos`],
