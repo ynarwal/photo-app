@@ -1,0 +1,76 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const VIEWPORT = { width: 360, height: 740 };
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+const DYNAMIC = ["time", ".when", ".link", ".qr", "img", "p:has-text('Signed in as')"];
+
+test.use({ viewport: VIEWPORT });
+
+function shot(page: Page, name: string, scheme: string) {
+  return expect(page).toHaveScreenshot(`${name}-${scheme}.png`, {
+    fullPage: true,
+    animations: "disabled",
+    mask: DYNAMIC.map((selector) => page.locator(selector)),
+    maxDiffPixelRatio: 0.002,
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`key pages match their snapshots in ${scheme} mode`, async ({ browser }) => {
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'snap-${scheme}-${RUN}@example.com', ${Date.now() + 3600_000})`;
+    execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+    const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+
+    const anon = await context.newPage();
+    await anon.goto("/");
+    await shot(anon, "landing", scheme);
+    await anon.goto("/login");
+    await shot(anon, "login", scheme);
+
+    await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+    const host = await context.newPage();
+    await host.goto("/host/new");
+    await shot(host, "host-new", scheme);
+    await host.getByLabel("Event name").fill("Snapshot party");
+    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByRole("button", { name: "Create event" }).click();
+    const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+    await shot(host, "host-event", scheme);
+    await host.goto("/host");
+    await shot(host, "host-events", scheme);
+
+    const guestContext = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+    const guest = await guestContext.newPage();
+    await guest.goto(new URL(link).pathname);
+    await guest.getByLabel("Your name").fill("Cleo");
+    await guest.getByRole("button", { name: "Continue" }).click();
+    await guest.getByRole("button", { name: "Add photos" }).waitFor();
+    await shot(guest, "guest-empty", scheme);
+
+    await guest.locator("#pick").setInputFiles([
+      { name: "a.png", mimeType: "image/png", buffer: PNG },
+      { name: "b.png", mimeType: "image/png", buffer: PNG },
+    ]);
+    await expect(guest.locator("button.open")).toHaveCount(2);
+    await expect(guest.locator("#status")).toHaveText("All 2 uploaded");
+    await guest.reload();
+    await expect(guest.locator("button.open")).toHaveCount(2);
+    await shot(guest, "guest-photos", scheme);
+
+    await guest.locator("button.open").first().click();
+    await guest.getByLabel("Add a comment").fill("Lovely day");
+    await guest.getByRole("button", { name: "Post" }).click();
+    await expect(guest.locator("#comments p")).toHaveCount(1);
+    await expect(guest.locator("#viewer")).toBeVisible();
+    await shot(guest, "viewer", scheme);
+  });
+}
