@@ -1,0 +1,75 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const ORIGIN = "https://example.com";
+const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
+
+async function hash(token: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function setup(token: string) {
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hash(`s-${token}`), "host@example.com", Date.now() + 3600_000)
+    .run();
+  const event = await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
+  )
+    .bind("host@example.com", "Party", "2026-06-01", token, Date.now())
+    .first<{ id: number }>();
+  const body = new FormData();
+  body.append("original", jpeg(7));
+  body.append("thumb", jpeg(3));
+  const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+  return { eventId: event!.id, photo: ((await res.json()) as { id: string }).id, host: `session=s-${token}` };
+}
+
+const save = (eventId: number, cookie: string, fields: Record<string, string>) =>
+  exports.default.fetch(`${ORIGIN}/host/events/${eventId}/welcome`, {
+    method: "POST",
+    headers: { cookie },
+    body: new URLSearchParams(fields),
+    redirect: "manual",
+  });
+
+const guestPage = async (token: string) => (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } })).text();
+
+describe("cover photo and welcome note", () => {
+  it("shows the cover and an escaped note with line breaks to guests", async () => {
+    const token = "c1".repeat(16);
+    const { eventId, photo, host } = await setup(token);
+    expect(await guestPage(token)).not.toContain('class="banner"');
+    expect((await save(eventId, host, { note: "Hi <b>all</b>\nAdd photos", cover: photo })).status).toBe(303);
+    const page = await guestPage(token);
+    expect(page).toContain(`<img class="banner" src="/e/${token}/photos/${photo}/thumb"`);
+    expect(page).toContain("Hi &#60;b&#62;all&#60;/b&#62;<br>Add photos");
+  });
+
+  it("lets only the host of the event save, and rejects long notes", async () => {
+    const token = "c2".repeat(16);
+    const { eventId, photo, host } = await setup(token);
+    expect((await save(eventId, "guest_name=Ann", { note: "x", cover: photo })).status).toBe(302);
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await hash("other"), "other@example.com", Date.now() + 3600_000)
+      .run();
+    expect((await save(eventId, "session=other", { note: "x" })).status).toBe(404);
+    expect((await save(eventId, host, { note: "x".repeat(281) })).status).toBe(400);
+    const row = await env.DB.prepare("SELECT welcome_note FROM events WHERE id = ?").bind(eventId).first<{ welcome_note: string | null }>();
+    expect(row!.welcome_note).toBeNull();
+  });
+
+  it("ignores a cover from another event and clears it when the photo is deleted", async () => {
+    const token = "c3".repeat(16);
+    const other = await setup("c4".repeat(16));
+    const { eventId, photo, host } = await setup(token);
+    await save(eventId, host, { note: "", cover: other.photo });
+    const cover = () => env.DB.prepare("SELECT cover_photo_id AS c FROM events WHERE id = ?").bind(eventId).first<{ c: string | null }>();
+    expect((await cover())!.c).toBeNull();
+    await save(eventId, host, { note: "", cover: photo });
+    expect((await cover())!.c).toBe(photo);
+    await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${photo}/delete`, { method: "POST", headers: { cookie: host } });
+    expect((await cover())!.c).toBeNull();
+  });
+});

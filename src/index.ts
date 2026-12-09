@@ -103,6 +103,8 @@ body.auth form { text-align: left; border: 1px solid var(--line); border-radius:
 #me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
 #me-sheet { max-width: 24rem; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--fg); }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
+.banner { display: block; width: 100%; height: 96px; object-fit: cover; border-radius: 12px; margin: 0 0 8px; background: var(--line); }
+.welcome { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 #uploads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -340,6 +342,8 @@ const ATTEMPT_LIMIT = 10;
 const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
 const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
+const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
+const WELCOME_NOTE_MAX = 280;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 
 type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
@@ -545,6 +549,13 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const eventDate = formatEventDate(event.event_date);
+  const welcome = await env.DB.prepare(
+    "SELECT welcome_note AS note, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id) AS cover FROM events WHERE id = ?",
+  )
+    .bind(event.id)
+    .first<{ note: string | null; cover: string | null }>();
+  const cover = welcome?.cover ? `<img class="banner" src="/e/${event.share_token}/photos/${welcome.cover}/thumb" alt="">` : "";
+  const note = welcome?.note ? `<p class="welcome">${escapeHtml(welcome.note).replace(/\r?\n/g, "<br>")}</p>` : "";
   return html(`${eventHead(event.name, event.share_token)}
 <body>
 <header id="top">
@@ -562,6 +573,7 @@ ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 ${nameForm(event, name, "", "Save")}
 <button type="button" id="me-close" class="secondary">Cancel</button>
 </dialog>
+${cover}${note}
 <nav id="tabs">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
 ${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
@@ -1121,7 +1133,8 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
     const own = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?").bind(id, event.id, gid).first());
     if (!own) return badRequest("Only the host or the uploader can delete a photo.", 403);
   }
-  const [, , deleted] = await env.DB.batch([
+  const [, , , deleted] = await env.DB.batch([
+    env.DB.prepare("UPDATE events SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?").bind(event.id, id),
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id),
@@ -1297,10 +1310,14 @@ const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { extended: number; faces_enabled: number; protected: number }>();
+    .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null }>();
   if (!event) return notFound();
+  const photoIds = (await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 60").bind(event.id).all<{ id: string }>()).results;
+  const covers = photoIds
+    .map((p) => `<label class="pick"><input type="radio" name="cover" value="${p.id}"${p.id === event.cover_photo_id ? " checked" : ""}><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo"></label>`)
+    .join("");
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
     ? ""
@@ -1324,6 +1341,11 @@ button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px
 div.card h2 { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.covers { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0 0 8px; }
+.pick { display: inline-flex; align-items: center; gap: 4px; }
+.pick img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.pick:has(input:checked) img { outline: 3px solid var(--accent); }
+textarea { width: 100%; box-sizing: border-box; font: inherit; }
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
@@ -1350,6 +1372,15 @@ ${appBar(event.name)}
 ${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}
 <button type="button" class="secondary print">Print QR code</button>
 <div id="toast" role="status"></div>
+</div>
+<div class="card">
+<h2>Guest page</h2>
+<form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">
+<label>Welcome note <textarea name="note" maxlength="${WELCOME_NOTE_MAX}" rows="3">${escapeHtml(event.welcome_note ?? "")}</textarea></label>
+<p class="note">Up to ${WELCOME_NOTE_MAX} characters.</p>
+${covers ? `<fieldset class="covers"><legend>Cover photo</legend><label class="pick"><input type="radio" name="cover" value=""${event.cover_photo_id ? "" : " checked"}><span>None</span></label>${covers}</fieldset>` : '<p class="note">Upload photos to pick a cover.</p>'}
+<button type="submit" class="secondary">Save</button>
+</form>
 </div>
 <div class="card">
 <h2>Settings</h2>
@@ -1419,6 +1450,24 @@ async function setFaces(request: Request, env: Env, id: string): Promise<Respons
   const enabled = form.get("faces") === "1" ? 1 : 0;
   const updated = await env.DB.prepare("UPDATE events SET faces_enabled = ? WHERE id = ? AND host_email = ?")
     .bind(enabled, id, email)
+    .run();
+  if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function setWelcome(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const note = String(form.get("note") ?? "").trim();
+  if ([...note].length > WELCOME_NOTE_MAX) return badRequest(`The welcome note must be ${WELCOME_NOTE_MAX} characters or fewer.`);
+  const cover = String(form.get("cover") ?? "");
+  const updated = await env.DB.prepare(
+    `UPDATE events SET welcome_note = ?, cover_photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = events.id)
+    WHERE id = ? AND host_email = ?`,
+  )
+    .bind(note || null, cover, id, email)
     .run();
   if (updated.meta.changes === 0) return notFound();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
@@ -1732,6 +1781,8 @@ export default {
     if (revokeMatch && request.method === "POST") return revokeLink(request, env, revokeMatch[1]!);
     const facesMatch = FACES_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (facesMatch && request.method === "POST") return setFaces(request, env, facesMatch[1]!);
+    const welcomeMatch = WELCOME_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (welcomeMatch && request.method === "POST") return setWelcome(request, env, welcomeMatch[1]!);
     const passwordSetMatch = HOST_PASSWORD_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (passwordSetMatch && request.method === "POST") return setPassword(request, env, passwordSetMatch[1]!);
     const extendMatch =EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
