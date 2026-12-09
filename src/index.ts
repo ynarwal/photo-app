@@ -13,7 +13,7 @@ a.row { display: flex; flex-direction: column; align-items: flex-start; justify-
 a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }
 .warn { color: var(--warn); }
-form.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
+form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
@@ -906,10 +906,15 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
 ${STYLES}
 <style>
 .qr svg { width: 100%; max-width: 240px; height: auto; }
+div.card h2 { font-size: 17px; margin: 8px 0; }
+div.card form, div.card p { margin: 0; }
+.note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+button.danger.text { border: 0; background: none; color: #f4212e; text-align: left; padding: 0; margin: 0; }
 a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 @media print {
   body > *:not(.event) { display: none; }
-  .event > *:not(.qr) { display: none; }
+  .event > *:not(.sharecard), .sharecard > *:not(.qr) { display: none; }
+  .sharecard { border: 0; padding: 0; margin: 0; }
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 </style></head>
@@ -918,17 +923,27 @@ ${appBar(event.name)}
 <section class="event">
 <p class="when">${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</p>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
+<div class="card sharecard">
+<h2>Share with guests</h2>
 <p><input type="text" readonly value="${link}" aria-label="Share link"> <button type="button" class="copy" data-link="${link}">Copy link</button> <button type="button" class="share" data-link="${link}" data-name="${escapeHtml(event.name)}" hidden>Share</button></p>
 <div class="qr">${qrSvg(link)}</div>
 <p><button type="button" class="secondary print">Print QR code</button></p>
+</div>
+<div class="card">
+<h2>Settings</h2>
 <form method="post" action="/host/events/${event.id}/faces" class="faces">
-<h2>Photos I'm in</h2>
 <label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
-<p><small>Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</small></p>
+<p class="note">Photos I'm in. Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</p>
 <noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
+</div>
+<div class="card">
+<h2>Event</h2>
+<p class="note">${formatExpiry(event.expires_at)}</p>
 ${extend}
-<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
+<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger text">Revoke link</button></form>
+<p class="note">Old link and QR code stop working. Photos stay.</p>
+</div>
 </section>
 <script>
 document.querySelector(".revoke").addEventListener("submit", (e) => {

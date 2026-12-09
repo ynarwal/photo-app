@@ -47,6 +47,25 @@ describe("host event page", () => {
     expect(body).toContain("Revoke link");
   });
 
+  it("groups the page into Share, Settings and Event cards with one primary button", async () => {
+    const cookie = await signIn("page-cards@example.com", "tok-page-cards");
+    const row = await env.DB.prepare(
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Cards', '2026-06-01', ?, ?) RETURNING id",
+    )
+      .bind("page-cards@example.com", "c".repeat(32), Date.now())
+      .first<{ id: number }>();
+    const body = await (await page(row!.id, cookie)).text();
+    const at = ["Share with guests", "Settings", "Event", "Extend by 90 days", "Revoke link", "Old link and QR code stop working. Photos stay."].map(
+      (text) => body.indexOf(text, body.indexOf("<h2>Share with guests")),
+    );
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    expect(body.match(/<h2>/g)).toHaveLength(3);
+    expect(body.match(/class="pill"/g)).toHaveLength(1);
+    const buttons = body.match(/<button [^>]*>/g)!;
+    expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b))).toEqual([]);
+  });
+
   it("gives the same 404 to other hosts, visitors and unknown ids", async () => {
     const owner = await signIn("page2@example.com", "tok-page-2");
     const other = await signIn("page3@example.com", "tok-page-3");
