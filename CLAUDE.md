@@ -33,14 +33,12 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 - No co-author lines, and no "Generated with" footers anywhere.
 - Pull request text is short plain English: what changed, why, and how it was tested.
 
-## Needs owner approval
+## Risky changes
 
-If a change does any of these, say so in your summary so the pull request gets the `needs-owner` label:
+Nobody approves pull requests by hand. Every one merges once `test`, `e2e` and `factory/review` pass, so these rules are what keep the factory on the same page as the owner. The reviewer fails a pull request that breaks one.
 
-- Changes the access rules themselves: how sign-in or sessions work, what an event link or token grants, or lets someone see or change an event they could not before.
-- Drops, rewrites or deletes existing stored data in a migration, or changes which events the expiry job deletes or when.
-- Adds cost.
-- Changes the factory's own workflows and permissions.
-- Changes `PRODUCT.md`.
-
-These don't need the owner on their own: a new route or page that uses the existing event-link or host checks, an additive migration (new table, new nullable column), a host-only action on the host's own event, or cleaning up a new table's rows when its photo or event is deleted.
+- Access: the event link is the only way into an event, and a host only reaches their own events. `test/access.test.ts` checks every route for this and fails when a route is added without a row there. Add rows for a new route; never remove or loosen existing ones.
+- Stored data: migrations only add. `test/guards.test.ts` rejects DROP, DELETE, UPDATE and RENAME in migrations, and CI rejects edits to migrations already on main. Changing which events the expiry job deletes, or when, must match `PRODUCT.md` and keep `test/expiry.test.ts` passing unchanged.
+- Cost: `test/guards.test.ts` fails on a new binding or a new outside host. Stay inside what is there.
+- Steering: the factory never changes `PRODUCT.md` or `test/guards.test.ts`. CI fails a `factory/` branch that does. Only the owner edits them.
+- Tests: never delete a test or weaken an assertion to make a change pass.

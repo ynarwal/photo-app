@@ -32,7 +32,6 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing"
-          gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/owner -f description="Reviewing"
 
       - uses: actions/checkout@v7
         with:
@@ -55,15 +54,14 @@ jobs:
             - It does what its linked issue asks and nothing PRODUCT.md rules out.
             - It has tests for the behaviour it adds, and they would fail without the change.
             - It is simple and follows CLAUDE.md.
-            - Whether it touches anything in the "Needs owner approval" list.
+            - It follows the "Risky changes" rules in CLAUDE.md. Fail it if it breaks one.
 
             Post your review as one comment with `gh pr comment ${{ github.event.pull_request.number }} --body "..."`: a verdict line, then only the problems that matter, each with file and line.
             Pass it unless something is wrong; don't block on taste.
-            `pass` is about correctness only. Touching the "Needs owner approval" list is not a reason to fail: set `needs_owner` instead, and the owner decides.
           claude_args: >-
             --max-turns 30
             --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
-            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"needs_owner":{"type":"boolean"},"summary":{"type":"string"}},"required":["pass","needs_owner","summary"]}'
+            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"}},"required":["pass","summary"]}'
 
       - if: always()
         env:
@@ -75,18 +73,10 @@ jobs:
         run: |
           if [ -z "$RESULT" ]; then
             gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Reviewer did not report back"
-            gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/owner -f description="Reviewer did not report back"
             exit 1
           fi
           review=failure
           if [ "$(jq -r .pass <<<"$RESULT")" = "true" ]; then review=success; fi
           description=$(jq -r .summary <<<"$RESULT" | cut -c1-140)
           gh api "repos/${REPO}/statuses/${SHA}" -f state="$review" -f context=factory/review -f description="$description"
-          if [ "$(jq -r .needs_owner <<<"$RESULT")" = "true" ]; then gh pr edit "$PR" --repo "$REPO" --add-label needs-owner; fi
-          has_owner_label=$(gh pr view "$PR" --repo "$REPO" --json labels --jq 'any(.labels[]; .name == "needs-owner")')
-          if [ "$has_owner_label" = "true" ]; then
-            gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/owner -f description="Waiting for the owner to merge"
-            exit 0
-          fi
-          gh api "repos/${REPO}/statuses/${SHA}" -f state=success -f context=factory/owner -f description="No owner approval needed"
           if [ "$review" = "success" ]; then gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch; fi

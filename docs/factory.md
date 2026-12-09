@@ -24,9 +24,9 @@ Setup it needs: repository variables `FACTORY_ENABLED` (`true` to run), `FACTORY
 
 ## Stage 3: the full gate and auto-merge
 
-A pull request now merges by itself when four checks pass: `test` (type check and unit tests), `e2e` (Playwright against a local `wrangler dev`), `factory/review` (the reviewer found nothing wrong) and `factory/owner` (nothing needs the owner). Branch protection on `main` makes those four required, and the reviewer turns on GitHub's auto-merge once its two statuses are green.
+A pull request now merges by itself when three checks pass: `test` (type check, unit tests and the guards below), `e2e` (Playwright against a local `wrangler dev`) and `factory/review` (the reviewer found nothing wrong). Branch protection on `main` makes those three required, and the reviewer turns on GitHub's auto-merge once its status is green. No person approves anything.
 
-`factory/owner` stays pending while the pull request has the `needs-owner` label. The builder or the reviewer adds that label when a change touches the approval list in `CLAUDE.md`, and the label is never removed by an agent. Adding it by hand also works: `.github/workflows/owner-gate.yml` sets the status back to pending and turns auto-merge off. The owner reads those pull requests and merges them with `gh pr merge N --squash --admin`. `.github/CODEOWNERS` backs this up for the paths GitHub can see, such as migrations and the config, which then need the owner's approving review.
+Instead of an owner sign-off, the things that used to need one are checked on every pull request. `test/access.test.ts` calls every route as a stranger, as a guest of another event and as another host, and checks each is refused and nothing changed. It also reads `src/index.ts` and fails if a route exists that it doesn't cover. `test/guards.test.ts` fails on a new binding, on a call to a new outside host, and on a migration that drops, deletes or rewrites data. The `test` job also fails if a migration already on `main` changes, and fails a `factory/` branch that touches `PRODUCT.md` or `test/guards.test.ts`, so the factory can't loosen its own guards. The reviewer fails anything that breaks the "Risky changes" rules in `CLAUDE.md`, including deleting or weakening a test. To widen a guard, the owner edits the test directly.
 
 The e2e tests run on a local copy of the Worker, D1 and R2 rather than a preview deploy. A preview would need the Cloudflare token inside pull request jobs that run the bot's code, and that token can deploy production.
 
@@ -34,7 +34,7 @@ After each deploy, CI checks `/health`, `/login` and that an unknown event link 
 
 ## Stage 4: fixer and planner
 
-The line now feeds and repairs itself. A person is needed only for `needs-owner` merges and for anything labelled `needs-human`.
+The line now feeds and repairs itself. A person is needed only for anything labelled `needs-human`.
 
 The fixer (`.github/workflows/fixer.yml`) runs whenever CI or the reviewer finishes on a `factory/issue-N` pull request. It waits until `test`, `e2e` and `factory/review` have all finished on the latest commit, and acts only if one of them failed. The workflow, not Claude, gathers the failed CI log and the reviewer's last comment into a file, so the fixer never reads comments from strangers on this public repo. It pushes a fix to the same branch, which reruns every check. Each attempt leaves a comment with a hidden marker naming the commit, so a commit is never fixed twice and attempts can be counted. After three, it labels the pull request `needs-human` and assigns the owner. The builder waits behind that pull request on purpose: one change in flight at a time. A reviewer that "did not report back" is treated as a broken run, not broken code, so the fixer leaves it alone. To rerun the fixer by hand: `gh workflow run fixer.yml -f pr=27`.
 
@@ -44,4 +44,4 @@ The builder and fixer both install Chromium and run the e2e tests before pushing
 
 The planner (`.github/workflows/planner.yml`) runs nightly at 15:23 UTC, and by hand with `gh workflow run planner.yml`. When fewer than three issues are `ready` or `in-progress`, it asks Claude for enough new issues to bring the queue back to five, taken from `PRODUCT.md` in order. Claude only reads; the workflow files the issues. It drops any issue whose quoted line isn't really in `PRODUCT.md` and any title that matches an open issue. It sees only issues written by the owner or the bot.
 
-The owner gate now uses the App's token, because branch protection ties each required check to the app that reports it. `factory/owner` belongs to the factory App, and a status from GitHub Actions' own token doesn't count.
+Branch protection ties each required check to the app that reports it. `factory/review` belongs to the factory App, so a status from GitHub Actions' own token doesn't count.

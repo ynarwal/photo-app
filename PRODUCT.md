@@ -2,7 +2,7 @@
 
 Photo sharing for weddings, trips and any gathering. A host creates an event and shares a link or QR code. Guests open it on their phone, upload photos and see everyone else's. No app to install, no account for guests.
 
-This file steers the factory. It wins over every other input. Only the owner changes it: agents propose changes as pull requests, which the owner merges or closes.
+This file steers the factory. It wins over every other input. Only the owner changes it; CI stops the factory from editing it.
 
 ## Principles
 
@@ -29,18 +29,8 @@ In this order:
 2. Likes.
 3. Comments, which the host can delete.
 4. Albums inside an event.
-5. Face recognition ("photos I'm in"). Opt-in per event by the host, and only guests who opt in are matched. Needs owner approval.
+5. Face recognition ("photos I'm in"). Opt-in per event by the host, and only guests who opt in are matched.
 
 ## Out of scope
 
 Video. Public or discoverable events. Native mobile apps.
-
-## Needs owner approval
-
-These changes never merge without the owner's review:
-
-- Who can see or upload to an event (access rules, links, auth).
-- Deleting or migrating stored data, including the expiry job.
-- Anything that adds cost.
-- The factory's own workflows and permissions.
-- This file.
