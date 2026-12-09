@@ -64,3 +64,9 @@ it("serves the shared stylesheet on the landing page", async () => {
   const page = await (await exports.default.fetch("https://example.com/")).text();
   expect(page).toContain("min-height: 44px");
 });
+
+it("keeps the viewer comment button compact so the input fills the row", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("#comment-form button { width: auto; flex: none;");
+  expect(page).toContain("#comment-form input { flex: 1; min-width: 0;");
+});
