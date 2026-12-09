@@ -287,7 +287,7 @@ const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;
 const UNSUBSCRIBE_PATH_PATTERN = /^\/unsubscribe\/([0-9a-f]{32})$/;
-const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
+const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const COMMENT_MAX = 500;
 const ALBUM_NAME_MAX = 50;
@@ -1730,10 +1730,11 @@ const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
 async function revokeLink(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const updated = await env.DB.prepare("UPDATE events SET share_token = ? WHERE id = ? AND host_email = ?")
-    .bind(newShareToken(), id, email)
-    .run();
-  if (updated.meta.changes === 0) return notFound();
+  const [updated] = await env.DB.batch([
+    env.DB.prepare("UPDATE events SET share_token = ? WHERE id = ? AND host_email = ?").bind(newShareToken(), id, email),
+    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id IN (SELECT id FROM events WHERE id = ? AND host_email = ?)").bind(id, email),
+  ]);
+  if (updated!.meta.changes === 0) return notFound();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 

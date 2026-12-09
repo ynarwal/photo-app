@@ -134,4 +134,26 @@ describe("guest new-photos digest", () => {
     expect(await subscribers(id)).toEqual([]);
     expect(await subscribers(keep)).toHaveLength(1);
   });
+
+  it("drops subscribers when the host revokes the link, so the new link is never mailed", async () => {
+    const token = "d8".repeat(16);
+    const id = await makeEvent(token);
+    await subscribe(token, "a@example.com");
+    await addPhoto(id, Date.now() + 1000);
+    const sessionToken = "digest-revoke-session";
+    const hashed = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sessionToken));
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, 'h@example.com', ?)")
+      .bind(Array.from(new Uint8Array(hashed), (b) => b.toString(16).padStart(2, "0")).join(""), Date.now() + 3600_000)
+      .run();
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}/revoke`, {
+      method: "POST",
+      headers: { cookie: `session=${sessionToken}` },
+      redirect: "manual",
+    });
+    expect(res.status).toBe(303);
+    expect(await subscribers(id)).toEqual([]);
+    const sent = mockEmail();
+    await runDigests(env, Date.now() + HOURS_21);
+    expect(sent).not.toHaveBeenCalled();
+  });
 });
