@@ -38,7 +38,7 @@ describe("share links", () => {
 
     expect(response.status).toBe(200);
     expect(body).toContain("Anna &#38; Ben");
-    expect(body).toContain("2026-06-01");
+    expect(body).toContain("Mon 1 Jun");
   });
 
   it("returns the same plain 404 for unknown and malformed tokens", async () => {
@@ -83,7 +83,7 @@ describe("guest name", () => {
     await addEvent("h@example.com", token, "Party");
     const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
     expect(first).toContain('name="name"');
-    expect(first).not.toContain("2026-06-01");
+    expect(first).not.toContain("Mon 1 Jun");
 
     const saved = await submit("  Zoë  ");
     expect(saved.status).toBe(303);
@@ -91,7 +91,7 @@ describe("guest name", () => {
     const cookie = saved.headers.get("set-cookie")!.split(";")[0]!;
 
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
-    expect(page).toContain("2026-06-01");
+    expect(page).toContain("Mon 1 Jun");
     expect(page).toContain("Hi, Zoë.");
     expect(page).toContain("Change your name");
   });

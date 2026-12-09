@@ -38,7 +38,7 @@ describe("host event page", () => {
     const body = await response.text();
     expect(response.status).toBe(200);
     expect(body).toContain("Garden party");
-    expect(body).toContain("2026-08-01");
+    expect(body).toContain("Sat 1 Aug");
     expect(body).toContain(`href="/e/${row!.share_token}">Open event`);
     expect(body).toContain(`https://photos.ynarwal.com/e/${row!.share_token}`);
     expect(body).toContain("Copy link");
