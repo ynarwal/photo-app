@@ -24,6 +24,7 @@ const COVERED_ROUTES = [
   "POST /logout",
   "GET ${HOST_MANIFEST_PATH}",
   "HOST_EVENT_PATH_PATTERN",
+  "CARDS_PATH_PATTERN",
   "REVOKE_PATH_PATTERN",
   "FACES_PATH_PATTERN",
   "APPROVAL_PATH_PATTERN",
@@ -221,6 +222,7 @@ describe("host B", () => {
   it("cannot open or change host A's event", async () => {
     const hostRoutes = [
       ["GET", `/host/events/${aId}`],
+      ["GET", `/host/events/${aId}/cards`],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],
