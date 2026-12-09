@@ -301,3 +301,45 @@ describe("a guest with the link of a password-protected event", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(cId).first()).toEqual({ n: 1 });
   });
 });
+
+describe("a link that no longer works", () => {
+  const D_TOKEN = "d4".repeat(16);
+  const D_PHOTO = "dddddddd-0000-0000-0000-000000000004";
+  const E_TOKEN = "e5".repeat(16);
+  const E_PHOTO = "eeeeeeee-0000-0000-0000-000000000005";
+  const F_TOKEN = "f6".repeat(16);
+
+  async function expectGone(token: string, photo: string) {
+    const paths = [
+      ...eventPaths(token, photo),
+      ["GET", `/e/${token}/manifest.webmanifest`],
+      ["POST", `/e/${token}/password`],
+    ];
+    for (const [method, path] of paths) {
+      const res = await call(method!, path!, "guest_name=Bob");
+      expect(res.status, `${method} ${path}`).toBe(404);
+      expect(res.text, `${method} ${path}`).not.toContain(photo);
+    }
+  }
+
+  it("gets 404 on every event route once the host revokes it", async () => {
+    const id = await makeEvent("access-d@example.com", "Party D", D_TOKEN, D_PHOTO);
+    const hostD = await signIn("access-d@example.com", "tok-access-d");
+    expect((await call("GET", `/e/${D_TOKEN}/photos/${D_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
+    expect((await call("POST", `/host/events/${id}/revoke`, hostD)).status).toBe(303);
+    await expectGone(D_TOKEN, D_PHOTO);
+  });
+
+  it("gets 404 on every event route once the event has expired", async () => {
+    const id = await makeEvent("access-e@example.com", "Party E", E_TOKEN, E_PHOTO);
+    expect((await call("GET", `/e/${E_TOKEN}/photos/${E_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
+    await expectGone(E_TOKEN, E_PHOTO);
+  });
+
+  it("gets 404 for an expired password-protected event, not a password prompt", async () => {
+    const id = await makeEvent("access-f@example.com", "Party F", F_TOKEN, "ffffffff-0000-0000-0000-000000000006");
+    await env.DB.prepare("UPDATE events SET password_hash = 'x', password_salt = 'y', expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
+    expect((await call("GET", `/e/${F_TOKEN}`, "guest_name=Bob")).status).toBe(404);
+  });
+});
