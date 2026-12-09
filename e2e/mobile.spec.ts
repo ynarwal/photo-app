@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { expectInsideContainer, saveScreenshot } from "./layout";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -113,3 +114,39 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await expect(page.locator("#status")).toHaveText("All 2 uploaded");
   await expect(add).toBeInViewport();
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`pages stay inside their cards and are screenshotted in ${scheme} mode`, async ({ browser }) => {
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = createHash("sha256").update(token).digest("hex");
+    const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'layout-${scheme}-${RUN}@example.com', ${Date.now() + 3600_000})`;
+    execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+    const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+    const anon = await context.newPage();
+    await anon.goto("/login");
+    await expectInsideContainer(anon);
+    await saveScreenshot(anon, "login", scheme);
+
+    await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+    const host = await context.newPage();
+    await host.goto("/host/new");
+    await expectInsideContainer(host);
+    await saveScreenshot(host, "host-new", scheme);
+    await host.getByLabel("Event name").fill(`Layout ${scheme} ${RUN}`);
+    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByRole("button", { name: "Create event" }).click();
+    const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+    await expectInsideContainer(host);
+    await saveScreenshot(host, "host-event", scheme);
+
+    const guestContext = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
+    const guest = await guestContext.newPage();
+    await guest.goto(new URL(link).pathname);
+    await expectInsideContainer(guest);
+    await guest.getByLabel("Your name").fill("Cleo");
+    await guest.getByRole("button", { name: "Continue" }).click();
+    await guest.getByRole("button", { name: "Add photos" }).waitFor();
+    await expectInsideContainer(guest);
+    await saveScreenshot(guest, "guest-event", scheme);
+  });
+}
