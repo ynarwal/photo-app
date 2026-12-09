@@ -1,3 +1,4 @@
+import { Hono } from "hono";
 import qrcode from "qrcode-generator";
 import { ICON_180_BASE64, ICON_512_BASE64 } from "./icons";
 import { zipStream } from "./zip";
@@ -2133,31 +2134,13 @@ export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
   }
 }
 
-export default {
-  async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)));
-  },
-  async fetch(request: Request, env: Env): Promise<Response> {
+async function legacyFetch(request: Request, env: Env): Promise<Response> {
     const route = `${request.method} ${new URL(request.url).pathname}`;
     const iconRoute = request.method === "GET" ? ICON_PATHS[new URL(request.url).pathname] : undefined;
     if (iconRoute) return new Response(iconRoute.body(), { headers: { "content-type": iconRoute.type, "cache-control": "public, max-age=86400" } });
     if (route === `GET ${HOST_MANIFEST_PATH}`) return manifestResponse(APP_NAME, "/host", "/");
     const eventManifestMatch = EVENT_MANIFEST_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (eventManifestMatch && request.method === "GET") return eventManifest(env, eventManifestMatch[1]!);
-    if (route === "GET /health") return Response.json({ status: "ok" });
-    if (route === "GET /login") return loginPage();
-    if (route === "POST /login") return sendLoginEmail(request, env);
-    if (route === "GET /login/verify") return verifyLogin(request, env);
-    if (route === "GET /host") {
-      const email = await sessionEmail(request, env);
-      if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-      return hostPage(email, env);
-    }
-    if (route === "GET /host/new") {
-      if (!(await sessionEmail(request, env))) return Response.redirect(new URL("/login", request.url).href, 302);
-      return newEventPage();
-    }
-    if (route === "POST /host") return createEvent(request, env);
     const hostEventMatch = HOST_EVENT_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (hostEventMatch && request.method === "GET") return hostEventPage(request, env, hostEventMatch[1]!);
     const cardsMatch = CARDS_PATH_PATTERN.exec(new URL(request.url).pathname);
@@ -2176,7 +2159,6 @@ export default {
     if (passwordSetMatch && request.method === "POST") return setPassword(request, env, passwordSetMatch[1]!);
     const extendMatch =EXTEND_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
-    if (route === "POST /logout") return logout(request, env);
     const url = new URL(request.url);
     const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(url.pathname);
     if (unsubscribeMatch) return unsubscribeDigest(request, env, unsubscribeMatch[1]!);
@@ -2236,5 +2218,30 @@ export default {
       }
     }
     return html(landingPage((await sessionEmail(request, env)) !== null));
+}
+
+const app = new Hono<{ Bindings: Env }>();
+
+app.get("/health", () => Response.json({ status: "ok" }));
+app.get("/login", () => loginPage());
+app.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
+app.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
+app.get("/host", async (c) => {
+  const email = await sessionEmail(c.req.raw, c.env);
+  if (!email) return Response.redirect(new URL("/login", c.req.url).href, 302);
+  return hostPage(email, c.env);
+});
+app.get("/host/new", async (c) => {
+  if (!(await sessionEmail(c.req.raw, c.env))) return Response.redirect(new URL("/login", c.req.url).href, 302);
+  return newEventPage();
+});
+app.post("/host", (c) => createEvent(c.req.raw, c.env));
+app.post("/logout", (c) => logout(c.req.raw, c.env));
+app.all("*", (c) => legacyFetch(c.req.raw, c.env));
+
+export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)));
   },
+  fetch: app.fetch,
 } satisfies ExportedHandler<Env>;

@@ -128,7 +128,10 @@ async function eventAUnchanged() {
 
 describe("route inventory", () => {
   it("covers every route the Worker serves", () => {
-    const exactRoutes = [...source.matchAll(/route === ["`]([A-Z]+ [^"`]*)["`]/g)].map((m) => m[1]!);
+    const exactRoutes = [
+      ...[...source.matchAll(/route === ["`]([A-Z]+ [^"`]*)["`]/g)].map((m) => m[1]!),
+      ...[...source.matchAll(/^app\.(get|post)\("([^"]+)"/gm)].map((m) => `${m[1]!.toUpperCase()} ${m[2]!}`),
+    ];
     const patterns = [...source.matchAll(/const ([A-Z_]+_PATH_PATTERN) =/g)].map((m) => m[1]!);
     expect([...exactRoutes, ...patterns].sort()).toEqual([...COVERED_ROUTES].sort());
   });
