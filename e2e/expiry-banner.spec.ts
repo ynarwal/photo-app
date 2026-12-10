@@ -9,7 +9,7 @@ function seed(token: string, daysLeft: number) {
   execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
 }
 
-test("the banner shows near expiry and stays dismissed for the session", async ({ page }) => {
+test("the band's days-left button opens the expiry sheet only near expiry", async ({ page }) => {
   const near = randomBytes(16).toString("hex");
   const far = randomBytes(16).toString("hex");
   seed(near, 5);
@@ -17,13 +17,17 @@ test("the banner shows near expiry and stays dismissed for the session", async (
 
   await page.context().addCookies([{ name: "guest_name", value: "Cleo", url: "http://localhost:8787" }]);
   await page.goto(`/e/${far}`);
+  await expect(page.locator("#expiry-sheet")).toHaveCount(0);
+  await expect(page.locator("button#days-left")).toHaveCount(0);
   await expect(page.locator("#expiry-banner")).toHaveCount(0);
 
   await page.goto(`/e/${near}`);
-  await expect(page.locator("#expiry-banner")).toBeVisible();
-  await expect(page.locator("#expiry-banner a")).toHaveAttribute("href", `/e/${near}/photos.zip`);
-  await page.getByRole("button", { name: "Dismiss" }).click();
-  await expect(page.locator("#expiry-banner")).toBeHidden();
-  await page.reload();
-  await expect(page.locator("#expiry-banner")).toBeHidden();
+  await expect(page.locator("#expiry-banner")).toHaveCount(0);
+  await expect(page.locator("#expiry-sheet")).toBeHidden();
+  await page.getByRole("button", { name: /days left/ }).click();
+  await expect(page.locator("#expiry-sheet")).toBeVisible();
+  await expect(page.locator("#expiry-sheet")).toContainText("will be deleted on");
+  await expect(page.getByRole("link", { name: "Download all" }).and(page.locator("#expiry-download"))).toHaveAttribute("href", `/e/${near}/photos.zip`);
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(page.locator("#expiry-sheet")).toBeHidden();
 });

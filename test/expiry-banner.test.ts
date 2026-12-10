@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { expiryBanner } from "../src/index";
+import { expirySheet } from "../src/index";
 
 const ORIGIN = "https://example.com";
 const DAY = 86400_000;
@@ -15,29 +15,33 @@ async function guestPage(token: string, expiresIn: number) {
   return fetchPage(token);
 }
 
-describe("expiry banner", () => {
-  it("shows within 14 days of expiry with a download link", async () => {
+describe("expiry sheet", () => {
+  it("replaces the banner with a days-left button and a sheet with a download link", async () => {
     const token = "b1".repeat(16);
     const page = await guestPage(token, 10 * DAY);
-    expect(page).toContain('id="expiry-banner"');
-    expect(page).toContain("Photos will be deleted on");
+    expect(page).not.toContain("expiry-banner");
+    expect(page).toContain('<button type="button" id="days-left" class="soon"');
+    expect(page).toContain('id="expiry-sheet"');
+    expect(page).toContain("will be deleted on");
     expect(page).toContain(`href="/e/${token}/photos.zip"`);
   });
 
   it("is absent more than 14 days before expiry", async () => {
-    expect(await guestPage("b2".repeat(16), 15 * DAY)).not.toContain('id="expiry-banner"');
+    const page = await guestPage("b2".repeat(16), 15 * DAY);
+    expect(page).not.toContain('id="expiry-sheet"');
+    expect(page).toContain('<span id="days-left">');
   });
 
   it("goes away when the event is extended", async () => {
     const token = "b3".repeat(16);
-    expect(await guestPage(token, 3 * DAY)).toContain('id="expiry-banner"');
+    expect(await guestPage(token, 3 * DAY)).toContain('id="expiry-sheet"');
     await env.DB.prepare("UPDATE events SET expires_at = expires_at + ? WHERE share_token = ?").bind(90 * DAY, token).run();
-    expect(await fetchPage(token)).not.toContain('id="expiry-banner"');
+    expect(await fetchPage(token)).not.toContain('id="expiry-sheet"');
   });
 
   it("formats the deletion date like event dates", () => {
     const event = { id: 1, host_email: "", name: "", event_date: "", share_token: "t", expires_at: Date.UTC(2026, 11, 20) };
-    expect(expiryBanner(event, Date.UTC(2026, 11, 9))).toContain("deleted on Sun 20 Dec.");
-    expect(expiryBanner(event, Date.UTC(2026, 10, 30))).toBe("");
+    expect(expirySheet(event, Date.UTC(2026, 11, 9))).toContain("deleted on Sun 20 Dec.");
+    expect(expirySheet(event, Date.UTC(2026, 10, 30))).toBe("");
   });
 });

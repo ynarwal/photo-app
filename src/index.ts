@@ -125,9 +125,13 @@ function expiryDate(event: EventRow): string {
   return new Date(event.expires_at).toISOString().slice(0, 10);
 }
 
-export function expiryBanner(event: EventRow, now = Date.now()): string {
+export function expirySheet(event: EventRow, now = Date.now()): string {
   if (event.expires_at - now > EXPIRY_WARNING_DAYS * DAY_MS) return "";
-  return `<div id="expiry-banner" role="status" hidden><span>Photos will be deleted on ${formatEventDate(expiryDate(event), now)}. <a href="/e/${event.share_token}/photos.zip" download>Download them now.</a></span><button type="button" id="expiry-dismiss" aria-label="Dismiss">×</button></div>`;
+  return `<dialog id="expiry-sheet" class="sheet" aria-labelledby="expiry-title">
+<div class="sheet-header"><h2 id="expiry-title">Photos will be deleted</h2><button type="button" id="expiry-close" class="text">Close</button></div>
+<p class="hint">These photos will be deleted on ${formatEventDate(expiryDate(event), now)}. Download them before then.</p>
+<a id="expiry-download" class="button" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+</dialog>`;
 }
 
 const GUEST_COOKIE = "guest_name";
@@ -475,7 +479,7 @@ optinSwitch.addEventListener("change", async () => {
 <header id="top">
 <h1>${escapeHtml(event.name)}</h1>
 <span id="counter" role="img" aria-label="${photoCount(photos.results.length)}">${counterDigits(photos.results.length)}</span>
-<p id="dateline">${escapeHtml(eventDate)} · <span id="days-left"${left.soon ? ' class="soon"' : ""}>${left.text}</span></p>
+<p id="dateline">${escapeHtml(eventDate)} · ${left.soon ? `<button type="button" id="days-left" class="soon" aria-haspopup="dialog">${left.text}</button>` : `<span id="days-left">${left.text}</span>`}</p>
 <div class="actions">
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 <button type="button" id="menu-btn" aria-haspopup="dialog">Menu</button>
@@ -493,7 +497,7 @@ ${name ? `<button type="button" id="me" class="secondary" aria-label="Change nam
 ${name ? nameForm(event, name, "", "Save") : ""}
 ${facesOptIn}
 </dialog>
-${expiryBanner(event)}
+${expirySheet(event)}
 ${cover}${note}
 <div id="toolbar">
 <nav id="tabs" aria-label="Photos"${hasPhotos || albums.length ? "" : " hidden"}>
@@ -616,11 +620,11 @@ const SORT = ${JSON.stringify(sort)};
 const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
 const MINE = ${mine};
 const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
-const expiryBanner = document.getElementById("expiry-banner");
-if (expiryBanner) {
-  const key = "expiry-dismissed-${event.share_token}";
-  expiryBanner.hidden = sessionStorage.getItem(key) === "1";
-  document.getElementById("expiry-dismiss").addEventListener("click", () => { sessionStorage.setItem(key, "1"); expiryBanner.hidden = true; });
+const expirySheet = document.getElementById("expiry-sheet");
+if (expirySheet) {
+  document.getElementById("days-left").addEventListener("click", () => expirySheet.showModal());
+  document.getElementById("expiry-close").addEventListener("click", () => expirySheet.close());
+  document.getElementById("expiry-download").addEventListener("click", () => expirySheet.close());
 }
 const welcomeCard = document.getElementById("welcome");
 if (welcomeCard) {
