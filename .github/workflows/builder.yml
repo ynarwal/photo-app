@@ -106,6 +106,13 @@ jobs:
             --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(.claude/skills/impeccable/scripts/impeccable:*)"
             --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body"]}'
 
+      - if: always() && steps.claude.outputs.execution_file
+        uses: actions/upload-artifact@v7
+        with:
+          name: builder-transcript-issue-${{ steps.pick.outputs.issue }}
+          path: ${{ steps.claude.outputs.execution_file }}
+          retention-days: 7
+
       - if: steps.pick.outputs.issue && fromJSON(steps.claude.outputs.structured_output || '{}').done == true
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
