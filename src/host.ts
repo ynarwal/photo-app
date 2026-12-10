@@ -1,7 +1,7 @@
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount, qrSvg } from "./html";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
-import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, formatExpiry, type EventRow } from "./expiry";
+import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry, type EventRow } from "./expiry";
 import { STYLES } from "./pages/styles";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 
@@ -614,13 +614,11 @@ async function setPassword(request: Request, env: Env, id: string): Promise<Resp
 async function emailDownloadLink(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, download_token FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { download_token: string | null }>();
+    .first<EventRow>();
   if (!event) return notFound();
-  const token = event.download_token ?? newShareToken();
-  if (!event.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ?").bind(token, event.id).run();
-  const link = `${SHARE_ORIGIN}/download/${token}.zip`;
+  const link = await downloadLink(env, event.id);
   const sent = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
