@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -34,8 +35,7 @@ async function newEventLink(browser: Browser, label: string): Promise<string> {
 test("an empty event shows the band, a 000 counter and a line pointing at the shutter", async ({ browser, page }) => {
   const link = await newEventLink(browser, "empty");
   await page.goto(link);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
 
   const band = page.locator("#top");
   await expect(band).toHaveCSS("background-color", COBALT);
@@ -59,8 +59,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
 test("the counter goes up after an upload and the grid is edge to edge", async ({ browser, page }) => {
   const link = await newEventLink(browser, "count");
   await page.goto(link);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   const files = ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(4);
@@ -85,8 +84,7 @@ test.describe("reduced motion", () => {
   test("the counter jumps straight to the new number", async ({ browser, page }) => {
     const link = await newEventLink(browser, "reduced");
     await page.goto(link);
-    await page.getByLabel("Your name").fill("Cleo");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await joinAs(page, "Cleo");
     await page.locator("#pick").setInputFiles(["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG })));
     await expect(page.locator("button.open")).toHaveCount(4);
     await expect(page.locator("#counter")).toHaveText("004", { timeout: 100 });
@@ -99,8 +97,7 @@ test.describe("light mode", () => {
   test("keeps the band, shutter and counter and only lightens the body", async ({ browser, page }) => {
     const link = await newEventLink(browser, "light");
     await page.goto(link);
-    await page.getByLabel("Your name").fill("Cleo");
-    await page.getByRole("button", { name: "Continue" }).click();
+    await joinAs(page, "Cleo");
     await expect(page.locator("#top")).toHaveCSS("background-color", COBALT);
     await expect(page.locator("#counter")).toHaveCSS("color", YELLOW);
     await expect(page.locator("#counter")).toHaveCSS("background-color", "rgb(0, 0, 0)");

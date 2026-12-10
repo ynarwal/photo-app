@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -51,8 +52,7 @@ for (const scheme of ["light", "dark"] as const) {
     const guestContext = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
     const guest = await guestContext.newPage();
     await guest.goto(new URL(link).pathname);
-    await guest.getByLabel("Your name").fill("Cleo");
-    await guest.getByRole("button", { name: "Continue" }).click();
+    await joinAs(guest, "Cleo");
     await guest.getByRole("button", { name: "Add photos" }).waitFor();
     await shot(guest, "guest-empty", scheme);
 

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -28,8 +29,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
 
   const cleo = await (await browser.newContext()).newPage();
   await cleo.goto(path);
-  await cleo.getByLabel("Your name").fill("Cleo");
-  await cleo.getByRole("button", { name: "Continue" }).click();
+  await joinAs(cleo, "Cleo");
   await cleo.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(cleo.locator("#grid figure")).toHaveCount(1);
   await expect(cleo.getByText("Waiting for the host")).toBeVisible();
@@ -37,8 +37,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
 
   const dan = await (await browser.newContext()).newPage();
   await dan.goto(path);
-  await dan.getByLabel("Your name").fill("Dan");
-  await dan.getByRole("button", { name: "Continue" }).click();
+  await joinAs(dan, "Dan");
   await expect(dan.locator("#grid figure")).toHaveCount(0);
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(404);
   expect((await dan.request.get(`${path}/photos/${photoId}/original`)).status()).toBe(404);

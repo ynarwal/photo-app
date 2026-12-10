@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -25,8 +26,7 @@ test("the host sees event stats and a guest does not", async ({ browser, page })
   const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
 
   await page.goto(path);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
     { name: "a.png", mimeType: "image/png", buffer: PNG },
     { name: "b.png", mimeType: "image/png", buffer: PNG },

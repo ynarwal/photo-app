@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { joinAs } from "./join";
 import { expectInsideContainer, saveScreenshot } from "./layout";
 
 const BASE_URL = "http://localhost:8787";
@@ -38,12 +39,22 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   }
 
   await page.goto(new URL(link).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  const sheet = page.locator("#name-sheet");
+  const nameInput = sheet.getByLabel("Your name");
+  const save = sheet.getByRole("button", { name: "Save" });
+  expect((await nameInput.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await nameInput.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expectNoSidewaysScroll(page);
+  await nameInput.fill("Cleo");
+  await save.click();
+  await chooser;
   await expect(page.getByRole("button", { name: "Add photos" })).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.locator("#me").click();
-  const input = page.getByLabel("Your name");
+  const input = page.locator("#me-sheet").getByLabel("Your name");
   expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
 });
@@ -66,8 +77,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   const guest = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
   const page = await guest.newPage();
   await page.goto(new URL(link).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   const add = page.getByRole("button", { name: "Add photos" });
   await add.waitFor();
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(17, 18, 20)");
@@ -91,8 +101,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   const add = page.getByRole("button", { name: "Add photos" });
   await expect(add).toBeInViewport();
   expect((await add.boundingBox())!.height).toBe(72);
@@ -143,8 +152,7 @@ for (const scheme of ["light", "dark"] as const) {
     const guest = await guestContext.newPage();
     await guest.goto(new URL(link).pathname);
     await expectInsideContainer(guest);
-    await guest.getByLabel("Your name").fill("Cleo");
-    await guest.getByRole("button", { name: "Continue" }).click();
+    await joinAs(guest, "Cleo");
     await guest.getByRole("button", { name: "Add photos" }).waitFor();
     await expectInsideContainer(guest);
     await saveScreenshot(guest, "guest-event", scheme);

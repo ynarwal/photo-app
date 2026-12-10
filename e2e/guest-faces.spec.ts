@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -24,8 +25,7 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
   const path = new URL(link).pathname;
 
   await page.goto(path);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#me").click();
   await expect(page.locator("#optin-switch")).toHaveCount(0);
   await page.locator("#me-close").click();

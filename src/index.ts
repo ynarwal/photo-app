@@ -385,12 +385,12 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     .bind(gid, event.id)
     .first<{ enabled: number; opted: number }>();
   const facesOptIn =
-    faces?.enabled === 1
+    name && faces?.enabled === 1
       ? `<label class="switch-row" id="optin-row"><span>Find photos I'm in<small>Your face will be matched in this event's photos. Optional, and you can turn it off any time.</small></span><input type="checkbox" role="switch" id="optin-switch"${faces.opted === 1 ? " checked" : ""}></label>
 <p id="optin-status" role="status"></p>`
       : "";
   const facesScript =
-    faces?.enabled === 1
+    name && faces?.enabled === 1
       ? `const optinSwitch = document.getElementById("optin-switch");
 optinSwitch.addEventListener("change", async () => {
   const want = optinSwitch.checked;
@@ -432,11 +432,11 @@ optinSwitch.addEventListener("change", async () => {
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 <button type="button" id="select-toggle" class="secondary">Select</button>
 <a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
-<button type="button" id="me" aria-label="Change name, now ${escapeHtml(name)}">${escapeHtml([...name][0] ?? "?")}</button>
+${name ? `<button type="button" id="me" aria-label="Change name, now ${escapeHtml(name)}">${escapeHtml([...name][0] ?? "?")}</button>` : `<button type="button" id="me" aria-label="Change name" hidden>?</button>`}
 </div>
 </header>
 <dialog id="me-sheet">
-${nameForm(event, name, "", "Save")}
+${name ? nameForm(event, name, "", "Save") : ""}
 ${facesOptIn}
 <button type="button" id="me-close" class="secondary">Cancel</button>
 </dialog>
@@ -511,11 +511,24 @@ ${deleteButton(!isHost)}
 <button type="button" id="selected-download" disabled>Download</button>
 <button type="button" id="selected-share" class="secondary" hidden>Share</button>
 </div>
+<dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
+<form id="name-form" method="post" action="/e/${event.share_token}/name">
+<h2 id="name-title">Who's taking these?</h2>
+<p class="hint">Your name shows next to the photos you add.</p>
+<p id="name-error" class="error" role="alert" hidden></p>
+<label>Your name <input type="text" id="name-input" name="name" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"></label>
+<button type="submit">Save</button>
+</form>
+</dialog>
+<dialog id="upload-sheet" class="sheet" aria-labelledby="upload-title">
+<h2 id="upload-title">Some photos didn't upload</h2>
+<ul id="failed"></ul>
+<button type="button" id="upload-close" class="secondary">Close</button>
+</dialog>
 <div id="flash" aria-hidden="true"></div>
 <div id="bar">
 <div id="progress">
 <p id="status" role="status" hidden></p>
-<ul id="uploads"></ul>
 </div>
 <select id="album" aria-label="Album for new photos"${albums.length ? "" : " hidden"}>
 <option value="">All photos</option>
@@ -526,7 +539,7 @@ ${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).jo
 </div>
 <script>
 const IS_HOST = ${isHost};
-const GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
+let GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const SORT = ${JSON.stringify(sort)};
 const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
 const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
@@ -537,7 +550,17 @@ if (expiryBanner) {
   document.getElementById("expiry-dismiss").addEventListener("click", () => { sessionStorage.setItem(key, "1"); expiryBanner.hidden = true; });
 }
 const meSheet = document.getElementById("me-sheet");
-document.getElementById("me").addEventListener("click", () => meSheet.showModal());
+const meButton = document.getElementById("me");
+const ME_OPEN_KEY = "open-me-${event.share_token}";
+meButton.addEventListener("click", () => {
+  if (meSheet.querySelector("form")) { meSheet.showModal(); return; }
+  sessionStorage.setItem(ME_OPEN_KEY, "1");
+  location.reload();
+});
+if (sessionStorage.getItem(ME_OPEN_KEY) && meSheet.querySelector("form")) {
+  sessionStorage.removeItem(ME_OPEN_KEY);
+  meSheet.showModal();
+}
 document.getElementById("me-close").addEventListener("click", () => meSheet.close());
 const grid = document.getElementById("grid");
 const albumSelect = document.getElementById("album");
@@ -624,11 +647,11 @@ function setCounter(n) {
   }, COUNTER_STEP_MS);
 }
 function updateCount() {
-  const n = [...grid.children].filter((f) => !f.hidden).length;
+  const n = [...grid.children].filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
   setCounter(n);
   document.getElementById("empty").hidden = n > 0;
 }
-function addPhoto(id, pending) {
+function addPhoto(id, pending, tile) {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -646,7 +669,9 @@ function addPhoto(id, pending) {
   if (pending) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(PENDING_LABEL)});
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(starButton(false))});
-  if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
+  if (tile) tile.replaceWith(figure);
+  else if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
+  figure.classList.add("arrived");
   updateCount();
 }
 const SWIPE_DISTANCE = 50;
@@ -881,11 +906,56 @@ digestForm.addEventListener("submit", async (e) => {
   digestDone = true;
   digestForm.innerHTML = "<p role='status'>Thanks! We'll email you at most once a day.</p>";
 });
-const list = document.getElementById("uploads");
 const status = document.getElementById("status");
 const pick = document.getElementById("pick");
 const flash = document.getElementById("flash");
-document.getElementById("add").addEventListener("click", () => pick.click());
+const shutter = document.getElementById("add");
+const nameSheet = document.getElementById("name-sheet");
+const nameForm = document.getElementById("name-form");
+const nameInput = document.getElementById("name-input");
+const nameError = document.getElementById("name-error");
+const uploadSheet = document.getElementById("upload-sheet");
+const failedList = document.getElementById("failed");
+const SWIPE_CLOSE = 60;
+for (const sheet of document.querySelectorAll("dialog.sheet")) {
+  let startY = null;
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
+  sheet.addEventListener("pointerup", (e) => {
+    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
+    startY = null;
+  });
+  sheet.addEventListener("pointercancel", () => { startY = null; });
+  sheet.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]"));
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge) return;
+    e.preventDefault();
+    (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+  });
+  sheet.addEventListener("close", () => shutter.focus());
+}
+shutter.addEventListener("click", () => {
+  if (GUEST) { pick.click(); return; }
+  nameError.hidden = true;
+  nameSheet.showModal();
+});
+nameForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const value = nameInput.value.trim();
+  const problem = !value ? "Please enter your name." : value.length > ${GUEST_NAME_MAX} ? "Your name must be ${GUEST_NAME_MAX} characters or fewer." : "";
+  nameError.hidden = !problem;
+  nameError.textContent = problem;
+  if (problem) return;
+  document.cookie = "${GUEST_COOKIE}=" + encodeURIComponent(value) + "; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax";
+  GUEST = value;
+  meButton.textContent = [...value][0];
+  meButton.setAttribute("aria-label", "Change name, now " + value);
+  meButton.hidden = false;
+  nameSheet.close();
+  pick.click();
+});
 let queue = Promise.resolve();
 let total = 0;
 let finished = 0;
@@ -895,13 +965,37 @@ function showStatus() {
   if (finished < total) status.textContent = "Uploading " + (finished + 1) + " of " + total;
   else status.textContent = failed ? failed + " failed. Tap Retry." : "All " + total + " uploaded";
 }
-function run(file) {
+function run(file, tile) {
   queue = queue.then(async () => {
-    const ok = await upload(file);
+    const ok = await upload(file, tile);
     finished++;
     if (!ok) failed++;
     showStatus();
+    if (finished === total && failed && !uploadSheet.open) uploadSheet.showModal();
   });
+}
+const SVG_NS = "http://www.w3.org/2000/svg";
+function uploadTile(file) {
+  const tile = document.createElement("div");
+  tile.className = "uploading";
+  tile.dataset.album = albumSelect.value;
+  const frame = document.createElement("div");
+  const img = document.createElement("img");
+  img.alt = "";
+  img.src = URL.createObjectURL(file);
+  img.addEventListener("load", () => URL.revokeObjectURL(img.src), { once: true });
+  const ring = document.createElementNS(SVG_NS, "svg");
+  ring.setAttribute("viewBox", "0 0 36 36");
+  ring.setAttribute("role", "progressbar");
+  ring.setAttribute("aria-label", "Uploading " + file.name);
+  const circle = document.createElementNS(SVG_NS, "circle");
+  for (const [k, v] of [["cx", "18"], ["cy", "18"], ["r", "15"], ["pathLength", "100"], ["stroke-dasharray", "0 100"]]) circle.setAttribute(k, v);
+  ring.append(circle);
+  frame.append(img, ring);
+  tile.append(frame);
+  tile.progress = (pct) => { circle.setAttribute("stroke-dasharray", pct + " " + (100 - pct)); ring.setAttribute("aria-valuenow", String(pct)); };
+  grid.prepend(tile);
+  return tile;
 }
 pick.addEventListener("change", (e) => {
   if (finished === total) { total = 0; finished = 0; failed = 0; }
@@ -909,7 +1003,7 @@ pick.addEventListener("change", (e) => {
   if (files.length && !REDUCED_MOTION.matches) { flash.classList.add("on"); setTimeout(() => flash.classList.remove("on"), 120); }
   total += files.length;
   showStatus();
-  for (const file of files) run(file);
+  for (const file of files) run(file, uploadTile(file));
   e.target.value = "";
 });
 async function thumbnail(file) {
@@ -922,11 +1016,7 @@ async function thumbnail(file) {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("thumbnail failed"))), "image/jpeg", 0.8));
 }
-async function upload(file) {
-  const item = document.createElement("li");
-  const label = file.name + ": ";
-  item.textContent = label + "preparing";
-  list.append(item);
+async function upload(file, tile) {
   try {
     if (!file.type.startsWith("image/")) throw new Error("not an image");
     if (file.size > ${PHOTO_MAX_BYTES}) throw new Error("over 25 MB");
@@ -938,32 +1028,38 @@ async function upload(file) {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/e/${event.share_token}/photos");
       xhr.upload.onprogress = (p) => {
-        if (p.lengthComputable) item.textContent = label + Math.round((p.loaded / p.total) * 100) + "%";
+        if (p.lengthComputable) tile.progress(Math.round((p.loaded / p.total) * 100));
       };
       xhr.onload = () => (xhr.status === 201 ? resolve(JSON.parse(xhr.responseText)) : reject(new Error(xhr.responseText || "upload failed")));
       xhr.onerror = () => reject(new Error("network error"));
       xhr.send(body);
     });
-    addPhoto(saved.id, saved.pending);
+    addPhoto(saved.id, saved.pending, tile);
     if (!digestDone) document.getElementById("digest").hidden = false;
-    item.remove();
     return true;
   } catch (err) {
-    item.textContent = label + "failed (" + err.message + ") ";
+    tile.remove();
+    updateCount();
+    const item = document.createElement("li");
+    const message = document.createElement("p");
+    message.textContent = file.name + " didn't upload (" + err.message + ")";
     const retry = document.createElement("button");
     retry.type = "button";
     retry.textContent = "Retry";
     retry.addEventListener("click", () => {
       item.remove();
+      if (!failedList.children.length) uploadSheet.close();
       failed--;
       finished--;
       showStatus();
-      run(file);
+      run(file, uploadTile(file));
     });
-    item.append(retry);
+    item.append(message, retry);
+    failedList.append(item);
     return false;
   }
 }
+document.getElementById("upload-close").addEventListener("click", () => uploadSheet.close());
 </script>
 </body>
 </html>`);
@@ -973,8 +1069,7 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   const event = await findEvent(token, env);
   if (!event) return notFound();
   if (!isNameSubmit) {
-    const name = await actingName(request, env, event);
-    if (!name) return namePrompt(event);
+    const name = (await actingName(request, env, event)) ?? "";
     const params = new URL(request.url).searchParams;
     const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
     const by = params.get("by") ?? "";
