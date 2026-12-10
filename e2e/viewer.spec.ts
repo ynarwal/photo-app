@@ -41,9 +41,9 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
   const first = await page.locator("#full").getAttribute("src");
-  await page.locator("#next").click();
+  await page.keyboard.press("ArrowRight");
   expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
-  await page.locator("#prev").click();
+  await page.keyboard.press("ArrowLeft");
   expect(await page.locator("#full").getAttribute("src")).toBe(first);
 
   const swipe = (dx: number, dy: number) =>

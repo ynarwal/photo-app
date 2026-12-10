@@ -791,6 +791,9 @@ function show(button) {
   document.getElementById("who").textContent = button.dataset.name;
   document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
+  const figure = button.closest("figure");
+  document.getElementById("prev").hidden = !neighbour(figure, "previousElementSibling");
+  document.getElementById("next").hidden = !neighbour(figure, "nextElementSibling");
   syncLike();
   syncStar();
   loadComments();
@@ -1029,15 +1032,25 @@ viewer.addEventListener("close", () => {
 const BAR_HIDE_MS = 3000;
 const viewerBar = document.getElementById("viewer-bar");
 let barTimer = 0;
+let barHovered = false;
 function revealBar() {
+  viewer.classList.remove("bar-away");
   viewerBar.classList.remove("away");
   clearTimeout(barTimer);
   barTimer = setTimeout(() => {
-    if (viewerBar.contains(document.activeElement) || deleteSheet.open || commentsOpen()) { revealBar(); return; }
+    const hasFocus = viewerBar.contains(document.activeElement) || commentsPanel.contains(document.activeElement);
+    if (barHovered || hasFocus || deleteSheet.open || commentsOpen()) { revealBar(); return; }
+    viewer.classList.add("bar-away");
     viewerBar.classList.add("away");
   }, BAR_HIDE_MS);
 }
-viewerBar.addEventListener("focusin", revealBar);
+viewerBar.addEventListener("pointerenter", () => { barHovered = true; revealBar(); });
+viewerBar.addEventListener("pointerleave", () => { barHovered = false; revealBar(); });
+for (const part of [viewerBar, commentsPanel]) {
+  part.addEventListener("focusin", revealBar);
+  part.addEventListener("focusout", revealBar);
+}
+document.getElementById("comments").addEventListener("scroll", revealBar);
 viewerBar.addEventListener("click", revealBar);
 viewer.addEventListener("keydown", (e) => {
   if (deleteSheet.open || e.target.matches("input")) return;

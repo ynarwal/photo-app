@@ -1,0 +1,61 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function createEventWithPhotos(browser: import("@playwright/test").Browser) {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'bar-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Bar party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  return new URL(link).pathname;
+}
+
+async function uploadTwo(page: import("@playwright/test").Page, path: string) {
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([
+    { name: "a.png", mimeType: "image/png", buffer: PNG },
+    { name: "b.png", mimeType: "image/png", buffer: PNG },
+  ]);
+  await expect(page.locator("button.open")).toHaveCount(2);
+}
+
+test("the viewer bar stays while the comment input has focus", async ({ browser, page }) => {
+  await uploadTwo(page, await createEventWithPhotos(browser));
+  await page.locator("button.open").first().click();
+  await page.locator("#comments-btn").click();
+  await page.locator("#comment-input").focus();
+  await page.waitForTimeout(4000);
+  await expect(page.locator("#viewer-bar")).toBeVisible();
+});
+
+test("on desktop the next and previous buttons move between photos", async ({ browser }) => {
+  const path = await createEventWithPhotos(browser);
+  const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false });
+  const page = await desktop.newPage();
+  await uploadTwo(page, path);
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#prev")).toBeHidden();
+  await expect(page.locator("#next")).toBeVisible();
+  const first = await page.locator("#full").getAttribute("src");
+  await page.locator("#next").click();
+  expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
+  await expect(page.locator("#next")).toBeHidden();
+  await expect(page.locator("#prev")).toBeVisible();
+});
