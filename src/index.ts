@@ -1256,24 +1256,34 @@ pick.addEventListener("change", (e) => {
   }
   e.target.value = "";
 });
-async function thumbnail(file) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, THUMB_SIZE / Math.max(bitmap.width, bitmap.height));
+function drawJpeg(bitmap, maxSide, quality) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("thumbnail failed"))), "image/jpeg", 0.8));
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion failed"))), "image/jpeg", quality));
+}
+function isHeic(file) {
+  return /^image\\/hei[cf]$/.test(file.type) || /\\.hei[cf]$/i.test(file.name);
+}
+async function prepare(file) {
+  const bitmap = await createImageBitmap(file);
+  const thumb = await drawJpeg(bitmap, THUMB_SIZE, 0.8);
+  if (!isHeic(file)) return { original: file, originalName: file.name, thumb };
+  const original = await drawJpeg(bitmap, Infinity, 0.92);
+  return { original, originalName: file.name.replace(/\\.[^.]*$/, "") + ".jpg", thumb };
 }
 async function upload(file, tile, id, album) {
   try {
     if (!file.type.startsWith("image/")) throw new Error("not an image");
     if (file.size > ${PHOTO_MAX_BYTES}) throw new Error("over 25 MB");
     const body = new FormData();
-    body.append("original", file);
+    const prepared = await prepare(file);
+    body.append("original", prepared.original, prepared.originalName);
     body.append("album", album);
-    body.append("thumb", await thumbnail(file), "thumb.jpg");
+    body.append("thumb", prepared.thumb, "thumb.jpg");
     const saved = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/e/${event.share_token}/photos");
