@@ -98,6 +98,9 @@ describe("host events", () => {
     expect(page).not.toContain("Revoke link");
     expect(page).toContain('<dialog id="new-sheet" class="sheet"');
     expect(page).toContain('<body class="host">');
+    expect(page).toContain("You'll get a link and a QR code to share.");
+    expect(page).toContain('<a class="new-event" href="/host/new">New event</a>');
+    expect(page).not.toContain('<p class="signed-in">');
     expect(page).toContain('<small class="left">90 days left</small>');
   });
 

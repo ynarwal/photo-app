@@ -2231,16 +2231,26 @@ ${STYLES}
 <style>
 a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
 a.fab svg { width: 28px; height: 28px; }
+a.new-event { display: none; }
+.who { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; }
+.appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
+.new-sheet-hint { margin: 0 0 var(--space-sm); color: var(--muted); }
+@media (min-width: 900px) {
+  a.fab { display: none; }
+  body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); margin-bottom: var(--space-md); border-radius: var(--radius-control); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; text-decoration: none; }
+  .who { max-width: 20rem; }
+}
 </style>
 </head>
 <body class="host">
-${appBar("Your events",`<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>`)}
-<p class="signed-in">Signed in as ${escapeHtml(email)}</p>
+${appBar("Your events",`<form method="post" action="/logout" class="account"><span class="who" title="Signed in as ${escapeHtml(email)}">${escapeHtml(email)}</span><button type="submit" class="secondary">Sign out</button></form>`)}
+<a class="new-event" href="/host/new">New event</a>
 ${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : '<p class="empty">No events yet</p>'}
 <a class="fab" href="/host/new" aria-label="New event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></a>
 <dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
 <form method="post" action="/host">
 <h2 id="new-title">New event</h2>
+<p class="new-sheet-hint">You'll get a link and a QR code to share.</p>
 <label>Event name <input type="text" name="name" maxlength="${EVENT_NAME_MAX}" required></label>
 <label>Date <input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required></label>
 <button type="submit">Create event</button>
@@ -2250,7 +2260,7 @@ ${events.results.length ? `<div class="events">${events.results.map(eventRow).jo
 <script>
 ${HOST_SHEETS_SCRIPT}
 const newSheet = document.getElementById("new-sheet");
-document.querySelector(".fab").addEventListener("click", (e) => {
+for (const opener of document.querySelectorAll("a.fab, a.new-event")) opener.addEventListener("click", (e) => {
   e.preventDefault();
   openSheet(newSheet);
   newSheet.querySelector("input").focus();

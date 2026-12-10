@@ -115,7 +115,7 @@ describe("/host", () => {
     const page = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } });
     const body = await page.text();
 
-    expect(body).toContain("Signed in as me@example.com");
+    expect(body).toContain('<span class="who" title="Signed in as me@example.com">me@example.com</span>');
     expect(body).toContain("Sign out");
 
     const out = await exports.default.fetch(`${ORIGIN}/logout`, { method: "POST", headers: { cookie }, redirect: "manual" });
