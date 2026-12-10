@@ -115,8 +115,11 @@ figure.selected img { opacity: 0.6; }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: var(--counter-black); color: var(--print-white); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
-#viewer .step { position: absolute; top: 50%; width: 44px; height: 64px; margin: -32px 0 0; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--print-white); font-size: 36px; opacity: 0; }
-#viewer .step:focus-visible { opacity: 1; background: var(--counter-black); }
+#viewer .step { display: none; position: absolute; top: 50%; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--counter-black); color: var(--print-white); font-size: 32px; line-height: 1; transition: opacity 180ms ease-out; }
+@media (pointer: fine) {
+  #viewer .step { display: flex; align-items: center; justify-content: center; }
+  #viewer .step[hidden], #viewer.bar-away .step { display: none; }
+}
 #prev { left: 4px; }
 #next { right: 4px; }
 #viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--counter-black); transition: opacity 180ms ease-out; }
