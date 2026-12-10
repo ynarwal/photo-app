@@ -54,24 +54,18 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   for (const size of WIDTHS) {
     await host.setViewportSize({ width: size.width, height: size.height });
     await host.goto(eventPath);
-    const labels = host.locator(".covers .pick");
-    expect(await labels.count()).toBe(3);
-    const boxes = await labels.evaluateAll((els) =>
+    await host.getByRole("button", { name: "Change" }).click();
+    const tiles = host.locator("#cover-grid .tile");
+    await expect(tiles).toHaveCount(2);
+    const boxes = await tiles.evaluateAll((els) =>
       els.map((el) => {
-        const textHeight = (node: Element) => {
-          const range = document.createRange();
-          range.selectNodeContents(node);
-          return range.getBoundingClientRect().height;
-        };
-        const text = el.querySelector(".none");
-        const tile = (el.querySelector("img, .none") as HTMLElement).getBoundingClientRect();
-        return { w: Math.round(tile.width), h: Math.round(tile.height), textHeight: text ? textHeight(text) : 0 };
+        const box = el.getBoundingClientRect();
+        return { w: Math.round(box.width), h: Math.round(box.height) };
       }),
     );
     for (const b of boxes) {
       expect(b.w, size.name).toBe(boxes[0]!.w);
       expect(b.h, size.name).toBe(boxes[0]!.w);
     }
-    expect(boxes[0]!.textHeight, `${size.name}: None label wraps`).toBeLessThan(30);
   }
 });

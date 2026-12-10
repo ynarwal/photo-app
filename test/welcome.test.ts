@@ -36,6 +36,17 @@ const save = (eventId: number, cookie: string, fields: Record<string, string>) =
 
 const guestPage = async (token: string) => (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } })).text();
 
+describe("cover photo list", () => {
+  it("pages the host's own approved photos and refuses others", async () => {
+    const { eventId, photo, host } = await setup("d5".repeat(16));
+    const get = (cookie: string, query = "") =>
+      exports.default.fetch(`${ORIGIN}/host/events/${eventId}/cover-photos${query}`, { headers: { cookie } });
+    expect(await (await get(host)).json()).toEqual({ ids: [photo], more: false });
+    expect(await (await get(host, "?offset=1")).json()).toEqual({ ids: [], more: false });
+    expect((await get("")).status).toBe(404);
+  });
+});
+
 describe("cover photo and welcome note", () => {
   it("shows the cover and an escaped note with line breaks to guests", async () => {
     const token = "c1".repeat(16);

@@ -36,8 +36,9 @@ test("a guest sees the host's cover and welcome note with the upload button abov
 
   await host.reload();
   await host.getByLabel("Welcome note").fill("Thanks for coming!\nAdd your photos below.");
-  await host.locator(".covers .pick").nth(1).click();
-  await host.getByRole("button", { name: "Save", exact: true }).click();
+  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#cover-grid .tile").first().click();
+  await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
   await page.reload();
   await expect(page.locator(".banner")).toBeVisible();
@@ -70,8 +71,9 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
 
   await host.reload();
   await host.getByLabel("Welcome note").fill("Welcome to our weekend! ".repeat(6).slice(0, 140));
-  await host.locator(".covers .pick").nth(1).click();
-  await host.getByRole("button", { name: "Save", exact: true }).click();
+  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#cover-grid .tile").first().click();
+  await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
   await page.reload();
   await expect(page.locator(".banner")).toBeVisible();
@@ -85,4 +87,44 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await page.reload();
   await expect(page.locator(".welcome")).toBeHidden();
   await expect(page.locator(".banner")).toBeVisible();
+});
+
+test("the host event page shows one small cover preview and picks a cover from a sheet", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'welcome3-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Cover sheet ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-17");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+
+  await page.goto(path);
+  await joinAs(page, "Eve");
+  const files = [1, 2, 3].map((n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: PNG }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("#grid figure")).toHaveCount(3);
+
+  await host.reload();
+  await expect(host.locator(".cover-row")).toContainText("No cover");
+  await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
+  await host.getByRole("button", { name: "Change" }).click();
+  await expect(host.locator("#cover-grid .tile")).toHaveCount(3);
+  await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
+  await host.locator("#cover-grid .tile").first().click();
+  await expect(host.locator("section.event img.cover-preview")).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator(".banner")).toBeVisible();
+
+  await host.getByRole("button", { name: "Change" }).click();
+  await host.getByRole("button", { name: "No cover" }).click();
+  await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(".banner")).toHaveCount(0);
 });

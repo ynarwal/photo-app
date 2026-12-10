@@ -33,6 +33,7 @@ const COVERED_ROUTES = [
   "REVIEW_PATH_PATTERN",
   "EXTEND_PATH_PATTERN",
   "WELCOME_PATH_PATTERN",
+  "COVER_PHOTOS_PATH_PATTERN",
   "HOST_PASSWORD_PATH_PATTERN",
   "EVENT_PATH_PATTERN",
   "PHOTO_DELETE_PATH_PATTERN",
@@ -233,6 +234,7 @@ describe("host B", () => {
     const hostRoutes = [
       ["GET", `/host/events/${aId}`],
       ["GET", `/host/events/${aId}/cards`],
+      ["GET", `/host/events/${aId}/cover-photos`],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],
