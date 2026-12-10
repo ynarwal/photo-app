@@ -2,7 +2,7 @@ name: Planner
 
 on:
   schedule:
-    - cron: "23 15 * * *"
+    - cron: "23 */2 * * *"
   workflow_dispatch:
 
 permissions:
