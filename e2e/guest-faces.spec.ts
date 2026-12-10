@@ -26,6 +26,7 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
 
   await page.goto(path);
   await joinAs(page, "Cleo");
+  await page.locator("#menu-btn").click();
   await page.locator("#me").click();
   await expect(page.locator("#optin-switch")).toHaveCount(0);
   await page.locator("#me-close").click();
@@ -34,6 +35,7 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
   await expect(host.getByRole("switch", { name: HOST_SWITCH })).toBeChecked();
 
   await page.goto(path);
+  await page.locator("#menu-btn").click();
   await page.locator("#me").click();
   const guestSwitch = page.getByRole("switch", { name: /Find photos I'm in/ });
   await expect(page.getByText("Your face will be matched in this event's photos")).toBeVisible();
@@ -42,11 +44,13 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
   await expect(page.locator("#optin-status")).toHaveText("");
 
   await page.reload();
+  await page.locator("#menu-btn").click();
   await page.locator("#me").click();
   await expect(guestSwitch).toBeChecked();
   await guestSwitch.uncheck();
 
   await page.reload();
+  await page.locator("#menu-btn").click();
   await page.locator("#me").click();
   await expect(guestSwitch).not.toBeChecked();
 });

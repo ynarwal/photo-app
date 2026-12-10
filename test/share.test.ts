@@ -95,7 +95,7 @@ describe("guest name", () => {
 
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
     expect(page).toContain("Mon 1 Jun");
-    expect(page).toContain('id="me" aria-label="Change name, now Zoë">Z</button>');
+    expect(page).toContain('aria-label="Change name, now Zoë">Change name</button>');
     expect(page).toContain('<dialog id="me-sheet">');
     expect(page).not.toContain("Expires in");
   });
