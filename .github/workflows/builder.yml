@@ -106,6 +106,7 @@ jobs:
 
             You are on the branch factory/issue-${{ steps.pick.outputs.issue }}. Make the change, run `npm run typecheck`, `npm test` and `npm run e2e` until all pass, commit, and push the branch to origin.
             Don't open the pull request; the workflow does that from your summary.
+            Set closes_issue to false when this pull request does only part of the issue and the issue should stay open. The workflow adds the "Closes" or "Part of" line, so leave it out of pr_body.
             Change files with the Edit and Write tools, not with python, heredocs or temp files.
 
             If you can't finish, push what is useful (if anything) and explain what blocked you.
@@ -116,7 +117,7 @@ jobs:
             --max-turns 200
             --permission-mode acceptEdits
             --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(.claude/skills/impeccable/scripts/impeccable:*)"
-            --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body"]}'
+            --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"closes_issue":{"type":"boolean"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body","closes_issue"]}'
 
       - if: always() && steps.claude.outputs.execution_file
         uses: actions/upload-artifact@v7
@@ -133,7 +134,9 @@ jobs:
         run: |
           title=$(jq -r .pr_title <<<"$RESULT")
           body=$(jq -r .pr_body <<<"$RESULT")
-          gh pr create --head "factory/issue-${ISSUE}" --title "$title" --label factory --body "$(printf '%s\n\nCloses #%s' "$body" "$ISSUE")"
+          link="Part of"
+          if [ "$(jq -r .closes_issue <<<"$RESULT")" = "true" ]; then link="Closes"; fi
+          gh pr create --head "factory/issue-${ISSUE}" --title "$title" --label factory --body "$(printf '%s\n\n%s #%s' "$body" "$link" "$ISSUE")"
 
       - if: >-
           always() && steps.pick.outputs.issue &&

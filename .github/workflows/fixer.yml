@@ -129,6 +129,8 @@ jobs:
       - id: claude
         if: steps.decide.outputs.pr
         uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ steps.app.outputs.token }}
@@ -144,11 +146,12 @@ jobs:
             You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
             Run `npm run typecheck`, `npm test` and `npm run e2e` until all pass, then commit and push to origin.
             Pushes that change `.github/workflows/` are rejected, so don't edit them.
+            If the problem is in the pull request description, read it with `gh pr view ${{ steps.decide.outputs.pr }} --json body`, write the fixed body to a file with the Write tool, and apply it with `gh pr edit ${{ steps.decide.outputs.pr }} --body-file <file>`. That reruns the reviewer, so you don't need to push a commit for it.
             Change files with the Edit and Write tools, not with python, heredocs or temp files.
           claude_args: >-
             --max-turns 60
             --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(gh pr view ${{ steps.decide.outputs.pr }} --json body),Bash(gh pr edit ${{ steps.decide.outputs.pr }} --body-file:*)"
             --json-schema '{"type":"object","properties":{"pushed":{"type":"boolean"},"summary":{"type":"string"}},"required":["pushed","summary"]}'
 
       - if: always() && steps.decide.outputs.pr
