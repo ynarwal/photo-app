@@ -33,7 +33,9 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await host.getByRole("switch", { name: "Invite-only" }).check();
   await expect(host.getByLabel("Invite a guest")).toBeVisible();
 
-  expect((await page.goto(eventPath))?.status()).toBe(404);
+  await page.goto(eventPath);
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByRole("heading", { name })).toHaveCount(0);
 
   const inviteToken = randomBytes(16).toString("hex");
   sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES (${eventId}, 'guest-${RUN}@example.com', '${inviteToken}', ${Date.now()})`);
