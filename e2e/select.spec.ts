@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -25,8 +26,7 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   const files = [1, 2, 3].map((n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: PNG }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(3);

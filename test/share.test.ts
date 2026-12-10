@@ -84,8 +84,9 @@ describe("guest name", () => {
   it("asks for a name on first visit and remembers it afterwards", async () => {
     await addEvent("h@example.com", token, "Party");
     const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
-    expect(first).toContain('name="name"');
-    expect(first).not.toContain("Mon 1 Jun");
+    expect(first).toContain('<dialog id="name-sheet"');
+    expect(first).not.toContain('<dialog id="me-sheet"><form');
+    expect(first).not.toContain('aria-label="Change name, now');
 
     const saved = await submit("  Zoë  ");
     expect(saved.status).toBe(303);

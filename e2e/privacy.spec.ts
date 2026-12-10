@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -49,8 +50,7 @@ test("each event is visible only through its own link", async ({ browser, page }
   await createEvent(ben, trip);
 
   await page.goto(weddingPath);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await expect(page.getByRole("heading", { name: wedding })).toBeVisible();
   await expect(page.getByText(trip)).toHaveCount(0);
 
@@ -77,8 +77,7 @@ test("an event's zip holds only its own photos", async ({ browser, page, request
   for (const [path, who] of [[anaPath, "Alma"], [benPath, "Bruno"]] as const) {
     await page.context().clearCookies();
     await page.goto(path);
-    await page.getByLabel("Your name").fill(who);
-    await page.getByRole("button", { name: "Continue" }).click();
+    await joinAs(page, who);
     await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
     await expect(page.locator("button.open")).toHaveCount(1);
   }
@@ -104,8 +103,7 @@ test("a host's events list shows only covers from their own events", async ({ br
   await createEvent(ben, `Cover B ${RUN}`);
 
   await page.goto(anaPath);
-  await page.getByLabel("Your name").fill("Alma");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("button.open")).toHaveCount(1);
 
@@ -148,8 +146,7 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   const ana = await signedInHost(browser, `pwp-ana-${RUN}@example.com`);
   const anaPath = await createEvent(ana, `Locked ${RUN}`);
   await page.goto(anaPath);
-  await page.getByLabel("Your name").fill("Alma");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("button.open")).toHaveCount(1);
   const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
@@ -173,8 +170,7 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
   const anaPath = await createEvent(ana, `Slide A ${RUN}`);
   const benPath = await createEvent(ben, `Slide B ${RUN}`);
   await page.goto(benPath);
-  await page.getByLabel("Your name").fill("Bruno");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Bruno");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("button.open")).toHaveCount(1);
   const benPhoto = (await page.locator("button.open img").first().getAttribute("src"))!.split("/")[4]!;

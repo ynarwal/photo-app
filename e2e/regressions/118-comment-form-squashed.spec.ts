@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
+import { joinAs } from "../join";
 
 test("#118 the comment input fills the row and the Post button stays compact", async ({ browser, page }) => {
   const host = await signedInHost(browser, "reg118");
@@ -11,8 +12,7 @@ test("#118 the comment input fills the row and the Post button stays compact", a
 
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(new URL(link, BASE_URL).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await page.locator("button.open").click();
   await expect(page.locator("#viewer")).toBeVisible();

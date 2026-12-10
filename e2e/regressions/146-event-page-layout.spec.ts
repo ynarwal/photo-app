@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
+import { joinAs } from "../join";
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 800 },
@@ -16,8 +17,7 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link, BASE_URL).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
     { name: "a.png", mimeType: "image/png", buffer: PNG },
     { name: "b.png", mimeType: "image/png", buffer: PNG },

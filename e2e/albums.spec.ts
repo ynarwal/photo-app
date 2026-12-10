@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -32,8 +33,7 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Ceremony"]);
 
   await page.goto(path);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
   await page.getByLabel("Album for new photos").selectOption({ label: "Ceremony" });

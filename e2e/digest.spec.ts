@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const RUN = randomBytes(3).toString("hex");
 const TOKEN = randomBytes(16).toString("hex");
@@ -15,8 +16,7 @@ test("a guest can ask for new-photo emails after uploading", async ({ page }) =>
   const sql = `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('digest-${RUN}@example.com', 'Digest ${RUN}', '2027-01-15', '${TOKEN}', ${Date.now()})`;
   execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
   await page.goto(`/e/${TOKEN}`);
-  await page.getByLabel("Your name").fill("Dee");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Dee");
   await expect(page.locator("#digest")).toBeHidden();
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);

@@ -1,0 +1,145 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Browser } from "@playwright/test";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const VIEWPORT = { width: 360, height: 740 };
+const VOID_RED = "rgb(229, 72, 77)";
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+const FILE = { name: "a.png", mimeType: "image/png", buffer: PNG };
+
+test.use({ viewport: VIEWPORT });
+
+async function newEventLink(browser: Browser, label: string): Promise<string> {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'sheets-${label}-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Sheets ${label} ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await context.close();
+  return new URL(link).pathname;
+}
+
+test("a first-time guest gives a name in a sheet, then the picker opens and the photo lands in the grid", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "first");
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() === "POST") await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await page.goto(link);
+  await expect(page.locator("#name-sheet")).toBeHidden();
+
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  await expect(page.locator("#name-sheet")).toBeVisible();
+  const sheetBox = await page.locator("#name-sheet").boundingBox();
+  expect(sheetBox!.y + sheetBox!.height).toBeGreaterThan(VIEWPORT.height - 1);
+  await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
+  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("#name-sheet")).toBeHidden();
+  await (await chooserPromise).setFiles([FILE]);
+
+  const tile = page.locator(".uploading");
+  await expect(tile).toHaveCount(1);
+  await expect(tile.locator("> div")).toHaveCSS("opacity", "0.5");
+  await expect(tile.locator("svg[role=progressbar]")).toBeVisible();
+  await expect(page.locator("#grid > *").first()).toHaveClass(/uploading/);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+  await expect(page.locator("figure.arrived")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#counter")).toHaveText("001");
+});
+
+test("a returning guest goes straight to the picker", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "return");
+  await page.goto(link);
+  const first = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
+  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await first;
+
+  await page.goto(link);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  await chooser;
+  await expect(page.locator("#name-sheet")).toBeHidden();
+});
+
+test("a failed upload shows a red message and can be retried", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "fail");
+  let failNext = true;
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() === "POST" && failNext) {
+      failNext = false;
+      await route.fulfill({ status: 500, body: "boom" });
+      return;
+    }
+    await route.continue();
+  });
+  await page.goto(link);
+  const chooserPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
+  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await (await chooserPromise).setFiles([FILE]);
+
+  const sheet = page.locator("#upload-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("#failed p")).toContainText("a.png");
+  await expect(sheet.locator("#failed p")).toHaveCSS("color", VOID_RED);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+
+  await sheet.getByRole("button", { name: "Retry" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator("#counter")).toHaveText("001");
+});
+
+test("keyboard users open and close the sheet and focus returns to the shutter", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "keys");
+  await page.goto(link);
+  const shutter = page.getByRole("button", { name: "Add photos" });
+  await shutter.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#name-sheet")).toBeVisible();
+
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest("#name-sheet"))).toBe(true);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#name-sheet")).toBeHidden();
+  await expect(shutter).toBeFocused();
+});
+
+test("tapping the dimmed page or swiping down closes the sheet", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "dismiss");
+  await page.goto(link);
+  const shutter = page.getByRole("button", { name: "Add photos" });
+  await shutter.click();
+  await expect(page.locator("#name-sheet")).toBeVisible();
+  await page.mouse.click(VIEWPORT.width / 2, 20);
+  await expect(page.locator("#name-sheet")).toBeHidden();
+  await expect(shutter).toBeFocused();
+
+  await shutter.click();
+  await expect(page.locator("#name-sheet")).toBeVisible();
+  await page.locator("#name-sheet").evaluate((el) => {
+    el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientY: 500 }));
+    el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientY: 620 }));
+  });
+  await expect(page.locator("#name-sheet")).toBeHidden();
+});

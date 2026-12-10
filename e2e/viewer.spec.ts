@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -26,8 +27,7 @@ test("guests open photos full size, step through them and download", async ({ br
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
     { name: "a.png", mimeType: "image/png", buffer: PNG },
     { name: "b.png", mimeType: "image/png", buffer: PNG },
@@ -106,8 +106,7 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   const path = new URL(link).pathname;
 
   await page.goto(path);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
   await page.reload();
@@ -201,8 +200,7 @@ test("event header stays visible while scrolling and the count updates", async (
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await page.getByLabel("Your name").fill("Cleo");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Cleo");
   await expect(page.locator("#counter")).toHaveText("000");
   const files = Array.from({ length: 24 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
   await page.locator("#pick").setInputFiles(files);

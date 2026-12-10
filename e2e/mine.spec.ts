@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -27,14 +28,12 @@ test("a guest can filter to Mine and delete their own photo only", async ({ brow
   const other = await browser.newContext();
   const otherPage = await other.newPage();
   await otherPage.goto(path);
-  await otherPage.getByLabel("Your name").fill("Dee");
-  await otherPage.getByRole("button", { name: "Continue" }).click();
+  await joinAs(otherPage, "Dee");
   await otherPage.locator("#pick").setInputFiles([{ name: "d.png", mimeType: "image/png", buffer: PNG }]);
   await expect(otherPage.locator("#grid figure")).toHaveCount(1);
 
   await page.goto(path);
-  await page.getByLabel("Your name").fill("Eve");
-  await page.getByRole("button", { name: "Continue" }).click();
+  await joinAs(page, "Eve");
   await page.locator("#pick").setInputFiles([{ name: "e.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#grid figure")).toHaveCount(2);
   await page.reload();

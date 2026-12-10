@@ -141,9 +141,26 @@ figure.selected img { opacity: 0.6; }
 .banner { display: block; width: 100%; height: 96px; object-fit: cover; border-radius: 12px; margin: 0 0 8px; background: var(--line); }
 .welcome { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
-#status, #uploads li { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
-#uploads { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-#uploads button { min-height: 32px; padding: 2px 12px; margin-left: 8px; }
+#status { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); animation: sheet-up 220ms ease-out; touch-action: pan-x; }
+dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+dialog.sheet .hint { margin: 0; color: var(--muted-dark); }
+dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--void-red); }
+dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--body-raised); color: var(--print-white); border: 1px solid var(--line-dark); }
+dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
+dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
+dialog.sheet button.secondary { background: transparent; color: var(--print-white); border-color: var(--line-dark); }
+dialog.sheet button:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+#failed { list-style: none; margin: 0; padding: 0; }
+#failed p { margin: var(--space-sm) 0 0; color: var(--void-red); }
+.uploading { position: relative; min-width: 0; }
+.uploading > div { position: relative; opacity: 0.5; }
+.uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.uploading svg { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; transform: rotate(-90deg); fill: none; stroke: #fff; stroke-width: 2; }
+figure.arrived { animation: arrive 200ms ease-out; }
+@keyframes arrive { from { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet, figure.arrived { animation: none; } }
 #add { width: 56px; height: 56px; min-height: 56px; padding: 0; margin: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 #add svg { width: 28px; height: 28px; }
 body.event { --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); max-width: none; padding: 0 0 calc(120px + env(safe-area-inset-bottom)); }
@@ -178,8 +195,7 @@ body.event #add:active { transform: scale(0.94); }
 body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.event #add svg { width: 32px; height: 32px; }
 body.event #progress { position: absolute; left: var(--space-md); right: var(--space-md); bottom: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); padding-bottom: var(--space-sm); pointer-events: none; }
-body.event #progress > *, body.event #uploads li { pointer-events: auto; }
-body.event #uploads { align-items: center; }
+body.event #progress > * { pointer-events: auto; }
 #flash { position: fixed; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
 #flash.on { opacity: 0.4; }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }

@@ -23,8 +23,8 @@ test("guest name prompt focuses the name field and shows the button without scro
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await expect(page.getByRole("heading", { name: `You're joining Auth party ${RUN}` })).toBeVisible();
-  await expect(page.getByLabel("Your name")).toBeFocused();
-  const button = await page.getByRole("button", { name: "Continue" }).boundingBox();
-  expect(button!.y + button!.height).toBeLessThanOrEqual(VIEWPORT.height);
+  await page.getByRole("button", { name: "Add photos" }).click();
+  const sheet = page.locator("#name-sheet");
+  await expect(sheet.getByLabel("Your name")).toBeFocused();
+  await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
 });

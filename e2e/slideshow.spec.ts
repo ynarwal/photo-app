@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
@@ -31,9 +32,8 @@ async function createEvent(host: Page, name: string): Promise<string> {
 
 async function addPhoto(guest: Page, path: string, who: string) {
   await guest.goto(path);
-  if (await guest.getByLabel("Your name").isVisible()) {
-    await guest.getByLabel("Your name").fill(who);
-    await guest.getByRole("button", { name: "Continue" }).click();
+  if (!(await guest.evaluate(() => document.cookie.includes("guest_name=")))) {
+    await joinAs(guest, who);
   }
   const before = await guest.locator("button.open").count();
   await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
