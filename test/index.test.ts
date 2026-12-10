@@ -3,14 +3,15 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 
 describe("home page", () => {
-  it("draws a varied phone preview with the add button and Download all pill", async () => {
+  it("draws the phone preview with a band, counter, tile grid and shutter, right after the hero", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    const fills = [...page.matchAll(/<i style="background:([^"]+)"><\/i>/g)].map((m) => m[1]);
-    expect(fills).toHaveLength(12);
-    expect(new Set(fills).size).toBe(12);
+    expect([...page.matchAll(/<i><\/i>/g)]).toHaveLength(12);
     expect(page).toContain('<div class="phone" aria-hidden="true">');
-    expect(page).toContain('<b class="add">');
-    expect(page).toContain('<b class="pill">Download all</b>');
+    expect(page).toContain('<span class="mockcount">');
+    expect(page).toContain('<b class="shutter">');
+    expect(page).not.toContain('class="add"');
+    expect(page.indexOf('class="phone"')).toBeLessThan(page.indexOf("How it works"));
+    expect(page).toContain('<header class="appbar"><strong>Photos</strong><a href="/login">Sign in</a></header>');
   });
 
   it("serves the landing page as HTML", async () => {
@@ -24,7 +25,6 @@ describe("home page", () => {
     expect(page).toContain("<title>Photos: one link for everyone's photos</title>");
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
-    expect(page).toContain('Already have an event? <a href="/login">Sign in</a>');
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
     expect(page).toContain("Everyone sees every photo and can download them all.");
     expect(page).toContain("The host gets a warning email first and can extend once.");
