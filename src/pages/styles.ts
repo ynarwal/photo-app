@@ -102,8 +102,19 @@ figure.selected img { opacity: 0.6; }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
-#viewer .nav { display: flex; gap: 8px; padding: 8px; }
-#viewer .nav button { flex: 1; min-height: 44px; margin: 0; }
+#viewer .step { position: absolute; top: 50%; width: 44px; height: 64px; margin: -32px 0 0; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: #fff; font-size: 36px; opacity: 0; }
+#viewer .step:focus-visible { opacity: 1; background: #000; }
+#prev { left: 4px; }
+#next { right: 4px; }
+#viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: #000; transition: opacity 180ms ease-out; }
+#viewer-bar.away { opacity: 0; visibility: hidden; transition: opacity 180ms ease-out, visibility 0s 180ms; }
+#viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); animation: sheet-up 220ms ease-out; }
+#delete-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
+#delete-sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; border-radius: var(--radius-pill); }
+#delete-sheet .danger { background: transparent; color: var(--void-red); border: 1px solid var(--void-red); }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } #viewer-bar { transition: none; } }
 #viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 28px; line-height: 1; }
 #viewer .info { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 #viewer #who { font-weight: 700; min-width: 0; }

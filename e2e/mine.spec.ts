@@ -44,9 +44,9 @@ test("a guest can filter to Mine and delete their own photo only", async ({ brow
   await expect(page).toHaveURL(/mine=1/);
   await expect(page.locator("#grid figure")).toHaveCount(1);
 
-  page.on("dialog", (d) => d.accept());
   await page.locator("#grid button.open").click();
   await page.getByRole("button", { name: "Delete photo" }).click();
+  await page.locator("#delete-confirm").click();
   await expect(page.locator("#grid figure")).toHaveCount(0);
 
   await page.goto(path);

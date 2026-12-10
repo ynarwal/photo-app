@@ -13,11 +13,11 @@ const DYNAMIC = ["time", ".when", ".link", ".qr", "img", "p:has-text('Signed in 
 
 test.use({ viewport: VIEWPORT });
 
-function shot(page: Page, name: string, scheme: string) {
+function shot(page: Page, name: string, scheme: string, masked = DYNAMIC) {
   return expect(page).toHaveScreenshot(`${name}-${scheme}.png`, {
     fullPage: true,
     animations: "disabled",
-    mask: DYNAMIC.map((selector) => page.locator(selector)),
+    mask: masked.map((selector) => page.locator(selector)),
     maxDiffPixelRatio: 0.002,
   });
 }
@@ -71,6 +71,6 @@ for (const scheme of ["light", "dark"] as const) {
     await guest.getByRole("button", { name: "Post" }).click();
     await expect(guest.locator("#comments p")).toHaveCount(1);
     await expect(guest.locator("#viewer")).toBeVisible();
-    await shot(guest, "viewer", scheme);
+    await shot(guest, "viewer", scheme, DYNAMIC.filter((selector) => selector !== "img"));
   });
 }
