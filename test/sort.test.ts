@@ -47,7 +47,7 @@ describe("sort and filter", () => {
     expect(await ids(token, "?by=Nobody")).toEqual([]);
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}?by=Bob`, { headers: { cookie: "guest_name=Zoe" } });
     const page = await res.text();
-    expect(page).toContain('<option value="Ann">Ann</option>');
-    expect(page).toContain('<option value="Bob" selected>Bob</option>');
+    expect(page).toContain('<input type="radio" name="by" value="Ann"> Ann');
+    expect(page).toContain('<input type="radio" name="by" value="Bob" checked> Bob');
   });
 });
