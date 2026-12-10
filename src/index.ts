@@ -203,6 +203,8 @@ const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
 const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
 const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
 const WELCOME_NOTE_MAX = 280;
+const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
+const COVER_PAGE_SIZE = 30;
 const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
@@ -1709,7 +1711,7 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
     .bind(id, email)
     .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null; approval_required: number }>();
   if (!event) return notFound();
-  const photoIds = (await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 60").bind(event.id).all<{ id: string }>()).results;
+  const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
   const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>()).results;
   const review = pending.length
     ? `<div class="card review">
@@ -1722,9 +1724,13 @@ ${pending
   .join("\n")}
 </div>`
     : "";
-  const covers = photoIds
-    .map((p) => `<label class="pick"><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo"><input type="radio" name="cover" value="${p.id}"${p.id === event.cover_photo_id ? " checked" : ""}></label>`)
-    .join("");
+  const coverPreview = event.cover_photo_id
+    ? `<img class="cover-preview" src="/e/${event.share_token}/photos/${event.cover_photo_id}/thumb" alt="">`
+    : `<span class="cover-preview" aria-hidden="true"></span>`;
+  const coverPicker = hasPhotos
+    ? `<input type="hidden" name="cover" value="${event.cover_photo_id ?? ""}">
+<div class="cover-row">${coverPreview}<span>${event.cover_photo_id ? "Cover photo" : "No cover"}</span><button type="button" class="secondary" id="cover-change">Change</button></div>`
+    : '<p class="note">Upload photos to pick a cover.</p>';
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const extend = event.extended
     ? ""
@@ -1748,12 +1754,14 @@ button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px
 div.card h2 { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
-.covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; border: 0; padding: 0; margin: 0 0 8px; min-width: 0; }
-.covers legend { grid-column: 1 / -1; padding: 0; margin-bottom: 4px; }
-.pick { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0; }
-.pick input { width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; }
-.pick img, .pick .none { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: var(--line); color: var(--muted); }
-.pick:has(input:checked) img, .pick:has(input:checked) .none { outline: 3px solid var(--accent); }
+.cover-row { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
+.cover-row > span:not(.cover-preview) { flex: 1; }
+.cover-row button { width: auto; margin: 0; }
+.cover-preview { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); }
+#cover-sheet .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-height: 55vh; overflow-y: auto; margin-top: var(--space-sm); }
+dialog.sheet button.tile { margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
+dialog.sheet button.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
 textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 textarea:focus { outline: none; border-color: var(--accent); }
 .welcome-form .note { margin-top: 0; }
@@ -1792,7 +1800,7 @@ ${statsCard(await eventStats(env, event.id))}
 <form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">
 <label>Welcome note <textarea name="note" maxlength="${WELCOME_NOTE_MAX}" rows="3">${escapeHtml(event.welcome_note ?? "")}</textarea></label>
 <p class="note">Up to ${WELCOME_NOTE_MAX} characters.</p>
-${covers ? `<fieldset class="covers"><legend>Cover photo</legend><label class="pick"><span class="none">None</span><input type="radio" name="cover" value=""${event.cover_photo_id ? "" : " checked"}></label>${covers}</fieldset>` : '<p class="note">Upload photos to pick a cover.</p>'}
+${coverPicker}
 <button type="submit" class="secondary">Save</button>
 </form>
 </div>
@@ -1825,6 +1833,11 @@ ${extend}
 <p class="note">Old link and QR code stop working. Photos stay.</p>
 </div>
 </section>
+<dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title">
+<div class="sheet-header"><h2 id="cover-title">Cover photo</h2><button type="button" class="secondary text cancel">Close</button></div>
+<button type="button" class="secondary" id="cover-none">No cover</button>
+<div class="cover-grid" id="cover-grid"></div>
+</dialog>
 <dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
 <h2 id="revoke-title">Revoke this link?</h2>
 <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
@@ -1833,6 +1846,53 @@ ${extend}
 </dialog>
 <script>
 ${HOST_SHEETS_SCRIPT}
+const coverChange = document.getElementById("cover-change");
+if (coverChange) {
+  const coverSheet = document.getElementById("cover-sheet");
+  const coverGrid = document.getElementById("cover-grid");
+  const welcomeForm = document.querySelector(".welcome-form");
+  const photoBase = "/e/${event.share_token}/photos/";
+  let loaded = 0;
+  let more = true;
+  let loading = false;
+  async function loadCovers() {
+    if (loading || !more) return;
+    loading = true;
+    const res = await fetch("/host/events/${event.id}/cover-photos?offset=" + loaded);
+    loading = false;
+    if (!res.ok) return;
+    const page = await res.json();
+    more = page.more;
+    loaded += page.ids.length;
+    for (const id of page.ids) {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "tile";
+      tile.setAttribute("aria-label", "Use this photo");
+      if (id === welcomeForm.cover.value) tile.setAttribute("aria-current", "true");
+      const img = document.createElement("img");
+      img.src = photoBase + id + "/thumb";
+      img.alt = "";
+      img.loading = "lazy";
+      tile.append(img);
+      tile.addEventListener("click", () => chooseCover(id));
+      coverGrid.append(tile);
+    }
+    if (more && coverGrid.scrollHeight <= coverGrid.clientHeight) loadCovers();
+  }
+  function chooseCover(id) {
+    welcomeForm.cover.value = id;
+    welcomeForm.submit();
+  }
+  coverChange.addEventListener("click", () => {
+    openSheet(coverSheet);
+    loadCovers();
+  });
+  document.getElementById("cover-none").addEventListener("click", () => chooseCover(""));
+  coverGrid.addEventListener("scroll", () => {
+    if (coverGrid.scrollTop + coverGrid.clientHeight >= coverGrid.scrollHeight - 200) loadCovers();
+  });
+}
 const revokeForm = document.querySelector(".revoke");
 const revokeSheet = document.getElementById("revoke-sheet");
 revokeForm.addEventListener("submit", (e) => {
@@ -1916,6 +1976,20 @@ async function reviewPhoto(request: Request, env: Env, id: string, target: strin
   if (!pending) return notFound();
   const removed = await removePhoto(env, event, target);
   return removed.status === 204 ? back : removed;
+}
+
+async function coverPhotos(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return notFound();
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`).bind(id, email).first<EventRow>();
+  if (!event) return notFound();
+  const offset = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("offset") ?? "0", 10) || 0);
+  const rows = (
+    await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?")
+      .bind(event.id, COVER_PAGE_SIZE + 1, offset)
+      .all<{ id: string }>()
+  ).results;
+  return Response.json({ ids: rows.slice(0, COVER_PAGE_SIZE).map((r) => r.id), more: rows.length > COVER_PAGE_SIZE });
 }
 
 async function setWelcome(request: Request, env: Env, id: string): Promise<Response> {
@@ -2340,6 +2414,8 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
     if (approvalMatch && request.method === "POST") return setApproval(request, env, approvalMatch[1]!);
     const reviewMatch = REVIEW_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (reviewMatch && request.method === "POST") return reviewPhoto(request, env, reviewMatch[1]!, reviewMatch[2]!, reviewMatch[3]!);
+    const coverPhotosMatch = COVER_PHOTOS_PATH_PATTERN.exec(new URL(request.url).pathname);
+    if (coverPhotosMatch && request.method === "GET") return coverPhotos(request, env, coverPhotosMatch[1]!);
     const welcomeMatch = WELCOME_PATH_PATTERN.exec(new URL(request.url).pathname);
     if (welcomeMatch && request.method === "POST") return setWelcome(request, env, welcomeMatch[1]!);
     const passwordSetMatch = HOST_PASSWORD_PATH_PATTERN.exec(new URL(request.url).pathname);
