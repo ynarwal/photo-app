@@ -2,7 +2,7 @@ name: Builder
 
 on:
   issues:
-    types: [labeled]
+    types: [labeled, closed]
   pull_request:
     types: [closed]
   schedule:
@@ -13,6 +13,17 @@ permissions:
   contents: read
 
 jobs:
+  tidy:
+    if: github.event_name == 'issues' && github.event.action == 'closed' && contains(github.event.issue.labels.*.name, 'in-progress')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress
+
   build:
     if: >-
       vars.FACTORY_ENABLED == 'true' &&
