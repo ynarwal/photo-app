@@ -1160,9 +1160,40 @@ function showStatus() {
   if (finished < total) status.textContent = "Uploading " + (finished + 1) + " of " + total;
   else status.textContent = failed ? failed + " failed. Tap Retry." : "All " + total + " uploaded";
 }
-function run(file, tile) {
+const UNSENT_STORE = "unsent";
+function openUnsentDb() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) { resolve(null); return; }
+    const req = indexedDB.open("photo-app-unsent", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(UNSENT_STORE, { keyPath: "id", autoIncrement: true });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+const unsentDb = openUnsentDb();
+async function unsentRequest(mode, act) {
+  const db = await unsentDb;
+  if (!db) return undefined;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(UNSENT_STORE, mode);
+      const req = act(tx.objectStore(UNSENT_STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => resolve(undefined);
+      tx.onabort = () => resolve(undefined);
+    } catch (err) { resolve(undefined); }
+  });
+}
+function saveUnsent(file, album) {
+  return unsentRequest("readwrite", (s) => s.add({ token: "${event.share_token}", file, album }));
+}
+function forgetUnsent(id) {
+  if (id === undefined) return;
+  unsentRequest("readwrite", (s) => s.delete(id));
+}
+function run(file, tile, id, album) {
   queue = queue.then(async () => {
-    const ok = await upload(file, tile);
+    const ok = await upload(file, tile, id, album);
     finished++;
     if (!ok) failed++;
     showStatus();
@@ -1170,10 +1201,10 @@ function run(file, tile) {
   });
 }
 const SVG_NS = "http://www.w3.org/2000/svg";
-function uploadTile(file) {
+function uploadTile(file, album) {
   const tile = document.createElement("div");
   tile.className = "uploading";
-  tile.dataset.album = uploadAlbum;
+  tile.dataset.album = album;
   const frame = document.createElement("div");
   const img = document.createElement("img");
   img.alt = "";
@@ -1198,7 +1229,11 @@ pick.addEventListener("change", (e) => {
   if (files.length && !REDUCED_MOTION.matches) { flash.classList.add("on"); setTimeout(() => flash.classList.remove("on"), 120); }
   total += files.length;
   showStatus();
-  for (const file of files) run(file, uploadTile(file));
+  const album = uploadAlbum;
+  for (const file of files) {
+    const tile = uploadTile(file, album);
+    saveUnsent(file, album).then((id) => run(file, tile, id, album));
+  }
   e.target.value = "";
 });
 async function thumbnail(file) {
@@ -1211,13 +1246,13 @@ async function thumbnail(file) {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("thumbnail failed"))), "image/jpeg", 0.8));
 }
-async function upload(file, tile) {
+async function upload(file, tile, id, album) {
   try {
     if (!file.type.startsWith("image/")) throw new Error("not an image");
     if (file.size > ${PHOTO_MAX_BYTES}) throw new Error("over 25 MB");
     const body = new FormData();
     body.append("original", file);
-    body.append("album", uploadAlbum);
+    body.append("album", album);
     body.append("thumb", await thumbnail(file), "thumb.jpg");
     const saved = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -1229,31 +1264,61 @@ async function upload(file, tile) {
       xhr.onerror = () => reject(new Error("network error"));
       xhr.send(body);
     });
+    forgetUnsent(id);
     addPhoto(saved.id, saved.pending, tile);
     if (!digestDone) document.getElementById("digest").hidden = false;
     return true;
   } catch (err) {
     tile.remove();
     updateCount();
-    const item = document.createElement("li");
-    const message = document.createElement("p");
-    message.textContent = file.name + " didn't upload (" + err.message + ")";
-    const retry = document.createElement("button");
-    retry.type = "button";
-    retry.textContent = "Retry";
-    retry.addEventListener("click", () => {
-      item.remove();
-      if (!failedList.children.length) uploadSheet.close();
-      failed--;
-      finished--;
-      showStatus();
-      run(file, uploadTile(file));
-    });
-    item.append(message, retry);
-    failedList.append(item);
+    listUnsent(file, id, album, "didn't upload (" + err.message + ")");
     return false;
   }
 }
+function listUnsent(file, id, album, reason) {
+  const item = document.createElement("li");
+  const message = document.createElement("p");
+  message.textContent = file.name + " " + reason;
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "Retry";
+  const dismiss = document.createElement("button");
+  dismiss.type = "button";
+  dismiss.className = "secondary";
+  dismiss.textContent = "Dismiss";
+  const leave = () => {
+    item.remove();
+    if (!failedList.children.length) uploadSheet.close();
+    failed--;
+    finished--;
+  };
+  retry.addEventListener("click", () => {
+    leave();
+    showStatus();
+    run(file, uploadTile(file, album), id, album);
+  });
+  dismiss.addEventListener("click", () => {
+    leave();
+    total--;
+    forgetUnsent(id);
+    showStatus();
+  });
+  item.append(message, retry, dismiss);
+  failedList.append(item);
+}
+(async () => {
+  const stored = (await unsentRequest("readonly", (s) => s.getAll())) || [];
+  const mine = stored.filter((entry) => entry.token === "${event.share_token}");
+  if (!mine.length) return;
+  for (const entry of mine) {
+    total++;
+    finished++;
+    failed++;
+    listUnsent(entry.file, entry.id, entry.album, "wasn't sent");
+  }
+  showStatus();
+  uploadSheet.showModal();
+})();
 document.getElementById("upload-close").addEventListener("click", () => uploadSheet.close());
 </script>
 </body>
