@@ -15,6 +15,8 @@ test("#118 the comment input fills the row and the Post button stays compact", a
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  await page.waitForTimeout(400);
   await expect(page.locator("#viewer")).toBeVisible();
   const input = (await page.locator("#comment-input").boundingBox())!;
   const post = (await page.locator("#comment-form button").boundingBox())!;
