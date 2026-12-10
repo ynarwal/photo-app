@@ -125,7 +125,7 @@ The signature move is the frame counter. Every event shows its photo count in a 
 **Key Characteristics:**
 - A cobalt wrapper band owns the top of every event screen.
 - Photos sit edge to edge on near-black, with no frames, borders or captions over them.
-- One yellow shutter per screen, bottom centre.
+- One yellow shutter per screen, bottom centre on phones and bottom right on wide screens.
 - Condensed uppercase labels, the way a camera wrapper prints them.
 - It feels like an app: bottom sheets instead of new pages, a fixed bottom bar and quick transitions.
 
@@ -180,9 +180,9 @@ Light mode (from `prefers-color-scheme: light`) keeps the cobalt band, the shutt
 
 ## Layout
 
-The app is phone-first and runs as one column. On wider screens the content is capped at 40rem and centred, and the wrapper band still spans the full width. Spacing follows a 4px base: 4, 8, 16, 24 and 32.
+The app is phone-first, but a laptop is a first-class screen too: hosts set events up there and guests browse the photos afterwards. The wrapper band always spans the full width. Photo screens (the event grid and the viewer) use the width they get, with the grid capped at 75rem and centred. Reading and form screens (sign-in, the event list, host settings, sheets) stay one column capped at 40rem and centred, because long lines are hard to read. Spacing follows a 4px base: 4, 8, 16, 24 and 32.
 
-An event screen has three fixed parts. The wrapper band sits at the top, with the event name on the left, the frame counter on the right, and the date and days left below them in Label type. The photo grid fills the middle: three square columns on phones, four from 600px, with 2px gaps and no outer padding, so the grid runs edge to edge. The bottom bar is fixed, with the shutter in the centre, a secondary action on each side, and padding for `env(safe-area-inset-bottom)`.
+An event screen has three fixed parts. The wrapper band sits at the top, with the event name on the left, the frame counter on the right, and the date and days left below them in Label type. The photo grid fills the middle: three square columns on phones, four from 600px, five from 900px and six from 1200px, with 2px gaps and no outer padding, so the grid runs edge to edge. On phones the bottom bar is fixed, with the shutter in the centre, a secondary action on each side, and padding for `env(safe-area-inset-bottom)`. From 900px there is no bottom bar: the shutter floats over the bottom right of the grid, 24px from its edges, and the secondary actions move into the band.
 
 Tabs or filters (everyone, mine, albums) sit in one scrollable row directly under the band. They're standard tabs, not part of the wrapper.
 
@@ -211,7 +211,7 @@ A full-width Wrapper Cobalt region with Wrapper Cobalt Deep along its bottom 3px
 Square tiles with 2px gaps. Photos the guest is still uploading appear first, dimmed to 50%, with a thin progress ring. They come up to full opacity when the upload finishes. Tapping a photo opens the viewer.
 
 ### Viewer
-A full-screen black view. Swipe sideways for the next photo and swipe down to close. The uploader's name and the actions (download, and delete for the host) sit in a bar at the bottom that hides after 3 seconds and comes back on tap.
+A full-screen black view. Swipe sideways for the next photo and swipe down to close. The uploader's name and the actions (like, comments, download, and delete for the host) sit in a bar at the bottom that hides after 3 seconds without interaction and comes back on tap. The photo is always shown whole; comments open in a sheet on phones and never cover it. From 900px, comments sit in a panel to the right of the photo, and round previous and next buttons show on either side whenever the bar is visible, with the arrow keys doing the same.
 
 ### Buttons
 - **Primary:** fully round Wrapper Cobalt with Print White text, 48px tall. For confirming a sheet or form.
@@ -226,10 +226,10 @@ Uppercase Label type. The selected tab is a Print White pill with Ink text, and 
 Body Raised fill, a 1px Line border and 12px corners, 48px tall. On focus the border turns Wrapper Cobalt. Errors show the border in Void Red and a body-type message underneath.
 
 ### Sheets
-They slide up from the bottom in 220ms (ease-out) and close by swiping down, tapping the dimmed page or pressing Escape. Focus is trapped inside while a sheet is open and returns to the trigger when it closes.
+They slide up from the bottom in 220ms (ease-out) and close by swiping down, tapping the dimmed page or pressing Escape. Focus is trapped inside while a sheet is open and returns to the trigger when it closes. From 600px a sheet becomes a centred dialog, at most 28rem wide, with 20px corners all round and a close button in its header, so it doesn't stretch across a wide screen.
 
 ### Stamped states
-A revoked link or an expired event never just disappears. The screen shows the band and the counter as normal, with a Void Red "Expired" or "Link revoked" label in Label type across the grid area and a body-type explanation underneath.
+Access wins over this section: a guest must not be able to tell a revoked link or an expired event from a link that never existed. So guests see one designed not-found page for all of them: the band with the app name, a Void Red "Link not working" label in Label type, and a body-type line telling them to ask the host for the current link or QR code. It shows nothing about any event. Hosts, on their own pages, see an expired event marked with a Void Red "Expired" label instead of it just disappearing.
 
 ## Do's and Don'ts
 
