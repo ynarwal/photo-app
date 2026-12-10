@@ -43,3 +43,5 @@ In this order:
 Video. Public or discoverable events. Native mobile apps.
 
 For now: storing photos anywhere but our own storage, such as the host's Google Drive. Decide after the first real event.
+
+For now: paid branded and white-label tiers for corporate events (#211). An idea to pilot at a few company events before building.
