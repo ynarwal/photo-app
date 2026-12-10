@@ -1,5 +1,13 @@
+import qrcode from "qrcode-generator";
 import { NOT_FOUND_PAGE } from "./pages/not-found";
 import { STYLES } from "./pages/styles";
+
+export function qrSvg(text: string): string {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+}
 
 export const APP_NAME = "Photos";
 export const THEME_DARK = "#111214";

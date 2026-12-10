@@ -1,12 +1,11 @@
 import { Hono } from "hono";
-import qrcode from "qrcode-generator";
 import { ICON_180_BASE64, ICON_512_BASE64 } from "./icons";
 import { zipStream } from "./zip";
 import { landingPage } from "./pages/landing";
-import { SLIDESHOW_SCRIPT, SLIDESHOW_STYLES } from "./pages/slideshow";
+import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { STYLES } from "./pages/styles";
 import { getCookie, loginPage, logout, randomToken, sendLoginEmail, sessionEmail, toHex, verifyLogin } from "./auth";
-import { APP_NAME, SHARE_ORIGIN, THEME_DARK, authPage, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount } from "./html";
+import { APP_NAME, SHARE_ORIGIN, THEME_DARK, authPage, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount, qrSvg } from "./html";
 import {
   GUEST_COOKIE,
   GUEST_COOKIE_TTL_S,
@@ -96,13 +95,6 @@ function shortLink(link: string): string {
   return `${bare.slice(0, tokenStart + 4)}…${bare.slice(-3)}`;
 }
 
-function qrSvg(text: string): string {
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
-}
-
 const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
@@ -114,7 +106,6 @@ const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/com
 const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
-const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -1389,38 +1380,6 @@ async function removePhoto(env: Env, event: EventRow, id: string): Promise<Respo
   return new Response(null, { status: 204 });
 }
 
-async function slideshowPhotos(env: Env, token: string): Promise<Response> {
-  const event = await findEvent(token, env);
-  if (!event) return notFound();
-  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>();
-  return Response.json({ ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })) }, { headers: { "cache-control": "no-store" } });
-}
-
-async function slideshowPage(env: Env, token: string): Promise<Response> {
-  const event = await findEvent(token, env);
-  if (!event) return notFound();
-  const base = `/e/${event.share_token}`;
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
-<style>${SLIDESHOW_STYLES}</style></head>
-<body>
-<div id="stage"><img alt=""><img alt=""></div>
-<p id="empty">Waiting for photos…</p>
-<div id="join">
-<div class="qr">${qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`)}</div>
-<div><p class="name">${escapeHtml(event.name)}</p><p class="hint">Scan to add your photos</p></div>
-</div>
-<div id="controls" hidden>
-<button type="button" id="pause">Pause</button>
-<button type="button" id="next">Next</button>
-<a id="exit" href="${base}">Exit</a>
-</div>
-<script>const BASE = "${base}";${SLIDESHOW_SCRIPT}</script>
-</body>
-</html>`);
-}
-
 function slug(text: string, fallback: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
 }
@@ -2183,10 +2142,7 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
       return allowed ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
     }
     const slideshowMatch = SLIDESHOW_PATH_PATTERN.exec(url.pathname);
-    if (slideshowMatch) {
-      if (request.method !== "GET") return notFound();
-      return slideshowMatch[2] ? slideshowPhotos(env, slideshowMatch[1]!) : slideshowPage(env, slideshowMatch[1]!);
-    }
+    if (slideshowMatch) return slideshowRoute(request, env, slideshowMatch);
     const zipMatch = ZIP_PATH_PATTERN.exec(url.pathname);
     if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
     const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(url.pathname);

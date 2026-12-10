@@ -1,4 +1,9 @@
-export const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+import { findEvent } from "./access";
+import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
+
+export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
+
+const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
 #stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
@@ -12,7 +17,7 @@ export const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; backgroun
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 #controls button, #controls a { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
-export const SLIDESHOW_SCRIPT = `
+const SLIDESHOW_SCRIPT = `
 const SLIDE_MS = 6000, POLL_MS = 20000, HIDE_MS = 4000;
 const imgs = document.querySelectorAll("#stage img");
 const controls = document.getElementById("controls");
@@ -68,3 +73,40 @@ document.addEventListener("click", () => {
 keepAwake();
 poll();
 setInterval(poll, POLL_MS);`;
+
+export async function slideshowRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
+  if (request.method !== "GET") return notFound();
+  return match[2] ? slideshowPhotos(env, match[1]!) : slideshowPage(env, match[1]!);
+}
+
+async function slideshowPhotos(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>();
+  return Response.json({ ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })) }, { headers: { "cache-control": "no-store" } });
+}
+
+async function slideshowPage(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const base = `/e/${event.share_token}`;
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
+<style>${SLIDESHOW_STYLES}</style></head>
+<body>
+<div id="stage"><img alt=""><img alt=""></div>
+<p id="empty">Waiting for photos…</p>
+<div id="join">
+<div class="qr">${qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`)}</div>
+<div><p class="name">${escapeHtml(event.name)}</p><p class="hint">Scan to add your photos</p></div>
+</div>
+<div id="controls" hidden>
+<button type="button" id="pause">Pause</button>
+<button type="button" id="next">Next</button>
+<a id="exit" href="${base}">Exit</a>
+</div>
+<script>const BASE = "${base}";${SLIDESHOW_SCRIPT}</script>
+</body>
+</html>`);
+}
