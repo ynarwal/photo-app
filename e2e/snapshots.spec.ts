@@ -67,6 +67,7 @@ for (const scheme of ["light", "dark"] as const) {
     await shot(guest, "guest-photos", scheme);
 
     await guest.locator("button.open").first().click();
+    await guest.locator("#comments-btn").click();
     await guest.getByLabel("Add a comment").fill("Lovely day");
     await guest.getByRole("button", { name: "Post" }).click();
     await expect(guest.locator("#comments p")).toHaveCount(1);

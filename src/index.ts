@@ -546,15 +546,23 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
 <button type="button" id="prev" class="step" aria-label="Previous photo">‹</button>
 <button type="button" id="next" class="step" aria-label="Next photo">›</button>
-<div id="viewer-bar">
+<div id="comments-scrim" hidden></div>
+<section id="comments-panel" role="dialog" aria-label="Comments">
+<div class="panel-head">
+<h2>Comments <span id="comment-count">0</span></h2>
+<button type="button" id="comments-close" class="secondary" aria-label="Close comments">×</button>
+</div>
 <div id="comments"></div>
 <form id="comment-form">
 <input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment…" aria-label="Add a comment" required>
 <button type="submit">Post</button>
 </form>
+</section>
+<div id="viewer-bar">
 <div class="info">
 <span id="who"></span>
 <div class="actions">
+<button type="button" id="comments-btn" class="pill" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="n" id="comments-btn-count">0</span></button>
 <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
 ${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">${STAR}</button>` : ""}
 ${deleteButton(!isHost)}
@@ -794,7 +802,53 @@ async function loadComments() {
   const res = await fetch(commentsUrl(id));
   if (!res.ok || current.dataset.id !== id) return;
   for (const c of (await res.json()).comments) box.append(commentRow(id, c));
+  syncCommentCount();
 }
+function syncCommentCount() {
+  const n = document.getElementById("comments").children.length;
+  document.getElementById("comment-count").textContent = n;
+  document.getElementById("comments-btn-count").textContent = n;
+  document.getElementById("comments-btn").setAttribute("aria-label", "Comments, " + n);
+}
+const WIDE = matchMedia("(min-width: 900px)");
+const commentsPanel = document.getElementById("comments-panel");
+const commentsScrim = document.getElementById("comments-scrim");
+const commentsBtn = document.getElementById("comments-btn");
+function commentsOpen() { return commentsPanel.classList.contains("open"); }
+function openComments() {
+  commentsPanel.classList.add("open");
+  commentsScrim.hidden = false;
+  document.getElementById("comment-input").focus();
+}
+function closeComments() {
+  if (!commentsOpen()) return;
+  commentsPanel.classList.remove("open");
+  commentsScrim.hidden = true;
+  commentsBtn.focus();
+}
+commentsBtn.addEventListener("click", openComments);
+commentsScrim.addEventListener("click", closeComments);
+document.getElementById("comments-close").addEventListener("click", closeComments);
+let commentsStartY = null;
+commentsPanel.addEventListener("pointerdown", (e) => { commentsStartY = e.clientY; });
+commentsPanel.addEventListener("pointerup", (e) => {
+  if (commentsStartY !== null && e.clientY - commentsStartY > SWIPE_DISTANCE) closeComments();
+  commentsStartY = null;
+});
+commentsPanel.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab" || WIDE.matches) return;
+  const stops = [...commentsPanel.querySelectorAll("input, button")].filter((el) => !el.disabled);
+  const first = stops[0];
+  const last = stops[stops.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+viewer.addEventListener("cancel", (e) => {
+  if (!commentsOpen() || WIDE.matches) return;
+  e.preventDefault();
+  closeComments();
+});
+WIDE.addEventListener("change", () => { if (WIDE.matches) { commentsPanel.classList.remove("open"); commentsScrim.hidden = true; } });
 function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
 function commentRow(photoId, c) {
   const row = document.createElement("p");
@@ -810,7 +864,7 @@ function commentRow(photoId, c) {
     del.setAttribute("aria-label", "Delete comment");
     del.addEventListener("click", async () => {
       const res = await fetch(commentsUrl(photoId) + "/" + c.id + "/delete", { method: "POST" });
-      if (res.ok) row.remove();
+      if (res.ok) { row.remove(); syncCommentCount(); }
     });
     row.append(del);
   }
@@ -823,7 +877,7 @@ document.getElementById("comment-form").addEventListener("submit", async (e) => 
   const res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: input.value }) });
   if (!res.ok) { alert("Couldn't post the comment."); return; }
   input.value = "";
-  if (current.dataset.id === id) document.getElementById("comments").append(commentRow(id, await res.json()));
+  if (current.dataset.id === id) { document.getElementById("comments").append(commentRow(id, await res.json())); syncCommentCount(); }
 });
 function syncLike() {
   const src = current.closest("figure").querySelector("button.like");
@@ -968,6 +1022,8 @@ stage.addEventListener("pointerup", (e) => {
 viewer.addEventListener("close", () => {
   full.removeAttribute("src");
   clearTimeout(barTimer);
+  commentsPanel.classList.remove("open");
+  commentsScrim.hidden = true;
   opener?.focus();
 });
 const BAR_HIDE_MS = 3000;
@@ -977,7 +1033,7 @@ function revealBar() {
   viewerBar.classList.remove("away");
   clearTimeout(barTimer);
   barTimer = setTimeout(() => {
-    if (viewerBar.contains(document.activeElement) || deleteSheet.open) { revealBar(); return; }
+    if (viewerBar.contains(document.activeElement) || deleteSheet.open || commentsOpen()) { revealBar(); return; }
     viewerBar.classList.add("away");
   }, BAR_HIDE_MS);
 }

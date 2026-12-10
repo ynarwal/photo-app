@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
@@ -32,6 +32,7 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("button.open")).toHaveCount(1);
   await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
   await page.getByLabel("Add a comment").fill("<b>Lovely</b>");
   await page.getByRole("button", { name: "Post" }).click();
   await expect(page.locator("#comments p")).toHaveText("Cleo<b>Lovely</b>");
@@ -39,12 +40,15 @@ test("guests comment on a photo and the host deletes the comment", async ({ brow
 
   await host.goto(path);
   await host.locator("button.open").click();
+  await expect(host.locator("#comments-btn-count")).toHaveText("1");
+  await host.locator("#comments-btn").click();
   await expect(host.locator("#comments p")).toHaveText(/<b>Lovely<\/b>/);
   await host.getByRole("button", { name: "Delete comment" }).click();
   await expect(host.locator("#comments p")).toHaveCount(0);
 
   await page.reload();
   await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
   await expect(page.locator("#comments p")).toHaveCount(0);
 });
 
@@ -68,6 +72,7 @@ test("comment form fits the viewer on a 360px phone", async ({ browser, page }) 
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await page.locator("button.open").click();
   await expect(page.locator("#viewer")).toBeVisible();
+  await page.locator("#comments-btn").click();
   const input = (await page.locator("#comment-input").boundingBox())!;
   const post = (await page.locator("#comment-form button").boundingBox())!;
   const viewer = (await page.locator("#viewer").boundingBox())!;
@@ -77,4 +82,69 @@ test("comment form fits the viewer on a 360px phone", async ({ browser, page }) 
   expect(input.height).toBeGreaterThanOrEqual(44);
   expect(post.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator("#comment-input")).toHaveAttribute("placeholder", "Add a comment…");
+});
+
+const LONG_URL = `https://example.com/${"a".repeat(200)}`;
+
+async function viewerWithManyComments(browser: Browser, page: Page) {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'commentlayout-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Comment layout ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const bodies = [LONG_URL, "A long one ".repeat(20), "😀🎉❤️", ...Array.from({ length: 11 }, (_, i) => `Comment ${i}`)];
+  for (const body of bodies) {
+    await page.evaluate(async (text) => {
+      const id = (document.querySelector("button.open") as HTMLElement).dataset.id;
+      await fetch(`${location.pathname}/photos/${id}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: text }) });
+    }, body);
+  }
+  await page.locator("button.open").click();
+  return bodies.length;
+}
+
+test("comments sheet stays off the photo on a phone", async ({ browser, page }) => {
+  await page.setViewportSize({ width: 390, height: 710 });
+  const count = await viewerWithManyComments(browser, page);
+  await expect(page.locator("#comments-btn-count")).toHaveText(String(count));
+  await expect(page.locator("#comments-panel")).toBeHidden();
+
+  await page.locator("#comments-btn").click();
+  await expect(page.locator("#comments-panel")).toBeVisible();
+  await expect(page.locator("#comment-input")).toBeFocused();
+  await page.waitForTimeout(400);
+  const panel = (await page.locator("#comments-panel").boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThanOrEqual(710);
+  const form = (await page.locator("#comment-form").boundingBox())!;
+  expect(form.y + form.height).toBeGreaterThan(panel.y + panel.height - 40);
+  const overflow = await page.locator("#comments").evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#comments-panel")).toBeHidden();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await expect(page.locator("#comments-btn")).toBeFocused();
+});
+
+test("comments sit beside the photo from 900px", async ({ browser, page }) => {
+  await page.setViewportSize({ width: 1020, height: 700 });
+  await viewerWithManyComments(browser, page);
+  await expect(page.locator("#comments-panel")).toBeVisible();
+  const image = (await page.locator("#full").boundingBox())!;
+  const panel = (await page.locator("#comments-panel").boundingBox())!;
+  expect(image.x + image.width).toBeLessThanOrEqual(panel.x + 1);
+  const overflow = await page.locator("#comments").evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
 });
