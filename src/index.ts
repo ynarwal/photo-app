@@ -1686,7 +1686,8 @@ function statsCard(stats: EventStats): string {
   const bars = stats.hours
     .map((n, hour) => {
       const h = Math.round((n / max) * 40);
-      return `<rect x="${hour * 10 + 1}" y="${40 - h}" width="8" height="${h}" fill="currentColor"><title>${String(hour).padStart(2, "0")}:00 UTC: ${photoCount(n)}</title></rect>`;
+      const label = `${String(hour).padStart(2, "0")}:00 UTC: ${photoCount(n)}`;
+      return `<rect x="${hour * 10 + 1}" y="${40 - h}" width="8" height="${h}" fill="currentColor"/><rect class="bar" tabindex="0" x="${hour * 10}" y="0" width="10" height="40" fill="transparent" data-label="${label}"><title>${label}</title></rect>`;
     })
     .join("");
   const top = stats.top.length
@@ -1696,8 +1697,10 @@ function statsCard(stats: EventStats): string {
 <h2>Stats</h2>
 <p><span id="stat-guests">${stats.guests}</span> guests · <span id="stat-photos">${stats.photos}</span> photos · <span id="stat-likes">${stats.likes}</span> likes · <span id="stat-comments">${stats.comments}</span> comments</p>
 ${top}
-<p class="note">Uploads per hour (UTC)</p>
-<svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" role="img" aria-label="Uploads per hour" style="color:var(--accent)">${bars}</svg>
+<p class="note">Uploads by hour of day (UTC)</p>
+<svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">${bars}</svg>
+<div class="hour-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+<p class="note" id="hour-readout" aria-live="polite">Hover or focus a bar to see its count.</p>
 </div>
 `;
 }
@@ -1732,9 +1735,12 @@ ${pending
 <div class="cover-row">${coverPreview}<span>${event.cover_photo_id ? "Cover photo" : "No cover"}</span><button type="button" class="secondary" id="cover-change">Change</button></div>`
     : '<p class="note">Upload photos to pick a cover.</p>';
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const extendedUntil = formatEventDate(new Date(event.expires_at + EVENT_LIFETIME_MS).toISOString().slice(0, 10));
   const extend = event.extended
     ? ""
-    : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit" class="secondary">Extend by 90 days</button></form>`;
+    : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit" class="secondary">Extend by 90 days</button></form>
+<p class="note">Moves the expiry to ${extendedUntil}. You can only do this once.</p>`;
+  const stats = await eventStats(env, event.id);
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>${installHead(HOST_MANIFEST_PATH)}
@@ -1745,10 +1751,15 @@ ${STYLES}
 .qr svg { width: 100%; height: auto; }
 .linkrow { display: flex; align-items: center; gap: 4px; }
 .linkrow .link { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.hour-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
 .linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); }
 .linkrow button[hidden] { display: none; }
 .linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px; display: block; margin: 8px auto 0; }
+button.print { width: 100%; margin: 8px 0 0; }
+@media (min-width: 600px) {
+  section.event a.pill, section.event a.outline, section.event form > button, section.event button.print { width: auto; padding-left: 20px; padding-right: 20px; }
+}
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 #toast.show { opacity: 1; }
 div.card h2 { font-size: 17px; margin: 8px 0; }
@@ -1777,9 +1788,6 @@ a.outline { justify-content: center; width: 100%; box-sizing: border-box; border
 <body class="host">
 ${appBar(event.name)}
 <section class="event">
-<p class="when">${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</p>
-<a class="pill" href="/e/${event.share_token}">Open event</a>
-<a class="outline" id="slideshow" href="/e/${event.share_token}/slideshow">Start slideshow</a>
 <div class="card sharecard">
 <h2>Share with guests</h2>
 <div class="qr"><div class="tile">${qrSvg(link)}</div></div>
@@ -1791,10 +1799,12 @@ ${appBar(event.name)}
 ${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}
 <button type="button" class="secondary print">Print QR code</button>
 <a class="outline" id="cards" href="/host/events/${event.id}/cards">Print cards</a>
+<a class="pill" href="/e/${event.share_token}">Open event</a>
+<a class="outline" id="slideshow" href="/e/${event.share_token}/slideshow">Start slideshow</a>
 <div id="toast" role="status"></div>
 </div>
+<p class="when">${formatEventDate(event.event_date)} · ${stats.guests === 1 ? "1 guest" : `${stats.guests} guests`} · ${photoCount(stats.photos)} · ${formatExpiry(event.expires_at)}</p>
 ${review}
-${statsCard(await eventStats(env, event.id))}
 <div class="card">
 <h2>Guest page</h2>
 <form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">
@@ -1808,12 +1818,12 @@ ${coverPicker}
 <h2>Settings</h2>
 <form method="post" action="/host/events/${event.id}/faces" class="faces">
 <label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
-<p class="note">Photos I'm in. Off by default. Only guests who opt in later will be matched. Nothing is matched until they do.</p>
+<p class="note">Guests can choose to find photos of themselves. Nobody is matched unless they turn it on.</p>
 <noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
 <form method="post" action="/host/events/${event.id}/approval" class="approval">
 <label class="switch-row"><span>Approve photos before guests see them</span><input type="checkbox" role="switch" name="approval" value="1"${event.approval_required ? " checked" : ""}></label>
-<p class="note">Off by default. New uploads wait in To review. Uploaders still see their own.</p>
+<p class="note">New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it.</p>
 <noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
 <form method="post" action="/host/events/${event.id}/password" class="protect">
@@ -1824,11 +1834,11 @@ ${coverPicker}
 </div>
 <p class="note">Guests need the link and the password. If you forget it, set a new one.</p>
 </form>
-</div>
-<div class="card">
-<h2>Event</h2>
-<p class="note">${formatExpiry(event.expires_at)}</p>
 ${extend}
+</div>
+${statsCard(stats)}
+<div class="card danger-zone">
+<h2>Danger zone</h2>
 <form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
 <p class="note">Old link and QR code stop working. Photos stay.</p>
 </div>
@@ -1911,6 +1921,12 @@ document.querySelector(".protect input[role=switch]").addEventListener("change",
   field.required = true;
   field.focus();
 });
+const readout = document.getElementById("hour-readout");
+for (const bar of document.querySelectorAll(".hours .bar")) {
+  const show = () => { readout.textContent = bar.dataset.label; };
+  bar.addEventListener("mouseenter", show);
+  bar.addEventListener("focus", show);
+}
 document.querySelector(".print").addEventListener("click", () => print());
 document.querySelector(".copy").addEventListener("click", async (e) => {
   await navigator.clipboard.writeText(e.currentTarget.dataset.link);

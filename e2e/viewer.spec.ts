@@ -232,7 +232,7 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   await host.getByRole("button", { name: "Create event" }).click();
   const box = host.getByLabel("Let guests find photos they're in");
   await expect(box).not.toBeChecked();
-  await expect(host.getByText("Only guests who opt in later will be matched")).toBeVisible();
+  await expect(host.getByText("Nobody is matched unless they turn it on")).toBeVisible();
   const saved = host.waitForEvent("load");
   await box.check();
   await saved;
