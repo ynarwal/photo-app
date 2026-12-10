@@ -85,7 +85,7 @@ describe("guest name", () => {
     await addEvent("h@example.com", token, "Party");
     const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
     expect(first).toContain('<dialog id="name-sheet"');
-    expect(first).not.toContain('<dialog id="me-sheet"><form');
+    expect(first.match(/<dialog id="me-sheet"[\s\S]*?<\/dialog>/)![0]).not.toContain("<form");
     expect(first).not.toContain('aria-label="Change name, now');
 
     const saved = await submit("  Zoë  ");
@@ -96,7 +96,7 @@ describe("guest name", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
     expect(page).toContain("Mon 1 Jun");
     expect(page).toContain('aria-label="Change name, now Zoë">Change name</button>');
-    expect(page).toContain('<dialog id="me-sheet">');
+    expect(page).toContain(`<dialog id="me-sheet" class="sheet"`);
     expect(page).not.toContain("Expires in");
   });
 

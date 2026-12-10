@@ -77,6 +77,27 @@ test("a returning guest goes straight to the picker", async ({ browser, page }) 
   await expect(page.locator("#name-sheet")).toBeHidden();
 });
 
+test("the change-name sheet is a bottom sheet with a heading, and Escape returns focus to the trigger", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "rename");
+  await page.goto(link);
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Add photos" }).click();
+  await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
+  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await chooser;
+
+  await page.locator("#menu-btn").click();
+  await page.locator("#me").click();
+  const sheet = page.locator("#me-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading")).toBeVisible();
+  const box = await sheet.boundingBox();
+  expect(box!.y + box!.height).toBeGreaterThan(VIEWPORT.height - 1);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#menu-btn")).toBeFocused();
+});
+
 test("a failed upload shows a red message and can be retried", async ({ browser, page }) => {
   const link = await newEventLink(browser, "fail");
   let failNext = true;

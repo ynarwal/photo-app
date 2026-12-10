@@ -484,10 +484,11 @@ ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 ${name ? `<button type="button" id="me" class="secondary" aria-label="Change name, now ${escapeHtml(name)}">Change name</button>` : `<button type="button" id="me" class="secondary" hidden>Change name</button>`}
 <button type="button" id="menu-close" class="secondary">Close</button>
 </dialog>
-<dialog id="me-sheet">
+<dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
+<div class="sheet-header"><h2 id="me-title">Your name</h2><button type="button" id="me-close" class="text">Cancel</button></div>
+<p class="hint">Your name shows next to the photos you add.</p>
 ${name ? nameForm(event, name, "", "Save") : ""}
 ${facesOptIn}
-<button type="button" id="me-close" class="secondary">Cancel</button>
 </dialog>
 ${expiryBanner(event)}
 ${cover}${note}
@@ -585,10 +586,10 @@ ${deleteButton(!isHost)}
 </div>
 <dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
 <form id="name-form" method="post" action="/e/${event.share_token}/name">
-<h2 id="name-title">Who's taking these?</h2>
+<div class="sheet-header"><h2 id="name-title">Who's taking these?</h2><button type="button" id="name-close" class="text">Cancel</button></div>
 <p class="hint">Your name shows next to the photos you add.</p>
 <p id="name-error" class="error" role="alert" hidden></p>
-<label>Your name <input type="text" id="name-input" name="name" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"></label>
+<label>Your name <input type="text" id="name-input" name="name" maxlength="${GUEST_NAME_MAX}" required autocomplete="name" autofocus></label>
 <button type="submit">Save</button>
 </form>
 </dialog>
@@ -1109,8 +1110,9 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
     e.preventDefault();
     (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
   });
-  sheet.addEventListener("close", () => shutter.focus());
+  sheet.addEventListener("close", () => (sheet === meSheet ? document.getElementById("menu-btn") : shutter).focus());
 }
+document.getElementById("name-close").addEventListener("click", () => nameSheet.close());
 shutter.addEventListener("click", () => {
   if (GUEST && albumSheet) { for (const r of albumSheet.querySelectorAll("input")) r.checked = r.value === uploadAlbum; albumSheet.showModal(); return; }
   if (GUEST) { pick.click(); return; }

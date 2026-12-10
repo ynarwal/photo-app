@@ -159,22 +159,24 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
 #me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
-#me-sheet { max-width: 24rem; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--fg); }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
 .banner { display: block; width: 100%; height: 96px; object-fit: cover; border-radius: 12px; margin: 0 0 8px; background: var(--line); }
 .welcome { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
-dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); animation: sheet-up 220ms ease-out; touch-action: pan-x; }
+dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); animation: sheet-up 220ms ease-out; touch-action: pan-x; }
 dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-dialog.sheet .hint { margin: 0; color: var(--muted-dark); }
+dialog.sheet .hint { margin: 0; color: var(--muted); }
+dialog.sheet .sheet-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+dialog.sheet .sheet-header h2 { margin: 0; }
+dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--void-red); }
-dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--body-raised); color: var(--print-white); border: 1px solid var(--line-dark); }
+dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
 dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
 dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
-dialog.sheet button.secondary { background: transparent; color: var(--print-white); border-color: var(--line-dark); }
-dialog.sheet button:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+dialog.sheet button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
+dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 #failed { list-style: none; margin: 0; padding: 0; }
 #failed p { margin: var(--space-sm) 0 0; color: var(--void-red); }
 .uploading { position: relative; min-width: 0; }
