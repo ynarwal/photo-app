@@ -108,10 +108,17 @@ body.auth form { text-align: left; border: 1px solid var(--line); border-radius:
 #selectbar span { flex: 1; font-weight: 700; }
 #selectbar button { width: auto; min-height: 44px; margin: 0; }
 #select-toggle { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; font-weight: 700; }
-body.selecting #bar { display: none; }
+body.selecting #bar, body.event.selecting #bar { display: none; }
+button.open { position: relative; }
+.check { display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--print-white); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); align-items: center; justify-content: center; color: var(--print-white); }
+.check svg { display: none; width: 16px; height: 16px; }
+body.selecting .check { display: flex; }
+button.open[aria-pressed="true"] .check { background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); }
+button.open[aria-pressed="true"] .check svg { display: block; }
+button.open img { transition: transform 0.1s; }
+button.open[aria-pressed="true"] img { transform: scale(0.88); }
+@media (prefers-reduced-motion: reduce) { button.open img { transition: none; } }
 body.selecting figure button.like, body.selecting figure button.star { display: none; }
-figure.selected { outline: 3px solid var(--accent); outline-offset: -3px; }
-figure.selected img { opacity: 0.6; }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: var(--counter-black); color: var(--print-white); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
