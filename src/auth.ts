@@ -1,0 +1,124 @@
+import { escapeHtml, html } from "./html";
+import { STYLES } from "./pages/styles";
+
+const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
+const SESSION_TTL_S = 30 * 24 * 60 * 60;
+const SESSION_COOKIE = "session";
+export const FROM_ADDRESS = "photos@ynarwal.com";
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function randomToken(): string {
+  return toHex(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+function hostAuthPage(title: string, lead: string, content: string): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<body class="host auth">
+<header class="appbar"><h1>${escapeHtml(title)}</h1></header>
+<main>
+<p>${lead}</p>
+${content}
+</main>
+</body>
+</html>`);
+}
+
+async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return toHex(new Uint8Array(digest));
+}
+
+export function getCookie(request: Request, name: string): string | null {
+  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key === name) return value.join("=");
+  }
+  return null;
+}
+
+function sessionCookie(value: string, maxAge: number): string {
+  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export async function sessionEmail(request: Request, env: Env): Promise<string | null> {
+  const token = getCookie(request, SESSION_COOKIE);
+  if (!token) return null;
+  const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?")
+    .bind(await hashToken(token), Date.now())
+    .first<{ email: string }>();
+  return row?.email ?? null;
+}
+
+export function loginPage(): Response {
+  return hostAuthPage("Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
+<label>Email <input type="email" name="email" required autocomplete="email"></label>
+<button type="submit">Email me a sign-in link</button>
+</form>`);
+}
+
+export async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
+  const form = await request.formData();
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) {
+    return html("<!DOCTYPE html><title>Sign in</title><p>Please enter a valid email address.</p>", 400);
+  }
+
+  const token = randomToken();
+  await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashToken(token), email, Date.now() + LOGIN_TOKEN_TTL_MS)
+    .run();
+
+  const link = `${new URL(request.url).origin}/login/verify?token=${token}`;
+  const sent = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_ADDRESS,
+      to: email,
+      subject: "Your sign-in link",
+      text: `Open this link to sign in. It works once and expires in 15 minutes.\n\n${link}`,
+    }),
+  });
+  if (!sent.ok) {
+    return html("<!DOCTYPE html><title>Sign in</title><p>We couldn't send the email. Please try again.</p>", 502);
+  }
+  return hostAuthPage("Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
+}
+
+export async function verifyLogin(request: Request, env: Env): Promise<Response> {
+  const token = new URL(request.url).searchParams.get("token") ?? "";
+  const row = await env.DB.prepare(
+    "UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email",
+  )
+    .bind(Date.now(), await hashToken(token), Date.now())
+    .first<{ email: string }>();
+  if (!row) {
+    return html('<!DOCTYPE html><title>Link expired</title><p>This link is invalid, expired or already used. <a href="/login">Try again</a>.</p>', 400);
+  }
+
+  const session = randomToken();
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashToken(session), row.email, Date.now() + SESSION_TTL_S * 1000)
+    .run();
+  return new Response(null, {
+    status: 302,
+    headers: { location: "/host", "set-cookie": sessionCookie(session, SESSION_TTL_S) },
+  });
+}
+
+export async function logout(request: Request, env: Env): Promise<Response> {
+  const token = getCookie(request, SESSION_COOKIE);
+  if (token) {
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hashToken(token)).run();
+  }
+  return new Response(null, {
+    status: 302,
+    headers: { location: "/login", "set-cookie": sessionCookie("", 0) },
+  });
+}
