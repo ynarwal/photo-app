@@ -5,6 +5,7 @@ import { SHARE_ORIGIN, badRequest, notFound } from "./html";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;
 export const INVITES_PATH_PATTERN = /^\/host\/events\/(\d+)\/invites$/;
+export const INVITE_REMOVE_PATH_PATTERN = /^\/host\/events\/(\d+)\/invites\/remove$/;
 export const INVITE_OPEN_PATH_PATTERN = /^\/i\/([0-9a-f]{32})$/;
 const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
 const INVITE_COOKIE = "invite";
@@ -51,6 +52,17 @@ export async function addInvite(request: Request, env: Env, id: string): Promise
   });
   if (!sent.ok) return badRequest("We couldn't send the invitation. Please try again.", 502);
   return redirect(`/host/events/${id}`);
+}
+
+export async function removeInvite(request: Request, env: Env, id: string): Promise<Response> {
+  const hostEmail = await sessionEmail(request, env);
+  if (!hostEmail) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
+  const removed = await env.DB.prepare("DELETE FROM invites WHERE email = ? AND event_id = (SELECT id FROM events WHERE id = ? AND host_email = ?)")
+    .bind(guestEmail, id, hostEmail)
+    .run();
+  return removed.meta.changes === 0 ? notFound() : redirect(`/host/events/${id}`);
 }
 
 // Opening a personal link is the only sign-in on an invite-only event.
