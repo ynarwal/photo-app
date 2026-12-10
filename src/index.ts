@@ -16,6 +16,15 @@ let opener = null;
 function openSheet(sheet) { opener = document.activeElement; sheet.showModal(); }
 for (const sheet of document.querySelectorAll("dialog.sheet")) {
   let startY = null;
+  if (!sheet.querySelector(".sheet-header")) {
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "sheet-x";
+    x.setAttribute("aria-label", "Close");
+    x.textContent = "×";
+    x.addEventListener("click", () => sheet.close());
+    sheet.prepend(x);
+  }
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
   sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
   sheet.addEventListener("pointerup", (e) => {
@@ -25,7 +34,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("pointercancel", () => { startY = null; });
   sheet.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]"));
+    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
     const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
     if (document.activeElement !== edge) return;
     e.preventDefault();
@@ -584,6 +593,7 @@ ${deleteButton(!isHost)}
 </div>
 </div>
 <dialog id="delete-sheet" aria-labelledby="delete-title">
+<button type="button" id="delete-x" class="sheet-x" aria-label="Close">×</button>
 <p id="delete-title"></p>
 <button type="button" id="delete-confirm" class="danger">Delete</button>
 <button type="button" id="delete-cancel" class="secondary">Cancel</button>
@@ -1009,6 +1019,7 @@ document.getElementById("delete").addEventListener("click", () => {
   deleteSheet.showModal();
 });
 document.getElementById("delete-cancel").addEventListener("click", () => deleteSheet.close());
+document.getElementById("delete-x").addEventListener("click", () => deleteSheet.close());
 deleteSheet.addEventListener("click", (e) => { if (e.target === deleteSheet) deleteSheet.close(); });
 let sheetStartY = null;
 deleteSheet.addEventListener("pointerdown", (e) => { sheetStartY = e.clientY; });
@@ -1113,6 +1124,15 @@ const failedList = document.getElementById("failed");
 const SWIPE_CLOSE = 60;
 for (const sheet of document.querySelectorAll("dialog.sheet")) {
   let startY = null;
+  if (!sheet.querySelector(".sheet-header")) {
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "sheet-x";
+    x.setAttribute("aria-label", "Close");
+    x.textContent = "×";
+    x.addEventListener("click", () => sheet.close());
+    sheet.prepend(x);
+  }
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
   sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
   sheet.addEventListener("pointerup", (e) => {
@@ -1122,7 +1142,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("pointercancel", () => { startY = null; });
   sheet.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]"));
+    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
     const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
     if (document.activeElement !== edge) return;
     e.preventDefault();
