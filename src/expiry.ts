@@ -1,0 +1,180 @@
+import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
+import { SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
+
+export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number };
+
+export const DAY_MS = 24 * 60 * 60 * 1000;
+export const EVENT_LIFETIME_MS = 90 * DAY_MS;
+export const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+export const EXPIRY_WARNING_DAYS = 14;
+export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
+
+// Rows created by code from before the expiry migration have no expires_at.
+export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
+
+export const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
+export const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;
+export const UNSUBSCRIBE_PATH_PATTERN = /^\/unsubscribe\/([0-9a-f]{32})$/;
+
+const WARNINGS = [
+  { days: 60, column: "warned_60_at" },
+  { days: 80, column: "warned_80_at" },
+] as const;
+
+const DIGEST_MAX_SUBSCRIBERS = 200;
+const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
+const DIGEST_THUMBS = 4;
+
+// HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
+export function formatExpiry(expiresAt: number, now = Date.now()): string {
+  const days = Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
+  const text = days === 0 ? "Expires today" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`;
+  return days < EXPIRY_WARNING_DAYS ? `<span class="warn">${text}</span>` : text;
+}
+
+function expiryDate(event: EventRow): string {
+  return new Date(event.expires_at).toISOString().slice(0, 10);
+}
+
+export function expirySheet(event: EventRow, now = Date.now()): string {
+  if (event.expires_at - now > EXPIRY_WARNING_DAYS * DAY_MS) return "";
+  return `<dialog id="expiry-sheet" class="sheet" aria-labelledby="expiry-title">
+<div class="sheet-header"><h2 id="expiry-title">Photos will be deleted</h2><button type="button" id="expiry-close" class="text">Close</button></div>
+<p class="hint">These photos will be deleted on ${formatEventDate(expiryDate(event), now)}. Download them before then.</p>
+<a id="expiry-download" class="button" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+</dialog>`;
+}
+
+export async function extendEvent(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const owned = await env.DB.prepare("SELECT extended FROM events WHERE id = ? AND host_email = ?")
+    .bind(id, email)
+    .first<{ extended: number }>();
+  if (!owned) return notFound();
+  if (owned.extended) return badRequest("This event has already been extended once.", 409);
+  await env.DB.prepare(
+    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1 WHERE id = ? AND extended = 0`,
+  )
+    .bind(id)
+    .run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function sendWarning(env: Env, event: EventRow, days: number): Promise<boolean> {
+  const sent = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_ADDRESS,
+      to: event.host_email,
+      subject: `${event.name} will be deleted on ${expiryDate(event)}`,
+      text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host`,
+    }),
+  });
+  return sent.ok;
+}
+
+// The event is null when the link is unknown or expired.
+export async function subscribeDigest(request: Request, env: Env, event: EventRow | null, guestId: string | null): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  if (!event) return notFound();
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "email" in data ? data.email : null;
+  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return badRequest("Enter a valid email address.");
+  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(event.id).first<{ n: number }>();
+  if (count!.n >= DIGEST_MAX_SUBSCRIBERS) return badRequest("Too many subscribers for this event.", 429);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING",
+  )
+    .bind(event.id, email, guestId, randomToken().slice(0, 32), now, now)
+    .run();
+  return new Response(null, { status: 204 });
+}
+
+export async function unsubscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "POST") return notFound();
+  await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
+  return html("<!DOCTYPE html><title>Unsubscribed</title><p>You're unsubscribed. You won't get any more photo emails for this event.</p>");
+}
+
+type Subscriber = { id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+
+export async function runDigests(env: Env, now = Date.now()): Promise<void> {
+  const subs = await env.DB.prepare(
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ?`,
+  )
+    .bind(now - DIGEST_MIN_GAP_MS)
+    .all<Subscriber>();
+  for (const sub of subs.results) {
+    const fresh = await env.DB.prepare(
+      `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND created_at > ?2
+        AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
+      ORDER BY created_at DESC, rowid DESC`,
+    )
+      .bind(sub.event_id, sub.last_sent_at, sub.id)
+      .all<{ id: string }>();
+    const n = fresh.results.length;
+    if (n === 0) continue;
+    const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
+    const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
+    const verb = n === 1 ? "was" : "were";
+    const thumbs = sub.protected ? "" : fresh.results.slice(0, DIGEST_THUMBS).map((p) => `<img src="${link}/photos/${p.id}/thumb" width="120" alt="">`).join(" ");
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: FROM_ADDRESS,
+        to: sub.email,
+        subject: `${photoCount(n)} added to ${sub.name}`,
+        text: `${photoCount(n)} ${verb} added to "${sub.name}".\n\nSee them here:\n${link}\n\nUnsubscribe:\n${unsubscribe}`,
+        html: `<p>${photoCount(n)} ${verb} added to "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See them all</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
+        headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      }),
+    });
+    if (!sent.ok) continue;
+    await env.DB.prepare("UPDATE digest_subscribers SET last_sent_at = ? WHERE id = ?").bind(now, sub.id).run();
+  }
+}
+
+async function deleteEvent(env: Env, id: number): Promise<void> {
+  let cursor: string | undefined;
+  do {
+    const page = await env.PHOTOS.list({ prefix: `events/${id}/`, cursor });
+    if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM face_optins WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
+  ]);
+}
+
+export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
+  const expired = await env.DB.prepare(`SELECT id FROM events WHERE COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) <= ?`)
+    .bind(now)
+    .all<{ id: number }>();
+  for (const { id } of expired.results) await deleteEvent(env, id);
+  await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
+
+  for (const { days, column } of WARNINGS) {
+    const due = await env.DB.prepare(
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND created_at + ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+    )
+      .bind(days * DAY_MS, now, now)
+      .all<EventRow>();
+    for (const event of due.results) {
+      if (!(await sendWarning(env, event, days))) continue;
+      await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, event.id).run();
+    }
+  }
+}
