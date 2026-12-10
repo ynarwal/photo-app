@@ -1508,6 +1508,10 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
 <body>
 <div id="stage"><img alt=""><img alt=""></div>
 <p id="empty">Waiting for photos…</p>
+<div id="join">
+<div class="qr">${qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`)}</div>
+<div><p class="name">${escapeHtml(event.name)}</p><p class="hint">Scan to add your photos</p></div>
+</div>
 <div id="controls" hidden>
 <button type="button" id="pause">Pause</button>
 <button type="button" id="next">Next</button>
