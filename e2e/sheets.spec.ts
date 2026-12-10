@@ -146,6 +146,36 @@ test("keyboard users open and close the sheet and focus returns to the shutter",
   await expect(shutter).toBeFocused();
 });
 
+test("on a wide screen the name sheet is a centred dialog that Escape closes", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "wide");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(link);
+  const shutter = page.getByRole("button", { name: "Add photos" });
+  await shutter.click();
+  const sheet = page.locator("#name-sheet");
+  await expect(sheet).toBeVisible();
+  const box = (await sheet.boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(448);
+  expect(Math.abs(box.x + box.width / 2 - 640)).toBeLessThanOrEqual(1);
+  expect(Math.abs(box.y + box.height / 2 - 400)).toBeLessThanOrEqual(1);
+  await expect(sheet).toHaveCSS("border-bottom-left-radius", "20px");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(shutter).toBeFocused();
+});
+
+test("on a wide screen a sheet without a header gets a close button, hidden on a phone", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "wide-x");
+  await page.goto(link);
+  await page.locator("#menu-btn").click();
+  const sheet = page.locator("#menu-sheet");
+  await expect(sheet.locator(".sheet-x")).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(sheet.locator(".sheet-x")).toBeVisible();
+  await sheet.locator(".sheet-x").click();
+  await expect(sheet).toBeHidden();
+});
+
 test("tapping the dimmed page or swiping down closes the sheet", async ({ browser, page }) => {
   const link = await newEventLink(browser, "dismiss");
   await page.goto(link);
