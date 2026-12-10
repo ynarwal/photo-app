@@ -60,3 +60,44 @@ describe("event stats", () => {
     expect(await guest.text()).not.toContain('id="stats"');
   });
 });
+
+describe("typical time to first upload", () => {
+  const TOKEN2 = "f6".repeat(16);
+
+  async function guestUpload(gid: string, name: string) {
+    const cookie = `guest_name=${name}; guest_id_${TOKEN2}=${gid}`;
+    await exports.default.fetch(`${ORIGIN}/e/${TOKEN2}`, { headers: { cookie } });
+    const body = new FormData();
+    body.append("original", new File([new Uint8Array(10)], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+    const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN2}/photos`, { method: "POST", body, headers: { cookie } });
+    return ((await res.json()) as { id: string }).id;
+  }
+
+  it("shows the median of each guest's open-to-first-upload time to the host only", async () => {
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind("stats@example.com", "Median party", "2026-08-01", TOKEN2, Date.now())
+      .first<{ id: number }>();
+    const id = row!.id;
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await hash("s-median"), "stats@example.com", Date.now() + HOUR)
+      .run();
+    const hostPage = () => exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: "session=s-median" } });
+    expect(await (await hostPage()).text()).toContain("Typical time to first upload: No uploads yet");
+
+    const ann = "a0000000-0000-0000-0000-00000000000a";
+    const bob = "b0000000-0000-0000-0000-00000000000b";
+    const annPhoto = await guestUpload(ann, "Ann");
+    const bobPhoto = await guestUpload(bob, "Bob");
+    const START = 1_000_000;
+    for (const [gid, photo, delay] of [[ann, annPhoto, 10_000], [bob, bobPhoto, 38_000]] as const) {
+      await env.DB.prepare("UPDATE guest_opens SET opened_at = ? WHERE guest_id = ?").bind(START, gid).run();
+      await env.DB.prepare("UPDATE photos SET created_at = ? WHERE id = ?").bind(START + delay, photo).run();
+    }
+    expect((await eventStats(env, id)).medianFirstUploadMs).toBe(24_000);
+    expect(await (await hostPage()).text()).toContain("Typical time to first upload: 24 s");
+
+    const guest = await exports.default.fetch(`${ORIGIN}/e/${TOKEN2}`, { headers: { cookie: "guest_name=Ann" } });
+    expect(await guest.text()).not.toContain("Typical time to first upload");
+  });
+});
