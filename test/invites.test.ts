@@ -65,6 +65,17 @@ describe("invite-only events", () => {
     expect((await get(`/e/${TOKEN_B}/photos/${PHOTO_B}/thumb`, cookie)).status).toBe(404);
   });
 
+  it("sends the email again and keeps one invite when the same address is invited twice", async () => {
+    const host = await signIn("invites-d@example.com");
+    const id = await makeEvent("invites-d@example.com", "1d".repeat(16), "dddddddd-1111-0000-0000-000000000004");
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    for (let i = 0; i < 2; i++) {
+      expect((await post(`/host/events/${id}/invites`, host, { email: "again@example.com" })).status).toBe(303);
+    }
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
+  });
+
   it("still lets the host open their own event, and unknown personal links get 404", async () => {
     const host = await signIn("invites-a@example.com");
     expect((await get(`/e/${TOKEN_A}`, `${host}; guest_name=Host`)).status).toBe(200);

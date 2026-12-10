@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const source = Object.values(SOURCE_FILES).join("\n");
@@ -248,12 +248,17 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/review/all/approve`],
       ["POST", `/host/events/${aId}/extend`],
       ["POST", `/host/events/${aId}/password`],
+      ["POST", `/host/events/${aId}/invite-only`],
+      ["POST", `/host/events/${aId}/invites`],
     ];
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
       const res = await call(method!, path!, hostB);
       expect(res.status, `${method} ${path}`).toBe(404);
       expect(res.text).not.toContain(SECRET_NAME);
     }
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
     const list = await call("GET", "/host", hostB);
     expect(list.text).not.toContain(SECRET_NAME);
     expect(list.text).not.toContain(A_TOKEN);
@@ -294,6 +299,8 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/review/all/approve`],
       ["POST", `/host/events/${aId}/extend`],
       ["POST", `/host/events/${aId}/password`],
+      ["POST", `/host/events/${aId}/invite-only`],
+      ["POST", `/host/events/${aId}/invites`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);
@@ -313,6 +320,22 @@ describe("a guest with the link of a password-protected event", () => {
       expect(res.text, `${method} ${path}`).not.toContain(C_PHOTO);
     }
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(cId).first()).toEqual({ n: 1 });
+  });
+});
+
+describe("a guest with only the plain link of an invite-only event", () => {
+  it("gets 404 on every event route and never sees the photo", async () => {
+    const G_TOKEN = "97".repeat(16);
+    const G_PHOTO = "99999999-0000-0000-0000-000000000009";
+    const id = await makeEvent("access-g@example.com", "Invite party G", G_TOKEN, G_PHOTO);
+    await env.DB.prepare("UPDATE events SET invite_only = 1 WHERE id = ?").bind(id).run();
+    const paths = [...eventPaths(G_TOKEN, G_PHOTO), ["GET", `/e/${G_TOKEN}/manifest.webmanifest`]];
+    for (const [method, path] of paths) {
+      const res = await call(method!, path!, "guest_name=Bob");
+      expect(res.status, `${method} ${path}`).toBe(404);
+      expect(res.text, `${method} ${path}`).not.toContain(G_PHOTO);
+    }
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
   });
 });
 
