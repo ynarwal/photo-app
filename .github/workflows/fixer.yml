@@ -144,6 +144,7 @@ jobs:
             You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
             Run `npm run typecheck`, `npm test` and `npm run e2e` until all pass, then commit and push to origin.
             Pushes that change `.github/workflows/` are rejected, so don't edit them.
+            Change files with the Edit and Write tools, not with python, heredocs or temp files.
           claude_args: >-
             --max-turns 60
             --permission-mode acceptEdits

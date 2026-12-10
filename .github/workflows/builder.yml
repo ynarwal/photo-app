@@ -106,6 +106,7 @@ jobs:
 
             You are on the branch factory/issue-${{ steps.pick.outputs.issue }}. Make the change, run `npm run typecheck`, `npm test` and `npm run e2e` until all pass, commit, and push the branch to origin.
             Don't open the pull request; the workflow does that from your summary.
+            Change files with the Edit and Write tools, not with python, heredocs or temp files.
 
             If you can't finish, push what is useful (if anything) and explain what blocked you.
 
