@@ -1,0 +1,140 @@
+import { getCookie, sessionEmail, toHex } from "./auth";
+import { EVENT_COLUMNS, EVENT_LIVE, ATTEMPT_WINDOW_MS, type EventRow } from "./expiry";
+import { authPage, badRequest, escapeHtml, installHead, notFound } from "./html";
+
+const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
+
+export function newShareToken(): string {
+  return toHex(crypto.getRandomValues(new Uint8Array(16)));
+}
+
+export async function findEvent(token: string, env: Env): Promise<EventRow | null> {
+  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+    .bind(token, Date.now())
+    .first<EventRow>();
+}
+
+export const GUEST_COOKIE = "guest_name";
+export const GUEST_NAME_MAX = 100;
+export const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
+const HOST_NAME = "Host";
+const GUEST_ID_PATTERN = /^[0-9a-f-]{36}$/;
+
+function guestName(request: Request): string | null {
+  const raw = getCookie(request, GUEST_COOKIE);
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function guestIdCookie(token: string): string {
+  return `guest_id_${token}`;
+}
+
+export function guestId(request: Request, token: string): string | null {
+  const raw = getCookie(request, guestIdCookie(token));
+  return raw && GUEST_ID_PATTERN.test(raw) ? raw : null;
+}
+
+export function guestIdSetCookie(token: string, id: string): string {
+  return `${guestIdCookie(token)}=${id}; Path=/e/${token}; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
+}
+
+export async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
+  const name = guestName(request);
+  if (name) return name;
+  return (await sessionEmail(request, env)) === event.host_email ? HOST_NAME : null;
+}
+
+export const PASSWORD_MIN = 4;
+export const PASSWORD_MAX = 200;
+const PASSWORD_COOKIE = "event_access";
+const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
+const PASSWORD_ITERATIONS = 100000;
+const ATTEMPT_LIMIT = 10;
+const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
+const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
+
+type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
+
+export async function hashPassword(password: string, salt: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: PASSWORD_ITERATIONS },
+    key,
+    256,
+  );
+  return toHex(new Uint8Array(bits));
+}
+
+async function accessValue(event: LockedEvent): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
+  return toHex(new Uint8Array(digest));
+}
+
+async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
+  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
+  return env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`,
+  )
+    .bind(token, Date.now())
+    .first<LockedEvent>();
+}
+
+function passwordPrompt(event: LockedEvent, error = "", status = 200): Response {
+  const form = `<form method="post" action="/e/${event.share_token}/password">
+${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+<label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
+<button type="submit">Continue</button>
+</form>`;
+  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
+}
+
+async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findLockedEvent(token, env);
+  if (!event) {
+    const open = await findEvent(token, env);
+    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
+  }
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
+    .bind(event.id, ip, Date.now() - ATTEMPT_WINDOW_MS)
+    .first<{ n: number }>();
+  if (recent!.n >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
+  const form = await request.formData().catch(() => null);
+  const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
+  if ((await hashPassword(password, event.password_salt)) !== event.password_hash) {
+    await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(event.id, ip, Date.now()).run();
+    return passwordPrompt(event, "That password is wrong. Try again.", 401);
+  }
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `/e/${event.share_token}`,
+      "set-cookie": `${PASSWORD_COOKIE}=${await accessValue(event)}; Path=/e/${event.share_token}; Max-Age=${PASSWORD_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`,
+    },
+  });
+}
+
+async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
+  if (!match || match[2] === "/manifest.webmanifest") return null;
+  const event = await findLockedEvent(match[1]!, env);
+  if (!event) return null;
+  if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
+  if ((await sessionEmail(request, env)) === event.host_email) return null;
+  if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
+  return badRequest("Password required.", 401);
+}
+
+// Handles the password form, and blocks every other /e/ route until the password is entered.
+export async function accessRoute(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const passwordMatch = PASSWORD_PATH_PATTERN.exec(pathname);
+  if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
+  return passwordGate(request, env, pathname);
+}

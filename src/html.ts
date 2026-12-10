@@ -1,4 +1,26 @@
 import { NOT_FOUND_PAGE } from "./pages/not-found";
+import { STYLES } from "./pages/styles";
+
+export const APP_NAME = "Photos";
+export const THEME_DARK = "#111214";
+const THEME_LIGHT = "#f4f5f7";
+
+export function installHead(manifestHref: string): string {
+  return `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)"><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+}
+
+export function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${extraHead}${STYLES}</head>
+<body class="auth">
+<p class="wordmark">${APP_NAME}</p>
+<h1>${heading}</h1>
+<p>${lead}</p>
+${content}
+</body>
+</html>`, status);
+}
 
 export function html(body: string, status = 200): Response {
   return new Response(body, {
