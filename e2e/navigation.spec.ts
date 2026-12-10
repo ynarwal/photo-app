@@ -17,7 +17,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   await expect(page.getByRole("heading", { name: "Your events" })).toBeVisible();
   await expect(page.getByText("No events yet")).toBeVisible();
   await page.getByRole("link", { name: "New event" }).click();
-  await expect(page).toHaveURL(/\/host\/new$/);
+  await expect(page.locator("#new-sheet")).toBeVisible();
   await page.getByLabel("Event name").fill(`Nav ${RUN}`);
   await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
@@ -29,8 +29,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   await page.getByRole("link", { name: "Your events" }).click();
   await expect(page).toHaveURL(/\/host$/);
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-  await page.getByRole("link", { name: "New event" }).click();
-  await expect(page).toHaveURL(/\/host\/new$/);
+  await page.goto("/host/new");
   await page.getByRole("link", { name: "Your events" }).click();
   await expect(page).toHaveURL(/\/host$/);
 

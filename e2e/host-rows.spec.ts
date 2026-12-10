@@ -28,7 +28,7 @@ test("host page has no sideways scroll and tapping an event row opens the event"
   const revoke = host.getByRole("button", { name: "Revoke link" });
   await expect(revoke).toHaveCSS("border-top-width", "1px");
   await expect(revoke).toHaveCSS("border-top-style", "solid");
-  await expect(revoke).toHaveCSS("border-top-color", "rgb(244, 33, 46)");
+  await expect(revoke).toHaveCSS("border-top-color", "rgb(229, 72, 77)");
   expect((await revoke.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(host.locator(".appbar + section.event")).toHaveCSS("border-top-width", "0px");
 

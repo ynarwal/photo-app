@@ -21,7 +21,7 @@ a.row .chev { flex: none; color: var(--muted); }
 #expiry-banner a { color: var(--accent); }
 #expiry-banner button { flex: none; background: transparent; color: var(--fg); border: 0; min-width: 44px; }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
-button.danger { background: transparent; color: #f4212e; border-color: #f4212e; }
+button.danger { background: transparent; color: var(--void-red); border-color: var(--void-red); }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
 input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
@@ -218,5 +218,40 @@ a.cta { display: inline-flex; justify-content: center; padding: 0 24px; border-r
 .tiles i { aspect-ratio: 1; }
 .landing footer { margin-top: 16px; color: var(--muted); }
 @media (min-width: 48rem) { body.landing { max-width: 52rem; padding-top: 10vh; } .phone { width: 18rem; margin: 32px auto; } .landing main { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; } .landing main > div:first-child { max-width: 32rem; } }
+body.host { --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); --raised: var(--body-raised); --link: #9db4f5; --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
+@media (prefers-color-scheme: light) { body.host { --bg: var(--print-white); --fg: var(--ink); --muted: var(--muted-light); --line: var(--line-light); --raised: #fff; --link: var(--wrapper-cobalt); } }
+body.host > :not(.appbar, dialog, .fab, script) { margin-inline: var(--pad); }
+body.host a { color: var(--link); }
+body.host .appbar { position: static; display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: var(--space-sm); margin: 0 0 var(--space-md); padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--pad) var(--space-md); background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.host .appbar h1 { grid-column: 2; margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
+body.host .appbar:not(:has(.back)) h1 { grid-column: 1 / 3; }
+body.host .appbar .back { grid-column: 1; margin-left: -12px; color: var(--print-white); }
+body.host .appbar button { grid-column: 3; min-height: 44px; color: var(--print-white); background: transparent; border: 0; font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+body.host .appbar :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+body.host section.event { border-top: 0; }
+body.host input:not([type="checkbox"], [type="radio"]), body.host textarea { background: var(--raised); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-control); }
+body.host input:not([type="checkbox"], [type="radio"]) { height: 48px; padding: 0 var(--space-md); }
+body.host input:focus, body.host textarea:focus { border-color: var(--wrapper-cobalt); }
+body.host input[role="switch"] { height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line); }
+body.host input[role="switch"]:checked { background: var(--wrapper-cobalt); }
+body.host button.secondary, body.host button.copy, body.host button.share { color: var(--link); border-color: var(--wrapper-cobalt); }
+body.host .appbar button.secondary { color: var(--print-white); border: 0; }
+body.host a.pill { color: var(--print-white); }
+body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
+body.host .linkrow button.icon { color: var(--link); border: 0; }
+body.host button.danger { color: var(--void-red); border-color: var(--void-red); background: transparent; }
+body.host div.card, body.host form.card { background: var(--raised); border-color: var(--line); border-radius: var(--radius-control); }
+body.host .events { display: flex; flex-direction: column; gap: var(--space-sm); }
+body.host a.row { gap: var(--space-md); min-height: 72px; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); background: var(--raised); border-radius: var(--radius-control); color: var(--fg); }
+body.host a.row .cover { border-radius: 0; }
+body.host a.row strong { font-weight: 600; line-height: 1.3; }
+body.host a.row .stamp { align-self: flex-start; margin-top: 2px; padding: 0 var(--space-sm); border: 1px solid var(--void-red); border-radius: var(--radius-counter); color: var(--void-red); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
+body.host a.fab { background: var(--wrapper-cobalt); color: var(--print-white); }
+body.host.auth { display: block; min-height: 100vh; padding-bottom: var(--space-lg); text-align: left; }
+body.host.auth > main { max-width: 24rem; margin: var(--space-lg) auto; padding-inline: var(--space-md); }
+body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-md) 0; }
+dialog.sheet button.danger { background: transparent; color: var(--void-red); border-color: var(--void-red); }
+dialog.sheet .error { margin: var(--space-sm) 0; color: var(--void-red); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 </style>`;

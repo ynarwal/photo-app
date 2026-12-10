@@ -96,7 +96,19 @@ describe("host events", () => {
     expect(page).toContain("· 0 photos</small>");
     expect(page).not.toContain("<img");
     expect(page).not.toContain("Revoke link");
-    expect(page).not.toContain("<form method=\"post\" action=\"/host\"");
+    expect(page).toContain('<dialog id="new-sheet" class="sheet"');
+    expect(page).toContain('<body class="host">');
+    expect(page).toContain('<small class="left">90 days left</small>');
+  });
+
+  it("stamps an expired event with a label instead of days left", async () => {
+    const cookie = await signIn("stamp@example.com");
+    await create(cookie, { name: "Old party", date: "2026-06-01" });
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE name = 'Old party'").bind(Date.now() - 1000).run();
+    const page = await list(cookie);
+    expect(page).toContain('<small class="stamp">Expired</small>');
+    expect(page).toContain("<strong>Old party</strong>");
+    expect(page).not.toContain("days left");
   });
 
   it("shows the photo count and the newest photo's thumbnail as the cover", async () => {
