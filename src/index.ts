@@ -9,6 +9,32 @@ import { STYLES } from "./pages/styles";
 const APP_NAME = "Photos";
 const BACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
+const HOST_SHEETS_SCRIPT = `
+const SWIPE_CLOSE = 60;
+let opener = null;
+function openSheet(sheet) { opener = document.activeElement; sheet.showModal(); }
+for (const sheet of document.querySelectorAll("dialog.sheet")) {
+  let startY = null;
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
+  sheet.addEventListener("pointerup", (e) => {
+    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
+    startY = null;
+  });
+  sheet.addEventListener("pointercancel", () => { startY = null; });
+  sheet.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]"));
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge) return;
+    e.preventDefault();
+    (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+  });
+  sheet.addEventListener("close", () => opener?.focus());
+}
+for (const cancel of document.querySelectorAll("dialog.sheet .cancel")) cancel.addEventListener("click", () => cancel.closest("dialog").close());
+`;
+
 function appBar(title: string, right = ""): string {
   const back = right ? "" : `<a class="back" href="/host" aria-label="Your events">${BACK_ICON}</a>`;
   return `<header class="appbar">${back}<h1>${escapeHtml(title)}</h1>${right}</header>`;
@@ -318,6 +344,20 @@ function authPage(title: string, heading: string, lead: string, content: string,
 ${content}
 </body>
 </html>`, status);
+}
+
+function hostAuthPage(title: string, lead: string, content: string): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<body class="host auth">
+<header class="appbar"><h1>${escapeHtml(title)}</h1></header>
+<main>
+<p>${lead}</p>
+${content}
+</main>
+</body>
+</html>`);
 }
 
 function nameForm(event: EventRow, value: string, error: string, button: string, autofocus = false): string {
@@ -1374,7 +1414,8 @@ function eventRow(event: EventCard): string {
     ? `<img class="cover" src="/e/${event.share_token}/photos/${event.cover_id}/thumb" alt="" loading="lazy">`
     : `<span class="cover" aria-hidden="true">${escapeHtml(Array.from(event.name)[0]?.toUpperCase() ?? "")}</span>`;
   const photos = `${event.photo_count} ${event.photo_count === 1 ? "photo" : "photos"}`;
-  return `<a class="row" href="/host/events/${event.id}">${cover}<span class="text"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${photos}</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+  const left = event.expires_at <= Date.now() ? `<small class="stamp">Expired</small>` : `<small class="left">${daysLeft(event.expires_at).text}</small>`;
+  return `<a class="row" href="/host/events/${event.id}">${cover}<span class="text"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${photos}</small>${left}</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 }
 
 const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
@@ -1572,7 +1613,7 @@ a.outline { justify-content: center; width: 100%; box-sizing: border-box; border
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 </style></head>
-<body>
+<body class="host">
 ${appBar(event.name)}
 <section class="event">
 <p class="when">${formatEventDate(event.event_date)} · ${formatExpiry(event.expires_at)}</p>
@@ -1631,10 +1672,21 @@ ${extend}
 <p class="note">Old link and QR code stop working. Photos stay.</p>
 </div>
 </section>
+<dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
+<h2 id="revoke-title">Revoke this link?</h2>
+<p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
+<button type="button" id="revoke-confirm" class="danger">Yes, revoke it</button>
+<button type="button" class="secondary cancel">Cancel</button>
+</dialog>
 <script>
-document.querySelector(".revoke").addEventListener("submit", (e) => {
-  if (!confirm("Revoke this link? The old link and QR code will stop working for everyone who has them. Photos stay.")) e.preventDefault();
+${HOST_SHEETS_SCRIPT}
+const revokeForm = document.querySelector(".revoke");
+const revokeSheet = document.getElementById("revoke-sheet");
+revokeForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  openSheet(revokeSheet);
 });
+document.getElementById("revoke-confirm").addEventListener("click", () => revokeForm.submit());
 document.querySelector(".approval input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".protect input[role=switch]").addEventListener("change", (e) => {
@@ -1814,7 +1866,7 @@ async function sessionEmail(request: Request, env: Env): Promise<string | null> 
 }
 
 function loginPage(): Response {
-  return authPage("Sign in", "Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
+  return hostAuthPage("Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
 <label>Email <input type="email" name="email" required autocomplete="email"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
@@ -1846,7 +1898,7 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   if (!sent.ok) {
     return html("<!DOCTYPE html><title>Sign in</title><p>We couldn't send the email. Please try again.</p>", 502);
   }
-  return authPage("Check your email", "Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
+  return hostAuthPage("Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
 }
 
 async function verifyLogin(request: Request, env: Env): Promise<Response> {
@@ -1908,7 +1960,7 @@ function newEventPage(error = "", values = { name: "", date: new Date().toISOStr
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>${installHead(HOST_MANIFEST_PATH)}
 ${STYLES}
 </head>
-<body>
+<body class="host">
 ${appBar("New event")}
 <form method="post" action="/host" class="card">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
@@ -1938,11 +1990,29 @@ a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bo
 a.fab svg { width: 28px; height: 28px; }
 </style>
 </head>
-<body>
-${appBar("Your events", `<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>`)}
-<p>Signed in as ${escapeHtml(email)}</p>
-${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : "<p>No events yet</p>"}
+<body class="host">
+${appBar("Your events",`<form method="post" action="/logout"><button type="submit" class="secondary">Sign out</button></form>`)}
+<p class="signed-in">Signed in as ${escapeHtml(email)}</p>
+${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : '<p class="empty">No events yet</p>'}
 <a class="fab" href="/host/new" aria-label="New event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></a>
+<dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
+<form method="post" action="/host">
+<h2 id="new-title">New event</h2>
+<label>Event name <input type="text" name="name" maxlength="${EVENT_NAME_MAX}" required></label>
+<label>Date <input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required></label>
+<button type="submit">Create event</button>
+<button type="button" class="secondary cancel">Cancel</button>
+</form>
+</dialog>
+<script>
+${HOST_SHEETS_SCRIPT}
+const newSheet = document.getElementById("new-sheet");
+document.querySelector(".fab").addEventListener("click", (e) => {
+  e.preventDefault();
+  openSheet(newSheet);
+  newSheet.querySelector("input").focus();
+});
+</script>
 </body>
 </html>`);
 }

@@ -146,12 +146,15 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   const card = host.locator("section.event");
   const oldLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
-  host.once("dialog", (d) => d.dismiss());
+  const sheet = host.locator("#revoke-sheet");
   await card.getByRole("button", { name: "Revoke link" }).click();
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Cancel" }).click();
+  await expect(sheet).toBeHidden();
   await expect(card.locator(".link")).toHaveAttribute("data-link", oldLink);
 
-  host.once("dialog", (d) => d.accept());
   await card.getByRole("button", { name: "Revoke link" }).click();
+  await sheet.getByRole("button", { name: "Yes, revoke it" }).click();
   await expect(card.locator(".link")).not.toHaveAttribute("data-link", oldLink);
   const newLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
   await expect(card.locator(".qr svg")).toBeVisible();

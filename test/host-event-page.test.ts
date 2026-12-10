@@ -75,6 +75,9 @@ describe("host event page", () => {
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
     expect(body).toContain('<button type="submit" class="danger">Revoke link</button>');
+    expect(body).toContain('<dialog id="revoke-sheet" class="sheet"');
+    expect(body).toContain('<button type="button" id="revoke-confirm" class="danger">');
+    expect(body).not.toContain("confirm(");
     expect(body).not.toContain("button.danger.text");
   });
 
