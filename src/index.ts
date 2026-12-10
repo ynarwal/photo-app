@@ -479,8 +479,8 @@ ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
 </div>
 </header>
 <dialog id="menu-sheet" class="sheet" aria-label="Event menu">
-<button type="button" id="select-toggle" class="secondary">Select</button>
-<a id="download-all" class="menu-item" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+<button type="button" id="select-toggle" class="secondary needs-photos"${hasPhotos ? "" : " hidden"}>Select</button>
+<a id="download-all" class="menu-item needs-photos"${hasPhotos ? "" : " hidden"} href="/e/${event.share_token}/photos.zip" download>Download all</a>
 ${name ? `<button type="button" id="me" class="secondary" aria-label="Change name, now ${escapeHtml(name)}">Change name</button>` : `<button type="button" id="me" class="secondary" hidden>Change name</button>`}
 <button type="button" id="menu-close" class="secondary">Close</button>
 </dialog>
@@ -493,7 +493,7 @@ ${facesOptIn}
 ${expiryBanner(event)}
 ${cover}${note}
 <div id="toolbar">
-<nav id="tabs" aria-label="Photos">
+<nav id="tabs" aria-label="Photos"${hasPhotos || albums.length ? "" : " hidden"}>
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
 <button type="button" class="tab needs-photos" data-album="mine" aria-pressed="false"${hasPhotos ? "" : " hidden"}>Mine</button>
 ${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
@@ -534,7 +534,7 @@ ${albums.map((a) => `<label class="choice"><input type="radio" name="upload-albu
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
-<p id="empty"${photos.results.length ? " hidden" : ""}>No photos yet. Tap the shutter to add the first one.</p>
+<p id="empty"${photos.results.length ? " hidden" : ""}>Add the first photo</p>
 <form id="digest" class="card" hidden>
 <label for="digest-email">Email me when new photos are added</label>
 <div class="row"><input type="email" id="digest-email" required autocomplete="email" maxlength="254"><button type="submit">Notify me</button></div>
@@ -755,6 +755,8 @@ function updateCount() {
   const any = [...grid.children].some((f) => !f.classList.contains("uploading")) || MINE || BY !== "";
   for (const el of document.querySelectorAll(".needs-photos")) el.hidden = !any;
   document.getElementById("filter-btn").hidden = !any && !IS_HOST;
+  const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
+  document.getElementById("tabs").hidden = !any && !hasAlbumTab;
 }
 function addPhoto(id, pending, tile) {
   const figure = document.createElement("figure");

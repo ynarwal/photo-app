@@ -45,7 +45,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   await expect(page.locator("#counter")).toHaveText("000");
   await expect(page.locator("#counter")).toHaveCSS("color", YELLOW);
   await expect(page.locator("#empty")).toBeVisible();
-  await expect(page.locator("#empty")).toContainText("shutter");
+  await expect(page.locator("#empty")).toContainText("Add the first photo");
   await expect(page.locator("#dateline")).toContainText("days left");
 
   const shutter = page.getByRole("button", { name: "Add photos" });
