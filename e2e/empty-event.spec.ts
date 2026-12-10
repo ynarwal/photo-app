@@ -1,0 +1,48 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("an empty event hides dead controls and points at the shutter until the first photo", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'empty-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Empty party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await expect(page.locator("#empty")).toBeVisible();
+  const box = await page.locator("#empty").boundingBox();
+  const viewport = page.viewportSize()!;
+  expect(box!.y).toBeGreaterThan(viewport.height / 2);
+  await expect(page.locator("#tabs")).toBeHidden();
+  await expect(page.locator("#filter-btn")).toBeHidden();
+  await page.locator("#menu-btn").click();
+  await expect(page.locator("#select-toggle")).toBeHidden();
+  await expect(page.locator("#download-all")).toBeHidden();
+  await page.locator("#menu-close").click();
+
+  await joinAs(page, "Zed");
+  await page.locator("#pick").setInputFiles([{ name: "z.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("#grid figure")).toHaveCount(1);
+  await expect(page.locator("#empty")).toBeHidden();
+  await expect(page.locator("#tabs")).toBeVisible();
+  await expect(page.locator("#filter-btn")).toBeVisible();
+  await page.locator("#menu-btn").click();
+  await expect(page.locator("#select-toggle")).toBeVisible();
+  await expect(page.locator("#download-all")).toBeVisible();
+});

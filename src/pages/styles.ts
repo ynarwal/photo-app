@@ -212,6 +212,7 @@ body.event > :is(#expiry-banner, .banner, .welcome, #toolbar, #chips, #digest, #
 body.event > .banner { width: auto; }
 body.event #toolbar { flex-wrap: nowrap; overflow: visible; padding: var(--space-sm) 0 0; margin-block: 0; }
 body.event #toolbar > * { flex: none; }
+body.event #toolbar #tabs[hidden] { display: none; }
 body.event #toolbar #tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 body.event #filter-btn { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--fg); border: 1px solid var(--line); }
 body.event #filter-btn svg { width: 22px; height: 22px; }
@@ -231,7 +232,9 @@ body.event .tab[aria-pressed="true"] { background: var(--print-white); color: va
 body.event #grid { grid-template-columns: repeat(3, 1fr); gap: 2px; margin-inline: max(0px, calc((100% - var(--column)) / 2)); }
 @media (min-width: 600px) { body.event #grid { grid-template-columns: repeat(4, 1fr); } }
 body.event #grid figure { min-width: 0; }
-body.event #empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
+body.event #empty { position: fixed; left: 0; right: 0; bottom: calc(112px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
+body.event #empty::after { content: "↓"; display: block; font-size: 1.5rem; line-height: 1; margin-top: var(--space-xs); }
+body.event #empty[hidden] { display: none; }
 body.event #bar { left: 0; right: 0; bottom: 0; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-sm); padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 4px solid var(--body-black); background: var(--flash-yellow); color: var(--ink); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); transition: transform 0.1s; }
 body.event #add:active { transform: scale(0.94); }
