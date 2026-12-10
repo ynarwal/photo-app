@@ -3,6 +3,7 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, escapeHtml, formatEventDa
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, formatExpiry, type EventRow } from "./expiry";
 import { STYLES } from "./pages/styles";
+import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, addInvite, setInviteOnly } from "./invites";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , deleted] = await env.DB.batch([
@@ -247,9 +248,9 @@ const HOST_EVENT_PATH_PATTERN =/^\/host\/events\/(\d+)$/;
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null; approval_required: number }>();
+    .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null; approval_required: number; invite_only: number }>();
   if (!event) return notFound();
   const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
   const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>()).results;
@@ -363,6 +364,15 @@ ${coverPicker}
 <p class="note">New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it.</p>
 <noscript><button type="submit" class="secondary">Save</button></noscript>
 </form>
+<form method="post" action="/host/events/${event.id}/invite-only" class="invite-only">
+<label class="switch-row"><span>Invite-only</span><input type="checkbox" role="switch" name="invite_only" value="1"${event.invite_only ? " checked" : ""}></label>
+<p class="note">Only guests you invite by email get in, each through their own link. The shared link and QR code stop working.</p>
+<noscript><button type="submit" class="secondary">Save</button></noscript>
+</form>
+${event.invite_only ? `<form method="post" action="/host/events/${event.id}/invites" class="invite-add">
+<label>Invite a guest <input type="email" name="email" required autocomplete="off"></label>
+<button type="submit" class="secondary">Send invitation</button>
+</form>` : ""}
 <form method="post" action="/host/events/${event.id}/password" class="protect">
 <label class="switch-row"><span>Password protect this event</span><input type="checkbox" role="switch" name="protect" value="1"${event.protected ? " checked" : ""}></label>
 <div class="pw"${event.protected ? "" : " hidden"}>
@@ -448,6 +458,7 @@ revokeForm.addEventListener("submit", (e) => {
 });
 document.getElementById("revoke-confirm").addEventListener("click", () => revokeForm.submit());
 document.querySelector(".approval input").addEventListener("change", (e) => e.target.form.requestSubmit());
+document.querySelector(".invite-only input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
 document.querySelector(".protect input[role=switch]").addEventListener("change", (e) => {
   const pw = e.target.form.querySelector(".pw");
@@ -742,5 +753,9 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (welcomeMatch && isPost) return setWelcome(request, env, welcomeMatch[1]!);
   const passwordMatch = HOST_PASSWORD_PATH_PATTERN.exec(path);
   if (passwordMatch && isPost) return setPassword(request, env, passwordMatch[1]!);
+  const inviteOnlyMatch = INVITE_ONLY_PATH_PATTERN.exec(path);
+  if (inviteOnlyMatch && isPost) return setInviteOnly(request, env, inviteOnlyMatch[1]!);
+  const invitesMatch = INVITES_PATH_PATTERN.exec(path);
+  if (invitesMatch && isPost) return addInvite(request, env, invitesMatch[1]!);
   return null;
 }

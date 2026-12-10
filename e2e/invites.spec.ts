@@ -1,0 +1,43 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { joinAs } from "./join";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+
+function sql(command: string) {
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", command]);
+}
+
+async function signedInHost(browser: Browser, email: string): Promise<Page> {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  sql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  return context.newPage();
+}
+
+test("an invite-only event opens only through a guest's personal link", async ({ browser, page }) => {
+  const name = `Invite party ${RUN}`;
+  const host = await signedInHost(browser, `invite-host-${RUN}@example.com`);
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const eventPath = new URL(link).pathname;
+  const eventId = new URL(host.url()).pathname.split("/").pop();
+
+  await host.getByRole("switch", { name: "Invite-only" }).check();
+  await expect(host.getByLabel("Invite a guest")).toBeVisible();
+
+  expect((await page.goto(eventPath))?.status()).toBe(404);
+
+  const inviteToken = randomBytes(16).toString("hex");
+  sql(`INSERT INTO invites (event_id, email, token, created_at) VALUES (${eventId}, 'guest-${RUN}@example.com', '${inviteToken}', ${Date.now()})`);
+  await page.goto(`/i/${inviteToken}`);
+  await joinAs(page, "Cleo");
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+});
