@@ -169,10 +169,18 @@ body.event #top h1 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); lett
 #counter { justify-self: end; padding: 6px 10px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--flash-yellow); font: 700 1.125rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #dateline { grid-column: 1 / -1; margin: var(--space-xs) 0 0; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 #days-left.soon { text-decoration: underline; }
-body.event #top .actions { grid-column: 1 / -1; margin: 0 -8px; flex-wrap: wrap; }
+body.event #top h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+body.event #dateline { grid-column: 1; grid-row: 2; }
+body.event #top .actions { grid-column: 2; grid-row: 2; margin: 0 -8px 0 0; justify-content: flex-end; }
 body.event #top .actions a, body.event #top .actions button { color: var(--print-white); }
-body.event #select-toggle { background: transparent; border: 0; }
-body.event #me { border-color: var(--print-white); color: var(--print-white); }
+body.event #menu-btn { width: auto; min-height: 44px; margin: 0; padding: 0 var(--space-md); background: transparent; border: 1px solid var(--print-white); border-radius: var(--radius-pill); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+#menu-sheet a.menu-item { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-sm); border: 1px solid var(--line-dark); border-radius: var(--radius-control); color: var(--print-white); text-decoration: none; font-weight: 700; }
+body.event #menu-sheet button { color: var(--print-white); width: 100%; min-height: 48px; padding: 0 var(--space-md); border: 1px solid var(--line-dark); border-radius: var(--radius-control); font-weight: 700; }
+body.event #top { transition: padding 150ms ease-out; }
+body.event #top.compact { padding-top: calc(var(--space-sm) + env(safe-area-inset-top)); }
+body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 1.125rem; }
+body.event #top.compact #dateline, body.event #top.compact .actions { display: none; }
+@media (prefers-reduced-motion: reduce) { body.event #top { transition: none; } }
 body.event #top :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 body.event > :is(#expiry-banner, .banner, .welcome, #toolbar, #digest, #empty) { margin-inline: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); width: auto; }
 body.event > .banner { width: auto; }

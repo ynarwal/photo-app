@@ -470,11 +470,15 @@ optinSwitch.addEventListener("change", async () => {
 <p id="dateline">${escapeHtml(eventDate)} · <span id="days-left"${left.soon ? ' class="soon"' : ""}>${left.text}</span></p>
 <div class="actions">
 ${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
-<button type="button" id="select-toggle" class="secondary">Select</button>
-<a id="download-all" href="/e/${event.share_token}/photos.zip" download>Download all</a>
-${name ? `<button type="button" id="me" aria-label="Change name, now ${escapeHtml(name)}">${escapeHtml([...name][0] ?? "?")}</button>` : `<button type="button" id="me" aria-label="Change name" hidden>?</button>`}
+<button type="button" id="menu-btn" aria-haspopup="dialog">Menu</button>
 </div>
 </header>
+<dialog id="menu-sheet" class="sheet" aria-label="Event menu">
+<button type="button" id="select-toggle" class="secondary">Select</button>
+<a id="download-all" class="menu-item" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+${name ? `<button type="button" id="me" class="secondary" aria-label="Change name, now ${escapeHtml(name)}">Change name</button>` : `<button type="button" id="me" class="secondary" hidden>Change name</button>`}
+<button type="button" id="menu-close" class="secondary">Close</button>
+</dialog>
 <dialog id="me-sheet">
 ${name ? nameForm(event, name, "", "Save") : ""}
 ${facesOptIn}
@@ -592,7 +596,20 @@ if (expiryBanner) {
 const meSheet = document.getElementById("me-sheet");
 const meButton = document.getElementById("me");
 const ME_OPEN_KEY = "open-me-${event.share_token}";
+const menuSheet = document.getElementById("menu-sheet");
+document.getElementById("menu-btn").addEventListener("click", () => menuSheet.showModal());
+document.getElementById("menu-close").addEventListener("click", () => menuSheet.close());
+document.getElementById("download-all").addEventListener("click", () => menuSheet.close());
+const topBand = document.getElementById("top");
+function syncBand() {
+  const collapsed = topBand.classList.contains("compact");
+  if (!collapsed && scrollY > 80) topBand.classList.add("compact");
+  else if (collapsed && scrollY < 8) topBand.classList.remove("compact");
+}
+addEventListener("scroll", syncBand, { passive: true });
+syncBand();
 meButton.addEventListener("click", () => {
+  menuSheet.close();
   if (meSheet.querySelector("form")) { meSheet.showModal(); return; }
   sessionStorage.setItem(ME_OPEN_KEY, "1");
   location.reload();
@@ -823,7 +840,8 @@ selectToggle.addEventListener("click", () => {
   const on = !document.body.classList.contains("selecting");
   document.body.classList.toggle("selecting", on);
   selectBar.hidden = !on;
-  selectToggle.textContent = on ? "Cancel" : "Select";
+  selectToggle.textContent = on ? "Cancel selecting" : "Select";
+  menuSheet.close();
   if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
   syncSelection();
 });

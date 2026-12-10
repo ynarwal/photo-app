@@ -92,6 +92,7 @@ test("an event's zip holds only its own photos", async ({ browser, page, request
 
   await page.goto(anaPath);
   const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("link", { name: "Download all" }).click();
   expect((await download).suggestedFilename()).toBe(`zip-a-${RUN}.zip`);
 });
