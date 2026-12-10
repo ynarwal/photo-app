@@ -43,6 +43,8 @@ const COVERED_ROUTES = [
   "LIKE_PATH_PATTERN",
   "PHOTO_FILE_PATH_PATTERN",
   "ZIP_PATH_PATTERN",
+  "DOWNLOAD_PATH_PATTERN",
+  "DOWNLOAD_LINK_PATH_PATTERN",
   "STAR_PATH_PATTERN",
   "SLIDESHOW_PATH_PATTERN",
   "EVENT_MANIFEST_PATH_PATTERN",
@@ -253,6 +255,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/invite-only`],
       ["POST", `/host/events/${aId}/invites`],
       ["POST", `/host/events/${aId}/invites/remove`],
+      ["POST", `/host/events/${aId}/download-link`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -305,6 +308,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/invite-only`],
       ["POST", `/host/events/${aId}/invites`],
       ["POST", `/host/events/${aId}/invites/remove`],
+      ["POST", `/host/events/${aId}/download-link`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);
