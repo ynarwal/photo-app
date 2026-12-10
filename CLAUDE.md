@@ -22,10 +22,26 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 
 ## Code style
 
+Write code for human brains, not machines. People can hold about four things in working memory at once, so code that asks the reader to track more than that is hard to understand and maintain.
+
 - TypeScript, strict. Keep code simple and flat: early returns, plain functions, no layers that only forward calls.
 - Don't write comments that restate the code. One short line is fine for a constraint that would otherwise be lost.
 - Constants are `UPPER_CASE` with no leading underscore.
 - Parse input at the edge into precise types, and pass those types inward. Don't re-check them later.
+- Pull complex conditions into named variables, so the `if` reads as a sentence:
+
+  ```ts
+  const isValid = value > LIMIT;
+  const isAllowed = condition2 || condition3;
+  const isSecure = condition4 && !condition5;
+  if (isValid && isAllowed && isSecure) { ... }
+  ```
+
+- Prefer a few deep modules (simple interface, real work behind it) over many shallow ones. A file, function or type whose name and interface are harder to learn than its body shouldn't exist. Jumping between many small pieces to follow one flow is tiring; reading straight down is easier.
+- Prefer composition over inheritance, so readers don't chase behaviour across classes.
+- Stick to a small, plain subset of TypeScript. Readers shouldn't need language trivia to follow the code.
+- Use self-describing values (`"pending"`, not `2`), so nobody has to memorise a lookup table.
+- Don't overdo DRY. A little duplication beats a dependency or an abstraction that doesn't fit.
 
 ## Design work
 
