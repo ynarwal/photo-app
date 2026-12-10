@@ -39,7 +39,7 @@ test("a guest can filter to Mine and delete their own photo only", async ({ brow
   await page.reload();
   await expect(page.locator("#grid figure")).toHaveCount(2);
 
-  await page.getByLabel("Mine").check();
+  await page.getByRole("button", { name: "Mine" }).click();
   await expect(page).toHaveURL(/mine=1/);
   await expect(page.locator("#grid figure")).toHaveCount(1);
 

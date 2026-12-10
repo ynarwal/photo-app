@@ -36,14 +36,21 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
 
   const order = () => page.locator("#grid button.open").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id));
   const newest = await order();
-  await page.getByLabel("Sort photos").selectOption("oldest");
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByLabel("Oldest", { exact: true }).check();
   await expect(page).toHaveURL(/sort=oldest/);
   expect(await order()).toEqual([...newest].reverse());
   await page.reload();
-  await expect(page.getByLabel("Sort photos")).toHaveValue("oldest");
+  await expect(page.getByRole("button", { name: "Remove sort: Oldest" })).toBeVisible();
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await expect(page.getByLabel("Oldest", { exact: true })).toBeChecked();
+  await page.getByRole("button", { name: "Close" }).click();
   expect(await order()).toEqual([...newest].reverse());
 
-  await page.getByLabel("Filter by uploader").selectOption("Cleo");
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByLabel("Cleo", { exact: true }).check();
   await expect(page).toHaveURL(/by=Cleo/);
   await expect(page.locator("#grid figure")).toHaveCount(2);
+  await page.getByRole("button", { name: "Remove filter: photos by Cleo" }).click();
+  await expect(page).not.toHaveURL(/by=/);
 });

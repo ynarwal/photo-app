@@ -29,14 +29,15 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
 
   await host.goto(path);
   host.once("dialog", (d) => d.accept("Ceremony"));
+  await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "New album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Ceremony"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony"]);
 
   await page.goto(path);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
-  await page.getByLabel("Album for new photos").selectOption({ label: "Ceremony" });
+  await page.getByRole("button", { name: "Ceremony" }).click();
   await page.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#grid figure")).toHaveCount(2);
 
@@ -50,7 +51,8 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
 
   await host.getByRole("button", { name: "Ceremony" }).click();
   host.once("dialog", (d) => d.accept());
+  await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "Delete album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine"]);
   await expect(host.locator("#grid figure:visible")).toHaveCount(2);
 });

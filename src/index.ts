@@ -418,6 +418,9 @@ const SORT_ORDER: Record<Sort, string> = {
   liked: "likes DESC, created_at DESC, rowid DESC",
 };
 
+const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
+const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
+
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const faces = await env.DB.prepare(
     "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
@@ -462,6 +465,7 @@ optinSwitch.addEventListener("change", async () => {
   const cover = welcome?.cover ? `<img class="banner" src="/e/${event.share_token}/photos/${welcome.cover}/thumb" alt="">` : "";
   const note = welcome?.note ? `<p class="welcome">${escapeHtml(welcome.note).replace(/\r?\n/g, "<br>")}</p>` : "";
   const left = daysLeft(event.expires_at);
+  const hasPhotos = photos.results.length > 0 || mine || by !== "";
   return html(`${eventHead(event.name, event.share_token)}
 <body class="event">
 <header id="top">
@@ -487,29 +491,44 @@ ${facesOptIn}
 ${expiryBanner(event)}
 ${cover}${note}
 <div id="toolbar">
-<nav id="tabs">
+<nav id="tabs" aria-label="Photos">
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
+<button type="button" class="tab needs-photos" data-album="mine" aria-pressed="false"${hasPhotos ? "" : " hidden"}>Mine</button>
 ${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
 ${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
 </nav>
+<button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort"${hasPhotos || isHost ? "" : " hidden"}>${FILTER_ICON}</button>
+</div>
+<div id="chips">
+${sort === "newest" ? "" : `<button type="button" class="chip" data-clear="sort" aria-label="Remove sort: ${SORT_LABELS[sort]}">${SORT_LABELS[sort]} ×</button>`}
+${by === "" ? "" : `<button type="button" class="chip" data-clear="by" aria-label="Remove filter: photos by ${escapeHtml(by)}">By ${escapeHtml(by)} ×</button>`}
+</div>
+<dialog id="filter-sheet" class="sheet" aria-label="Filter and sort">
 <form id="view" method="get">
-<select id="sort" name="sort" aria-label="Sort photos">
-<option value="newest"${sort === "newest" ? " selected" : ""}>Newest</option>
-<option value="oldest"${sort === "oldest" ? " selected" : ""}>Oldest</option>
-<option value="liked"${sort === "liked" ? " selected" : ""}>Most liked</option>
-</select>
-<select id="by" name="by" aria-label="Filter by uploader"${uploaders.length ? "" : " hidden"}>
-<option value="">Everyone</option>
-${uploaders.map((u) => `<option value="${escapeHtml(u.guest_name)}"${u.guest_name === by ? " selected" : ""}>${escapeHtml(u.guest_name)}</option>`).join("\n")}
-</select>
-<label class="mine"><input type="checkbox" id="mine" name="mine" value="1"${mine ? " checked" : ""}> Mine</label>
+<fieldset class="needs-photos"${hasPhotos ? "" : " hidden"}>
+<legend>Sort photos</legend>
+${SORTS.map((k) => `<label class="choice"><input type="radio" name="sort" value="${k}"${sort === k ? " checked" : ""}> ${SORT_LABELS[k]}</label>`).join("\n")}
+</fieldset>
+<fieldset${hasPhotos && uploaders.length ? "" : " hidden"}>
+<legend>Photos by</legend>
+<label class="choice"><input type="radio" name="by" value=""${by === "" ? " checked" : ""}> Everyone</label>
+${uploaders.map((u) => `<label class="choice"><input type="radio" name="by" value="${escapeHtml(u.guest_name)}"${u.guest_name === by ? " checked" : ""}> ${escapeHtml(u.guest_name)}</label>`).join("\n")}
+</fieldset>
 </form>
 ${isHost ? `<div id="album-tools">
 <button type="button" id="album-new" class="secondary">New album</button>
 <button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
 <button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
 </div>` : ""}
-</div>
+<button type="button" id="filter-close" class="secondary">Close</button>
+</dialog>
+${isHost && albums.length ? `<dialog id="album-sheet" class="sheet" aria-label="Add to album">
+<h2>Add to</h2>
+<label class="choice"><input type="radio" name="upload-album" value=""> All photos</label>
+${albums.map((a) => `<label class="choice"><input type="radio" name="upload-album" value="${a.id}"> ${escapeHtml(a.name)}</label>`).join("\n")}
+<button type="button" id="album-go">Choose photos</button>
+<button type="button" id="album-cancel" class="secondary">Cancel</button>
+</dialog>` : ""}
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
@@ -574,10 +593,6 @@ ${deleteButton(!isHost)}
 <div id="progress">
 <p id="status" role="status" hidden></p>
 </div>
-<select id="album" aria-label="Album for new photos"${albums.length ? "" : " hidden"}>
-<option value="">All photos</option>
-${albums.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("\n")}
-</select>
 <input type="file" id="pick" accept="image/*" multiple hidden>
 <button type="button" id="add" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg></button>
 </div>
@@ -586,6 +601,7 @@ const IS_HOST = ${isHost};
 let GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const SORT = ${JSON.stringify(sort)};
 const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
+const MINE = ${mine};
 const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
 const expiryBanner = document.getElementById("expiry-banner");
 if (expiryBanner) {
@@ -620,26 +636,45 @@ if (sessionStorage.getItem(ME_OPEN_KEY) && meSheet.querySelector("form")) {
 }
 document.getElementById("me-close").addEventListener("click", () => meSheet.close());
 const grid = document.getElementById("grid");
-const albumSelect = document.getElementById("album");
 const tabs = [...document.querySelectorAll("#tabs .tab")];
+const filterSheet = document.getElementById("filter-sheet");
 let activeAlbum = "";
+let uploadAlbum = "";
+function isPressed(t) {
+  if (t.dataset.album === "mine") return activeAlbum === "" && MINE;
+  if (t.dataset.album === "") return activeAlbum === "" && !MINE;
+  return t.dataset.album === activeAlbum;
+}
 function selectAlbum(id) {
-  activeAlbum = tabs.some((t) => t.dataset.album === id) ? id : "";
-  for (const t of tabs) t.setAttribute("aria-pressed", String(t.dataset.album === activeAlbum));
+  activeAlbum = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
+  for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
   for (const f of grid.children) f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
-  albumSelect.value = activeAlbum;
-  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = activeAlbum === "" || activeAlbum === "starred";
+  uploadAlbum = /^[0-9]+$/.test(activeAlbum) ? activeAlbum : "";
+  for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
+  tabs.find(isPressed)?.scrollIntoView({ inline: "nearest", block: "nearest" });
   updateCount();
 }
-for (const s of document.querySelectorAll("#view select, #mine")) s.addEventListener("change", () => {
+function setView(changes) {
   const url = new URL(location.href);
-  url.searchParams.set("sort", document.getElementById("sort").value);
-  url.searchParams.set("by", document.getElementById("by").value);
-  if (document.getElementById("mine").checked) url.searchParams.set("mine", "1"); else url.searchParams.delete("mine");
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+  }
+  url.hash = "";
   location.href = url;
-});
-for (const t of tabs) t.addEventListener("click", () => selectAlbum(t.dataset.album));
+}
+for (const input of document.querySelectorAll("#view input")) input.addEventListener("change", () => setView({ [input.name]: input.value }));
+for (const chip of document.querySelectorAll("#chips .chip")) chip.addEventListener("click", () => setView({ [chip.dataset.clear]: "" }));
+document.getElementById("filter-btn").addEventListener("click", () => filterSheet.showModal());
+document.getElementById("filter-close").addEventListener("click", () => filterSheet.close());
+function onTab(t) {
+  const wantsMine = t.dataset.album === "mine";
+  const isAll = t.dataset.album === "";
+  if (wantsMine && !MINE) { setView({ mine: "1" }); return; }
+  if (isAll && MINE) { setView({ mine: "" }); return; }
+  selectAlbum(wantsMine ? "" : t.dataset.album);
+}
+for (const t of tabs) t.addEventListener("click", () => onTab(t));
 function syncStarTab() {
   const has = grid.querySelector("figure[data-starred]") !== null;
   const tab = tabs.find((t) => t.dataset.album === "starred");
@@ -650,9 +685,9 @@ function syncStarTab() {
     added.dataset.album = "starred";
     added.setAttribute("aria-pressed", "false");
     added.textContent = "Highlights";
-    added.addEventListener("click", () => selectAlbum("starred"));
-    tabs[0].after(added);
-    tabs.splice(1, 0, added);
+    added.addEventListener("click", () => onTab(added));
+    tabs[1].after(added);
+    tabs.splice(2, 0, added);
   } else if (!has && tab) {
     if (activeAlbum === "starred") selectAlbum("");
     tab.remove();
@@ -707,6 +742,9 @@ function updateCount() {
   const n = [...grid.children].filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
   setCounter(n);
   document.getElementById("empty").hidden = n > 0;
+  const any = [...grid.children].some((f) => !f.classList.contains("uploading")) || MINE || BY !== "";
+  for (const el of document.querySelectorAll(".needs-photos")) el.hidden = !any;
+  document.getElementById("filter-btn").hidden = !any && !IS_HOST;
 }
 function addPhoto(id, pending, tile) {
   const figure = document.createElement("figure");
@@ -719,7 +757,7 @@ function addPhoto(id, pending, tile) {
   img.alt = "Photo by " + GUEST;
   button.append(img);
   button.dataset.name = GUEST;
-  figure.dataset.album = albumSelect.value;
+  figure.dataset.album = uploadAlbum;
   figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
   figure.append(button);
@@ -965,6 +1003,9 @@ digestForm.addEventListener("submit", async (e) => {
   digestForm.innerHTML = "<p role='status'>Thanks! We'll email you at most once a day.</p>";
 });
 const status = document.getElementById("status");
+const albumSheet = document.getElementById("album-sheet");
+albumSheet?.querySelector("#album-go").addEventListener("click", () => { uploadAlbum = albumSheet.querySelector("input:checked").value; albumSheet.close(); pick.click(); });
+albumSheet?.querySelector("#album-cancel").addEventListener("click", () => albumSheet.close());
 const pick = document.getElementById("pick");
 const flash = document.getElementById("flash");
 const shutter = document.getElementById("add");
@@ -995,6 +1036,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("close", () => shutter.focus());
 }
 shutter.addEventListener("click", () => {
+  if (GUEST && albumSheet) { for (const r of albumSheet.querySelectorAll("input")) r.checked = r.value === uploadAlbum; albumSheet.showModal(); return; }
   if (GUEST) { pick.click(); return; }
   nameError.hidden = true;
   nameSheet.showModal();
@@ -1036,7 +1078,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 function uploadTile(file) {
   const tile = document.createElement("div");
   tile.className = "uploading";
-  tile.dataset.album = albumSelect.value;
+  tile.dataset.album = uploadAlbum;
   const frame = document.createElement("div");
   const img = document.createElement("img");
   img.alt = "";
@@ -1080,7 +1122,7 @@ async function upload(file, tile) {
     if (file.size > ${PHOTO_MAX_BYTES}) throw new Error("over 25 MB");
     const body = new FormData();
     body.append("original", file);
-    body.append("album", albumSelect.value);
+    body.append("album", uploadAlbum);
     body.append("thumb", await thumbnail(file), "thumb.jpg");
     const saved = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
