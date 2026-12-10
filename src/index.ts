@@ -513,6 +513,7 @@ ${albums.map((a) => `<label class="choice"><input type="radio" name="upload-albu
 <button type="button" id="album-go">Choose photos</button>
 <button type="button" id="album-cancel" class="secondary">Cancel</button>
 </dialog>` : ""}
+<p id="highlights-note" class="hint" hidden>Highlights are photos picked by the host.</p>
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
@@ -542,13 +543,14 @@ ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 <button type="submit">Post</button>
 </form>
 </section>
+<p id="highlight-note" role="status"></p>
 <div id="viewer-bar">
 <div class="info">
 <span id="who"></span>
 <div class="actions">
 <button type="button" id="comments-btn" class="pill" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="n" id="comments-btn-count">0</span></button>
 <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
-${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">${STAR}</button>` : ""}
+${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed="false">${STAR}<span id="star-label">Highlight</span></button>` : ""}
 ${deleteButton(!isHost)}
 <a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
 </div>
@@ -648,6 +650,7 @@ function selectAlbum(id) {
   activeAlbum = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
   for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
   for (const f of grid.children) f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
+  document.getElementById("highlights-note").hidden = activeAlbum !== "starred";
   uploadAlbum = /^[0-9]+$/.test(activeAlbum) ? activeAlbum : "";
   for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
@@ -885,7 +888,19 @@ function syncLike() {
 }
 function syncStar() {
   const dst = document.getElementById("star-full");
-  if (dst) dst.setAttribute("aria-pressed", String(current.closest("figure").dataset.starred === "1"));
+  if (!dst) return;
+  const starred = current.closest("figure").dataset.starred === "1";
+  dst.setAttribute("aria-pressed", String(starred));
+  document.getElementById("star-label").textContent = starred ? "Highlighted" : "Highlight";
+}
+const HIGHLIGHT_NOTE_KEY = "highlight-note-${event.share_token}";
+function announceFirstHighlight() {
+  if (localStorage.getItem(HIGHLIGHT_NOTE_KEY)) return;
+  localStorage.setItem(HIGHLIGHT_NOTE_KEY, "1");
+  const note = document.getElementById("highlight-note");
+  note.textContent = "Added to Highlights. Everyone at the event can see these.";
+  note.classList.add("show");
+  setTimeout(() => note.classList.remove("show"), 4000);
 }
 async function toggleStar(figure) {
   const button = figure.querySelector("button.star");
@@ -895,6 +910,7 @@ async function toggleStar(figure) {
   if (!res.ok) return;
   if (starred) figure.dataset.starred = "1"; else delete figure.dataset.starred;
   button.setAttribute("aria-pressed", String(starred));
+  if (starred) announceFirstHighlight();
   if (current && current.closest("figure") === figure) syncStar();
   if (activeAlbum === "starred") figure.hidden = !starred;
   syncStarTab();
