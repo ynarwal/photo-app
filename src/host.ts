@@ -3,7 +3,7 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, escapeHtml, formatEventDa
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, formatExpiry, type EventRow } from "./expiry";
 import { STYLES } from "./pages/styles";
-import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, addInvite, setInviteOnly } from "./invites";
+import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , deleted] = await env.DB.batch([
@@ -254,6 +254,12 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
   if (!event) return notFound();
   const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
   const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>()).results;
+  const invited = event.invite_only
+    ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<{ email: string }>()).results
+    : [];
+  const invitedList = invited.length
+    ? `<ul class="invited">${invited.map((i) => `<li><span>${escapeHtml(i.email)}</span><form method="post" action="/host/events/${event.id}/invites/remove"><input type="hidden" name="email" value="${escapeHtml(i.email)}"><button type="submit" class="danger" aria-label="Remove ${escapeHtml(i.email)}">Remove</button></form></li>`).join("")}</ul>`
+    : "";
   const review = pending.length
     ? `<div class="card review">
 <h2>To review (${pending.length})</h2>
@@ -372,7 +378,8 @@ ${coverPicker}
 ${event.invite_only ? `<form method="post" action="/host/events/${event.id}/invites" class="invite-add">
 <label>Invite a guest <input type="email" name="email" required autocomplete="off"></label>
 <button type="submit" class="secondary">Send invitation</button>
-</form>` : ""}
+</form>
+${invitedList}` : ""}
 <form method="post" action="/host/events/${event.id}/password" class="protect">
 <label class="switch-row"><span>Password protect this event</span><input type="checkbox" role="switch" name="protect" value="1"${event.protected ? " checked" : ""}></label>
 <div class="pw"${event.protected ? "" : " hidden"}>
@@ -757,5 +764,7 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (inviteOnlyMatch && isPost) return setInviteOnly(request, env, inviteOnlyMatch[1]!);
   const invitesMatch = INVITES_PATH_PATTERN.exec(path);
   if (invitesMatch && isPost) return addInvite(request, env, invitesMatch[1]!);
+  const inviteRemoveMatch = INVITE_REMOVE_PATH_PATTERN.exec(path);
+  if (inviteRemoveMatch && isPost) return removeInvite(request, env, inviteRemoveMatch[1]!);
   return null;
 }

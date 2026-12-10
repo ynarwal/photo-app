@@ -41,6 +41,9 @@ button.open { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 
 button.open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 figure { margin: 0; }
 small.pending { display: block; padding: 2px 8px; color: var(--muted); font-size: 12px; }
+.invited { list-style: none; margin: 8px 0 0; padding: 0; }
+.invited li { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.invited span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pending-photo { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
 .pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
 .pending-photo span { flex: 1; min-width: 0; }

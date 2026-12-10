@@ -91,4 +91,29 @@ describe("invite-only events", () => {
     expect((await post(`/host/events/${id}/invite-only`, hostC, {})).status).toBe(303);
     expect((await get(`/e/${"1c".repeat(16)}`, "guest_name=Bob")).status).toBe(200);
   });
+
+  it("turns off a removed guest's link only, keeps their photos, and only for the event's host", async () => {
+    const host = await signIn("invites-r@example.com");
+    const other = await signIn("invites-s@example.com");
+    const token = "1e".repeat(16);
+    const id = await makeEvent("invites-r@example.com", token, "eeeeeeee-1111-0000-0000-000000000005");
+    const goneToken = "e1".repeat(16);
+    const staysToken = "e2".repeat(16);
+    const insert = "INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?)";
+    await env.DB.prepare(insert).bind(id, "gone@example.com", goneToken, Date.now()).run();
+    await env.DB.prepare(insert).bind(id, "stays@example.com", staysToken, Date.now()).run();
+    const goneCookie = `invite=${goneToken}; guest_name=Bob`;
+    const staysCookie = `invite=${staysToken}; guest_name=Bob`;
+    expect((await get(`/e/${token}`, goneCookie)).status).toBe(200);
+    expect(await (await get(`/host/events/${id}`, host)).text()).toContain("gone@example.com");
+
+    expect((await post(`/host/events/${id}/invites/remove`, other, { email: "gone@example.com" })).status).toBe(404);
+    expect((await get(`/e/${token}`, goneCookie)).status).toBe(200);
+
+    expect((await post(`/host/events/${id}/invites/remove`, host, { email: "gone@example.com" })).status).toBe(303);
+    expect((await get(`/i/${goneToken}`)).status).toBe(404);
+    expect((await get(`/e/${token}`, goneCookie)).status).toBe(404);
+    expect((await get(`/e/${token}`, staysCookie)).status).toBe(200);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
+  });
 });

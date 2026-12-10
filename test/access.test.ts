@@ -55,6 +55,7 @@ const COVERED_ROUTES = [
   "INVITE_ONLY_PATH_PATTERN",
   "INVITES_PATH_PATTERN",
   "INVITE_OPEN_PATH_PATTERN",
+  "INVITE_REMOVE_PATH_PATTERN",
 ];
 
 let aId = 0;
@@ -250,6 +251,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/password`],
       ["POST", `/host/events/${aId}/invite-only`],
       ["POST", `/host/events/${aId}/invites`],
+      ["POST", `/host/events/${aId}/invites/remove`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -301,6 +303,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/password`],
       ["POST", `/host/events/${aId}/invite-only`],
       ["POST", `/host/events/${aId}/invites`],
+      ["POST", `/host/events/${aId}/invites/remove`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);

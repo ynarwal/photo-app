@@ -40,4 +40,10 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await page.goto(`/i/${inviteToken}`);
   await joinAs(page, "Cleo");
   await expect(page.getByRole("heading", { name })).toBeVisible();
+
+  await host.reload();
+  await expect(host.getByText(`guest-${RUN}@example.com`)).toBeVisible();
+  await host.getByRole("button", { name: `Remove guest-${RUN}@example.com` }).click();
+  await expect(host.getByText(`guest-${RUN}@example.com`)).toHaveCount(0);
+  expect((await page.goto(`/i/${inviteToken}`))?.status()).toBe(404);
 });
