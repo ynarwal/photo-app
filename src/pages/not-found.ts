@@ -1,0 +1,29 @@
+import { STYLES } from "./styles";
+
+export const NOT_FOUND_LABEL = "Link not working";
+
+const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
+
+export const NOT_FOUND_PAGE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link not working</title>
+<meta name="robots" content="noindex">
+${STYLES}
+<style>
+body.not-found { padding-top: 0; }
+.not-found .band { margin: 0 -16px; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 2px solid var(--wrapper-cobalt-deep); font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; }
+.not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--void-red); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.not-found p { margin: 0; }
+</style>
+</head>
+<body class="not-found">
+<header class="band">Photos</header>
+<main>
+<p class="label">${NOT_FOUND_LABEL}</p>
+<p>${NOT_FOUND_EXPLANATION}</p>
+</main>
+</body>
+</html>`;

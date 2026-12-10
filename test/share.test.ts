@@ -48,7 +48,8 @@ describe("share links", () => {
     expect(unknown.status).toBe(404);
     expect(malformed.status).toBe(404);
     expect(await unknown.text()).toBe(await malformed.text());
-    expect(unknown.headers.get("content-type")).toBe("text/plain");
+    expect(unknown.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    expect(malformed.headers.get("content-type")).toBe("text/html; charset=utf-8");
   });
 
   it("shows the host's event page with link, copy button and QR code", async () => {
