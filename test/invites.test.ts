@@ -37,6 +37,14 @@ const post = (path: string, cookie: string, fields: Record<string, string>) =>
 
 afterEach(() => vi.restoreAllMocks());
 
+async function expectEmailPage(res: Response) {
+  const text = await res.text();
+  expect(res.status).toBe(200);
+  expect(text).toContain('type="email"');
+  expect(text).not.toContain("Invite party");
+  expect(text).not.toMatch(/-1111-0000-0000-/);
+}
+
 describe("invite-only events", () => {
   it("lets an invited guest in through their own link only", async () => {
     const host = await signIn("invites-a@example.com");
@@ -50,7 +58,7 @@ describe("invite-only events", () => {
     expect(mail.to).toBe("guest@example.com");
     const inviteToken = /\/i\/([0-9a-f]{32})/.exec(mail.text)![1]!;
 
-    expect((await get(`/e/${TOKEN_A}`)).status).toBe(404);
+    await expectEmailPage(await get(`/e/${TOKEN_A}`));
     expect((await get(`/e/${TOKEN_A}/photos/${PHOTO_A}/thumb`)).status).toBe(404);
     expect((await get(`/e/${TOKEN_A}/manifest.webmanifest`)).status).toBe(404);
 
@@ -61,7 +69,7 @@ describe("invite-only events", () => {
 
     expect((await get(`/e/${TOKEN_A}`, `${cookie}; guest_name=Bob`)).status).toBe(200);
     expect((await get(`/e/${TOKEN_A}/photos/${PHOTO_A}/thumb`, cookie)).status).toBe(200);
-    expect((await get(`/e/${TOKEN_B}`, `${cookie}; guest_name=Bob`)).status).toBe(404);
+    await expectEmailPage(await get(`/e/${TOKEN_B}`, `${cookie}; guest_name=Bob`));
     expect((await get(`/e/${TOKEN_B}/photos/${PHOTO_B}/thumb`, cookie)).status).toBe(404);
   });
 
@@ -86,7 +94,7 @@ describe("invite-only events", () => {
     const host = await signIn("invites-a@example.com");
     const id = await makeEvent("invites-c@example.com", "1c".repeat(16), "cccccccc-1111-0000-0000-000000000003");
     const hostC = await signIn("invites-c@example.com");
-    expect((await get(`/e/${"1c".repeat(16)}`, "guest_name=Bob")).status).toBe(404);
+    await expectEmailPage(await get(`/e/${"1c".repeat(16)}`, "guest_name=Bob"));
     expect((await post(`/host/events/${id}/invite-only`, host, {})).status).toBe(404);
     expect((await post(`/host/events/${id}/invite-only`, hostC, {})).status).toBe(303);
     expect((await get(`/e/${"1c".repeat(16)}`, "guest_name=Bob")).status).toBe(200);
@@ -112,8 +120,40 @@ describe("invite-only events", () => {
 
     expect((await post(`/host/events/${id}/invites/remove`, host, { email: "gone@example.com" })).status).toBe(303);
     expect((await get(`/i/${goneToken}`)).status).toBe(404);
-    expect((await get(`/e/${token}`, goneCookie)).status).toBe(404);
+    await expectEmailPage(await get(`/e/${token}`, goneCookie));
     expect((await get(`/e/${token}`, staysCookie)).status).toBe(200);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
+  });
+});
+
+describe("the email page of an invite-only event", () => {
+  it("emails an invited guest their link and tells an uninvited address the same thing", async () => {
+    const token = "1f".repeat(16);
+    const id = await makeEvent("invites-f@example.com", token, "ffffffff-1111-0000-0000-000000000006");
+    const inviteToken = "f1".repeat(16);
+    await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?)").bind(id, "in@example.com", inviteToken, Date.now()).run();
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+
+    const page = await get(`/e/${token}`);
+    expect(page.status).toBe(200);
+    const pageText = await page.text();
+    expect(pageText).toContain('type="email"');
+    expect(pageText).not.toContain("Invite party");
+    expect(pageText).not.toContain("ffffffff-1111");
+
+    const invited = await post(`/e/${token}/invite-link`, "", { email: " In@Example.com " });
+    const uninvited = await post(`/e/${token}/invite-link`, "", { email: "out@example.com" });
+    expect(invited.status).toBe(200);
+    expect(await invited.text()).toBe(await uninvited.text());
+    expect(spy).toHaveBeenCalledTimes(1);
+    const mail = JSON.parse(String(spy.mock.calls[0]![1]!.body));
+    expect(mail.to).toBe("in@example.com");
+    expect(mail.text).toContain(`/i/${inviteToken}`);
+  });
+
+  it("sends nothing for an event that is not invite-only", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    expect((await post(`/e/${"0".repeat(32)}/invite-link`, "", { email: "x@example.com" })).status).toBe(404);
+    expect(spy).not.toHaveBeenCalled();
   });
 });

@@ -55,6 +55,7 @@ const COVERED_ROUTES = [
   "INVITE_ONLY_PATH_PATTERN",
   "INVITES_PATH_PATTERN",
   "INVITE_OPEN_PATH_PATTERN",
+  "INVITE_LINK_PATH_PATTERN",
   "INVITE_REMOVE_PATH_PATTERN",
 ];
 
@@ -332,12 +333,21 @@ describe("a guest with only the plain link of an invite-only event", () => {
     const G_PHOTO = "99999999-0000-0000-0000-000000000009";
     const id = await makeEvent("access-g@example.com", "Invite party G", G_TOKEN, G_PHOTO);
     await env.DB.prepare("UPDATE events SET invite_only = 1 WHERE id = ?").bind(id).run();
-    const paths = [...eventPaths(G_TOKEN, G_PHOTO), ["GET", `/e/${G_TOKEN}/manifest.webmanifest`]];
+    const paths = [...eventPaths(G_TOKEN, G_PHOTO), ["GET", `/e/${G_TOKEN}/manifest.webmanifest`], ["GET", `/e/${G_TOKEN}/invite-link`]];
     for (const [method, path] of paths) {
       const res = await call(method!, path!, "guest_name=Bob");
-      expect(res.status, `${method} ${path}`).toBe(404);
+      const isEmailPage = method === "GET" && path === `/e/${G_TOKEN}`;
+      expect(res.status, `${method} ${path}`).toBe(isEmailPage ? 200 : 404);
       expect(res.text, `${method} ${path}`).not.toContain(G_PHOTO);
+      expect(res.text, `${method} ${path}`).not.toContain("Invite party G");
     }
+    const sent = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    const request = await call("POST", `/e/${G_TOKEN}/invite-link`, "");
+    expect(request.status).toBe(200);
+    expect(request.text).not.toContain(G_PHOTO);
+    sent.mockRestore();
+    expect((await call("POST", `/e/${UNKNOWN_TOKEN}/invite-link`, "")).status).toBe(404);
+    expect((await call("POST", `/e/${A_TOKEN}/invite-link`, "")).status).toBe(404);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
   });
 });

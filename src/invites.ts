@@ -1,11 +1,13 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
 import { EVENT_LIVE } from "./expiry";
-import { SHARE_ORIGIN, badRequest, notFound } from "./html";
+import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./html";
+import { STYLES } from "./pages/styles";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;
 export const INVITES_PATH_PATTERN = /^\/host\/events\/(\d+)\/invites$/;
 export const INVITE_REMOVE_PATH_PATTERN = /^\/host\/events\/(\d+)\/invites\/remove$/;
+export const INVITE_LINK_PATH_PATTERN = /^\/e\/([0-9a-f]{32})\/invite-link$/;
 export const INVITE_OPEN_PATH_PATTERN = /^\/i\/([0-9a-f]{32})$/;
 const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
 const INVITE_COOKIE = "invite";
@@ -26,6 +28,20 @@ export async function setInviteOnly(request: Request, env: Env, id: string): Pro
   return updated.meta.changes === 0 ? notFound() : redirect(`/host/events/${id}`);
 }
 
+function sendInviteEmail(env: Env, eventName: string, guestEmail: string, inviteToken: string): Promise<Response> {
+  const link = `${SHARE_ORIGIN}/i/${inviteToken}`;
+  return fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_ADDRESS,
+      to: guestEmail,
+      subject: `You're invited to ${eventName}`,
+      text: `You're invited to the photo event "${eventName}". Open your personal link to view and add photos:\n\n${link}\n\nThis link is only for you. Please don't share it.`,
+    }),
+  });
+}
+
 export async function addInvite(request: Request, env: Env, id: string): Promise<Response> {
   const hostEmail = await sessionEmail(request, env);
   if (!hostEmail) return Response.redirect(new URL("/login", request.url).href, 302);
@@ -39,17 +55,7 @@ export async function addInvite(request: Request, env: Env, id: string): Promise
     .bind(event.id, guestEmail, newShareToken(), Date.now())
     .run();
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
-  const link = `${SHARE_ORIGIN}/i/${invite!.token}`;
-  const sent = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: guestEmail,
-      subject: `You're invited to ${event.name}`,
-      text: `You're invited to the photo event "${event.name}". Open your personal link to view and add photos:\n\n${link}\n\nThis link is only for you. Please don't share it.`,
-    }),
-  });
+  const sent = await sendInviteEmail(env, event.name, guestEmail, invite!.token);
   if (!sent.ok) return badRequest("We couldn't send the invitation. Please try again.", 502);
   return redirect(`/host/events/${id}`);
 }
@@ -79,6 +85,9 @@ export async function openInvite(env: Env, inviteToken: string): Promise<Respons
 
 // Blocks every /e/ route of an invite-only event unless the visitor holds an invite or is the host.
 export async function inviteGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const linkMatch = INVITE_LINK_PATH_PATTERN.exec(pathname);
+  if (linkMatch && request.method === "POST") return requestInviteLink(request, env, linkMatch[1]!);
+
   const match = EVENT_ROUTE_PATTERN.exec(pathname);
   if (!match) return null;
   const event = await env.DB.prepare("SELECT id, host_email FROM events WHERE share_token = ? AND invite_only = 1")
@@ -89,5 +98,40 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   const invited = await env.DB.prepare("SELECT 1 AS ok FROM invites WHERE event_id = ? AND token = ?").bind(event.id, inviteToken).first();
   if (invited) return null;
   if ((await sessionEmail(request, env)) === event.host_email) return null;
-  return notFound();
+  const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
+  if (!isEventPage) return notFound();
+  return emailPage("Get your link", "This event is invite-only. Enter your email and we'll send your personal link if you're invited.", match[1]!);
+}
+
+function emailPage(title: string, lead: string, shareToken: string | null): Response {
+  const form = shareToken
+    ? `<form method="post" action="/e/${shareToken}/invite-link">
+<label>Email <input type="email" name="email" required autocomplete="email"></label>
+<button type="submit">Email me my link</button>
+</form>`
+    : "";
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<body class="host auth">
+<header class="appbar"><h1>${escapeHtml(title)}</h1></header>
+<main>
+<p>${escapeHtml(lead)}</p>
+${form}
+</main>
+</body>
+</html>`);
+}
+
+// Answers the same for every address, so the page never reveals who is invited.
+async function requestInviteLink(request: Request, env: Env, shareToken: string): Promise<Response> {
+  const event = await env.DB.prepare(`SELECT id, name FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`)
+    .bind(shareToken, Date.now())
+    .first<{ id: number; name: string }>();
+  if (!event) return notFound();
+  const form = await request.formData().catch(() => null);
+  const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
+  const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
+  if (invite) await sendInviteEmail(env, event.name, guestEmail, invite.token).catch(() => null);
+  return emailPage("Check your email", "If that address is invited, we've sent it a personal link.", null);
 }
