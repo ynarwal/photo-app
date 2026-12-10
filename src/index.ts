@@ -5,9 +5,30 @@ import { zipStream } from "./zip";
 import { landingPage } from "./pages/landing";
 import { SLIDESHOW_SCRIPT, SLIDESHOW_STYLES } from "./pages/slideshow";
 import { STYLES } from "./pages/styles";
-import { NOT_FOUND_PAGE } from "./pages/not-found";
-import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, loginPage, logout, randomToken, sendLoginEmail, sessionEmail, toHex, verifyLogin } from "./auth";
-import { escapeHtml, html } from "./html";
+import { getCookie, loginPage, logout, randomToken, sendLoginEmail, sessionEmail, toHex, verifyLogin } from "./auth";
+import { SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
+import {
+  ATTEMPT_WINDOW_MS,
+  DAY_MS,
+  DIGEST_PATH_PATTERN,
+  EVENT_COLUMNS,
+  EVENT_LIFETIME_MS,
+  EVENT_LIVE,
+  EXPIRY_WARNING_DAYS,
+  EXTEND_PATH_PATTERN,
+  UNSUBSCRIBE_PATH_PATTERN,
+  expirySheet,
+  extendEvent,
+  formatExpiry,
+  runDigests,
+  runExpiry,
+  subscribeDigest,
+  unsubscribeDigest,
+  type EventRow,
+} from "./expiry";
+
+export { formatEventDate } from "./html";
+export { expirySheet, formatExpiry, runDigests, runExpiry } from "./expiry";
 
 const APP_NAME = "Photos";
 const BACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
@@ -52,7 +73,6 @@ function appBar(title: string, right = ""): string {
   return `<header class="appbar">${back}<h1>${escapeHtml(title)}</h1>${right}</header>`;
 }
 
-const SHARE_ORIGIN = "https://photos.ynarwal.com";
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
 export function newShareToken(): string {
@@ -76,57 +96,10 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
 }
 
-type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const EVENT_LIFETIME_MS = 90 * DAY_MS;
-const WARNINGS = [
-  { days: 60, column: "warned_60_at" },
-  { days: 80, column: "warned_80_at" },
-] as const;
-const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
-
-// Rows created by code from before the expiry migration have no expires_at.
-const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
-const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
-
-const EXPIRY_WARNING_DAYS = 14;
-const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const DAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-// "Wed 9 Dec", or "Sat 14 Feb 2027" when the year is not the current one.
-export function formatEventDate(isoDate: string, now = Date.now()): string {
-  const date = new Date(`${isoDate}T00:00:00Z`);
-  const format = date.getUTCFullYear() === new Date(now).getUTCFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
-  return format.format(date).replace(",", "");
-}
-
-// HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
-export function formatExpiry(expiresAt: number, now = Date.now()): string {
-  const days = Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
-  const text = days === 0 ? "Expires today" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`;
-  return days < EXPIRY_WARNING_DAYS ? `<span class="warn">${text}</span>` : text;
-}
-
-function expiryDate(event: EventRow): string {
-  return new Date(event.expires_at).toISOString().slice(0, 10);
-}
-
-export function expirySheet(event: EventRow, now = Date.now()): string {
-  if (event.expires_at - now > EXPIRY_WARNING_DAYS * DAY_MS) return "";
-  return `<dialog id="expiry-sheet" class="sheet" aria-labelledby="expiry-title">
-<div class="sheet-header"><h2 id="expiry-title">Photos will be deleted</h2><button type="button" id="expiry-close" class="text">Close</button></div>
-<p class="hint">These photos will be deleted on ${formatEventDate(expiryDate(event), now)}. Download them before then.</p>
-<a id="expiry-download" class="button" href="/e/${event.share_token}/photos.zip" download>Download all</a>
-</dialog>`;
-}
-
 const GUEST_COOKIE = "guest_name";
 const GUEST_NAME_MAX = 100;
 const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
-const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;
-const UNSUBSCRIBE_PATH_PATTERN = /^\/unsubscribe\/([0-9a-f]{32})$/;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const COMMENT_MAX = 500;
@@ -142,10 +115,6 @@ const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
-
-function notFound(): Response {
-  return new Response(NOT_FOUND_PAGE, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
-}
 
 function guestName(request: Request): string | null {
   const raw = getCookie(request, GUEST_COOKIE);
@@ -185,7 +154,6 @@ const PASSWORD_COOKIE = "event_access";
 const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
 const PASSWORD_ITERATIONS = 100000;
 const ATTEMPT_LIMIT = 10;
-const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
 const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
 const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
@@ -375,10 +343,6 @@ const CHECK_BADGE = '<span class="check" aria-hidden="true"><svg viewBox="0 0 24
 
 function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
   return `<figure data-album="${photo.album_id ?? ""}"${photo.pending === 1 ? ' data-pending="1"' : ""}${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}">${CHECK_BADGE}</button>${photo.pending === 1 ? PENDING_LABEL : ""}${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
-}
-
-function photoCount(n: number): string {
-  return `${n} ${n === 1 ? "photo" : "photos"}`;
 }
 
 function counterDigits(n: number): string {
@@ -1383,10 +1347,6 @@ async function guestEvent(request: Request, env: Env, token: string, isNameSubmi
   });
 }
 
-function badRequest(message: string, status = 400): Response {
-  return new Response(message, { status, headers: { "content-type": "text/plain" } });
-}
-
 async function uploadPhoto(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
@@ -2168,22 +2128,6 @@ async function revokeLink(request: Request, env: Env, id: string): Promise<Respo
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
-async function extendEvent(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const owned = await env.DB.prepare("SELECT extended FROM events WHERE id = ? AND host_email = ?")
-    .bind(id, email)
-    .first<{ extended: number }>();
-  if (!owned) return notFound();
-  if (owned.extended) return badRequest("This event has already been extended once.", 409);
-  await env.DB.prepare(
-    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1 WHERE id = ? AND extended = 0`,
-  )
-    .bind(id)
-    .run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
-}
-
 const EVENT_NAME_MAX = 200;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -2289,43 +2233,6 @@ for (const opener of document.querySelectorAll("a.fab, a.new-event")) opener.add
 </html>`);
 }
 
-async function sendWarning(env: Env, event: EventRow, days: number): Promise<boolean> {
-  const sent = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: event.host_email,
-      subject: `${event.name} will be deleted on ${expiryDate(event)}`,
-      text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host`,
-    }),
-  });
-  return sent.ok;
-}
-
-const DIGEST_MAX_SUBSCRIBERS = 200;
-const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
-const DIGEST_THUMBS = 4;
-
-async function subscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
-  if (request.method !== "POST") return notFound();
-  const event = await findEvent(token, env);
-  if (!event) return notFound();
-  const data: unknown = await request.json().catch(() => null);
-  const raw = data && typeof data === "object" && "email" in data ? data.email : null;
-  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
-  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return badRequest("Enter a valid email address.");
-  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(event.id).first<{ n: number }>();
-  if (count!.n >= DIGEST_MAX_SUBSCRIBERS) return badRequest("Too many subscribers for this event.", 429);
-  const now = Date.now();
-  await env.DB.prepare(
-    "INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING",
-  )
-    .bind(event.id, email, guestId(request, token), randomToken().slice(0, 32), now, now)
-    .run();
-  return new Response(null, { status: 204 });
-}
-
 async function setGuestFaces(request: Request, env: Env, token: string): Promise<Response> {
   if (request.method !== "POST") return notFound();
   const event = await findEvent(token, env);
@@ -2342,91 +2249,6 @@ async function setGuestFaces(request: Request, env: Env, token: string): Promise
     : env.DB.prepare("DELETE FROM face_optins WHERE event_id = ? AND guest_id = ?").bind(event.id, gid);
   await statement.run();
   return new Response(null, { status: 204 });
-}
-
-async function unsubscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "POST") return notFound();
-  await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
-  return html("<!DOCTYPE html><title>Unsubscribed</title><p>You're unsubscribed. You won't get any more photo emails for this event.</p>");
-}
-
-type Subscriber = { id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
-
-export async function runDigests(env: Env, now = Date.now()): Promise<void> {
-  const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
-    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ?`,
-  )
-    .bind(now - DIGEST_MIN_GAP_MS)
-    .all<Subscriber>();
-  for (const sub of subs.results) {
-    const fresh = await env.DB.prepare(
-      `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND created_at > ?2
-        AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
-      ORDER BY created_at DESC, rowid DESC`,
-    )
-      .bind(sub.event_id, sub.last_sent_at, sub.id)
-      .all<{ id: string }>();
-    const n = fresh.results.length;
-    if (n === 0) continue;
-    const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
-    const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
-    const verb = n === 1 ? "was" : "were";
-    const thumbs = sub.protected ? "" : fresh.results.slice(0, DIGEST_THUMBS).map((p) => `<img src="${link}/photos/${p.id}/thumb" width="120" alt="">`).join(" ");
-    const sent = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({
-        from: FROM_ADDRESS,
-        to: sub.email,
-        subject: `${photoCount(n)} added to ${sub.name}`,
-        text: `${photoCount(n)} ${verb} added to "${sub.name}".\n\nSee them here:\n${link}\n\nUnsubscribe:\n${unsubscribe}`,
-        html: `<p>${photoCount(n)} ${verb} added to "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See them all</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
-        headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-      }),
-    });
-    if (!sent.ok) continue;
-    await env.DB.prepare("UPDATE digest_subscribers SET last_sent_at = ? WHERE id = ?").bind(now, sub.id).run();
-  }
-}
-
-async function deleteEvent(env: Env, id: number): Promise<void> {
-  let cursor: string | undefined;
-  do {
-    const page = await env.PHOTOS.list({ prefix: `events/${id}/`, cursor });
-    if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM face_optins WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
-  ]);
-}
-
-export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
-  const expired = await env.DB.prepare(`SELECT id FROM events WHERE COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) <= ?`)
-    .bind(now)
-    .all<{ id: number }>();
-  for (const { id } of expired.results) await deleteEvent(env, id);
-  await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
-
-  for (const { days, column } of WARNINGS) {
-    const due = await env.DB.prepare(
-      `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND created_at + ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
-    )
-      .bind(days * DAY_MS, now, now)
-      .all<EventRow>();
-    for (const event of due.results) {
-      if (!(await sendWarning(env, event, days))) continue;
-      await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, event.id).run();
-    }
-  }
 }
 
 async function legacyFetch(request: Request, env: Env): Promise<Response> {
@@ -2470,7 +2292,10 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
     const guestFacesMatch = GUEST_FACES_PATH_PATTERN.exec(url.pathname);
     if (guestFacesMatch) return setGuestFaces(request, env, guestFacesMatch[1]!);
     const digestMatch = DIGEST_PATH_PATTERN.exec(url.pathname);
-    if (digestMatch) return subscribeDigest(request, env, digestMatch[1]!);
+    if (digestMatch) {
+      const token = digestMatch[1]!;
+      return subscribeDigest(request, env, await findEvent(token, env), guestId(request, token));
+    }
     const albumsMatch = ALBUMS_PATH_PATTERN.exec(url.pathname);
     if (albumsMatch) return manageAlbums(request, env, albumsMatch[1]!, albumsMatch[2], albumsMatch[3]);
     const commentsMatch = COMMENTS_PATH_PATTERN.exec(url.pathname);
