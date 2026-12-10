@@ -147,7 +147,7 @@ jobs:
           claude_args: >-
             --max-turns 60
             --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*)"
             --json-schema '{"type":"object","properties":{"pushed":{"type":"boolean"},"summary":{"type":"string"}},"required":["pushed","summary"]}'
 
       - if: always() && steps.decide.outputs.pr

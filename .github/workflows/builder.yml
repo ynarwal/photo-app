@@ -103,7 +103,7 @@ jobs:
           claude_args: >-
             --max-turns 200
             --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(.claude/skills/impeccable/scripts/impeccable:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh issue view:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(.claude/skills/impeccable/scripts/impeccable:*)"
             --json-schema '{"type":"object","properties":{"done":{"type":"boolean"},"pr_title":{"type":"string"},"pr_body":{"type":"string"},"blocked_reason":{"type":"string"}},"required":["done","pr_title","pr_body"]}'
 
       - if: steps.pick.outputs.issue && fromJSON(steps.claude.outputs.structured_output || '{}').done == true
