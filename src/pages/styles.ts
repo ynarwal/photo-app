@@ -15,11 +15,6 @@ a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }
 a.row .chev { flex: none; color: var(--muted); }
 .warn { color: var(--fg); font-weight: 700; }
-#expiry-banner { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
-#expiry-banner[hidden] { display: none; }
-#expiry-banner span { flex: 1; }
-#expiry-banner a { color: var(--link); }
-#expiry-banner button { flex: none; background: transparent; color: var(--fg); border: 0; min-width: 44px; }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: transparent; color: var(--void-red); border-color: var(--void-red); }
 label { display: block; margin: 12px 0; }
@@ -197,7 +192,8 @@ body.event #top { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + 
 body.event #top h1 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; min-width: 0; }
 #counter { justify-self: end; padding: 6px 10px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--flash-yellow); font: 700 1.125rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #dateline { grid-column: 1 / -1; margin: var(--space-xs) 0 0; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-#days-left.soon { text-decoration: underline; }
+#days-left.soon { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--flash-yellow); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; }
+#expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 body.event #top h1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 body.event #dateline { grid-column: 1; grid-row: 2; }
 body.event #top .actions { grid-column: 2; grid-row: 2; margin: 0 -8px 0 0; justify-content: flex-end; }
@@ -211,7 +207,7 @@ body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 1.
 body.event #top.compact #dateline, body.event #top.compact .actions { display: none; }
 @media (prefers-reduced-motion: reduce) { body.event #top { transition: none; } }
 body.event #top :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
-body.event > :is(#expiry-banner, .banner, .welcome, #toolbar, #chips, #digest, #empty) { margin-inline: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); width: auto; }
+body.event > :is(.banner, .welcome, #toolbar, #chips, #digest, #empty) { margin-inline: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); width: auto; }
 body.event > .banner { width: auto; }
 body.event #toolbar { flex-wrap: nowrap; overflow: visible; padding: var(--space-sm) 0 0; margin-block: 0; }
 body.event #toolbar > * { flex: none; }
