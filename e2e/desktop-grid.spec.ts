@@ -47,6 +47,15 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   expect(800 - (shutter.y + shutter.height)).toBeLessThanOrEqual(48);
   expect(shutter.width).toBe(72);
 
+  await guest.locator("#status").evaluate((el) => {
+    el.hidden = false;
+    el.textContent = "Uploading 3 of 8 photos";
+  });
+  const status = (await guest.locator("#status").boundingBox())!;
+  expect(status.x).toBeGreaterThanOrEqual(0);
+  expect(status.x + status.width).toBeLessThanOrEqual(1280);
+  expect(status.y + status.height).toBeLessThanOrEqual(shutter.y);
+
   const chooser = guest.waitForEvent("filechooser");
   await guest.getByRole("button", { name: "Add photos" }).click();
   await chooser;

@@ -237,12 +237,13 @@ body.event #empty { position: fixed; left: 0; right: 0; bottom: calc(112px + env
 body.event #empty::after { content: "↓"; display: block; font-size: 1.5rem; line-height: 1; margin-top: var(--space-xs); }
 body.event #empty[hidden] { display: none; }
 body.event #bar { left: 0; right: 0; bottom: 0; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-sm); padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-@media (min-width: 900px) { body.event #bar { left: auto; right: var(--space-lg); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; border-top: 0; } body.event #progress { left: auto; right: 0; align-items: flex-end; width: max-content; max-width: calc(100vw - 48px); } }
+@media (min-width: 900px) { body.event #bar { left: auto; right: var(--space-lg); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; border-top: 0; } }
 body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 4px solid var(--body-black); background: var(--flash-yellow); color: var(--ink); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); transition: transform 0.1s; }
 body.event #add:active { transform: scale(0.94); }
 body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.event #add svg { width: 32px; height: 32px; }
 body.event #progress { position: absolute; left: var(--space-md); right: var(--space-md); bottom: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); padding-bottom: var(--space-sm); pointer-events: none; }
+@media (min-width: 900px) { body.event #progress { left: auto; right: 0; align-items: flex-end; width: max-content; max-width: calc(100vw - 48px); } }
 body.event #progress > * { pointer-events: auto; }
 #flash { position: fixed; inset: 0; z-index: 4; background: var(--print-white); opacity: 0; pointer-events: none; }
 #flash.on { opacity: 0.4; }
