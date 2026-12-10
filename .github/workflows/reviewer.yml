@@ -78,6 +78,9 @@ jobs:
           fi
           review=failure
           if [ "$(jq -r .pass <<<"$RESULT")" = "true" ]; then review=success; fi
-          description=$(jq -r .summary <<<"$RESULT" | cut -c1-140)
-          gh api "repos/${REPO}/statuses/${SHA}" -f state="$review" -f context=factory/review -f description="$description"
+          description=$(jq -r '.summary | gsub("\\s+"; " ") | .[0:140]' <<<"$RESULT")
+          if ! gh api "repos/${REPO}/statuses/${SHA}" -f state="$review" -f context=factory/review -f description="$description"; then
+            gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Could not post the review result"
+            exit 1
+          fi
           if [ "$review" = "success" ]; then gh pr merge "$PR" --repo "$REPO" --auto --squash --delete-branch; fi
