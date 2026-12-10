@@ -55,7 +55,7 @@ describe("host event page", () => {
       .bind("page-cards@example.com", "c".repeat(32), Date.now())
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
-    const at = ["Share with guests", "Settings", "Event", "Extend by 90 days", "Revoke link", "Old link and QR code stop working. Photos stay."].map(
+    const at = ["Share with guests", "Open event", "0 guests", "Guest page", "Settings", "Extend by 90 days", "You can only do this once.", "Stats", "Danger zone", "Revoke link", "Old link and QR code stop working. Photos stay."].map(
       (text) => body.indexOf(text, body.indexOf("<h2>Share with guests")),
     );
     expect(at.every((i) => i >= 0)).toBe(true);
@@ -64,6 +64,22 @@ describe("host event page", () => {
     expect(body.match(/class="pill"/g)).toHaveLength(1);
     const buttons = body.match(/<button [^>]*>/g)!;
     expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b))).toEqual([]);
+  });
+
+  it("says when Extend would move the expiry to and that it works once, and labels the chart", async () => {
+    const cookie = await signIn("page-extend@example.com", "tok-page-extend");
+    const created = Date.UTC(2026, 0, 1);
+    const row = await env.DB.prepare(
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Extend', '2026-06-01', ?, ?, ?) RETURNING id",
+    )
+      .bind("page-extend@example.com", "f".repeat(32), created, Date.UTC(2026, 3, 1))
+      .first<{ id: number }>();
+    const body = await (await page(row!.id, cookie)).text();
+    expect(body).toMatch(/Moves the expiry to Tue 30 Jun\. You can only do this once\./);
+    expect(body).toContain("<span>12:00</span>");
+    expect(body).toContain('data-label="00:00 UTC: 0 photos"');
+    expect(body).not.toContain("Photos I'm in");
+    expect(body).not.toContain("wait in To review");
   });
 
   it("shows Revoke link as an outlined button, not plain text", async () => {
