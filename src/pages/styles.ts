@@ -160,8 +160,11 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
 #me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
-.banner { display: block; width: 100%; height: 96px; object-fit: cover; border-radius: 12px; margin: 0 0 8px; background: var(--line); }
-.welcome { margin: 0 0 8px; font-size: 14px; overflow-wrap: anywhere; }
+.banner { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 12px; margin: 0 0 8px; background: var(--line); }
+.welcome { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; overflow-wrap: anywhere; }
+.welcome[hidden] { display: none; }
+.welcome p { flex: 1; margin: 8px 0; }
+.welcome button { flex: none; background: transparent; color: var(--fg); border: 0; min-width: 44px; margin: 0; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #status { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); animation: sheet-up 220ms ease-out; touch-action: pan-x; }

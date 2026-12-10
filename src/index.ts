@@ -464,7 +464,10 @@ optinSwitch.addEventListener("change", async () => {
     .bind(event.id)
     .first<{ note: string | null; cover: string | null }>();
   const cover = welcome?.cover ? `<img class="banner" src="/e/${event.share_token}/photos/${welcome.cover}/thumb" alt="">` : "";
-  const note = welcome?.note ? `<p class="welcome">${escapeHtml(welcome.note).replace(/\r?\n/g, "<br>")}</p>` : "";
+  const note = welcome?.note
+    ? `<div class="welcome" id="welcome"><p>${escapeHtml(welcome.note).replace(/\r?\n/g, "<br>")}</p><button type="button" id="welcome-dismiss" aria-label="Dismiss welcome note">×</button></div>`
+    : "";
+  const welcomeNote = JSON.stringify(welcome?.note ?? "").replace(/</g, "\\u003c");
   const left = daysLeft(event.expires_at);
   const hasPhotos = photos.results.length > 0 || mine || by !== "";
   return html(`${eventHead(event.name, event.share_token)}
@@ -618,6 +621,12 @@ if (expiryBanner) {
   const key = "expiry-dismissed-${event.share_token}";
   expiryBanner.hidden = sessionStorage.getItem(key) === "1";
   document.getElementById("expiry-dismiss").addEventListener("click", () => { sessionStorage.setItem(key, "1"); expiryBanner.hidden = true; });
+}
+const welcomeCard = document.getElementById("welcome");
+if (welcomeCard) {
+  const key = "welcome-dismissed-${event.share_token}";
+  welcomeCard.hidden = localStorage.getItem(key) === ${welcomeNote};
+  document.getElementById("welcome-dismiss").addEventListener("click", () => { localStorage.setItem(key, ${welcomeNote}); welcomeCard.hidden = true; });
 }
 const meSheet = document.getElementById("me-sheet");
 const meButton = document.getElementById("me");
