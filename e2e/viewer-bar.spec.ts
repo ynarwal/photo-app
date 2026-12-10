@@ -45,6 +45,30 @@ test("the viewer bar stays while the comment input has focus", async ({ browser,
   await expect(page.locator("#viewer-bar")).toBeVisible();
 });
 
+async function openOnDesktop(browser: import("@playwright/test").Browser) {
+  const path = await createEventWithPhotos(browser);
+  const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false });
+  const page = await desktop.newPage();
+  await uploadTwo(page, path);
+  await page.locator("button.open").first().click();
+  return page;
+}
+
+test("on desktop the viewer bar stays while the comment input has focus", async ({ browser }) => {
+  const page = await openOnDesktop(browser);
+  await expect(page.locator("#comments-panel")).not.toHaveClass(/open/);
+  await page.locator("#comment-input").focus();
+  await page.waitForTimeout(4000);
+  await expect(page.locator("#viewer-bar")).not.toHaveClass(/away/);
+});
+
+test("on desktop the viewer bar stays while the pointer is over it", async ({ browser }) => {
+  const page = await openOnDesktop(browser);
+  await page.locator("#viewer-bar").hover();
+  await page.waitForTimeout(4000);
+  await expect(page.locator("#viewer-bar")).not.toHaveClass(/away/);
+});
+
 test("on desktop the next and previous buttons move between photos", async ({ browser }) => {
   const path = await createEventWithPhotos(browser);
   const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false });
