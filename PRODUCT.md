@@ -19,6 +19,8 @@ Guests open the link, type their name once, upload several photos at once from t
 
 Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
+Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
+
 Events expire 90 days after creation. The host gets a warning email at 60 and 80 days and can extend once. Expired events and their photos are deleted for good.
 
 ## Roadmap after version 1
