@@ -16,7 +16,7 @@ The agents act as their own GitHub App, not as the built-in `GITHUB_TOKEN`. That
 
 The builder (`.github/workflows/builder.yml`) takes the oldest open issue labelled `ready`, but only when no pull request labelled `factory` is open, so there is one change in flight at a time. It runs on a label change, when a pull request closes, hourly, and by hand. It swaps the issue's label to `in-progress`, asks Claude to implement it on a `factory/issue-N` branch, and opens the pull request from Claude's summary. If Claude can't finish, the issue gets `needs-human` and a comment saying why.
 
-The reviewer (`.github/workflows/reviewer.yml`) runs on pull requests opened by the bot or the owner. It comments with its findings and sets a commit status called `factory/review`. It can't approve, because GitHub doesn't let a pull request's author approve it, and the builder and reviewer share the bot's identity.
+The reviewer (`.github/workflows/reviewer.yml`) runs on pull requests opened by the bot or the owner. It comments with its findings and sets a commit status called `factory/review`. It runs on Opus while the other agents use the default Sonnet, so it doesn't share the builder's blind spots. It can't approve, because GitHub doesn't let a pull request's author approve it, and the builder and reviewer share the bot's identity.
 
 Agents only follow the owner and the bot. Only people with write access can apply labels, the builder reads an issue's title and body but not its comments, and pull requests from forks are skipped.
 

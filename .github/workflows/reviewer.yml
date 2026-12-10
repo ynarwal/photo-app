@@ -59,6 +59,7 @@ jobs:
             Post your review as one comment with `gh pr comment ${{ github.event.pull_request.number }} --body "..."`: a verdict line, then only the problems that matter, each with file and line.
             Pass it unless something is wrong; don't block on taste.
           claude_args: >-
+            --model claude-opus-5-5
             --max-turns 30
             --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
             --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"}},"required":["pass","summary"]}'
