@@ -283,9 +283,9 @@ async function findEvent(token: string, env: Env): Promise<EventRow | null> {
     .first<EventRow>();
 }
 
-const THEME_DARK = "#000000";
-const THEME_LIGHT = "#ffffff";
-const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1d9bf0"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
+const THEME_DARK = "#111214";
+const THEME_LIGHT = "#f4f5f7";
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f4fd8"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
 const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
 const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {
@@ -1586,7 +1586,7 @@ ${STYLES}
 .qr svg { width: 100%; height: auto; }
 .linkrow { display: flex; align-items: center; gap: 4px; }
 .linkrow .link { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; }
-.linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--accent); }
+.linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); }
 .linkrow button[hidden] { display: none; }
 .linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 button.print { width: auto; min-height: 44px; padding: 4px 14px; font-size: 14px; display: block; margin: 8px auto 0; }

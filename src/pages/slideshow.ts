@@ -5,7 +5,7 @@ export const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; backgroun
 #empty[hidden] { display: none; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
-#controls button, #controls a { font: inherit; color: #fff; background: rgba(40, 40, 40, 0.85); border: 1px solid #666; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+#controls button, #controls a { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
 export const SLIDESHOW_SCRIPT = `
 const SLIDE_MS = 6000, POLL_MS = 20000, HIDE_MS = 4000;

@@ -30,22 +30,48 @@ function contrast(a: string, b: string) {
 }
 
 function vars(block: string) {
-  return Object.fromEntries(
-    [...block.matchAll(/--([\w-]+): #([0-9a-f]{3}|[0-9a-f]{6})\b/gi)].map((m) => [
-      m[1],
-      "#" + (m[2].length === 3 ? [...m[2]].map((c) => c + c).join("") : m[2]),
-    ]),
-  );
+  return Object.fromEntries([...block.matchAll(/--([\w-]+): (#[0-9a-f]{6}|var\(--[\w-]+\))/gi)].map((m) => [m[1], m[2]]));
 }
 
-it("keeps accent text and links at 4.5:1 contrast in both schemes", async () => {
+function resolve(all: Record<string, string>, name: string): string {
+  const value = all[name];
+  const ref = value.match(/^var\(--([\w-]+)\)$/);
+  return ref ? resolve(all, ref[1]) : value;
+}
+
+it("keeps accent fills and links at 4.5:1 contrast in both schemes", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
-  const dark = vars(page.match(/^:root \{[^\n]*$/m)![0]);
+  const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
   for (const v of [dark, light]) {
-    expect(contrast(v["accent-fg"], v.accent)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(v.accent, v.bg)).toBeGreaterThanOrEqual(4.5);
+    const color = (name: string) => resolve(v, name);
+    expect(contrast(color("accent-fg"), color("accent"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color("link"), color("bg"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(color("fg"), color("bg"))).toBeGreaterThanOrEqual(4.5);
   }
+});
+
+const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
+const DESIGN_PALETTE = new Set(
+  ["#1f4fd8", "#163a9e", "#ffd23f", "#111214", "#1c1d21", "#000000", "#f4f5f7", "#0f1115", "#8b8f98", "#5b606b", "#2a2c31", "#d5d8de", "#e5484d"],
+);
+const PLAIN_BLACK_WHITE = new Set(["#000", "#fff", "#000000", "#ffffff"]);
+
+it("uses only DESIGN.md palette colours in the source", () => {
+  const strays: string[] = [];
+  for (const [file, source] of Object.entries(SOURCE_FILES)) {
+    for (const [hex] of source.matchAll(/(?<=[:=]\s*["']?)#[0-9a-fA-F]{3,8}\b(?![\w-])/g)) {
+      const lower = hex.toLowerCase();
+      if (!DESIGN_PALETTE.has(lower) && !PLAIN_BLACK_WHITE.has(lower)) strays.push(`${file} ${hex}`);
+    }
+  }
+  expect(strays).toEqual([]);
+});
+
+it("keeps the retired palette variables out of the stylesheet", () => {
+  const styles = Object.entries(SOURCE_FILES).find(([file]) => file.endsWith("pages/styles.ts"))![1];
+  expect(styles).not.toContain("--warn");
+  expect(styles).not.toMatch(/#(f91880|f5a623|9db4f5|1d9bf0|1470b4|f4212e)/i);
 });
 
 it("gives pill links the same focus outline as buttons", async () => {
