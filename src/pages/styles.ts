@@ -66,6 +66,7 @@ small.pending { display: block; padding: 2px 8px; color: var(--muted); font-size
 #digest p { margin: 4px 0 0; }
 #sort, #by { height: 44px; min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
 #album { height: 44px; min-height: 44px; max-width: 12rem; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 0 12px; }
+figure > button.like, figure > button.star { display: none; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: var(--fg); }
