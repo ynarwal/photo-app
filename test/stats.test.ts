@@ -101,3 +101,39 @@ describe("typical time to first upload", () => {
     expect(await guest.text()).not.toContain("Typical time to first upload");
   });
 });
+
+describe("failed uploads", () => {
+  const TOKEN_A = "a7".repeat(16);
+  const TOKEN_B = "b8".repeat(16);
+  const UNKNOWN_TOKEN = "0".repeat(32);
+
+  async function makeEvent(token: string, name: string) {
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind("stats@example.com", name, "2026-08-01", token, Date.now())
+      .first<{ id: number }>();
+    return row!.id;
+  }
+
+  it("counts reported failures per event and shows them to the host only", async () => {
+    const idA = await makeEvent(TOKEN_A, "Failing party");
+    const idB = await makeEvent(TOKEN_B, "Quiet party");
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await hash("s-failed"), "stats@example.com", Date.now() + HOUR)
+      .run();
+    const hostPage = async (id: number) =>
+      (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: "session=s-failed" } })).text();
+    expect(await hostPage(idA)).toContain("Failed uploads: 0");
+
+    for (let i = 0; i < 2; i++) {
+      const res = await exports.default.fetch(`${ORIGIN}/e/${TOKEN_A}/upload-failed`, { method: "POST" });
+      expect(res.status).toBe(204);
+    }
+    expect(await hostPage(idA)).toContain("Failed uploads: 2");
+    expect(await hostPage(idB)).toContain("Failed uploads: 0");
+
+    const guest = await exports.default.fetch(`${ORIGIN}/e/${TOKEN_A}`, { headers: { cookie: "guest_name=Ann" } });
+    expect(await guest.text()).not.toContain("Failed uploads:");
+    const unknown = await exports.default.fetch(`${ORIGIN}/e/${UNKNOWN_TOKEN}/upload-failed`, { method: "POST" });
+    expect(unknown.status).toBe(404);
+  });
+});
