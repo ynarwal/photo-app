@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
+import qrcode from "qrcode-generator";
 import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
@@ -29,6 +30,27 @@ describe("slideshow", () => {
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`);
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("Waiting for photos");
+  });
+
+  it("shows the event name and a QR code for the current link", async () => {
+    const token = "a1".repeat(16);
+    const newToken = "b2".repeat(16);
+    await addEvent(token, "Cleo & Max");
+    const qrFor = (t: string) => {
+      const qr = qrcode(0, "M");
+      qr.addData(`https://photos.ynarwal.com/e/${t}`);
+      qr.make();
+      return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+    };
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`)).text();
+    expect(page).toContain("Cleo &#38; Max");
+    expect(page).toContain("Scan to add your photos");
+    expect(page).toContain(qrFor(token));
+
+    await env.DB.prepare("UPDATE events SET share_token = ? WHERE share_token = ?").bind(newToken, token).run();
+    const after = await (await exports.default.fetch(`${ORIGIN}/e/${newToken}/slideshow`)).text();
+    expect(after).toContain(qrFor(newToken));
+    expect(after).not.toContain(qrFor(token));
   });
 
   it("lists only this event's photos", async () => {
