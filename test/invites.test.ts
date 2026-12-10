@@ -1,0 +1,83 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const ORIGIN = "https://example.com";
+const PHOTO_A = "aaaaaaaa-1111-0000-0000-000000000001";
+const PHOTO_B = "bbbbbbbb-1111-0000-0000-000000000002";
+const TOKEN_A = "1a".repeat(16);
+const TOKEN_B = "1b".repeat(16);
+
+async function hash(token: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function signIn(email: string) {
+  await env.DB.prepare("INSERT OR IGNORE INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hash(`tok-${email}`), email, Date.now() + 3600_000)
+    .run();
+  return `session=tok-${email}`;
+}
+
+async function makeEvent(host: string, token: string, photo: string) {
+  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, invite_only) VALUES (?, ?, ?, ?, ?, 1) RETURNING id")
+    .bind(host, "Invite party", "2026-06-01", token, Date.now())
+    .first<{ id: number }>();
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(photo, row!.id, "Ann", "image/jpeg", Date.now())
+    .run();
+  await env.PHOTOS.put(`events/${row!.id}/${photo}/thumb`, "thumb");
+  return row!.id;
+}
+
+const get = (path: string, cookie = "") => exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie }, redirect: "manual" });
+const post = (path: string, cookie: string, fields: Record<string, string>) =>
+  exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", headers: { cookie }, body: new URLSearchParams(fields), redirect: "manual" });
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("invite-only events", () => {
+  it("lets an invited guest in through their own link only", async () => {
+    const host = await signIn("invites-a@example.com");
+    const idA = await makeEvent("invites-a@example.com", TOKEN_A, PHOTO_A);
+    await makeEvent("invites-b@example.com", TOKEN_B, PHOTO_B);
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+
+    const added = await post(`/host/events/${idA}/invites`, host, { email: "Guest@Example.com" });
+    expect(added.status).toBe(303);
+    const mail = JSON.parse(String(spy.mock.calls[0]![1]!.body));
+    expect(mail.to).toBe("guest@example.com");
+    const inviteToken = /\/i\/([0-9a-f]{32})/.exec(mail.text)![1]!;
+
+    expect((await get(`/e/${TOKEN_A}`)).status).toBe(404);
+    expect((await get(`/e/${TOKEN_A}/photos/${PHOTO_A}/thumb`)).status).toBe(404);
+    expect((await get(`/e/${TOKEN_A}/manifest.webmanifest`)).status).toBe(404);
+
+    const opened = await get(`/i/${inviteToken}`);
+    expect(opened.status).toBe(303);
+    expect(opened.headers.get("location")).toBe(`/e/${TOKEN_A}`);
+    const cookie = opened.headers.get("set-cookie")!.split(";")[0]!;
+
+    expect((await get(`/e/${TOKEN_A}`, `${cookie}; guest_name=Bob`)).status).toBe(200);
+    expect((await get(`/e/${TOKEN_A}/photos/${PHOTO_A}/thumb`, cookie)).status).toBe(200);
+    expect((await get(`/e/${TOKEN_B}`, `${cookie}; guest_name=Bob`)).status).toBe(404);
+    expect((await get(`/e/${TOKEN_B}/photos/${PHOTO_B}/thumb`, cookie)).status).toBe(404);
+  });
+
+  it("still lets the host open their own event, and unknown personal links get 404", async () => {
+    const host = await signIn("invites-a@example.com");
+    expect((await get(`/e/${TOKEN_A}`, `${host}; guest_name=Host`)).status).toBe(200);
+    expect((await get(`/i/${"0".repeat(32)}`)).status).toBe(404);
+  });
+
+  it("opens again with the plain link once the host turns invite-only off", async () => {
+    const host = await signIn("invites-a@example.com");
+    const id = await makeEvent("invites-c@example.com", "1c".repeat(16), "cccccccc-1111-0000-0000-000000000003");
+    const hostC = await signIn("invites-c@example.com");
+    expect((await get(`/e/${"1c".repeat(16)}`, "guest_name=Bob")).status).toBe(404);
+    expect((await post(`/host/events/${id}/invite-only`, host, {})).status).toBe(404);
+    expect((await post(`/host/events/${id}/invite-only`, hostC, {})).status).toBe(303);
+    expect((await get(`/e/${"1c".repeat(16)}`, "guest_name=Bob")).status).toBe(200);
+  });
+});
