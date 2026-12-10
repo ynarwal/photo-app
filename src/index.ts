@@ -5,6 +5,7 @@ import { zipStream } from "./zip";
 import { landingPage } from "./pages/landing";
 import { SLIDESHOW_SCRIPT, SLIDESHOW_STYLES } from "./pages/slideshow";
 import { STYLES } from "./pages/styles";
+import { NOT_FOUND_PAGE } from "./pages/not-found";
 
 const APP_NAME = "Photos";
 const BACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
@@ -157,7 +158,7 @@ const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 
 function notFound(): Response {
-  return new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
+  return new Response(NOT_FOUND_PAGE, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
 function guestName(request: Request): string | null {
