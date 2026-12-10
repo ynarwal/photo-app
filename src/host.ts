@@ -170,6 +170,7 @@ export type EventStats = {
   comments: number;
   top: { name: string; photos: number }[];
   hours: number[];
+  medianFirstUploadMs: number | null;
 };
 
 export async function eventStats(env: Env, eventId: number): Promise<EventStats> {
@@ -193,7 +194,24 @@ export async function eventStats(env: Env, eventId: number): Promise<EventStats>
   ).results;
   const hours = new Array<number>(24).fill(0);
   for (const row of perHour) hours[row.hour] = row.n;
-  return { ...totals!, top, hours };
+  const delays = (
+    await env.DB.prepare(
+      `SELECT MIN(photos.created_at) - guest_opens.opened_at AS delay FROM guest_opens
+      JOIN photos ON photos.event_id = guest_opens.event_id AND photos.guest_id = guest_opens.guest_id
+      WHERE guest_opens.event_id = ? GROUP BY guest_opens.guest_id ORDER BY delay`,
+    )
+      .bind(eventId)
+      .all<{ delay: number }>()
+  ).results.map((r) => Math.max(0, r.delay));
+  const middle = Math.floor(delays.length / 2);
+  const median = delays.length % 2 === 1 ? delays[middle]! : ((delays[middle - 1] ?? 0) + (delays[middle] ?? 0)) / 2;
+  return { ...totals!, top, hours, medianFirstUploadMs: delays.length ? median : null };
+}
+
+function formatDelay(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds} s`;
+  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
 function statsCard(stats: EventStats): string {
@@ -212,6 +230,7 @@ function statsCard(stats: EventStats): string {
 <h2>Stats</h2>
 <p><span id="stat-guests">${stats.guests}</span> guests · <span id="stat-photos">${stats.photos}</span> photos · <span id="stat-likes">${stats.likes}</span> likes · <span id="stat-comments">${stats.comments}</span> comments</p>
 ${top}
+<p id="stat-first-upload">Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
 <p class="note">Uploads by hour of day (UTC)</p>
 <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">${bars}</svg>
 <div class="hour-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>

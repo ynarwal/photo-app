@@ -1034,7 +1034,11 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     const by = params.get("by") ?? "";
     const existing = guestId(request, token);
     const gid = existing ?? crypto.randomUUID();
-    const page = await eventPage(event, name, (await sessionEmail(request, env)) === event.host_email, env, gid, sort, by, params.get("mine") === "1");
+    const isHost = (await sessionEmail(request, env)) === event.host_email;
+    if (!isHost) {
+      await env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, ?, ?)").bind(event.id, gid, Date.now()).run();
+    }
+    const page = await eventPage(event, name, isHost, env, gid, sort, by, params.get("mine") === "1");
     if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;
   }
