@@ -5,6 +5,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
+export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
 export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
 export const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
 export const SELECTION_MAX = 50;
@@ -970,6 +971,7 @@ async function upload(file, tile, id, album) {
   } catch (err) {
     tile.remove();
     updateCount();
+    fetch("/e/${event.share_token}/upload-failed", { method: "POST", keepalive: true }).catch(() => {});
     listUnsent(file, id, album, "didn't upload (" + err.message + ")");
     return false;
   }
@@ -1061,6 +1063,14 @@ export async function eventManifest(env: Env, token: string): Promise<Response> 
   if (!event) return notFound();
   const path = `/e/${event.share_token}`;
   return manifestResponse(event.name, path, path);
+}
+
+export async function reportUploadFailure(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  await env.DB.prepare("INSERT INTO upload_failures (event_id, created_at) VALUES (?, ?)").bind(event.id, Date.now()).run();
+  return new Response(null, { status: 204 });
 }
 
 export async function setGuestFaces(request: Request, env: Env, token: string): Promise<Response> {

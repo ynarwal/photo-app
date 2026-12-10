@@ -171,6 +171,7 @@ export type EventStats = {
   top: { name: string; photos: number }[];
   hours: number[];
   medianFirstUploadMs: number | null;
+  failedUploads: number;
 };
 
 export async function eventStats(env: Env, eventId: number): Promise<EventStats> {
@@ -205,7 +206,8 @@ export async function eventStats(env: Env, eventId: number): Promise<EventStats>
   ).results.map((r) => Math.max(0, r.delay));
   const middle = Math.floor(delays.length / 2);
   const median = delays.length % 2 === 1 ? delays[middle]! : ((delays[middle - 1] ?? 0) + (delays[middle] ?? 0)) / 2;
-  return { ...totals!, top, hours, medianFirstUploadMs: delays.length ? median : null };
+  const failures = await env.DB.prepare("SELECT COUNT(*) AS n FROM upload_failures WHERE event_id = ?").bind(eventId).first<{ n: number }>();
+  return { ...totals!, top, hours, medianFirstUploadMs: delays.length ? median : null, failedUploads: failures!.n };
 }
 
 function formatDelay(ms: number): string {
@@ -231,6 +233,7 @@ function statsCard(stats: EventStats): string {
 <p><span id="stat-guests">${stats.guests}</span> guests · <span id="stat-photos">${stats.photos}</span> photos · <span id="stat-likes">${stats.likes}</span> likes · <span id="stat-comments">${stats.comments}</span> comments</p>
 ${top}
 <p id="stat-first-upload">Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
+<p id="stat-failed-uploads">Failed uploads: ${stats.failedUploads}</p>
 <p class="note">Uploads by hour of day (UTC)</p>
 <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">${bars}</svg>
 <div class="hour-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>

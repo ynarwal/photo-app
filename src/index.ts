@@ -6,6 +6,8 @@ import {
   EVENT_MANIFEST_PATH_PATTERN,
   EVENT_PATH_PATTERN,
   GUEST_FACES_PATH_PATTERN,
+  UPLOAD_FAILED_PATH_PATTERN,
+  reportUploadFailure,
   eventManifest,
   guestEvent,
   setGuestFaces,
@@ -53,6 +55,9 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
 
   const guestFacesMatch = GUEST_FACES_PATH_PATTERN.exec(path);
   if (guestFacesMatch) return setGuestFaces(request, env, guestFacesMatch[1]!);
+
+  const uploadFailedMatch = UPLOAD_FAILED_PATH_PATTERN.exec(path);
+  if (uploadFailedMatch) return reportUploadFailure(request, env, uploadFailedMatch[1]!);
 
   const digestMatch = DIGEST_PATH_PATTERN.exec(path);
   if (digestMatch) {
