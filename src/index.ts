@@ -6,7 +6,21 @@ import { landingPage } from "./pages/landing";
 import { SLIDESHOW_SCRIPT, SLIDESHOW_STYLES } from "./pages/slideshow";
 import { STYLES } from "./pages/styles";
 import { getCookie, loginPage, logout, randomToken, sendLoginEmail, sessionEmail, toHex, verifyLogin } from "./auth";
-import { SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
+import { APP_NAME, SHARE_ORIGIN, THEME_DARK, authPage, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount } from "./html";
+import {
+  GUEST_COOKIE,
+  GUEST_COOKIE_TTL_S,
+  GUEST_NAME_MAX,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  accessRoute,
+  actingName,
+  findEvent,
+  guestId,
+  guestIdSetCookie,
+  hashPassword,
+  newShareToken,
+} from "./access";
 import {
   ATTEMPT_WINDOW_MS,
   DAY_MS,
@@ -30,7 +44,6 @@ import {
 export { formatEventDate } from "./html";
 export { expirySheet, formatExpiry, runDigests, runExpiry } from "./expiry";
 
-const APP_NAME = "Photos";
 const BACK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
 const HOST_SHEETS_SCRIPT = `
@@ -73,12 +86,6 @@ function appBar(title: string, right = ""): string {
   return `<header class="appbar">${back}<h1>${escapeHtml(title)}</h1>${right}</header>`;
 }
 
-const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
-
-export function newShareToken(): string {
-  return toHex(crypto.getRandomValues(new Uint8Array(16)));
-}
-
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
 const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 
@@ -96,9 +103,6 @@ function qrSvg(text: string): string {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
 }
 
-const GUEST_COOKIE = "guest_name";
-const GUEST_NAME_MAX = 100;
-const GUEST_COOKIE_TTL_S = 365 * 24 * 60 * 60;
 const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
@@ -116,46 +120,6 @@ const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 
-function guestName(request: Request): string | null {
-  const raw = getCookie(request, GUEST_COOKIE);
-  if (!raw) return null;
-  try {
-    return decodeURIComponent(raw).trim() || null;
-  } catch {
-    return null;
-  }
-}
-
-const HOST_NAME = "Host";
-const GUEST_ID_PATTERN = /^[0-9a-f-]{36}$/;
-
-function guestIdCookie(token: string): string {
-  return `guest_id_${token}`;
-}
-
-function guestId(request: Request, token: string): string | null {
-  const raw = getCookie(request, guestIdCookie(token));
-  return raw && GUEST_ID_PATTERN.test(raw) ? raw : null;
-}
-
-function guestIdSetCookie(token: string, id: string): string {
-  return `${guestIdCookie(token)}=${id}; Path=/e/${token}; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
-}
-
-async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
-  const name = guestName(request);
-  if (name) return name;
-  return (await sessionEmail(request, env)) === event.host_email ? HOST_NAME : null;
-}
-
-const PASSWORD_MIN = 4;
-const PASSWORD_MAX = 200;
-const PASSWORD_COOKIE = "event_access";
-const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
-const PASSWORD_ITERATIONS = 100000;
-const ATTEMPT_LIMIT = 10;
-const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
-const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
 const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
 const WELCOME_NOTE_MAX = 280;
 const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
@@ -164,88 +128,6 @@ const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 
-type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
-
-async function hashPassword(password: string, salt: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: PASSWORD_ITERATIONS },
-    key,
-    256,
-  );
-  return toHex(new Uint8Array(bits));
-}
-
-async function accessValue(event: LockedEvent): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
-  return toHex(new Uint8Array(digest));
-}
-
-async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
-  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`,
-  )
-    .bind(token, Date.now())
-    .first<LockedEvent>();
-}
-
-function passwordPrompt(event: LockedEvent, error = "", status = 200): Response {
-  const form = `<form method="post" action="/e/${event.share_token}/password">
-${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
-<button type="submit">Continue</button>
-</form>`;
-  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
-}
-
-async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
-  if (request.method !== "POST") return notFound();
-  const event = await findLockedEvent(token, env);
-  if (!event) {
-    const open = await findEvent(token, env);
-    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
-  }
-  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
-    .bind(event.id, ip, Date.now() - ATTEMPT_WINDOW_MS)
-    .first<{ n: number }>();
-  if (recent!.n >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
-  const form = await request.formData().catch(() => null);
-  const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
-  if ((await hashPassword(password, event.password_salt)) !== event.password_hash) {
-    await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(event.id, ip, Date.now()).run();
-    return passwordPrompt(event, "That password is wrong. Try again.", 401);
-  }
-  return new Response(null, {
-    status: 303,
-    headers: {
-      location: `/e/${event.share_token}`,
-      "set-cookie": `${PASSWORD_COOKIE}=${await accessValue(event)}; Path=/e/${event.share_token}; Max-Age=${PASSWORD_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`,
-    },
-  });
-}
-
-async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
-  const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
-  if (!match || match[2] === "/manifest.webmanifest") return null;
-  const event = await findLockedEvent(match[1]!, env);
-  if (!event) return null;
-  if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
-  if ((await sessionEmail(request, env)) === event.host_email) return null;
-  if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
-  return badRequest("Password required.", 401);
-}
-
-async function findEvent(token: string, env: Env): Promise<EventRow | null> {
-  if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
-    .bind(token, Date.now())
-    .first<EventRow>();
-}
-
-const THEME_DARK = "#111214";
-const THEME_LIGHT = "#f4f5f7";
 const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f4fd8"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
 const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
@@ -257,10 +139,6 @@ const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {
 
 function base64Bytes(text: string): Uint8Array {
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-}
-
-function installHead(manifestHref: string): string {
-  return `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)"><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
 
 function manifestResponse(name: string, startUrl: string, scope: string): Response {
@@ -292,19 +170,6 @@ function eventHead(title: string, token: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${installHead(`/e/${token}/manifest.webmanifest`)}${STYLES}</head>`;
-}
-
-function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${extraHead}${STYLES}</head>
-<body class="auth">
-<p class="wordmark">${APP_NAME}</p>
-<h1>${heading}</h1>
-<p>${lead}</p>
-${content}
-</body>
-</html>`, status);
 }
 
 function nameForm(event: EventRow, value: string, error: string, button: string, autofocus = false): string {
@@ -2281,9 +2146,7 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(url.pathname);
     if (unsubscribeMatch) return unsubscribeDigest(request, env, unsubscribeMatch[1]!);
-    const passwordMatch = PASSWORD_PATH_PATTERN.exec(url.pathname);
-    if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
-    const blocked = await passwordGate(request, env, url.pathname);
+    const blocked = await accessRoute(request, env, url.pathname);
     if (blocked) return blocked;
     const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(url.pathname);
     if (deleteMatch) {
