@@ -1578,6 +1578,8 @@ const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
 const CARD_LAYOUTS = { a6: "A6 card", tent: "Tent card", a4: "A4 sign" } as const;
 type CardLayout = keyof typeof CARD_LAYOUTS;
 const CARD_PAGE_SIZE: Record<CardLayout, string> = { a6: "A6", tent: "A4 landscape", a4: "A4" };
+const CARD_ASPECT: Record<CardLayout, string> = { a6: "105 / 148", tent: "297 / 210", a4: "210 / 297" };
+const SHORT_LINK_TOKEN_CHARS = 6;
 
 function isCardLayout(value: string | null): value is CardLayout {
   return value !== null && Object.hasOwn(CARD_LAYOUTS, value);
@@ -1593,12 +1595,13 @@ async function cardsPage(request: Request, env: Env, id: string): Promise<Respon
   const asked = new URL(request.url).searchParams.get("layout");
   const layout: CardLayout = isCardLayout(asked) ? asked : "a6";
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const shortLink = `${link.replace(/^https?:\/\//, "").slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
   const face = (flip = false) => `<div class="face${flip ? " flip" : ""}">
 <h2>${escapeHtml(event.name)}</h2>
 <p class="when">${formatEventDate(event.event_date)}</p>
 <div class="qr">${qrSvg(link)}</div>
 <p class="how">Scan to add your photos, no app needed</p>
-<p class="url">${escapeHtml(link.replace(/^https?:\/\//, ""))}</p>
+<p class="url">${escapeHtml(shortLink)}</p>
 </div>`;
   const faces = layout === "tent" ? face(true) + face() : face();
   const tabs = (Object.keys(CARD_LAYOUTS) as CardLayout[])
@@ -1609,41 +1612,41 @@ async function cardsPage(request: Request, env: Env, id: string): Promise<Respon
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Print cards · ${escapeHtml(event.name)}</title>
 ${STYLES}
 <style>
-.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 16px; }
-.tabs a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; text-decoration: none; }
-.tabs a[aria-current] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-.sheet { background: #fff; color: #000; border-radius: 12px; padding: 12px; margin-top: 16px; }
-.sheet.tent { display: flex; flex-direction: column; }
-.face { text-align: center; padding: 16px; }
+.tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-md); }
+.tabs a { flex: none; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+body.host .tabs a[aria-current] { background: var(--wrapper-cobalt); color: var(--print-white); }
+button.print { width: auto; min-height: 48px; padding: 0 24px; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
+.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${CARD_ASPECT[layout]}; margin: var(--space-md) auto; background: #fff; color: #000; border: 1px solid #000; border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); overflow: hidden; }
+body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md) auto; }
+.sheet.tent { max-width: 40rem; }
+.sheet.a4 { max-width: 30rem; }
+.face { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
 .sheet.tent .face + .face { border-top: 1px dashed #000; }
-.face h2 { font-size: 24px; margin: 0; }
-.face p { margin: 4px 0; }
-.face .qr { width: 60%; max-width: 280px; margin: 12px auto; line-height: 0; }
+.face h2 { font-size: 9cqw; line-height: 1.1; margin: 0; }
+.face p { margin: 1cqw 0; }
+.face .when { font-size: 4cqw; }
+.face .qr { width: 55cqw; margin: 4cqw auto; line-height: 0; }
 .face .qr svg { width: 100%; height: auto; }
-.face .how { font-weight: 700; }
-.face .url { font-family: ui-monospace, monospace; font-size: 14px; }
-.sheet.a4 .face h2 { font-size: 48px; }
-.sheet.a4 .face p { font-size: 24px; }
-.sheet.a4 .face .qr { max-width: 12cm; }
+.face .how { font-size: 4.5cqw; font-weight: 700; }
+.face .url { font-size: 3.5cqw; white-space: nowrap; }
+.sheet.tent .face h2 { font-size: 5cqw; }
+.sheet.tent .face .when, .sheet.tent .face .how { font-size: 2.4cqw; }
+.sheet.tent .face .url { font-size: 2cqw; }
+.sheet.tent .face .qr { width: 24cqw; margin: 1.5cqw auto; }
+.sheet.tent .face { padding: 2cqw; }
 @page { size: ${CARD_PAGE_SIZE[layout]}; margin: 0; }
 @media print {
-  body { padding: 0; max-width: none; background: #fff; }
-  .noprint { display: none !important; }
-  .sheet { border-radius: 0; padding: 0; margin: 0; }
-  .sheet.a6 .face { padding: 8mm; }
-  .sheet.tent { height: 100vh; }
-  .sheet.tent .face { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .sheet.a4 .face { padding: 20mm; }
+  body.host { padding: 0; background: #fff; }
+  .noprint, .appbar { display: none !important; }
+  body.host > .sheet { width: 100%; max-width: none; height: 100vh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 }
 </style></head>
-<body>
-<div class="noprint">
+<body class="host">
 ${appBar("Print cards")}
-<nav class="tabs" aria-label="Layout">${tabs}</nav>
-<p class="note">Use your browser's Print, or Save as PDF.</p>
-<button type="button" class="secondary print">Print</button>
-</div>
+<nav class="tabs noprint" aria-label="Layout">${tabs}</nav>
+<p class="note noprint">Use your browser's Print, or Save as PDF.</p>
+<button type="button" class="print noprint">Print</button>
 <section class="sheet ${layout}">${faces}</section>
 <script>document.querySelector(".print").addEventListener("click", () => print());</script>
 </body></html>`);

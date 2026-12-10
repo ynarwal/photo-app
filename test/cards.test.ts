@@ -37,7 +37,8 @@ describe("print cards", () => {
       expect(text).toContain("Anna &#38; Ben");
       expect(text).toContain("Mon 1 Jun");
       expect(text).toContain("Scan to add your photos, no app needed");
-      expect(text).toContain(`/e/${TOKEN}`);
+      expect(text).toContain(`/e/${TOKEN.slice(0, 6)}…`);
+      expect(text).not.toContain(TOKEN);
       expect(text).toContain(`size: ${size};`);
     }
   });
