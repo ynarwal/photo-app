@@ -1,0 +1,64 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("on a 1280px screen the grid has six columns and the shutter floats bottom right", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'wide-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const page = await context.newPage();
+  await page.goto("/host/new");
+  await page.getByLabel("Event name").fill(`Wide ${RUN}`);
+  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByRole("button", { name: "Create event" }).click();
+  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  const guestContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const guest = await guestContext.newPage();
+  await guest.goto(new URL(link).pathname);
+  await joinAs(guest, "Cleo");
+  const files = ["a", "b", "c", "d", "e", "f", "g", "h"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG }));
+  await guest.locator("#pick").setInputFiles(files);
+  await expect(guest.locator("#grid figure")).toHaveCount(8);
+
+  const tops = await guest.locator("#grid figure").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+  expect(tops.filter((top) => top === tops[0])).toHaveLength(6);
+
+  const barPosition = await guest.locator("#bar").evaluate((el) => getComputedStyle(el).position);
+  const barBox = await guest.locator("#bar").boundingBox();
+  expect(barBox!.width).toBeLessThan(200);
+  expect(barPosition).toBe("fixed");
+  const border = await guest.locator("#bar").evaluate((el) => getComputedStyle(el).borderTopWidth);
+  expect(border).toBe("0px");
+
+  const shutter = (await guest.getByRole("button", { name: "Add photos" }).boundingBox())!;
+  expect(1280 - (shutter.x + shutter.width)).toBeLessThanOrEqual(48);
+  expect(800 - (shutter.y + shutter.height)).toBeLessThanOrEqual(48);
+  expect(shutter.width).toBe(72);
+
+  await guest.locator("#status").evaluate((el) => {
+    el.hidden = false;
+    el.textContent = "Uploading 3 of 8 photos";
+  });
+  const status = (await guest.locator("#status").boundingBox())!;
+  expect(status.x).toBeGreaterThanOrEqual(0);
+  expect(status.x + status.width).toBeLessThanOrEqual(1280);
+  expect(status.y + status.height).toBeLessThanOrEqual(shutter.y);
+
+  const chooser = guest.waitForEvent("filechooser");
+  await guest.getByRole("button", { name: "Add photos" }).click();
+  await chooser;
+  await guestContext.close();
+  await context.close();
+});
