@@ -25,6 +25,11 @@ const DIGEST_MAX_SUBSCRIBERS = 200;
 const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const DIGEST_THUMBS = 4;
 
+export function daysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
+  const days = Math.max(0, Math.ceil((expiresAt - now) / DAY_MS));
+  return { text: `${days} ${days === 1 ? "day" : "days"} left`, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
+}
+
 // HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
 export function formatExpiry(expiresAt: number, now = Date.now()): string {
   const days = Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
