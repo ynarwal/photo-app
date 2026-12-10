@@ -165,6 +165,37 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   expect((await ana.request.get(thumb)).status()).toBe(200);
 });
 
+function downloadToken(eventId: string): string {
+  const out = execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--json", "--command", `SELECT download_token FROM events WHERE id = ${Number(eventId)}`]);
+  return JSON.parse(out.toString())[0].results[0].download_token;
+}
+
+test("the emailed zip link downloads only its own event's photos", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `dl-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `dl-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Link A ${RUN}`);
+  const anaEventId = new URL(ana.url()).pathname.split("/").pop()!;
+  const benPath = await createEvent(ben, `Link B ${RUN}`);
+  for (const [path, who] of [[anaPath, "Alma"], [benPath, "Bruno"]] as const) {
+    await page.context().clearCookies();
+    await page.goto(path);
+    await joinAs(page, who);
+    await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+    await expect(page.locator("button.open")).toHaveCount(1);
+  }
+
+  // The local Worker can't reach the email service, so the link is read from the database.
+  await ana.getByRole("button", { name: "Email me a zip link" }).click();
+  const link = `/download/${downloadToken(anaEventId)}.zip`;
+  const zip = Buffer.from(await (await request.get(link)).body());
+  expect(zip.includes("alma-")).toBe(true);
+  expect(zip.includes("bruno-")).toBe(false);
+
+  const foreign = await ben.request.post(`/host/events/${anaEventId}/download-link`, { maxRedirects: 0 });
+  expect(foreign.status()).toBe(404);
+  expect((await request.get(`/download/${randomBytes(16).toString("hex")}.zip`)).status()).toBe(404);
+});
+
 test("a slideshow shows only its own event's photos", async ({ browser, page, request }) => {
   const ana = await signedInHost(browser, `ss-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `ss-ben-${RUN}@example.com`);

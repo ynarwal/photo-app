@@ -1,4 +1,4 @@
-import { sessionEmail, randomToken } from "./auth";
+import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount, qrSvg } from "./html";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, formatExpiry, type EventRow } from "./expiry";
@@ -74,6 +74,7 @@ const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
 const COVER_PAGE_SIZE = 30;
 const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
+const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 type EventCard = EventRow & { photo_count: number; cover_id: string | null };
 
@@ -344,6 +345,8 @@ ${event.protected ? '<p class="note">Guests will also need the password</p>' : "
 <button type="button" class="secondary print">Print QR code</button>
 <a class="outline" id="cards" href="/host/events/${event.id}/cards">Print cards</a>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
+<form method="post" action="/host/events/${event.id}/download-link" class="download-link"><button type="submit" class="secondary">Email me a zip link</button></form>
+${new URL(request.url).searchParams.get("download") === "sent" ? '<p class="note" role="status">Link sent to your email.</p>' : ""}
 <a class="outline" id="slideshow" href="/e/${event.share_token}/slideshow">Start slideshow</a>
 <div id="toast" role="status"></div>
 </div>
@@ -608,6 +611,30 @@ async function setPassword(request: Request, env: Env, id: string): Promise<Resp
   return updated.meta.changes === 0 ? notFound() : done;
 }
 
+async function emailDownloadLink(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, download_token FROM events WHERE id = ? AND host_email = ?`)
+    .bind(id, email)
+    .first<EventRow & { download_token: string | null }>();
+  if (!event) return notFound();
+  const token = event.download_token ?? newShareToken();
+  if (!event.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ?").bind(token, event.id).run();
+  const link = `${SHARE_ORIGIN}/download/${token}.zip`;
+  const sent = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_ADDRESS,
+      to: event.host_email,
+      subject: `Download all photos from ${event.name}`,
+      text: `Download every photo from "${event.name}" as a zip:\n\n${link}\n\nThe link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.`,
+    }),
+  });
+  if (!sent.ok) return badRequest("We couldn't send the email. Please try again.", 502);
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}?download=sent` } });
+}
+
 const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
 
 async function revokeLink(request: Request, env: Env, id: string): Promise<Response> {
@@ -758,6 +785,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (coverPhotosMatch && isGet) return coverPhotos(request, env, coverPhotosMatch[1]!);
   const welcomeMatch = WELCOME_PATH_PATTERN.exec(path);
   if (welcomeMatch && isPost) return setWelcome(request, env, welcomeMatch[1]!);
+  const downloadLinkMatch = DOWNLOAD_LINK_PATH_PATTERN.exec(path);
+  if (downloadLinkMatch && isPost) return emailDownloadLink(request, env, downloadLinkMatch[1]!);
   const passwordMatch = HOST_PASSWORD_PATH_PATTERN.exec(path);
   if (passwordMatch && isPost) return setPassword(request, env, passwordMatch[1]!);
   const inviteOnlyMatch = INVITE_ONLY_PATH_PATTERN.exec(path);

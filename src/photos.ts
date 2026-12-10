@@ -4,7 +4,7 @@ import { COMMENT_MAX, EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from 
 import { sessionEmail } from "./auth";
 import { badRequest, notFound } from "./html";
 import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
-import type { EventRow } from "./expiry";
+import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
 
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const ALBUM_NAME_MAX = 50;
@@ -15,6 +15,7 @@ const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
+const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
@@ -46,6 +47,8 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
   if (likeMatch) return isWrite ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
   const zipMatch = ZIP_PATH_PATTERN.exec(path);
   if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
+  const downloadMatch = DOWNLOAD_PATH_PATTERN.exec(path);
+  if (downloadMatch) return request.method === "GET" ? downloadByToken(env, downloadMatch[1]!) : notFound();
   const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(path);
   if (fileMatch) {
     const download = url.searchParams.has("download");
@@ -225,10 +228,22 @@ function slug(text: string, fallback: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
 }
 
+async function downloadByToken(env: Env, token: string): Promise<Response> {
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE download_token = ? AND ${EVENT_LIVE}`)
+    .bind(token, Date.now())
+    .first<EventRow>();
+  if (!event) return notFound();
+  return zipResponse(env, event, null);
+}
+
 async function downloadAll(env: Env, token: string, ids: string | null): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
+  return zipResponse(env, event, selected);
+}
+
+async function zipResponse(env: Env, event: EventRow, selected: string[] | null): Promise<Response> {
   if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
   }
