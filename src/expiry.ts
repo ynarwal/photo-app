@@ -1,3 +1,4 @@
+import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
 import { SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
 
@@ -66,7 +67,15 @@ export async function extendEvent(request: Request, env: Env, id: string): Promi
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
+export async function downloadLink(env: Env, eventId: number): Promise<string> {
+  const row = await env.DB.prepare("SELECT download_token FROM events WHERE id = ?").bind(eventId).first<{ download_token: string | null }>();
+  const token = row?.download_token ?? newShareToken();
+  if (!row?.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ? AND download_token IS NULL").bind(token, eventId).run();
+  return `${SHARE_ORIGIN}/download/${token}.zip`;
+}
+
 async function sendWarning(env: Env, event: EventRow, days: number): Promise<boolean> {
+  const zip = await downloadLink(env, event.id);
   const sent = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
@@ -74,7 +83,7 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
       from: FROM_ADDRESS,
       to: event.host_email,
       subject: `${event.name} will be deleted on ${expiryDate(event)}`,
-      text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host`,
+      text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host\n\nOr download every photo as a zip first:\n\n${zip}`,
     }),
   });
   return sent.ok;
