@@ -43,3 +43,29 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
 });
+
+test("on desktop the list has a labelled New event button, the email sits in the band, and /host/new still works", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `desk-${RUN}@example.com`;
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: { width: 1020, height: 700 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host");
+  await expect(host.locator(".appbar .who")).toHaveText(email);
+  await expect(host.locator("a.fab")).toBeHidden();
+  await host.getByRole("link", { name: "New event" }).click();
+  const sheet = host.locator("#new-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText("link and a QR code");
+  await sheet.getByLabel("Event name").fill(`Desk ${RUN}`);
+  await sheet.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+
+  await host.goto("/host/new");
+  await expect(host.getByLabel("Event name")).toBeVisible();
+  await expect(host.getByRole("button", { name: "Create event" })).toBeVisible();
+  await context.close();
+});

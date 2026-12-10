@@ -10,7 +10,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const DYNAMIC = ["time", ".when", ".link", ".qr", "img", "p:has-text('Signed in as')"];
+const DYNAMIC = ["time", ".when", ".link", ".qr", "img", ".who"];
 
 test.use({ viewport: VIEWPORT });
 
