@@ -75,7 +75,7 @@ const COVER_PAGE_SIZE = 30;
 const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
 const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
-const HOST_PASSWORD_PATH_PATTERN =/^\/host\/events\/(\d+)\/password$/;
+const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 type EventCard = EventRow & { photo_count: number; cover_id: string | null };
 
 function eventRow(event: EventCard): string {

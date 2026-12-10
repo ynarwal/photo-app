@@ -196,7 +196,7 @@ test("the emailed zip link downloads only its own event's photos", async ({ brow
   expect((await request.get(`/download/${randomBytes(16).toString("hex")}.zip`)).status()).toBe(404);
 });
 
-test("a slideshow shows only its own event's photos",async ({ browser, page, request }) => {
+test("a slideshow shows only its own event's photos", async ({ browser, page, request }) => {
   const ana = await signedInHost(browser, `ss-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `ss-ben-${RUN}@example.com`);
   const anaPath = await createEvent(ana, `Slide A ${RUN}`);

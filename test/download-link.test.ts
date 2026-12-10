@@ -55,7 +55,7 @@ describe("emailing the download link", () => {
     expect(mail.to).toBe(HOST);
     expect(spy).toHaveBeenCalledTimes(1);
 
-    const zip = await exports.default.fetch(mail.link.replace(ORIGIN, ORIGIN), { redirect: "manual" });
+    const zip = await exports.default.fetch(mail.link, { redirect: "manual" });
     expect(zip.status).toBe(200);
     expect(zip.headers.get("content-type")).toBe("application/zip");
     const text = await zip.text();
@@ -94,7 +94,6 @@ describe("emailing the download link", () => {
     expect((await exports.default.fetch(link)).status).toBe(404);
   });
 
-  it("does not work for unknown or malformed tokens", async () => {
-    expect((await exports.default.fetch(`${ORIGIN}/download/${"0".repeat(32)}.zip`)).status).toBe(404);
-  });
+  it("does not work for an unknown token", async () => {
+    expect((await exports.default.fetch(`${ORIGIN}/download/${"0".repeat(32)}.zip`)).status).toBe(404);  });
 });

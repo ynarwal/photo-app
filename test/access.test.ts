@@ -179,6 +179,7 @@ describe("a stranger without the event link", () => {
     ...eventPaths(UNKNOWN_TOKEN, A_PHOTO),
     ["GET", `/e/${UNKNOWN_TOKEN}/manifest.webmanifest`],
     ["POST", `/e/${UNKNOWN_TOKEN}/password`],
+    ["GET", `/download/${UNKNOWN_TOKEN}.zip`],
   ];
 
   it("gets 404 from every event route, even when signed in as the host", async () => {
@@ -389,6 +390,17 @@ describe("a link that no longer works", () => {
     expect((await call("GET", `/e/${E_TOKEN}/photos/${E_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
     await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
     await expectGone(E_TOKEN, E_PHOTO);
+  });
+
+  it("gets 404 from the emailed zip link once the event has expired", async () => {
+    const G_TOKEN = "a7".repeat(16);
+    const id = await makeEvent("access-g@example.com", "Party G", "a7".repeat(16), "aaaaaaaa-0000-0000-0000-000000000007");
+    await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ?").bind(G_TOKEN, id).run();
+    expect((await call("GET", `/download/${G_TOKEN}.zip`, "")).status).toBe(200);
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
+    const res = await call("GET", `/download/${G_TOKEN}.zip`, "");
+    expect(res.status).toBe(404);
+    expect(res.text).not.toContain("Party G");
   });
 
   it("gets 404 for an expired password-protected event, not a password prompt", async () => {
