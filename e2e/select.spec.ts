@@ -34,7 +34,14 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await expect(page.locator("#selected-count")).toHaveText("0 selected");
+  await expect(page.locator("#add")).not.toBeVisible();
+  await expect(page.locator("#select-toggle")).toHaveText("Cancel");
+  await expect(page.locator("#selected-download")).toBeDisabled();
+  await expect(page.locator("button.open").nth(0)).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("button.open .check").nth(0)).toBeVisible();
   await page.locator("button.open").nth(0).click();
+  await expect(page.locator("button.open").nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("button.open").nth(1)).toHaveAttribute("aria-pressed", "false");
   await page.locator("button.open").nth(1).click();
   await expect(page.locator("#selected-count")).toHaveText("2 selected");
   await expect(page.locator("#viewer")).not.toBeVisible();

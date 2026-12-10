@@ -392,9 +392,10 @@ function starButton(starred: boolean): string {
 }
 
 const PENDING_LABEL = '<small class="pending">Waiting for the host</small>';
+const CHECK_BADGE = '<span class="check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 
 function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
-  return `<figure data-album="${photo.album_id ?? ""}"${photo.pending === 1 ? ' data-pending="1"' : ""}${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}"></button>${photo.pending === 1 ? PENDING_LABEL : ""}${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
+  return `<figure data-album="${photo.album_id ?? ""}"${photo.pending === 1 ? ' data-pending="1"' : ""}${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}">${CHECK_BADGE}</button>${photo.pending === 1 ? PENDING_LABEL : ""}${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
 }
 
 function photoCount(n: number): string {
@@ -764,6 +765,8 @@ function addPhoto(id, pending, tile) {
   img.src = "/e/${event.share_token}/photos/" + id + "/thumb";
   img.alt = "Photo by " + GUEST;
   button.append(img);
+  button.insertAdjacentHTML("beforeend", ${JSON.stringify(CHECK_BADGE)});
+  if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   button.dataset.name = GUEST;
   figure.dataset.album = uploadAlbum;
   figure.dataset.mine = "1";
@@ -935,8 +938,11 @@ selectToggle.addEventListener("click", () => {
   const on = !document.body.classList.contains("selecting");
   document.body.classList.toggle("selecting", on);
   selectBar.hidden = !on;
-  selectToggle.textContent = on ? "Cancel selecting" : "Select";
+  selectToggle.textContent = on ? "Cancel" : "Select";
   menuSheet.close();
+  for (const b of grid.querySelectorAll("button.open")) {
+    if (on) b.setAttribute("aria-pressed", "false"); else b.removeAttribute("aria-pressed");
+  }
   if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
   syncSelection();
 });
@@ -962,7 +968,8 @@ grid.addEventListener("click", (e) => {
     const figure = e.target.closest("figure");
     if (!figure) return;
     if (!figure.classList.contains("selected") && selectedIds().length >= SELECTION_MAX) { alert("You can select up to " + SELECTION_MAX + " photos at a time."); return; }
-    figure.classList.toggle("selected");
+    const isSelected = figure.classList.toggle("selected");
+    figure.querySelector("button.open").setAttribute("aria-pressed", String(isSelected));
     syncSelection();
     return;
   }
