@@ -53,6 +53,17 @@ describe("slideshow", () => {
     expect(after).not.toContain(qrFor(token));
   });
 
+  it("names each photo's uploader and the event page has a new photos button", async () => {
+    const token = "a7".repeat(16);
+    await addEvent(token, "Names");
+    await upload(token);
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);
+    const body = (await response.json()) as { ids: string[]; photos: { id: string; name: string }[] };
+    expect(body.photos).toEqual([{ id: body.ids[0], name: "Cleo" }]);
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Cleo" } })).text();
+    expect(page).toContain('id="new-photos"');
+  });
+
   it("lists only this event's photos", async () => {
     const a = "d4".repeat(16);
     const b = "e5".repeat(16);

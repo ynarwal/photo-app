@@ -514,6 +514,7 @@ ${albums.map((a) => `<label class="choice"><input type="radio" name="upload-albu
 <button type="button" id="album-cancel" class="secondary">Cancel</button>
 </dialog>` : ""}
 <p id="highlights-note" class="hint" hidden>Highlights are photos picked by the host.</p>
+<button type="button" id="new-photos" class="secondary" hidden></button>
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
@@ -750,7 +751,7 @@ function updateCount() {
   const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
   document.getElementById("tabs").hidden = !any && !hasAlbumTab;
 }
-function addPhoto(id, pending, tile) {
+function addPhoto(id, pending, tile, name = GUEST, mine = true) {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -758,14 +759,14 @@ function addPhoto(id, pending, tile) {
   button.dataset.id = id;
   const img = document.createElement("img");
   img.src = "/e/${event.share_token}/photos/" + id + "/thumb";
-  img.alt = "Photo by " + GUEST;
+  img.alt = "Photo by " + name;
   button.append(img);
   button.insertAdjacentHTML("beforeend", ${JSON.stringify(CHECK_BADGE)});
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
-  button.dataset.name = GUEST;
-  figure.dataset.album = uploadAlbum;
-  figure.dataset.mine = "1";
-  figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== GUEST);
+  button.dataset.name = name;
+  figure.dataset.album = mine ? uploadAlbum : "";
+  if (mine) figure.dataset.mine = "1";
+  figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
   figure.append(button);
   if (pending) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(PENDING_LABEL)});
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
@@ -775,6 +776,25 @@ function addPhoto(id, pending, tile) {
   figure.classList.add("arrived");
   updateCount();
 }
+const NEW_PHOTOS_CHECK_MS = 15000;
+const newPhotosButton = document.getElementById("new-photos");
+let waitingPhotos = [];
+async function checkNewPhotos() {
+  if (document.hidden || MINE) return;
+  const res = await fetch("/e/${event.share_token}/slideshow/photos").catch(() => null);
+  if (!res || !res.ok) return;
+  const known = new Set([...grid.querySelectorAll("button.open")].map((b) => b.dataset.id));
+  waitingPhotos = (await res.json()).photos.filter((p) => !known.has(p.id) && (BY === "" || p.name === BY));
+  newPhotosButton.hidden = waitingPhotos.length === 0;
+  newPhotosButton.textContent = waitingPhotos.length === 1 ? "1 new photo" : waitingPhotos.length + " new photos";
+}
+newPhotosButton.addEventListener("click", () => {
+  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false);
+  waitingPhotos = [];
+  newPhotosButton.hidden = true;
+});
+setInterval(checkNewPhotos, NEW_PHOTOS_CHECK_MS);
+document.addEventListener("visibilitychange", checkNewPhotos);
 const SWIPE_DISTANCE = 50;
 const viewer = document.getElementById("viewer");
 let opener = null;
@@ -1537,8 +1557,8 @@ async function removePhoto(env: Env, event: EventRow, id: string): Promise<Respo
 async function slideshowPhotos(env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid").bind(event.id).all<{ id: string }>();
-  return Response.json({ ids: rows.results.map((r) => r.id) }, { headers: { "cache-control": "no-store" } });
+  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>();
+  return Response.json({ ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })) }, { headers: { "cache-control": "no-store" } });
 }
 
 async function slideshowPage(env: Env, token: string): Promise<Response> {
