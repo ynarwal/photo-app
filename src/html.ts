@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { ICON_180_BASE64, ICON_512_BASE64 } from "./icons";
 import { NOT_FOUND_PAGE } from "./pages/not-found";
 import { STYLES } from "./pages/styles";
 
@@ -63,4 +64,45 @@ export function formatEventDate(isoDate: string, now = Date.now()): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
   const format = date.getUTCFullYear() === new Date(now).getUTCFullYear() ? DAY_FORMAT : DAY_YEAR_FORMAT;
   return format.format(date).replace(",", "");
+}
+
+export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
+const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f4fd8"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
+const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {
+  "/icon.svg": { type: "image/svg+xml", body: () => ICON_SVG },
+  "/icon-180.png": { type: "image/png", body: () => base64Bytes(ICON_180_BASE64) },
+  "/icon-512.png": { type: "image/png", body: () => base64Bytes(ICON_512_BASE64) },
+};
+
+function base64Bytes(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+}
+
+export function manifestResponse(name: string, startUrl: string, scope: string): Response {
+  const manifest = {
+    name,
+    short_name: name,
+    display: "standalone",
+    start_url: startUrl,
+    scope,
+    theme_color: THEME_DARK,
+    background_color: THEME_DARK,
+    icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+      { src: "/icon-180.png", sizes: "180x180", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+  };
+  return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json" } });
+}
+
+// Icons and the host's install manifest; null for any other path.
+export function installAssetRoute(request: Request): Response | null {
+  if (request.method !== "GET") return null;
+  const path = new URL(request.url).pathname;
+  const route = `GET ${path}`;
+  if (route === `GET ${HOST_MANIFEST_PATH}`) return manifestResponse(APP_NAME, "/host", "/");
+  const icon = ICON_PATHS[path];
+  if (!icon) return null;
+  return new Response(icon.body(), { headers: { "content-type": icon.type, "cache-control": "public, max-age=86400" } });
 }

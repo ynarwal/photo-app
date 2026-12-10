@@ -1,10 +1,12 @@
 import { STYLES } from "./pages/styles";
 import { sessionEmail } from "./auth";
-import { authPage, escapeHtml, html, formatEventDate, installHead, notFound, photoCount } from "./html";
+import { authPage, badRequest, escapeHtml, html, formatEventDate, installHead, manifestResponse, notFound, photoCount } from "./html";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 
-export const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
+export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
+export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
+export const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
 export const SELECTION_MAX = 50;
 export const COMMENT_MAX = 500;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
@@ -1048,4 +1050,29 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
       "set-cookie": `${GUEST_COOKIE}=${encodeURIComponent(name)}; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax`,
     },
   });
+}
+
+export async function eventManifest(env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const path = `/e/${event.share_token}`;
+  return manifestResponse(event.name, path, path);
+}
+
+export async function setGuestFaces(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const enabled = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND faces_enabled = 1").bind(event.id).first();
+  if (!enabled) return notFound();
+  const gid = guestId(request, token);
+  if (!gid) return badRequest("Open the event page first.", 403);
+  const data: unknown = await request.json().catch(() => null);
+  const optin = data && typeof data === "object" && "optin" in data ? data.optin : null;
+  if (typeof optin !== "boolean") return badRequest("Say whether to opt in.");
+  const statement = optin
+    ? env.DB.prepare("INSERT INTO face_optins (event_id, guest_id, created_at) VALUES (?, ?, ?) ON CONFLICT (event_id, guest_id) DO NOTHING").bind(event.id, gid, Date.now())
+    : env.DB.prepare("DELETE FROM face_optins WHERE event_id = ? AND guest_id = ?").bind(event.id, gid);
+  await statement.run();
+  return new Response(null, { status: 204 });
 }

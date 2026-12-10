@@ -1,10 +1,8 @@
 import { sessionEmail, randomToken } from "./auth";
-import { SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount, qrSvg } from "./html";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount, qrSvg } from "./html";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, formatExpiry, type EventRow } from "./expiry";
 import { STYLES } from "./pages/styles";
-
-export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , deleted] = await env.DB.batch([
