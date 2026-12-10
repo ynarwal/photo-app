@@ -176,6 +176,26 @@ test("on a wide screen a sheet without a header gets a close button, hidden on a
   await expect(sheet).toBeHidden();
 });
 
+for (const scheme of ["light", "dark"] as const) {
+  test(`menu options are readable and inside the sheet in ${scheme} mode`, async ({ browser, page }) => {
+    const link = await newEventLink(browser, `menu-${scheme}`);
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(link);
+    await page.locator("#menu-btn").click();
+    const sheet = page.locator("#menu-sheet");
+    const sheetBox = (await sheet.boundingBox())!;
+    const sheetBackground = await sheet.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const close = page.getByRole("button", { name: "Close" });
+    await expect(close).toBeVisible();
+    await expect(close).toHaveText("Close");
+    const closeColor = await close.evaluate((el) => getComputedStyle(el).color);
+    expect(closeColor).not.toBe(sheetBackground);
+    const closeBox = (await close.boundingBox())!;
+    expect(closeBox.x).toBeGreaterThanOrEqual(sheetBox.x);
+    expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
+  });
+}
+
 test("tapping the dimmed page or swiping down closes the sheet", async ({ browser, page }) => {
   const link = await newEventLink(browser, "dismiss");
   await page.goto(link);
