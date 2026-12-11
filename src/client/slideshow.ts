@@ -46,7 +46,7 @@ function advance() {
     imgs[front]!.classList.remove("on");
     front = 1 - front;
   };
-  back.src = BASE + "/photos/" + id + "/original";
+  back.src = BASE + "/photos/" + id + "/display";
   if (!paused) timer = setTimeout(advance, SLIDE_MS);
 }
 

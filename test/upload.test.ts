@@ -43,6 +43,36 @@ describe("photo upload", () => {
     expect(row!.created_at).toBeGreaterThan(0);
   });
 
+  it("stores a screen-sized copy and serves it, falling back to the original for older photos", async () => {
+    const token = "9".repeat(32);
+    const eventId = await addEvent(token);
+    const body = new FormData();
+    body.append("original", new File([new Uint8Array([1, 2, 3])], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", jpeg(5));
+    body.append("display", new File([new Uint8Array([9, 9])], "d.jpg", { type: "image/jpeg" }));
+    const created = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    const { id } = (await created.json()) as { id: string };
+    expect(await env.PHOTOS.head(`events/${eventId}/${id}/display`)).not.toBeNull();
+    const shown = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/display`);
+    expect(new Uint8Array(await shown.arrayBuffer())).toEqual(new Uint8Array([9, 9]));
+
+    await env.PHOTOS.delete(`events/${eventId}/${id}/display`);
+    const fallback = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/display`);
+    expect(fallback.status).toBe(200);
+    expect(new Uint8Array(await fallback.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("rejects a screen-sized copy that is not a JPEG", async () => {
+    const token = "8".repeat(32);
+    await addEvent(token);
+    const body = new FormData();
+    body.append("original", jpeg());
+    body.append("thumb", jpeg(5));
+    body.append("display", new File(["x"], "d.txt", { type: "text/plain" }));
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    expect(res.status).toBe(415);
+  });
+
   it("rejects an unknown event token", async () => {
     const response = await post("d".repeat(32), jpeg(), jpeg());
     expect(response.status).toBe(404);

@@ -15,7 +15,7 @@ export async function removePhoto(env: Env, event: EventRow, id: string): Promis
     env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id),
   ]);
   if (deleted!.meta.changes === 0) return notFound();
-  await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`]);
+  await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`, `events/${event.id}/${id}/display`]);
   return new Response(null, { status: 204 });
 }
 

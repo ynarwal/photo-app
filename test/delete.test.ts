@@ -27,6 +27,7 @@ async function setup(token: string, host: string) {
   const body = new FormData();
   body.append("original", jpeg(7));
   body.append("thumb", jpeg(3));
+  body.append("display", jpeg(5));
   const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
     method: "POST",
     body,
@@ -52,6 +53,7 @@ describe("host deletes a photo", () => {
     const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
     expect(await env.PHOTOS.head(`events/${event!.id}/${id}/original`)).toBeNull();
     expect(await env.PHOTOS.head(`events/${event!.id}/${id}/thumb`)).toBeNull();
+    expect(await env.PHOTOS.head(`events/${event!.id}/${id}/display`)).toBeNull();
     expect((await del(token, id, cookie)).status).toBe(404);
   });
 

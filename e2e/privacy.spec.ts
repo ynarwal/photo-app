@@ -120,6 +120,24 @@ test("a host's events list shows only covers from their own events", async ({ br
   expect(await ben.content()).not.toContain(anaPath);
 });
 
+test("another event's link never shows a photo's screen-sized copy", async ({ browser, page, request }) => {
+  const ana = await signedInHost(browser, `disp-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `disp-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Display A ${RUN}`);
+  const benPath = await createEvent(ben, `Display B ${RUN}`);
+
+  await page.goto(anaPath);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
+  const display = thumb.replace(/thumb$/, "display");
+  const photoId = display.split("/")[4]!;
+
+  expect((await request.get(display)).status()).toBe(200);
+  expect((await request.get(`${benPath}/photos/${photoId}/display`)).status()).toBe(404);
+});
+
 test("an event's manifest never names another event", async ({ browser, page, request }) => {
   const ana = await signedInHost(browser, `man-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `man-ben-${RUN}@example.com`);
@@ -151,14 +169,16 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   await expect(page.locator("button.open")).toHaveCount(1);
   const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
   const original = thumb.replace(/thumb$/, "original");
+  const display = thumb.replace(/thumb$/, "display");
   expect((await request.get(thumb)).status()).toBe(200);
+  expect((await request.get(display)).status()).toBe(200);
 
   await ana.getByRole("switch", { name: "Password protect this event" }).check();
   await ana.getByLabel("Password", { exact: true }).fill("hunter22");
   await ana.getByRole("button", { name: "Save password" }).click();
   await expect(ana.getByText("Guests will also need the password")).toBeVisible();
 
-  for (const url of [thumb, original, `${original}?download`, `${anaPath}/photos.zip`]) {
+  for (const url of [thumb, display, original, `${original}?download`, `${anaPath}/photos.zip`]) {
     expect((await request.get(url)).status()).toBe(401);
   }
   expect((await ana.request.get(thumb)).status()).toBe(200);

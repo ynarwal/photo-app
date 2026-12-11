@@ -163,7 +163,7 @@ function Welcome({ event, note, cover }: { event: EventRow; note: string | null;
   const dismissedScript = `if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${jsonForScript(note ?? "")}) document.documentElement.classList.add("welcome-dismissed");`;
   return (
     <>
-      {cover ? <img class="banner" src={`/e/${event.share_token}/photos/${cover}/thumb`} alt="" /> : null}
+      {cover ? <img class="banner" src={`/e/${event.share_token}/photos/${cover}/display`} alt="" /> : null}
       {note ? (
         <>
           <div class="welcome" id="welcome">
@@ -876,7 +876,8 @@ function show(button) {
   if (!button) return;
   current = button;
   const base = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
-  full.src = base;
+  const shown = "/e/${event.share_token}/photos/" + button.dataset.id + "/display";
+  full.src = shown;
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
   document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
@@ -898,7 +899,7 @@ function fillSlide(side, button) {
   const slide = document.getElementById("slide-" + side);
   const img = document.getElementById(side + "-img");
   slide.hidden = !button;
-  if (button) img.src = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
+  if (button) img.src = "/e/${event.share_token}/photos/" + button.dataset.id + "/display";
   else img.removeAttribute("src");
 }
 function centerStage() { viewer.dispatchEvent(new Event("viewer-center")); }
@@ -1239,6 +1240,7 @@ viewer.addEventListener("keydown", (e) => {
   revealBar();
 });
 const THUMB_SIZE = 400;
+const DISPLAY_SIZE = 1600;
 ${facesScript}
 let digestDone = false;
 const digestForm = document.getElementById("digest");
@@ -1394,9 +1396,10 @@ async function readImage(file) {
 async function prepare(file) {
   const bitmap = await readImage(file);
   const thumb = await drawJpeg(bitmap, THUMB_SIZE, 0.8);
-  if (!isHeic(file)) return { original: file, originalName: file.name, thumb };
+  const display = await drawJpeg(bitmap, DISPLAY_SIZE, 0.85);
+  if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display };
   const original = await drawJpeg(bitmap, Infinity, 0.92);
-  return { original, originalName: file.name.replace(/\\.[^.]*$/, "") + ".jpg", thumb };
+  return { original, originalName: file.name.replace(/\\.[^.]*$/, "") + ".jpg", thumb, display };
 }
 const CLOUD_SVG = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/><path class="slash" d="M3 3l18 18"/></g></svg>';
 function addUnsent(file, album, id) {
@@ -1471,6 +1474,7 @@ async function upload(item) {
     body.append("original", prepared.original, prepared.originalName);
     body.append("album", item.album);
     body.append("thumb", prepared.thumb, "thumb.jpg");
+    body.append("display", prepared.display, "display.jpg");
     const saved = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", "/e/${event.share_token}/photos");

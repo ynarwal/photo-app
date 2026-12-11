@@ -67,7 +67,7 @@ describe("cover photo and welcome note", () => {
     expect(await guestPage(token)).not.toContain('class="banner"');
     expect((await save(eventId, host, { note: "Hi <b>all</b>\nAdd photos", cover: photo })).status).toBe(303);
     const page = await guestPage(token);
-    expect(page).toContain(`<img class="banner" src="/e/${token}/photos/${photo}/thumb"`);
+    expect(page).toContain(`<img class="banner" src="/e/${token}/photos/${photo}/display"`);
     expect(page).toContain("Hi &#60;b&#62;all&#60;/b&#62;<br>Add photos");
   });
 

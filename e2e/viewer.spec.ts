@@ -90,6 +90,8 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
   const first = await page.locator("#full").getAttribute("src");
+  expect(first).toMatch(/\/photos\/[0-9a-f-]{36}\/display$/);
+  await expect(page.locator("#next-img")).toHaveAttribute("src", /\/display$/);
   await page.keyboard.press("ArrowRight");
   expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
   await page.keyboard.press("ArrowLeft");

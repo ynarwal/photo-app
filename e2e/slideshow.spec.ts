@@ -54,7 +54,7 @@ test("slideshow shows photos, picks up new uploads and never shows another event
   await ana.getByRole("link", { name: "Start slideshow" }).click();
   await expect(ana).toHaveURL(`${anaPath}/slideshow`);
 
-  const photoUrl = new RegExp(`^${anaPath}/photos/[0-9a-f-]{36}/original$`);
+  const photoUrl = new RegExp(`^${anaPath}/photos/[0-9a-f-]{36}/display$`);
   const shown = ana.locator("#stage img.on");
   await expect(shown).toHaveAttribute("src", photoUrl);
   const first = await shown.getAttribute("src");

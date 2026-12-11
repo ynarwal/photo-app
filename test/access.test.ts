@@ -94,6 +94,7 @@ async function makeEvent(host: string, name: string, token: string, photo: strin
     .run();
   await env.PHOTOS.put(`events/${row!.id}/${photo}/original`, "original-bytes");
   await env.PHOTOS.put(`events/${row!.id}/${photo}/thumb`, "thumb-bytes");
+  await env.PHOTOS.put(`events/${row!.id}/${photo}/display`, "display-bytes");
   return row!.id;
 }
 
@@ -163,6 +164,7 @@ function eventPaths(token: string, photo: string) {
     ["GET", `/e/${token}/slideshow`],
     ["GET", `/e/${token}/slideshow/photos`],
     ["GET", `/e/${token}/photos/${photo}/thumb`],
+    ["GET", `/e/${token}/photos/${photo}/display`],
     ["GET", `/e/${token}/photos/${photo}/original`],
     ["GET", `/e/${token}/photos/${photo}/comments`],
     ["POST", `/e/${token}/photos/${photo}/comments`],
@@ -199,6 +201,7 @@ describe("a stranger without the event link", () => {
 describe("a guest of event B", () => {
   const paths = () => [
     ["GET", `/e/${B_TOKEN}/photos/${A_PHOTO}/thumb`],
+    ["GET", `/e/${B_TOKEN}/photos/${A_PHOTO}/display`],
     ["GET", `/e/${B_TOKEN}/photos/${A_PHOTO}/original`],
     ["GET", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments`],
     ["POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments`],
