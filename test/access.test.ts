@@ -14,6 +14,7 @@ const B_PHOTO = "bbbbbbbb-0000-0000-0000-000000000002";
 const C_TOKEN = "c3".repeat(16);
 const C_PHOTO = "cccccccc-0000-0000-0000-000000000003";
 const SECRET_NAME = "Secret party of host A";
+const A_MESSAGE = "aaaaaaaa-1111-0000-0000-000000000001";
 
 const COVERED_ROUTES = [
   "GET /health",
@@ -61,6 +62,10 @@ const COVERED_ROUTES = [
   "INVITE_OPEN_PATH_PATTERN",
   "INVITE_LINK_PATH_PATTERN",
   "INVITE_REMOVE_PATH_PATTERN",
+  "GUESTBOOK_PATH_PATTERN",
+  "GUESTBOOK_VOICE_PATH_PATTERN",
+  "GUESTBOOK_AUDIO_PATH_PATTERN",
+  "GUESTBOOK_DELETE_PATH_PATTERN",
 ];
 
 let aId = 0;
@@ -109,6 +114,10 @@ beforeAll(async () => {
     .bind(aId, "Ceremony", Date.now())
     .first<{ id: number }>();
   aAlbum = album!.id;
+  await env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(A_MESSAGE, aId, "Ann", "audio/webm", 5, Date.now())
+    .run();
+  await env.PHOTOS.put(`events/${aId}/guestbook/${A_MESSAGE}`, "voice-bytes");
   hostA = await signIn("access-a@example.com", "tok-access-a");
   hostB = await signIn("access-b@example.com", "tok-access-b");
   cId = await makeEvent("access-c@example.com", "Locked party C", C_TOKEN, C_PHOTO);
@@ -139,6 +148,9 @@ async function eventAUnchanged() {
     .first();
   expect(counts).toEqual({ photos: 1, comments: 1, likes: 0, album: "Ceremony" });
   expect(await env.PHOTOS.head(`events/${aId}/${A_PHOTO}/original`)).not.toBeNull();
+  const messages = await env.DB.prepare("SELECT id FROM guestbook WHERE event_id = ?").bind(aId).all();
+  expect(messages.results).toEqual([{ id: A_MESSAGE }]);
+  expect(await env.PHOTOS.head(`events/${aId}/guestbook/${A_MESSAGE}`)).not.toBeNull();
 }
 
 describe("route inventory", () => {
@@ -175,6 +187,11 @@ function eventPaths(token: string, photo: string) {
     ["POST", `/e/${token}/albums`],
     ["POST", `/e/${token}/albums/${aAlbum}/rename`],
     ["POST", `/e/${token}/albums/${aAlbum}/delete`],
+    ["GET", `/e/${token}/guestbook`],
+    ["POST", `/e/${token}/guestbook`],
+    ["POST", `/e/${token}/guestbook/voice?duration=5`],
+    ["GET", `/e/${token}/guestbook/${A_MESSAGE}/audio`],
+    ["POST", `/e/${token}/guestbook/${A_MESSAGE}/delete`],
   ];
 }
 
@@ -206,6 +223,8 @@ describe("a guest of event B", () => {
     ["GET", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments`],
     ["POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments`],
     ["POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/like`],
+    ["GET", `/e/${B_TOKEN}/guestbook/${A_MESSAGE}/audio`],
+    ["POST", `/e/${B_TOKEN}/guestbook/${A_MESSAGE}/delete`],
   ];
 
   it("cannot reach event A's photos through event B's link", async () => {
@@ -221,10 +240,11 @@ describe("a guest of event B", () => {
     expect(page.status).toBe(200);
     expect(page.text).not.toContain(SECRET_NAME);
     expect(page.text).not.toContain(A_PHOTO);
-    for (const path of [`/e/${B_TOKEN}/photos.zip`, `/e/${B_TOKEN}/slideshow`, `/e/${B_TOKEN}/slideshow/photos`]) {
+    for (const path of [`/e/${B_TOKEN}/photos.zip`, `/e/${B_TOKEN}/slideshow`, `/e/${B_TOKEN}/slideshow/photos`, `/e/${B_TOKEN}/guestbook`]) {
       const res = await call("GET", path, "guest_name=Bob");
       expect(res.status, path).toBe(200);
       expect(res.text, path).not.toContain(A_PHOTO);
+      expect(res.text, path).not.toContain(A_MESSAGE);
     }
   });
 
@@ -236,6 +256,7 @@ describe("a guest of event B", () => {
       ["POST", `/e/${A_TOKEN}/albums`],
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/rename`],
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/delete`],
+      ["POST", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/delete`],
     ];
     for (const [method, path] of hostOnly) {
       expect((await call(method!, path!, "guest_name=Bob")).status, `${method} ${path}`).toBe(403);
@@ -284,6 +305,8 @@ describe("host B", () => {
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/rename`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/delete`, hostB)).status).toBe(404);
+    expect((await call("POST", `/e/${B_TOKEN}/guestbook/${A_MESSAGE}/delete`, hostB)).status).toBe(404);
+    expect((await call("POST", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/delete`, hostB)).status).toBe(403);
     await eventAUnchanged();
   });
 
@@ -295,6 +318,11 @@ describe("host A", () => {
     expect(res.status).toBe(200);
     expect(res.text).toContain(SECRET_NAME);
     expect((await call("GET", `/e/${A_TOKEN}/photos/${A_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
+    const list = await call("GET", `/e/${A_TOKEN}/guestbook`, "guest_name=Bob");
+    expect(list.status).toBe(200);
+    expect(list.text).toContain(A_MESSAGE);
+    const audio = await call("GET", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/audio`, "guest_name=Bob");
+    expect(audio).toMatchObject({ status: 200, text: "voice-bytes" });
   });
 });
 

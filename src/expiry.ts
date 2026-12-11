@@ -248,6 +248,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM upload_failures WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM invites WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM guest_opens WHERE event_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM guestbook WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);

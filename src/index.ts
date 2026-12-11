@@ -18,6 +18,7 @@ import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute } from "./client-scripts"
 import { html, installAssetRoute } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
+import { guestbookRoute } from "./guestbook";
 import {
   DIGEST_PATH_PATTERN,
   EXTEND_PATH_PATTERN,
@@ -65,6 +66,9 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
 
   const blocked = await accessRoute(request, env, path);
   if (blocked) return blocked;
+
+  const guestbookResponse = await guestbookRoute(request, env, path);
+  if (guestbookResponse) return guestbookResponse;
 
   const guestFacesMatch = GUEST_FACES_PATH_PATTERN.exec(path);
   if (guestFacesMatch) return setGuestFaces(request, env, guestFacesMatch[1]!);

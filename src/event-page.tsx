@@ -5,6 +5,7 @@ import { authPage, badRequest, formatEventDate, installHead, manifestResponse, n
 import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
+import { Guestbook, GuestbookMenuItem, GuestbookTab } from "./guestbook-view";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
@@ -121,6 +122,7 @@ type PageProps = {
   welcome: { note: string | null; cover: string | null };
   faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
+  guestbook: boolean;
 };
 
 function AdminBar({ event }: { event: EventRow }) {
@@ -213,6 +215,7 @@ function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
               {a.name}
             </button>
           ))}
+          {p.guestbook ? <GuestbookTab /> : null}
         </nav>
         <button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort" hidden={!showFilter}>
           {raw(FILTER_ICON)}
@@ -350,6 +353,7 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         <button type="button" id="me" class="secondary" aria-label={name ? `Change your name, now ${name}` : undefined} hidden={!name}>
           Change your name
         </button>
+        {p.guestbook ? <GuestbookMenuItem /> : null}
       </dialog>
       <dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
         <div class="sheet-header">
@@ -489,6 +493,7 @@ function EventDocument({ p }: { p: PageProps }) {
       <p id="empty" class={p.viewOnly ? undefined : "to-shutter"} hidden={photos.length > 0}>
         {p.viewOnly ? "No photos yet" : "Add the first photo"}
       </p>
+      {p.guestbook ? <Guestbook token={event.share_token} isHost={isHost} /> : null}
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
         <div class="row">
@@ -586,6 +591,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     welcome: { note: welcome?.note ?? null, cover: welcome?.cover ?? null },
     faces: { enabled: faces?.enabled === 1, opted: faces?.opted === 1 },
     viewOnly: welcome?.just_me === 1 && !isHost,
+    guestbook: welcome?.just_me !== 1,
   };
   return renderPage(<EventDocument p={props} />);
 }
@@ -659,7 +665,7 @@ meButton.addEventListener("click", () => {
 });
 document.getElementById("me-close").addEventListener("click", () => meSheet.close());
 const grid = document.getElementById("grid");
-const tabs = [...document.querySelectorAll("#tabs .tab")];
+const tabs = [...document.querySelectorAll("#tabs .tab[data-album]")];
 const filterSheet = document.getElementById("filter-sheet");
 let activeAlbum = "";
 let uploadAlbum = "";
@@ -771,7 +777,7 @@ document.getElementById("album-new")?.addEventListener("click", async () => {
   tab.textContent = name.trim();
   tab.addEventListener("click", () => onTab(tab));
   tabs.push(tab);
-  document.getElementById("tabs").append(tab);
+  document.getElementById("tabs").insertBefore(tab, document.getElementById("guestbook-tab"));
   const choice = document.createElement("label");
   choice.className = "choice";
   const radio = document.createElement("input");
@@ -1287,7 +1293,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("pointercancel", () => { startY = null; });
   sheet.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+    const stops = [...sheet.querySelectorAll("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
     const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
     if (document.activeElement !== edge) return;
     e.preventDefault();
@@ -1296,6 +1302,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("close", () => (sheet === meSheet ? document.getElementById("menu-btn") : shutter).focus());
 }
 document.getElementById("name-close").addEventListener("click", () => nameSheet.close());
+document.addEventListener("guestbook-need-name", (e) => { if (GUEST) e.detail(); else askName("Who's writing?", e.detail); });
 let afterName = null;
 function askName(title, then) {
   afterName = then;
