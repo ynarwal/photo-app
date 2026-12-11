@@ -34,7 +34,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await expect(page.locator("#counter")).toHaveText("001");
   await expect(page.locator("#dateline")).toContainText("Fri 15 Jan 2027 · ");
   await expect(page.getByText("Expires")).toHaveCount(0);
-  await expect(page.locator("#manage")).toHaveCount(0);
+  await expect(page.locator("#admin-bar")).toHaveCount(0);
   const tile = await page.locator("button.open").first().boundingBox();
   expect(tile!.y + tile!.height).toBeLessThanOrEqual(VIEWPORT.height);
 
@@ -47,7 +47,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await expect(page.locator("#me")).toHaveAttribute("aria-label", "Change name, now Dana");
 
   await host.goto(new URL(link).pathname);
-  await expect(host.locator("#manage")).toBeVisible();
+  await expect(host.locator("#admin-bar")).toBeVisible();
   await expect(host.locator("#menu-btn")).toBeVisible();
 });
 

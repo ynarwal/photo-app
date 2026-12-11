@@ -23,7 +23,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   const link = await page.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await page.goto(new URL(link).pathname);
-  await page.getByRole("link", { name: "Manage" }).click();
+  await page.getByRole("link", { name: "Event settings" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   await page.getByRole("link", { name: "Your events" }).click();
   await expect(page).toHaveURL(/\/host$/);
@@ -35,5 +35,5 @@ test("the host moves between the list, event settings and the event", async ({ b
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();
   await guestPage.goto(new URL(link).pathname);
-  await expect(guestPage.getByRole("link", { name: "Manage" })).toHaveCount(0);
+  await expect(guestPage.getByRole("link", { name: "Event settings" })).toHaveCount(0);
 });
