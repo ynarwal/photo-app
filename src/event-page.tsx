@@ -6,6 +6,7 @@ import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookMenuItem, GuestbookTab } from "./guestbook-view";
+import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, loadChallenges, type Challenge } from "./challenges";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
@@ -117,6 +118,7 @@ export type PageProps = {
   mine: boolean;
   photos: PhotoRow[];
   albums: AlbumRow[];
+  challenges: Challenge[];
   uploaders: string[];
   eventDate: string;
   welcome: { note: string | null; cover: string | null };
@@ -475,10 +477,11 @@ export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
-    <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style></>}>
+    <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={photos.length} />
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
+      {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>
         Highlights are photos picked by the host.
@@ -586,6 +589,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     mine,
     photos,
     albums,
+    challenges: await loadChallenges(env, event.id, gid),
     uploaders: uploaders.map((u) => u.guest_name),
     eventDate: formatEventDate(event.event_date),
     welcome: { note: welcome?.note ?? null, cover: welcome?.cover ?? null },
@@ -1532,6 +1536,7 @@ function finishUnsent(item, saved) {
   finished++;
   dropUnsent(item);
   addPhoto(saved.id, saved.pending, item.tile);
+  markChallengeDone(item.album);
   showStatus();
   if (!digestDone) document.getElementById("digest").hidden = false;
 }
@@ -1604,7 +1609,7 @@ pick.addEventListener("change", (e) => {
   pump();
 })();
 document.getElementById("upload-close").addEventListener("click", () => uploadSheet.close());
-`;
+${CHALLENGE_STRIP_SCRIPT}`;
 }
 
 export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {
