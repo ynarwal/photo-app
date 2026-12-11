@@ -1107,6 +1107,31 @@ document.getElementById("select-all").addEventListener("click", () => {
   }
   syncSelection();
 });
+const downloadLink = document.getElementById("download");
+let isSavingPhoto = false;
+downloadLink.addEventListener("click", async (e) => {
+  if (!canShareFiles) return;
+  e.preventDefault();
+  if (isSavingPhoto) return;
+  isSavingPhoto = true;
+  downloadLink.setAttribute("aria-busy", "true");
+  downloadLink.classList.add("busy");
+  const url = downloadLink.href;
+  try {
+    const response = await fetch(url.replace("?download=1", ""));
+    if (!response.ok) throw new Error("fetch failed");
+    const blob = await response.blob();
+    const file = new File([blob], current.dataset.id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+    await navigator.share({ files: [file] });
+  } catch (error) {
+    if (error && error.name === "AbortError") return;
+    window.location.href = url;
+  } finally {
+    isSavingPhoto = false;
+    downloadLink.removeAttribute("aria-busy");
+    downloadLink.classList.remove("busy");
+  }
+});
 document.getElementById("selected-download").addEventListener("click", () => {
   const a = document.createElement("a");
   a.href = "/e/${event.share_token}/photos.zip?ids=" + selectedIds().join(",");
