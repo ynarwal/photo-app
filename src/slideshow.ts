@@ -30,11 +30,14 @@ export async function slideshowRoute(request: Request, env: Env, match: RegExpEx
 async function slideshowPhotos(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
+  const reveal = await loadReveal(env, event.id);
   const everyone = await seesEveryone(request, env, event);
   const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) ORDER BY created_at, rowid")
     .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token))
     .all<{ id: string; guest_name: string }>();
-  return Response.json({ ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })) }, { headers: { "cache-control": "no-store" } });
+  // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
+  const body = { ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })), reveal, revealed: isRevealed(reveal) };
+  return Response.json(body, { headers: { "cache-control": "no-store" } });
 }
 
 async function slideshowPage(env: Env, token: string): Promise<Response> {

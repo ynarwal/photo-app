@@ -148,6 +148,34 @@ describe("surprise reveal", () => {
     await expectSees(token, bob, annPhoto, true);
   });
 
+  it("tells an open slideshow when the host hides photos again", async () => {
+    const token = "ea".repeat(16);
+    const { host, annPhoto, bobPhoto, setReveal } = await setup(token);
+    const cleo = "guest_name=Cleo";
+    const feed = async (cookie: string) => (await call("GET", `/e/${token}/slideshow/photos`, cookie)).json<{ ids: string[]; revealed: boolean; reveal: { mode: string; at?: number } }>();
+
+    const open = await feed(cleo);
+    expect(open.ids).toEqual([annPhoto, bobPhoto]);
+    expect(open.revealed).toBe(true);
+
+    const at = Date.now() + 2 * HOUR;
+    await setReveal(`reveal=at&reveal_at=${at}`);
+    const timed = await feed(cleo);
+    expect(timed.ids).toEqual([]);
+    expect(timed.revealed).toBe(false);
+    expect(timed.reveal).toEqual({ mode: "at", at });
+    expect((await feed(host)).revealed).toBe(false);
+
+    await setReveal("reveal=never");
+    const hidden = await feed(cleo);
+    expect(hidden.ids).toEqual([]);
+    expect(hidden.revealed).toBe(false);
+    expect(hidden.reveal.mode).toBe("never");
+
+    await setReveal("reveal=now");
+    expect((await feed(cleo)).ids).toEqual([annPhoto, bobPhoto]);
+  });
+
   it("keeps the host's cover photo and highlights from guests who didn't take them until the reveal", async () => {
     const token = "e6".repeat(16);
     const { eventId, host, ann, bob, annPhoto, setReveal } = await setup(token);

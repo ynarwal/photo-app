@@ -175,7 +175,7 @@ export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string)
   const when = reveal.mode === "at" ? `Everyone's photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone's photos";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
-<html lang="en"${revealAt}>
+<html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
 <style>${WAITING_STYLES}</style></head>
 <body>

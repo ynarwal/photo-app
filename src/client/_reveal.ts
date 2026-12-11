@@ -65,6 +65,22 @@ if (settingsCard) new MutationObserver(refresh).observe(settingsCard, { childLis
 const slideshowRevealAt = document.documentElement.dataset.revealAt;
 if (slideshowRevealAt) afterReveal(Number(slideshowRevealAt), () => location.reload());
 
+// The waiting card reloads when the host changes the setting, so the slideshow comes back or the new time shows.
+const feedUrl = document.documentElement.dataset.feed;
+if (feedUrl) {
+  const shownMode = document.documentElement.dataset.revealMode;
+  const shownAt = slideshowRevealAt ?? "";
+  setInterval(async () => {
+    try {
+      const res = await fetch(feedUrl, { cache: "no-store" });
+      if (!res.ok) return;
+      const { reveal, revealed } = (await res.json()) as { reveal: { mode: string; at?: number }; revealed: boolean };
+      const isChanged = revealed || reveal.mode !== shownMode || String(reveal.at ?? "") !== shownAt;
+      if (isChanged) location.reload();
+    } catch {}
+  }, 20000);
+}
+
 const band = document.getElementById("reveal");
 const bandRevealAt = band?.querySelector<HTMLTimeElement>("time[data-reveal-time]");
 if (band && bandRevealAt) afterReveal(new Date(bandRevealAt.dateTime).getTime(), () => { band.hidden = true; });

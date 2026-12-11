@@ -26,7 +26,8 @@ async function poll() {
   try {
     const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
     if (!res.ok) return;
-    const { ids } = (await res.json()) as { ids: string[] };
+    const { ids, revealed } = (await res.json()) as { ids: string[]; revealed: boolean };
+    if (!revealed) return location.reload();
     for (const id of ids) {
       if (known.has(id)) continue;
       known.add(id);
