@@ -73,7 +73,7 @@ describe("guestbook notes", () => {
     expect((await list(token))[0]!.guest_name).toBe("Host");
   });
 
-  it("rejects empty, too long, nameless and just-me notes", async () => {
+  it("rejects empty, too long and nameless notes, and every note on a just-me event", async () => {
     const { token } = await makeEvent();
     expect((await postNote(token, "   ")).status).toBe(400);
     expect((await postNote(token, 42)).status).toBe(400);
@@ -83,7 +83,7 @@ describe("guestbook notes", () => {
     const justMe = await makeEvent({ justMe: true });
     expect((await postNote(justMe.token, "hello")).status).toBe(403);
     expect(await list(justMe.token)).toEqual([]);
-    expect((await postNote(justMe.token, "hello", await hostCookie())).status).toBe(201);
+    expect((await postNote(justMe.token, "hello", await hostCookie())).status).toBe(403);
   });
 });
 
@@ -151,6 +151,7 @@ describe("the event page", () => {
     expect(page).toContain('id="guestbook-tab"');
     expect(page).toContain('id="gb-sheet"');
     expect(page).not.toContain('id="gb-delete-sheet"');
+    expect(page).toContain('sheet.querySelectorAll("input, textarea, button")');
     const justMe = await makeEvent({ justMe: true });
     const viewOnly = await (await exports.default.fetch(`${ORIGIN}/e/${justMe.token}`, { headers: { cookie: "guest_name=Ann" } })).text();
     expect(viewOnly).not.toContain('id="guestbook-tab"');

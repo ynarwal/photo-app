@@ -1293,7 +1293,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("pointercancel", () => { startY = null; });
   sheet.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
-    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+    const stops = [...sheet.querySelectorAll("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
     const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
     if (document.activeElement !== edge) return;
     e.preventDefault();

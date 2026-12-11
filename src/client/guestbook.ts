@@ -7,7 +7,7 @@ type Message =
   | { id: string; guest_name: string; created_at: number; kind: "voice"; duration_s: number };
 type Mode = "write" | "recording" | "review";
 
-const RECORDING_TYPES = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 const AUDIO_BITS_PER_SECOND = 64000;
 const TICK_MS = 250;
 const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
