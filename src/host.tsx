@@ -2,6 +2,7 @@ import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
+import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry, type EventRow } from "./expiry";
@@ -21,41 +22,6 @@ export async function removePhoto(env: Env, event: EventRow, id: string): Promis
 
 const BACK_ICON =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
-const HOST_SHEETS_SCRIPT = `
-const SWIPE_CLOSE = 60;
-let opener = null;
-function openSheet(sheet) { opener = document.activeElement; sheet.showModal(); }
-for (const sheet of document.querySelectorAll("dialog.sheet")) {
-  let startY = null;
-  if (!sheet.querySelector(".sheet-header")) {
-    const x = document.createElement("button");
-    x.type = "button";
-    x.className = "sheet-x";
-    x.setAttribute("aria-label", "Close");
-    x.textContent = "×";
-    x.addEventListener("click", () => sheet.close());
-    sheet.prepend(x);
-  }
-  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
-  sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
-  sheet.addEventListener("pointerup", (e) => {
-    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
-    startY = null;
-  });
-  sheet.addEventListener("pointercancel", () => { startY = null; });
-  sheet.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab") return;
-    const stops = [...sheet.querySelectorAll("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
-    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-    if (document.activeElement !== edge) return;
-    e.preventDefault();
-    (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
-  });
-  sheet.addEventListener("close", () => opener?.focus());
-}
-for (const cancel of document.querySelectorAll("dialog.sheet .cancel")) cancel.addEventListener("click", () => cancel.closest("dialog").close());
-`;
-
 function AppBar({ title, right }: { title: string; right?: Child }) {
   return (
     <header class="appbar">
@@ -68,10 +34,6 @@ function AppBar({ title, right }: { title: string; right?: Child }) {
       {right}
     </header>
   );
-}
-
-function InlineScript({ code }: { code: string }) {
-  return <script dangerouslySetInnerHTML={{ __html: code }} />;
 }
 
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
@@ -198,7 +160,7 @@ function CardsPage({ event, layout, justMe }: { event: EventRow; layout: CardLay
         {layout === "tent" ? <CardFace event={event} link={link} justMe={justMe} flip /> : null}
         <CardFace event={event} link={link} justMe={justMe} />
       </section>
-      <InlineScript code={`document.querySelector(".print").addEventListener("click", () => print());`} />
+      <script type="module" src={clientScriptUrl("print")} />
     </Layout>
   );
 }
@@ -673,7 +635,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
           <p class="note">Old link and QR code stop working. Photos stay.</p>
         </div>
       </section>
-      <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title">
+      <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
         <div class="sheet-header">
           <h2 id="cover-title">Cover photo</h2>
           <button type="button" class="secondary text cancel">
@@ -695,7 +657,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
           Cancel
         </button>
       </dialog>
-      <InlineScript code={hostEventScript(event)} />
+      <script type="module" src={clientScriptUrl("host")} />
     </Layout>
   );
 }
@@ -715,139 +677,6 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
   const stats = await eventStats(env, event.id);
   const downloadSent = new URL(request.url).searchParams.get("download") === "sent";
   return renderPage(<HostEventPage event={event} stats={stats} pending={pending} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} />);
-}
-
-function hostEventScript(event: { id: number; share_token: string }): string {
-  return `
-${HOST_SHEETS_SCRIPT}
-const coverChange = document.getElementById("cover-change");
-if (coverChange) {
-  const coverSheet = document.getElementById("cover-sheet");
-  const coverGrid = document.getElementById("cover-grid");
-  const welcomeForm = document.querySelector(".welcome-form");
-  const photoBase = "/e/${event.share_token}/photos/";
-  let loaded = 0;
-  let more = true;
-  let loading = false;
-  async function loadCovers() {
-    if (loading || !more) return;
-    loading = true;
-    const res = await fetch("/host/events/${event.id}/cover-photos?offset=" + loaded);
-    loading = false;
-    if (!res.ok) return;
-    const page = await res.json();
-    more = page.more;
-    loaded += page.ids.length;
-    for (const id of page.ids) {
-      const tile = document.createElement("button");
-      tile.type = "button";
-      tile.className = "tile";
-      tile.setAttribute("aria-label", "Use this photo");
-      if (id === welcomeForm.cover.value) tile.setAttribute("aria-current", "true");
-      const img = document.createElement("img");
-      img.src = photoBase + id + "/thumb";
-      img.alt = "";
-      img.loading = "lazy";
-      tile.append(img);
-      tile.addEventListener("click", () => chooseCover(id));
-      coverGrid.append(tile);
-    }
-    if (more && coverGrid.scrollHeight <= coverGrid.clientHeight) loadCovers();
-  }
-  function chooseCover(id) {
-    welcomeForm.cover.value = id;
-    coverSheet.close();
-    welcomeForm.requestSubmit();
-  }
-  welcomeForm.addEventListener("click", (e) => {
-    if (!e.target.closest("#cover-change")) return;
-    openSheet(coverSheet);
-    loadCovers();
-  });
-  document.getElementById("cover-none").addEventListener("click", () => chooseCover(""));
-  coverGrid.addEventListener("scroll", () => {
-    if (coverGrid.scrollTop + coverGrid.clientHeight >= coverGrid.scrollHeight - 200) loadCovers();
-  });
-}
-const revokeForm = document.querySelector(".revoke");
-const revokeSheet = document.getElementById("revoke-sheet");
-revokeForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  openSheet(revokeSheet);
-});
-document.getElementById("revoke-confirm").addEventListener("click", () => revokeForm.submit());
-const toast = document.getElementById("toast");
-let toastTimer;
-function showToast(text) {
-  toast.textContent = text;
-  toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
-}
-async function saveInPlace(form, refresh) {
-  const buttons = form.querySelectorAll("button");
-  for (const b of buttons) b.disabled = true;
-  try {
-    const res = await fetch(form.action, { method: "POST", body: new FormData(form), redirect: "follow" });
-    if (!res.ok || !res.url.includes("/host/events/")) throw new Error("save failed");
-    const page = new DOMParser().parseFromString(await res.text(), "text/html");
-    refresh(page);
-    showToast("Saved");
-  } catch {
-    showToast("Couldn't save. Try again.");
-  }
-  for (const b of buttons) b.disabled = false;
-}
-const settingsCard = document.getElementById("settings-card");
-settingsCard.addEventListener("submit", (e) => {
-  if (e.target.classList.contains("extend")) return;
-  e.preventDefault();
-  saveInPlace(e.target, (page) => { settingsCard.innerHTML = page.getElementById("settings-card").innerHTML;
-    document.getElementById("pw-note").innerHTML = page.getElementById("pw-note").innerHTML;
-  });
-});
-settingsCard.addEventListener("change", (e) => {
-  const form = e.target.form;
-  if (e.target.getAttribute("role") !== "switch") return;
-  if (!form.classList.contains("protect")) return form.requestSubmit();
-  const pw = form.querySelector(".pw");
-  const field = pw.querySelector("input");
-  if (!e.target.checked) return form.requestSubmit();
-  pw.hidden = false;
-  field.disabled = false;
-  field.required = true;
-  field.focus();
-});
-const welcomeFormEl = document.querySelector(".welcome-form");
-welcomeFormEl.addEventListener("submit", (e) => {
-  e.preventDefault();
-  saveInPlace(welcomeFormEl, (page) => {
-    const row = page.querySelector(".cover-row");
-    if (row) welcomeFormEl.querySelector(".cover-row").innerHTML = row.innerHTML;
-  });
-});
-const readout = document.getElementById("hour-readout");
-for (const bar of document.querySelectorAll(".hours .bar")) {
-  const show = () => { readout.textContent = bar.dataset.label; };
-  bar.addEventListener("mouseenter", show);
-  bar.addEventListener("focus", show);
-}
-document.querySelector(".print").addEventListener("click", () => print());
-document.querySelector(".copy").addEventListener("click", async (e) => {
-  await navigator.clipboard.writeText(e.currentTarget.dataset.link);
-  const toast = document.getElementById("toast");
-  toast.textContent = "Copied";
-  toast.classList.add("show");
-  setTimeout(() => toast.classList.remove("show"), 1500);
-});
-if (navigator.share) {
-  const button = document.querySelector(".share");
-  button.hidden = false;
-  button.addEventListener("click", () => {
-    navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
-  });
-}
-`;
 }
 
 
@@ -1073,16 +902,6 @@ a.new-event { display: none; }
 }
 `;
 
-const NEW_SHEET_SCRIPT = `
-${HOST_SHEETS_SCRIPT}
-const newSheet = document.getElementById("new-sheet");
-for (const opener of document.querySelectorAll("a.fab, a.new-event")) opener.addEventListener("click", (e) => {
-  e.preventDefault();
-  openSheet(newSheet);
-  newSheet.querySelector("input").focus();
-});
-`;
-
 function ModeChoice() {
   return (
     <fieldset class="mode">
@@ -1153,7 +972,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
         </svg>
       </a>
       <NewEventSheet />
-      <InlineScript code={NEW_SHEET_SCRIPT} />
+      <script type="module" src={clientScriptUrl("host-home")} />
     </Layout>
   );
 }

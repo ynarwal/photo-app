@@ -64,7 +64,9 @@ describe("share links", () => {
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
     expect(body).toContain('class="share icon"');
-    expect(body).toContain("navigator.share");
+    const src = /<script type="module" src="([^"]+)"/.exec(body)![1]!;
+    expect(body).not.toContain("<script>");
+    expect(await (await exports.default.fetch(`${ORIGIN}${src}`)).text()).toContain("navigator.share");
     expect(body).toContain(".qr .tile { background: #fff;");
     expect(body).toContain(`>photos.ynarwal.com/e/cccc…ccc</span>`);
     expect(body).toContain('aria-label="Copy link"');
