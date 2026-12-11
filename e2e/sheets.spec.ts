@@ -51,8 +51,8 @@ test("a first-time guest gives a name in a sheet, then the picker opens and the 
 
   const tile = page.locator(".uploading");
   await expect(tile).toHaveCount(1);
-  await expect(tile.locator("> div")).toHaveCSS("opacity", "0.5");
-  await expect(tile.locator("svg[role=progressbar]")).toBeVisible();
+  await expect(tile.locator("img")).toHaveCSS("opacity", "1");
+  await expect(tile.getByRole("img", { name: "Uploading" })).toBeVisible();
   await expect(page.locator("#grid > *").first()).toHaveClass(/uploading/);
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator(".uploading")).toHaveCount(0);
@@ -97,13 +97,13 @@ test("the change-name sheet is a bottom sheet with a heading, and Escape returns
   await expect(page.locator("#menu-btn")).toBeFocused();
 });
 
-test("a failed upload shows a red message and can be retried", async ({ browser, page }) => {
+test("a failed upload shows a red message on its tile and can be retried", async ({ browser, page }) => {
   const link = await newEventLink(browser, "fail");
   let failNext = true;
   await page.route("**/photos", async (route) => {
     if (route.request().method() === "POST" && failNext) {
       failNext = false;
-      await route.fulfill({ status: 500, body: "boom" });
+      await route.fulfill({ status: 400, body: "boom" });
       return;
     }
     await route.continue();
@@ -116,10 +116,12 @@ test("a failed upload shows a red message and can be retried", async ({ browser,
   await (await chooserPromise).setFiles([FILE]);
 
   const sheet = page.locator("#upload-sheet");
+  await expect(page.locator('.uploading[data-state="failed"]')).toHaveCount(1);
+  await expect(sheet).toBeHidden();
+  await page.locator(".uploading button.local").click();
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator("#failed p")).toContainText("a.png");
-  await expect(sheet.locator("#failed p")).toHaveCSS("color", VOID_RED);
-  await expect(page.locator(".uploading")).toHaveCount(0);
+  await expect(sheet.locator("#unsent-reason")).toContainText("boom");
+  await expect(sheet.locator("#unsent-reason")).toHaveCSS("color", VOID_RED);
 
   await sheet.getByRole("button", { name: "Retry" }).click();
   await expect(sheet).toBeHidden();

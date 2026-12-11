@@ -29,7 +29,7 @@ async function createEvents(browser: Browser, names: string[]): Promise<string[]
   return paths;
 }
 
-test("failed photos are still listed after a reload, can be retried or dismissed, and stay with their event", async ({ browser, page }) => {
+test("a picked photo is in the grid at full strength with a cloud icon, and stays after a reload and resumes by itself", async ({ browser, page }) => {
   const [first, second] = await createEvents(browser, [`Unsent one ${RUN}`, `Unsent two ${RUN}`]);
 
   await page.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
@@ -39,29 +39,88 @@ test("failed photos are still listed after a reload, can be retried or dismissed
     { name: "a.png", mimeType: "image/png", buffer: PNG },
     { name: "b.png", mimeType: "image/png", buffer: PNG },
   ]);
-  await expect(page.locator("#failed li")).toHaveCount(2);
+  const tiles = page.locator("#grid .uploading");
+  await expect(tiles).toHaveCount(2);
+  await expect(tiles.first().locator("img")).toHaveCSS("opacity", "1");
+  await expect(tiles.first().getByRole("img", { name: "Uploading" })).toBeVisible();
+  await expect(page.locator("#upload-sheet")).not.toBeVisible();
+
+  await tiles.first().locator("button.local").click();
+  await expect(page.locator("#upload-sheet")).toBeVisible();
+  await expect(page.locator("#unsent-img")).toBeVisible();
+  await expect(page.locator("#unsent-retry")).toBeHidden();
+  await page.locator("#upload-close").click();
 
   await page.unroute("**/photos");
   await page.reload();
-  const list = page.locator("#failed li");
-  await expect(list).toHaveCount(2);
-  await expect(list.first()).toContainText("a.png");
-  await expect(page.locator("#grid figure")).toHaveCount(0);
-
-  await list.nth(1).getByRole("button", { name: "Dismiss" }).click();
-  await expect(list).toHaveCount(1);
-  await list.first().getByRole("button", { name: "Retry" }).click();
-  await expect(page.locator("#grid figure")).toHaveCount(1);
-  await expect(list).toHaveCount(0);
-
-  await page.reload();
-  await expect(page.locator("#failed li")).toHaveCount(0);
-  await expect(page.locator("#upload-sheet")).not.toBeVisible();
+  await expect(page.locator("#grid .uploading, #grid button.open")).toHaveCount(2);
+  await expect(page.locator("#grid button.open")).toHaveCount(2, { timeout: 15_000 });
+  await expect(page.locator(".uploading")).toHaveCount(0);
 
   await page.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
   await page.locator("#pick").setInputFiles([{ name: "c.png", mimeType: "image/png", buffer: PNG }]);
-  await expect(page.locator("#failed li")).toHaveCount(1);
+  await expect(page.locator(".uploading")).toHaveCount(1);
   await page.goto(second!);
-  await expect(page.locator("#failed li")).toHaveCount(0);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+});
+
+test("a photo the server rejects shows as failed on its tile with Retry and Remove, and no sheet opens by itself", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent reject ${RUN}`]);
+  let reject = true;
+  await page.route("**/photos", (route) => {
+    if (route.request().method() === "POST" && reject) return route.fulfill({ status: 400, body: "Not allowed" });
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([
+    { name: "a.png", mimeType: "image/png", buffer: PNG },
+    { name: "b.png", mimeType: "image/png", buffer: PNG },
+  ]);
+
+  const failedTiles = page.locator('.uploading[data-state="failed"]');
+  await expect(failedTiles).toHaveCount(2);
+  await expect(failedTiles.first().getByRole("img", { name: "Didn't upload" })).toBeVisible();
   await expect(page.locator("#upload-sheet")).not.toBeVisible();
+  await expect(page.locator("#status")).toContainText("2 didn't upload, tap to retry");
+
+  await failedTiles.first().locator("button.local").click();
+  await expect(page.locator("#unsent-reason")).toContainText("Not allowed");
+  await page.getByRole("button", { name: "Remove" }).click();
+  await expect(page.locator(".uploading")).toHaveCount(1);
+  await expect(page.locator("#status")).toContainText("1 didn't upload, tap to retry");
+
+  reject = false;
+  await page.locator("#status button").click();
+  await expect(page.locator("#grid button.open")).toHaveCount(1);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+});
+
+test("photos picked while offline stay in the grid and upload by themselves when the network is back", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent offline ${RUN}`]);
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+
+  await page.context().setOffline(true);
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator(".uploading")).toHaveCount(1);
+  await expect(page.locator('.uploading[data-state="failed"]')).toHaveCount(0);
+
+  await page.context().setOffline(false);
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".uploading")).toHaveCount(0);
+});
+
+test("a network failure retries by itself without giving up", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent retry ${RUN}`]);
+  let failures = 1;
+  await page.route("**/photos", (route) => {
+    if (route.request().method() === "POST" && failures-- > 0) return route.abort();
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".uploading")).toHaveCount(0);
 });
