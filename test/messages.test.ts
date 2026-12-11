@@ -24,6 +24,8 @@ describe("ready-made messages", () => {
     expect(m.reminder).toContain("Anna & Ben's wedding");
     expect(m.reminder).toContain(LINK);
     expect(m["last-call"]).toContain("Scan the QR code on your table");
+    expect(m["last-call"]).toContain(LINK);
+    expect(texts({ ...OPEN, justMe: true })["last-call"]).toContain(LINK);
     for (const event of [OPEN, { ...OPEN, passwordNeeded: true }, { ...OPEN, inviteOnly: true }, { ...OPEN, inviteOnly: true, passwordNeeded: true }, { ...OPEN, justMe: true }]) {
       for (const text of Object.values(texts(event))) expect(text.length).toBeLessThanOrEqual(TEXT_MAX);
     }

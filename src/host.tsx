@@ -238,7 +238,7 @@ function CardsPage({ event, layout, paper }: { event: KitEvent; layout: CardLayo
         </button>
       </div>
       <section class={`sheet ${layout}`}>
-        {layout === "a4" ? <div class="band">Share your photos</div> : null}
+        {layout === "a4" ? <div class="band">{event.just_me === 1 ? "See the photos" : "Share your photos"}</div> : null}
         {layout === "tent" ? <CardFace event={event} link={link} layout={layout} flip /> : null}
         <CardFace event={event} link={link} layout={layout} />
       </section>

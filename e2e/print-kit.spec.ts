@@ -69,6 +69,7 @@ test("host opens the Messages sheet, copies the invite and shares the reminder",
   await expect(sheet.locator("#msg-invite")).toContainText(link);
   await expect(sheet.locator("#msg-reminder")).toContainText(link);
   await expect(sheet.locator("#msg-last-call")).toContainText("Last call for photos!");
+  await expect(sheet.locator("#msg-last-call")).toContainText(link);
 
   const invite = await sheet.locator("#msg-invite").textContent();
   await sheet.getByRole("button", { name: "Copy invite" }).click();

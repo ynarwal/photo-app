@@ -119,5 +119,8 @@ describe("print kit", () => {
     const { text } = await kitFor("just_me", 1, "tent");
     expect(text).toContain("Scan to see the photos, no app needed");
     expect(text).not.toContain("Scan to add your photos");
+    const sign = await kitFor("just_me", 1, "a4");
+    expect(sign.text).toContain('<div class="band">See the photos</div>');
+    expect((await cards("a4")).text).toContain('<div class="band">Share your photos</div>');
   });
 });
