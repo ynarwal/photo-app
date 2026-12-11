@@ -200,6 +200,10 @@ dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset
 .uploading { position: relative; min-width: 0; }
 .uploading button.local { display: block; width: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
 .uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.uploading button.local { background: var(--line); aspect-ratio: 1; }
+.uploading .filename { display: none; position: absolute; inset: 0; padding: 8px 36px 8px 8px; box-sizing: border-box; align-items: center; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; overflow: hidden; text-align: left; }
+.uploading.no-preview img { display: none; }
+.uploading.no-preview .filename { display: flex; }
 .uploading .cloud { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); pointer-events: none; }
 .uploading .cloud svg { display: block; width: 28px; height: 28px; fill: none; stroke: var(--print-white); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .uploading .cloud .ring { transform: rotate(-90deg); transform-origin: 14px 14px; stroke: var(--flash-yellow); stroke-width: 2; }

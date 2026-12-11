@@ -1304,14 +1304,16 @@ let busy = false;
 let total = 0;
 let finished = 0;
 let failed = 0;
+let blocked = 0;
 function showStatus() {
   status.hidden = total === 0;
-  if (finished + failed < total) { status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed); return; }
-  if (!failed) { status.textContent = "All " + total + " uploaded"; return; }
+  if (finished + failed + blocked < total) { status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed - blocked); return; }
+  if (!failed && !blocked) { status.textContent = "All " + total + " uploaded"; return; }
+  if (!failed) { status.textContent = blocked + (blocked === 1 ? " photo can't be uploaded. Tap it to see why." : " photos can't be uploaded. Tap one to see why."); return; }
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = failed + " didn't upload, tap to retry";
-  button.addEventListener("click", () => { for (const item of unsent.filter((i) => i.state === "failed")) retryItem(item); });
+  button.addEventListener("click", () => { for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item); });
   status.replaceChildren(button);
 }
 const UNSENT_STORE = "unsent";
@@ -1379,7 +1381,12 @@ function addUnsent(file, album, id) {
   badge.className = "cloud";
   badge.setAttribute("role", "img");
   badge.innerHTML = CLOUD_SVG;
-  open.append(img);
+  const filename = document.createElement("span");
+  filename.className = "filename";
+  filename.textContent = file.name;
+  img.addEventListener("error", () => tile.classList.add("no-preview"));
+  img.addEventListener("load", () => tile.classList.remove("no-preview"));
+  open.append(img, filename);
   tile.append(open, badge);
   const item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, previewUrl: URL.createObjectURL(file), prepared: null };
   img.src = item.previewUrl;
@@ -1412,17 +1419,21 @@ function pump() {
   setState(item, "uploading");
   upload(item).then(() => { busy = false; pump(); });
 }
-function permanent(message) {
+function permanent(message, final) {
   const err = new Error(message);
   err.permanent = true;
+  err.final = Boolean(final);
   return err;
 }
 async function upload(item) {
   const file = item.file;
   try {
-    if (!file.type.startsWith("image/")) throw permanent("It isn't an image.");
-    if (file.size > ${PHOTO_MAX_BYTES}) throw permanent("It's over 25 MB.");
-    if (!item.prepared) item.prepared = await prepare(file).catch(() => { throw permanent("This photo couldn't be read."); });
+    const cantOpen = "This browser can't open " + file.name + ". Try again from your phone's camera roll.";
+    const isOtherFile = file.type !== "" && !file.type.startsWith("image/");
+    if (isOtherFile) throw permanent(file.name + " isn't a photo, so it can't be shared.", true);
+    if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
+    if (file.size > ${PHOTO_MAX_BYTES}) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
+    if (!item.prepared) item.prepared = await prepare(file).catch(() => { throw permanent(cantOpen, true); });
     const prepared = item.prepared;
     const body = new FormData();
     body.append("original", prepared.original, prepared.originalName);
@@ -1446,7 +1457,7 @@ async function upload(item) {
   } catch (err) {
     const canRetry = !err.permanent && item.attempts < MAX_AUTO_RETRIES;
     if (canRetry) scheduleRetry(item);
-    else giveUp(item, err.message);
+    else giveUp(item, err.message, err.final);
   }
 }
 function scheduleRetry(item) {
@@ -1456,10 +1467,11 @@ function scheduleRetry(item) {
   setProgress(item, 0);
   item.timer = setTimeout(() => { setState(item, "waiting"); pump(); }, delay);
 }
-function giveUp(item, reason) {
+function giveUp(item, reason, final) {
   item.reason = reason;
+  item.final = Boolean(final);
   setState(item, "failed");
-  failed++;
+  if (item.final) blocked++; else failed++;
   showStatus();
   fetch("/e/${event.share_token}/upload-failed", { method: "POST", keepalive: true }).catch(() => {});
   if (currentUnsent === item) showUnsentReason();
@@ -1495,12 +1507,14 @@ function showUnsentReason() {
   const isFailed = item.state === "failed";
   unsentReason.classList.toggle("failed", isFailed);
   unsentReason.textContent = isFailed ? "Didn't upload. " + item.reason : "Not shared yet. It uploads by itself; it will try again if the connection drops.";
-  unsentRetry.hidden = !isFailed;
+  unsentRetry.hidden = !isFailed || item.final;
   unsentRemove.hidden = !isFailed;
 }
 function openUnsent(item) {
   currentUnsent = item;
-  document.getElementById("unsent-img").src = item.previewUrl;
+  const sheetImg = document.getElementById("unsent-img");
+  sheetImg.hidden = item.tile.classList.contains("no-preview");
+  sheetImg.src = item.previewUrl;
   showUnsentReason();
   uploadSheet.showModal();
 }
@@ -1508,7 +1522,7 @@ uploadSheet.addEventListener("close", () => { currentUnsent = null; });
 unsentRetry.addEventListener("click", () => { const item = currentUnsent; uploadSheet.close(); retryItem(item); });
 unsentRemove.addEventListener("click", () => {
   const item = currentUnsent;
-  failed--;
+  if (item.final) blocked--; else failed--;
   total--;
   dropUnsent(item);
   item.tile.remove();
@@ -1520,7 +1534,7 @@ window.addEventListener("online", () => {
   pump();
 });
 pick.addEventListener("change", (e) => {
-  if (finished === total) { total = 0; finished = 0; failed = 0; }
+  if (finished === total) { total = 0; finished = 0; failed = 0; blocked = 0; }
   const files = [...e.target.files];
   if (files.length && !REDUCED_MOTION.matches) { flash.classList.add("on"); setTimeout(() => flash.classList.remove("on"), 120); }
   total += files.length;
