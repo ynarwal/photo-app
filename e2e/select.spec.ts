@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
@@ -26,7 +27,7 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
-  const files = [1, 2, 3].map((n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = [1, 2, 3].map((n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(3);
 

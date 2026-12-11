@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { deflateSync } from "node:zlib";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const SCREEN = { width: 1280, height: 720 };
@@ -56,7 +56,7 @@ async function eventWithPhotos(browser: Browser, name: string, sizes: [number, n
   const guest = await browser.newPage({ viewport: { width: 360, height: 740 } });
   await guest.goto(path);
   await joinAs(guest, "Alma");
-  const files = sizes.map(([w, h], i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: png(w, h) }));
+  const files = sizes.map(([w, h], i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(png(w, h)) }));
   await guest.locator("#pick").setInputFiles(files);
   await expect(guest.locator("button.open")).toHaveCount(sizes.length);
   await guest.close();

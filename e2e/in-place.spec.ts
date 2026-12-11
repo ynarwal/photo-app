@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { joinAs } from "./join";
@@ -51,11 +52,11 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   const guest = await guestContext.newPage();
   await guest.goto(path);
   await joinAs(guest, "Bob");
-  await guest.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: PNG }]);
+  await guest.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(guest.locator("#grid figure")).toHaveCount(1);
 
   await host.goto(path);
-  const files = Array.from({ length: PHOTO_COUNT }, (_, i) => ({ name: `h${i}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = Array.from({ length: PHOTO_COUNT }, (_, i) => ({ name: `h${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await host.locator("#pick").setInputFiles(files);
   await expect(host.locator("#grid figure")).toHaveCount(PHOTO_COUNT + 1, { timeout: 60_000 });
   await host.reload();

@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
@@ -27,8 +28,8 @@ test("a photo the host stars shows up under Highlights for guests", async ({ bro
   await page.goto(path);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
-    { name: "a.png", mimeType: "image/png", buffer: PNG },
-    { name: "b.png", mimeType: "image/png", buffer: PNG },
+    { name: "a.png", mimeType: "image/png", buffer: distinct(PNG) },
+    { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("#grid figure")).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Highlights" })).toBeHidden();

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
 const HOST = "host@example.com";
+let uploadCount = 0;
 const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
@@ -33,7 +34,7 @@ const send = (token: string, path: string, body: unknown, cookie?: string) =>
 
 function upload(token: string, album?: string) {
   const body = new FormData();
-  body.append("original", jpeg(7));
+  body.append("original", jpeg(7 + ++uploadCount));
   body.append("thumb", jpeg(3));
   if (album !== undefined) body.append("album", album);
   return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });

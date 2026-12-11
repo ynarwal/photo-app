@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
 import { joinAs } from "./join";
@@ -40,7 +41,7 @@ test("with reduced motion the viewer opens and closes instantly and a swipe down
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
-  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("button.open")).toHaveCount(1);
   const tile = page.locator("button.open").first();
   await page.evaluate(() => {
@@ -78,8 +79,8 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
-    { name: "a.png", mimeType: "image/png", buffer: PNG },
-    { name: "b.png", mimeType: "image/png", buffer: PNG },
+    { name: "a.png", mimeType: "image/png", buffer: distinct(PNG) },
+    { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("button.open")).toHaveCount(2);
   await page.setViewportSize({ width: 360, height: 640 });
@@ -151,7 +152,7 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
 
   await page.goto(path);
   await joinAs(page, "Cleo");
-  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("button.open")).toHaveCount(1);
   await page.reload();
   await expect(page.locator("#delete")).toBeHidden();
@@ -249,7 +250,7 @@ test("event header stays visible while scrolling and the count updates", async (
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
   await expect(page.locator("#counter")).toHaveText("000");
-  const files = Array.from({ length: 24 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = Array.from({ length: 24 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(24);
   await expect(page.locator("#counter")).toHaveText("024");
