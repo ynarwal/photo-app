@@ -25,6 +25,8 @@ const WARNINGS = [
 const DIGEST_MAX_SUBSCRIBERS = 200;
 const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const DIGEST_THUMBS = 4;
+const RECAP_DELAY_DAYS = 3;
+const RECAP_THUMBS = 8;
 
 export function daysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
   const days = Math.max(0, Math.ceil((expiresAt - now) / DAY_MS));
@@ -151,6 +153,45 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
     });
     if (!sent.ok) continue;
     await env.DB.prepare("UPDATE digest_subscribers SET last_sent_at = ? WHERE id = ?").bind(now, sub.id).run();
+  }
+}
+
+type RecapSubscriber = { id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+
+export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
+  const subs = await env.DB.prepare(
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id
+    WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?`,
+  )
+    .bind(RECAP_DELAY_DAYS * DAY_MS, now, now)
+    .all<RecapSubscriber>();
+  for (const sub of subs.results) {
+    const starred = await env.DB.prepare(
+      "SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?",
+    )
+      .bind(sub.event_id, RECAP_THUMBS)
+      .all<{ id: string }>();
+    if (starred.results.length === 0) continue;
+    const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
+    const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
+    const ownEvent = `${SHARE_ORIGIN}/login`;
+    const thumbs = sub.protected ? "" : starred.results.map((p) => `<img src="${link}/photos/${p.id}/thumb" width="120" alt="">`).join(" ");
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: FROM_ADDRESS,
+        to: sub.email,
+        subject: `Highlights from ${sub.name}`,
+        text: `The host picked the highlights from "${sub.name}".\n\nSee them here:\n${link}\n\nWant photos from your own event? Make one here:\n${ownEvent}\n\nUnsubscribe:\n${unsubscribe}`,
+        html: `<p>The host picked the highlights from "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See the event</a></p><p><a href="${ownEvent}">Make your own event</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
+        headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+      }),
+    });
+    if (!sent.ok) continue;
+    await env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = ? WHERE id = ?").bind(now, sub.id).run();
   }
 }
 
