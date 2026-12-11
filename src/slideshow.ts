@@ -1,4 +1,5 @@
 import { findEvent } from "./access";
+import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
@@ -17,63 +18,6 @@ const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 #controls button, #controls a { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
-const SLIDESHOW_SCRIPT = `
-const SLIDE_MS = 6000, POLL_MS = 20000, HIDE_MS = 4000;
-const imgs = document.querySelectorAll("#stage img");
-const controls = document.getElementById("controls");
-const known = new Set();
-let loop = [], fresh = [], pos = 0, front = 0, paused = false, timer = null, hideTimer = null, started = false;
-async function poll() {
-  try {
-    const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
-    if (!res.ok) return;
-    const { ids } = await res.json();
-    for (const id of ids) {
-      if (known.has(id)) continue;
-      known.add(id);
-      loop.push(id);
-      if (started) fresh.push(id);
-    }
-    if (!started && loop.length) { started = true; document.getElementById("empty").hidden = true; advance(); }
-  } catch {}
-}
-function advance() {
-  clearTimeout(timer);
-  const id = fresh.length ? fresh.shift() : loop[pos++ % loop.length];
-  const back = imgs[1 - front];
-  back.onload = () => { back.classList.add("on"); imgs[front].classList.remove("on"); front = 1 - front; };
-  back.src = BASE + "/photos/" + id + "/original";
-  if (!paused) timer = setTimeout(advance, SLIDE_MS);
-}
-function showControls() {
-  controls.hidden = false;
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => { controls.hidden = true; }, HIDE_MS);
-}
-function togglePause() {
-  paused = !paused;
-  document.getElementById("pause").textContent = paused ? "Play" : "Pause";
-  if (paused) clearTimeout(timer); else if (started) timer = setTimeout(advance, SLIDE_MS);
-}
-document.addEventListener("click", (e) => { if (!controls.contains(e.target)) showControls(); });
-document.addEventListener("keydown", (e) => {
-  showControls();
-  if (e.key === "ArrowRight" && started) advance();
-  if (e.key === " ") togglePause();
-});
-document.getElementById("pause").onclick = () => { togglePause(); showControls(); };
-document.getElementById("next").onclick = () => { if (started) advance(); showControls(); };
-async function keepAwake() {
-  try { if (navigator.wakeLock && document.visibilityState === "visible") await navigator.wakeLock.request("screen"); } catch {}
-}
-document.addEventListener("visibilitychange", keepAwake);
-document.addEventListener("click", () => {
-  if (document.documentElement.requestFullscreen && !document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
-}, { once: true });
-keepAwake();
-poll();
-setInterval(poll, POLL_MS);`;
-
 export async function slideshowRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
   if (request.method !== "GET") return notFound();
   return match[2] ? slideshowPhotos(env, match[1]!) : slideshowPage(env, match[1]!);
@@ -91,7 +35,7 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   if (!event) return notFound();
   const base = `/e/${event.share_token}`;
   return html(`<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-base="${base}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
 <style>${SLIDESHOW_STYLES}</style></head>
 <body>
@@ -106,7 +50,7 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
 <button type="button" id="next">Next</button>
 <a id="exit" href="${base}">Exit</a>
 </div>
-<script>const BASE = "${base}";${SLIDESHOW_SCRIPT}</script>
+<script type="module" src="${clientScriptUrl("slideshow")}"></script>
 </body>
 </html>`);
 }
