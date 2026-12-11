@@ -1359,8 +1359,15 @@ function drawJpeg(bitmap, maxSide, quality) {
 function isHeic(file) {
   return /^image\\/hei[cf]$/.test(file.type) || /\\.hei[cf]$/i.test(file.name);
 }
+async function readImage(file) {
+  try { return await createImageBitmap(file); } catch (err) {
+    if (!isHeic(file)) throw err;
+  }
+  const { decodeHeic } = await import("${clientScriptUrl("heic")}");
+  return createImageBitmap(await decodeHeic(file));
+}
 async function prepare(file) {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await readImage(file);
   const thumb = await drawJpeg(bitmap, THUMB_SIZE, 0.8);
   if (!isHeic(file)) return { original: file, originalName: file.name, thumb };
   const original = await drawJpeg(bitmap, Infinity, 0.92);
