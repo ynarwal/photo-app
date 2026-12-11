@@ -14,6 +14,7 @@ import {
 } from "./event-page";
 import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { loginPage, logout, sendLoginEmail, sessionEmail, verifyLogin } from "./auth";
+import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute } from "./client-scripts";
 import { html, installAssetRoute } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
@@ -40,7 +41,10 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
   const assetResponse = installAssetRoute(request);
   if (assetResponse) return assetResponse;
 
-  const inviteOpenMatch = INVITE_OPEN_PATH_PATTERN.exec(path);
+  const clientScriptMatch = CLIENT_SCRIPT_PATH_PATTERN.exec(path);
+  if (clientScriptMatch) return clientScriptRoute(request, clientScriptMatch);
+
+  const inviteOpenMatch =INVITE_OPEN_PATH_PATTERN.exec(path);
   if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
 
   const notInvited = await inviteGate(request, env, path);

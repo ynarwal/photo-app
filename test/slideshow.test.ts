@@ -65,7 +65,7 @@ describe("slideshow", () => {
   });
 
   it("lists only this event's photos", async () => {
-    const a = "d4".repeat(16);
+    const a = "7e".repeat(16);
     const b = "e5".repeat(16);
     await addEvent(a, "A");
     await addEvent(b, "B");
@@ -85,5 +85,23 @@ describe("slideshow", () => {
     const token = "f6".repeat(16);
     expect((await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`)).status).toBe(404);
     expect((await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`)).status).toBe(404);
+  });
+});
+
+describe("client scripts", () => {
+  it("serves the slideshow script from a hashed, immutable URL and 404s an unknown hash", async () => {
+    const token = "3c".repeat(16);
+    await addEvent(token, "Scripts");
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`)).text();
+    const src = /<script type="module" src="([^"]+)"/.exec(page)![1]!;
+    expect(page).not.toContain("setInterval");
+
+    const script = await exports.default.fetch(`${ORIGIN}${src}`);
+    expect(script.status).toBe(200);
+    expect(script.headers.get("content-type")).toContain("javascript");
+    expect(script.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+
+    const unknown = await exports.default.fetch(`${ORIGIN}/assets/slideshow.${"0".repeat(16)}.js`);
+    expect(unknown.status).toBe(404);
   });
 });
