@@ -111,6 +111,50 @@ test("photos picked while offline stay in the grid and upload by themselves when
   await expect(page.locator(".uploading")).toHaveCount(0);
 });
 
+test("a file the browser can't read says why, offers Remove without Retry, isn't counted in the retry button and shows no broken image", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent unreadable ${RUN}`]);
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([
+    { name: "IMG_0004.HEIC", mimeType: "image/heic", buffer: Buffer.from("not really a photo") },
+    { name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4") },
+  ]);
+
+  const failedTiles = page.locator('.uploading[data-state="failed"]');
+  await expect(failedTiles).toHaveCount(2);
+  await expect(page.locator("#status button")).toHaveCount(0);
+  await expect(page.locator("#status")).toContainText("2 photos can't be uploaded");
+  await expect(page.locator("#status")).not.toContainText("retry");
+
+  const heic = failedTiles.filter({ hasText: "IMG_0004.HEIC" });
+  await expect(heic.locator("img")).toBeHidden();
+  await expect(heic.locator(".filename")).toBeVisible();
+  await heic.locator("button.local").click();
+  await expect(page.locator("#unsent-reason")).toContainText("This browser can't open IMG_0004.HEIC. Try again from your phone's camera roll.");
+  await expect(page.locator("#unsent-reason")).not.toContainText("isn't an image");
+  await expect(page.locator("#unsent-retry")).toBeHidden();
+  await expect(page.locator("#unsent-img")).toBeHidden();
+  await page.getByRole("button", { name: "Remove" }).click();
+
+  await expect(page.locator(".uploading")).toHaveCount(1);
+  await expect(page.locator("#status")).toContainText("1 photo can't be uploaded");
+});
+
+test("an unreadable file doesn't count in the retry button next to a retryable failure", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent mixed ${RUN}`]);
+  await page.route("**/photos", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 400, body: "Nope" }) : route.continue()));
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([
+    { name: "a.png", mimeType: "image/png", buffer: PNG },
+    { name: "IMG_0004.HEIC", mimeType: "image/heic", buffer: Buffer.from("nope") },
+  ]);
+  await expect(page.locator('.uploading[data-state="failed"]')).toHaveCount(2);
+  await expect(page.locator("#status button")).toHaveText("1 didn't upload, tap to retry");
+  await page.locator('.uploading[data-state="failed"]').filter({ hasText: "a.png" }).locator("button.local").click();
+  await expect(page.locator("#unsent-retry")).toBeVisible();
+});
+
 test("a network failure retries by itself without giving up", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent retry ${RUN}`]);
   let failures = 1;
