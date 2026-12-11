@@ -25,22 +25,27 @@ Events expire 90 days after creation. The host gets a warning email at 60 and 80
 
 ## Roadmap
 
-Version 1 and the first roadmap (zip download, likes, comments, albums, "photos I'm in") are built. The next goal is an app that survives a real wedding with 150 guests on bad wifi, and then one that guests want to use for their own events.
+Version 1 and the first two roadmaps are built: zip download, likes, comments, albums, "photos I'm in", uploads that are never lost, photos that open everywhere, live updates, host stats, invite-only events, the rehearsal script, the recap email and zip links before expiry.
+
+Paid apps in this space charge about $20 to $120 per event, cap photos or guests on their free tiers, and delete free galleries after 7 to 30 days. The next goal is to beat them on experience while staying free: the features guests actually use, with fewer steps than anyone else.
 
 In this order:
 
-1. Uploads are never lost silently. If a photo fails because the signal drops, the phone locks or the tab is closed, the guest sees which photos didn't make it and can retry them with one tap. Photos picked but not yet sent are still there after the page reloads.
-2. Every photo opens everywhere. A photo uploaded from any phone opens full size and downloads on any other phone or computer, including iPhone HEIC photos viewed on Android or Windows.
-3. The event page updates by itself. While a guest has the event page open on screen, new photos from others show up within about 20 seconds as a "new photos" button at the top, which adds them to the grid when tapped. The page doesn't check for new photos while it's hidden.
-4. Hosts can see whether guests got in quickly. The event's stats card shows the typical time from opening the link to the first upload, and how many uploads failed. Nothing is sent to an outside analytics service.
-5. Invite-only events. A host can choose to invite guests by email instead of sharing one link. Each guest gets their own link by email, and opening it is the only sign-in. The host can remove a guest, which turns off that guest's link. Scanning the event's QR code asks for an email and sends a link only to invited guests.
-6. A rehearsal script for a big event. The owner can run it against a test event on the live site: it acts as 150 guests uploading 20 photos each within an hour, then reports failed and slow requests.
-7. A recap after the event. A few days after the event date, guests who signed up for email get the host's starred highlights, a link back to the event and a link to make their own event.
-8. Nothing is lost when an event expires. The 60 and 80 day warning emails include a link to download every photo as a zip, and the host can email that link to themselves at any time.
+1. A landing page that sells it in five seconds. It says what the app does, that it's free with no cap on photos or guests and nothing for guests to install, and lets a visitor try the guest view of a sample event before signing in. Every claim on it is true.
+2. A print kit. Besides the QR cards, the host can print a table tent and a large welcome sign, each with the event name, the QR code, the link typed out and one line telling guests what to do.
+3. Ready-made messages. The host can copy or share a message inviting guests before the event, a day-of reminder, and a short "last call" line for the MC to read out, each with the event link.
+4. A guestbook. Guests can leave the hosts a written note or a voice message of up to a minute from the event page. Everyone in the event sees them on a Guestbook tab, and the host can delete any.
+5. Photo challenges. The host can add a short list of photo prompts, such as "the first dance" or "a selfie with the couple", or pick from suggestions. Guests see them on the event page, and a photo added from a prompt is filed in that prompt's album.
+6. A surprise reveal. The host can choose when guests see each other's photos: right away (the default), from a time the host picks, or never, so only the host sees them. Guests always see their own photos. Until the reveal, the grid, slideshow, zip and every photo URL follow the same rule.
+7. Duplicates don't pile up. When the same photo file is uploaded twice to an event, it's stored once and the guest sees it as uploaded.
+8. The morning after. The morning after the event date, the host gets an email saying how many photos came in from how many guests, with a link to the event and a link to download everything.
+9. A fair-use limit that real guests never meet. One guest can upload at most 500 photos an hour to an event. Past that, uploads are refused with a clear message, which keeps a script or a stuck phone from running up the bill.
 
 ## Out of scope
 
 Video. Public or discoverable events. Native mobile apps.
+
+Face search from a selfie: it needs a paid face-matching service, and "photos I'm in" already covers it. Film filters, date stamps and shot limits: photos stay as they were taken. Upload by email or text message: it needs an outside mail or SMS service.
 
 For now: storing photos anywhere but our own storage, such as the host's Google Drive. Decide after the first real event.
 
