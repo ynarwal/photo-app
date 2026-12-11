@@ -1,5 +1,6 @@
 import { raw } from "hono/html";
 import { sessionEmail } from "./auth";
+import { clientScriptUrl } from "./client-scripts";
 import { authPage, badRequest, formatEventDate, installHead, manifestResponse, notFound, photoCount } from "./html";
 import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
@@ -232,7 +233,15 @@ function Viewer({ isHost }: { isHost: boolean }) {
           ×
         </button>
         <div id="stage">
-          <img id="full" alt="" draggable="false" />
+          <div class="slide" id="slide-prev" hidden>
+            <img id="prev-img" alt="" draggable="false" />
+          </div>
+          <div class="slide" id="slide-full">
+            <img id="full" alt="" draggable="false" />
+          </div>
+          <div class="slide" id="slide-next" hidden>
+            <img id="next-img" alt="" draggable="false" />
+          </div>
         </div>
         <button type="button" id="prev" class="step" aria-label="Previous photo">
           ‹
@@ -490,6 +499,7 @@ function EventDocument({ p }: { p: PageProps }) {
         </button>
       </div>
       <script dangerouslySetInnerHTML={{ __html: clientScript(p) }} />
+      <script type="module" src={clientScriptUrl("viewer")} />
     </Layout>
   );
 }
@@ -771,11 +781,49 @@ function show(button) {
   document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
   const figure = button.closest("figure");
-  document.getElementById("prev").hidden = !neighbour(figure, "previousElementSibling");
-  document.getElementById("next").hidden = !neighbour(figure, "nextElementSibling");
+  const before = neighbour(figure, "previousElementSibling");
+  const after = neighbour(figure, "nextElementSibling");
+  document.getElementById("prev").hidden = !before;
+  document.getElementById("next").hidden = !after;
+  fillSlide("prev", before);
+  fillSlide("next", after);
+  if (viewer.open) centerStage();
   syncLike();
   syncStar();
   loadComments();
+}
+const stage = document.getElementById("stage");
+function fillSlide(side, button) {
+  const slide = document.getElementById("slide-" + side);
+  const img = document.getElementById(side + "-img");
+  slide.hidden = !button;
+  if (button) img.src = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
+  else img.removeAttribute("src");
+}
+function centerStage() { viewer.dispatchEvent(new Event("viewer-center")); }
+viewer.addEventListener("viewer-step", (e) => {
+  const key = e.detail < 0 ? "previousElementSibling" : "nextElementSibling";
+  const target = neighbour(current.closest("figure"), key);
+  if (target) show(target);
+  else centerStage();
+  revealBar();
+});
+viewer.addEventListener("viewer-activity", () => revealBar());
+viewer.addEventListener("viewer-close", () => closeViewer());
+stage.addEventListener("click", () => revealBar());
+function tileImage(button) { return button?.querySelector("img"); }
+function transition(tile, opening, change) {
+  viewer.dispatchEvent(new CustomEvent("viewer-transition", { detail: { tile, opening, change } }));
+}
+function openViewer(button) {
+  opener = button;
+  show(button);
+  transition(tileImage(button), true, () => { viewer.showModal(); centerStage(); });
+  revealBar();
+}
+function closeViewer() {
+  if (!viewer.open) return;
+  transition(tileImage(current), false, () => viewer.close());
 }
 async function loadComments() {
   const box = document.getElementById("comments");
@@ -968,10 +1016,7 @@ grid.addEventListener("click", (e) => {
   if (like) { toggleLike(like.closest("figure")); return; }
   const button = e.target.closest("button.open");
   if (!button) return;
-  opener = button;
-  show(button);
-  viewer.showModal();
-  revealBar();
+  openViewer(button);
 });
 const deleteSheet = document.getElementById("delete-sheet");
 document.getElementById("delete").addEventListener("click", () => {
@@ -1004,24 +1049,11 @@ function neighbour(figure, key) {
 }
 document.getElementById("prev").addEventListener("click", () => show(neighbour(current.closest("figure"), "previousElementSibling")));
 document.getElementById("next").addEventListener("click", () => show(neighbour(current.closest("figure"), "nextElementSibling")));
-document.getElementById("close").addEventListener("click", () => viewer.close());
+document.getElementById("close").addEventListener("click", closeViewer);
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice(7) : "");
 document.getElementById("pre-album")?.remove();
-const stage = document.getElementById("stage");
-let swipeStart = null;
-stage.addEventListener("pointerdown", (e) => { swipeStart = { x: e.clientX, y: e.clientY }; });
-stage.addEventListener("pointercancel", () => { swipeStart = null; });
-stage.addEventListener("pointerup", (e) => {
-  if (!swipeStart) return;
-  const dx = e.clientX - swipeStart.x;
-  const dy = e.clientY - swipeStart.y;
-  swipeStart = null;
-  if (Math.abs(dx) >= SWIPE_DISTANCE && Math.abs(dx) > Math.abs(dy)) document.getElementById(dx < 0 ? "next" : "prev").click();
-  else if (dy >= SWIPE_DISTANCE && dy > Math.abs(dx)) viewer.close();
-  else revealBar();
-});
 viewer.addEventListener("close", () => {
-  full.removeAttribute("src");
+  for (const img of [full, document.getElementById("prev-img"), document.getElementById("next-img")]) img.removeAttribute("src");
   clearTimeout(barTimer);
   commentsPanel.classList.remove("open");
   commentsScrim.hidden = true;

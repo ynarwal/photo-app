@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { joinAs } from "./join";
 
 const BASE_URL = "http://localhost:8787";
@@ -9,6 +9,56 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+
+async function touchSwipe(page: Page, dx: number, dy: number) {
+  const cdp = await page.context().newCDPSession(page);
+  const box = (await page.locator("#stage").boundingBox())!;
+  const x = box.x + box.width / 2 - dx / 2;
+  const y = box.y + box.height / 2 - dy / 2;
+  const STEPS = 10;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (let i = 1; i <= STEPS; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / STEPS, y: y + (dy * i) / STEPS }] });
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+test("with reduced motion the viewer opens and closes instantly and a swipe down still closes it", async ({ browser, page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'reduced-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Reduced party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-17");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const tile = page.locator("button.open").first();
+  await page.evaluate(() => {
+    (window as unknown as { transitions: number }).transitions = 0;
+    const original = document.startViewTransition?.bind(document);
+    document.startViewTransition = ((cb: never) => {
+      (window as unknown as { transitions: number }).transitions++;
+      return original!(cb);
+    }) as typeof document.startViewTransition;
+  });
+  await tile.click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await touchSwipe(page, 0, 200);
+  await expect(page.locator("#viewer")).toBeHidden();
+  await expect(tile).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { transitions: number }).transitions)).toBe(0);
+});
 
 test("guests open photos full size, step through them and download", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
@@ -46,21 +96,12 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.keyboard.press("ArrowLeft");
   expect(await page.locator("#full").getAttribute("src")).toBe(first);
 
-  const swipe = (dx: number, dy: number) =>
-    page.locator("#stage").evaluate(
-      (el, [x, y]) => {
-        const fire = (type: string, cx: number, cy: number) =>
-          el.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: cx, clientY: cy, pointerType: "touch" }));
-        fire("pointerdown", 200, 200);
-        fire("pointerup", 200 + x, 200 + y);
-      },
-      [dx, dy],
-    );
-  await swipe(-120, 5);
-  expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
-  await swipe(120, 5);
-  expect(await page.locator("#full").getAttribute("src")).toBe(first);
-  await swipe(5, 150);
+  // A scripted scroll stands in for the finger: synthesized touch gestures don't scroll the strip in headless Chromium.
+  await page.locator("#stage").evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }));
+  await expect.poll(() => page.locator("#full").getAttribute("src")).not.toBe(first);
+  await page.locator("#stage").evaluate((el) => el.scrollBy({ left: -el.clientWidth, behavior: "instant" }));
+  await expect.poll(() => page.locator("#full").getAttribute("src")).toBe(first);
+  await touchSwipe(page, 0, 200);
   await expect(page.locator("#viewer")).toBeHidden();
   await expect(page.locator("button.open").first()).toBeFocused();
   await page.locator("button.open").first().click();
