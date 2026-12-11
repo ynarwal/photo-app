@@ -41,6 +41,7 @@ async function addPhoto(guest: Page, path: string, who: string) {
 }
 
 test("slideshow shows photos, picks up new uploads and never shows another event", async ({ browser, page }) => {
+  test.setTimeout(90_000); // the slideshow polls for new photos every 20s
   const ana = await signedInHost(browser, `show-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `show-ben-${RUN}@example.com`);
   const anaPath = await createEvent(ana, `Show A ${RUN}`);
