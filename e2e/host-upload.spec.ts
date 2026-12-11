@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -14,7 +13,7 @@ test("the host uploads to their own event without typing a name", async ({ brows
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const email = `hostup-${RUN}@example.com`;
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const page = await context.newPage();

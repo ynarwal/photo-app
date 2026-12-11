@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -11,7 +10,7 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'order-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();

@@ -1,13 +1,12 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 
 function sql(command: string) {
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", command]);
+  runSql(command);
 }
 
 async function signedInHost(browser: Browser, email: string): Promise<Page> {

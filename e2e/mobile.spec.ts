@@ -1,10 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { joinAs } from "./join";
 import { expectInsideContainer, saveScreenshot } from "./layout";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
 
@@ -22,7 +21,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'mobile-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
@@ -64,7 +63,7 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'theme-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: "dark" });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
@@ -90,7 +89,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'upload-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
@@ -130,7 +129,7 @@ for (const scheme of ["light", "dark"] as const) {
     const token = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'layout-${scheme}-${RUN}@example.com', ${Date.now() + 3600_000})`;
-    execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+    runSql(sql);
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
     const anon = await context.newPage();
     await anon.goto("/login");
