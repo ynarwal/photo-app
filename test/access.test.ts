@@ -70,6 +70,7 @@ const COVERED_ROUTES = [
   "DEMO_PATH_PATTERN",
   "CHALLENGES_PATH_PATTERN",
   "CHALLENGE_PATH_PATTERN",
+  "REVEAL_PATH_PATTERN",
 ];
 
 let aId = 0;
@@ -146,10 +147,10 @@ async function call(method: string, path: string, cookie = "") {
 }
 
 async function eventAUnchanged() {
-  const event = await env.DB.prepare("SELECT share_token, extended, faces_enabled, password_hash, starred_at FROM events JOIN photos ON photos.event_id = events.id WHERE events.id = ?")
+  const event = await env.DB.prepare("SELECT share_token, extended, faces_enabled, password_hash, starred_at, reveal_mode, reveal_at FROM events JOIN photos ON photos.event_id = events.id WHERE events.id = ?")
     .bind(aId)
     .first();
-  expect(event).toEqual({ share_token: A_TOKEN, extended: 0, faces_enabled: 0, password_hash: null, starred_at: null });
+  expect(event).toEqual({ share_token: A_TOKEN, extended: 0, faces_enabled: 0, password_hash: null, starred_at: null, reveal_mode: "now", reveal_at: null });
   const counts = await env.DB.prepare(
     "SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1) AS photos, (SELECT COUNT(*) FROM comments WHERE photo_id = ?2) AS comments, (SELECT COUNT(*) FROM likes WHERE photo_id = ?2) AS likes, (SELECT name FROM albums WHERE id = ?3) AS album",
   )
@@ -299,6 +300,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/up`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
+      ["POST", `/host/events/${aId}/reveal`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -394,6 +396,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/up`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
+      ["POST", `/host/events/${aId}/reveal`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);
@@ -402,6 +405,40 @@ describe("a visitor with no session", () => {
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
     await eventAUnchanged();
+  });
+});
+
+describe("another guest of the same event before the reveal", () => {
+  it("cannot reach a hidden photo through any route", async () => {
+    const H_TOKEN = "a8".repeat(16);
+    const H_PHOTO = "88888888-0000-0000-0000-000000000008";
+    const id = await makeEvent("access-h@example.com", "Surprise party H", H_TOKEN, H_PHOTO);
+    await env.DB.prepare("UPDATE events SET reveal_mode = 'at', reveal_at = ? WHERE id = ?").bind(Date.now() + 3600_000, id).run();
+    await env.DB.prepare("UPDATE photos SET guest_id = 'a1a1a1a1-0000-0000-0000-000000000001' WHERE id = ?").bind(H_PHOTO).run();
+    const bob = `guest_name=Bob; guest_id_${H_TOKEN}=b2b2b2b2-0000-0000-0000-000000000002`;
+    const refused = [
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/thumb`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/display`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/original`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/original?download`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/comments`],
+      ["POST", `/e/${H_TOKEN}/photos/${H_PHOTO}/comments`],
+      ["POST", `/e/${H_TOKEN}/photos/${H_PHOTO}/like`],
+      ["DELETE", `/e/${H_TOKEN}/photos/${H_PHOTO}/like`],
+    ];
+    for (const [method, path] of refused) {
+      expect((await call(method!, path!, bob)).status, `${method} ${path}`).toBe(404);
+    }
+    const lists = [`/e/${H_TOKEN}`, `/e/${H_TOKEN}?fragment=1`, `/e/${H_TOKEN}/photos.zip`, `/e/${H_TOKEN}/photos.zip?ids=${H_PHOTO}`, `/e/${H_TOKEN}/slideshow`, `/e/${H_TOKEN}/slideshow/photos`];
+    for (const path of lists) {
+      const res = await call("GET", path, bob);
+      expect(res.status, path).toBe(200);
+      expect(res.text, path).not.toContain(H_PHOTO);
+      expect(res.text, path).not.toContain(H_PHOTO.slice(0, 8));
+    }
+    const ann = `guest_name=Ann; guest_id_${H_TOKEN}=a1a1a1a1-0000-0000-0000-000000000001`;
+    expect((await call("GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/thumb`, ann)).status).toBe(200);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM comments JOIN photos ON photos.id = comments.photo_id WHERE photos.event_id = ?").bind(id).first()).toEqual({ n: 0 });
   });
 });
 

@@ -201,6 +201,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     viewOnly: false,
     guestbook: false,
     challenges: [],
+    reveal: null,
   };
   const isSignedIn = (await sessionEmail(request, env)) !== null;
   const page = await (await renderPage(<EventDocument p={props} />)).text();

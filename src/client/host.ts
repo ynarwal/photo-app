@@ -1,4 +1,5 @@
 import { openSheet } from "./_sheets";
+import "./_reveal";
 
 const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
 const EVENT_ID = coverSheet.dataset.eventId!;

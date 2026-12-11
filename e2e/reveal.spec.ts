@@ -1,0 +1,94 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { joinAs } from "./join";
+import { BASE_URL, distinct, runSql } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function signedInHost(browser: Browser, email: string): Promise<Page> {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  return context.newPage();
+}
+
+async function createEvent(host: Page, name: string): Promise<{ path: string; id: number }> {
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  return { path: new URL(link).pathname, id: Number(new URL(host.url()).pathname.split("/").pop()) };
+}
+
+async function guestWithPhoto(browser: Browser, path: string, name: string): Promise<{ page: Page; photo: string }> {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto(path);
+  await joinAs(page, name);
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("#grid button.open")).toHaveCount(1);
+  return { page, photo: (await page.locator("#grid button.open").getAttribute("data-id"))! };
+}
+
+test("a hidden photo's URLs are refused to other guests until the reveal time", async ({ browser }) => {
+  const host = await signedInHost(browser, `reveal-${RUN}@example.com`);
+  const { path, id } = await createEvent(host, `Reveal party ${RUN}`);
+  await host.getByRole("radio", { name: "At a time I pick" }).check();
+  await host.getByLabel("Date and time").fill("2030-01-01T21:00");
+  await host.getByRole("button", { name: "Save time" }).click();
+  await expect(host.getByText("Guests see everyone's photos")).toBeVisible();
+  await expect(host.getByRole("radio", { name: "At a time I pick" })).toBeChecked();
+
+  const cleo = await guestWithPhoto(browser, path, "Cleo");
+  const dan = await guestWithPhoto(browser, path, "Dan");
+  await expect(dan.page.getByText("Everyone's photos appear")).toBeVisible();
+  await expect(dan.page.locator("#grid button.open")).toHaveCount(1);
+  await expect(dan.page.locator(`#grid button.open[data-id="${cleo.photo}"]`)).toHaveCount(0);
+
+  const base = `${path}/photos/${cleo.photo}`;
+  for (const url of [`${base}/thumb`, `${base}/display`, `${base}/original`, `${base}/original?download`]) {
+    expect((await dan.page.request.get(url)).status(), url).toBe(404);
+    expect((await cleo.page.request.get(url)).status(), url).toBe(200);
+    expect((await host.request.get(url)).status(), url).toBe(200);
+  }
+  const danZip = Buffer.from(await (await dan.page.request.get(`${path}/photos.zip`)).body());
+  expect(danZip.includes("dan-")).toBe(true);
+  expect(danZip.includes("cleo-")).toBe(false);
+  const danList = (await (await dan.page.request.get(`${path}/slideshow/photos`)).json()) as { ids: string[] };
+  expect(danList.ids).toEqual([dan.photo]);
+
+  await host.goto(`${path}/slideshow`);
+  await expect(host.getByText("Everyone's photos appear")).toBeVisible();
+  await expect(host.locator("img")).toHaveCount(0);
+
+  runSql(`UPDATE events SET reveal_at = ${Date.now() - 1000} WHERE id = ${id}`);
+  await dan.page.reload();
+  await expect(dan.page.locator("#grid button.open")).toHaveCount(2);
+  await expect(dan.page.getByText("Everyone's photos appear")).toHaveCount(0);
+  expect((await dan.page.request.get(`${base}/thumb`)).status()).toBe(200);
+});
+
+test("with Only me, guests only ever see their own photos", async ({ browser }) => {
+  const host = await signedInHost(browser, `only-me-${RUN}@example.com`);
+  const { path, id } = await createEvent(host, `Only me ${RUN}`);
+  const saved = host.waitForResponse((res) => res.url().endsWith(`/host/events/${id}`) && res.request().method() === "GET");
+  await host.getByRole("radio", { name: "Only me" }).check();
+  await saved;
+  await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
+  await host.reload();
+  await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
+
+  const cleo = await guestWithPhoto(browser, path, "Cleo");
+  const dan = await guestWithPhoto(browser, path, "Dan");
+  await expect(dan.page.getByText("The hosts are collecting everyone's photos.")).toBeVisible();
+  expect((await dan.page.request.get(`${path}/photos/${cleo.photo}/thumb`)).status()).toBe(404);
+
+  await host.goto(path);
+  await expect(host.locator("#grid button.open")).toHaveCount(2);
+});

@@ -7,6 +7,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookMenuItem, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, loadChallenges, type Challenge } from "./challenges";
+import { REVEAL_CSS, RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
@@ -125,6 +126,7 @@ export type PageProps = {
   faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
   guestbook: boolean;
+  reveal: { reveal: Reveal; othersCount: number } | null;
 };
 
 function AdminBar({ event }: { event: EventRow }) {
@@ -477,11 +479,12 @@ export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
-    <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={photos.length} />
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
+      {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>
         Highlights are photos picked by the host.
@@ -494,7 +497,7 @@ export function EventDocument({ p }: { p: PageProps }) {
         ))}
       </div>
       <p id="empty" class={p.viewOnly ? undefined : "to-shutter"} hidden={photos.length > 0}>
-        {p.viewOnly ? "No photos yet" : "Add the first photo"}
+        {p.viewOnly ? "No photos yet" : p.reveal && !isHost ? "Add your first photo" : "Add the first photo"}
       </p>
       {p.guestbook ? <Guestbook token={event.share_token} isHost={isHost} /> : null}
       <form id="digest" class="card" hidden>
@@ -538,22 +541,22 @@ export function EventDocument({ p }: { p: PageProps }) {
   );
 }
 
-async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
+async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
   const result = await env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
       COALESCE(guest_id = ?, 0) AS mine, approved = 0 AS pending
-    FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) AND (? = ''OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
+    FROM photos WHERE event_id = ? AND ((approved = 1 AND ? = 1) OR guest_id = ?) AND (? = ''OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, gid, event.id, gid, by, by, mine ? 1 : 0, gid)
+    .bind(name, gid, event.id, everyone ? 1 : 0, gid, by, by, mine ? 1 : 0, gid)
     .all<PhotoRow>();
   return result.results;
 }
 
 // The chips and the tiles for one view, for the page to swap in without a reload.
-async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort, by: string, mine: boolean): Promise<Response> {
-  const photos = await loadPhotos(env, event, name, gid, sort, by, mine);
+async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<Response> {
+  const photos = await loadPhotos(env, event, name, gid, everyone, sort, by, mine);
   return renderPage(
     <>
       <Chips sort={sort} by={by} />
@@ -566,19 +569,25 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
   );
 }
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+  const revealed = isRevealed(reveal);
+  const everyone = isHost || revealed;
   const faces = await env.DB.prepare(
     "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
   )
     .bind(gid, event.id)
     .first<{ enabled: number; opted: number }>();
-  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) ORDER BY guest_name").bind(event.id, gid).all<{ guest_name: string }>()).results;
-  const photos = await loadPhotos(env, event, name, gid, sort, by, mine);
+  const uploaders = (
+    await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND ((approved = 1 AND ? = 1) OR guest_id = ?) ORDER BY guest_name")
+      .bind(event.id, everyone ? 1 : 0, gid)
+      .all<{ guest_name: string }>()
+  ).results;
+  const photos = await loadPhotos(env, event, name, gid, everyone, sort, by, mine);
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const welcome = await env.DB.prepare(
-    "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1) AS cover FROM events WHERE id = ?",
+    "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (? = 1 OR guest_id = ?)) AS cover FROM events WHERE id = ?",
   )
-    .bind(event.id)
+    .bind(everyone ? 1 : 0, gid, event.id)
     .first<{ note: string | null; cover: string | null; just_me: number }>();
   const props: PageProps = {
     event,
@@ -596,8 +605,14 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     faces: { enabled: faces?.enabled === 1, opted: faces?.opted === 1 },
     viewOnly: welcome?.just_me === 1 && !isHost,
     guestbook: welcome?.just_me !== 1,
+    reveal: revealed ? null : { reveal, othersCount: await othersCount(env, event, gid) },
   };
   return renderPage(<EventDocument p={props} />);
+}
+
+async function othersCount(env: Env, event: EventRow, gid: string): Promise<number> {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?").bind(event.id, gid).first<{ n: number }>();
+  return row!.n;
 }
 
 // JSON that is safe to put inside an inline script.
@@ -1624,11 +1639,12 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     const gid = existing ?? crypto.randomUUID();
     const isHost = (await sessionEmail(request, env)) === event.host_email;
     const mine = params.get("mine") === "1";
-    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, sort, by, mine);
+    const reveal = await loadReveal(env, event.id);
+    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine);
     if (!isHost) {
       await env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, ?, ?)").bind(event.id, gid, Date.now()).run();
     }
-    const page = await eventPage(event, name, isHost, env, gid, sort, by, mine);
+    const page = await eventPage(event, name, isHost, env, gid, reveal, sort, by, mine);
     if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;
   }

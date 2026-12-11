@@ -1,6 +1,7 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
 import { SHARE_ORIGIN, authPage, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
+import { REVEALED_SQL } from "./reveal";
 
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number };
 
@@ -121,9 +122,9 @@ type Subscriber = { id: number; email: string; token: string; last_sent_at: numb
 export async function runDigests(env: Env, now = Date.now()): Promise<void> {
   const subs = await env.DB.prepare(
     `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
-    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ?`,
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
   )
-    .bind(now - DIGEST_MIN_GAP_MS)
+    .bind(now - DIGEST_MIN_GAP_MS, now)
     .all<Subscriber>();
   for (const sub of subs.results) {
     const fresh = await env.DB.prepare(
@@ -163,9 +164,9 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
     `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
-      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?`,
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
   )
-    .bind(RECAP_DELAY_DAYS * DAY_MS, now, now)
+    .bind(RECAP_DELAY_DAYS * DAY_MS, now, now, now)
     .all<RecapSubscriber>();
   for (const sub of subs.results) {
     const starred = await env.DB.prepare(
