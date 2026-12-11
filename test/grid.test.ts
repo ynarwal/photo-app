@@ -103,7 +103,8 @@ describe("photo grid", () => {
     expect(page).toContain(`data-id="${id}"`);
     expect(page).toContain('id="viewer"');
     expect(page).toContain('id="stage"');
-    expect(page).toContain("touch-action: none");
+    expect(page).toContain("scroll-snap-type: x mandatory");
+    expect(page).toContain("touch-action: pan-x pinch-zoom");
     expect(page).toContain('addEventListener("pointerup"');
   });
 });
