@@ -162,7 +162,7 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
 
 const WAITING_STYLES = `html, body { margin: 0; height: 100%; background: #111214; color: #f4f5f7; font-family: system-ui, sans-serif; }
 main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 48px 24px; text-align: center; }
-.name { margin: 0; padding: 12px 24px; background: #1f4fd8; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: clamp(1.5rem, 4vw, 3rem); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.name { margin: 0; padding: 12px 24px; background: #1f4fd8; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: clamp(1.5rem, 4vw, 3rem); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .when { margin: 0; max-width: 24ch; font-size: clamp(1.75rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.15; }
 .qr { width: min(240px, 40vh); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 12px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: 100%; }

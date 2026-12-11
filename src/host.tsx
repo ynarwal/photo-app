@@ -132,7 +132,7 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 .sheet.a4 { max-width: 30rem; }
 .face { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
-.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; flex: none; font-size: 9cqw; line-height: 1.1; margin: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font-size: 9cqw; line-height: 1.1; margin: 0; overflow-wrap: normal; text-wrap: balance; }
 .face h2.long { font-size: 6.5cqw; }
 .face p { margin: 1cqw 0; }
 .face .when { font-size: 4cqw; }
@@ -1020,13 +1020,12 @@ const HOST_HOME_CSS = `
 a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
 a.fab svg { width: 28px; height: 28px; }
 a.new-event { display: none; }
-.who { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8125rem; }
+.who { margin: 0 0 var(--space-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 .new-sheet-hint { margin: 0 0 var(--space-sm); color: var(--muted); }
 @media (min-width: 900px) {
   a.fab { display: none; }
   body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); margin-bottom: var(--space-md); border-radius: var(--radius-control); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; text-decoration: none; }
-  .who { max-width: 20rem; }
 }
 `;
 
@@ -1071,9 +1070,6 @@ function NewEventSheet() {
 function HostHomePage({ email, events }: { email: string; events: EventCard[] }) {
   const account = (
     <form method="post" action="/logout" class="account">
-      <span class="who" title={`Signed in as ${email}`}>
-        {email}
-      </span>
       <button type="submit" class="secondary">
         Sign out
       </button>
@@ -1082,6 +1078,9 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
   return (
     <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_HOME_CSS} bodyClass="host">
       <AppBar title="Your events" right={account} />
+      <p class="who" title={`Signed in as ${email}`}>
+        {email}
+      </p>
       <a class="new-event" href="/host/new">
         New event
       </a>
