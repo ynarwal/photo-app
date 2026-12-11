@@ -192,12 +192,20 @@ dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
 dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 dialog.sheet button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
 dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-#failed { list-style: none; margin: 0; padding: 0; }
-#failed p { margin: var(--space-sm) 0 0; color: var(--void-red); }
+#unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }
+#unsent-reason { margin: var(--space-sm) 0 0; color: var(--fg); }
+#unsent-reason.failed { color: var(--void-red); }
 .uploading { position: relative; min-width: 0; }
-.uploading > div { position: relative; opacity: 0.5; }
+.uploading button.local { display: block; width: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
 .uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-.uploading svg { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; transform: rotate(-90deg); fill: none; stroke: var(--print-white); stroke-width: 2; }
+.uploading .cloud { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); pointer-events: none; }
+.uploading .cloud svg { display: block; width: 28px; height: 28px; fill: none; stroke: var(--print-white); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.uploading .cloud .ring { transform: rotate(-90deg); transform-origin: 14px 14px; stroke: var(--flash-yellow); stroke-width: 2; }
+.uploading .cloud .slash { display: none; }
+.uploading[data-state="failed"] .cloud { background: var(--void-red); }
+.uploading[data-state="failed"] .cloud .slash { display: block; }
+.uploading[data-state="failed"] .cloud .ring { display: none; }
+#status button { width: auto; min-height: 0; margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; }
 figure.arrived { animation: arrive 200ms ease-out; }
 @keyframes arrive { from { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, figure.arrived { animation: none; } }

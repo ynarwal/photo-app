@@ -26,6 +26,8 @@ test("the host uploads to their own event without typing a name", async ({ brows
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#me")).toHaveAttribute("aria-label", "Change name, now Host");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("#grid .uploading, #grid button.open")).toHaveCount(1);
   await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator(".uploading")).toHaveCount(0);
   await expect(page.locator("button.open")).toHaveAttribute("data-name", "Host");
 });
