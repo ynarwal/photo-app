@@ -199,6 +199,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     welcome: { note: SAMPLE_NOTE, cover: null },
     faces: { enabled: false, opted: false },
     viewOnly: false,
+    guestbook: false,
   };
   const isSignedIn = (await sessionEmail(request, env)) !== null;
   const page = await (await renderPage(<EventDocument p={props} />)).text();
