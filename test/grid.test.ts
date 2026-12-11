@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
+let uploadCount = 0;
 const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
 
 async function addEvent(token: string) {
@@ -15,7 +16,7 @@ async function addEvent(token: string) {
 
 async function upload(token: string, name: string) {
   const body = new FormData();
-  body.append("original", jpeg(7));
+  body.append("original", new File([new Uint8Array([++uploadCount, 0, 0, 0, 0, 0, 0])], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", jpeg(3));
   const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
     method: "POST",
