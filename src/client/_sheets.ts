@@ -1,0 +1,39 @@
+const SWIPE_CLOSE = 60;
+let opener: Element | null = null;
+
+export function openSheet(sheet: HTMLDialogElement) {
+  opener = document.activeElement;
+  sheet.showModal();
+}
+
+function setUpSheet(sheet: HTMLDialogElement) {
+  let startY: number | null = null;
+  if (!sheet.querySelector(".sheet-header")) {
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "sheet-x";
+    x.setAttribute("aria-label", "Close");
+    x.textContent = "×";
+    x.addEventListener("click", () => sheet.close());
+    sheet.prepend(x);
+  }
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
+  sheet.addEventListener("pointerup", (e) => {
+    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
+    startY = null;
+  });
+  sheet.addEventListener("pointercancel", () => { startY = null; });
+  sheet.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const stops = [...sheet.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge) return;
+    e.preventDefault();
+    (e.shiftKey ? stops[stops.length - 1] : stops[0])!.focus();
+  });
+  sheet.addEventListener("close", () => (opener as HTMLElement | null)?.focus());
+}
+
+for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
+for (const cancel of document.querySelectorAll("dialog.sheet .cancel")) cancel.addEventListener("click", () => cancel.closest("dialog")!.close());

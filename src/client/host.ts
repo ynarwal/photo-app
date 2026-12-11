@@ -1,0 +1,147 @@
+import { openSheet } from "./_sheets";
+
+const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
+const EVENT_ID = coverSheet.dataset.eventId!;
+const SHARE_TOKEN = coverSheet.dataset.shareToken!;
+const TOAST_MS = 1500;
+const NEAR_END_PX = 200;
+
+const toast = document.getElementById("toast")!;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+function showToast(text: string) {
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), TOAST_MS);
+}
+
+const coverChange = document.getElementById("cover-change");
+if (coverChange) {
+  const coverGrid = document.getElementById("cover-grid")!;
+  const welcomeForm = document.querySelector<HTMLFormElement>(".welcome-form")!;
+  const coverField = welcomeForm.elements.namedItem("cover") as HTMLInputElement;
+  const photoBase = `/e/${SHARE_TOKEN}/photos/`;
+  let loaded = 0;
+  let more = true;
+  let loading = false;
+
+  const chooseCover = (id: string) => {
+    coverField.value = id;
+    coverSheet.close();
+    welcomeForm.requestSubmit();
+  };
+
+  const loadCovers = async (): Promise<void> => {
+    if (loading || !more) return;
+    loading = true;
+    const res = await fetch(`/host/events/${EVENT_ID}/cover-photos?offset=${loaded}`);
+    loading = false;
+    if (!res.ok) return;
+    const page = (await res.json()) as { more: boolean; ids: string[] };
+    more = page.more;
+    loaded += page.ids.length;
+    for (const id of page.ids) {
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "tile";
+      tile.setAttribute("aria-label", "Use this photo");
+      if (id === coverField.value) tile.setAttribute("aria-current", "true");
+      const img = document.createElement("img");
+      img.src = photoBase + id + "/thumb";
+      img.alt = "";
+      img.loading = "lazy";
+      tile.append(img);
+      tile.addEventListener("click", () => chooseCover(id));
+      coverGrid.append(tile);
+    }
+    if (more && coverGrid.scrollHeight <= coverGrid.clientHeight) await loadCovers();
+  };
+
+  welcomeForm.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("#cover-change")) return;
+    openSheet(coverSheet);
+    void loadCovers();
+  });
+  document.getElementById("cover-none")!.addEventListener("click", () => chooseCover(""));
+  coverGrid.addEventListener("scroll", () => {
+    if (coverGrid.scrollTop + coverGrid.clientHeight >= coverGrid.scrollHeight - NEAR_END_PX) void loadCovers();
+  });
+}
+
+const revokeForm = document.querySelector<HTMLFormElement>(".revoke")!;
+const revokeSheet = document.getElementById("revoke-sheet") as HTMLDialogElement;
+revokeForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  openSheet(revokeSheet);
+});
+document.getElementById("revoke-confirm")!.addEventListener("click", () => revokeForm.submit());
+
+async function saveInPlace(form: HTMLFormElement, refresh: (page: Document) => void) {
+  const buttons = form.querySelectorAll("button");
+  for (const b of buttons) b.disabled = true;
+  try {
+    const res = await fetch(form.action, { method: "POST", body: new FormData(form), redirect: "follow" });
+    if (!res.ok || !res.url.includes("/host/events/")) throw new Error("save failed");
+    const page = new DOMParser().parseFromString(await res.text(), "text/html");
+    refresh(page);
+    showToast("Saved");
+  } catch {
+    showToast("Couldn't save. Try again.");
+  }
+  for (const b of buttons) b.disabled = false;
+}
+
+const settingsCard = document.getElementById("settings-card")!;
+settingsCard.addEventListener("submit", (e) => {
+  const form = e.target as HTMLFormElement;
+  if (form.classList.contains("extend")) return;
+  e.preventDefault();
+  void saveInPlace(form, (page) => {
+    settingsCard.innerHTML = page.getElementById("settings-card")!.innerHTML;
+    document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
+  });
+});
+settingsCard.addEventListener("change", (e) => {
+  const input = e.target as HTMLInputElement;
+  const form = input.form!;
+  if (input.getAttribute("role") !== "switch") return;
+  if (!form.classList.contains("protect")) return form.requestSubmit();
+  if (!input.checked) return form.requestSubmit();
+  const pw = form.querySelector<HTMLElement>(".pw")!;
+  const field = pw.querySelector("input")!;
+  pw.hidden = false;
+  field.disabled = false;
+  field.required = true;
+  field.focus();
+});
+
+const welcomeFormEl = document.querySelector<HTMLFormElement>(".welcome-form")!;
+welcomeFormEl.addEventListener("submit", (e) => {
+  e.preventDefault();
+  void saveInPlace(welcomeFormEl, (page) => {
+    const row = page.querySelector(".cover-row");
+    if (row) welcomeFormEl.querySelector(".cover-row")!.innerHTML = row.innerHTML;
+  });
+});
+
+const readout = document.getElementById("hour-readout")!;
+for (const bar of document.querySelectorAll<HTMLElement>(".hours .bar")) {
+  const show = () => { readout.textContent = bar.dataset.label ?? ""; };
+  bar.addEventListener("mouseenter", show);
+  bar.addEventListener("focus", show);
+}
+
+document.querySelector(".print")!.addEventListener("click", () => print());
+document.querySelector<HTMLElement>(".copy")!.addEventListener("click", async (e) => {
+  await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);
+  showToast("Copied");
+});
+
+if (navigator.share) {
+  const button = document.querySelector<HTMLElement>(".share")!;
+  button.hidden = false;
+  button.addEventListener("click", () => {
+    navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
+  });
+}
