@@ -1,5 +1,6 @@
 import { raw } from "hono/html";
 import { sessionEmail } from "./auth";
+import { clientScriptUrl } from "./client-scripts";
 import { authPage, badRequest, formatEventDate, installHead, manifestResponse, notFound, photoCount } from "./html";
 import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
@@ -498,6 +499,7 @@ function EventDocument({ p }: { p: PageProps }) {
         </button>
       </div>
       <script dangerouslySetInnerHTML={{ __html: clientScript(p) }} />
+      <script type="module" src={clientScriptUrl("viewer")} />
     </Layout>
   );
 }
@@ -791,7 +793,6 @@ function show(button) {
   loadComments();
 }
 const stage = document.getElementById("stage");
-const slidePrev = document.getElementById("slide-prev");
 function fillSlide(side, button) {
   const slide = document.getElementById("slide-" + side);
   const img = document.getElementById(side + "-img");
@@ -799,83 +800,30 @@ function fillSlide(side, button) {
   if (button) img.src = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
   else img.removeAttribute("src");
 }
-function centerStage() { stage.scrollLeft = slidePrev.hidden ? 0 : stage.clientWidth; }
-let scrollTimer = 0;
-function settleStrip() {
-  const width = stage.clientWidth;
-  if (!width) return;
-  const offset = slidePrev.hidden ? 0 : width;
-  const moved = Math.round((stage.scrollLeft - offset) / width);
-  if (moved === 0) return;
-  const target = moved < 0 ? neighbour(current.closest("figure"), "previousElementSibling") : neighbour(current.closest("figure"), "nextElementSibling");
+function centerStage() { viewer.dispatchEvent(new Event("viewer-center")); }
+viewer.addEventListener("viewer-step", (e) => {
+  const key = e.detail < 0 ? "previousElementSibling" : "nextElementSibling";
+  const target = neighbour(current.closest("figure"), key);
   if (target) show(target);
   else centerStage();
   revealBar();
-}
-stage.addEventListener("scroll", () => { clearTimeout(scrollTimer); scrollTimer = setTimeout(settleStrip, 120); });
-stage.addEventListener("scrollend", () => { clearTimeout(scrollTimer); settleStrip(); });
-const CLOSE_DRAG_DISTANCE = 120;
-const CLOSE_DRAG_START = 10;
-let drag = null;
-stage.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, active: false }; });
-stage.addEventListener("pointermove", (e) => {
-  if (!drag) return;
-  const dx = e.clientX - drag.x;
-  const dy = e.clientY - drag.y;
-  const isDownward = dy > CLOSE_DRAG_START && dy > Math.abs(dx);
-  if (!drag.active && isDownward) { drag.active = true; stage.setPointerCapture(e.pointerId); }
-  if (!drag.active || REDUCED_MOTION.matches) return;
-  stage.classList.remove("springing");
-  stage.style.transform = "translateY(" + Math.max(0, dy) + "px)";
-  viewer.style.setProperty("--fade", String(Math.max(0.2, 1 - dy / (CLOSE_DRAG_DISTANCE * 3))));
 });
-function endDrag(e) {
-  if (!drag) return;
-  const wasActive = drag.active;
-  const dy = e.clientY - drag.y;
-  drag = null;
-  if (!wasActive) { revealBar(); return; }
-  if (e.type === "pointerup" && dy >= CLOSE_DRAG_DISTANCE) {
-    stage.style.transform = "";
-    viewer.style.removeProperty("--fade");
-    closeViewer();
-    return;
-  }
-  stage.classList.add("springing");
-  stage.style.transform = "";
-  viewer.style.removeProperty("--fade");
-}
-stage.addEventListener("pointerup", endDrag);
-stage.addEventListener("pointercancel", endDrag);
+viewer.addEventListener("viewer-activity", () => revealBar());
+viewer.addEventListener("viewer-close", () => closeViewer());
 stage.addEventListener("click", () => revealBar());
 function tileImage(button) { return button?.querySelector("img"); }
-function withPhotoTransition(button, change) {
-  const canAnimate = document.startViewTransition && !REDUCED_MOTION.matches && tileImage(button);
-  if (!canAnimate) { change(); return; }
-  tileImage(button).style.viewTransitionName = "photo";
-  document.startViewTransition(() => {
-    tileImage(button).style.viewTransitionName = "";
-    full.style.viewTransitionName = "photo";
-    change();
-  }).finished.finally(() => { full.style.viewTransitionName = ""; });
+function transition(tile, opening, change) {
+  viewer.dispatchEvent(new CustomEvent("viewer-transition", { detail: { tile, opening, change } }));
 }
 function openViewer(button) {
   opener = button;
   show(button);
-  withPhotoTransition(button, () => { viewer.showModal(); centerStage(); });
+  transition(tileImage(button), true, () => { viewer.showModal(); centerStage(); });
   revealBar();
 }
 function closeViewer() {
   if (!viewer.open) return;
-  const tile = tileImage(current);
-  const canAnimate = document.startViewTransition && !REDUCED_MOTION.matches && tile;
-  if (!canAnimate) { viewer.close(); return; }
-  full.style.viewTransitionName = "photo";
-  document.startViewTransition(() => {
-    full.style.viewTransitionName = "";
-    tile.style.viewTransitionName = "photo";
-    viewer.close();
-  }).finished.finally(() => { tile.style.viewTransitionName = ""; });
+  transition(tileImage(current), false, () => viewer.close());
 }
 async function loadComments() {
   const box = document.getElementById("comments");
