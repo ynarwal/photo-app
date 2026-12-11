@@ -64,7 +64,15 @@ function photoPaths(token: string, photo: string) {
 async function expectSees(token: string, cookie: string, photo: string, sees: boolean) {
   const status = sees ? 200 : 404;
   for (const path of photoPaths(token, photo)) expect((await call("GET", path, cookie)).status, path).toBe(status);
-  const views = [`/e/${token}`, `/e/${token}?fragment=1`, `/e/${token}?sort=oldest`, `/e/${token}/slideshow/photos`];
+  const uploader = await env.DB.prepare("SELECT guest_name FROM photos WHERE id = ?").bind(photo).first<string>("guest_name");
+  const views = [
+    `/e/${token}`,
+    `/e/${token}?fragment=1`,
+    `/e/${token}?sort=oldest`,
+    `/e/${token}?by=${uploader}`,
+    `/e/${token}?fragment=1&by=${uploader}`,
+    `/e/${token}/slideshow/photos`,
+  ];
   for (const path of views) expect((await text(path, cookie)).includes(photo), path).toBe(sees);
   for (const path of [`/e/${token}/photos.zip`, `/e/${token}/photos.zip?ids=${photo}`]) {
     expect((await zipText(path, cookie)).includes(photo.slice(0, 8)), path).toBe(sees);
@@ -95,6 +103,10 @@ describe("surprise reveal", () => {
     await expectSees(token, host, bobPhoto, true);
 
     expect((await call("POST", `/e/${token}/photos/${annPhoto}/like`, bob)).status).toBe(404);
+    expect((await call("DELETE", `/e/${token}/photos/${annPhoto}/like`, bob)).status).toBe(404);
+    const bobMine = await text(`/e/${token}?fragment=1&mine=1`, bob);
+    expect(bobMine).toContain(bobPhoto);
+    expect(bobMine).not.toContain(annPhoto);
     const comment = await call("POST", `/e/${token}/photos/${annPhoto}/comments`, bob, JSON.stringify({ body: "hi" }));
     expect(comment.status).toBe(404);
 
@@ -134,6 +146,37 @@ describe("surprise reveal", () => {
 
     expect((await setReveal("reveal=now")).status).toBe(303);
     await expectSees(token, bob, annPhoto, true);
+  });
+
+  it("keeps the host's cover photo and highlights from guests who didn't take them until the reveal", async () => {
+    const token = "e6".repeat(16);
+    const { eventId, host, ann, bob, annPhoto, setReveal } = await setup(token);
+    await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ?").bind(annPhoto, eventId).run();
+    expect((await call("POST", `/e/${token}/photos/${annPhoto}/star`, host)).status).toBe(200);
+    expect((await setReveal(`reveal=at&reveal_at=${Date.now() + DAY}`)).status).toBe(303);
+
+    expect(await text(`/e/${token}`, bob)).not.toContain(annPhoto);
+    expect(await text(`/e/${token}`, ann)).toContain(`/photos/${annPhoto}/display`);
+    expect(await text(`/e/${token}`, ann)).toContain('data-starred="1"');
+
+    await env.DB.prepare("UPDATE events SET reveal_at = ? WHERE id = ?").bind(Date.now() - 1000, eventId).run();
+    const bobPage = await text(`/e/${token}`, bob);
+    expect(bobPage).toContain(`/photos/${annPhoto}/display`);
+    expect(bobPage).toContain('data-starred="1"');
+  });
+
+  it("never sends digests or recaps with Only me", async () => {
+    const token = "e7".repeat(16);
+    const { eventId, annPhoto, setReveal } = await setup(token);
+    await env.DB.prepare("UPDATE photos SET starred_at = ? WHERE id = ?").bind(Date.now(), annPhoto).run();
+    await env.DB.prepare("INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, 'bob@example.com', ?, ?, 0, 0)")
+      .bind(eventId, BOB_ID, "7".repeat(32))
+      .run();
+    expect((await setReveal("reveal=never")).status).toBe(303);
+    const sent = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    await runDigests(env, Date.now() + 30 * DAY);
+    await runRecaps(env, Date.parse("2026-06-01") + 30 * DAY);
+    expect(sent).not.toHaveBeenCalled();
   });
 
   it("rejects a reveal choice it can't read and keeps the old one", async () => {

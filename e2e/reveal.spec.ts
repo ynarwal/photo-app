@@ -76,8 +76,10 @@ test("a hidden photo's URLs are refused to other guests until the reveal time", 
 
 test("with Only me, guests only ever see their own photos", async ({ browser }) => {
   const host = await signedInHost(browser, `only-me-${RUN}@example.com`);
-  const { path } = await createEvent(host, `Only me ${RUN}`);
+  const { path, id } = await createEvent(host, `Only me ${RUN}`);
+  const saved = host.waitForResponse((res) => res.url().endsWith(`/host/events/${id}`) && res.request().method() === "GET");
   await host.getByRole("radio", { name: "Only me" }).check();
+  await saved;
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
   await host.reload();
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();

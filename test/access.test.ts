@@ -408,6 +408,40 @@ describe("a visitor with no session", () => {
   });
 });
 
+describe("another guest of the same event before the reveal", () => {
+  it("cannot reach a hidden photo through any route", async () => {
+    const H_TOKEN = "a8".repeat(16);
+    const H_PHOTO = "88888888-0000-0000-0000-000000000008";
+    const id = await makeEvent("access-h@example.com", "Surprise party H", H_TOKEN, H_PHOTO);
+    await env.DB.prepare("UPDATE events SET reveal_mode = 'at', reveal_at = ? WHERE id = ?").bind(Date.now() + 3600_000, id).run();
+    await env.DB.prepare("UPDATE photos SET guest_id = 'a1a1a1a1-0000-0000-0000-000000000001' WHERE id = ?").bind(H_PHOTO).run();
+    const bob = `guest_name=Bob; guest_id_${H_TOKEN}=b2b2b2b2-0000-0000-0000-000000000002`;
+    const refused = [
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/thumb`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/display`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/original`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/original?download`],
+      ["GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/comments`],
+      ["POST", `/e/${H_TOKEN}/photos/${H_PHOTO}/comments`],
+      ["POST", `/e/${H_TOKEN}/photos/${H_PHOTO}/like`],
+      ["DELETE", `/e/${H_TOKEN}/photos/${H_PHOTO}/like`],
+    ];
+    for (const [method, path] of refused) {
+      expect((await call(method!, path!, bob)).status, `${method} ${path}`).toBe(404);
+    }
+    const lists = [`/e/${H_TOKEN}`, `/e/${H_TOKEN}?fragment=1`, `/e/${H_TOKEN}/photos.zip`, `/e/${H_TOKEN}/photos.zip?ids=${H_PHOTO}`, `/e/${H_TOKEN}/slideshow`, `/e/${H_TOKEN}/slideshow/photos`];
+    for (const path of lists) {
+      const res = await call("GET", path, bob);
+      expect(res.status, path).toBe(200);
+      expect(res.text, path).not.toContain(H_PHOTO);
+      expect(res.text, path).not.toContain(H_PHOTO.slice(0, 8));
+    }
+    const ann = `guest_name=Ann; guest_id_${H_TOKEN}=a1a1a1a1-0000-0000-0000-000000000001`;
+    expect((await call("GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/thumb`, ann)).status).toBe(200);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM comments JOIN photos ON photos.id = comments.photo_id WHERE photos.event_id = ?").bind(id).first()).toEqual({ n: 0 });
+  });
+});
+
 describe("a guest with the link of a password-protected event", () => {
   it("is refused on every event route until they enter the password", async () => {
     for (const [method, path] of eventPaths(C_TOKEN, C_PHOTO)) {
