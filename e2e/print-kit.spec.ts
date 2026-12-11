@@ -1,0 +1,86 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Browser } from "@playwright/test";
+import { BASE_URL, runSql } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+
+async function hostWithEvent(browser: Browser, label: string, stubShare: boolean) {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'kit-${label}-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 390, height: 800 } });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  if (stubShare) {
+    await host.addInitScript(() => {
+      const shared: unknown[] = [];
+      Object.assign(window, { shared });
+      navigator.share = async (data) => {
+        shared.push(data);
+      };
+    });
+  }
+  const name = `Kit ${label} ${RUN}`;
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  return { host, name, link };
+}
+
+test("host prints a table tent with an upside-down back and a Letter welcome sign with the full link", async ({ browser }) => {
+  const { host, name, link } = await hostWithEvent(browser, "print", false);
+  await host.getByRole("link", { name: "Print kit" }).click();
+  await expect(host.locator(".appbar h1")).toHaveText("Print kit");
+
+  await host.getByRole("link", { name: "Table tent" }).click();
+  await expect(host.locator(".sheet .face")).toHaveCount(2);
+  await expect(host.locator(".sheet .face").first()).toHaveClass(/flip/);
+  await expect(host.locator(".sheet .face").last()).not.toHaveClass(/flip/);
+  await expect(host.locator(".sheet .face").last().locator("h2")).toHaveText(name);
+  await expect(host.locator(".sheet .face").last().locator(".url")).toContainText(link.replace("https://", ""));
+
+  await host.getByRole("link", { name: "Welcome sign" }).click();
+  await host.getByRole("link", { name: "US Letter" }).click();
+  await expect(host).toHaveURL(/layout=a4&paper=letter/);
+  const box = await host.locator(".sheet").boundingBox();
+  expect(box!.width / box!.height).toBeCloseTo(8.5 / 11, 1);
+  await expect(host.locator(".sheet .band")).toHaveText("Share your photos");
+  await expect(host.locator(".sheet .how")).toHaveText("Scan to add your photos, no app needed");
+  await expect(host.locator(".sheet .url")).toContainText(link.replace("https://", ""));
+});
+
+test("host opens the Messages sheet, copies the invite and shares the reminder", async ({ browser }) => {
+  const { host, name, link } = await hostWithEvent(browser, "msg", true);
+  await host.getByRole("button", { name: "Ready-made messages" }).click();
+  const sheet = host.locator("#messages-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator(".msg p")).toHaveCount(3);
+  await expect(sheet.locator("#msg-invite")).toContainText(name);
+  await expect(sheet.locator("#msg-invite")).toContainText("Friday 15 January");
+  await expect(sheet.locator("#msg-invite")).toContainText(link);
+  await expect(sheet.locator("#msg-reminder")).toContainText(link);
+  await expect(sheet.locator("#msg-last-call")).toContainText("Last call for photos!");
+
+  const invite = await sheet.locator("#msg-invite").textContent();
+  await sheet.getByRole("button", { name: "Copy invite" }).click();
+  await expect(sheet.getByRole("button", { name: "Copied invite" })).toBeVisible();
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(invite);
+
+  const reminder = await sheet.locator("#msg-reminder").textContent();
+  await sheet.getByRole("button", { name: "Share reminder" }).click();
+  const shared = await host.evaluate(() => (window as unknown as { shared: unknown[] }).shared);
+  expect(shared).toEqual([{ text: reminder }]);
+});
+
+test("Messages sheet hides Share when the browser can't share", async ({ browser }) => {
+  const { host } = await hostWithEvent(browser, "noshare", false);
+  await host.getByRole("button", { name: "Ready-made messages" }).click();
+  const sheet = host.locator("#messages-sheet");
+  await expect(sheet.getByRole("button", { name: "Copy reminder" })).toBeVisible();
+  await expect(sheet.locator(".msg-share")).toHaveCount(3);
+  for (const button of await sheet.locator(".msg-share").all()) await expect(button).toBeHidden();
+});

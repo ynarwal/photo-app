@@ -145,3 +145,23 @@ if (navigator.share) {
     navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
   });
 }
+
+const messagesSheet = document.getElementById("messages-sheet") as HTMLDialogElement;
+document.getElementById("messages")!.addEventListener("click", () => openSheet(messagesSheet));
+const messageText = (button: HTMLElement) => document.getElementById(button.dataset.for!)!.textContent!;
+for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-copy")) {
+  const label = button.firstChild!;
+  button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(messageText(button));
+    label.textContent = "Copied";
+    setTimeout(() => { label.textContent = "Copy"; }, TOAST_MS);
+  });
+}
+if (navigator.share) {
+  for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-share")) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      navigator.share({ text: messageText(button) }).catch(() => {});
+    });
+  }
+}

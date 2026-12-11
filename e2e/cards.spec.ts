@@ -17,7 +17,7 @@ async function hostOnCardsPage(browser: import("@playwright/test").Browser, name
   await host.getByLabel("Event name").fill(`${name} ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  await host.getByRole("link", { name: "Print cards" }).click();
+  await host.getByRole("link", { name: "Print kit" }).click();
   return host;
 }
 
@@ -25,7 +25,7 @@ test("print cards page renders the QR code and event name for each layout", asyn
   const host = await hostOnCardsPage(browser, "Cards party");
   const name = `Cards party ${RUN}`;
 
-  for (const [layout, faces] of [["A6 card", 1], ["Tent card", 2], ["A4 sign", 1]] as const) {
+  for (const [layout, faces] of [["Cards", 1], ["Table tent", 2], ["Welcome sign", 1]] as const) {
     await host.getByRole("link", { name: layout }).click();
     await expect(host.locator(".sheet svg")).toHaveCount(faces);
     await expect(host.locator(".sheet h2").first()).toHaveText(name);
@@ -37,10 +37,11 @@ test("cards page has the cobalt band and a card preview in each size's proportio
   const host = await hostOnCardsPage(browser, "Shape");
   await expect(host.locator(".appbar")).toHaveCSS("background-color", COBALT);
 
-  for (const [layout, ratio] of [["A6 card", 105 / 148], ["Tent card", 297 / 210], ["A4 sign", 210 / 297]] as const) {
+  for (const [layout, ratio] of [["Cards", 105 / 148], ["Table tent", 297 / 210], ["Welcome sign", 210 / 297]] as const) {
     await host.getByRole("link", { name: layout }).click();
     const box = await host.locator(".sheet").boundingBox();
     expect(box!.width / box!.height).toBeCloseTo(ratio, 1);
-    await expect(host.locator(".sheet .url").first()).not.toContainText(/[0-9a-f]{12}/);
+    if (layout === "Cards") await expect(host.locator(".sheet .url").first()).not.toContainText(/[0-9a-f]{12}/);
+    else await expect(host.locator(".sheet .url").first()).toContainText(/photos\.ynarwal\.com\/e\/[0-9a-f]{32}/);
   }
 });

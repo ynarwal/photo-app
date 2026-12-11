@@ -1,0 +1,72 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { readyMessages, type MessageEvent } from "../src/messages";
+
+const ORIGIN = "https://example.com";
+const LINK = `https://photos.ynarwal.com/e/${"ab".repeat(16)}`;
+const TEXT_MAX = 200;
+const OPEN: MessageEvent = { name: "Anna & Ben's wedding", eventDate: "2026-06-13", link: LINK, justMe: false, passwordNeeded: false, inviteOnly: false };
+
+function texts(event: MessageEvent) {
+  return Object.fromEntries(readyMessages(event).map((m) => [m.key, m.text]));
+}
+
+async function hash(token: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+describe("ready-made messages", () => {
+  it("fills the invite and reminder with the event name, date and link, and keeps each short", () => {
+    const m = texts(OPEN);
+    expect(m.invite).toBe(`You're invited to share photos from Anna & Ben's wedding on Saturday 13 June! Add yours here, no app needed: ${LINK}`);
+    expect(m.reminder).toContain("Anna & Ben's wedding");
+    expect(m.reminder).toContain(LINK);
+    expect(m["last-call"]).toContain("Scan the QR code on your table");
+    for (const event of [OPEN, { ...OPEN, passwordNeeded: true }, { ...OPEN, inviteOnly: true }, { ...OPEN, justMe: true }]) {
+      for (const text of Object.values(texts(event))) expect(text.length).toBeLessThanOrEqual(TEXT_MAX);
+    }
+  });
+
+  it("says a password is needed without giving one", () => {
+    const m = texts({ ...OPEN, passwordNeeded: true });
+    expect(m.invite).toMatch(/Ask me for the password too\.$/);
+    expect(m.reminder).toMatch(/Ask me for the password too\.$/);
+    expect(m["last-call"]).toMatch(/Ask us for the password\.$/);
+    expect(texts(OPEN).invite).not.toContain("password");
+  });
+
+  it("points invite-only guests at their emailed link instead of the shared one", () => {
+    for (const text of Object.values(texts({ ...OPEN, inviteOnly: true }))) {
+      expect(text).not.toContain(LINK);
+      expect(text).toMatch(/email/);
+    }
+  });
+
+  it("asks Just me guests to see the photos rather than add them", () => {
+    const m = texts({ ...OPEN, justMe: true });
+    expect(m.invite).toBe(`I'll be sharing photos from Anna & Ben's wedding on Saturday 13 June. See them here, no app needed: ${LINK}`);
+    expect(Object.values(m).join(" ")).not.toMatch(/add your/i);
+  });
+
+  it("puts the three messages in a sheet on the host page, escaped", async () => {
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await hash("tok-messages"), "messages@example.com", Date.now() + 3600_000)
+      .run();
+    const token = "d4".repeat(16);
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind("messages@example.com", "<b>Ben</b>", "2026-06-13", token, Date.now())
+      .first<{ id: number }>();
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}`, { headers: { cookie: "session=tok-messages" } });
+    const text = await res.text();
+    expect(text).toContain('id="messages"');
+    expect(text).toContain('<dialog id="messages-sheet"');
+    expect(text).toContain(`share photos from &#60;b&#62;Ben&#60;/b&#62; on Saturday 13 June! Add yours here, no app needed: https://photos.ynarwal.com/e/${token}`);
+    expect(text).not.toContain("<b>Ben</b>");
+    for (const noun of ["invite", "reminder", "last call"]) {
+      expect(text).toContain(`Copy<span class="vh"> ${noun}</span>`);
+      expect(text).toContain(`Share<span class="vh"> ${noun}</span>`);
+    }
+  });
+});
