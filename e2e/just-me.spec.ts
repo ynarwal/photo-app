@@ -71,3 +71,45 @@ test("a viewer of a Just me event gives a name on their first like, then likes a
   await expect(page.locator("#comments")).toContainText("Lovely");
   await expect(sheet).not.toBeVisible();
 });
+
+test("the host page of a Just me event hides print, approval, faces and upload stats; a normal event shows them", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'justme-host-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+
+  async function createEvent(name: string, mode: "Just me" | "Everyone can add photos") {
+    await host.goto("/host/new");
+    await host.getByLabel("Event name").fill(name);
+    await host.getByLabel("Date").fill("2027-01-15");
+    await host.getByLabel(mode).check();
+    await host.getByRole("button", { name: "Create event" }).click();
+    await expect(host.locator("section.event")).toBeVisible();
+  }
+
+  await createEvent(`Solo ${RUN}`, "Just me");
+  const share = host.locator(".sharecard");
+  await expect(share.getByRole("link", { name: "Open event" })).toBeVisible();
+  await expect(share.locator(".more")).toBeVisible();
+  await expect(share.locator(".more .print")).toBeHidden();
+  await expect(share.locator(":scope > .print, :scope > #cards")).toHaveCount(0);
+  await share.locator(".more summary").click();
+  await expect(share.getByRole("button", { name: "Print QR code" })).toBeVisible();
+  await expect(share.getByRole("link", { name: "Print cards" })).toBeVisible();
+  await expect(host.locator("form.faces")).toHaveCount(0);
+  await expect(host.locator("form.approval")).toHaveCount(0);
+  await expect(host.locator("#stat-first-upload")).toHaveCount(0);
+  await expect(host.locator("#stat-failed-uploads")).toHaveCount(0);
+  await expect(host.locator("#stats")).toContainText("visitors");
+
+  await createEvent(`Party ${RUN}`, "Everyone can add photos");
+  await expect(host.locator(".sharecard > .print")).toBeVisible();
+  await expect(host.locator(".sharecard > #cards")).toBeVisible();
+  await expect(host.locator("form.faces")).toHaveCount(1);
+  await expect(host.locator("form.approval")).toHaveCount(1);
+  await expect(host.locator("#stat-first-upload")).toBeVisible();
+  await expect(host.locator("#stat-failed-uploads")).toBeVisible();
+  await expect(host.locator("#stats")).toContainText("guests");
+});
