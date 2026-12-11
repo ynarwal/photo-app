@@ -18,7 +18,7 @@ Schema changes are new numbered SQL files in `migrations/`, made with `npx wrang
 
 Tests run inside the Workers runtime against a local D1 and R2, with all migrations applied. Call the Worker with `exports.default.fetch(...)` from `cloudflare:workers`, and reach the bindings with `env` from `cloudflare:test`. See `test/` for examples.
 
-End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI runners, never on a laptop: the builder and fixer run `npm run e2e` inside their jobs, and a local session leaves them to CI. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does. Each Playwright worker has its own server and database, so use `BASE_URL` and `runSql` from `e2e/worker.ts`, never a hard-coded port or your own `wrangler d1 execute`.
+End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI, never on a laptop, and not on every pull request: `.github/workflows/e2e-scheduled.yml` runs the suite on `main` every six hours and files a `ready` issue for each failing test. The builder and fixer don't run them, except on those "Fix failing e2e test" issues. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does. Each Playwright worker has its own server and database, so use `BASE_URL` and `runSql` from `e2e/worker.ts`, never a hard-coded port or your own `wrangler d1 execute`.
 
 ## Code style
 
@@ -55,7 +55,7 @@ For pages and components that guests or hosts see, use the impeccable skill in `
 
 ## Risky changes
 
-Nobody approves pull requests by hand. Every one merges once `test`, `e2e` and `factory/review` pass, so these rules are what keep the factory on the same page as the owner. The reviewer fails a pull request that breaks one.
+Nobody approves pull requests by hand. Every one merges once `test` and `factory/review` pass (the `e2e` check on pull requests is a placeholder that always passes), so these rules are what keep the factory on the same page as the owner. The reviewer fails a pull request that breaks one.
 
 - Access: the event link is the only way into an event, and a host only reaches their own events. `test/access.test.ts` checks every route for this and fails when a route is added without a row there. Add rows for a new route; never remove or loosen existing ones.
 - Stored data: migrations only add. `test/guards.test.ts` rejects DROP, DELETE, UPDATE and RENAME in migrations, and CI rejects edits to migrations already on main. Changing which events the expiry job deletes, or when, must match `PRODUCT.md` and keep `test/expiry.test.ts` passing unchanged.

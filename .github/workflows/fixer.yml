@@ -124,7 +124,7 @@ jobs:
           cache: npm
 
       - if: steps.decide.outputs.pr
-        run: npm ci && npx playwright install --with-deps chromium
+        run: npm ci
 
       - id: claude
         if: steps.decide.outputs.pr
@@ -144,7 +144,7 @@ jobs:
 
             Read ${{ steps.decide.outputs.context }} for the failure: the CI log, the reviewer's comment, or both. Read CLAUDE.md and PRODUCT.md and follow them.
             You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
-            The full e2e suite takes minutes, so while you work rerun only the spec files that failed (`npx playwright test e2e/<file>.spec.ts`). When they pass, run `npm run typecheck`, `npm test` and the full `npm run e2e` once. All must pass before you commit and push to origin.
+            Don't run e2e tests: they run on a schedule in e2e-scheduled.yml. Run `npm run typecheck` and `npm test`. Both must pass before you commit and push to origin.
             Pushes that change `.github/workflows/` are rejected, so don't edit them.
             If the problem is in the pull request description, read it with `gh pr view ${{ steps.decide.outputs.pr }} --json body`, write the fixed body to a file with the Write tool, and apply it with `gh pr edit ${{ steps.decide.outputs.pr }} --body-file <file>`. That reruns the reviewer, so you don't need to push a commit for it.
             Change files with the Edit and Write tools, not with python, heredocs or temp files.
