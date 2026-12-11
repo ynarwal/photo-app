@@ -195,6 +195,42 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
   }
 }
 
+type SummaryEvent = EventRow & { photos: number; guests: number; waiting: number };
+
+// Sent once, the morning after the event date, unless the event was created after that morning.
+export async function runHostSummaries(env: Env, now = Date.now()): Promise<void> {
+  const due = await env.DB.prepare(
+    `SELECT e.id, e.host_email, e.name, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
+      COUNT(p.id) AS photos, COUNT(DISTINCT COALESCE(p.guest_id, p.guest_name)) AS guests,
+      COALESCE(SUM(p.approved = 0), 0) AS waiting
+    FROM events e JOIN photos p ON p.event_id = e.id
+    WHERE e.summary_sent_at IS NULL
+      AND strftime('%s', e.event_date) * 1000 + ?1 <= ?2
+      AND e.created_at < strftime('%s', e.event_date) * 1000 + ?1
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?2
+    GROUP BY e.id`,
+  )
+    .bind(DAY_MS, now)
+    .all<SummaryEvent>();
+  for (const event of due.results) {
+    const zip = await downloadLink(env, event.id);
+    const guests = `${event.guests} ${event.guests === 1 ? "guest" : "guests"}`;
+    const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
+    const sent = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: FROM_ADDRESS,
+        to: event.host_email,
+        subject: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
+        text: `${photoCount(event.photos)} came in from ${guests} at "${event.name}".${waiting}\n\nSee the event:\n${SHARE_ORIGIN}/host/events/${event.id}\n\nDownload every photo as a zip:\n${zip}`,
+      }),
+    });
+    if (!sent.ok) continue;
+    await env.DB.prepare("UPDATE events SET summary_sent_at = ? WHERE id = ? AND summary_sent_at IS NULL").bind(now, event.id).run();
+  }
+}
+
 async function deleteEvent(env: Env, id: number): Promise<void> {
   let cursor: string | undefined;
   do {
