@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 import { BASE_URL, serverCommand, serverUrl } from "./e2e/worker";
 
-const WORKERS = 3;
+const WORKERS = 1;
 
 export default defineConfig({
   testDir: "e2e",
