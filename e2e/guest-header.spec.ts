@@ -44,7 +44,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await page.locator("#me").click();
   await page.locator("#me-sheet").getByLabel("Your name").fill("Dana");
   await page.locator("#me-sheet").getByRole("button", { name: "Save" }).click();
-  await expect(page.locator("#me")).toHaveAttribute("aria-label", "Change name, now Dana");
+  await expect(page.locator("#me")).toHaveAttribute("aria-label", "Change your name, now Dana");
 
   await host.goto(new URL(link).pathname);
   await expect(host.locator("#admin-bar")).toBeVisible();

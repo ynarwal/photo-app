@@ -33,7 +33,7 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await page.locator("#menu-btn").click();
   await expect(page.locator("#select-toggle")).toBeHidden();
   await expect(page.locator("#download-all")).toBeHidden();
-  await page.locator("#menu-close").click();
+  await page.keyboard.press("Escape");
 
   await joinAs(page, "Zed");
   await page.locator("#pick").setInputFiles([{ name: "z.png", mimeType: "image/png", buffer: PNG }]);
