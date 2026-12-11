@@ -225,7 +225,7 @@ body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 1.
 body.event #top.compact #dateline, body.event #top.compact .actions { display: none; }
 @media (prefers-reduced-motion: reduce) { body.event #top { transition: none; } }
 body.event #top :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
-body.event > :is(.banner, .welcome, #toolbar, #chips, #digest, #empty) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
+body.event > :is(.banner, .welcome, #toolbar, #chips, #digest, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
 body.event > .banner { width: auto; }
 body.event #toolbar { flex-wrap: nowrap; overflow: visible; padding: var(--space-sm) 0 0; margin-block: 0; }
 body.event #toolbar > * { flex: none; }

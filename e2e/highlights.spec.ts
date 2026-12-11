@@ -49,4 +49,7 @@ test("a photo the host stars shows up under Highlights for guests", async ({ bro
   await page.getByRole("button", { name: "Highlights" }).click();
   await expect(page.locator("#grid figure:not([hidden])")).toHaveCount(1);
   await expect(page.getByText("Highlights are photos picked by the host.")).toBeVisible();
+  const note = (await page.locator("#highlights-note").boundingBox())!;
+  const toolbar = (await page.locator("#toolbar").boundingBox())!;
+  expect(note.x).toBe(toolbar.x);
 });
