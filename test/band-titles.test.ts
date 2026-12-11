@@ -13,18 +13,27 @@ async function sha256(text: string) {
 
 function rulesFor(html: string, selector: string): string[] {
   const css = Array.from(html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g), (m) => m[1]).join("\n");
-  const rules = Array.from(css.matchAll(/(?:^|})\s*([^{}@]+)\{([^}]*)\}/g));
+  const rules = Array.from(css.matchAll(/([^{}@]+)\{([^}]*)\}/g));
   return rules.filter((m) => m[1]!.split(",").some((s) => s.trim() === selector)).map((m) => m[2]!);
 }
 
 function expectWholeWords(html: string, selector: string) {
   const rules = rulesFor(html, selector);
   expect(rules.length).toBeGreaterThan(0);
-  for (const rule of rules) {
-    expect(rule).not.toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
-    expect(rule).not.toMatch(/word-break:\s*(break-all|break-word)/);
-  }
+  const joined = rules.join(";");
+  // body sets overflow-wrap: anywhere, so the title must override it explicitly
+  expect(joined).toMatch(/overflow-wrap:\s*normal/);
+  expect(joined).not.toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
+  expect(joined).not.toMatch(/word-break:\s*(break-all|break-word)/);
+  expect(joined).toMatch(/-webkit-line-clamp:\s*2/);
 }
+
+it("keeps the reveal waiting page name whole", async () => {
+  const { revealWaitingPage } = await import("../src/reveal");
+  const event = { name: LONG_NAME, share_token: "c".repeat(32) } as Parameters<typeof revealWaitingPage>[0];
+  const html = await revealWaitingPage(event, { mode: "never" }, "").text();
+  expectWholeWords(html, ".name");
+});
 
 it("keeps the host list band title whole and moves the email out of the band", async () => {
   await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
