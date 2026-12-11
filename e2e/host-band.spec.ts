@@ -53,7 +53,8 @@ test("on desktop the list has a labelled New event button, the email sits in the
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host");
-  await expect(host.locator(".appbar .who")).toHaveText(email);
+  await expect(host.locator(".who")).toHaveText(email);
+  await expect(host.locator(".appbar .who")).toHaveCount(0);
   await expect(host.locator("a.fab")).toBeHidden();
   await host.getByRole("link", { name: "New event" }).click();
   const sheet = host.locator("#new-sheet");

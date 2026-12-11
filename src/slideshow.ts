@@ -15,7 +15,7 @@ const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000
 #join { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; max-width: 45vw; }
 #join .qr { flex: none; width: 160px; height: 160px; background: #fff; border-radius: 8px; padding: 8px; box-sizing: border-box; line-height: 0; }
 #join .qr svg { width: 100%; height: 100%; }
-#join .name { margin: 0 0 8px; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: anywhere; }
+#join .name { margin: 0 0 8px; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #join .hint { margin: 0; font-size: 1.125rem; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }

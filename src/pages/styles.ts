@@ -172,14 +172,14 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 @media (prefers-reduced-motion: reduce) { #stage.springing { transition: none; } }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .appbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -16px -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
-.appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; }
+.appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .appbar .back { justify-content: center; flex: none; width: 44px; margin-left: -12px; border-radius: 50%; color: var(--fg); }
 .appbar .back svg { width: 24px; height: 24px; }
 .appbar form { margin: 0; }
 .appbar button { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; }
 #top { display: flex; align-items: center; gap: 8px; }
 #top .title { flex: 1; min-width: 0; }
-#top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+#top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; }
 #top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
 #me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
@@ -231,7 +231,7 @@ figure.arrived { animation: arrive 200ms ease-out; }
 body.event { max-width: none; padding: 0 0 calc(120px + env(safe-area-inset-bottom)); }
 body.event a { color: var(--fg); }
 body.event #top { --pad: max(var(--space-md), calc((100% - var(--photos)) / 2)); display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-sm); margin: 0; padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--pad) var(--space-sm); background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.event #top h1 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; min-width: 0; }
+body.event #top h1 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; min-width: 0; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #counter { justify-self: end; padding: 6px 10px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--flash-yellow); font: 700 1.125rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #dateline { grid-column: 1 / -1; margin: var(--space-xs) 0 0; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 #days-left.soon { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--flash-yellow); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; }
@@ -324,6 +324,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .phone:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--wrapper-cobalt) 60%, var(--line)); }
 .phone:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
 .screen { position: relative; border-radius: 28px; overflow: hidden; background: var(--body-black); }
+.phone .mockband span:first-child { min-width: 0; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .phone .mockband { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 12px 10px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 2px solid var(--wrapper-cobalt-deep); font: 800 12px/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
 .phone .mockcount { flex: none; padding: 3px 6px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--flash-yellow); font: 700 11px/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 .phone .mocktiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 2px; }
