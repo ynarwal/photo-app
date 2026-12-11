@@ -1,0 +1,52 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const VIEWPORT = { width: 360, height: 740 };
+const APPROVAL = "Approve photos before guests see them";
+
+test.use({ viewport: VIEWPORT });
+
+test("saving a setting keeps the page, the scroll position and shows Saved", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'save-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Save party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+
+  let navigations = 0;
+  host.on("framenavigated", () => navigations++);
+  await host.evaluate(() => {
+    (window as unknown as { marker: string }).marker = "same-page";
+  });
+
+  const note = host.getByLabel("Welcome note");
+  await note.scrollIntoViewIfNeeded();
+  await host.evaluate(() => window.scrollBy(0, 200));
+  const before = await host.evaluate(() => window.scrollY);
+  expect(before).toBeGreaterThan(0);
+  await note.fill("See you there");
+  await host.locator(".welcome-form").getByRole("button", { name: "Save" }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved");
+
+  await host.getByRole("switch", { name: APPROVAL }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved");
+
+  expect(navigations).toBe(0);
+  expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
+  expect(Math.abs((await host.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+  await expect(note).toHaveValue("See you there");
+  await expect(host.getByRole("switch", { name: APPROVAL })).toBeChecked();
+  await host.reload();
+  await expect(host.getByLabel("Welcome note")).toHaveValue("See you there");
+  await expect(host.getByRole("switch", { name: APPROVAL })).toBeChecked();
+});
