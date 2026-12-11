@@ -77,8 +77,8 @@ describe("highlights", () => {
     const hostPage = await page(token, `${host}; guest_name=Host`);
     expect(hostPage).toContain('<button type="button" class="star" aria-pressed="true"');
     expect(hostPage).toContain('id="star-full"');
-    expect(hostPage).toContain('<span id="star-label">Highlight</span>');
+    expect(hostPage).toContain('id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight"');
     expect(hostPage).toContain("picked by the host");
-    expect(guest).not.toContain('id="star-label"');
+    expect(guest).not.toContain('aria-label="Highlight"');
   });
 });

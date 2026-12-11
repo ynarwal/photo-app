@@ -36,10 +36,9 @@ test("a photo the host stars shows up under Highlights for guests", async ({ bro
   await host.goto(path);
   await expect(host.locator("#grid figure")).toHaveCount(2);
   await host.locator("#grid button.open").first().click();
-  await expect(host.locator("#star-full")).toHaveText("Highlight");
-  await host.locator("#star-full").click();
+  await expect(host.locator("#star-full")).toHaveAttribute("aria-pressed", "false");
+  await host.getByRole("button", { name: "Highlight", exact: true }).click();
   await expect(host.locator("#star-full")).toHaveAttribute("aria-pressed", "true");
-  await expect(host.locator("#star-full")).toHaveText("Highlighted");
   await expect(host.locator("#highlight-note")).toHaveText("Added to Highlights. Everyone at the event can see these.");
   await host.keyboard.press("Escape");
   await expect(host.getByRole("button", { name: "Highlights" })).toBeVisible();

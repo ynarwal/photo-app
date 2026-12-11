@@ -78,6 +78,8 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await expect(page.locator(".banner")).toBeVisible();
   const banner = await page.locator(".banner").boundingBox();
   expect(banner!.width / banner!.height).toBeCloseTo(16 / 7, 1);
+  expect(banner!.x + banner!.width).toBeLessThanOrEqual(page.viewportSize()!.width - 16);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   const row = await page.locator("#grid figure").first().boundingBox();
   expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
 

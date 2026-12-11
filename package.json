@@ -10,7 +10,8 @@
     "e2e": "playwright test",
     "mutate": "stryker run",
     "smoke": "node scripts/smoke.ts",
-    "rehearsal": "node scripts/rehearsal.ts"
+    "rehearsal": "node scripts/rehearsal.ts",
+    "seed": "node scripts/seed.ts"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.4",

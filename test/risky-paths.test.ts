@@ -296,7 +296,9 @@ describe("login", () => {
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("no", { status: 500 }));
     const res = await post("fail@example.com");
     expect(res.status).toBe(502);
-    expect(await res.text()).toContain("We couldn't send the email. Please try again.");
+    const page = await res.text();
+    expect(page).toContain("We couldn't send the email. Please try again.");
+    expect(page).toContain('<meta name="viewport"');
     const [url, init] = spy.mock.calls[0]!;
     expect(url).toBe("https://api.resend.com/emails");
     expect(init!.method).toBe("POST");
@@ -341,7 +343,10 @@ describe("login", () => {
 
     const again = await exports.default.fetch(link, { redirect: "manual" });
     expect(again.status).toBe(400);
-    expect(await again.text()).toContain("This link is invalid, expired or already used.");
+    const againPage = await again.text();
+    expect(againPage).toContain("This link is invalid, expired or already used.");
+    expect(againPage).toContain('<meta name="viewport"');
+    expect(againPage).toContain('<body class="host auth">');
 
     const late = await issue("late@example.com");
     await env.DB.prepare("UPDATE login_tokens SET expires_at = ? WHERE email = 'late@example.com'").bind(Date.now() - 1).run();

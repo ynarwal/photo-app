@@ -38,6 +38,10 @@ function AppBar({ title, right }: { title: string; right?: Child }) {
 
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
 const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+const PRINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></svg>';
+const CARDS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>';
+const SLIDESHOW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 8.5v5l4-2.5z"/><path d="M8 22h8"/></svg>';
+const ZIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>';
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {
@@ -311,16 +315,27 @@ const HOST_EVENT_CSS = `
 .qr { display: flex; justify-content: center; margin: 8px 0; }
 .qr .tile { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: auto; }
-.linkrow { display: flex; align-items: center; gap: 4px; }
-.linkrow .link { flex: 1; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; }
+.linkrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.linkrow .link { flex: 1 0 100%; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hour-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
 .linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); }
 .linkrow button[hidden] { display: none; }
 .linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-button.print { width: 100%; margin: 8px 0 0; }
+.sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 8px 0 0; padding-left: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.sharecard .linkrow .link { flex: 1 1 auto; }
+.sharecard a.pill { margin-top: 16px; }
+.actions { margin-top: 12px; }
+.actions form { margin: 0; }
+.sharecard .actions .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
+.actions > :first-child .action, .actions > .action:first-child { border-top: 0; }
+.actions .action svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.actions .action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.actions .note { margin: 0 0 8px 42px; }
+.actions details.more summary { width: 100%; min-height: 52px; padding: 0 4px; border-top: 1px solid var(--line); color: var(--muted); font-weight: 600; cursor: pointer; }
+@media (hover: hover) { .actions .action:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); } }
 @media (min-width: 600px) {
-  section.event a.pill, section.event a.outline, section.event form > button, section.event button.print { width: auto; padding-left: 20px; padding-right: 20px; }
+  section.event a.pill, section.event a.outline, section.event form > button:not(.action) { width: auto; padding-left: 20px; padding-right: 20px; }
 }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 #toast.show { opacity: 1; }
@@ -338,24 +353,27 @@ dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent)
 textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 textarea:focus { outline: none; border-color: var(--accent); }
 .welcome-form .note { margin-top: 0; }
-a.pill { justify-content: center; width: 100%; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
+a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
   body > *:not(.event) { display: none; }
   .event > *:not(.sharecard), .sharecard > *:not(.qr) { display: none; }
   .sharecard { border: 0; padding: 0; margin: 0; }
+  .qr .tile { width: auto; max-width: none; padding: 0; }
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 `;
 
 function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: boolean }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
-  const printButtons = (
+  const printRows = (
     <>
-      <button type="button" class="secondary print">
+      <button type="button" class="secondary action print">
+        {raw(PRINT_ICON)}
         Print QR code
       </button>
-      <a class="outline" id="cards" href={`/host/events/${event.id}/cards`}>
+      <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
+        {raw(CARDS_ICON)}
         Print cards
       </a>
     </>
@@ -378,30 +396,34 @@ function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: bo
         </button>
       </div>
       <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
-      {event.just_me === 1 ? (
-        <details class="more">
-          <summary>More</summary>
-          {printButtons}
-        </details>
-      ) : (
-        printButtons
-      )}
       <a class="pill" href={`/e/${event.share_token}`}>
         Open event
       </a>
-      <form method="post" action={`/host/events/${event.id}/download-link`} class="download-link">
-        <button type="submit" class="secondary">
-          Email me a zip link
-        </button>
-      </form>
-      {downloadSent ? (
-        <p class="note" role="status">
-          Link sent to your email.
-        </p>
-      ) : null}
-      <a class="outline" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
-        Start slideshow
-      </a>
+      <div class="actions">
+        <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
+          {raw(SLIDESHOW_ICON)}
+          Start slideshow
+        </a>
+        <form method="post" action={`/host/events/${event.id}/download-link`} class="download-link">
+          <button type="submit" class="secondary action">
+            {raw(ZIP_ICON)}
+            Email me a zip link
+          </button>
+        </form>
+        {downloadSent ? (
+          <p class="note" role="status">
+            Link sent to your email.
+          </p>
+        ) : null}
+        {event.just_me === 1 ? (
+          <details class="more">
+            <summary>More</summary>
+            {printRows}
+          </details>
+        ) : (
+          printRows
+        )}
+      </div>
       <div id="toast" role="status"></div>
     </div>
   );

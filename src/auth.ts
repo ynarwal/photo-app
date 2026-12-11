@@ -15,7 +15,7 @@ export function randomToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-function hostAuthPage(title: string, lead: string, content: string): Response {
+function hostAuthPage(title: string, lead: string, content: string, status = 200): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${STYLES}</head>
@@ -26,7 +26,7 @@ function hostAuthPage(title: string, lead: string, content: string): Response {
 ${content}
 </main>
 </body>
-</html>`);
+</html>`, status);
 }
 
 async function hashToken(token: string): Promise<string> {
@@ -66,7 +66,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
   const form = await request.formData();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   if (!EMAIL_PATTERN.test(email)) {
-    return html("<!DOCTYPE html><title>Sign in</title><p>Please enter a valid email address.</p>", 400);
+    return hostAuthPage("Sign in", "Please enter a valid email address.", `<p><a href="/login">Try again</a></p>`, 400);
   }
 
   const token = randomToken();
@@ -86,7 +86,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
     }),
   });
   if (!sent.ok) {
-    return html("<!DOCTYPE html><title>Sign in</title><p>We couldn't send the email. Please try again.</p>", 502);
+    return hostAuthPage("Sign in", "We couldn't send the email. Please try again.", `<p><a href="/login">Try again</a></p>`, 502);
   }
   return hostAuthPage("Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
 }
@@ -99,7 +99,7 @@ export async function verifyLogin(request: Request, env: Env): Promise<Response>
     .bind(Date.now(), await hashToken(token), Date.now())
     .first<{ email: string }>();
   if (!row) {
-    return html('<!DOCTYPE html><title>Link expired</title><p>This link is invalid, expired or already used. <a href="/login">Try again</a>.</p>', 400);
+    return hostAuthPage("Link expired", "This link is invalid, expired or already used.", `<p><a href="/login">Try again</a></p>`, 400);
   }
 
   const session = randomToken();

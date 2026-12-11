@@ -31,7 +31,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
   await joinAs(cleo, "Cleo");
   await cleo.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(cleo.locator("#grid figure")).toHaveCount(1);
-  await expect(cleo.getByText("Waiting for the host")).toBeVisible();
+  await expect(cleo.getByRole("img", { name: "Waiting for the host" })).toBeVisible();
   const photoId = await cleo.locator("#grid button.open").getAttribute("data-id");
 
   const dan = await (await browser.newContext()).newPage();

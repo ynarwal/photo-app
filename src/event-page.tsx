@@ -44,9 +44,11 @@ const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
 const COMMENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
 const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
 const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 function LikeButton({ liked, count }: { liked: boolean; count: number }) {
@@ -67,7 +69,7 @@ function StarButton({ starred }: { starred: boolean }) {
 }
 
 function PendingLabel() {
-  return <small class="pending">Waiting for the host</small>;
+  return <small class="pending" role="img" aria-label="Waiting for the host">{raw(CLOCK_ICON)}</small>;
 }
 
 function CheckBadge() {
@@ -298,9 +300,8 @@ function Viewer({ isHost }: { isHost: boolean }) {
                 <span class="n">0</span>
               </button>
               {isHost ? (
-                <button type="button" id="star-full" class="pill star" aria-pressed="false">
+                <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
                   {raw(STAR)}
-                  <span id="star-label">Highlight</span>
                 </button>
               ) : null}
               <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>
@@ -485,7 +486,7 @@ function EventDocument({ p }: { p: PageProps }) {
           <Tile event={event} photo={photo} isHost={isHost} />
         ))}
       </div>
-      <p id="empty" hidden={photos.length > 0}>
+      <p id="empty" class={p.viewOnly ? undefined : "to-shutter"} hidden={photos.length > 0}>
         {p.viewOnly ? "No photos yet" : "Add the first photo"}
       </p>
       <form id="digest" class="card" hidden>
@@ -498,18 +499,18 @@ function EventDocument({ p }: { p: PageProps }) {
       </form>
       <Viewer isHost={isHost} />
       <div id="selectbar" hidden>
-        <button type="button" id="select-cancel" class="secondary">
-          ✕ Cancel
-        </button>
         <span id="selected-count">0 selected</span>
+        <button type="button" id="select-cancel" class="secondary icon" aria-label="Cancel selection">
+          {raw(CLOSE_ICON)}
+        </button>
         <button type="button" id="select-all" class="secondary">
           Select all
         </button>
-        <button type="button" id="selected-download" disabled>
-          Download
-        </button>
         <button type="button" id="selected-share" class="secondary" hidden>
           Share
+        </button>
+        <button type="button" id="selected-download" class="icon" aria-label="Download" disabled>
+          {raw(DOWNLOAD_ICON)}
         </button>
       </div>
       <Sheets p={p} hasPhotos={hasPhotos} />
@@ -1026,7 +1027,6 @@ function syncStar() {
   if (!dst) return;
   const starred = current.closest("figure").dataset.starred === "1";
   dst.setAttribute("aria-pressed", String(starred));
-  document.getElementById("star-label").textContent = starred ? "Highlighted" : "Highlight";
 }
 const HIGHLIGHT_NOTE_KEY = "highlight-note-${event.share_token}";
 function announceFirstHighlight() {
@@ -1084,7 +1084,6 @@ function syncSelection() {
 function setSelecting(on) {
   document.body.classList.toggle("selecting", on);
   selectBar.hidden = !on;
-  selectToggle.textContent = on ? "Cancel" : "Select";
   menuSheet.close();
   for (const b of grid.querySelectorAll("button.open")) {
     if (on) b.setAttribute("aria-pressed", "false"); else b.removeAttribute("aria-pressed");
@@ -1318,7 +1317,6 @@ nameForm.addEventListener("submit", (e) => {
   if (problem) return;
   document.cookie = "${GUEST_COOKIE}=" + encodeURIComponent(value) + "; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax";
   GUEST = value;
-  meButton.textContent = [...value][0];
   meButton.setAttribute("aria-label", "Change your name, now " + value);
   meButton.hidden = false;
   nameSheet.close();

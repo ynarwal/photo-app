@@ -87,6 +87,7 @@ test("the change-name sheet is a bottom sheet with a heading, and Escape returns
   await chooser;
 
   await page.locator("#menu-btn").click();
+  await expect(page.locator("#me")).toHaveText("Change your name");
   await page.locator("#me").click();
   const sheet = page.locator("#me-sheet");
   await expect(sheet).toBeVisible();

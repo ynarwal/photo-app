@@ -33,8 +33,14 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await expect(page.locator("#selected-count")).toHaveText("0 selected");
   await expect(page.locator("#add")).not.toBeVisible();
-  await expect(page.locator("#select-toggle")).toHaveText("Cancel");
+  await expect(page.locator("#select-toggle")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Cancel selection" })).toBeVisible();
   await expect(page.locator("#selected-download")).toBeDisabled();
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const item of await page.locator("#selectbar > :visible").all()) {
+    const box = await item.boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(48);
+  }
   await expect(page.locator("button.open").nth(0)).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("button.open .check").nth(0)).toBeVisible();
   await page.locator("button.open").nth(0).click();
