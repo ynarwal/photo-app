@@ -143,6 +143,11 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
       throw err;
     }
   }
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
+  )
+    .bind(gid, id, event.id, gid)
+    .run();
   const created = Response.json({ id, pending: isPending }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
@@ -186,6 +191,8 @@ async function canView(request: Request, env: Env, event: EventRow, id: string):
   if (isPublic) return true;
   const gid = guestId(request, event.share_token);
   if (gid && gid === photo.guest_id) return true;
+  const alsoUploaded = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photo_uploaders WHERE photo_id = ? AND guest_id = ?").bind(id, gid).first());
+  if (alsoUploaded) return true;
   return (await sessionEmail(request, env)) === event.host_email;
 }
 
@@ -260,12 +267,24 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
-  if (email !== event.host_email) {
-    const gid = guestId(request, token);
-    const own = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?").bind(id, event.id, gid).first());
-    if (!own) return badRequest("Only the host or the uploader can delete a photo.", 403);
-  }
-  return removePhoto(env, event, id);
+  if (email === event.host_email) return removePhoto(env, event, id);
+
+  const gid = guestId(request, token);
+  const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
+  if (!gid) return denied();
+  const isFirstUploader = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?")
+    .bind(id, event.id, gid)
+    .first();
+  if (isFirstUploader) return removePhoto(env, event, id);
+
+  // A co-uploader only drops their own claim; the first uploader's photo stays.
+  const dropped = await env.DB.prepare(
+    "DELETE FROM photo_uploaders WHERE guest_id = ?1 AND photo_id IN (SELECT id FROM photos WHERE id = ?2 AND event_id = ?3)",
+  )
+    .bind(gid, id, event.id)
+    .run();
+  if (dropped.meta.changes === 0) return denied();
+  return new Response(null, { status: 204 });
 }
 
 function slug(text: string, fallback: string): string {
@@ -294,9 +313,9 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   }
   const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ?)${filter} ORDER BY created_at, rowid`,
+    `SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
   )
-    .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, ...(selected ?? []))
+    .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
     .all<{ id: string; guest_name: string; content_type: string; created_at: number }>();
   const entries = photos.results.map((p) => ({
     name: `${slug(p.guest_name, "guest")}-${new Date(p.created_at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,

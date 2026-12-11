@@ -542,14 +542,15 @@ export function EventDocument({ p }: { p: PageProps }) {
 }
 
 async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
+  const isOwn = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
   const result = await env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
-      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
-      COALESCE(guest_id = ?, 0) AS mine, approved = 0 AS pending
-    FROM photos WHERE event_id = ? AND ((approved = 1 AND ? = 1) OR guest_id = ?) AND (? = ''OR guest_name = ?) AND (? = 0 OR guest_id = ?) ORDER BY ${SORT_ORDER[sort]}`,
+      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
+      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending
+    FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${isOwn}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${isOwn}) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, gid, event.id, everyone ? 1 : 0, gid, by, by, mine ? 1 : 0, gid)
+    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0)
     .all<PhotoRow>();
   return result.results;
 }
@@ -578,14 +579,16 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     .bind(gid, event.id)
     .first<{ enabled: number; opted: number }>();
   const uploaders = (
-    await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND ((approved = 1 AND ? = 1) OR guest_id = ?) ORDER BY guest_name")
+    await env.DB.prepare(
+      "SELECT DISTINCT guest_name FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) ORDER BY guest_name",
+    )
       .bind(event.id, everyone ? 1 : 0, gid)
       .all<{ guest_name: string }>()
   ).results;
   const photos = await loadPhotos(env, event, name, gid, everyone, sort, by, mine);
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const welcome = await env.DB.prepare(
-    "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (? = 1 OR guest_id = ?)) AS cover FROM events WHERE id = ?",
+    "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
   )
     .bind(everyone ? 1 : 0, gid, event.id)
     .first<{ note: string | null; cover: string | null; just_me: number }>();
@@ -611,7 +614,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 }
 
 async function othersCount(env: Env, event: EventRow, gid: string): Promise<number> {
-  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?").bind(event.id, gid).first<{ n: number }>();
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid).first<{ n: number }>();
   return row!.n;
 }
 

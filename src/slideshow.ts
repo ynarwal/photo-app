@@ -31,8 +31,8 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const everyone = await seesEveryone(request, env, event);
-  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ?) ORDER BY created_at, rowid")
-    .bind(event.id, everyone ? 1 : 0, guestId(request, token))
+  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) ORDER BY created_at, rowid")
+    .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token))
     .all<{ id: string; guest_name: string }>();
   return Response.json({ ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })) }, { headers: { "cache-control": "no-store" } });
 }
