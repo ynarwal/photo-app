@@ -186,7 +186,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
         to: sub.email,
         subject: `Highlights from ${sub.name}`,
         text: `The host picked the highlights from "${sub.name}".\n\nSee them here:\n${link}\n\nWant photos from your own event? Make one here:\n${ownEvent}\n\nUnsubscribe:\n${unsubscribe}`,
-        html: `<p>The host picked the highlights from "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See the event</a></p><p><a href="${ownEvent}">Make your own event</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
+        html: `<p>The host picked the highlights from "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See the event</a></p><p>Want photos from your own event? <a href="${ownEvent}">Make your own event</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
         headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
