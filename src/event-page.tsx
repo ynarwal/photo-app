@@ -121,7 +121,17 @@ type PageProps = {
   viewOnly: boolean;
 };
 
-function Band({ event, eventDate, count, isHost }: { event: EventRow; eventDate: string; count: number; isHost: boolean }) {
+function AdminBar({ event }: { event: EventRow }) {
+  return (
+    <nav id="admin-bar" aria-label="Host">
+      <a href="/host">← Back to dashboard</a>
+      <span>Viewing as guest</span>
+      <a href={`/host/events/${event.id}`}>Event settings</a>
+    </nav>
+  );
+}
+
+function Band({ event, eventDate, count }: { event: EventRow; eventDate: string; count: number }) {
   const left = daysLeft(event.expires_at);
   return (
     <header id="top">
@@ -140,11 +150,6 @@ function Band({ event, eventDate, count, isHost }: { event: EventRow; eventDate:
         )}
       </p>
       <div class="actions">
-        {isHost ? (
-          <a id="manage" href={`/host/events/${event.id}`}>
-            Manage
-          </a>
-        ) : null}
         <button type="button" id="menu-btn" aria-haspopup="dialog">
           Menu
         </button>
@@ -469,7 +474,8 @@ function EventDocument({ p }: { p: PageProps }) {
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
     <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style></>}>
-      <Band event={event} eventDate={p.eventDate} count={photos.length} isHost={isHost} />
+      {isHost ? <AdminBar event={event} /> : null}
+      <Band event={event} eventDate={p.eventDate} count={photos.length} />
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>

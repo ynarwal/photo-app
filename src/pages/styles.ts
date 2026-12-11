@@ -227,6 +227,9 @@ body.event #menu-btn { width: auto; min-height: 44px; margin: 0; padding: 0 var(
 #menu-sheet a.menu-item { display: flex; box-sizing: border-box; width: 100%; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-control); color: var(--fg); text-decoration: none; font-weight: 700; }
 body.event #menu-sheet button { color: var(--fg); box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 var(--space-md); border: 1px solid var(--line); border-radius: var(--radius-control); font-weight: 700; }
 body.event #menu-sheet, body.event .tab, body.event #menu-btn { user-select: none; -webkit-user-select: none; }
+body.event #admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-md); padding: 0 max(var(--space-md), calc((100% - var(--photos)) / 2)); padding-top: env(safe-area-inset-top); background: var(--wrapper-cobalt-deep); color: var(--print-white); font-size: 0.8125rem; }
+body.event #admin-bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--print-white); font-weight: 700; }
+body.event #admin-bar span { opacity: 0.85; }
 body.event #top { transition: padding 150ms ease-out; }
 body.event #top.compact { padding-top: calc(var(--space-sm) + env(safe-area-inset-top)); }
 body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 1.125rem; }

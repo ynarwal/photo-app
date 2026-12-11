@@ -29,15 +29,18 @@ const get = (path: string, cookie?: string) =>
   exports.default.fetch(`${ORIGIN}${path}`, { headers: cookie ? { cookie } : {} }).then((r) => r.text());
 
 describe("navigation", () => {
-  it("shows Manage only to the owning host", async () => {
+  it("shows the admin bar only to the owning host", async () => {
     const owner = await signIn("nav-owner@example.com", "tok-nav-1");
     const other = await signIn("nav-other@example.com", "tok-nav-2");
     const ev = await eventFor("nav-owner@example.com");
-    expect(await get(`/e/${ev!.share_token}`, owner)).toContain(`href="/host/events/${ev!.id}">Manage`);
+    const hostPage = await get(`/e/${ev!.share_token}`, owner);
+    expect(hostPage).toContain(`href="/host/events/${ev!.id}">Event settings`);
+    expect(hostPage).toContain("Back to dashboard");
+    expect(hostPage).not.toContain(">Manage<");
     const guest = await get(`/e/${ev!.share_token}`);
-    expect(guest).not.toContain("Manage");
+    expect(guest).not.toContain("Back to dashboard");
     expect(guest).not.toContain(`/host/events/${ev!.id}`);
-    expect(await get(`/e/${ev!.share_token}`, other)).not.toContain("Manage");
+    expect(await get(`/e/${ev!.share_token}`, other)).not.toContain("Back to dashboard");
   });
 
   it("links back to Your events and puts sign out in the list header", async () => {
