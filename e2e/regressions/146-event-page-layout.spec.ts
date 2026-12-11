@@ -1,3 +1,4 @@
+import { distinct } from "../worker";
 import { expect, test } from "@playwright/test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
@@ -19,8 +20,8 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   await page.goto(new URL(link, BASE_URL).pathname);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
-    { name: "a.png", mimeType: "image/png", buffer: PNG },
-    { name: "b.png", mimeType: "image/png", buffer: PNG },
+    { name: "a.png", mimeType: "image/png", buffer: distinct(PNG) },
+    { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("#status")).toHaveText("All 2 uploaded");
 

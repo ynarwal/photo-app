@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "d4".repeat(16);
+let uploadCount = 0;
 const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
@@ -22,7 +23,7 @@ async function call(method: string, path: string, cookie: string, body?: BodyIni
 
 async function upload(cookie: string) {
   const body = new FormData();
-  body.append("original", jpeg(7));
+  body.append("original", jpeg(7 + ++uploadCount));
   body.append("thumb", jpeg(3));
   const res = await call("POST", `/e/${TOKEN}/photos`, cookie, body);
   return (await res.json()) as { id: string; pending: boolean };

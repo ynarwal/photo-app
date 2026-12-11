@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
@@ -35,7 +36,7 @@ async function addPhoto(guest: Page, path: string, who: string) {
     await joinAs(guest, who);
   }
   const before = await guest.locator("button.open").count();
-  await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("button.open")).toHaveCount(before + 1);
 }
 

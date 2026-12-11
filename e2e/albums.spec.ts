@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
@@ -34,10 +35,10 @@ test("host makes an album, a guest uploads into it and the tabs filter", async (
 
   await page.goto(path);
   await joinAs(page, "Cleo");
-  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
   await page.getByRole("button", { name: "Ceremony" }).click();
-  await page.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(2);
 
   await page.getByRole("button", { name: "Ceremony" }).click();

@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
@@ -31,13 +32,13 @@ test("new photos from others wait behind a button, and hidden pages don't check"
 
   await page.goto(path);
   await joinAs(page, "Alma");
-  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(page.locator("button.open")).toHaveCount(1);
 
   const other = await browser.newPage();
   await other.goto(otherPath);
   await joinAs(other, "Bruno");
-  await other.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: PNG });
+  await other.locator("#pick").setInputFiles({ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(other.locator("button.open")).toHaveCount(1);
 
   const guest = await browser.newPage();
@@ -50,7 +51,7 @@ test("new photos from others wait behind a button, and hidden pages don't check"
     Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: PNG });
+  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("button.open")).toHaveCount(1);
   await page.waitForTimeout(18000);
   expect(checks).toHaveLength(0);

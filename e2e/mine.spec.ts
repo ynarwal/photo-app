@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
@@ -28,12 +29,12 @@ test("a guest can filter to Mine and delete their own photo only", async ({ brow
   const otherPage = await other.newPage();
   await otherPage.goto(path);
   await joinAs(otherPage, "Dee");
-  await otherPage.locator("#pick").setInputFiles([{ name: "d.png", mimeType: "image/png", buffer: PNG }]);
+  await otherPage.locator("#pick").setInputFiles([{ name: "d.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(otherPage.locator("#grid figure")).toHaveCount(1);
 
   await page.goto(path);
   await joinAs(page, "Eve");
-  await page.locator("#pick").setInputFiles([{ name: "e.png", mimeType: "image/png", buffer: PNG }]);
+  await page.locator("#pick").setInputFiles([{ name: "e.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(2);
   await page.reload();
   await expect(page.locator("#grid figure")).toHaveCount(2);
