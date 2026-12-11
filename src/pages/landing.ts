@@ -18,6 +18,8 @@ const FOR_GUESTS = [
   "Like and comment on photos, or see just your own.",
   "Download any photo at full quality, or a zip of the lot.",
   "Find the photos you're in, when the host turns it on.",
+  "Take on the host's photo challenges, and each photo is filed in its album.",
+  "Leave the hosts a note or a voice message in the guestbook.",
 ];
 
 const FOR_HOSTS = [
@@ -25,6 +27,9 @@ const FOR_HOSTS = [
   "Albums, and a Highlights row of photos you pick.",
   "Approve photos before anyone else sees them, if you want to.",
   "A password, or invite-only by email.",
+  "A surprise reveal: choose when guests see each other's photos.",
+  "A print kit with QR cards, a table tent and a welcome sign, plus ready-made messages to invite guests.",
+  "Photo challenges to suggest, and a guestbook you can read and tidy.",
 ];
 
 const QUESTIONS = [
