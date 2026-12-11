@@ -9,7 +9,7 @@ import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry,
 import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
-import { RevealForm } from "./reveal";
+import { REVEAL_CSS, RevealForm } from "./reveal";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , deleted] = await env.DB.batch([
@@ -729,6 +729,7 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
 function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + REVEAL_CSS} bodyClass="host">
       <AppBar title={event.name} />
       <section class="event">
         <ShareCard event={event} downloadSent={downloadSent} />

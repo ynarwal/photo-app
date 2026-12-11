@@ -8,6 +8,7 @@ import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookMenuItem, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, loadChallenges, type Challenge } from "./challenges";
 import { RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
+import { REVEAL_CSS, RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
@@ -480,6 +481,7 @@ export function EventDocument({ p }: { p: PageProps }) {
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
     <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={photos.length} />
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />

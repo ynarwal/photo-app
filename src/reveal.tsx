@@ -8,6 +8,17 @@ export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
 
 export const REVEAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/reveal$/;
 export const REVEALED_SQL = "(reveal_mode = 'now' OR (reveal_mode = 'at' AND reveal_at <= ?))";
+export const REVEAL_CSS = `
+body.event > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); padding: var(--space-md); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-control); }
+body.event > #reveal[hidden] { display: none; }
+#reveal .lead { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+#reveal .detail { margin: var(--space-xs) 0 0; color: var(--muted); font-size: 0.875rem; }
+form.reveal fieldset.mode .reveal-time { margin: 0 0 var(--space-md) 36px; }
+form.reveal fieldset.mode .reveal-time[hidden] { display: none; }
+form.reveal fieldset.mode .reveal-time label { display: block; margin: 0 0 var(--space-sm); }
+form.reveal fieldset.mode .reveal-time input { width: 100%; height: auto; min-height: 48px; margin-top: var(--space-xs); padding: 8px 12px; }
+form.reveal .reveal-status { margin: 0 0 var(--space-sm); color: var(--muted); font-size: 0.875rem; }
+`;
 
 // An unreadable setting stays hidden rather than showing photos by mistake.
 export function parseReveal(row: RevealColumns): Reveal {
