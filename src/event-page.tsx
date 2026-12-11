@@ -208,20 +208,26 @@ function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           {raw(FILTER_ICON)}
         </button>
       </div>
-      <div id="chips">
-        {"\n"}
-        {p.sort === "newest" ? null : (
-          <button type="button" class="chip" data-clear="sort" aria-label={`Remove sort: ${SORT_LABELS[p.sort]}`}>
-            {SORT_LABELS[p.sort]} ×
-          </button>
-        )}
-        {p.by === "" ? null : (
-          <button type="button" class="chip" data-clear="by" aria-label={`Remove filter: photos by ${p.by}`}>
-            By {p.by} ×
-          </button>
-        )}
-      </div>
+      <Chips sort={p.sort} by={p.by} />
     </>
+  );
+}
+
+function Chips({ sort, by }: { sort: Sort; by: string }) {
+  return (
+    <div id="chips">
+      {"\n"}
+      {sort === "newest" ? null : (
+        <button type="button" class="chip" data-clear="sort" aria-label={`Remove sort: ${SORT_LABELS[sort]}`}>
+          {SORT_LABELS[sort]} ×
+        </button>
+      )}
+      {by === "" ? null : (
+        <button type="button" class="chip" data-clear="by" aria-label={`Remove filter: photos by ${by}`}>
+          By {by} ×
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -394,7 +400,7 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           Close
         </button>
       </dialog>
-      {isHost && albums.length ? (
+      {isHost ? (
         <dialog id="album-sheet" class="sheet" aria-label="Add to album">
           <h2>Add to</h2>
           <Choice name="upload-album" value="" label="All photos" />
@@ -504,14 +510,8 @@ function EventDocument({ p }: { p: PageProps }) {
   );
 }
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
-  const faces = await env.DB.prepare(
-    "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
-  )
-    .bind(gid, event.id)
-    .first<{ enabled: number; opted: number }>();
-  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) ORDER BY guest_name").bind(event.id, gid).all<{ guest_name: string }>()).results;
-  const photos = await env.DB.prepare(
+async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
+  const result = await env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?) AS liked,
@@ -520,6 +520,32 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
   )
     .bind(name, gid, event.id, gid, by, by, mine ? 1 : 0, gid)
     .all<PhotoRow>();
+  return result.results;
+}
+
+// The chips and the tiles for one view, for the page to swap in without a reload.
+async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort, by: string, mine: boolean): Promise<Response> {
+  const photos = await loadPhotos(env, event, name, gid, sort, by, mine);
+  return renderPage(
+    <>
+      <Chips sort={sort} by={by} />
+      <div id="grid">
+        {photos.map((photo) => (
+          <Tile event={event} photo={photo} isHost={isHost} />
+        ))}
+      </div>
+    </>,
+  );
+}
+
+async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+  const faces = await env.DB.prepare(
+    "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
+  )
+    .bind(gid, event.id)
+    .first<{ enabled: number; opted: number }>();
+  const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) ORDER BY guest_name").bind(event.id, gid).all<{ guest_name: string }>()).results;
+  const photos = await loadPhotos(env, event, name, gid, sort, by, mine);
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const welcome = await env.DB.prepare(
     "SELECT welcome_note AS note, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1) AS cover FROM events WHERE id = ?",
@@ -533,7 +559,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     sort,
     by,
     mine,
-    photos: photos.results,
+    photos,
     albums,
     uploaders: uploaders.map((u) => u.guest_name),
     eventDate: formatEventDate(event.event_date),
@@ -566,9 +592,9 @@ optinSwitch.addEventListener("change", async () => {
   return `
 const IS_HOST = ${isHost};
 let GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
-const SORT = ${JSON.stringify(sort)};
-const BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
-const MINE = ${mine};
+let SORT = ${JSON.stringify(sort)};
+let BY = ${JSON.stringify(by).replace(/</g, "\\u003c")};
+let MINE = ${mine};
 const EVENT_DATE = ${JSON.stringify(eventDate).replace(/</g, "\\u003c")};
 const expirySheet = document.getElementById("expiry-sheet");
 if (expirySheet) {
@@ -582,9 +608,10 @@ if (welcomeCard) {
   welcomeCard.hidden = localStorage.getItem(key) === ${welcomeNote};
   document.getElementById("welcome-dismiss").addEventListener("click", () => { localStorage.setItem(key, ${welcomeNote}); welcomeCard.hidden = true; });
 }
+const nameFormTemplate = document.createElement("template");
+nameFormTemplate.innerHTML = ${JSON.stringify(markup(<NameForm event={event} value="" error="" button="Save" />))};
 const meSheet = document.getElementById("me-sheet");
 const meButton = document.getElementById("me");
-const ME_OPEN_KEY = "open-me-${event.share_token}";
 const menuSheet = document.getElementById("menu-sheet");
 document.getElementById("menu-btn").addEventListener("click", () => menuSheet.showModal());
 document.getElementById("menu-close").addEventListener("click", () => menuSheet.close());
@@ -599,14 +626,10 @@ addEventListener("scroll", syncBand, { passive: true });
 syncBand();
 meButton.addEventListener("click", () => {
   menuSheet.close();
-  if (meSheet.querySelector("form")) { meSheet.showModal(); return; }
-  sessionStorage.setItem(ME_OPEN_KEY, "1");
-  location.reload();
-});
-if (sessionStorage.getItem(ME_OPEN_KEY) && meSheet.querySelector("form")) {
-  sessionStorage.removeItem(ME_OPEN_KEY);
+  if (!meSheet.querySelector("form")) meSheet.querySelector(".hint").after(...nameFormTemplate.content.cloneNode(true).children);
+  meSheet.querySelector("input[name=name]").value = GUEST;
   meSheet.showModal();
-}
+});
 document.getElementById("me-close").addEventListener("click", () => meSheet.close());
 const grid = document.getElementById("grid");
 const tabs = [...document.querySelectorAll("#tabs .tab")];
@@ -618,6 +641,14 @@ function isPressed(t) {
   if (t.dataset.album === "") return activeAlbum === "" && !MINE;
   return t.dataset.album === activeAlbum;
 }
+function revealPressedTab() {
+  const tab = tabs.find(isPressed);
+  if (!tab) return;
+  const bar = tab.parentElement.getBoundingClientRect();
+  const box = tab.getBoundingClientRect();
+  if (box.left < bar.left) tab.parentElement.scrollLeft -= bar.left - box.left;
+  else if (box.right > bar.right) tab.parentElement.scrollLeft += box.right - bar.right;
+}
 function selectAlbum(id) {
   activeAlbum = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
   for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
@@ -626,19 +657,44 @@ function selectAlbum(id) {
   uploadAlbum = /^[0-9]+$/.test(activeAlbum) ? activeAlbum : "";
   for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
-  tabs.find(isPressed)?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  revealPressedTab();
   updateCount();
 }
-function setView(changes) {
+let viewRequest = 0;
+async function setView(changes) {
   const url = new URL(location.href);
   for (const [key, value] of Object.entries(changes)) {
     if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
   }
   url.hash = "";
-  location.href = url;
+  const fragmentUrl = new URL(url);
+  fragmentUrl.searchParams.set("fragment", "1");
+  const request = ++viewRequest;
+  const res = await fetch(fragmentUrl).catch(() => null);
+  if (request !== viewRequest) return;
+  if (!res || !res.ok) { location.href = url; return; }
+  const view = document.createElement("template");
+  view.innerHTML = await res.text();
+  SORT = url.searchParams.get("sort") || "newest";
+  BY = url.searchParams.get("by") || "";
+  MINE = url.searchParams.get("mine") === "1";
+  history.replaceState(null, "", url);
+  const uploading = [...grid.querySelectorAll(".uploading")];
+  grid.replaceChildren(...uploading, ...view.content.getElementById("grid").children);
+  document.getElementById("chips").replaceWith(view.content.getElementById("chips"));
+  for (const input of document.querySelectorAll("#view input")) input.checked = input.value === (input.name === "sort" ? SORT : BY);
+  if (document.body.classList.contains("selecting")) {
+    for (const b of grid.querySelectorAll("button.open")) b.setAttribute("aria-pressed", "false");
+    syncSelection();
+  }
+  syncStarTab();
+  selectAlbum("");
 }
-for (const input of document.querySelectorAll("#view input")) input.addEventListener("change", () => setView({ [input.name]: input.value }));
-for (const chip of document.querySelectorAll("#chips .chip")) chip.addEventListener("click", () => setView({ [chip.dataset.clear]: "" }));
+for (const input of document.querySelectorAll("#view input")) input.addEventListener("change", () => { filterSheet.close(); setView({ [input.name]: input.value }); });
+document.body.addEventListener("click", (e) => {
+  const chip = e.target.closest("#chips .chip");
+  if (chip) setView({ [chip.dataset.clear]: "" });
+});
 document.getElementById("filter-btn").addEventListener("click", () => filterSheet.showModal());
 document.getElementById("filter-close").addEventListener("click", () => filterSheet.close());
 function onTab(t) {
@@ -678,20 +734,42 @@ document.getElementById("album-new")?.addEventListener("click", async () => {
   if (!name) return;
   const res = await albumRequest("", name);
   if (!res) return;
-  history.replaceState(null, "", "#album-" + (await res.json()).id);
-  location.reload();
+  filterSheet.close();
+  const id = String((await res.json()).id);
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.className = "tab";
+  tab.dataset.album = id;
+  tab.setAttribute("aria-pressed", "false");
+  tab.textContent = name.trim();
+  tab.addEventListener("click", () => onTab(tab));
+  tabs.push(tab);
+  document.getElementById("tabs").append(tab);
+  const choice = document.createElement("label");
+  choice.className = "choice";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "upload-album";
+  radio.value = id;
+  choice.append(radio, " " + name.trim());
+  albumSheet.querySelector("#album-go").before(choice);
+  selectAlbum(id);
 });
 document.getElementById("album-rename")?.addEventListener("click", async () => {
   const current = tabs.find((t) => t.dataset.album === activeAlbum);
   const name = prompt("New album name", current.textContent);
-  if (name && (await albumRequest("/" + activeAlbum + "/rename", name))) location.reload();
+  if (!name || !(await albumRequest("/" + activeAlbum + "/rename", name))) return;
+  current.textContent = name.trim();
+  albumSheet.querySelector('input[value="' + activeAlbum + '"]').parentElement.lastChild.textContent = " " + name.trim();
 });
 document.getElementById("album-delete")?.addEventListener("click", async () => {
   if (!confirm("Delete this album? Its photos stay in All photos.")) return;
   const res = await fetch("/e/${event.share_token}/albums/" + activeAlbum + "/delete", { method: "POST" });
   if (!res.ok) { alert("Couldn't delete the album."); return; }
-  history.replaceState(null, "", location.pathname + location.search);
-  location.reload();
+  const id = activeAlbum;
+  tabs.splice(tabs.findIndex((t) => t.dataset.album === id), 1)[0].remove();
+  albumSheet.querySelector('input[value="' + id + '"]').parentElement.remove();
+  await setView({});
 });
 const counter = document.getElementById("counter");
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1145,7 +1223,7 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
 }
 document.getElementById("name-close").addEventListener("click", () => nameSheet.close());
 shutter.addEventListener("click", () => {
-  if (GUEST && albumSheet) { for (const r of albumSheet.querySelectorAll("input")) r.checked = r.value === uploadAlbum; albumSheet.showModal(); return; }
+  if (GUEST && albumSheet && albumSheet.querySelectorAll("input").length > 1) { for (const r of albumSheet.querySelectorAll("input")) r.checked = r.value === uploadAlbum; albumSheet.showModal(); return; }
   if (GUEST) { pick.click(); return; }
   nameError.hidden = true;
   nameSheet.showModal();
@@ -1359,10 +1437,12 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     const existing = guestId(request, token);
     const gid = existing ?? crypto.randomUUID();
     const isHost = (await sessionEmail(request, env)) === event.host_email;
+    const mine = params.get("mine") === "1";
+    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, sort, by, mine);
     if (!isHost) {
       await env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, ?, ?)").bind(event.id, gid, Date.now()).run();
     }
-    const page = await eventPage(event, name, isHost, env, gid, sort, by, params.get("mine") === "1");
+    const page = await eventPage(event, name, isHost, env, gid, sort, by, mine);
     if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;
   }
