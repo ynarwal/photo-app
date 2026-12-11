@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/event-page.tsx"
+        ],
+        "createdAt": "2026-12-11T04:06:33.907Z",
+        "reason": "agent triage: viewer slide imgs (#prev-img, #full, #next-img) get src from client script when a photo opens"
+      }
+    ]
+  }
+}
