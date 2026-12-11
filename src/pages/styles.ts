@@ -238,7 +238,10 @@ body.event #grid { grid-template-columns: repeat(3, 1fr); gap: 2px; margin-inlin
 @media (min-width: 600px) { body.event #grid { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 900px) { body.event #grid { grid-template-columns: repeat(5, 1fr); } }
 @media (min-width: 1200px) { body.event #grid { grid-template-columns: repeat(6, 1fr); } }
-body.event #grid figure { min-width: 0; }
+body.event #grid figure { min-width: 0; background: var(--line); }
+
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+html.welcome-dismissed .welcome { display: none; }
 body.event #empty { position: fixed; left: 0; right: 0; bottom: calc(112px + env(safe-area-inset-bottom)); margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 body.event #empty::after { content: "↓"; display: block; font-size: 1.5rem; line-height: 1; margin-top: var(--space-xs); }
 body.event #empty[hidden] { display: none; }

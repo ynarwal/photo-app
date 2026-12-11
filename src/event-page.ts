@@ -15,7 +15,7 @@ export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 function eventHead(title: string, token: string): string {
   return `<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${installHead(`/e/${token}/manifest.webmanifest`)}${STYLES}</head>`;
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${installHead(`/e/${token}/manifest.webmanifest`)}${STYLES}<style>@view-transition { navigation: auto; }</style></head>`;
 }
 
 function nameForm(event: EventRow, value: string, error: string, button: string, autofocus = false): string {
@@ -144,6 +144,7 @@ ${facesOptIn}
 </dialog>
 ${expirySheet(event)}
 ${cover}${note}
+${note ? `<script>if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${welcomeNote}) document.documentElement.classList.add("welcome-dismissed");</script>` : ""}
 <div id="toolbar">
 <nav id="tabs" aria-label="Photos"${hasPhotos || albums.length ? "" : " hidden"}>
 <button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
@@ -185,6 +186,19 @@ ${albums.map((a) => `<label class="choice"><input type="radio" name="upload-albu
 </dialog>` : ""}
 <p id="highlights-note" class="hint" hidden>Highlights are photos picked by the host.</p>
 <button type="button" id="new-photos" class="secondary" hidden></button>
+<script>
+{
+  const m = /^#album-(starred|[0-9]+)$/.exec(location.hash);
+  if (m) {
+    const style = document.createElement("style");
+    style.id = "pre-album";
+    style.textContent = m[1] === "starred"
+      ? "#grid figure:not([data-starred]) { display: none; } #highlights-note { display: block; }"
+      : '#grid figure:not([data-album="' + m[1] + '"]) { display: none; }';
+    document.head.append(style);
+  }
+}
+</script>
 <div id="grid">
 ${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
 </div>
@@ -715,6 +729,7 @@ document.getElementById("prev").addEventListener("click", () => show(neighbour(c
 document.getElementById("next").addEventListener("click", () => show(neighbour(current.closest("figure"), "nextElementSibling")));
 document.getElementById("close").addEventListener("click", () => viewer.close());
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice(7) : "");
+document.getElementById("pre-album")?.remove();
 const stage = document.getElementById("stage");
 let swipeStart = null;
 stage.addEventListener("pointerdown", (e) => { swipeStart = { x: e.clientX, y: e.clientY }; });

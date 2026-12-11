@@ -47,6 +47,19 @@ describe("cover photo list", () => {
   });
 });
 
+describe("first paint", () => {
+  it("decides welcome dismissal and the album from the hash before the grid is drawn", async () => {
+    const { eventId, host } = await setup("e7".repeat(16));
+    await save(eventId, host, { note: "Hi all" });
+    const page = await guestPage("e7".repeat(16));
+    const grid = page.indexOf('<div id="grid">');
+    expect(page).toContain("@view-transition { navigation: auto; }");
+    expect(page.indexOf('classList.add("welcome-dismissed")')).toBeGreaterThan(page.indexOf('id="welcome"'));
+    expect(page.indexOf('id = "pre-album"')).toBeGreaterThan(-1);
+    expect(page.indexOf('id = "pre-album"')).toBeLessThan(grid);
+  });
+});
+
 describe("cover photo and welcome note", () => {
   it("shows the cover and an escaped note with line breaks to guests", async () => {
     const token = "c1".repeat(16);
