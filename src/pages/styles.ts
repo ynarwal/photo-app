@@ -103,14 +103,14 @@ img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 body.auth form { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
-#selectbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+#selectbar { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; max-width: var(--column); z-index: 3; display: flex; align-items: center; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 #selectbar[hidden] { display: none; }
-#selectbar span { flex: 1; font-weight: 700; }
+#selectbar span { flex: 1; text-align: center; font-weight: 700; }
 #selectbar button { width: auto; min-height: 44px; margin: 0; }
 #select-toggle { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; font-weight: 700; }
 body.selecting #bar, body.event.selecting #bar { display: none; }
 button.open { position: relative; }
-.check { display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--print-white); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); align-items: center; justify-content: center; color: var(--print-white); }
+.check { display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--print-white); background: rgba(0, 0, 0, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.5); align-items: center; justify-content: center; color: var(--print-white); }
 .check svg { display: none; width: 16px; height: 16px; }
 body.selecting .check { display: flex; }
 button.open[aria-pressed="true"] .check { background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); }

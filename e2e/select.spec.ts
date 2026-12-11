@@ -46,6 +46,29 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await expect(page.locator("#selected-count")).toHaveText("2 selected");
   await expect(page.locator("#viewer")).not.toBeVisible();
 
+  await page.locator("#select-all").click();
+  await expect(page.locator("#selected-count")).toHaveText("3 selected");
+  await expect(page.locator("#select-all")).toHaveText("Deselect all");
+  await page.locator("#select-all").click();
+  await expect(page.locator("#selected-count")).toHaveText("0 selected");
+  await expect(page.locator("#selected-download")).toBeDisabled();
+  await page.locator("button.open").nth(0).click();
+  await page.locator("#select-cancel").click();
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(page.locator("figure.selected")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("button.open").nth(0).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(page.locator("figure.selected")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("button.open").nth(0).click();
+  await page.locator("button.open").nth(1).click();
+
   const download = page.waitForEvent("download");
   await page.locator("#selected-download").click();
   const zip = await download;

@@ -485,7 +485,13 @@ function EventDocument({ p }: { p: PageProps }) {
       </form>
       <Viewer isHost={isHost} />
       <div id="selectbar" hidden>
+        <button type="button" id="select-cancel" class="secondary">
+          ✕ Cancel
+        </button>
         <span id="selected-count">0 selected</span>
+        <button type="button" id="select-all" class="secondary">
+          Select all
+        </button>
         <button type="button" id="selected-download" disabled>
           Download
         </button>
@@ -1043,14 +1049,16 @@ const selectToggle = document.getElementById("select-toggle");
 const shareButton = document.getElementById("selected-share");
 const canShareFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
 function selectedIds() { return [...grid.querySelectorAll("figure.selected button.open")].map((b) => b.dataset.id); }
+function visibleFigures() { return [...grid.querySelectorAll("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open")); }
+function allVisibleSelected() { const figures = visibleFigures(); return figures.length > 0 && figures.every((f) => f.classList.contains("selected")); }
 function syncSelection() {
   const n = selectedIds().length;
+  document.getElementById("select-all").textContent = allVisibleSelected() ? "Deselect all" : "Select all";
   document.getElementById("selected-count").textContent = n + " selected";
   document.getElementById("selected-download").disabled = n === 0;
   shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
 }
-selectToggle.addEventListener("click", () => {
-  const on = !document.body.classList.contains("selecting");
+function setSelecting(on) {
   document.body.classList.toggle("selecting", on);
   selectBar.hidden = !on;
   selectToggle.textContent = on ? "Cancel" : "Select";
@@ -1059,6 +1067,25 @@ selectToggle.addEventListener("click", () => {
     if (on) b.setAttribute("aria-pressed", "false"); else b.removeAttribute("aria-pressed");
   }
   if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
+  syncSelection();
+}
+selectToggle.addEventListener("click", () => setSelecting(!document.body.classList.contains("selecting")));
+document.getElementById("select-cancel").addEventListener("click", () => setSelecting(false));
+document.addEventListener("keydown", (e) => {
+  const isEscape = e.key === "Escape";
+  const isSelecting = document.body.classList.contains("selecting");
+  const isOverlayOpen = document.querySelector("dialog[open]") !== null;
+  if (isEscape && isSelecting && !isOverlayOpen) setSelecting(false);
+});
+document.getElementById("select-all").addEventListener("click", () => {
+  const figures = visibleFigures();
+  const chosen = allVisibleSelected() ? [] : figures.slice(0, SELECTION_MAX);
+  if (chosen.length < figures.length && chosen.length > 0) alert("You can select up to " + SELECTION_MAX + " photos at a time.");
+  for (const f of figures) {
+    const isSelected = chosen.includes(f);
+    f.classList.toggle("selected", isSelected);
+    f.querySelector("button.open").setAttribute("aria-pressed", String(isSelected));
+  }
   syncSelection();
 });
 document.getElementById("selected-download").addEventListener("click", () => {
