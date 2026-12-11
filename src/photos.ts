@@ -62,6 +62,9 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
 async function uploadPhoto(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
+  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  const mode = await env.DB.prepare("SELECT just_me FROM events WHERE id = ?").bind(event.id).first<{ just_me: number }>();
+  if (mode?.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
 
