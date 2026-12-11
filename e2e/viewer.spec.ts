@@ -101,6 +101,8 @@ test("guests open photos full size, step through them and download", async ({ br
   await expect.poll(() => page.locator("#full").getAttribute("src")).not.toBe(first);
   await page.locator("#stage").evaluate((el) => el.scrollBy({ left: -el.clientWidth, behavior: "instant" }));
   await expect.poll(() => page.locator("#full").getAttribute("src")).toBe(first);
+  // Let the strip's scroll-settle timer fire; a swipe that starts during it is dropped.
+  await page.waitForTimeout(500);
   await touchSwipe(page, 0, 200);
   await expect(page.locator("#viewer")).toBeHidden();
   await expect(page.locator("button.open").first()).toBeFocused();
