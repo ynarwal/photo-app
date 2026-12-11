@@ -54,6 +54,17 @@ describe("a duplicate upload stays in the second guest's own grid", () => {
     await expectBobOnlySeesSharedPhoto(token, bob, annShared, annOnly);
   });
 
+  it("and deleting it as the second guest leaves the first guest's photo", async () => {
+    const token = "ef".repeat(16);
+    const { ann, bob } = await setup(token, "reveal_mode");
+    const shared = await upload(token, ann, [1, 2, 3]);
+    await upload(token, bob, [1, 2, 3]);
+    expect((await call("POST", `/e/${token}/photos/${shared}/delete`, bob)).status).toBe(204);
+    expect((await call("GET", `/e/${token}/photos/${shared}/thumb`, ann)).status).toBe(200);
+    expect(await (await call("GET", `/e/${token}`, ann)).text()).toContain(`/photos/${shared}/thumb`);
+    expect((await call("GET", `/e/${token}/photos/${shared}/thumb`, bob)).status).toBe(404);
+  });
+
   it("while approval is required and the first copy is not approved", async () => {
     const token = "cd".repeat(16);
     const { ann, bob } = await setup(token, "approval_required");

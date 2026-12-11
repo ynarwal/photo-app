@@ -267,18 +267,24 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
-  if (email !== event.host_email) {
-    const gid = guestId(request, token);
-    const own =
-      gid &&
-      (await env.DB.prepare(
-        "SELECT 1 AS ok FROM photos WHERE id = ?1 AND event_id = ?2 AND (guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
-      )
-        .bind(id, event.id, gid)
-        .first());
-    if (!own) return badRequest("Only the host or the uploader can delete a photo.", 403);
-  }
-  return removePhoto(env, event, id);
+  if (email === event.host_email) return removePhoto(env, event, id);
+
+  const gid = guestId(request, token);
+  const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
+  if (!gid) return denied();
+  const isFirstUploader = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?")
+    .bind(id, event.id, gid)
+    .first();
+  if (isFirstUploader) return removePhoto(env, event, id);
+
+  // A co-uploader only drops their own claim; the first uploader's photo stays.
+  const dropped = await env.DB.prepare(
+    "DELETE FROM photo_uploaders WHERE guest_id = ?1 AND photo_id IN (SELECT id FROM photos WHERE id = ?2 AND event_id = ?3)",
+  )
+    .bind(gid, id, event.id)
+    .run();
+  if (dropped.meta.changes === 0) return denied();
+  return new Response(null, { status: 204 });
 }
 
 function slug(text: string, fallback: string): string {
