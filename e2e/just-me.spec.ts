@@ -97,7 +97,7 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await expect(share.locator(".actions > .print, .actions > #cards")).toHaveCount(0);
   await share.locator(".more summary").click();
   await expect(share.getByRole("button", { name: "Print QR code" })).toBeVisible();
-  await expect(share.getByRole("link", { name: "Print cards" })).toBeVisible();
+  await expect(share.getByRole("link", { name: "Print kit" })).toBeVisible();
   await expect(host.locator("form.faces")).toHaveCount(0);
   await expect(host.locator("form.approval")).toHaveCount(0);
   await expect(host.locator("#stat-first-upload")).toHaveCount(0);

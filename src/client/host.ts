@@ -100,6 +100,7 @@ settingsCard.addEventListener("submit", (e) => {
   void saveInPlace(form, (page) => {
     settingsCard.innerHTML = page.getElementById("settings-card")!.innerHTML;
     document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
+    for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = page.getElementById(message.id)!.textContent;
   });
 });
 settingsCard.addEventListener("change", (e) => {
@@ -144,4 +145,24 @@ if (navigator.share) {
   button.addEventListener("click", () => {
     navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
   });
+}
+
+const messagesSheet = document.getElementById("messages-sheet") as HTMLDialogElement;
+document.getElementById("messages")!.addEventListener("click", () => openSheet(messagesSheet));
+const messageText = (button: HTMLElement) => document.getElementById(button.dataset.for!)!.textContent!;
+for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-copy")) {
+  const label = button.firstChild!;
+  button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(messageText(button));
+    label.textContent = "Copied";
+    setTimeout(() => { label.textContent = "Copy"; }, TOAST_MS);
+  });
+}
+if (navigator.share) {
+  for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-share")) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      navigator.share({ text: messageText(button) }).catch(() => {});
+    });
+  }
 }

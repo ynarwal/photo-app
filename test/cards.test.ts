@@ -37,8 +37,12 @@ describe("print cards", () => {
       expect(text).toContain("Anna &#38; Ben");
       expect(text).toContain("Mon 1 Jun");
       expect(text).toContain("Scan to add your photos, no app needed");
-      expect(text).toContain(`/e/${TOKEN.slice(0, 6)}…`);
-      expect(text).not.toContain(TOKEN);
+      if (layout === "a6") {
+        expect(text).toContain(`/e/${TOKEN.slice(0, 6)}…`);
+        expect(text).not.toContain(TOKEN);
+      } else {
+        expect(text).toContain(`photos.ynarwal.com/e/<wbr/>${TOKEN}`);
+      }
       expect(text).toContain(`size: ${size};`);
     }
   });
@@ -52,5 +56,71 @@ describe("print cards", () => {
     expect(await page.text()).toContain(`href="/host/events/${id}/cards"`);
     const anon = await exports.default.fetch(`${ORIGIN}/host/events/${id}/cards`);
     expect(anon.status).toBe(404);
+  });
+});
+
+async function kitFor(column: string, value: string | number, layout: string) {
+  const token = crypto.randomUUID().replaceAll("-", "");
+  const row = await env.DB.prepare(`INSERT INTO events (host_email, name, event_date, share_token, created_at, ${column}) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`)
+    .bind("cards@example.com", "Kit party", "2026-06-01", token, Date.now(), value)
+    .first<{ id: number }>();
+  const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/cards?layout=${layout}`, { headers: { cookie: COOKIE } });
+  return { token, text: await res.text() };
+}
+
+describe("print kit", () => {
+  it("offers Cards, Table tent and Welcome sign, with the tent's top half upside down", async () => {
+    const { text } = await cards("tent");
+    expect(text).toContain(">Cards</a>");
+    expect(text).toContain(">Table tent</a>");
+    expect(text).toContain(">Welcome sign</a>");
+    expect(text.match(/class="face flip"/g)?.length).toBe(1);
+    expect(text.indexOf('class="face flip"')).toBeLessThan(text.indexOf('class="face"'));
+    expect(text).toContain("Fold along the dashed line");
+  });
+
+  it("prints the tent and sign on US Letter when asked, and keeps the A6 card size", async () => {
+    expect((await cards("tent&paper=letter")).text).toContain("size: letter landscape;");
+    expect((await cards("a4&paper=letter")).text).toContain("size: letter;");
+    expect((await cards("a4&paper=bogus")).text).toContain("size: A4;");
+    expect((await cards("a6&paper=letter")).text).toContain("size: A6;");
+    expect((await cards("a4&paper=letter")).text).toContain(`href="/host/events/${id}/cards?layout=tent&#38;paper=letter"`);
+  });
+
+  it("says a password is needed without printing it", async () => {
+    for (const layout of ["a6", "tent", "a4"]) {
+      const { text } = await kitFor("password_hash", "pbkdf2$secret-hash", layout);
+      expect(text).toContain("You'll also need the password. Ask your host.");
+      expect(text).not.toContain("secret-hash");
+    }
+    expect((await cards("a4")).text).not.toContain("need the password");
+  });
+
+  it("tells invite-only guests to use their emailed link", async () => {
+    const { token, text } = await kitFor("invite_only", 1, "a4");
+    expect(text).toContain("Invited? Open the link in your invite email, or scan to get it sent again");
+    expect(text).not.toContain("Scan to add your photos");
+    expect(text).toContain(`photos.ynarwal.com/e/<wbr/>${token}`);
+  });
+
+  it("tells invite-only guests of a password event that they need the password too", async () => {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, invite_only, password_hash) VALUES (?, ?, ?, ?, ?, 1, ?) RETURNING id")
+      .bind("cards@example.com", "Kit party", "2026-06-01", token, Date.now(), "pbkdf2$secret-hash")
+      .first<{ id: number }>();
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/cards?layout=tent`, { headers: { cookie: COOKIE } });
+    const text = await res.text();
+    expect(text).toContain("Invited? Open the link in your invite email");
+    expect(text).toContain("You'll also need the password. Ask your host.");
+    expect(text).not.toContain("secret-hash");
+  });
+
+  it("asks guests of a Just me event to see the photos, not add them", async () => {
+    const { text } = await kitFor("just_me", 1, "tent");
+    expect(text).toContain("Scan to see the photos, no app needed");
+    expect(text).not.toContain("Scan to add your photos");
+    const sign = await kitFor("just_me", 1, "a4");
+    expect(sign.text).toContain('<div class="band">See the photos</div>');
+    expect((await cards("a4")).text).toContain('<div class="band">Share your photos</div>');
   });
 });
