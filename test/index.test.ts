@@ -5,8 +5,8 @@ import { exports } from "cloudflare:workers";
 describe("home page", () => {
   it("draws the phone preview with a band, counter, tile grid and shutter, right after the hero", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    expect([...page.matchAll(/<i><\/i>/g)]).toHaveLength(12);
-    expect(page).toContain('<div class="phone" aria-hidden="true">');
+    expect([...page.matchAll(/<img src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(12);
+    expect(page).toContain('<a class="phone" href="/demo" aria-label="Open the sample event">');
     expect(page).toContain('<span class="mockcount">');
     expect(page).toContain('<b class="shutter">');
     expect(page).not.toContain('class="add"');
@@ -27,7 +27,7 @@ describe("home page", () => {
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
     expect(page).toContain("Everyone sees every photo and can download them all.");
-    expect(page).toContain("The host gets a warning email first and can extend once.");
+    expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
   });
 
   it("sends a signed-in host to their events", async () => {

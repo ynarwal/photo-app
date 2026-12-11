@@ -19,6 +19,7 @@ const A_MESSAGE = "aaaaaaaa-1111-0000-0000-000000000001";
 const COVERED_ROUTES = [
   "GET /health",
   "GET /login",
+  "GET /demo",
   "POST /login",
   "GET /login/verify",
   "GET /host",
@@ -66,6 +67,7 @@ const COVERED_ROUTES = [
   "GUESTBOOK_VOICE_PATH_PATTERN",
   "GUESTBOOK_AUDIO_PATH_PATTERN",
   "GUESTBOOK_DELETE_PATH_PATTERN",
+  "DEMO_PATH_PATTERN",
 ];
 
 let aId = 0;
@@ -310,6 +312,36 @@ describe("host B", () => {
     await eventAUnchanged();
   });
 
+});
+
+describe("anyone opening the sample event", () => {
+  it("sees only made-up photos and can never reach a real event through it", async () => {
+    for (const cookie of ["", hostA, "guest_name=Bob"]) {
+      const page = await call("GET", "/demo", cookie);
+      expect(page.status).toBe(200);
+      for (const secret of [SECRET_NAME, A_TOKEN, A_PHOTO, B_PHOTO, "Party B"]) expect(page.text).not.toContain(secret);
+    }
+    const realPhotoPaths = [
+      ["GET", `/e/demo/photos/${A_PHOTO}/thumb`],
+      ["GET", `/e/demo/photos/${A_PHOTO}/display`],
+      ["GET", `/e/demo/photos/${A_PHOTO}/original`],
+      ["GET", `/e/demo/photos/${A_PHOTO}/comments`],
+      ["POST", `/e/demo/photos/${A_PHOTO}/comments`],
+      ["POST", `/e/demo/photos/${A_PHOTO}/like`],
+      ["POST", `/e/demo/photos/${A_PHOTO}/delete`],
+      ["POST", "/e/demo/photos"],
+      ["POST", "/e/demo/albums"],
+      ["GET", "/e/demo/slideshow/photos"],
+    ];
+    for (const [method, path] of realPhotoPaths) {
+      const res = await call(method!, path!, hostA);
+      expect(res.status, `${method} ${path}`).toBe(404);
+      expect(res.text).not.toContain(SECRET_NAME);
+    }
+    const zip = await call("GET", `/e/demo/photos.zip?ids=${A_PHOTO}`, hostA);
+    expect(zip.text).not.toContain("original-bytes");
+    await eventAUnchanged();
+  });
 });
 
 describe("host A", () => {
