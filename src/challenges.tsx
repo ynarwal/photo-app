@@ -32,8 +32,8 @@ const REMOVE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 export async function loadChallenges(env: Env, eventId: number, gid: string): Promise<Challenge[]> {
   const result = await env.DB.prepare(
-    `SELECT id, name, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND guest_id = ?) AS done
-    FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL ORDER BY challenge_position`,
+    `SELECT id, name, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND (guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS done
+    FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL ORDER BY challenge_position`,
   )
     .bind(gid, eventId)
     .all<Challenge>();

@@ -242,6 +242,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
     env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(id),
