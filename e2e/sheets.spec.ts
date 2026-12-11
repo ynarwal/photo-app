@@ -209,7 +209,50 @@ test("on a phone the menu is a bottom sheet and Select is its own button outside
   await expect(menu).toBeHidden();
 });
 
-test("tapping the dimmed page or swiping down closes the sheet", async ({ browser, page }) => {
+test("on a wide screen the filter sheet gets a close button, hidden on a phone", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "wide-x");
+  await page.goto(link);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([FILE]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("#filter-btn").click();
+  const sheet = page.locator("#filter-sheet");
+  await expect(sheet.locator(".sheet-x")).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(sheet.locator(".sheet-x")).toBeVisible();
+  await sheet.locator(".sheet-x").click();
+  await expect(sheet).toBeHidden();
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const width of [VIEWPORT.width, 1280]) {
+    test(`menu options are readable and inside the menu in ${scheme} mode at ${width}px`, async ({ browser, page }) => {
+      const link = await newEventLink(browser, `menu-${scheme}-${width}`);
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(link);
+      await joinAs(page, "Cleo");
+      await page.locator("#pick").setInputFiles([FILE]);
+      await expect(page.locator("button.open")).toHaveCount(1);
+      await page.reload();
+      await page.locator("#menu-btn").click();
+      const sheet = page.locator("#menu-sheet");
+      const sheetBox = (await sheet.boundingBox())!;
+      const sheetBackground = await sheet.evaluate((el) => getComputedStyle(el).backgroundColor);
+      for (const name of ["Download all", "Change your name"]) {
+        const item = sheet.getByText(name, { exact: true });
+        await expect(item).toBeVisible();
+        const color = await item.evaluate((el) => getComputedStyle(el).color);
+        expect(color).not.toBe(sheetBackground);
+        const box = (await item.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(sheetBox.x);
+        expect(box.x + box.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
+      }
+    });
+  }
+}
+
+test("tapping the dimmed page or swiping down closes the sheet",async ({ browser, page }) => {
   const link = await newEventLink(browser, "dismiss");
   await page.goto(link);
   const shutter = page.getByRole("button", { name: "Add photos" });
