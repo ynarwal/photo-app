@@ -24,13 +24,14 @@ import {
   extendEvent,
   runDigests,
   runExpiry,
+  runRecaps,
   subscribeDigest,
   unsubscribeDigest,
 } from "./expiry";
 
 export { formatEventDate } from "./html";
 export { eventStats } from "./host";
-export { expirySheet, formatExpiry, runDigests, runExpiry } from "./expiry";
+export { expirySheet, formatExpiry, runDigests, runExpiry, runRecaps } from "./expiry";
 
 async function legacyFetch(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
@@ -103,7 +104,7 @@ app.all("*", (c) => legacyFetch(c.req.raw, c.env));
 
 export default {
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)));
+    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)).then(() => runRecaps(env)));
   },
   fetch: app.fetch,
 } satisfies ExportedHandler<Env>;
