@@ -1,6 +1,7 @@
-import { STYLES } from "./pages/styles";
+import { raw } from "hono/html";
 import { sessionEmail } from "./auth";
-import { authPage, badRequest, escapeHtml, html, formatEventDate, installHead, manifestResponse, notFound, photoCount } from "./html";
+import { authPage, badRequest, formatEventDate, installHead, manifestResponse, notFound, photoCount } from "./html";
+import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 
@@ -12,48 +13,82 @@ export const SELECTION_MAX = 50;
 export const COMMENT_MAX = 500;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
-function eventHead(title: string, token: string): string {
-  return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${installHead(`/e/${token}/manifest.webmanifest`)}${STYLES}<style>@view-transition { navigation: auto; }</style></head>`;
+// Components become a string only where authPage or the inline script needs markup.
+function markup(node: unknown): string {
+  return String(node);
 }
 
-function nameForm(event: EventRow, value: string, error: string, button: string, autofocus = false): string {
-  return `<form method="post" action="/e/${event.share_token}/name">
-${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Your name <input type="text" name="name" value="${escapeHtml(value)}" maxlength="${GUEST_NAME_MAX}" required autocomplete="name"${autofocus ? " autofocus" : ""}></label>
-<button type="submit">${button}</button>
-</form>`;
+function NameForm({ event, value, error, button, autofocus }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean }) {
+  return (
+    <form method="post" action={`/e/${event.share_token}/name`}>
+      {error ? <p role="alert">{error}</p> : null}
+      <label>
+        Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="name" autofocus={autofocus} />
+      </label>
+      <button type="submit">{button}</button>
+    </form>
+  );
 }
 
 function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
-  return authPage(event.name, `You're joining ${escapeHtml(event.name)}`, "Your name shows next to the photos you add", nameForm(event, value, error, "Continue", true), status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
+  const heading = markup(<>You're joining {event.name}</>);
+  const form = markup(<NameForm event={event} value={value} error={error} button="Continue" autofocus />);
+  return authPage(event.name, heading, "Your name shows next to the photos you add", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
 type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
 type AlbumRow = { id: number; name: string };
 
-function deleteButton(hidden: boolean): string {
-  return `<button type="button" id="delete" class="pill" aria-label="Delete photo"${hidden ? " hidden" : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`;
-}
-
+const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></svg>';
-
-function likeButton(liked: boolean, count: number): string {
-  return `<button type="button" class="like" aria-pressed="${liked}" aria-label="Like">${HEART}<span class="n">${count}</span></button>`;
-}
-
 const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const COMMENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
+const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
+const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-function starButton(starred: boolean): string {
-  return `<button type="button" class="star" aria-pressed="${starred}" aria-label="Highlight">${STAR}</button>`;
+function LikeButton({ liked, count }: { liked: boolean; count: number }) {
+  return (
+    <button type="button" class="like" aria-pressed={String(liked)} aria-label="Like">
+      {raw(HEART)}
+      <span class="n">{count}</span>
+    </button>
+  );
 }
 
-const PENDING_LABEL = '<small class="pending">Waiting for the host</small>';
-const CHECK_BADGE = '<span class="check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+function StarButton({ starred }: { starred: boolean }) {
+  return (
+    <button type="button" class="star" aria-pressed={String(starred)} aria-label="Highlight">
+      {raw(STAR)}
+    </button>
+  );
+}
 
-function photoFigure(event: EventRow, photo: PhotoRow, isHost: boolean): string {
-  return `<figure data-album="${photo.album_id ?? ""}"${photo.pending === 1 ? ' data-pending="1"' : ""}${photo.mine === 1 ? ' data-mine="1"' : ""}${photo.starred === 1 ? ' data-starred="1"' : ""}><button type="button" class="open" data-id="${photo.id}" data-name="${escapeHtml(photo.guest_name)}"><img src="/e/${event.share_token}/photos/${photo.id}/thumb" loading="lazy" alt="Photo by ${escapeHtml(photo.guest_name)}">${CHECK_BADGE}</button>${photo.pending === 1 ? PENDING_LABEL : ""}${likeButton(photo.liked === 1, photo.likes)}${isHost ? starButton(photo.starred === 1) : ""}</figure>`;
+function PendingLabel() {
+  return <small class="pending">Waiting for the host</small>;
+}
+
+function CheckBadge() {
+  return (
+    <span class="check" aria-hidden="true">
+      {raw(CHECK_ICON)}
+    </span>
+  );
+}
+
+function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
+  return (
+    <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined}>
+      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name}>
+        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} loading="lazy" alt={`Photo by ${photo.guest_name}`} />
+        <CheckBadge />
+      </button>
+      {photo.pending === 1 ? <PendingLabel /> : null}
+      <LikeButton liked={photo.liked === 1} count={photo.likes} />
+      {isHost ? <StarButton starred={photo.starred === 1} /> : null}
+    </figure>
+  );
 }
 
 function counterDigits(n: number): string {
@@ -69,7 +104,395 @@ const SORT_ORDER: Record<Sort, string> = {
 };
 
 const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
-const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
+type PageProps = {
+  event: EventRow;
+  name: string;
+  isHost: boolean;
+  sort: Sort;
+  by: string;
+  mine: boolean;
+  photos: PhotoRow[];
+  albums: AlbumRow[];
+  uploaders: string[];
+  eventDate: string;
+  welcome: { note: string | null; cover: string | null };
+  faces: { enabled: boolean; opted: boolean };
+};
+
+function Band({ event, eventDate, count, isHost }: { event: EventRow; eventDate: string; count: number; isHost: boolean }) {
+  const left = daysLeft(event.expires_at);
+  return (
+    <header id="top">
+      <h1>{event.name}</h1>
+      <span id="counter" role="img" aria-label={photoCount(count)}>
+        {counterDigits(count)}
+      </span>
+      <p id="dateline">
+        {eventDate} ·{" "}
+        {left.soon ? (
+          <button type="button" id="days-left" class="soon" aria-haspopup="dialog">
+            {left.text}
+          </button>
+        ) : (
+          <span id="days-left">{left.text}</span>
+        )}
+      </p>
+      <div class="actions">
+        {isHost ? (
+          <a id="manage" href={`/host/events/${event.id}`}>
+            Manage
+          </a>
+        ) : null}
+        <button type="button" id="menu-btn" aria-haspopup="dialog">
+          Menu
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function Welcome({ event, note, cover }: { event: EventRow; note: string | null; cover: string | null }) {
+  const lines = (note ?? "").split(/\r?\n/);
+  const dismissedScript = `if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${jsonForScript(note ?? "")}) document.documentElement.classList.add("welcome-dismissed");`;
+  return (
+    <>
+      {cover ? <img class="banner" src={`/e/${event.share_token}/photos/${cover}/thumb`} alt="" /> : null}
+      {note ? (
+        <>
+          <div class="welcome" id="welcome">
+            <p>
+              {lines.map((line, i) => (
+                <>
+                  {i > 0 ? <br /> : null}
+                  {line}
+                </>
+              ))}
+            </p>
+            <button type="button" id="welcome-dismiss" aria-label="Dismiss welcome note">
+              ×
+            </button>
+          </div>
+          <script dangerouslySetInnerHTML={{ __html: dismissedScript }} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
+  const hasHighlights = p.photos.some((photo) => photo.starred === 1);
+  const showFilter = hasPhotos || p.isHost;
+  return (
+    <>
+      <div id="toolbar">
+        <nav id="tabs" aria-label="Photos" hidden={!hasPhotos && p.albums.length === 0}>
+          <button type="button" class="tab" data-album="" aria-pressed="true">
+            All photos
+          </button>
+          <button type="button" class="tab needs-photos" data-album="mine" aria-pressed="false" hidden={!hasPhotos}>
+            Mine
+          </button>
+          {hasHighlights ? (
+            <button type="button" class="tab" data-album="starred" aria-pressed="false">
+              Highlights
+            </button>
+          ) : null}
+          {p.albums.map((a) => (
+            <button type="button" class="tab" data-album={a.id} aria-pressed="false">
+              {a.name}
+            </button>
+          ))}
+        </nav>
+        <button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort" hidden={!showFilter}>
+          {raw(FILTER_ICON)}
+        </button>
+      </div>
+      <div id="chips">
+        {"\n"}
+        {p.sort === "newest" ? null : (
+          <button type="button" class="chip" data-clear="sort" aria-label={`Remove sort: ${SORT_LABELS[p.sort]}`}>
+            {SORT_LABELS[p.sort]} ×
+          </button>
+        )}
+        {p.by === "" ? null : (
+          <button type="button" class="chip" data-clear="by" aria-label={`Remove filter: photos by ${p.by}`}>
+            By {p.by} ×
+          </button>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Viewer({ isHost }: { isHost: boolean }) {
+  return (
+    <dialog id="viewer" aria-label="Photo">
+      <div class="col">
+        <button type="button" id="close" class="round" aria-label="Close">
+          ×
+        </button>
+        <div id="stage">
+          <img id="full" alt="" draggable="false" />
+        </div>
+        <button type="button" id="prev" class="step" aria-label="Previous photo">
+          ‹
+        </button>
+        <button type="button" id="next" class="step" aria-label="Next photo">
+          ›
+        </button>
+        <div id="comments-scrim" hidden></div>
+        <section id="comments-panel" role="dialog" aria-label="Comments">
+          <div class="panel-head">
+            <h2>
+              Comments <span id="comment-count">0</span>
+            </h2>
+            <button type="button" id="comments-close" class="secondary" aria-label="Close comments">
+              ×
+            </button>
+          </div>
+          <div id="comments"></div>
+          <form id="comment-form">
+            <input type="text" id="comment-input" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
+            <button type="submit">Post</button>
+          </form>
+        </section>
+        <p id="highlight-note" role="status"></p>
+        <div id="viewer-bar">
+          <div class="info">
+            <span id="who"></span>
+            <div class="actions">
+              <button type="button" id="comments-btn" class="pill" aria-label="Comments">
+                {raw(COMMENT_ICON)}
+                <span class="n" id="comments-btn-count">
+                  0
+                </span>
+              </button>
+              <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
+                {raw(HEART)}
+                <span class="n">0</span>
+              </button>
+              {isHost ? (
+                <button type="button" id="star-full" class="pill star" aria-pressed="false">
+                  {raw(STAR)}
+                  <span id="star-label">Highlight</span>
+                </button>
+              ) : null}
+              <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>
+                {raw(DELETE_ICON)}
+              </button>
+              <a id="download" class="pill" href="#" download aria-label="Download">
+                {raw(DOWNLOAD_ICON)}
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <dialog id="delete-sheet" aria-labelledby="delete-title">
+        <button type="button" id="delete-x" class="sheet-x" aria-label="Close">
+          ×
+        </button>
+        <p id="delete-title"></p>
+        <button type="button" id="delete-confirm" class="danger">
+          Delete
+        </button>
+        <button type="button" id="delete-cancel" class="secondary">
+          Cancel
+        </button>
+      </dialog>
+    </dialog>
+  );
+}
+
+function Choice({ name, value, checked, label }: { name: string; value: string; checked?: boolean; label: string }) {
+  return (
+    <label class="choice">
+      <input type="radio" name={name} value={value} checked={checked} /> {label}
+    </label>
+  );
+}
+
+function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
+  const { event, name, isHost, albums } = p;
+  const showUploaders = hasPhotos && p.uploaders.length > 0;
+  return (
+    <>
+      <dialog id="menu-sheet" class="sheet" aria-label="Event menu">
+        <button type="button" id="select-toggle" class="secondary needs-photos" hidden={!hasPhotos}>
+          Select
+        </button>
+        <a id="download-all" class="menu-item needs-photos" hidden={!hasPhotos} href={`/e/${event.share_token}/photos.zip`} download>
+          Download all
+        </a>
+        <button type="button" id="me" class="secondary" aria-label={name ? `Change name, now ${name}` : undefined} hidden={!name}>
+          Change name
+        </button>
+        <button type="button" id="menu-close" class="secondary">
+          Close
+        </button>
+      </dialog>
+      <dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
+        <div class="sheet-header">
+          <h2 id="me-title">Your name</h2>
+          <button type="button" id="me-close" class="text">
+            Cancel
+          </button>
+        </div>
+        <p class="hint">Your name shows next to the photos you add.</p>
+        {name ? <NameForm event={event} value={name} error="" button="Save" /> : null}
+        {name && p.faces.enabled ? (
+          <>
+            <label class="switch-row" id="optin-row">
+              <span>
+                Find photos I'm in<small>Your face will be matched in this event's photos. Optional, and you can turn it off any time.</small>
+              </span>
+              <input type="checkbox" role="switch" id="optin-switch" checked={p.faces.opted} />
+            </label>
+            <p id="optin-status" role="status"></p>
+          </>
+        ) : null}
+      </dialog>
+      {raw(expirySheet(event))}
+      <dialog id="filter-sheet" class="sheet" aria-label="Filter and sort">
+        <form id="view" method="get">
+          <fieldset class="needs-photos" hidden={!hasPhotos}>
+            <legend>Sort photos</legend>
+            {SORTS.map((k) => (
+              <Choice name="sort" value={k} checked={p.sort === k} label={SORT_LABELS[k]} />
+            ))}
+          </fieldset>
+          <fieldset hidden={!showUploaders}>
+            <legend>Photos by</legend>
+            <Choice name="by" value="" checked={p.by === ""} label="Everyone" />
+            {p.uploaders.map((u) => (
+              <Choice name="by" value={u} checked={u === p.by} label={u} />
+            ))}
+          </fieldset>
+        </form>
+        {isHost ? (
+          <div id="album-tools">
+            <button type="button" id="album-new" class="secondary">
+              New album
+            </button>
+            <button type="button" id="album-rename" class="secondary" hidden>
+              Rename album
+            </button>
+            <button type="button" id="album-delete" class="secondary" hidden>
+              Delete album
+            </button>
+          </div>
+        ) : null}
+        <button type="button" id="filter-close" class="secondary">
+          Close
+        </button>
+      </dialog>
+      {isHost && albums.length ? (
+        <dialog id="album-sheet" class="sheet" aria-label="Add to album">
+          <h2>Add to</h2>
+          <Choice name="upload-album" value="" label="All photos" />
+          {albums.map((a) => (
+            <Choice name="upload-album" value={String(a.id)} label={a.name} />
+          ))}
+          <button type="button" id="album-go">
+            Choose photos
+          </button>
+          <button type="button" id="album-cancel" class="secondary">
+            Cancel
+          </button>
+        </dialog>
+      ) : null}
+      <dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
+        <form id="name-form" method="post" action={`/e/${event.share_token}/name`}>
+          <div class="sheet-header">
+            <h2 id="name-title">Who's taking these?</h2>
+            <button type="button" id="name-close" class="text">
+              Cancel
+            </button>
+          </div>
+          <p class="hint">Your name shows next to the photos you add.</p>
+          <p id="name-error" class="error" role="alert" hidden></p>
+          <label>
+            Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="name" autofocus />
+          </label>
+          <button type="submit">Save</button>
+        </form>
+      </dialog>
+      <dialog id="upload-sheet" class="sheet" aria-labelledby="upload-title">
+        <h2 id="upload-title">Some photos didn't upload</h2>
+        <ul id="failed"></ul>
+        <button type="button" id="upload-close" class="secondary">
+          Close
+        </button>
+      </dialog>
+    </>
+  );
+}
+
+const PRE_ALBUM_SCRIPT = `{
+  const m = /^#album-(starred|[0-9]+)$/.exec(location.hash);
+  if (m) {
+    const style = document.createElement("style");
+    style.id = "pre-album";
+    style.textContent = m[1] === "starred"
+      ? "#grid figure:not([data-starred]) { display: none; } #highlights-note { display: block; }"
+      : '#grid figure:not([data-album="' + m[1] + '"]) { display: none; }';
+    document.head.append(style);
+  }
+}`;
+
+function EventDocument({ p }: { p: PageProps }) {
+  const { event, isHost, photos } = p;
+  const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
+  return (
+    <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style></>}>
+      <Band event={event} eventDate={p.eventDate} count={photos.length} isHost={isHost} />
+      <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
+      <Toolbar p={p} hasPhotos={hasPhotos} />
+      <p id="highlights-note" class="hint" hidden>
+        Highlights are photos picked by the host.
+      </p>
+      <button type="button" id="new-photos" class="secondary" hidden></button>
+      <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
+      <div id="grid">
+        {photos.map((photo) => (
+          <Tile event={event} photo={photo} isHost={isHost} />
+        ))}
+      </div>
+      <p id="empty" hidden={photos.length > 0}>
+        Add the first photo
+      </p>
+      <form id="digest" class="card" hidden>
+        <label for="digest-email">Email me when new photos are added</label>
+        <div class="row">
+          <input type="email" id="digest-email" required autocomplete="email" maxlength={254} />
+          <button type="submit">Notify me</button>
+        </div>
+        <p id="digest-status" role="status"></p>
+      </form>
+      <Viewer isHost={isHost} />
+      <div id="selectbar" hidden>
+        <span id="selected-count">0 selected</span>
+        <button type="button" id="selected-download" disabled>
+          Download
+        </button>
+        <button type="button" id="selected-share" class="secondary" hidden>
+          Share
+        </button>
+      </div>
+      <Sheets p={p} hasPhotos={hasPhotos} />
+      <div id="flash" aria-hidden="true"></div>
+      <div id="bar">
+        <div id="progress">
+          <p id="status" role="status" hidden></p>
+        </div>
+        <input type="file" id="pick" accept="image/*" multiple hidden />
+        <button type="button" id="add" aria-label="Add photos">
+          {raw(CAMERA_ICON)}
+        </button>
+      </div>
+      <script dangerouslySetInnerHTML={{ __html: clientScript(p) }} />
+    </Layout>
+  );
+}
 
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const faces = await env.DB.prepare(
@@ -77,24 +500,6 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
   )
     .bind(gid, event.id)
     .first<{ enabled: number; opted: number }>();
-  const facesOptIn =
-    name && faces?.enabled === 1
-      ? `<label class="switch-row" id="optin-row"><span>Find photos I'm in<small>Your face will be matched in this event's photos. Optional, and you can turn it off any time.</small></span><input type="checkbox" role="switch" id="optin-switch"${faces.opted === 1 ? " checked" : ""}></label>
-<p id="optin-status" role="status"></p>`
-      : "";
-  const facesScript =
-    name && faces?.enabled === 1
-      ? `const optinSwitch = document.getElementById("optin-switch");
-optinSwitch.addEventListener("change", async () => {
-  const want = optinSwitch.checked;
-  const status = document.getElementById("optin-status");
-  status.textContent = "";
-  const res = await fetch("/e/${event.share_token}/faces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin: want }) }).catch(() => null);
-  if (res && res.ok) return;
-  optinSwitch.checked = !want;
-  status.textContent = "Couldn't save your choice. Try again.";
-});`
-      : "";
   const uploaders = (await env.DB.prepare("SELECT DISTINCT guest_name FROM photos WHERE event_id = ? AND (approved = 1 OR guest_id = ?) ORDER BY guest_name").bind(event.id, gid).all<{ guest_name: string }>()).results;
   const photos = await env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
@@ -106,177 +511,49 @@ optinSwitch.addEventListener("change", async () => {
     .bind(name, gid, event.id, gid, by, by, mine ? 1 : 0, gid)
     .all<PhotoRow>();
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
-  const eventDate = formatEventDate(event.event_date);
   const welcome = await env.DB.prepare(
     "SELECT welcome_note AS note, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1) AS cover FROM events WHERE id = ?",
   )
     .bind(event.id)
     .first<{ note: string | null; cover: string | null }>();
-  const cover = welcome?.cover ? `<img class="banner" src="/e/${event.share_token}/photos/${welcome.cover}/thumb" alt="">` : "";
-  const note = welcome?.note
-    ? `<div class="welcome" id="welcome"><p>${escapeHtml(welcome.note).replace(/\r?\n/g, "<br>")}</p><button type="button" id="welcome-dismiss" aria-label="Dismiss welcome note">×</button></div>`
-    : "";
-  const welcomeNote = JSON.stringify(welcome?.note ?? "").replace(/</g, "\\u003c");
-  const left = daysLeft(event.expires_at);
-  const hasPhotos = photos.results.length > 0 || mine || by !== "";
-  return html(`${eventHead(event.name, event.share_token)}
-<body class="event">
-<header id="top">
-<h1>${escapeHtml(event.name)}</h1>
-<span id="counter" role="img" aria-label="${photoCount(photos.results.length)}">${counterDigits(photos.results.length)}</span>
-<p id="dateline">${escapeHtml(eventDate)} · ${left.soon ? `<button type="button" id="days-left" class="soon" aria-haspopup="dialog">${left.text}</button>` : `<span id="days-left">${left.text}</span>`}</p>
-<div class="actions">
-${isHost ? `<a id="manage" href="/host/events/${event.id}">Manage</a>` : ""}
-<button type="button" id="menu-btn" aria-haspopup="dialog">Menu</button>
-</div>
-</header>
-<dialog id="menu-sheet" class="sheet" aria-label="Event menu">
-<button type="button" id="select-toggle" class="secondary needs-photos"${hasPhotos ? "" : " hidden"}>Select</button>
-<a id="download-all" class="menu-item needs-photos"${hasPhotos ? "" : " hidden"} href="/e/${event.share_token}/photos.zip" download>Download all</a>
-${name ? `<button type="button" id="me" class="secondary" aria-label="Change name, now ${escapeHtml(name)}">Change name</button>` : `<button type="button" id="me" class="secondary" hidden>Change name</button>`}
-<button type="button" id="menu-close" class="secondary">Close</button>
-</dialog>
-<dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
-<div class="sheet-header"><h2 id="me-title">Your name</h2><button type="button" id="me-close" class="text">Cancel</button></div>
-<p class="hint">Your name shows next to the photos you add.</p>
-${name ? nameForm(event, name, "", "Save") : ""}
-${facesOptIn}
-</dialog>
-${expirySheet(event)}
-${cover}${note}
-${note ? `<script>if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${welcomeNote}) document.documentElement.classList.add("welcome-dismissed");</script>` : ""}
-<div id="toolbar">
-<nav id="tabs" aria-label="Photos"${hasPhotos || albums.length ? "" : " hidden"}>
-<button type="button" class="tab" data-album="" aria-pressed="true">All photos</button>
-<button type="button" class="tab needs-photos" data-album="mine" aria-pressed="false"${hasPhotos ? "" : " hidden"}>Mine</button>
-${photos.results.some((p) => p.starred === 1) ? '<button type="button" class="tab" data-album="starred" aria-pressed="false">Highlights</button>' : ""}
-${albums.map((a) => `<button type="button" class="tab" data-album="${a.id}" aria-pressed="false">${escapeHtml(a.name)}</button>`).join("\n")}
-</nav>
-<button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort"${hasPhotos || isHost ? "" : " hidden"}>${FILTER_ICON}</button>
-</div>
-<div id="chips">
-${sort === "newest" ? "" : `<button type="button" class="chip" data-clear="sort" aria-label="Remove sort: ${SORT_LABELS[sort]}">${SORT_LABELS[sort]} ×</button>`}
-${by === "" ? "" : `<button type="button" class="chip" data-clear="by" aria-label="Remove filter: photos by ${escapeHtml(by)}">By ${escapeHtml(by)} ×</button>`}
-</div>
-<dialog id="filter-sheet" class="sheet" aria-label="Filter and sort">
-<form id="view" method="get">
-<fieldset class="needs-photos"${hasPhotos ? "" : " hidden"}>
-<legend>Sort photos</legend>
-${SORTS.map((k) => `<label class="choice"><input type="radio" name="sort" value="${k}"${sort === k ? " checked" : ""}> ${SORT_LABELS[k]}</label>`).join("\n")}
-</fieldset>
-<fieldset${hasPhotos && uploaders.length ? "" : " hidden"}>
-<legend>Photos by</legend>
-<label class="choice"><input type="radio" name="by" value=""${by === "" ? " checked" : ""}> Everyone</label>
-${uploaders.map((u) => `<label class="choice"><input type="radio" name="by" value="${escapeHtml(u.guest_name)}"${u.guest_name === by ? " checked" : ""}> ${escapeHtml(u.guest_name)}</label>`).join("\n")}
-</fieldset>
-</form>
-${isHost ? `<div id="album-tools">
-<button type="button" id="album-new" class="secondary">New album</button>
-<button type="button" id="album-rename" class="secondary" hidden>Rename album</button>
-<button type="button" id="album-delete" class="secondary" hidden>Delete album</button>
-</div>` : ""}
-<button type="button" id="filter-close" class="secondary">Close</button>
-</dialog>
-${isHost && albums.length ? `<dialog id="album-sheet" class="sheet" aria-label="Add to album">
-<h2>Add to</h2>
-<label class="choice"><input type="radio" name="upload-album" value=""> All photos</label>
-${albums.map((a) => `<label class="choice"><input type="radio" name="upload-album" value="${a.id}"> ${escapeHtml(a.name)}</label>`).join("\n")}
-<button type="button" id="album-go">Choose photos</button>
-<button type="button" id="album-cancel" class="secondary">Cancel</button>
-</dialog>` : ""}
-<p id="highlights-note" class="hint" hidden>Highlights are photos picked by the host.</p>
-<button type="button" id="new-photos" class="secondary" hidden></button>
-<script>
-{
-  const m = /^#album-(starred|[0-9]+)$/.exec(location.hash);
-  if (m) {
-    const style = document.createElement("style");
-    style.id = "pre-album";
-    style.textContent = m[1] === "starred"
-      ? "#grid figure:not([data-starred]) { display: none; } #highlights-note { display: block; }"
-      : '#grid figure:not([data-album="' + m[1] + '"]) { display: none; }';
-    document.head.append(style);
-  }
+  const props: PageProps = {
+    event,
+    name,
+    isHost,
+    sort,
+    by,
+    mine,
+    photos: photos.results,
+    albums,
+    uploaders: uploaders.map((u) => u.guest_name),
+    eventDate: formatEventDate(event.event_date),
+    welcome: { note: welcome?.note ?? null, cover: welcome?.cover ?? null },
+    faces: { enabled: faces?.enabled === 1, opted: faces?.opted === 1 },
+  };
+  return renderPage(<EventDocument p={props} />);
 }
-</script>
-<div id="grid">
-${photos.results.map((p) => photoFigure(event, p, isHost)).join("\n")}
-</div>
-<p id="empty"${photos.results.length ? " hidden" : ""}>Add the first photo</p>
-<form id="digest" class="card" hidden>
-<label for="digest-email">Email me when new photos are added</label>
-<div class="row"><input type="email" id="digest-email" required autocomplete="email" maxlength="254"><button type="submit">Notify me</button></div>
-<p id="digest-status" role="status"></p>
-</form>
-<dialog id="viewer" aria-label="Photo">
-<div class="col">
-<button type="button" id="close" class="round" aria-label="Close">×</button>
-<div id="stage">
-<img id="full" alt="" draggable="false">
-</div>
-<button type="button" id="prev" class="step" aria-label="Previous photo">‹</button>
-<button type="button" id="next" class="step" aria-label="Next photo">›</button>
-<div id="comments-scrim" hidden></div>
-<section id="comments-panel" role="dialog" aria-label="Comments">
-<div class="panel-head">
-<h2>Comments <span id="comment-count">0</span></h2>
-<button type="button" id="comments-close" class="secondary" aria-label="Close comments">×</button>
-</div>
-<div id="comments"></div>
-<form id="comment-form">
-<input type="text" id="comment-input" maxlength="${COMMENT_MAX}" placeholder="Add a comment…" aria-label="Add a comment" required>
-<button type="submit">Post</button>
-</form>
-</section>
-<p id="highlight-note" role="status"></p>
-<div id="viewer-bar">
-<div class="info">
-<span id="who"></span>
-<div class="actions">
-<button type="button" id="comments-btn" class="pill" aria-label="Comments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="n" id="comments-btn-count">0</span></button>
-<button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">${HEART}<span class="n">0</span></button>
-${isHost ? `<button type="button" id="star-full" class="pill star" aria-pressed="false">${STAR}<span id="star-label">Highlight</span></button>` : ""}
-${deleteButton(!isHost)}
-<a id="download" class="pill" href="#" download aria-label="Download"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
-</div>
-</div>
-</div>
-</div>
-<dialog id="delete-sheet" aria-labelledby="delete-title">
-<button type="button" id="delete-x" class="sheet-x" aria-label="Close">×</button>
-<p id="delete-title"></p>
-<button type="button" id="delete-confirm" class="danger">Delete</button>
-<button type="button" id="delete-cancel" class="secondary">Cancel</button>
-</dialog>
-</dialog>
-<div id="selectbar" hidden>
-<span id="selected-count">0 selected</span>
-<button type="button" id="selected-download" disabled>Download</button>
-<button type="button" id="selected-share" class="secondary" hidden>Share</button>
-</div>
-<dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
-<form id="name-form" method="post" action="/e/${event.share_token}/name">
-<div class="sheet-header"><h2 id="name-title">Who's taking these?</h2><button type="button" id="name-close" class="text">Cancel</button></div>
-<p class="hint">Your name shows next to the photos you add.</p>
-<p id="name-error" class="error" role="alert" hidden></p>
-<label>Your name <input type="text" id="name-input" name="name" maxlength="${GUEST_NAME_MAX}" required autocomplete="name" autofocus></label>
-<button type="submit">Save</button>
-</form>
-</dialog>
-<dialog id="upload-sheet" class="sheet" aria-labelledby="upload-title">
-<h2 id="upload-title">Some photos didn't upload</h2>
-<ul id="failed"></ul>
-<button type="button" id="upload-close" class="secondary">Close</button>
-</dialog>
-<div id="flash" aria-hidden="true"></div>
-<div id="bar">
-<div id="progress">
-<p id="status" role="status" hidden></p>
-</div>
-<input type="file" id="pick" accept="image/*" multiple hidden>
-<button type="button" id="add" aria-label="Add photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg></button>
-</div>
-<script>
+
+// JSON that is safe to put inside an inline script.
+function jsonForScript(value: string): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+function clientScript(p: PageProps): string {
+  const { event, isHost, name, sort, by, mine, eventDate } = p;
+  const welcomeNote = jsonForScript(p.welcome.note ?? "");
+  const facesScript = name && p.faces.enabled
+    ? `const optinSwitch = document.getElementById("optin-switch");
+optinSwitch.addEventListener("change", async () => {
+  const want = optinSwitch.checked;
+  const status = document.getElementById("optin-status");
+  status.textContent = "";
+  const res = await fetch("/e/${event.share_token}/faces", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin: want }) }).catch(() => null);
+  if (res && res.ok) return;
+  optinSwitch.checked = !want;
+  status.textContent = "Couldn't save your choice. Try again.";
+});`
+    : "";
+  return `
 const IS_HOST = ${isHost};
 let GUEST = ${JSON.stringify(name).replace(/</g, "\\u003c")};
 const SORT = ${JSON.stringify(sort)};
@@ -445,16 +722,16 @@ function addPhoto(id, pending, tile, name = GUEST, mine = true) {
   img.src = "/e/${event.share_token}/photos/" + id + "/thumb";
   img.alt = "Photo by " + name;
   button.append(img);
-  button.insertAdjacentHTML("beforeend", ${JSON.stringify(CHECK_BADGE)});
+  button.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<CheckBadge />))});
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   button.dataset.name = name;
   figure.dataset.album = mine ? uploadAlbum : "";
   if (mine) figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
   figure.append(button);
-  if (pending) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(PENDING_LABEL)});
-  figure.insertAdjacentHTML("beforeend", ${JSON.stringify(likeButton(false, 0))});
-  if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(starButton(false))});
+  if (pending) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<PendingLabel />))});
+  figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<LikeButton liked={false} count={0} />))});
+  if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<StarButton starred={false} />))});
   if (tile) tile.replaceWith(figure);
   else if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
   figure.classList.add("arrived");
@@ -1036,9 +1313,7 @@ function listUnsent(file, id, album, reason) {
   uploadSheet.showModal();
 })();
 document.getElementById("upload-close").addEventListener("click", () => uploadSheet.close());
-</script>
-</body>
-</html>`);
+`;
 }
 
 export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {

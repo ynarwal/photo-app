@@ -1,0 +1,39 @@
+import { raw } from "hono/html";
+import type { Child } from "hono/jsx";
+import { STYLES } from "./pages/styles";
+
+type LayoutProps = { title: string; head?: Child; bodyClass: string; children?: Child };
+
+export function Layout({ title, head, bodyClass, children }: LayoutProps) {
+  return (
+    <>
+      {raw("<!DOCTYPE html>")}
+      <html lang="en">
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="referrer" content="no-referrer" />
+          <title>{title}</title>
+          {head}
+          {raw(STYLES)}
+        </head>
+        <body class={bodyClass}>{children}</body>
+      </html>
+    </>
+  );
+}
+
+const ENTITIES: Record<string, string> = { "&amp;": "&#38;", "&lt;": "&#60;", "&gt;": "&#62;", "&quot;": "&#34;" };
+
+// Hono writes `&lt;`, `hidden=""` and `<img />`; the pages have always used the numeric and short forms, and tests rely on them.
+function pageSyntax(markup: string): string {
+  return markup
+    .replace(/&(amp|lt|gt|quot);/g, (entity) => ENTITIES[entity])
+    .replace(/ (hidden|checked|required|download|disabled|multiple|autofocus)=""/g, " $1")
+    .replace(/<(meta|input|img|br)( [^>]*?)? ?\/>/g, "<$1$2>");
+}
+
+export async function renderPage(page: Child): Promise<Response> {
+  const body = await (<>{page}</>).toString();
+  return new Response(pageSyntax(body), { headers: { "content-type": "text/html; charset=utf-8" } });
+}
