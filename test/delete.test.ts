@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
 const DELETE_MARKUP = '<button type="button" id="delete"';
+let uploadCount = 0;
 const jpeg = (size: number) => new File([new Uint8Array(size)], "a.jpg", { type: "image/jpeg" });
 
 async function hash(token: string) {
@@ -25,7 +26,7 @@ async function setup(token: string, host: string) {
     .bind(host, "Party", "2026-06-01", token, Date.now())
     .run();
   const body = new FormData();
-  body.append("original", jpeg(7));
+  body.append("original", jpeg(7 + ++uploadCount));
   body.append("thumb", jpeg(3));
   body.append("display", jpeg(5));
   const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, {
@@ -83,7 +84,7 @@ describe("host deletes a photo", () => {
 describe("guest deletes their own photo", () => {
   const upload = async (token: string, cookie: string) => {
     const body = new FormData();
-    body.append("original", jpeg(7));
+    body.append("original", jpeg(7 + ++uploadCount));
     body.append("thumb", jpeg(3));
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
     return ((await res.json()) as { id: string }).id;

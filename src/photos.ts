@@ -95,24 +95,44 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const pending = approval?.required === 1 && (await sessionEmail(request, env)) !== event.host_email;
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  const id = crypto.randomUUID();
+  const digest = await crypto.subtle.digest("SHA-256", await original.arrayBuffer());
+  const contentHash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const findCopy = () =>
+    env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?")
+      .bind(event.id, contentHash)
+      .first<{ id: string; approved: number }>();
+  let id = crypto.randomUUID();
+  let isPending = pending;
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
   const displayKey = `events/${event.id}/${id}/display`;
-  try {
-    await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
-    await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
-    if (display) await env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } });
-    await env.DB.prepare(
-      "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    )
-      .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1)
-      .run();
-  } catch (err) {
-    await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
-    throw err;
+  const copy = await findCopy();
+  if (copy) {
+    id = copy.id;
+    isPending = copy.approved === 0;
+  } else {
+    try {
+      await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
+      await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
+      if (display) await env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } });
+      const inserted = await env.DB.prepare(
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+        .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash)
+        .run();
+      if (inserted.meta.changes === 0) {
+        // A concurrent upload of the same file won the race.
+        await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
+        const winner = await findCopy();
+        id = winner!.id;
+        isPending = winner!.approved === 0;
+      }
+    } catch (err) {
+      await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
+      throw err;
+    }
   }
-  const created = Response.json({ id, pending }, { status: 201 });
+  const created = Response.json({ id, pending: isPending }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
 }

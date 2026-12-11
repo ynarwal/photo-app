@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
@@ -29,8 +30,8 @@ async function uploadTwo(page: import("@playwright/test").Page, path: string) {
   await page.goto(path);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
-    { name: "a.png", mimeType: "image/png", buffer: PNG },
-    { name: "b.png", mimeType: "image/png", buffer: PNG },
+    { name: "a.png", mimeType: "image/png", buffer: distinct(PNG) },
+    { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("button.open")).toHaveCount(2);
 }

@@ -1,3 +1,4 @@
+import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { joinAs } from "./join";
@@ -56,8 +57,8 @@ for (const scheme of ["light", "dark"] as const) {
     await shot(guest, "guest-empty", scheme);
 
     await guest.locator("#pick").setInputFiles([
-      { name: "a.png", mimeType: "image/png", buffer: PNG },
-      { name: "b.png", mimeType: "image/png", buffer: PNG },
+      { name: "a.png", mimeType: "image/png", buffer: distinct(PNG) },
+      { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
     ]);
     await expect(guest.locator("button.open")).toHaveCount(2);
     await expect(guest.locator("#status")).toHaveText("All 2 uploaded");

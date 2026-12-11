@@ -11,9 +11,10 @@ async function addEvent(token: string, name: string) {
     .run();
 }
 
+let uploadCount = 0;
 async function upload(token: string) {
   const body = new FormData();
-  body.append("original", new File([new Uint8Array([1])], "a.jpg", { type: "image/jpeg" }));
+  body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
   await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Cleo" } });
 }
