@@ -118,6 +118,7 @@ type PageProps = {
   eventDate: string;
   welcome: { note: string | null; cover: string | null };
   faces: { enabled: boolean; opted: boolean };
+  viewOnly: boolean;
 };
 
 function Band({ event, eventDate, count, isHost }: { event: EventRow; eventDate: string; count: number; isHost: boolean }) {
@@ -190,9 +191,11 @@ function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           <button type="button" class="tab" data-album="" aria-pressed="true">
             All photos
           </button>
-          <button type="button" class="tab needs-photos" data-album="mine" aria-pressed="false" hidden={!hasPhotos}>
-            Mine
-          </button>
+          {p.viewOnly ? null : (
+            <button type="button" class="tab needs-photos" data-album="mine" aria-pressed="false" hidden={!hasPhotos}>
+              Mine
+            </button>
+          )}
           {hasHighlights ? (
             <button type="button" class="tab" data-album="starred" aria-pressed="false">
               Highlights
@@ -473,7 +476,7 @@ function EventDocument({ p }: { p: PageProps }) {
         ))}
       </div>
       <p id="empty" hidden={photos.length > 0}>
-        Add the first photo
+        {p.viewOnly ? "No photos yet" : "Add the first photo"}
       </p>
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
@@ -501,7 +504,7 @@ function EventDocument({ p }: { p: PageProps }) {
       </div>
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
-      <div id="bar">
+      <div id="bar" style={p.viewOnly ? "display: none" : undefined}>
         <div id="progress">
           <p id="status" role="status" hidden></p>
         </div>
@@ -554,10 +557,10 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
   const photos = await loadPhotos(env, event, name, gid, sort, by, mine);
   const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
   const welcome = await env.DB.prepare(
-    "SELECT welcome_note AS note, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1) AS cover FROM events WHERE id = ?",
+    "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1) AS cover FROM events WHERE id = ?",
   )
     .bind(event.id)
-    .first<{ note: string | null; cover: string | null }>();
+    .first<{ note: string | null; cover: string | null; just_me: number }>();
   const props: PageProps = {
     event,
     name,
@@ -571,6 +574,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     eventDate: formatEventDate(event.event_date),
     welcome: { note: welcome?.note ?? null, cover: welcome?.cover ?? null },
     faces: { enabled: faces?.enabled === 1, opted: faces?.opted === 1 },
+    viewOnly: welcome?.just_me === 1 && !isHost,
   };
   return renderPage(<EventDocument p={props} />);
 }

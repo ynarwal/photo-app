@@ -87,6 +87,7 @@ const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
 const WELCOME_NOTE_MAX = 280;
 const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
 const COVER_PAGE_SIZE = 30;
+const JUST_ME_PATH_PATTERN = /^\/host\/events\/(\d+)\/just-me$/;
 const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
 const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
@@ -326,6 +327,7 @@ type HostEvent = EventRow & {
   cover_photo_id: string | null;
   welcome_note: string | null;
   approval_required: number;
+  just_me: number;
   invite_only: number;
 };
 type PendingPhoto = { id: string; guest_name: string };
@@ -596,6 +598,15 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
       />
       <SwitchForm
         event={event}
+        path="just-me"
+        cls="just-me"
+        field="just_me"
+        label="Just me"
+        checked={event.just_me === 1}
+        note="Only you can add photos. Everyone with the link can still view, download, like and comment."
+      />
+      <SwitchForm
+        event={event}
         path="approval"
         cls="approval"
         field="approval"
@@ -672,7 +683,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only, just_me FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
     .first<HostEvent>();
   if (!event) return notFound();
@@ -835,6 +846,17 @@ async function setFaces(request: Request, env: Env, id: string): Promise<Respons
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
+async function setJustMe(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const justMe = form.get("just_me") === "1" ? 1 : 0;
+  const updated = await env.DB.prepare("UPDATE events SET just_me = ? WHERE id = ? AND host_email = ?").bind(justMe, id, email).run();
+  if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
 async function setApproval(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
@@ -984,11 +1006,12 @@ export async function createEvent(request: Request, env: Env): Promise<Response>
   if (!date) return newEventPage("Please choose the event date.", values, 400);
   if (!isRealDate(date)) return newEventPage("Please enter a valid event date.", values, 400);
 
+  const justMe = form.get("mode") === "just-me" ? 1 : 0;
   const now = Date.now();
   const created = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
   )
-    .bind(email, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS)
+    .bind(email, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS, justMe)
     .first<{ id: number }>();
   return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}` } });
 }
@@ -1005,6 +1028,7 @@ function NewEventPage({ error, values }: { error: string; values: { name: string
         <label>
           Date <input type="date" name="date" value={values.date} required />
         </label>
+        <ModeChoice />
         <button type="submit">Create event</button>
       </form>
     </Layout>
@@ -1039,6 +1063,22 @@ for (const opener of document.querySelectorAll("a.fab, a.new-event")) opener.add
 });
 `;
 
+function ModeChoice() {
+  return (
+    <fieldset class="mode">
+      <legend>Who can add photos?</legend>
+      <label>
+        <input type="radio" name="mode" value="everyone" checked /> Everyone can add photos
+        <span class="note">Guests open the link and upload their own.</span>
+      </label>
+      <label>
+        <input type="radio" name="mode" value="just-me" /> Just me
+        <span class="note">Only you add photos. Everyone with the link can view, like and comment.</span>
+      </label>
+    </fieldset>
+  );
+}
+
 function NewEventSheet() {
   return (
     <dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
@@ -1051,6 +1091,7 @@ function NewEventSheet() {
         <label>
           Date <input type="date" name="date" value={new Date().toISOString().slice(0, 10)} required />
         </label>
+        <ModeChoice />
         <button type="submit">Create event</button>
         <button type="button" class="secondary cancel">
           Cancel
@@ -1133,6 +1174,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (revokeMatch && isPost) return revokeLink(request, env, revokeMatch[1]!);
   const facesMatch = FACES_PATH_PATTERN.exec(path);
   if (facesMatch && isPost) return setFaces(request, env, facesMatch[1]!);
+  const justMeMatch = JUST_ME_PATH_PATTERN.exec(path);
+  if (justMeMatch && isPost) return setJustMe(request, env, justMeMatch[1]!);
   const approvalMatch = APPROVAL_PATH_PATTERN.exec(path);
   if (approvalMatch && isPost) return setApproval(request, env, approvalMatch[1]!);
   const reviewMatch = REVIEW_PATH_PATTERN.exec(path);

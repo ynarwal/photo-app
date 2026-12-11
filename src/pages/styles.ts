@@ -30,6 +30,11 @@ input[role="switch"]:checked { background: var(--accent); }
 input[role="switch"]:checked::before { transform: translateX(20px); }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="file"] { padding: 8px 0; }
+fieldset.mode { border: 0; margin: 12px 0; padding: 0; }
+fieldset.mode legend { padding: 0; }
+fieldset.mode label { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; margin: 8px 0; }
+fieldset.mode input { display: block; width: 24px; min-height: 0; height: 24px; margin: 0; padding: 0; }
+fieldset.mode .note { grid-column: 2; margin: 0; color: var(--muted); font-size: 0.875rem; }
 input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
