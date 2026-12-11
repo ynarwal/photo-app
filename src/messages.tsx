@@ -23,19 +23,19 @@ function withPassword(text: string, event: MessageEvent, line = PASSWORD_LINE): 
 
 function inviteText(event: MessageEvent): string {
   const when = `${event.name} on ${longDate(event.eventDate)}`;
-  if (event.inviteOnly) return `You're invited to share photos from ${when}! Your personal link is on its way by email, so keep an eye on your inbox.`;
+  if (event.inviteOnly) return withPassword(`You're invited to share photos from ${when}! Your personal link is on its way by email, so keep an eye on your inbox.`, event);
   if (event.justMe) return withPassword(`I'll be sharing photos from ${when}. See them here, no app needed: ${event.link}`, event);
   return withPassword(`You're invited to share photos from ${when}! Add yours here, no app needed: ${event.link}`, event);
 }
 
 function reminderText(event: MessageEvent): string {
-  if (event.inviteOnly) return `Today's the day! Add your photos from ${event.name} with the personal link in your invite email.`;
+  if (event.inviteOnly) return withPassword(`Today's the day! Add your photos from ${event.name} with the personal link in your invite email.`, event);
   if (event.justMe) return withPassword(`Today's the day! Follow the photos from ${event.name} here: ${event.link}`, event);
   return withPassword(`Today's the day! Snap away at ${event.name} and add your photos here: ${event.link}`, event);
 }
 
 function lastCallText(event: MessageEvent): string {
-  if (event.inviteOnly) return "Last call for photos! Open the link in your invite email and add your favourite shots from today before you go.";
+  if (event.inviteOnly) return withPassword("Last call for photos! Open the link in your invite email and add your favourite shots from today before you go.", event, SPOKEN_PASSWORD_LINE);
   if (event.justMe) return withPassword("Before you go, scan the QR code on your table to see all of today's photos.", event, SPOKEN_PASSWORD_LINE);
   return withPassword("Last call for photos! Scan the QR code on your table and add your favourite shots from today, no app needed.", event, SPOKEN_PASSWORD_LINE);
 }

@@ -103,6 +103,18 @@ describe("print kit", () => {
     expect(text).toContain(`photos.ynarwal.com/e/<wbr/>${token}`);
   });
 
+  it("tells invite-only guests of a password event that they need the password too", async () => {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, invite_only, password_hash) VALUES (?, ?, ?, ?, ?, 1, ?) RETURNING id")
+      .bind("cards@example.com", "Kit party", "2026-06-01", token, Date.now(), "pbkdf2$secret-hash")
+      .first<{ id: number }>();
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/cards?layout=tent`, { headers: { cookie: COOKIE } });
+    const text = await res.text();
+    expect(text).toContain("Invited? Open the link in your invite email");
+    expect(text).toContain("You'll also need the password. Ask your host.");
+    expect(text).not.toContain("secret-hash");
+  });
+
   it("asks guests of a Just me event to see the photos, not add them", async () => {
     const { text } = await kitFor("just_me", 1, "tent");
     expect(text).toContain("Scan to see the photos, no app needed");

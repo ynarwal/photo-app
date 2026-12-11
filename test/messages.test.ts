@@ -24,7 +24,7 @@ describe("ready-made messages", () => {
     expect(m.reminder).toContain("Anna & Ben's wedding");
     expect(m.reminder).toContain(LINK);
     expect(m["last-call"]).toContain("Scan the QR code on your table");
-    for (const event of [OPEN, { ...OPEN, passwordNeeded: true }, { ...OPEN, inviteOnly: true }, { ...OPEN, justMe: true }]) {
+    for (const event of [OPEN, { ...OPEN, passwordNeeded: true }, { ...OPEN, inviteOnly: true }, { ...OPEN, inviteOnly: true, passwordNeeded: true }, { ...OPEN, justMe: true }]) {
       for (const text of Object.values(texts(event))) expect(text.length).toBeLessThanOrEqual(TEXT_MAX);
     }
   });
@@ -35,6 +35,14 @@ describe("ready-made messages", () => {
     expect(m.reminder).toMatch(/Ask me for the password too\.$/);
     expect(m["last-call"]).toMatch(/Ask us for the password\.$/);
     expect(texts(OPEN).invite).not.toContain("password");
+  });
+
+  it("still asks invite-only guests for the password, since their link doesn't skip it", () => {
+    const m = texts({ ...OPEN, inviteOnly: true, passwordNeeded: true });
+    expect(m.invite).toMatch(/Ask me for the password too\.$/);
+    expect(m.reminder).toMatch(/Ask me for the password too\.$/);
+    expect(m["last-call"]).toMatch(/Ask us for the password\.$/);
+    expect(Object.values(texts({ ...OPEN, inviteOnly: true })).join(" ")).not.toContain("password");
   });
 
   it("points invite-only guests at their emailed link instead of the shared one", () => {
