@@ -110,7 +110,12 @@ test.describe("reduced motion", () => {
     await joinAs(page, "Cleo");
     const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
     await page.locator("#pick").setInputFiles(files);
-    await expect(page.locator("button.open")).toHaveCount(30);
+    // Other specs write to the shared local D1, so an upload can hit SQLITE_BUSY; retry those.
+    const retry = page.getByRole("button", { name: "Retry" });
+    await expect(async () => {
+      for (const button of await retry.all()) await button.click();
+      await expect(page.locator("button.open")).toHaveCount(30, { timeout: 1000 });
+    }).toPass({ timeout: 20_000 });
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect(page.locator("#top")).toHaveClass(/compact/);
     await expect(page.locator("#top")).toHaveCSS("transition-duration", "0s");
