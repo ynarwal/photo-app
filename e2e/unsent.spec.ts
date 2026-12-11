@@ -96,6 +96,29 @@ test("a photo the server rejects shows as failed on its tile with Retry and Remo
   await expect(page.locator(".uploading")).toHaveCount(0);
 });
 
+test("a photo refused for the hourly limit shows the server's message and can be retried", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent limit ${RUN}`]);
+  const message = "You've added 500 photos in the last hour. Please wait a little and try again.";
+  let limited = true;
+  await page.route("**/photos", (route) => {
+    if (route.request().method() === "POST" && limited) return route.fulfill({ status: 429, body: message });
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+
+  const failedTile = page.locator('.uploading[data-state="failed"]');
+  await expect(failedTile).toHaveCount(1);
+  await failedTile.locator("button.local").click();
+  await expect(page.locator("#unsent-reason")).toContainText(message);
+  await page.locator("#upload-close").click();
+
+  limited = false;
+  await page.locator("#status button").click();
+  await expect(page.locator("#grid button.open")).toHaveCount(1);
+});
+
 test("photos picked while offline stay in the grid and upload by themselves when the network is back", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent offline ${RUN}`]);
   await page.goto(path!);

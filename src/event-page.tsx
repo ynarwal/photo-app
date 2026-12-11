@@ -1491,7 +1491,8 @@ async function upload(item) {
       };
       xhr.onload = () => {
         if (xhr.status === 201) { resolve(JSON.parse(xhr.responseText)); return; }
-        const isTemporary = xhr.status >= 500 || xhr.status === 408 || xhr.status === 429;
+        if (xhr.status === 429) { reject(permanent(xhr.responseText || "Too many photos. Please wait a little and try again.")); return; }
+        const isTemporary = xhr.status >= 500 || xhr.status === 408;
         reject(isTemporary ? new Error("The server was busy.") : permanent(xhr.responseText || "The server turned it down."));
       };
       xhr.onerror = () => reject(new Error("The connection dropped."));
