@@ -82,3 +82,21 @@ test("on desktop the next and previous buttons move between photos", async ({ br
   await expect(page.locator("#next")).toBeHidden();
   await expect(page.locator("#prev")).toBeVisible();
 });
+
+test("on a wide desktop the Like and Download buttons are not covered by the comments panel", async ({ browser }) => {
+  const path = await createEventWithPhotos(browser);
+  const desktop = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
+  const page = await desktop.newPage();
+  await uploadTwo(page, path);
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#download")).toBeVisible();
+  const isTopmost = (selector: string) =>
+    page.locator(selector).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+    });
+  await expect.poll(() => isTopmost("#download")).toBe(true);
+  await expect.poll(() => isTopmost("#like-full")).toBe(true);
+  await page.locator("#like-full").click();
+  await expect(page.locator("#like-full .n")).toHaveText("1");
+});

@@ -94,8 +94,6 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
   #comments-panel, #comments-panel.open { position: static; display: flex; flex: none; width: 22rem; max-height: none; border-radius: 0; box-shadow: none; animation: none; border-left: 1px solid var(--line); padding-top: calc(12px + env(safe-area-inset-top)); }
   #comments-scrim { display: none; }
   #comments-panel .panel-head button, #comments-btn { display: none !important; }
-  #viewer-bar { right: 22rem; }
-  #viewer #next { right: calc(22rem + 4px); }
 }
 #comments p { margin: 4px 0; }
 #comments .by { font-weight: 700; margin-right: 6px; }
@@ -136,6 +134,10 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #next { right: 4px; }
 #viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--counter-black); transition: opacity 180ms ease-out; }
 #viewer-bar.away { opacity: 0; visibility: hidden; transition: opacity 180ms ease-out, visibility 0s 180ms; }
+@media (min-width: 900px) {
+  #viewer-bar { right: 22rem; }
+  #viewer #next { right: calc(22rem + 4px); }
+}
 #viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 #delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); animation: sheet-up 220ms ease-out; }
 #delete-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
