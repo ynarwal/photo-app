@@ -1,0 +1,134 @@
+import { execFileSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { joinAs } from "./join";
+
+const BASE_URL = "http://localhost:8787";
+const RUN = randomBytes(3).toString("hex");
+const VIEWPORT = { width: 360, height: 740 };
+const PHOTO_COUNT = 30;
+const SCROLL_SLACK = 12;
+const CHIP_SLACK = 60;
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test.use({ viewport: VIEWPORT });
+
+async function watch(page: Page) {
+  let navigations = 0;
+  page.on("load", () => navigations++);
+  await page.evaluate(() => {
+    (window as unknown as { marker: string }).marker = "same-page";
+  });
+  return async () => {
+    expect(navigations).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe("same-page");
+  };
+}
+
+// Playwright's own click scrolls the target into view, which would hide a lost scroll position.
+async function tap(page: Page, selector: string) {
+  await page.locator(selector).evaluate((el) => (el as HTMLElement).click());
+}
+
+test("sort, filter, Mine, albums and the name sheet update the page in place", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'inplace-${RUN}@example.com', ${Date.now() + 3600_000})`;
+  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`In place party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+
+  const guestContext = await browser.newContext({ viewport: VIEWPORT });
+  const guest = await guestContext.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Bob");
+  await guest.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(guest.locator("#grid figure")).toHaveCount(1);
+
+  await host.goto(path);
+  const files = Array.from({ length: PHOTO_COUNT }, (_, i) => ({ name: `h${i}.png`, mimeType: "image/png", buffer: PNG }));
+  await host.locator("#pick").setInputFiles(files);
+  await expect(host.locator("#grid figure")).toHaveCount(PHOTO_COUNT + 1, { timeout: 60_000 });
+  await host.reload();
+
+  const verifyStayed = await watch(host);
+  const scrollY = () => host.evaluate(() => window.scrollY);
+  await host.evaluate(() => window.scrollTo(0, 400));
+  await expect(host.locator("#top")).toHaveClass(/compact/);
+  await host.waitForTimeout(500);
+  const before = await scrollY();
+  expect(before).toBeGreaterThan(100);
+  // A chip row appearing or going away moves the tiles by its own height, and the browser follows them.
+  const held = async (slack = SCROLL_SLACK) => expect(Math.abs((await scrollY()) - before)).toBeLessThan(slack);
+
+  await tap(host, "#tabs .tab[data-album=mine]");
+  await expect(host.locator("#grid figure")).toHaveCount(PHOTO_COUNT);
+  await expect(host).toHaveURL(/mine=1/);
+  await expect(host.locator('#tabs .tab[data-album=mine]')).toHaveAttribute("aria-pressed", "true");
+  await held();
+
+  await tap(host, "#filter-btn");
+  await tap(host, '#view input[value="oldest"]');
+  await expect(host).toHaveURL(/sort=oldest/);
+  await expect(host.locator("#chips .chip")).toHaveText("Oldest ×");
+  await expect(host.locator("#filter-sheet")).not.toHaveAttribute("open", "");
+  await held(CHIP_SLACK);
+
+  await tap(host, '#chips .chip[data-clear="sort"]');
+  await expect(host.locator("#chips .chip")).toHaveCount(0);
+  await expect(host).not.toHaveURL(/sort=/);
+  await held(CHIP_SLACK);
+
+  await tap(host, "#tabs .tab[data-album='']");
+  await expect(host.locator("#grid figure")).toHaveCount(PHOTO_COUNT + 1);
+  await expect(host).not.toHaveURL(/mine=/);
+  await held();
+
+  await tap(host, "#filter-btn");
+  await tap(host, '#view input[value="Bob"]');
+  await expect(host.locator("#grid figure")).toHaveCount(1);
+  await expect(host.locator("#chips .chip")).toHaveText("By Bob ×");
+  await tap(host, "#filter-btn");
+  await tap(host, '#view input[value=""]');
+  await expect(host.locator("#grid figure")).toHaveCount(PHOTO_COUNT + 1);
+  await host.evaluate(() => window.scrollTo(0, 400));
+
+  host.once("dialog", (d) => d.accept("Ceremony"));
+  await tap(host, "#filter-btn");
+  await tap(host, "#album-new");
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony"]);
+  await expect(host.locator("#tabs .tab", { hasText: "Ceremony" })).toHaveAttribute("aria-pressed", "true");
+  await expect(host.locator("#filter-sheet")).not.toHaveAttribute("open", "");
+
+  host.once("dialog", (d) => d.accept("Vows"));
+  await tap(host, "#filter-btn");
+  await tap(host, "#album-rename");
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Vows"]);
+  await expect(host.locator("#tabs .tab", { hasText: "Vows" })).toHaveAttribute("aria-pressed", "true");
+
+  host.once("dialog", (d) => d.accept());
+  await tap(host, "#album-delete");
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine"]);
+  await expect(host.locator("#filter-sheet")).toHaveAttribute("open", "");
+  await verifyStayed();
+
+  await host.reload();
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine"]);
+
+  const verifyGuestStayed = await watch(guest);
+  await guest.locator("#menu-btn").click();
+  await guest.locator("#me").click();
+  await expect(guest.locator("#me-sheet")).toHaveAttribute("open", "");
+  await expect(guest.locator("#me-sheet").getByLabel("Your name")).toHaveValue("Bob");
+  await verifyGuestStayed();
+});
