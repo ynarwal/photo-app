@@ -341,7 +341,7 @@ ${appBar(event.name)}
 <button type="button" class="copy icon" data-link="${link}" aria-label="Copy link">${COPY_ICON}</button>
 <button type="button" class="share icon" data-link="${link}" data-name="${escapeHtml(event.name)}" aria-label="Share" hidden>${SHARE_ICON}</button>
 </div>
-${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}
+<div id="pw-note">${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}</div>
 <button type="button" class="secondary print">Print QR code</button>
 <a class="outline" id="cards" href="/host/events/${event.id}/cards">Print cards</a>
 <a class="pill" href="/e/${event.share_token}">Open event</a>
@@ -361,7 +361,7 @@ ${coverPicker}
 <button type="submit" class="secondary">Save</button>
 </form>
 </div>
-<div class="card">
+<div class="card" id="settings-card">
 <h2>Settings</h2>
 <form method="post" action="/host/events/${event.id}/faces" class="faces">
 <label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
@@ -449,9 +449,11 @@ if (coverChange) {
   }
   function chooseCover(id) {
     welcomeForm.cover.value = id;
-    welcomeForm.submit();
+    coverSheet.close();
+    welcomeForm.requestSubmit();
   }
-  coverChange.addEventListener("click", () => {
+  welcomeForm.addEventListener("click", (e) => {
+    if (!e.target.closest("#cover-change")) return;
     openSheet(coverSheet);
     loadCovers();
   });
@@ -467,17 +469,55 @@ revokeForm.addEventListener("submit", (e) => {
   openSheet(revokeSheet);
 });
 document.getElementById("revoke-confirm").addEventListener("click", () => revokeForm.submit());
-document.querySelector(".approval input").addEventListener("change", (e) => e.target.form.requestSubmit());
-document.querySelector(".invite-only input").addEventListener("change", (e) => e.target.form.requestSubmit());
-document.querySelector(".faces input").addEventListener("change", (e) => e.target.form.requestSubmit());
-document.querySelector(".protect input[role=switch]").addEventListener("change", (e) => {
-  const pw = e.target.form.querySelector(".pw");
+const toast = document.getElementById("toast");
+let toastTimer;
+function showToast(text) {
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 1500);
+}
+async function saveInPlace(form, refresh) {
+  const buttons = form.querySelectorAll("button");
+  for (const b of buttons) b.disabled = true;
+  try {
+    const res = await fetch(form.action, { method: "POST", body: new FormData(form), redirect: "follow" });
+    if (!res.ok || !res.url.includes("/host/events/")) throw new Error("save failed");
+    const page = new DOMParser().parseFromString(await res.text(), "text/html");
+    refresh(page);
+    showToast("Saved");
+  } catch {
+    showToast("Couldn't save. Try again.");
+  }
+  for (const b of buttons) b.disabled = false;
+}
+const settingsCard = document.getElementById("settings-card");
+settingsCard.addEventListener("submit", (e) => {
+  if (e.target.classList.contains("extend")) return;
+  e.preventDefault();
+  saveInPlace(e.target, (page) => { settingsCard.innerHTML = page.getElementById("settings-card").innerHTML;
+    document.getElementById("pw-note").innerHTML = page.getElementById("pw-note").innerHTML;
+  });
+});
+settingsCard.addEventListener("change", (e) => {
+  const form = e.target.form;
+  if (e.target.getAttribute("role") !== "switch") return;
+  if (!form.classList.contains("protect")) return form.requestSubmit();
+  const pw = form.querySelector(".pw");
   const field = pw.querySelector("input");
-  if (!e.target.checked) return e.target.form.requestSubmit();
+  if (!e.target.checked) return form.requestSubmit();
   pw.hidden = false;
   field.disabled = false;
   field.required = true;
   field.focus();
+});
+const welcomeFormEl = document.querySelector(".welcome-form");
+welcomeFormEl.addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveInPlace(welcomeFormEl, (page) => {
+    const row = page.querySelector(".cover-row");
+    if (row) welcomeFormEl.querySelector(".cover-row").innerHTML = row.innerHTML;
+  });
 });
 const readout = document.getElementById("hour-readout");
 for (const bar of document.querySelectorAll(".hours .bar")) {

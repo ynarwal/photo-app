@@ -233,7 +233,7 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   const box = host.getByLabel("Let guests find photos they're in");
   await expect(box).not.toBeChecked();
   await expect(host.getByText("Nobody is matched unless they turn it on")).toBeVisible();
-  const saved = host.waitForEvent("load");
+  const saved = expect(host.locator("#toast")).toHaveText("Saved");
   await box.check();
   await saved;
   await host.reload();
@@ -256,7 +256,7 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   const [t, l] = [await toggle.boundingBox(), await host.locator(".switch-row span").first().boundingBox()];
   expect(t!.width).toBeLessThan(60);
   expect(Math.abs(t!.y + t!.height / 2 - (l!.y + l!.height / 2))).toBeLessThan(6);
-  const saved = host.waitForEvent("load");
+  const saved = expect(host.locator("#toast")).toHaveText("Saved");
   await toggle.click();
   await saved;
   await host.reload();
