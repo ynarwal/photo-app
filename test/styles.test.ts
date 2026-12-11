@@ -1,6 +1,12 @@
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 
+it("crossfades page navigations, honours reduced motion, and gives grid tiles a background", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("prefers-reduced-motion: reduce) { ::view-transition-group");
+  expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); }");
+});
+
 it("serves the shared stylesheet on the login page", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("<style>");
