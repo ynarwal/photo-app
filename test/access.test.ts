@@ -68,6 +68,8 @@ const COVERED_ROUTES = [
   "GUESTBOOK_AUDIO_PATH_PATTERN",
   "GUESTBOOK_DELETE_PATH_PATTERN",
   "DEMO_PATH_PATTERN",
+  "CHALLENGES_PATH_PATTERN",
+  "CHALLENGE_PATH_PATTERN",
 ];
 
 let aId = 0;
@@ -75,6 +77,7 @@ let bId = 0;
 let cId = 0;
 let aComment = 0;
 let aAlbum = 0;
+let aChallenge = 0;
 let hostA = "";
 let hostB = "";
 
@@ -120,6 +123,10 @@ beforeAll(async () => {
     .bind(A_MESSAGE, aId, "Ann", "audio/webm", 5, Date.now())
     .run();
   await env.PHOTOS.put(`events/${aId}/guestbook/${A_MESSAGE}`, "voice-bytes");
+  const challenge = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, ?, ?, 1) RETURNING id")
+    .bind(aId, "The cake", Date.now())
+    .first<{ id: number }>();
+  aChallenge = challenge!.id;
   hostA = await signIn("access-a@example.com", "tok-access-a");
   hostB = await signIn("access-b@example.com", "tok-access-b");
   cId = await makeEvent("access-c@example.com", "Locked party C", C_TOKEN, C_PHOTO);
@@ -153,6 +160,8 @@ async function eventAUnchanged() {
   const messages = await env.DB.prepare("SELECT id FROM guestbook WHERE event_id = ?").bind(aId).all();
   expect(messages.results).toEqual([{ id: A_MESSAGE }]);
   expect(await env.PHOTOS.head(`events/${aId}/guestbook/${A_MESSAGE}`)).not.toBeNull();
+  const albums = await env.DB.prepare("SELECT name, challenge_position AS position FROM albums WHERE event_id = ? ORDER BY id").bind(aId).all();
+  expect(albums.results).toEqual([{ name: "Ceremony", position: null }, { name: "The cake", position: 1 }]);
 }
 
 describe("route inventory", () => {
@@ -286,6 +295,10 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/invites`],
       ["POST", `/host/events/${aId}/invites/remove`],
       ["POST", `/host/events/${aId}/download-link`],
+      ["POST", `/host/events/${aId}/challenges`],
+      ["POST", `/host/events/${aId}/challenges/${aChallenge}/up`],
+      ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
+      ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -377,6 +390,10 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/invites`],
       ["POST", `/host/events/${aId}/invites/remove`],
       ["POST", `/host/events/${aId}/download-link`],
+      ["POST", `/host/events/${aId}/challenges`],
+      ["POST", `/host/events/${aId}/challenges/${aChallenge}/up`],
+      ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
+      ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);

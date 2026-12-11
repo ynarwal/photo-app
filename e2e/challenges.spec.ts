@@ -1,0 +1,71 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { BASE_URL, runSql } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("host adds a suggested challenge and a guest's photo from it lands in its album", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'challenges-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Challenges ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+
+  await host.getByRole("button", { name: "Add The cake" }).click();
+  await expect(host.locator("#challenges li .name")).toHaveText(["The cake"]);
+  await expect(host.getByRole("button", { name: "Add The cake" })).toHaveCount(0);
+
+  await page.goto(path);
+  const challenge = page.locator("#challenges .challenge", { hasText: "The cake" });
+  await expect(challenge).toBeVisible();
+  await expect(page.locator("#challenges-tally")).toHaveText("0 of 1 done");
+
+  const chooser = page.waitForEvent("filechooser");
+  await challenge.click();
+  const sheet = page.locator("#name-sheet");
+  await sheet.getByLabel("Your name").fill("Cleo");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await (await chooser).setFiles([{ name: "cake.png", mimeType: "image/png", buffer: PNG }]);
+
+  await expect(challenge).toHaveClass(/done/);
+  await expect(page.locator("#challenges-tally")).toHaveText("1 of 1 done");
+  await expect(page.getByRole("button", { name: "The cake", pressed: true })).toBeVisible();
+  await expect(page.locator("#grid figure:visible")).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.locator("#challenges .challenge.done")).toContainText("The cake");
+  await page.locator("#tabs").getByRole("button", { name: "The cake" }).click();
+  await expect(page.locator("#grid figure:visible")).toHaveCount(1);
+});
+
+test("viewers of a Just me event see no challenges", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'challenges-justme-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Solo ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await host.getByRole("button", { name: "Add Someone laughing" }).click();
+  await host.getByLabel("Just me").check();
+  await expect(host.getByRole("button", { name: "Add The cake" })).toHaveCount(0);
+
+  await page.goto(new URL(link).pathname);
+  await expect(page.locator("#grid")).toBeAttached();
+  await expect(page.locator("#challenges")).toHaveCount(0);
+});

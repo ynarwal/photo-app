@@ -7,6 +7,7 @@ import { Layout, renderPage } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry, type EventRow } from "./expiry";
 import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
+import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
@@ -390,6 +391,7 @@ type HostEventProps = {
   invited: string[];
   hasPhotos: boolean;
   downloadSent: boolean;
+  challenges: { id: number; name: string }[];
 };
 
 const HOST_EVENT_CSS = `
@@ -563,7 +565,7 @@ function CoverPicker({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
   );
 }
 
-function GuestPageCard({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+function GuestPageCard({ event, hasPhotos, challenges }: { event: HostEvent; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
   return (
     <div class="card">
       <h2>Guest page</h2>
@@ -580,6 +582,7 @@ function GuestPageCard({ event, hasPhotos }: { event: HostEvent; hasPhotos: bool
           Save
         </button>
       </form>
+      {event.just_me === 1 ? null : <ChallengeSection eventId={event.id} challenges={challenges} />}
     </div>
   );
 }
@@ -719,9 +722,9 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
   );
 }
 
-function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent }: HostEventProps) {
+function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS} bodyClass="host">
       <AppBar title={event.name} />
       <section class="event">
         <ShareCard event={event} downloadSent={downloadSent} />
@@ -729,7 +732,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
           {formatEventDate(event.event_date)} · {stats.guests === 1 ? `1 ${event.just_me === 1 ? "visitor" : "guest"}` : `${stats.guests} ${event.just_me === 1 ? "visitors" : "guests"}`} · {photoCount(stats.photos)} · {formatExpiry(event.expires_at)}
         </p>
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
-        <GuestPageCard event={event} hasPhotos={hasPhotos} />
+        <GuestPageCard event={event} hasPhotos={hasPhotos} challenges={challenges} />
         <SettingsCard event={event} invited={invited} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
         <div class="card danger-zone">
@@ -795,7 +798,8 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
     : [];
   const stats = await eventStats(env, event.id);
   const downloadSent = new URL(request.url).searchParams.get("download") === "sent";
-  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} />);
+  const challenges = await hostChallenges(env, event.id);
+  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} challenges={challenges} />);
 }
 
 
@@ -1150,6 +1154,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (inviteOnlyMatch && isPost) return setInviteOnly(request, env, inviteOnlyMatch[1]!);
   const invitesMatch = INVITES_PATH_PATTERN.exec(path);
   if (invitesMatch && isPost) return addInvite(request, env, invitesMatch[1]!);
+  const challengeResponse = isPost ? await challengeRoute(request, env, path) : null;
+  if (challengeResponse) return challengeResponse;
   const inviteRemoveMatch = INVITE_REMOVE_PATH_PATTERN.exec(path);
   if (inviteRemoveMatch && isPost) return removeInvite(request, env, inviteRemoveMatch[1]!);
   return null;
