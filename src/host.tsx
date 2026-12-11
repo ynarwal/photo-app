@@ -9,6 +9,7 @@ import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry,
 import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
+import { RevealForm } from "./reveal";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , deleted] = await env.DB.batch([
@@ -381,6 +382,8 @@ type HostEvent = EventRow & {
   approval_required: number;
   just_me: number;
   invite_only: number;
+  reveal_mode: string;
+  reveal_at: number | null;
 };
 type PendingPhoto = { id: string; guest_name: string };
 
@@ -706,6 +709,7 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
           note="New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it."
         />
       )}
+      <RevealForm eventId={event.id} columns={event} />
       <SwitchForm
         event={event}
         path="invite-only"
@@ -787,7 +791,7 @@ function messageEvent(event: HostEvent): MessageEvent {
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only, just_me FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
     .first<HostEvent>();
   if (!event) return notFound();

@@ -5,6 +5,7 @@ import { sessionEmail } from "./auth";
 import { badRequest, notFound } from "./html";
 import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
+import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const ALBUM_NAME_MAX = 50;
@@ -49,7 +50,7 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
   const likeMatch = LIKE_PATH_PATTERN.exec(path);
   if (likeMatch) return isWrite ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
   const zipMatch = ZIP_PATH_PATTERN.exec(path);
-  if (zipMatch) return request.method === "GET" ? downloadAll(env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
+  if (zipMatch) return request.method === "GET" ? downloadAll(request, env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
   const downloadMatch = DOWNLOAD_PATH_PATTERN.exec(path);
   if (downloadMatch) return request.method === "GET" ? downloadByToken(env, downloadMatch[1]!) : notFound();
   const fileMatch = PHOTO_FILE_PATH_PATTERN.exec(path);
@@ -175,11 +176,14 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
 }
 
 async function canView(request: Request, env: Env, event: EventRow, id: string): Promise<boolean> {
-  const photo = await env.DB.prepare("SELECT approved, guest_id FROM photos WHERE id = ? AND event_id = ?")
+  const photo = await env.DB.prepare(
+    "SELECT photos.approved, photos.guest_id, events.reveal_mode, events.reveal_at FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ? AND photos.event_id = ?",
+  )
     .bind(id, event.id)
-    .first<{ approved: number; guest_id: string | null }>();
+    .first<{ approved: number; guest_id: string | null } & RevealColumns>();
   if (!photo) return false;
-  if (photo.approved === 1) return true;
+  const isPublic = photo.approved === 1 && isRevealed(parseReveal(photo));
+  if (isPublic) return true;
   const gid = guestId(request, event.share_token);
   if (gid && gid === photo.guest_id) return true;
   return (await sessionEmail(request, env)) === event.host_email;
@@ -273,25 +277,26 @@ async function downloadByToken(env: Env, token: string): Promise<Response> {
     .bind(token, Date.now())
     .first<EventRow>();
   if (!event) return notFound();
-  return zipResponse(env, event, null);
+  return zipResponse(env, event, null, { everyone: true, guestId: null });
 }
 
-async function downloadAll(env: Env, token: string, ids: string | null): Promise<Response> {
+async function downloadAll(request: Request, env: Env, token: string, ids: string | null): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
-  return zipResponse(env, event, selected);
+  const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, token) };
+  return zipResponse(env, event, selected, viewer);
 }
 
-async function zipResponse(env: Env, event: EventRow, selected: string[] | null): Promise<Response> {
+async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: { everyone: boolean; guestId: string | null }): Promise<Response> {
   if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
   }
   const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1${filter} ORDER BY created_at, rowid`,
+    `SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ?)${filter} ORDER BY created_at, rowid`,
   )
-    .bind(event.id, ...(selected ?? []))
+    .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, ...(selected ?? []))
     .all<{ id: string; guest_name: string; content_type: string; created_at: number }>();
   const entries = photos.results.map((p) => ({
     name: `${slug(p.guest_name, "guest")}-${new Date(p.created_at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,

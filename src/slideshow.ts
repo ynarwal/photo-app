@@ -1,4 +1,5 @@
-import { findEvent } from "./access";
+import { findEvent, guestId } from "./access";
+import { isRevealed, loadReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
 
@@ -22,13 +23,17 @@ const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000
 
 export async function slideshowRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
   if (request.method !== "GET") return notFound();
-  return match[2] ? slideshowPhotos(env, match[1]!) : slideshowPage(env, match[1]!);
+  return match[2] ? slideshowPhotos(request, env, match[1]!) : slideshowPage(env, match[1]!);
 }
 
-async function slideshowPhotos(env: Env, token: string): Promise<Response> {
+// Also the guest page's "new photos" check, so it follows the same reveal rule as the grid.
+async function slideshowPhotos(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>();
+  const everyone = await seesEveryone(request, env, event);
+  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ?) ORDER BY created_at, rowid")
+    .bind(event.id, everyone ? 1 : 0, guestId(request, token))
+    .all<{ id: string; guest_name: string }>();
   return Response.json({ ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })) }, { headers: { "cache-control": "no-store" } });
 }
 
@@ -38,6 +43,8 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   const base = `/e/${event.share_token}`;
   const mode = await env.DB.prepare("SELECT just_me FROM events WHERE id = ?").bind(event.id).first<{ just_me: number }>();
   const hint = mode?.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
+  const reveal = await loadReveal(env, event.id);
+  if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
   return html(`<!DOCTYPE html>
 <html lang="en" data-base="${base}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>

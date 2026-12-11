@@ -1,0 +1,2 @@
+ALTER TABLE events ADD COLUMN reveal_mode TEXT NOT NULL DEFAULT 'now';
+ALTER TABLE events ADD COLUMN reveal_at INTEGER;
