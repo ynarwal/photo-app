@@ -100,6 +100,7 @@ settingsCard.addEventListener("submit", (e) => {
   void saveInPlace(form, (page) => {
     settingsCard.innerHTML = page.getElementById("settings-card")!.innerHTML;
     document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
+    for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = page.getElementById(message.id)!.textContent;
   });
 });
 settingsCard.addEventListener("change", (e) => {

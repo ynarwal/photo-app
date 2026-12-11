@@ -4,7 +4,7 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
-async function hostWithEvent(browser: Browser, label: string, stubShare: boolean) {
+async function hostWithEvent(browser: Browser, label: string, share: "stub" | "none" | "browser") {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'kit-${label}-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -12,7 +12,12 @@ async function hostWithEvent(browser: Browser, label: string, stubShare: boolean
   await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
-  if (stubShare) {
+  if (share === "none") {
+    await host.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "share", { value: undefined });
+    });
+  }
+  if (share === "stub") {
     await host.addInitScript(() => {
       const shared: unknown[] = [];
       Object.assign(window, { shared });
@@ -32,7 +37,7 @@ async function hostWithEvent(browser: Browser, label: string, stubShare: boolean
 }
 
 test("host prints a table tent with an upside-down back and a Letter welcome sign with the full link", async ({ browser }) => {
-  const { host, name, link } = await hostWithEvent(browser, "print", false);
+  const { host, name, link } = await hostWithEvent(browser, "print", "browser");
   await host.getByRole("link", { name: "Print kit" }).click();
   await expect(host.locator(".appbar h1")).toHaveText("Print kit");
 
@@ -54,7 +59,7 @@ test("host prints a table tent with an upside-down back and a Letter welcome sig
 });
 
 test("host opens the Messages sheet, copies the invite and shares the reminder", async ({ browser }) => {
-  const { host, name, link } = await hostWithEvent(browser, "msg", true);
+  const { host, name, link } = await hostWithEvent(browser, "msg", "stub");
   await host.getByRole("button", { name: "Ready-made messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet).toBeVisible();
@@ -77,10 +82,24 @@ test("host opens the Messages sheet, copies the invite and shares the reminder",
 });
 
 test("Messages sheet hides Share when the browser can't share", async ({ browser }) => {
-  const { host } = await hostWithEvent(browser, "noshare", false);
+  const { host } = await hostWithEvent(browser, "noshare", "none");
   await host.getByRole("button", { name: "Ready-made messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet.getByRole("button", { name: "Copy reminder" })).toBeVisible();
   await expect(sheet.locator(".msg-share")).toHaveCount(3);
   for (const button of await sheet.locator(".msg-share").all()) await expect(button).toBeHidden();
+});
+
+test("Messages pick up a password the host just saved, without a reload", async ({ browser }) => {
+  const { host } = await hostWithEvent(browser, "pw", "browser");
+  await host.getByRole("switch", { name: "Password protect this event" }).check();
+  await host.getByLabel("Password", { exact: true }).fill("hunter22");
+  await host.getByRole("button", { name: "Save password" }).click();
+  await expect(host.getByText("Guests will also need the password")).toBeVisible();
+
+  await host.getByRole("button", { name: "Ready-made messages" }).click();
+  const sheet = host.locator("#messages-sheet");
+  await expect(sheet.locator("#msg-invite")).toContainText("Ask me for the password too.");
+  await expect(sheet.locator("#msg-last-call")).toContainText("Ask us for the password.");
+  await expect(sheet).not.toContainText("hunter22");
 });
