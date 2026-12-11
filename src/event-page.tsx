@@ -215,6 +215,9 @@ function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         <button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort" hidden={!showFilter}>
           {raw(FILTER_ICON)}
         </button>
+        <button type="button" id="select-toggle" class="needs-photos" hidden={!hasPhotos}>
+          Select
+        </button>
       </div>
       <Chips sort={p.sort} by={p.by} />
     </>
@@ -340,17 +343,11 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
   return (
     <>
       <dialog id="menu-sheet" class="sheet" aria-label="Event menu">
-        <button type="button" id="select-toggle" class="secondary needs-photos" hidden={!hasPhotos}>
-          Select
-        </button>
         <a id="download-all" class="menu-item needs-photos" hidden={!hasPhotos} href={`/e/${event.share_token}/photos.zip`} download>
           Download all
         </a>
-        <button type="button" id="me" class="secondary" aria-label={name ? `Change name, now ${name}` : undefined} hidden={!name}>
-          Change name
-        </button>
-        <button type="button" id="menu-close" class="secondary">
-          Close
+        <button type="button" id="me" class="secondary" aria-label={name ? `Change your name, now ${name}` : undefined} hidden={!name}>
+          Change your name
         </button>
       </dialog>
       <dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
@@ -636,8 +633,14 @@ nameFormTemplate.innerHTML = ${JSON.stringify(markup(<NameForm event={event} val
 const meSheet = document.getElementById("me-sheet");
 const meButton = document.getElementById("me");
 const menuSheet = document.getElementById("menu-sheet");
-document.getElementById("menu-btn").addEventListener("click", () => menuSheet.showModal());
-document.getElementById("menu-close").addEventListener("click", () => menuSheet.close());
+const DROPDOWN_MIN_WIDTH = 900;
+document.getElementById("menu-btn").addEventListener("click", (e) => {
+  menuSheet.showModal();
+  const isDropdown = innerWidth >= DROPDOWN_MIN_WIDTH;
+  const box = e.currentTarget.getBoundingClientRect();
+  menuSheet.style.top = isDropdown ? box.bottom + 8 + "px" : "";
+  menuSheet.style.right = isDropdown ? innerWidth - box.right + "px" : "";
+});
 document.getElementById("download-all").addEventListener("click", () => menuSheet.close());
 const topBand = document.getElementById("top");
 function syncBand() {
@@ -1267,7 +1270,7 @@ const uploadSheet = document.getElementById("upload-sheet");
 const SWIPE_CLOSE = 60;
 for (const sheet of document.querySelectorAll("dialog.sheet")) {
   let startY = null;
-  if (!sheet.querySelector(".sheet-header")) {
+  if (!sheet.querySelector(".sheet-header") && sheet !== menuSheet) {
     const x = document.createElement("button");
     x.type = "button";
     x.className = "sheet-x";
@@ -1316,7 +1319,7 @@ nameForm.addEventListener("submit", (e) => {
   document.cookie = "${GUEST_COOKIE}=" + encodeURIComponent(value) + "; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax";
   GUEST = value;
   meButton.textContent = [...value][0];
-  meButton.setAttribute("aria-label", "Change name, now " + value);
+  meButton.setAttribute("aria-label", "Change your name, now " + value);
   meButton.hidden = false;
   nameSheet.close();
   const next = afterName;

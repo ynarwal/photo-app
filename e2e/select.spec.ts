@@ -30,7 +30,6 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(3);
 
-  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await expect(page.locator("#selected-count")).toHaveText("0 selected");
   await expect(page.locator("#add")).not.toBeVisible();
@@ -56,14 +55,12 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await expect(page.locator("#selectbar")).toBeHidden();
   await expect(page.locator("figure.selected")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await page.locator("button.open").nth(0).click();
   await page.keyboard.press("Escape");
   await expect(page.locator("#selectbar")).toBeHidden();
   await expect(page.locator("figure.selected")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await page.locator("button.open").nth(0).click();
   await page.locator("button.open").nth(1).click();

@@ -110,7 +110,7 @@ body.auth form { text-align: left; border: 1px solid var(--line); border-radius:
 #selectbar[hidden] { display: none; }
 #selectbar span { flex: 1; text-align: center; font-weight: 700; }
 #selectbar button { width: auto; min-height: 44px; margin: 0; }
-#select-toggle { width: auto; min-height: 44px; margin: 0; padding: 0 8px; border: 0; font-size: 14px; font-weight: 700; }
+#select-toggle { width: auto; min-height: 44px; margin: 0; padding: 0 12px; background: transparent; color: var(--fg); border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
 body.selecting #bar, body.event.selecting #bar { display: none; }
 button.open { position: relative; }
 .check { display: none; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--print-white); background: rgba(0, 0, 0, 0.35); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 1px 4px rgba(0, 0, 0, 0.5); align-items: center; justify-content: center; color: var(--print-white); }
@@ -353,6 +353,11 @@ dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }
   #delete-sheet button.sheet-x { color: var(--print-white); }
 }
 @media (min-width: 600px) and (max-width: 899px) {
+  dialog#menu-sheet { inset: auto 0 0 0; margin: 0 auto; height: auto; width: 100%; max-width: var(--column); padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; animation: sheet-up 220ms ease-out; }
   #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
+}
+@media (min-width: 900px) {
+  dialog#menu-sheet { position: fixed; inset: auto; margin: 0; width: 16rem; max-height: none; padding: 0 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-control); animation: none; }
+  dialog#menu-sheet::backdrop { background: transparent; }
 }
 </style>`;

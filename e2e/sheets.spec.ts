@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "@playwright/test";
 import { BASE_URL, runSql } from "./worker";
+import { joinAs } from "./join";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -165,37 +166,48 @@ test("on a wide screen the name sheet is a centred dialog that Escape closes", a
   await expect(shutter).toBeFocused();
 });
 
-test("on a wide screen a sheet without a header gets a close button, hidden on a phone", async ({ browser, page }) => {
-  const link = await newEventLink(browser, "wide-x");
-  await page.goto(link);
-  await page.locator("#menu-btn").click();
-  const sheet = page.locator("#menu-sheet");
-  await expect(sheet.locator(".sheet-x")).toBeHidden();
+test("at 1280px the menu is a dropdown under the Menu button with no Close button, and Esc or an outside tap closes it", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "dropdown");
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(sheet.locator(".sheet-x")).toBeVisible();
-  await sheet.locator(".sheet-x").click();
-  await expect(sheet).toBeHidden();
+  await page.goto(link);
+  await joinAs(page, "Cleo");
+  const menu = page.locator("#menu-sheet");
+  const button = (await page.locator("#menu-btn").boundingBox())!;
+
+  await page.locator("#menu-btn").click();
+  const box = (await menu.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(button.y + button.height);
+  expect(box.y).toBeLessThan(button.y + button.height + 40);
+  expect(Math.abs(box.x + box.width - (button.x + button.width))).toBeLessThan(2);
+  await expect(menu.getByRole("button", { name: "Close" })).toHaveCount(0);
+  await expect(menu.locator(".sheet-x")).toHaveCount(0);
+  await expect(menu.getByRole("button", { name: "Change your name" })).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await page.locator("#menu-btn").click();
+  await page.mouse.click(20, 400);
+  await expect(menu).toBeHidden();
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`menu options are readable and inside the sheet in ${scheme} mode`, async ({ browser, page }) => {
-    const link = await newEventLink(browser, `menu-${scheme}`);
-    await page.emulateMedia({ colorScheme: scheme });
-    await page.goto(link);
-    await page.locator("#menu-btn").click();
-    const sheet = page.locator("#menu-sheet");
-    const sheetBox = (await sheet.boundingBox())!;
-    const sheetBackground = await sheet.evaluate((el) => getComputedStyle(el).backgroundColor);
-    const close = page.getByRole("button", { name: "Close" });
-    await expect(close).toBeVisible();
-    await expect(close).toHaveText("Close");
-    const closeColor = await close.evaluate((el) => getComputedStyle(el).color);
-    expect(closeColor).not.toBe(sheetBackground);
-    const closeBox = (await close.boundingBox())!;
-    expect(closeBox.x).toBeGreaterThanOrEqual(sheetBox.x);
-    expect(closeBox.x + closeBox.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
-  });
-}
+test("on a phone the menu is a bottom sheet and Select is its own button outside it", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "phone-menu");
+  await page.goto(link);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([FILE]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator("#select-toggle")).toBeVisible();
+  await expect(page.locator("#menu-sheet #select-toggle")).toHaveCount(0);
+
+  await page.locator("#menu-btn").click();
+  const menu = page.locator("#menu-sheet");
+  const box = (await menu.boundingBox())!;
+  expect(box.y + box.height).toBeGreaterThan(VIEWPORT.height - 1);
+  await expect(menu.getByRole("button", { name: "Close" })).toHaveCount(0);
+  await expect(menu.getByText("Download all")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
 
 test("tapping the dimmed page or swiping down closes the sheet", async ({ browser, page }) => {
   const link = await newEventLink(browser, "dismiss");

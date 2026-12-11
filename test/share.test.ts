@@ -87,7 +87,7 @@ describe("guest name", () => {
     const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
     expect(first).toContain('<dialog id="name-sheet"');
     expect(first.match(/<dialog id="me-sheet"[\s\S]*?<\/dialog>/)![0]).not.toContain("<form");
-    expect(first).not.toContain('aria-label="Change name, now');
+    expect(first).not.toContain('aria-label="Change your name, now');
 
     const saved = await submit("  Zoë  ");
     expect(saved.status).toBe(303);
@@ -96,7 +96,7 @@ describe("guest name", () => {
 
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
     expect(page).toContain("Mon 1 Jun");
-    expect(page).toContain('aria-label="Change name, now Zoë">Change name</button>');
+    expect(page).toContain('aria-label="Change your name, now Zoë">Change your name</button>');
     expect(page).toContain(`<dialog id="me-sheet" class="sheet"`);
     expect(page).not.toContain("Expires in");
   });
@@ -106,7 +106,7 @@ describe("guest name", () => {
     await addEvent("h@example.com", other, "Trip");
     const cookie = (await submit("Sam")).headers.get("set-cookie")!.split(";")[0]!;
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${other}`, { headers: { cookie } })).text();
-    expect(page).toContain('aria-label="Change name, now Sam"');
+    expect(page).toContain('aria-label="Change your name, now Sam"');
   });
 
   it("rejects empty and overlong names and unknown events", async () => {
