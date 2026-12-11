@@ -1,0 +1,66 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+async function createEvent(browser: import("@playwright/test").Browser) {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'save-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Save party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  return new URL(link).pathname;
+}
+
+async function uploadOne(page: import("@playwright/test").Page, path: string) {
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+}
+
+test("on a phone that can share files, Download opens the share sheet with the photo", async ({ browser, page }) => {
+  const path = await createEvent(browser);
+  await page.addInitScript(() => {
+    const shared: { count: number; type: string; size: number }[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      const files = data?.files ?? [];
+      shared.push({ count: files.length, type: files[0]?.type ?? "", size: files[0]?.size ?? 0 });
+    };
+  });
+  await uploadOne(page, path);
+  await page.locator("button.open").first().click();
+  await page.locator("#download").click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared.length)).toBe(1);
+  const shared = await page.evaluate(() => (window as unknown as { shared: { count: number; type: string; size: number }[] }).shared);
+  expect(shared[0].count).toBe(1);
+  expect(shared[0].type).toBe("image/png");
+  expect(shared[0].size).toBeGreaterThan(0);
+});
+
+test("on desktop without file sharing, Download still downloads the original", async ({ browser }) => {
+  const path = await createEvent(browser);
+  const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false });
+  const page = await desktop.newPage();
+  await page.addInitScript(() => {
+    navigator.canShare = undefined as never;
+  });
+  await uploadOne(page, path);
+  await page.locator("button.open").first().click();
+  const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
+  expect(download.url()).toContain("/original?download=1");
+});
