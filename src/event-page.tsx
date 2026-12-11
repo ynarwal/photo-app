@@ -426,7 +426,7 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
               Cancel
             </button>
           </div>
-          <p class="hint">Your name shows next to the photos you add.</p>
+          <p class="hint">Your name shows next to your photos, likes and comments.</p>
           <p id="name-error" class="error" role="alert" hidden></p>
           <label>
             Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="name" autofocus />
@@ -997,6 +997,7 @@ function commentRow(photoId, c) {
 }
 document.getElementById("comment-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!GUEST) { askName("What's your name?", () => e.target.requestSubmit()); return; }
   const input = document.getElementById("comment-input");
   const id = current.dataset.id;
   const res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: input.value }) });
@@ -1042,6 +1043,7 @@ async function toggleStar(figure) {
 }
 document.getElementById("star-full")?.addEventListener("click", () => toggleStar(current.closest("figure")));
 async function toggleLike(figure) {
+  if (!GUEST) { askName("What's your name?", () => toggleLike(figure)); return; }
   const button = figure.querySelector("button.like");
   const id = figure.querySelector("button.open").dataset.id;
   const liked = button.getAttribute("aria-pressed") !== "true";
@@ -1259,11 +1261,17 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
   sheet.addEventListener("close", () => (sheet === meSheet ? document.getElementById("menu-btn") : shutter).focus());
 }
 document.getElementById("name-close").addEventListener("click", () => nameSheet.close());
+let afterName = null;
+function askName(title, then) {
+  afterName = then;
+  document.getElementById("name-title").textContent = title;
+  nameError.hidden = true;
+  nameSheet.showModal();
+}
 shutter.addEventListener("click", () => {
   if (GUEST && albumSheet && albumSheet.querySelectorAll("input").length > 1) { for (const r of albumSheet.querySelectorAll("input")) r.checked = r.value === uploadAlbum; albumSheet.showModal(); return; }
   if (GUEST) { pick.click(); return; }
-  nameError.hidden = true;
-  nameSheet.showModal();
+  askName("Who's taking these?", () => pick.click());
 });
 nameForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -1278,7 +1286,9 @@ nameForm.addEventListener("submit", (e) => {
   meButton.setAttribute("aria-label", "Change name, now " + value);
   meButton.hidden = false;
   nameSheet.close();
-  pick.click();
+  const next = afterName;
+  afterName = null;
+  next?.();
 });
 const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
