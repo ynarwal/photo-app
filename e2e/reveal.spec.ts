@@ -92,3 +92,20 @@ test("with Only me, guests only ever see their own photos", async ({ browser }) 
   await host.goto(path);
   await expect(host.locator("#grid button.open")).toHaveCount(2);
 });
+
+test("an open slideshow goes back to the waiting card when the host moves the reveal later", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `reshow-${RUN}@example.com`);
+  const { path, id } = await createEvent(host, `Hide again ${RUN}`);
+  await guestWithPhoto(browser, path, "Cleo");
+
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+
+  runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.now() + 3600_000} WHERE id = ${id}`);
+  await expect(host.getByText("Everyone's photos appear")).toBeVisible({ timeout: 45_000 });
+  await expect(host.locator("img")).toHaveCount(0);
+
+  runSql(`UPDATE events SET reveal_mode = 'now', reveal_at = NULL WHERE id = ${id}`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1, { timeout: 45_000 });
+});
