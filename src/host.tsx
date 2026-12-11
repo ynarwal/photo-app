@@ -165,20 +165,20 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 `;
 }
 
-function CardFace({ event, link, flip }: { event: EventRow; link: string; flip?: boolean }) {
+function CardFace({ event, link, justMe, flip }: { event: EventRow; link: string; justMe: boolean; flip?: boolean }) {
   const shortUrl = `${link.replace(/^https?:\/\//, "").slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
   return (
     <div class={flip ? "face flip" : "face"}>
       <h2>{event.name}</h2>
       <p class="when">{formatEventDate(event.event_date)}</p>
       <div class="qr">{raw(qrSvg(link))}</div>
-      <p class="how">Scan to add your photos, no app needed</p>
+      <p class="how">{justMe ? "Scan to see the photos, no app needed" : "Scan to add your photos, no app needed"}</p>
       <p class="url">{shortUrl}</p>
     </div>
   );
 }
 
-function CardsPage({ event, layout }: { event: EventRow; layout: CardLayout }) {
+function CardsPage({ event, layout, justMe }: { event: EventRow; layout: CardLayout; justMe: boolean }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <Layout title={`Print cards · ${event.name}`} css={cardsCss(layout)} bodyClass="host">
@@ -195,8 +195,8 @@ function CardsPage({ event, layout }: { event: EventRow; layout: CardLayout }) {
         Print
       </button>
       <section class={`sheet ${layout}`}>
-        {layout === "tent" ? <CardFace event={event} link={link} flip /> : null}
-        <CardFace event={event} link={link} />
+        {layout === "tent" ? <CardFace event={event} link={link} justMe={justMe} flip /> : null}
+        <CardFace event={event} link={link} justMe={justMe} />
       </section>
       <InlineScript code={`document.querySelector(".print").addEventListener("click", () => print());`} />
     </Layout>
@@ -206,13 +206,13 @@ function CardsPage({ event, layout }: { event: EventRow; layout: CardLayout }) {
 async function cardsPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, just_me FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
-    .first<EventRow>();
+    .first<EventRow & { just_me: number }>();
   if (!event) return notFound();
   const asked = new URL(request.url).searchParams.get("layout");
   const layout: CardLayout = isCardLayout(asked) ? asked : "a6";
-  return renderPage(<CardsPage event={event} layout={layout} />);
+  return renderPage(<CardsPage event={event} layout={layout} justMe={event.just_me === 1} />);
 }
 
 
@@ -269,13 +269,13 @@ function formatDelay(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
-function StatsCard({ stats }: { stats: EventStats }) {
+function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
   const max = Math.max(1, ...stats.hours);
   return (
     <div class="card stats" id="stats">
       <h2>Stats</h2>
       <p>
-        <span id="stat-guests">{stats.guests}</span> guests · <span id="stat-photos">{stats.photos}</span> photos · <span id="stat-likes">{stats.likes}</span> likes ·{" "}
+        <span id="stat-guests">{stats.guests}</span> {justMe ? "visitors" : "guests"} · <span id="stat-photos">{stats.photos}</span> photos · <span id="stat-likes">{stats.likes}</span> likes ·{" "}
         <span id="stat-comments">{stats.comments}</span> comments
       </p>
       {stats.top.length ? (
@@ -287,8 +287,12 @@ function StatsCard({ stats }: { stats: EventStats }) {
           ))}
         </ol>
       ) : null}
-      <p id="stat-first-upload">Typical time to first upload: {stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
-      <p id="stat-failed-uploads">Failed uploads: {stats.failedUploads}</p>
+      {justMe ? null : (
+        <>
+          <p id="stat-first-upload">Typical time to first upload: {stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
+          <p id="stat-failed-uploads">Failed uploads: {stats.failedUploads}</p>
+        </>
+      )}
       <p class="note">Uploads by hour of day (UTC)</p>
       <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">
         {stats.hours.map((n, hour) => {
@@ -384,6 +388,16 @@ a.outline { justify-content: center; width: 100%; box-sizing: border-box; border
 
 function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: boolean }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const printButtons = (
+    <>
+      <button type="button" class="secondary print">
+        Print QR code
+      </button>
+      <a class="outline" id="cards" href={`/host/events/${event.id}/cards`}>
+        Print cards
+      </a>
+    </>
+  );
   return (
     <div class="card sharecard">
       <h2>Share with guests</h2>
@@ -402,12 +416,14 @@ function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: bo
         </button>
       </div>
       <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
-      <button type="button" class="secondary print">
-        Print QR code
-      </button>
-      <a class="outline" id="cards" href={`/host/events/${event.id}/cards`}>
-        Print cards
-      </a>
+      {event.just_me === 1 ? (
+        <details class="more">
+          <summary>More</summary>
+          {printButtons}
+        </details>
+      ) : (
+        printButtons
+      )}
       <a class="pill" href={`/e/${event.share_token}`}>
         Open event
       </a>
@@ -587,15 +603,17 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
   return (
     <div class="card" id="settings-card">
       <h2>Settings</h2>
-      <SwitchForm
-        event={event}
-        path="faces"
-        cls="faces"
-        field="faces"
-        label="Let guests find photos they're in"
-        checked={event.faces_enabled === 1}
-        note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
-      />
+      {event.just_me === 1 ? null : (
+        <SwitchForm
+          event={event}
+          path="faces"
+          cls="faces"
+          field="faces"
+          label="Let guests find photos they're in"
+          checked={event.faces_enabled === 1}
+          note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
+        />
+      )}
       <SwitchForm
         event={event}
         path="just-me"
@@ -605,15 +623,17 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
         checked={event.just_me === 1}
         note="Only you can add photos. Everyone with the link can still view, download, like and comment."
       />
-      <SwitchForm
-        event={event}
-        path="approval"
-        cls="approval"
-        field="approval"
-        label="Approve photos before guests see them"
-        checked={event.approval_required === 1}
-        note="New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it."
-      />
+      {event.just_me === 1 ? null : (
+        <SwitchForm
+          event={event}
+          path="approval"
+          cls="approval"
+          field="approval"
+          label="Approve photos before guests see them"
+          checked={event.approval_required === 1}
+          note="New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it."
+        />
+      )}
       <SwitchForm
         event={event}
         path="invite-only"
@@ -637,12 +657,12 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
       <section class="event">
         <ShareCard event={event} downloadSent={downloadSent} />
         <p class="when">
-          {formatEventDate(event.event_date)} · {stats.guests === 1 ? "1 guest" : `${stats.guests} guests`} · {photoCount(stats.photos)} · {formatExpiry(event.expires_at)}
+          {formatEventDate(event.event_date)} · {stats.guests === 1 ? `1 ${event.just_me === 1 ? "visitor" : "guest"}` : `${stats.guests} ${event.just_me === 1 ? "visitors" : "guests"}`} · {photoCount(stats.photos)} · {formatExpiry(event.expires_at)}
         </p>
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         <GuestPageCard event={event} hasPhotos={hasPhotos} />
         <SettingsCard event={event} invited={invited} />
-        <StatsCard stats={stats} />
+        <StatsCard stats={stats} justMe={event.just_me === 1} />
         <div class="card danger-zone">
           <h2>Danger zone</h2>
           <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">

@@ -86,4 +86,19 @@ describe("Just me mode", () => {
     expect(hostPage).toContain('class="tab needs-photos" data-album="mine"');
     expect(hostPage).not.toMatch(/<div id="bar" style="display: ?none/);
   });
+
+  it("words the print cards and slideshow QR for viewing in Just me mode only", async () => {
+    const id = await setup();
+    const cards = () => call("GET", `/host/events/${id}/cards`, HOST).then((r) => r.text());
+    const slideshow = () => call("GET", `/e/${TOKEN}/slideshow`, HOST).then((r) => r.text());
+
+    expect(await cards()).toContain("Scan to add your photos");
+    expect(await slideshow()).toContain("Scan to add your photos");
+
+    await call("POST", `/host/events/${id}/just-me`, HOST, form("just_me=1"));
+    expect(await cards()).toContain("Scan to see the photos");
+    expect(await cards()).not.toContain("Scan to add your photos");
+    expect(await slideshow()).toContain("Scan to see the photos");
+    expect(await slideshow()).not.toContain("Scan to add your photos");
+  });
 });

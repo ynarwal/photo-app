@@ -36,6 +36,8 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const base = `/e/${event.share_token}`;
+  const mode = await env.DB.prepare("SELECT just_me FROM events WHERE id = ?").bind(event.id).first<{ just_me: number }>();
+  const hint = mode?.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   return html(`<!DOCTYPE html>
 <html lang="en" data-base="${base}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
@@ -45,7 +47,7 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
 <p id="empty">Waiting for photos…</p>
 <div id="join">
 <div class="qr">${qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`)}</div>
-<div><p class="name">${escapeHtml(event.name)}</p><p class="hint">Scan to add your photos</p></div>
+<div><p class="name">${escapeHtml(event.name)}</p><p class="hint">${hint}</p></div>
 </div>
 <div id="controls" hidden>
 <button type="button" id="pause">Pause</button>
