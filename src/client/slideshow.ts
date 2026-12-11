@@ -1,9 +1,11 @@
 const SLIDE_MS = 6000;
 const POLL_MS = 20000;
 const HIDE_MS = 4000;
+const RETRY_MS = 2000;
+const WIDE_ASPECT = 2.4;
 
 const BASE = document.documentElement.dataset.base!;
-const imgs = document.querySelectorAll<HTMLImageElement>("#stage img");
+const slides = document.querySelectorAll<HTMLElement>("#stage .slide");
 const controls = document.getElementById("controls")!;
 const emptyNote = document.getElementById("empty")!;
 const pauseButton = document.getElementById("pause")!;
@@ -11,8 +13,10 @@ const nextButton = document.getElementById("next")!;
 const known = new Set<string>();
 let loop: string[] = [];
 let fresh: string[] = [];
+let leftover: string | undefined;
 let pos = 0;
 let front = 0;
+let generation = 0;
 let paused = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
@@ -37,17 +41,71 @@ async function poll() {
   } catch {}
 }
 
-function advance() {
+function isPortrait(img: HTMLImageElement) {
+  return img.naturalHeight > img.naturalWidth;
+}
+
+function loadPhoto(id: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = BASE + "/photos/" + id + "/display";
+  });
+}
+
+function nextId(): string | undefined {
+  if (leftover) {
+    const id = leftover;
+    leftover = undefined;
+    return id;
+  }
+  return fresh.length ? fresh.shift() : loop[pos++ % loop.length];
+}
+
+// Portrait photos share a landscape screen; a landscape photo always gets a slide to itself.
+async function loadSlide(): Promise<HTMLImageElement[]> {
+  const isLandscapeScreen = innerWidth > innerHeight;
+  const isVeryWide = innerWidth / innerHeight >= WIDE_ASPECT;
+  const maxAcross = !isLandscapeScreen ? 1 : isVeryWide ? 3 : 2;
+  const photos: HTMLImageElement[] = [];
+  const used = new Set<string>();
+  while (photos.length < maxAcross) {
+    const id = nextId();
+    if (!id) break;
+    if (used.has(id)) {
+      leftover = id;
+      break;
+    }
+    const img = await loadPhoto(id);
+    if (!img) continue;
+    const isFirst = photos.length === 0;
+    if (!isFirst && !isPortrait(img)) {
+      leftover = id;
+      break;
+    }
+    used.add(id);
+    photos.push(img);
+    if (!isPortrait(img)) break;
+  }
+  return photos;
+}
+
+async function advance() {
   clearTimeout(timer);
-  const id = fresh.length ? fresh.shift() : loop[pos++ % loop.length];
-  const back = imgs[1 - front]!;
-  back.onload = () => {
-    back.classList.add("on");
-    imgs[front]!.classList.remove("on");
+  const mine = ++generation;
+  const photos = await loadSlide();
+  if (mine !== generation) return;
+  if (photos.length) {
+    const back = slides[1 - front]!;
+    back.replaceChildren(...photos);
+    back.offsetWidth;
+    for (const img of slides[front]!.children) img.classList.remove("on");
+    for (const img of photos) img.classList.add("on");
     front = 1 - front;
-  };
-  back.src = BASE + "/photos/" + id + "/display";
-  if (!paused) timer = setTimeout(advance, SLIDE_MS);
+  }
+  if (!paused) timer = setTimeout(advance, photos.length ? SLIDE_MS : RETRY_MS);
 }
 
 function showControls() {

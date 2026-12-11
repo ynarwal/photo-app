@@ -5,8 +5,10 @@ import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 
 const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
-#stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
+#stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
+#stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { #stage img { transition: none; } }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
 #empty[hidden] { display: none; }
 #join { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; max-width: 45vw; }
@@ -39,7 +41,7 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
 <style>${SLIDESHOW_STYLES}</style></head>
 <body>
-<div id="stage"><img alt=""><img alt=""></div>
+<div id="stage"><div class="slide"></div><div class="slide"></div></div>
 <p id="empty">Waiting for photos…</p>
 <div id="join">
 <div class="qr">${qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`)}</div>
