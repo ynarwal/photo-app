@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
 const PNG = Buffer.from(
@@ -28,7 +27,7 @@ for (const scheme of ["light", "dark"] as const) {
     const token = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'snap-${scheme}-${RUN}@example.com', ${Date.now() + 3600_000})`;
-    execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+    runSql(sql);
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
 
     const anon = await context.newPage();

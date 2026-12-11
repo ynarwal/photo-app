@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
 const PNG = Buffer.from(
@@ -17,7 +16,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'header-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
@@ -56,7 +55,7 @@ test("the band clamps a long name, collapses to one short row on scroll and expa
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'collapse-${RUN}@example.com', ${Date.now() + 3600_000})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext({ viewport: VIEWPORT });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
@@ -97,7 +96,7 @@ test.describe("reduced motion", () => {
     const token = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'reduced-${RUN}@example.com', ${Date.now() + 3600_000})`;
-    execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+    runSql(sql);
     const context = await browser.newContext({ viewport: VIEWPORT });
     await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
     const host = await context.newPage();
@@ -110,12 +109,7 @@ test.describe("reduced motion", () => {
     await joinAs(page, "Cleo");
     const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
     await page.locator("#pick").setInputFiles(files);
-    // Other specs write to the shared local D1, so an upload can hit SQLITE_BUSY; retry those.
-    const retry = page.getByRole("button", { name: "Retry" });
-    await expect(async () => {
-      for (const button of await retry.all()) await button.click();
-      await expect(page.locator("button.open")).toHaveCount(30, { timeout: 1000 });
-    }).toPass({ timeout: 20_000 });
+    await expect(page.locator("button.open")).toHaveCount(30);
     await page.evaluate(() => window.scrollTo(0, 400));
     await expect(page.locator("#top")).toHaveClass(/compact/);
     await expect(page.locator("#top")).toHaveCSS("transition-duration", "0s");

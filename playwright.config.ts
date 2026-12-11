@@ -1,15 +1,18 @@
 import { defineConfig, devices } from "@playwright/test";
+import { BASE_URL, serverCommand, serverUrl } from "./e2e/worker";
+
+const WORKERS = 3;
 
 export default defineConfig({
   testDir: "e2e",
-  workers: 3,
+  workers: WORKERS,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://localhost:8787", trace: "retain-on-failure" },
+  use: { baseURL: BASE_URL, trace: "retain-on-failure" },
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
-  webServer: {
-    command: "npx wrangler d1 migrations apply photo-app --local && npx wrangler dev --port 8787",
-    url: "http://localhost:8787/health",
+  webServer: Array.from({ length: WORKERS }, (_, index) => ({
+    command: serverCommand(index),
+    url: `${serverUrl(index)}/health`,
     timeout: 120_000,
-  },
+  })),
 });

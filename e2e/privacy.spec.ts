@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 
 async function signedInHost(browser: Browser, email: string): Promise<Page> {
@@ -11,7 +10,7 @@ async function signedInHost(browser: Browser, email: string): Promise<Page> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const expiresAt = Date.now() + 60 * 60 * 1000;
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${expiresAt})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   return context.newPage();
@@ -166,7 +165,7 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
 });
 
 function downloadToken(eventId: string): string {
-  const out = execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--json", "--command", `SELECT download_token FROM events WHERE id = ${Number(eventId)}`]);
+  const out = runSql(`SELECT download_token FROM events WHERE id = ${Number(eventId)}`);
   return JSON.parse(out.toString())[0].results[0].download_token;
 }
 

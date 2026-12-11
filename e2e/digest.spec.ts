@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { joinAs } from "./join";
+import { runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const TOKEN = randomBytes(16).toString("hex");
@@ -14,7 +14,7 @@ test.use({ viewport: { width: 360, height: 740 } });
 
 test("a guest can ask for new-photo emails after uploading", async ({ page }) => {
   const sql = `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('digest-${RUN}@example.com', 'Digest ${RUN}', '2027-01-15', '${TOKEN}', ${Date.now()})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   await page.goto(`/e/${TOKEN}`);
   await joinAs(page, "Dee");
   await expect(page.locator("#digest")).toBeHidden();

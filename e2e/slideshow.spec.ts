@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
 
-const BASE_URL = "http://localhost:8787";
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -15,7 +14,7 @@ async function signedInHost(browser: Browser, email: string): Promise<Page> {
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const expiresAt = Date.now() + 60 * 60 * 1000;
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${expiresAt})`;
-  execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--command", sql]);
+  runSql(sql);
   const context = await browser.newContext();
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   return context.newPage();
@@ -41,7 +40,7 @@ async function addPhoto(guest: Page, path: string, who: string) {
 }
 
 test("slideshow shows photos, picks up new uploads and never shows another event", async ({ browser, page }) => {
-  test.setTimeout(90_000); // the slideshow polls for new photos every 20s
+  test.setTimeout(90_000);
   const ana = await signedInHost(browser, `show-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `show-ben-${RUN}@example.com`);
   const anaPath = await createEvent(ana, `Show A ${RUN}`);

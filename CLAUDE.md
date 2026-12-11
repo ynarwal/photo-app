@@ -18,7 +18,7 @@ Schema changes are new numbered SQL files in `migrations/`, made with `npx wrang
 
 Tests run inside the Workers runtime against a local D1 and R2, with all migrations applied. Call the Worker with `exports.default.fetch(...)` from `cloudflare:workers`, and reach the bindings with `env` from `cloudflare:test`. See `test/` for examples.
 
-End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI runners, never on a laptop: the builder and fixer run `npm run e2e` inside their jobs, and a local session leaves them to CI. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does.
+End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI runners, never on a laptop: the builder and fixer run `npm run e2e` inside their jobs, and a local session leaves them to CI. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does. Each Playwright worker has its own server and database, so use `BASE_URL` and `runSql` from `e2e/worker.ts`, never a hard-coded port or your own `wrangler d1 execute`.
 
 ## Code style
 
