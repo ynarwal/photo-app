@@ -16,6 +16,8 @@ const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
+const UPLOAD_LIMIT = 500;
+const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
@@ -68,6 +70,14 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   if (mode?.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
+
+  const recentGuestId = guestId(request, token);
+  if (!isHost && recentGuestId) {
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?")
+      .bind(event.id, recentGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS)
+      .first<{ n: number }>();
+    if (recent!.n >= UPLOAD_LIMIT) return badRequest(`You've added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
+  }
 
   const form = await request.formData();
   const original = form.get("original");
