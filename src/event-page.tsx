@@ -485,6 +485,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} othersCount={p.reveal.othersCount} /> : null}
+      {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>
         Highlights are photos picked by the host.

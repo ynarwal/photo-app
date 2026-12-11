@@ -117,28 +117,33 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
   );
 }
 
-export function RevealBand({ reveal, isHost, othersCount }: { reveal: Reveal; isHost: boolean; othersCount: number }) {
+export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: Reveal; isHost: boolean; viewOnly: boolean; othersCount: number }) {
   if (reveal.mode === "now") return null;
   const isTimed = reveal.mode === "at";
-  const others = othersCount === 1 ? "1 photo from other guests so far." : `${othersCount} photos from other guests so far.`;
+  const others = othersCount === 1 ? "1 photo so far." : `${othersCount} photos so far.`;
+  const othersFromGuests = othersCount === 1 ? "1 photo from other guests so far." : `${othersCount} photos from other guests so far.`;
   const lead = isHost
     ? isTimed
       ? <>Guests see each other's photos <RevealTime at={reveal.at} />.</>
       : <>Only you see everyone's photos.</>
     : isTimed
       ? <>Everyone's photos appear <RevealTime at={reveal.at} />.</>
-      : <>The hosts are collecting everyone's photos.</>;
+      : viewOnly
+        ? <>The host is keeping these photos private.</>
+        : <>The hosts are collecting everyone's photos.</>;
   const detail = isHost
     ? "Until then each guest sees only their own."
-    : isTimed && othersCount > 0
-      ? `You'll see your own here until then. ${others}`
-      : isTimed
-        ? "You'll see your own here until then."
-        : "You'll see your own here.";
+    : viewOnly
+      ? isTimed && othersCount > 0 ? others : ""
+      : isTimed && othersCount > 0
+        ? `You'll see your own here until then. ${othersFromGuests}`
+        : isTimed
+          ? "You'll see your own here until then."
+          : "You'll see your own here.";
   return (
     <section id="reveal" aria-label="When photos appear">
       <p class="lead">{lead}</p>
-      <p class="detail">{detail}</p>
+      {detail ? <p class="detail">{detail}</p> : null}
       <script type="module" src={clientScriptUrl("reveal")} />
     </section>
   );

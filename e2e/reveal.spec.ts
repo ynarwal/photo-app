@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -31,7 +31,7 @@ async function guestWithPhoto(browser: Browser, path: string, name: string): Pro
   const page = await (await browser.newContext()).newPage();
   await page.goto(path);
   await joinAs(page, name);
-  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(page.locator("#grid button.open")).toHaveCount(1);
   return { page, photo: (await page.locator("#grid button.open").getAttribute("data-id"))! };
 }

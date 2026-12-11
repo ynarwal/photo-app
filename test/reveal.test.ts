@@ -35,7 +35,7 @@ async function setup(token: string) {
   const bob = `guest_name=Bob; guest_id_${token}=${BOB_ID}`;
   const upload = async (cookie: string) => {
     const body = new FormData();
-    body.append("original", jpeg(7));
+    body.append("original", new File([cookie], "a.jpg", { type: "image/jpeg" }));
     body.append("thumb", jpeg(3));
     body.append("display", jpeg(5));
     const res = await call("POST", `/e/${token}/photos`, cookie, body);
@@ -177,6 +177,16 @@ describe("surprise reveal", () => {
     await runDigests(env, Date.now() + 30 * DAY);
     await runRecaps(env, Date.parse("2026-06-01") + 30 * DAY);
     expect(sent).not.toHaveBeenCalled();
+  });
+
+  it("doesn't promise view-only guests of a Just me event their own photos", async () => {
+    const token = "e8".repeat(16);
+    const { eventId, setReveal } = await setup(token);
+    await env.DB.prepare("UPDATE events SET just_me = 1 WHERE id = ?").bind(eventId).run();
+    expect((await setReveal("reveal=never")).status).toBe(303);
+    const page = await text(`/e/${token}`, "guest_name=Cleo");
+    expect(page).toContain("The host is keeping these photos private.");
+    expect(page).not.toContain("your own");
   });
 
   it("rejects a reveal choice it can't read and keeps the old one", async () => {
