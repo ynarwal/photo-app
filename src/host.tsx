@@ -1,8 +1,10 @@
+import { raw } from "hono/html";
+import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, escapeHtml, formatEventDate, html, installHead, notFound, photoCount, qrSvg } from "./html";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
+import { Layout, renderPage } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry, type EventRow } from "./expiry";
-import { STYLES } from "./pages/styles";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
@@ -54,9 +56,22 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
 for (const cancel of document.querySelectorAll("dialog.sheet .cancel")) cancel.addEventListener("click", () => cancel.closest("dialog").close());
 `;
 
-function appBar(title: string, right = ""): string {
-  const back = right ? "" : `<a class="back" href="/host" aria-label="Your events">${BACK_ICON}</a>`;
-  return `<header class="appbar">${back}<h1>${escapeHtml(title)}</h1>${right}</header>`;
+function AppBar({ title, right }: { title: string; right?: Child }) {
+  return (
+    <header class="appbar">
+      {right ? null : (
+        <a class="back" href="/host" aria-label="Your events">
+          {raw(BACK_ICON)}
+        </a>
+      )}
+      <h1>{title}</h1>
+      {right}
+    </header>
+  );
+}
+
+function InlineScript({ code }: { code: string }) {
+  return <script dangerouslySetInnerHTML={{ __html: code }} />;
 }
 
 const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
@@ -78,13 +93,30 @@ const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 type EventCard = EventRow & { photo_count: number; cover_id: string | null };
 
-function eventRow(event: EventCard): string {
-  const cover = event.cover_id
-    ? `<img class="cover" src="/e/${event.share_token}/photos/${event.cover_id}/thumb" alt="" loading="lazy">`
-    : `<span class="cover" aria-hidden="true">${escapeHtml(Array.from(event.name)[0]?.toUpperCase() ?? "")}</span>`;
+function EventRow({ event }: { event: EventCard }) {
   const photos = `${event.photo_count} ${event.photo_count === 1 ? "photo" : "photos"}`;
-  const left = event.expires_at <= Date.now() ? `<small class="stamp">Expired</small>` : `<small class="left">${daysLeft(event.expires_at).text}</small>`;
-  return `<a class="row" href="/host/events/${event.id}">${cover}<span class="text"><strong>${escapeHtml(event.name)}</strong><small>${formatEventDate(event.event_date)} · ${photos}</small>${left}</span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+  const isExpired = event.expires_at <= Date.now();
+  return (
+    <a class="row" href={`/host/events/${event.id}`}>
+      {event.cover_id ? (
+        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} alt="" loading="lazy" />
+      ) : (
+        <span class="cover" aria-hidden="true">
+          {Array.from(event.name)[0]?.toUpperCase() ?? ""}
+        </span>
+      )}
+      <span class="text">
+        <strong>{event.name}</strong>
+        <small>
+          {formatEventDate(event.event_date)} · {photos}
+        </small>
+        {isExpired ? <small class="stamp">Expired</small> : <small class="left">{daysLeft(event.expires_at).text}</small>}
+      </span>
+      <svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+  );
 }
 
 const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
@@ -98,33 +130,8 @@ function isCardLayout(value: string | null): value is CardLayout {
   return value !== null && Object.hasOwn(CARD_LAYOUTS, value);
 }
 
-async function cardsPage(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`)
-    .bind(id, email)
-    .first<EventRow>();
-  if (!event) return notFound();
-  const asked = new URL(request.url).searchParams.get("layout");
-  const layout: CardLayout = isCardLayout(asked) ? asked : "a6";
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
-  const shortLink = `${link.replace(/^https?:\/\//, "").slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
-  const face = (flip = false) => `<div class="face${flip ? " flip" : ""}">
-<h2>${escapeHtml(event.name)}</h2>
-<p class="when">${formatEventDate(event.event_date)}</p>
-<div class="qr">${qrSvg(link)}</div>
-<p class="how">Scan to add your photos, no app needed</p>
-<p class="url">${escapeHtml(shortLink)}</p>
-</div>`;
-  const faces = layout === "tent" ? face(true) + face() : face();
-  const tabs = (Object.keys(CARD_LAYOUTS) as CardLayout[])
-    .map((key) => `<a href="/host/events/${event.id}/cards?layout=${key}"${key === layout ? ' aria-current="page"' : ""}>${CARD_LAYOUTS[key]}</a>`)
-    .join("");
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Print cards · ${escapeHtml(event.name)}</title>
-${STYLES}
-<style>
+function cardsCss(layout: CardLayout): string {
+  return `
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-md); }
 .tabs a { flex: none; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
 body.host .tabs a[aria-current] { background: var(--wrapper-cobalt); color: var(--print-white); }
@@ -154,16 +161,59 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
   .noprint, .appbar { display: none !important; }
   body.host > .sheet { width: 100%; max-width: none; height: 100vh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 }
-</style></head>
-<body class="host">
-${appBar("Print cards")}
-<nav class="tabs noprint" aria-label="Layout">${tabs}</nav>
-<p class="note noprint">Use your browser's Print, or Save as PDF.</p>
-<button type="button" class="print noprint">Print</button>
-<section class="sheet ${layout}">${faces}</section>
-<script>document.querySelector(".print").addEventListener("click", () => print());</script>
-</body></html>`);
+`;
 }
+
+function CardFace({ event, link, flip }: { event: EventRow; link: string; flip?: boolean }) {
+  const shortUrl = `${link.replace(/^https?:\/\//, "").slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
+  return (
+    <div class={flip ? "face flip" : "face"}>
+      <h2>{event.name}</h2>
+      <p class="when">{formatEventDate(event.event_date)}</p>
+      <div class="qr">{raw(qrSvg(link))}</div>
+      <p class="how">Scan to add your photos, no app needed</p>
+      <p class="url">{shortUrl}</p>
+    </div>
+  );
+}
+
+function CardsPage({ event, layout }: { event: EventRow; layout: CardLayout }) {
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  return (
+    <Layout title={`Print cards · ${event.name}`} css={cardsCss(layout)} bodyClass="host">
+      <AppBar title="Print cards" />
+      <nav class="tabs noprint" aria-label="Layout">
+        {(Object.keys(CARD_LAYOUTS) as CardLayout[]).map((key) => (
+          <a href={`/host/events/${event.id}/cards?layout=${key}`} aria-current={key === layout ? "page" : undefined}>
+            {CARD_LAYOUTS[key]}
+          </a>
+        ))}
+      </nav>
+      <p class="note noprint">Use your browser's Print, or Save as PDF.</p>
+      <button type="button" class="print noprint">
+        Print
+      </button>
+      <section class={`sheet ${layout}`}>
+        {layout === "tent" ? <CardFace event={event} link={link} flip /> : null}
+        <CardFace event={event} link={link} />
+      </section>
+      <InlineScript code={`document.querySelector(".print").addEventListener("click", () => print());`} />
+    </Layout>
+  );
+}
+
+async function cardsPage(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return notFound();
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`)
+    .bind(id, email)
+    .first<EventRow>();
+  if (!event) return notFound();
+  const asked = new URL(request.url).searchParams.get("layout");
+  const layout: CardLayout = isCardLayout(asked) ? asked : "a6";
+  return renderPage(<CardsPage event={event} layout={layout} />);
+}
+
 
 export type EventStats = {
   guests: number;
@@ -218,79 +268,78 @@ function formatDelay(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
-function statsCard(stats: EventStats): string {
+function StatsCard({ stats }: { stats: EventStats }) {
   const max = Math.max(1, ...stats.hours);
-  const bars = stats.hours
-    .map((n, hour) => {
-      const h = Math.round((n / max) * 40);
-      const label = `${String(hour).padStart(2, "0")}:00 UTC: ${photoCount(n)}`;
-      return `<rect x="${hour * 10 + 1}" y="${40 - h}" width="8" height="${h}" fill="currentColor"/><rect class="bar" tabindex="0" x="${hour * 10}" y="0" width="10" height="40" fill="transparent" data-label="${label}"><title>${label}</title></rect>`;
-    })
-    .join("");
-  const top = stats.top.length
-    ? `<ol class="top">${stats.top.map((t) => `<li>${escapeHtml(t.name)} · ${photoCount(t.photos)}</li>`).join("")}</ol>`
-    : "";
-  return `<div class="card stats" id="stats">
-<h2>Stats</h2>
-<p><span id="stat-guests">${stats.guests}</span> guests · <span id="stat-photos">${stats.photos}</span> photos · <span id="stat-likes">${stats.likes}</span> likes · <span id="stat-comments">${stats.comments}</span> comments</p>
-${top}
-<p id="stat-first-upload">Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
-<p id="stat-failed-uploads">Failed uploads: ${stats.failedUploads}</p>
-<p class="note">Uploads by hour of day (UTC)</p>
-<svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">${bars}</svg>
-<div class="hour-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-<p class="note" id="hour-readout" aria-live="polite">Hover or focus a bar to see its count.</p>
-</div>
-`;
+  return (
+    <div class="card stats" id="stats">
+      <h2>Stats</h2>
+      <p>
+        <span id="stat-guests">{stats.guests}</span> guests · <span id="stat-photos">{stats.photos}</span> photos · <span id="stat-likes">{stats.likes}</span> likes ·{" "}
+        <span id="stat-comments">{stats.comments}</span> comments
+      </p>
+      {stats.top.length ? (
+        <ol class="top">
+          {stats.top.map((t) => (
+            <li>
+              {t.name} · {photoCount(t.photos)}
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      <p id="stat-first-upload">Typical time to first upload: {stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
+      <p id="stat-failed-uploads">Failed uploads: {stats.failedUploads}</p>
+      <p class="note">Uploads by hour of day (UTC)</p>
+      <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">
+        {stats.hours.map((n, hour) => {
+          const h = Math.round((n / max) * 40);
+          const label = `${String(hour).padStart(2, "0")}:00 UTC: ${photoCount(n)}`;
+          return (
+            <>
+              <rect x={hour * 10 + 1} y={40 - h} width="8" height={h} fill="currentColor" />
+              <rect class="bar" tabindex="0" x={hour * 10} y="0" width="10" height="40" fill="transparent" data-label={label}>
+                <title>{label}</title>
+              </rect>
+            </>
+          );
+        })}
+      </svg>
+      <div class="hour-axis" aria-hidden="true">
+        <span>00:00</span>
+        <span>06:00</span>
+        <span>12:00</span>
+        <span>18:00</span>
+        <span>24:00</span>
+      </div>
+      <p class="note" id="hour-readout" aria-live="polite">
+        Hover or focus a bar to see its count.
+      </p>
+    </div>
+  );
 }
 
-const HOST_EVENT_PATH_PATTERN =/^\/host\/events\/(\d+)$/;
+const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 
-async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only FROM events WHERE id = ? AND host_email = ?`)
-    .bind(id, email)
-    .first<EventRow & { extended: number; faces_enabled: number; protected: number; cover_photo_id: string | null; welcome_note: string | null; approval_required: number; invite_only: number }>();
-  if (!event) return notFound();
-  const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
-  const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<{ id: string; guest_name: string }>()).results;
-  const invited = event.invite_only
-    ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<{ email: string }>()).results
-    : [];
-  const invitedList = invited.length
-    ? `<ul class="invited">${invited.map((i) => `<li><span>${escapeHtml(i.email)}</span><form method="post" action="/host/events/${event.id}/invites/remove"><input type="hidden" name="email" value="${escapeHtml(i.email)}"><button type="submit" class="danger" aria-label="Remove ${escapeHtml(i.email)}">Remove</button></form></li>`).join("")}</ul>`
-    : "";
-  const review = pending.length
-    ? `<div class="card review">
-<h2>To review (${pending.length})</h2>
-<form method="post" action="/host/events/${event.id}/review/all/approve"><button type="submit" class="secondary">Approve all</button></form>
-${pending
-  .map(
-    (p) => `<div class="pending-photo"><img src="/e/${event.share_token}/photos/${p.id}/thumb" alt="Photo by ${escapeHtml(p.guest_name)}"><span>${escapeHtml(p.guest_name)}</span><form method="post" action="/host/events/${event.id}/review/${p.id}/approve"><button type="submit" class="secondary">Approve</button></form><form method="post" action="/host/events/${event.id}/review/${p.id}/delete"><button type="submit" class="danger">Delete</button></form></div>`,
-  )
-  .join("\n")}
-</div>`
-    : "";
-  const coverPreview = event.cover_photo_id
-    ? `<img class="cover-preview" src="/e/${event.share_token}/photos/${event.cover_photo_id}/thumb" alt="">`
-    : `<span class="cover-preview" aria-hidden="true"></span>`;
-  const coverPicker = hasPhotos
-    ? `<input type="hidden" name="cover" value="${event.cover_photo_id ?? ""}">
-<div class="cover-row">${coverPreview}<span>${event.cover_photo_id ? "Cover photo" : "No cover"}</span><button type="button" class="secondary" id="cover-change">Change</button></div>`
-    : '<p class="note">Upload photos to pick a cover.</p>';
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
-  const extendedUntil = formatEventDate(new Date(event.expires_at + EVENT_LIFETIME_MS).toISOString().slice(0, 10));
-  const extend = event.extended
-    ? ""
-    : `<form method="post" action="/host/events/${event.id}/extend" class="extend"><button type="submit" class="secondary">Extend by 90 days</button></form>
-<p class="note">Moves the expiry to ${extendedUntil}. You can only do this once.</p>`;
-  const stats = await eventStats(env, event.id);
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(event.name)}</title>${installHead(HOST_MANIFEST_PATH)}
-${STYLES}
-<style>
+type HostEvent = EventRow & {
+  extended: number;
+  faces_enabled: number;
+  protected: number;
+  cover_photo_id: string | null;
+  welcome_note: string | null;
+  approval_required: number;
+  invite_only: number;
+};
+type PendingPhoto = { id: string; guest_name: string };
+
+type HostEventProps = {
+  event: HostEvent;
+  stats: EventStats;
+  pending: PendingPhoto[];
+  invited: string[];
+  hasPhotos: boolean;
+  downloadSent: boolean;
+};
+
+const HOST_EVENT_CSS = `
 .qr { display: flex; justify-content: center; margin: 8px 0; }
 .qr .tile { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: auto; }
@@ -329,89 +378,316 @@ a.outline { justify-content: center; width: 100%; box-sizing: border-box; border
   .sharecard { border: 0; padding: 0; margin: 0; }
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
-</style></head>
-<body class="host">
-${appBar(event.name)}
-<section class="event">
-<div class="card sharecard">
-<h2>Share with guests</h2>
-<div class="qr"><div class="tile">${qrSvg(link)}</div></div>
-<div class="linkrow">
-<span class="link" data-link="${link}" title="${link}">${shortLink(link)}</span>
-<button type="button" class="copy icon" data-link="${link}" aria-label="Copy link">${COPY_ICON}</button>
-<button type="button" class="share icon" data-link="${link}" data-name="${escapeHtml(event.name)}" aria-label="Share" hidden>${SHARE_ICON}</button>
-</div>
-<div id="pw-note">${event.protected ? '<p class="note">Guests will also need the password</p>' : ""}</div>
-<button type="button" class="secondary print">Print QR code</button>
-<a class="outline" id="cards" href="/host/events/${event.id}/cards">Print cards</a>
-<a class="pill" href="/e/${event.share_token}">Open event</a>
-<form method="post" action="/host/events/${event.id}/download-link" class="download-link"><button type="submit" class="secondary">Email me a zip link</button></form>
-${new URL(request.url).searchParams.get("download") === "sent" ? '<p class="note" role="status">Link sent to your email.</p>' : ""}
-<a class="outline" id="slideshow" href="/e/${event.share_token}/slideshow">Start slideshow</a>
-<div id="toast" role="status"></div>
-</div>
-<p class="when">${formatEventDate(event.event_date)} · ${stats.guests === 1 ? "1 guest" : `${stats.guests} guests`} · ${photoCount(stats.photos)} · ${formatExpiry(event.expires_at)}</p>
-${review}
-<div class="card">
-<h2>Guest page</h2>
-<form method="post" action="/host/events/${event.id}/welcome" class="welcome-form">
-<label>Welcome note <textarea name="note" maxlength="${WELCOME_NOTE_MAX}" rows="3">${escapeHtml(event.welcome_note ?? "")}</textarea></label>
-<p class="note">Up to ${WELCOME_NOTE_MAX} characters.</p>
-${coverPicker}
-<button type="submit" class="secondary">Save</button>
-</form>
-</div>
-<div class="card" id="settings-card">
-<h2>Settings</h2>
-<form method="post" action="/host/events/${event.id}/faces" class="faces">
-<label class="switch-row"><span>Let guests find photos they're in</span><input type="checkbox" role="switch" name="faces" value="1"${event.faces_enabled ? " checked" : ""}></label>
-<p class="note">Guests can choose to find photos of themselves. Nobody is matched unless they turn it on.</p>
-<noscript><button type="submit" class="secondary">Save</button></noscript>
-</form>
-<form method="post" action="/host/events/${event.id}/approval" class="approval">
-<label class="switch-row"><span>Approve photos before guests see them</span><input type="checkbox" role="switch" name="approval" value="1"${event.approval_required ? " checked" : ""}></label>
-<p class="note">New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it.</p>
-<noscript><button type="submit" class="secondary">Save</button></noscript>
-</form>
-<form method="post" action="/host/events/${event.id}/invite-only" class="invite-only">
-<label class="switch-row"><span>Invite-only</span><input type="checkbox" role="switch" name="invite_only" value="1"${event.invite_only ? " checked" : ""}></label>
-<p class="note">Only guests you invite by email get in, each through their own link. The shared link and QR code stop working.</p>
-<noscript><button type="submit" class="secondary">Save</button></noscript>
-</form>
-${event.invite_only ? `<form method="post" action="/host/events/${event.id}/invites" class="invite-add">
-<label>Invite a guest <input type="email" name="email" required autocomplete="off"></label>
-<button type="submit" class="secondary">Send invitation</button>
-</form>
-${invitedList}` : ""}
-<form method="post" action="/host/events/${event.id}/password" class="protect">
-<label class="switch-row"><span>Password protect this event</span><input type="checkbox" role="switch" name="protect" value="1"${event.protected ? " checked" : ""}></label>
-<div class="pw"${event.protected ? "" : " hidden"}>
-<label>${event.protected ? "New password" : "Password"} <input type="password" name="password" minlength="${PASSWORD_MIN}" maxlength="${PASSWORD_MAX}" autocomplete="new-password"${event.protected ? "" : " disabled"}></label>
-<button type="submit" class="secondary">${event.protected ? "Change password" : "Save password"}</button>
-</div>
-<p class="note">Guests need the link and the password. If you forget it, set a new one.</p>
-</form>
-${extend}
-</div>
-${statsCard(stats)}
-<div class="card danger-zone">
-<h2>Danger zone</h2>
-<form method="post" action="/host/events/${event.id}/revoke" class="revoke"><button type="submit" class="danger">Revoke link</button></form>
-<p class="note">Old link and QR code stop working. Photos stay.</p>
-</div>
-</section>
-<dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title">
-<div class="sheet-header"><h2 id="cover-title">Cover photo</h2><button type="button" class="secondary text cancel">Close</button></div>
-<button type="button" class="secondary" id="cover-none">No cover</button>
-<div class="cover-grid" id="cover-grid"></div>
-</dialog>
-<dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
-<h2 id="revoke-title">Revoke this link?</h2>
-<p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
-<button type="button" id="revoke-confirm" class="danger">Yes, revoke it</button>
-<button type="button" class="secondary cancel">Cancel</button>
-</dialog>
-<script>
+`;
+
+function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: boolean }) {
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  return (
+    <div class="card sharecard">
+      <h2>Share with guests</h2>
+      <div class="qr">
+        <div class="tile">{raw(qrSvg(link))}</div>
+      </div>
+      <div class="linkrow">
+        <span class="link" data-link={link} title={link}>
+          {shortLink(link)}
+        </span>
+        <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
+          {raw(COPY_ICON)}
+        </button>
+        <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
+          {raw(SHARE_ICON)}
+        </button>
+      </div>
+      <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
+      <button type="button" class="secondary print">
+        Print QR code
+      </button>
+      <a class="outline" id="cards" href={`/host/events/${event.id}/cards`}>
+        Print cards
+      </a>
+      <a class="pill" href={`/e/${event.share_token}`}>
+        Open event
+      </a>
+      <form method="post" action={`/host/events/${event.id}/download-link`} class="download-link">
+        <button type="submit" class="secondary">
+          Email me a zip link
+        </button>
+      </form>
+      {downloadSent ? (
+        <p class="note" role="status">
+          Link sent to your email.
+        </p>
+      ) : null}
+      <a class="outline" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
+        Start slideshow
+      </a>
+      <div id="toast" role="status"></div>
+    </div>
+  );
+}
+
+function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhoto[] }) {
+  return (
+    <div class="card review">
+      <h2>To review ({pending.length})</h2>
+      <form method="post" action={`/host/events/${event.id}/review/all/approve`}>
+        <button type="submit" class="secondary">
+          Approve all
+        </button>
+      </form>
+      {pending.map((p) => (
+        <div class="pending-photo">
+          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt={`Photo by ${p.guest_name}`} />
+          <span>{p.guest_name}</span>
+          <form method="post" action={`/host/events/${event.id}/review/${p.id}/approve`}>
+            <button type="submit" class="secondary">
+              Approve
+            </button>
+          </form>
+          <form method="post" action={`/host/events/${event.id}/review/${p.id}/delete`}>
+            <button type="submit" class="danger">
+              Delete
+            </button>
+          </form>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CoverPicker({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+  if (!hasPhotos) return <p class="note">Upload photos to pick a cover.</p>;
+  return (
+    <>
+      <input type="hidden" name="cover" value={event.cover_photo_id ?? ""} />
+      <div class="cover-row">
+        {event.cover_photo_id ? (
+          <img class="cover-preview" src={`/e/${event.share_token}/photos/${event.cover_photo_id}/thumb`} alt="" />
+        ) : (
+          <span class="cover-preview" aria-hidden="true"></span>
+        )}
+        <span>{event.cover_photo_id ? "Cover photo" : "No cover"}</span>
+        <button type="button" class="secondary" id="cover-change">
+          Change
+        </button>
+      </div>
+    </>
+  );
+}
+
+function GuestPageCard({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+  return (
+    <div class="card">
+      <h2>Guest page</h2>
+      <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
+        <label>
+          Welcome note{" "}
+          <textarea name="note" maxlength={WELCOME_NOTE_MAX} rows={3}>
+            {event.welcome_note ?? ""}
+          </textarea>
+        </label>
+        <p class="note">Up to {WELCOME_NOTE_MAX} characters.</p>
+        <CoverPicker event={event} hasPhotos={hasPhotos} />
+        <button type="submit" class="secondary">
+          Save
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function SwitchForm({ event, path, cls, field, label, checked, note }: { event: HostEvent; path: string; cls: string; field: string; label: string; checked: boolean; note: string }) {
+  return (
+    <form method="post" action={`/host/events/${event.id}/${path}`} class={cls}>
+      <label class="switch-row">
+        <span>{label}</span>
+        <input type="checkbox" role="switch" name={field} value="1" checked={checked} />
+      </label>
+      <p class="note">{note}</p>
+      <noscript>
+        <button type="submit" class="secondary">
+          Save
+        </button>
+      </noscript>
+    </form>
+  );
+}
+
+function InviteSection({ event, invited }: { event: HostEvent; invited: string[] }) {
+  return (
+    <>
+      <form method="post" action={`/host/events/${event.id}/invites`} class="invite-add">
+        <label>
+          Invite a guest <input type="email" name="email" required autocomplete="off" />
+        </label>
+        <button type="submit" class="secondary">
+          Send invitation
+        </button>
+      </form>
+      {invited.length ? (
+        <ul class="invited">
+          {invited.map((email) => (
+            <li>
+              <span>{email}</span>
+              <form method="post" action={`/host/events/${event.id}/invites/remove`}>
+                <input type="hidden" name="email" value={email} />
+                <button type="submit" class="danger" aria-label={`Remove ${email}`}>
+                  Remove
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}
+
+function PasswordForm({ event }: { event: HostEvent }) {
+  const isProtected = event.protected === 1;
+  return (
+    <form method="post" action={`/host/events/${event.id}/password`} class="protect">
+      <label class="switch-row">
+        <span>Password protect this event</span>
+        <input type="checkbox" role="switch" name="protect" value="1" checked={isProtected} />
+      </label>
+      <div class="pw" hidden={!isProtected}>
+        <label>
+          {isProtected ? "New password" : "Password"}{" "}
+          <input type="password" name="password" minlength={PASSWORD_MIN} maxlength={PASSWORD_MAX} autocomplete="new-password" disabled={!isProtected} />
+        </label>
+        <button type="submit" class="secondary">
+          {isProtected ? "Change password" : "Save password"}
+        </button>
+      </div>
+      <p class="note">Guests need the link and the password. If you forget it, set a new one.</p>
+    </form>
+  );
+}
+
+function ExtendForm({ event }: { event: HostEvent }) {
+  if (event.extended) return null;
+  const extendedUntil = formatEventDate(new Date(event.expires_at + EVENT_LIFETIME_MS).toISOString().slice(0, 10));
+  return (
+    <>
+      <form method="post" action={`/host/events/${event.id}/extend`} class="extend">
+        <button type="submit" class="secondary">
+          Extend by 90 days
+        </button>
+      </form>
+      <p class="note">Moves the expiry to {extendedUntil}. You can only do this once.</p>
+    </>
+  );
+}
+
+function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] }) {
+  return (
+    <div class="card" id="settings-card">
+      <h2>Settings</h2>
+      <SwitchForm
+        event={event}
+        path="faces"
+        cls="faces"
+        field="faces"
+        label="Let guests find photos they're in"
+        checked={event.faces_enabled === 1}
+        note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
+      />
+      <SwitchForm
+        event={event}
+        path="approval"
+        cls="approval"
+        field="approval"
+        label="Approve photos before guests see them"
+        checked={event.approval_required === 1}
+        note="New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it."
+      />
+      <SwitchForm
+        event={event}
+        path="invite-only"
+        cls="invite-only"
+        field="invite_only"
+        label="Invite-only"
+        checked={event.invite_only === 1}
+        note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
+      />
+      {event.invite_only ? <InviteSection event={event} invited={invited} /> : null}
+      <PasswordForm event={event} />
+      <ExtendForm event={event} />
+    </div>
+  );
+}
+
+function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent }: HostEventProps) {
+  return (
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS} bodyClass="host">
+      <AppBar title={event.name} />
+      <section class="event">
+        <ShareCard event={event} downloadSent={downloadSent} />
+        <p class="when">
+          {formatEventDate(event.event_date)} · {stats.guests === 1 ? "1 guest" : `${stats.guests} guests`} · {photoCount(stats.photos)} · {formatExpiry(event.expires_at)}
+        </p>
+        {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
+        <GuestPageCard event={event} hasPhotos={hasPhotos} />
+        <SettingsCard event={event} invited={invited} />
+        <StatsCard stats={stats} />
+        <div class="card danger-zone">
+          <h2>Danger zone</h2>
+          <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
+            <button type="submit" class="danger">
+              Revoke link
+            </button>
+          </form>
+          <p class="note">Old link and QR code stop working. Photos stay.</p>
+        </div>
+      </section>
+      <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title">
+        <div class="sheet-header">
+          <h2 id="cover-title">Cover photo</h2>
+          <button type="button" class="secondary text cancel">
+            Close
+          </button>
+        </div>
+        <button type="button" class="secondary" id="cover-none">
+          No cover
+        </button>
+        <div class="cover-grid" id="cover-grid"></div>
+      </dialog>
+      <dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
+        <h2 id="revoke-title">Revoke this link?</h2>
+        <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
+        <button type="button" id="revoke-confirm" class="danger">
+          Yes, revoke it
+        </button>
+        <button type="button" class="secondary cancel">
+          Cancel
+        </button>
+      </dialog>
+      <InlineScript code={hostEventScript(event)} />
+    </Layout>
+  );
+}
+
+async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return notFound();
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only FROM events WHERE id = ? AND host_email = ?`)
+    .bind(id, email)
+    .first<HostEvent>();
+  if (!event) return notFound();
+  const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
+  const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
+  const invited = event.invite_only
+    ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<{ email: string }>()).results.map((i) => i.email)
+    : [];
+  const stats = await eventStats(env, event.id);
+  const downloadSent = new URL(request.url).searchParams.get("download") === "sent";
+  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} />);
+}
+
+function hostEventScript(event: { id: number; share_token: string }): string {
+  return `
 ${HOST_SHEETS_SCRIPT}
 const coverChange = document.getElementById("cover-change");
 if (coverChange) {
@@ -540,10 +816,9 @@ if (navigator.share) {
     navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
   });
 }
-</script>
-</body>
-</html>`);
+`;
 }
+
 
 const FACES_PATH_PATTERN = /^\/host\/events\/(\d+)\/faces$/;
 
@@ -718,38 +993,29 @@ export async function createEvent(request: Request, env: Env): Promise<Response>
   return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}` } });
 }
 
-function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200): Response {
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New event</title>${installHead(HOST_MANIFEST_PATH)}
-${STYLES}
-</head>
-<body class="host">
-${appBar("New event")}
-<form method="post" action="/host" class="card">
-${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Event name <input type="text" name="name" value="${escapeHtml(values.name)}" maxlength="${EVENT_NAME_MAX}" required></label>
-<label>Date <input type="date" name="date" value="${escapeHtml(values.date)}" required></label>
-<button type="submit">Create event</button>
-</form>
-</body>
-</html>`, status);
+function NewEventPage({ error, values }: { error: string; values: { name: string; date: string } }) {
+  return (
+    <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH))} bodyClass="host">
+      <AppBar title="New event" />
+      <form method="post" action="/host" class="card">
+        {error ? <p role="alert">{error}</p> : null}
+        <label>
+          Event name <input type="text" name="name" value={values.name} maxlength={EVENT_NAME_MAX} required />
+        </label>
+        <label>
+          Date <input type="date" name="date" value={values.date} required />
+        </label>
+        <button type="submit">Create event</button>
+      </form>
+    </Layout>
+  );
 }
 
-async function hostPage(email: string, env: Env): Promise<Response> {
-  const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS},
-      (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
-      (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
-    FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
-  )
-    .bind(email)
-    .all<EventCard>();
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Host</title>${installHead(HOST_MANIFEST_PATH)}
-${STYLES}
-<style>
+function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200): Promise<Response> {
+  return renderPage(<NewEventPage error={error} values={values} />, status);
+}
+
+const HOST_HOME_CSS = `
 a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
 a.fab svg { width: 28px; height: 28px; }
 a.new-event { display: none; }
@@ -761,24 +1027,9 @@ a.new-event { display: none; }
   body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); margin-bottom: var(--space-md); border-radius: var(--radius-control); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; text-decoration: none; }
   .who { max-width: 20rem; }
 }
-</style>
-</head>
-<body class="host">
-${appBar("Your events",`<form method="post" action="/logout" class="account"><span class="who" title="Signed in as ${escapeHtml(email)}">${escapeHtml(email)}</span><button type="submit" class="secondary">Sign out</button></form>`)}
-<a class="new-event" href="/host/new">New event</a>
-${events.results.length ? `<div class="events">${events.results.map(eventRow).join("\n")}</div>` : '<p class="empty">No events yet</p>'}
-<a class="fab" href="/host/new" aria-label="New event"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></a>
-<dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
-<form method="post" action="/host">
-<h2 id="new-title">New event</h2>
-<p class="new-sheet-hint">You'll get a link and a QR code to share.</p>
-<label>Event name <input type="text" name="name" maxlength="${EVENT_NAME_MAX}" required></label>
-<label>Date <input type="date" name="date" value="${new Date().toISOString().slice(0, 10)}" required></label>
-<button type="submit">Create event</button>
-<button type="button" class="secondary cancel">Cancel</button>
-</form>
-</dialog>
-<script>
+`;
+
+const NEW_SHEET_SCRIPT = `
 ${HOST_SHEETS_SCRIPT}
 const newSheet = document.getElementById("new-sheet");
 for (const opener of document.querySelectorAll("a.fab, a.new-event")) opener.addEventListener("click", (e) => {
@@ -786,9 +1037,76 @@ for (const opener of document.querySelectorAll("a.fab, a.new-event")) opener.add
   openSheet(newSheet);
   newSheet.querySelector("input").focus();
 });
-</script>
-</body>
-</html>`);
+`;
+
+function NewEventSheet() {
+  return (
+    <dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
+      <form method="post" action="/host">
+        <h2 id="new-title">New event</h2>
+        <p class="new-sheet-hint">You'll get a link and a QR code to share.</p>
+        <label>
+          Event name <input type="text" name="name" maxlength={EVENT_NAME_MAX} required />
+        </label>
+        <label>
+          Date <input type="date" name="date" value={new Date().toISOString().slice(0, 10)} required />
+        </label>
+        <button type="submit">Create event</button>
+        <button type="button" class="secondary cancel">
+          Cancel
+        </button>
+      </form>
+    </dialog>
+  );
+}
+
+function HostHomePage({ email, events }: { email: string; events: EventCard[] }) {
+  const account = (
+    <form method="post" action="/logout" class="account">
+      <span class="who" title={`Signed in as ${email}`}>
+        {email}
+      </span>
+      <button type="submit" class="secondary">
+        Sign out
+      </button>
+    </form>
+  );
+  return (
+    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_HOME_CSS} bodyClass="host">
+      <AppBar title="Your events" right={account} />
+      <a class="new-event" href="/host/new">
+        New event
+      </a>
+      {events.length ? (
+        <div class="events">
+          {events.map((event) => (
+            <EventRow event={event} />
+          ))}
+        </div>
+      ) : (
+        <p class="empty">No events yet</p>
+      )}
+      <a class="fab" href="/host/new" aria-label="New event">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+        </svg>
+      </a>
+      <NewEventSheet />
+      <InlineScript code={NEW_SHEET_SCRIPT} />
+    </Layout>
+  );
+}
+
+async function hostPage(email: string, env: Env): Promise<Response> {
+  const events = await env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS},
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
+      (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
+    FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
+  )
+    .bind(email)
+    .all<EventCard>();
+  return renderPage(<HostHomePage email={email} events={events.results} />);
 }
 
 export async function hostHome(request: Request, env: Env): Promise<Response> {

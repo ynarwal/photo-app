@@ -2,9 +2,10 @@ import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { STYLES } from "./pages/styles";
 
-type LayoutProps = { title: string; head?: Child; bodyClass: string; children?: Child };
+type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
 
-export function Layout({ title, head, bodyClass, children }: LayoutProps) {
+// `css` is a page's own rules; it comes after the shared styles so it wins the cascade.
+export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
   return (
     <>
       {raw("<!DOCTYPE html>")}
@@ -16,6 +17,7 @@ export function Layout({ title, head, bodyClass, children }: LayoutProps) {
           <title>{title}</title>
           {head}
           {raw(STYLES)}
+          {css ? <style>{raw(css)}</style> : null}
         </head>
         <body class={bodyClass}>{children}</body>
       </html>
@@ -23,17 +25,17 @@ export function Layout({ title, head, bodyClass, children }: LayoutProps) {
   );
 }
 
-const ENTITIES: Record<string, string> = { "&amp;": "&#38;", "&lt;": "&#60;", "&gt;": "&#62;", "&quot;": "&#34;" };
+const ENTITIES: Record<string, string> = { "&amp;": "&#38;", "&lt;": "&#60;", "&gt;": "&#62;", "&quot;": "&#34;", "&#39;": "'" };
 
 // Hono writes `&lt;`, `hidden=""` and `<img />`; the pages have always used the numeric and short forms, and tests rely on them.
 function pageSyntax(markup: string): string {
   return markup
-    .replace(/&(amp|lt|gt|quot);/g, (entity) => ENTITIES[entity])
+    .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
     .replace(/ (hidden|checked|required|download|disabled|multiple|autofocus)=""/g, " $1")
     .replace(/<(meta|input|img|br)( [^>]*?)? ?\/>/g, "<$1$2>");
 }
 
-export async function renderPage(page: Child): Promise<Response> {
+export async function renderPage(page: Child, status = 200): Promise<Response> {
   const body = await (<>{page}</>).toString();
-  return new Response(pageSyntax(body), { headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(pageSyntax(body), { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }
