@@ -1,12 +1,54 @@
+import { SAMPLE_PHOTOS } from "../demo";
 import { STYLES } from "./styles";
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
-const MOCK_TILE_COUNT = 12;
+const PREVIEW_TILE_COUNT = 12;
+
+const PROMISES = ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
+
+const STEPS = [
+  ["Make an event", "Give it a name and a date. You sign in with a link sent to your email, so there's no password."],
+  ["Share the QR code", "Print table cards with the QR code on them, or send the link to your group chat."],
+  ["Everyone adds photos", "Guests type their name once and add photos. Everyone sees every photo and can download them all."],
+];
+
+const FOR_GUESTS = [
+  "Add lots of photos at once. If the signal drops, uploads try again.",
+  "iPhone photos open on every phone and laptop.",
+  "Like and comment on photos, or see just your own.",
+  "Download any photo at full quality, or a zip of the lot.",
+  "Find the photos you're in, when the host turns it on.",
+];
+
+const FOR_HOSTS = [
+  "A live slideshow for a screen at the venue, with the QR code on it.",
+  "Albums, and a Highlights row of photos you pick.",
+  "Approve photos before anyone else sees them, if you want to.",
+  "A password, or invite-only by email.",
+];
+
+const QUESTIONS = [
+  ["Is it really free?", "Yes. There's nothing to pay and no cap on photos or guests. Each photo can be up to 25 MB."],
+  ["Do guests need an app or an account?", "No. They open the link in their phone's browser and type their name once."],
+  ["Who can see the photos?", "Only people with the event's link. You can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
+  ["Do I get the original files?", "Yes. Downloads are the file the guest added. iPhone HEIC photos are saved as full-size JPEGs so they open everywhere."],
+  ["How long are photos kept?", "Events and their photos are deleted after 90 days. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
+  ["Does it take videos?", "No, photos only."],
+];
+
+function items(list: string[]): string {
+  return list.map((text) => `<li>${text}</li>`).join("");
+}
 
 export function landingPage(isHost: boolean): string {
-  const tiles = "<i></i>".repeat(MOCK_TILE_COUNT);
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
+  const ctaLabel = isHost ? "Your events" : "Create an event";
+  const tiles = SAMPLE_PHOTOS.slice(0, PREVIEW_TILE_COUNT)
+    .map((photo) => `<img src="/e/demo/photos/${photo.id}/thumb" alt="">`)
+    .join("");
+  const steps = STEPS.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join("");
+  const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,29 +61,39 @@ ${STYLES}
 <body class="landing">
 <header class="appbar"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></header>
 <main>
+<div class="top">
 <div class="hero">
 <h1>One link for everyone's photos.</h1>
-<p>${LANDING_SUBHEAD}</p>
-<p><a class="cta" href="${ctaHref}">${isHost ? "Your events" : "Create an event"}</a></p>
+<p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone.</p>
+<div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
+<ul class="promises">${items(PROMISES)}</ul>
 </div>
-<div class="phone" aria-hidden="true">
+<a class="phone" href="/demo" aria-label="Open the sample event">
 <div class="screen">
-<div class="mockband"><span>Sam and Alex's wedding</span><span class="mockcount">012</span></div>
+<div class="mockband"><span>Maya &amp; Theo's wedding</span><span class="mockcount">${String(SAMPLE_PHOTOS.length).padStart(3, "0")}</span></div>
 <div class="mocktiles">${tiles}</div>
 <b class="shutter"></b>
 </div>
+</a>
 </div>
-<div class="how">
-<h2>How it works</h2>
-<ol>
-<li>Create an event and print its QR code.</li>
-<li>Guests scan it and add photos from their camera roll.</li>
-<li>Everyone sees every photo and can download them all.</li>
-</ol>
-<p><small style="color:var(--muted)">Looking for an event? Open the link or QR code your host shared.</small></p>
-</div>
+<section class="how" aria-labelledby="how-title">
+<h2 id="how-title">How it works</h2>
+<ol class="steps">${steps}</ol>
+</section>
+<section class="gets">
+<div><h2>What guests get</h2><ul>${items(FOR_GUESTS)}</ul></div>
+<div><h2>What hosts get</h2><ul>${items(FOR_HOSTS)}</ul></div>
+</section>
+<section class="faq" aria-labelledby="faq-title">
+<h2 id="faq-title">Questions</h2>
+${questions}
+</section>
+<section class="closing">
+<h2>Every photo from the day, in one place.</h2>
+<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="/demo">See the sample first</a></div>
+</section>
 </main>
-<footer><small>Events and their photos are deleted after 90 days. The host gets a warning email first and can extend once. Only people with the link can see them.</small></footer>
+<footer><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 </body>
 </html>`;
 }

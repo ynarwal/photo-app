@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { photoRoute } from "./photos";
 import { landingPage } from "./pages/landing";
+import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { createEvent, hostHome, hostRoute, newEventForm } from "./host";
 import {
   EVENT_MANIFEST_PATH_PATTERN,
@@ -45,6 +46,9 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
 
   const clientScriptMatch = CLIENT_SCRIPT_PATH_PATTERN.exec(path);
   if (clientScriptMatch) return clientScriptRoute(request, clientScriptMatch);
+
+  const demoMatch = DEMO_PATH_PATTERN.exec(path);
+  if (demoMatch) return demoRoute(request, demoMatch);
 
   const inviteOpenMatch =INVITE_OPEN_PATH_PATTERN.exec(path);
   if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
@@ -103,6 +107,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/login", () => loginPage());
+app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 app.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 app.get("/host", (c) => hostHome(c.req.raw, c.env));

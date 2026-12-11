@@ -1,0 +1,125 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { SAMPLE_PHOTOS } from "../src/demo";
+
+const ORIGIN = "https://example.com";
+const FIRST = SAMPLE_PHOTOS[0]!;
+
+function get(path: string, init?: RequestInit) {
+  return exports.default.fetch(`${ORIGIN}${path}`, { redirect: "manual", ...init });
+}
+
+async function photoCountInDb() {
+  return (await env.DB.prepare("SELECT COUNT(*) AS n FROM photos").first<{ n: number }>())!.n;
+}
+
+describe("the sample event", () => {
+  it("renders the real guest page with every sample photo, its albums and the sample note", async () => {
+    const res = await get("/demo");
+    expect(res.status).toBe(200);
+    const page = await res.text();
+    expect(page).toContain("<h1>Maya &#38; Theo's wedding</h1>");
+    expect(page).toContain(`aria-label="${SAMPLE_PHOTOS.length} photos"`);
+    for (const photo of SAMPLE_PHOTOS) expect(page).toContain(`/e/demo/photos/${photo.id}/thumb`);
+    expect(page).toContain('id="add" aria-label="Add photos"');
+    expect(page).toContain(">Ceremony</button>");
+    expect(page).toContain(">Highlights</button>");
+    expect(page).toContain("This is a sample event with made-up guests.");
+    expect(page).toContain('<meta name="robots" content="noindex">');
+  });
+
+  it("turns the shutter into a sheet that explains it's a sample and links to sign in", async () => {
+    const page = await (await get("/demo")).text();
+    expect(page).toContain("This is a sample. Make your own event to add photos.");
+    expect(page).toContain('<a id="demo-make" class="button" href="/login">Make your own event</a>');
+    expect(page.indexOf('id="demo-sheet"')).toBeLessThan(page.indexOf("const IS_HOST"));
+    expect(page.lastIndexOf("demoSheet.showModal()")).toBeGreaterThan(page.indexOf("const IS_HOST"));
+  });
+
+  it("sends a signed-in host from the sample straight to a new event", async () => {
+    const token = "demo-host-token";
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+    const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, "demo@example.com", Date.now() + 3600_000).run();
+    const page = await (await get("/demo", { headers: { cookie: `session=${token}` } })).text();
+    expect(page).toContain('href="/host/new">Make your own event</a>');
+  });
+
+  it("sorts and filters the sample on the server", async () => {
+    const liked = await (await get("/demo?sort=liked")).text();
+    const mostLiked = [...SAMPLE_PHOTOS].sort((a, b) => b.likes - a.likes)[0]!;
+    expect(/class="open" data-id="([^"]+)"/.exec(liked)![1]).toBe(mostLiked.id);
+    const oldest = await (await get("/demo?sort=oldest")).text();
+    expect(/class="open" data-id="([^"]+)"/.exec(oldest)![1]).toBe(SAMPLE_PHOTOS.at(-1)!.id);
+    const byLeo = await (await get("/demo?by=Leo")).text();
+    const leo = SAMPLE_PHOTOS.filter((p) => p.guest === "Leo");
+    expect([...byLeo.matchAll(/class="open" data-id/g)]).toHaveLength(leo.length);
+    const mine = await (await get("/demo?mine=1")).text();
+    expect(mine).not.toContain('class="open" data-id');
+    expect((await get("/demo?fragment=1")).status).toBe(404);
+  });
+
+  it("serves generated SVG photos with no outside references", async () => {
+    for (const kind of ["thumb", "display", "original"]) {
+      const res = await get(`/e/demo/photos/${FIRST.id}/${kind}`);
+      expect(res.status, kind).toBe(200);
+      expect(res.headers.get("content-type")).toBe("image/svg+xml");
+      expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
+      const svg = await res.text();
+      expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
+      expect(svg).not.toMatch(/href=|https:/);
+    }
+    const download = await get(`/e/demo/photos/${FIRST.id}/original?download=1`);
+    expect(download.headers.get("content-disposition")).toContain("attachment");
+  });
+
+  it("answers likes and comments without saving anything", async () => {
+    const before = await photoCountInDb();
+    expect(await (await get(`/e/demo/photos/${FIRST.id}/like`, { method: "POST" })).json()).toEqual({ liked: true, count: FIRST.likes + 1 });
+    expect(await (await get(`/e/demo/photos/${FIRST.id}/like`, { method: "DELETE" })).json()).toEqual({ liked: false, count: FIRST.likes });
+    const comments = (await (await get(`/e/demo/photos/${FIRST.id}/comments`)).json()) as { comments: unknown[] };
+    expect(comments.comments).toHaveLength(FIRST.comments.length);
+    const posted = await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: " Lovely " }) });
+    expect(await posted.json()).toMatchObject({ guest_name: "You", body: "Lovely" });
+    const empty = await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", body: JSON.stringify({ body: "  " }) });
+    expect(empty.status).toBe(400);
+    expect(await photoCountInDb()).toBe(before);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM comments WHERE body = 'Lovely'").first()).toEqual({ n: 0 });
+  });
+
+  it("zips the sample photos and refuses uploads", async () => {
+    const zip = await get("/e/demo/photos.zip");
+    expect(zip.headers.get("content-type")).toBe("application/zip");
+    const bytes = new Uint8Array(await zip.arrayBuffer());
+    const text = new TextDecoder().decode(bytes);
+    expect([...text.matchAll(/PK\x03\x04/g)]).toHaveLength(SAMPLE_PHOTOS.length);
+    const one = new TextDecoder().decode(await (await get(`/e/demo/photos.zip?ids=${FIRST.id}`)).arrayBuffer());
+    expect([...one.matchAll(/PK\x03\x04/g)]).toHaveLength(1);
+    expect((await get("/e/demo/photos", { method: "POST" })).status).toBe(404);
+    const name = await get("/e/demo/name", { method: "POST", body: new URLSearchParams({ name: "Zed" }) });
+    expect(name.status).toBe(303);
+    expect(name.headers.get("set-cookie")).toBeNull();
+  });
+});
+
+describe("the landing page", () => {
+  it("lets a visitor open the sample event from the hero and from the phone preview", async () => {
+    const page = await (await get("/")).text();
+    expect(page).toContain('<a class="cta ghost" href="/demo">Try a sample event</a>');
+    expect(page).toContain('<a class="phone" href="/demo" aria-label="Open the sample event">');
+    expect([...page.matchAll(/<img src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(12);
+  });
+
+  it("makes only the claims that are true today", async () => {
+    const page = await (await get("/")).text();
+    for (const promise of ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"]) expect(page).toContain(`<li>${promise}</li>`);
+    expect(page).toContain("Each photo can be up to 25 MB.");
+    expect(page).toContain("Nothing is sent to analytics or ad services.");
+    expect(page).toContain("Events and their photos are deleted after 90 days.");
+    expect(page).toContain("No, photos only.");
+    for (const unshipped of ["guestbook", "challenge", "reveal", "print kit", "video", "rating", "testimonial"]) {
+      expect(page.toLowerCase().replace("does it take videos?", "")).not.toContain(unshipped);
+    }
+  });
+});

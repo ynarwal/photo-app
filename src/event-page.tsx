@@ -38,8 +38,8 @@ function namePrompt(event: EventRow, value = "", error = "", status = 200): Resp
   return authPage(event.name, heading, "Your name shows next to the photos you add", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
 }
 
-type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
-type AlbumRow = { id: number; name: string };
+export type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
+export type AlbumRow = { id: number; name: string };
 
 const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></svg>';
@@ -99,8 +99,8 @@ function counterDigits(n: number): string {
   return String(n).padStart(3, "0");
 }
 
-const SORTS = ["newest", "oldest", "liked"] as const;
-type Sort = (typeof SORTS)[number];
+export const SORTS = ["newest", "oldest", "liked"] as const;
+export type Sort = (typeof SORTS)[number];
 const SORT_ORDER: Record<Sort, string> = {
   newest: "created_at DESC, rowid DESC",
   oldest: "created_at ASC, rowid ASC",
@@ -108,7 +108,7 @@ const SORT_ORDER: Record<Sort, string> = {
 };
 
 const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
-type PageProps = {
+export type PageProps = {
   event: EventRow;
   name: string;
   isHost: boolean;
@@ -471,7 +471,7 @@ const PRE_ALBUM_SCRIPT = `{
   }
 }`;
 
-function EventDocument({ p }: { p: PageProps }) {
+export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
