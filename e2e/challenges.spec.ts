@@ -62,8 +62,10 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   await host.getByRole("button", { name: "Add Someone laughing" }).click();
-  await host.getByLabel("Just me").check();
-  await expect(host.getByRole("button", { name: "Add The cake" })).toHaveCount(0);
+  await expect(host.locator("#challenges li .name")).toHaveText(["Someone laughing"]);
+  await host.getByRole("switch", { name: "Just me" }).check();
+  await expect(host.getByRole("switch", { name: "Just me" })).toBeChecked();
+  await expect(host.locator("#challenges")).toHaveCount(0);
 
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#grid")).toBeAttached();
