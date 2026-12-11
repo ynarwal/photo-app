@@ -7,7 +7,6 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookMenuItem, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, loadChallenges, type Challenge } from "./challenges";
-import { RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
 import { REVEAL_CSS, RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
@@ -480,13 +479,11 @@ export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
-    <Layout title={event.name} bodyClass="event" head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={photos.length} />
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
-      {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} othersCount={p.reveal.othersCount} /> : null}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>

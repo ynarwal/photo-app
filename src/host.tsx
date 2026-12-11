@@ -728,8 +728,7 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
 
 function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS} bodyClass="host">
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + REVEAL_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
       <AppBar title={event.name} />
       <section class="event">
         <ShareCard event={event} downloadSent={downloadSent} />
