@@ -13,10 +13,11 @@ const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
 const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
-const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|original)$/;
+const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
+const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
 
@@ -71,10 +72,14 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const form = await request.formData();
   const original = form.get("original");
   const thumb = form.get("thumb");
+  const displayField = form.get("display");
+  const display = displayField instanceof File ? displayField : null;
   if (!(original instanceof File) || !(thumb instanceof File)) return badRequest("Missing photo.");
   if (!IMAGE_TYPES.has(original.type) || thumb.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
+  if (display && display.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
   if (original.size === 0 || original.size > PHOTO_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
+  if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
   const albumField = String(form.get("album") ?? "");
   let albumId: number | null = null;
@@ -93,16 +98,18 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const id = crypto.randomUUID();
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
+  const displayKey = `events/${event.id}/${id}/display`;
   try {
     await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
     await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
+    if (display) await env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } });
     await env.DB.prepare(
       "INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     )
       .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1)
       .run();
   } catch (err) {
-    await env.PHOTOS.delete([originalKey, thumbKey]);
+    await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
     throw err;
   }
   const created = Response.json({ id, pending }, { status: 201 });
@@ -284,8 +291,10 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
     .bind(id)
     .first<{ content_type: string }>();
   if (!photo) return notFound();
-  const object = await env.PHOTOS.get(`events/${event.id}/${id}/${kind}`);
+  const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`) : null;
+  const object = displayObject ?? (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`));
   if (!object) return notFound();
+  const isJpegCopy = kind === "thumb" || displayObject !== null;
   const disposition: Record<string, string> =
     download && kind === "original"
       ? { "content-disposition": `attachment; filename="${downloadName(event.name, id, photo.content_type)}"` }
@@ -293,7 +302,7 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
   return new Response(object.body, {
     headers: {
       ...disposition,
-      "content-type": kind === "thumb" ? "image/jpeg" : photo.content_type,
+      "content-type": isJpegCopy ? "image/jpeg" : photo.content_type,
       "cache-control": "private, max-age=86400",
       "x-content-type-options": "nosniff",
     },
