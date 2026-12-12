@@ -328,7 +328,7 @@ function Viewer({ isHost }: { isHost: boolean }) {
               </button>
               <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
                 {raw(HEART)}
-                <span class="label">Like</span>
+                <span class="label" id="like-label">Likes</span>
                 <span class="n">0</span>
               </button>
               {isHost ? (
@@ -1094,7 +1094,9 @@ function syncLike() {
   const src = current.closest("figure").querySelector("button.like");
   const dst = document.getElementById("like-full");
   dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
-  dst.querySelector(".n").textContent = src.querySelector(".n").textContent;
+  const count = src.querySelector(".n").textContent;
+  dst.querySelector(".n").textContent = count;
+  document.getElementById("like-label").textContent = count === "1" ? "Like" : "Likes";
 }
 function syncStar() {
   const dst = document.getElementById("star-full");

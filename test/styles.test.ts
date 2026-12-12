@@ -108,6 +108,14 @@ it("keeps the viewer comment button compact so the input fills the row", async (
   expect(page).toContain("#comment-form input { flex: 1; min-width: 0;");
 });
 
+it("styles the viewer buttons evenly: red delete, no underline, readable comment delete, primary Post", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("#viewer #delete { color: var(--void-red); border-color: var(--void-red); }");
+  expect(page).toContain("#viewer a.pill { text-decoration: none; }");
+  expect(page).toContain("font-size: 12px; background: transparent; color: var(--muted-dark);");
+  expect(page).toContain("#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt);");
+});
+
 it("hides the empty-state prompt while the first photo uploads and rings focused inputs", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("body.event #roll:has(.uploading) ~ #empty { display: none; }");
