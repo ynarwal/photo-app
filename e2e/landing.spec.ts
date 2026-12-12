@@ -27,7 +27,7 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/login$/);
 });
 
-test("How it works shows three phone screens that fit a 360px screen", async ({ page }) => {
+test("the steps section shows three phone screens that fit a 360px screen", async ({ page }) => {
   await page.goto("/");
   const frames = page.locator(".steps figure");
   await expect(frames).toHaveCount(3);
@@ -69,13 +69,13 @@ test("the Create an event pill is visible without scrolling on a phone", async (
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
 });
 
-test("the cobalt band is at the top and the mock-up comes before How it works", async ({ page }) => {
+test("the cobalt band is at the top and the mock-up comes before the steps", async ({ page }) => {
   await page.goto("/");
   const band = await page.locator("header.band").boundingBox();
   expect(band!.y).toBe(0);
   expect(band!.y + band!.height).toBeLessThanOrEqual(740);
   const phone = await page.locator(".phone").boundingBox();
-  const how = await page.getByRole("heading", { name: "How it works" }).boundingBox();
+  const how = await page.getByRole("heading", { name: "Guests don't install anything" }).boundingBox();
   expect(phone!.y).toBeLessThan(how!.y);
 });
 
