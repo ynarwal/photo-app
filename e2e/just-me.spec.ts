@@ -98,7 +98,7 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await expect(host.locator("form.approval")).toHaveCount(0);
   await expect(host.locator("#stat-first-upload")).toHaveCount(0);
   await expect(host.locator("#stat-failed-uploads")).toHaveCount(0);
-  await expect(host.locator("#stats")).toContainText("visitors");
+  await expect(host.locator("#stats .tile-label").filter({ hasText: "Visitors" })).toHaveCount(1);
 
   await createEvent(`Party ${RUN}`, "Everyone can add photos");
   await expect(host.locator(".sharecard #show-qr")).toBeVisible();
@@ -107,5 +107,5 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await expect(host.locator("form.approval")).toHaveCount(1);
   await expect(host.locator("#stat-first-upload")).toBeVisible();
   await expect(host.locator("#stat-failed-uploads")).toBeVisible();
-  await expect(host.locator("#stats")).toContainText("guests");
+  await expect(host.locator("#stats .tile-label").filter({ hasText: "Guests" })).toHaveCount(1);
 });
