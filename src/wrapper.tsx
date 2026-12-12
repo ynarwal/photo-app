@@ -50,10 +50,12 @@ export function themeColor(wrapper: Wrapper): string | null {
 }
 
 // Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles.
+export const NOINDEX_TAG = `<meta name="robots" content="noindex, nofollow">`;
+
 export function guestHead(event: EventRow): string {
   const wrapper = parseWrapper(event.wrapper);
   const preview = previewTags(event.name, `Add your photos to ${event.name}`);
-  return installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + preview + WRAPPER_FONT_PRELOAD + wrapperStyle(wrapper);
+  return NOINDEX_TAG + installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + preview + WRAPPER_FONT_PRELOAD + wrapperStyle(wrapper);
 }
 
 export const WRAPPER_CSS = `
