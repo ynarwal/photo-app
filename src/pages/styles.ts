@@ -564,6 +564,12 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
 @media (min-width: 600px) and (max-width: 899px) {
   #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
 }
+@media (forced-colors: active) {
+  .phone #add, body.event #add { background: ButtonFace; color: ButtonText; border: 4px solid ButtonText; forced-color-adjust: none; }
+  .phone #add svg, body.event #add svg { fill: ButtonText; stroke: ButtonText; }
+  .tab[aria-pressed="true"], .phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: Highlight; color: HighlightText; border: 2px solid ButtonText; forced-color-adjust: none; }
+  :focus-visible, body.event #add:focus-visible, body.event #top :focus-visible, #viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
+}
 `;
 
 // FNV-1a: a short sync hash is enough to change the URL whenever the CSS changes.
