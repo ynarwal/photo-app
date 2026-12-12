@@ -57,6 +57,12 @@ const SLIDESHOW_TEXT = "Photos appear on the screen as guests add them, with the
 
 const PRINT_TEXT = "Print this table tent from your event, fold it, and every table has its own way in.";
 
+const CHAT_POINTS = [
+  "Group chats usually shrink photos when they send them. Here, a download is the file the guest added.",
+  "Guests don't join a group or share their phone number. They open the link and type their name.",
+  "Every photo is in one grid, and you can download them all as a zip.",
+];
+
 const FEATURE_TITLES = ["Slideshow", "Print kit", "Guestbook", "Surprise reveal"];
 
 const FEATURE_TEXTS = [
@@ -189,6 +195,10 @@ ${STYLES}
 </div>
 </div>
 <p class="print-note">${PRINT_TEXT}</p>
+</section>
+<section class="chat" aria-labelledby="chat-title">
+<h2 id="chat-title">Better than a group chat</h2>
+<ul class="chat-points">${items(CHAT_POINTS)}</ul>
 </section>
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">Answers before you ask</h2>

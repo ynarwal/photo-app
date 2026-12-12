@@ -469,6 +469,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing .tent .tent-url { font: 700 0.625rem/1.3 var(--font-counter); overflow-wrap: anywhere; }
 .landing .tent .tent-url span { display: block; font: 400 0.625rem/1.3 system-ui, sans-serif; }
 .landing .print-note { margin: var(--space-lg) auto 0; max-width: 24rem; color: var(--muted); }
+.landing .chat-points { display: grid; gap: var(--space-md); margin: 0; padding: 0; list-style: none; max-width: 40rem; color: var(--muted); }
 .landing .faq details { border-top: 1px solid var(--line); }
 .landing .faq details:last-child { border-bottom: 1px solid var(--line); }
 .landing .faq summary { display: flex; justify-content: space-between; gap: var(--space-md); min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }

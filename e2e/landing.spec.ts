@@ -27,6 +27,18 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/login$/);
 });
 
+test("a group chat comparison lists three plain claims and no table", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("section.chat");
+  await expect(section.getByRole("heading", { name: "Better than a group chat" })).toBeVisible();
+  await expect(section.locator("li")).toHaveCount(3);
+  await expect(section).toContainText("shrink photos");
+  await expect(section).toContainText("phone number");
+  await expect(section).toContainText("zip");
+  await expect(section.locator("table")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the steps section shows three phone screens that fit a 360px screen", async ({ page }) => {
   await page.goto("/");
   const frames = page.locator(".steps figure");
