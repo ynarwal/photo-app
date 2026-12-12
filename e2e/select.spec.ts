@@ -25,6 +25,8 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
   const files = [1, 2, 3].map((n) => ({ name: `p${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
@@ -61,6 +63,7 @@ test("guests select two photos and download them as a zip", async ({ browser, pa
   await page.locator("#select-cancel").click();
   await expect(page.locator("#selectbar")).toBeHidden();
   await expect(page.locator("figure.selected")).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
 
   await page.getByRole("button", { name: "Select", exact: true }).click();
   await page.locator("button.open").nth(0).click();
