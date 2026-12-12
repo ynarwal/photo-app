@@ -3,7 +3,7 @@ import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CL
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { slug } from "./photos";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, notFound, photoCount, qrSvg, untilEvent } from "./html";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, lastPhotoLine, notFound, photoCount, qrSvg, untilEvent } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
@@ -31,7 +31,7 @@ export async function removePhoto(env: Env, event: EventRow, id: string): Promis
 }
 
 
-export function AppBar({ title, right, count, dateline }: { title: string; right?: Child; count?: number; dateline?: string }) {
+export function AppBar({ title, right, count, dateline, lastPhoto }: { title: string; right?: Child; count?: number; dateline?: string; lastPhoto?: string }) {
   return (
     <header class="appbar">
       {right ? null : (
@@ -46,6 +46,7 @@ export function AppBar({ title, right, count, dateline }: { title: string; right
         </span>
       )}
       {dateline ? <p class="dateline">{dateline}</p> : null}
+      {lastPhoto ? <p class="last-photo">{lastPhoto}</p> : null}
       {right}
     </header>
   );
@@ -178,6 +179,7 @@ const HOST_EVENT_CSS = `
 .event-row .guest-count { flex: 1; white-space: nowrap; }
 .event-row a.pill { width: auto; margin: 0; min-height: 48px; padding: 0 20px; }
 .appbar .counter { flex: none; padding: 2px 8px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--print-white); font: 700 1.25rem/1.3 var(--font-counter); }
+.appbar .last-photo { flex: 1 0 100%; grid-column: 1 / -1; order: 4; margin: 0; font-size: 0.8125rem; opacity: 0.7; }
 .appbar .dateline { flex: 1 0 100%; grid-column: 1 / -1; order: 3; margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
 .appbar:has(.counter) h1 { min-width: 0; }
 .appbar:has(.counter) .counter { grid-column: 3; }
@@ -824,10 +826,10 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
   );
 }
 
-function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
+function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, lastPhotoAt, downloadSent, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
-      <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} />
+      <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? undefined : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
@@ -877,7 +879,9 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
     .bind(id, email)
     .first<HostEvent>();
   if (!event) return notFound();
-  const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
+  const latest = await env.DB.prepare("SELECT MAX(created_at) AS at FROM photos WHERE event_id = ? AND approved = 1").bind(event.id).first<{ at: number | null }>();
+  const lastPhotoAt = latest?.at ?? null;
+  const hasPhotos = lastPhotoAt !== null;
   const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
   const reported = (
     await env.DB.prepare(
@@ -892,7 +896,7 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
   const stats = await eventStats(env, event.id);
   const downloadSent = new URL(request.url).searchParams.get("download") === "sent";
   const challenges = await hostChallenges(env, event.id);
-  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} reported={reported} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} challenges={challenges} />);
+  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} reported={reported} invited={invited} hasPhotos={hasPhotos} lastPhotoAt={lastPhotoAt} downloadSent={downloadSent} challenges={challenges} />);
 }
 
 

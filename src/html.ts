@@ -141,7 +141,18 @@ export function photoCount(n: number): string {
   return `${formatCount(n)} ${n === 1 ? "photo" : "photos"}`;
 }
 
-const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+// "Last photo 4 min ago", for the host's header.
+export function lastPhotoLine(at: number, now = Date.now()): string {
+  const minutes = Math.floor(Math.max(0, now - at) / 60_000);
+  if (minutes < 1) return "Last photo just now";
+  if (minutes < 60) return `Last photo ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Last photo ${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.floor(hours / 24);
+  return `Last photo ${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+const DAY_FORMAT =new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const DAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // "Wed 9 Dec", or "Sat 14 Feb 2027" when the year is not the current one.
