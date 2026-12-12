@@ -2,6 +2,7 @@ import { raw } from "hono/html";
 import { GUEST_NAME_MAX } from "./access";
 import { expirySheet, type EventRow } from "./expiry";
 import type { PageProps } from "./event-page";
+import { SHARE_ORIGIN } from "./html";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "./zip";
 
 export const SORTS = ["newest", "oldest", "liked"] as const;
@@ -50,6 +51,11 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         </div>
         <p class="hint">Your name shows next to the photos you add.</p>
         {name ? <NameForm event={event} value={name} error="" button="Save name" /> : null}
+        {name && p.shareable ? (
+          <button type="button" id="invite-someone" class="secondary" data-link={`${SHARE_ORIGIN}/e/${event.share_token}`} data-name={event.name}>
+            Invite someone
+          </button>
+        ) : null}
         {name && p.faces.enabled ? (
           <>
             <label class="switch-row" id="optin-row">
