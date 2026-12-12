@@ -129,7 +129,7 @@ export const CHALLENGE_SECTION_CSS = `
 #challenges .challenge-add button { width: auto; margin: 0; }
 #challenges .suggestions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-sm); }
 #challenges .suggestions .label { flex: 0 0 100%; margin: 0; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-#challenges .suggestions button { width: auto; min-height: 40px; margin: 0; padding: 0 var(--space-md); background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 0.875rem; }
+#challenges .suggestions button { width: auto; min-height: 44px; margin: 0; padding: 0 var(--space-md); background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 0.875rem; }
 #challenges .suggestions button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 `;
 
