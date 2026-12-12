@@ -186,7 +186,7 @@ test("a slow network posts a comment once and failure keeps the text", async ({ 
   await expect(post).toBeEnabled();
   await expect(page.getByLabel("Add a comment")).toHaveValue("Keep me");
   await expect(page.locator("#toast")).toBeVisible();
-  await expect(page.locator("#toast")).toHaveText("Couldn't post the comment.");
+  await expect(page.locator("#toast")).toHaveText("Couldn’t post the comment.");
 });
 
 test("comment form shows a character count within 50 of the limit", async ({ browser, page }) => {

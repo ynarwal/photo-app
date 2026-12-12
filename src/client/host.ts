@@ -117,7 +117,7 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
     showToast("Saved");
   } catch {
     failed = true;
-    showToast("Couldn't save. Try again.");
+    showToast("Couldn’t save. Try again.");
   }
   for (const b of buttons) b.disabled = false;
   for (const s of switches) {

@@ -177,7 +177,7 @@ async function previewHeic(item: Item): Promise<void> {
 function setState(item: Item, state: State): void {
   item.state = state;
   item.tile.dataset.state = state === "failed" ? "failed" : "uploading";
-  item.badge.setAttribute("aria-label", state === "failed" ? "Didn't upload" : "Uploading");
+  item.badge.setAttribute("aria-label", state === "failed" ? "Didn’t upload" : "Uploading");
 }
 
 function setProgress(item: Item, pct: number): void {
@@ -233,9 +233,9 @@ function sendPhoto(item: Item, body: FormData): Promise<Saved> {
 async function upload(item: Item): Promise<void> {
   const file = item.file;
   try {
-    const cantOpen = "This browser can't open " + file.name + ". Try again from your phone's camera roll.";
+    const cantOpen = "This browser can’t open " + file.name + ". Try again from your phone’s camera roll.";
     const isOtherFile = file.type !== "" && !file.type.startsWith("image/");
-    if (isOtherFile) throw permanent(file.name + " isn't a photo, so it can't be shared.", true);
+    if (isOtherFile) throw permanent(file.name + " isn’t a photo, so it can’t be shared.", true);
     if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
     if (!item.prepared) {
@@ -314,7 +314,7 @@ function retryItem(item: Item): void {
 function showUnsentReason(item: Item): void {
   const isFailed = item.state === "failed";
   unsentReason.classList.toggle("failed", isFailed);
-  unsentReason.textContent = isFailed ? "Didn't upload. " + item.reason : "Not shared yet. It uploads by itself; it will try again if the connection drops.";
+  unsentReason.textContent = isFailed ? "Didn’t upload. " + item.reason : "Not shared yet. It uploads by itself; it will try again if the connection drops.";
   unsentRetry.hidden = !isFailed || Boolean(item.final);
   unsentRemove.hidden = !isFailed;
 }

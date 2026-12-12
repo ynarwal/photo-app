@@ -49,13 +49,13 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
       return;
     }
     if (!failed) {
-      status.textContent = blocked + (blocked === 1 ? " photo can't be uploaded. Tap it to see why." : " photos can't be uploaded. Tap one to see why.");
+      status.textContent = blocked + (blocked === 1 ? " photo can’t be uploaded. Tap it to see why." : " photos can’t be uploaded. Tap one to see why.");
       announce(status.textContent);
       return;
     }
     const button = makeRetryButton();
     button.type = "button";
-    button.textContent = waitingOnLimit ? failed + " waiting for the hourly limit, will retry in a while. Tap to retry now" : failed + " didn't upload, tap to retry";
+    button.textContent = waitingOnLimit ? failed + " waiting for the hourly limit, will retry in a while. Tap to retry now" : failed + " didn’t upload, tap to retry";
     button.addEventListener("click", retryAll);
     status.replaceChildren(button);
     announce(button.textContent);

@@ -59,7 +59,7 @@ test("a viewer of a Just me event gives a name on their first like, then likes a
   await page.locator("button.open").click();
   await page.locator("#like-full").click();
   const sheet = page.locator("#name-sheet");
-  await expect(sheet.getByRole("heading", { name: "What's your name?" })).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "What’s your name?" })).toBeVisible();
   await sheet.getByLabel("Your name").fill("Cleo");
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(page.locator("#like-full")).toHaveAttribute("aria-pressed", "true");

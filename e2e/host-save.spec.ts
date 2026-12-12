@@ -83,7 +83,7 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   await approval.click();
   await expect(approval).toBeDisabled();
   await expect(host.locator(".switch-row.saving")).toHaveCount(1);
-  await expect(host.locator("#toast")).toHaveText("Couldn't save. Try again.");
+  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
   await expect(approval).toBeEnabled();
   await expect(approval).not.toBeChecked();
   await expect(host.locator(".switch-row.saving")).toHaveCount(0);
@@ -113,6 +113,6 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await host.route(/\/host\/events\/\d+\/password$/, (route) => route.fulfill({ status: 500, body: "nope" }));
   await host.getByLabel("New password").fill("another-one");
   await host.getByRole("button", { name: "Change password" }).click();
-  await expect(host.locator("#toast")).toHaveText("Couldn't save. Try again.");
+  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
   await expect(protect).toBeChecked();
 });
