@@ -376,6 +376,7 @@ export function EventDocument({ p }: { p: PageProps }) {
           <p id="status" hidden></p>
           <p id="upload-announce" role="status"></p>
         </div>
+        <p id="shutter-hint" role="status"></p>
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly}>
           {raw(CAMERA_PLUS_ICON)}
@@ -498,6 +499,7 @@ function pageConfig(p: PageProps) {
     by: p.by,
     mine: p.mine,
     welcomeNote: p.welcome.note ?? "",
+    canHintShutter: !p.isHost && !p.viewOnly,
     pageSize: PAGE_SIZE,
     selectionMax: SELECTION_MAX,
     nameMax: GUEST_NAME_MAX,

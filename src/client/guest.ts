@@ -11,6 +11,7 @@ type PageConfig = {
   by: string;
   mine: boolean;
   welcomeNote: string;
+  canHintShutter: boolean;
   pageSize: number;
   selectionMax: number;
   nameMax: number;
@@ -56,6 +57,25 @@ if (welcomeCard) {
     localStorage.setItem(key, config.welcomeNote);
     welcomeCard.hidden = true;
   });
+}
+
+const SHUTTER_HINT_MS = 5000;
+const shutterHintKey = "shutter-hint-seen-" + TOKEN;
+const hasPhotosOnPage = document.querySelector("#grid figure") !== null;
+const isHintDue = config.canHintShutter && hasPhotosOnPage && !localStorage.getItem(shutterHintKey);
+if (isHintDue) {
+  const hint = byId("shutter-hint");
+  localStorage.setItem(shutterHintKey, "1");
+  hint.textContent = "Tap to add your photos";
+  hint.classList.add("shown");
+  const hide = () => {
+    hint.classList.remove("shown");
+    hint.textContent = "";
+    clearTimeout(timer);
+    removeEventListener("pointerdown", hide, true);
+  };
+  const timer = setTimeout(hide, SHUTTER_HINT_MS);
+  addEventListener("pointerdown", hide, true);
 }
 
 const nameFormTemplate = document.createElement("template");

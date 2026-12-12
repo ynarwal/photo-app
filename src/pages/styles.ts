@@ -385,6 +385,9 @@ body.event #progress { position: absolute; left: var(--space-md); right: var(--s
 body.event #progress > * { pointer-events: auto; }
 #flash { position: fixed; inset: 0; z-index: 4; background: var(--print-white); opacity: 0; pointer-events: none; }
 #flash.on { opacity: 0.4; }
+#shutter-hint { display: none; position: absolute; bottom: calc(100% + var(--space-sm)); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-pill); background: var(--print-white); color: var(--ink); font-size: 14px; font-weight: 600; text-align: center; pointer-events: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+#shutter-hint.shown { display: block; }
+@media (min-width: 900px) { body.event #shutter-hint { left: auto; right: 0; transform: none; } }
 #toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-pill); background: var(--fg); color: var(--bg); font-weight: 600; text-align: center; animation: toast-in 0.2s ease-out; }
 @keyframes toast-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #toast { animation: none; } }
