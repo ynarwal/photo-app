@@ -16,7 +16,7 @@ import {
 import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { loginPage, logout, sendLoginEmail, sessionEmail, verifyLogin } from "./auth";
 import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute } from "./client-scripts";
-import { html, installAssetRoute } from "./html";
+import { html, installAssetRoute, notFound } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
 import { guestbookRoute } from "./guestbook";
@@ -103,6 +103,8 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
       return guestEvent(request, env, eventMatch[1]!, isNameSubmit);
     }
   }
+
+  if (path !== "/") return notFound();
 
   return html(landingPage((await sessionEmail(request, env)) !== null));
 }
