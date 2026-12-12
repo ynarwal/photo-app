@@ -56,6 +56,19 @@ test("four feature rows show the app and the old bullet lists are gone", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("a table tent for the sample event shows its name, QR code and link", async ({ page }) => {
+  await page.goto("/");
+  const tent = page.locator(".tent");
+  await tent.scrollIntoViewIfNeeded();
+  await expect(tent.getByRole("heading", { name: "Maya & Theo's wedding" })).toBeVisible();
+  await expect(tent.locator(".tent-qr svg")).toBeVisible();
+  await expect(tent.locator(".tent-how")).toHaveText("Scan to add your photos, no app needed");
+  await expect(tent.locator(".tent-url")).toContainText("/e/demo");
+  const box = (await tent.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("a returning host can tap Sign in", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
