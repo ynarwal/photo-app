@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "c".repeat(32);
@@ -41,6 +41,33 @@ describe("photo upload", () => {
       .first<{ event_id: number; guest_name: string; created_at: number }>();
     expect(row).toMatchObject({ event_id: eventId, guest_name: "Zoe" });
     expect(row!.created_at).toBeGreaterThan(0);
+  });
+
+  it("leaves no objects behind when the display copy fails to store", async () => {
+    const token = "7".repeat(32);
+    const eventId = await addEvent(token);
+    const realPut = env.PHOTOS.put.bind(env.PHOTOS);
+    const spy = vi.spyOn(env.PHOTOS, "put").mockImplementation(((key: string, ...rest: unknown[]) => {
+      if (key.endsWith("/display")) return Promise.reject(new Error("boom"));
+      return (realPut as (...args: unknown[]) => Promise<unknown>)(key, ...rest);
+    }) as typeof env.PHOTOS.put);
+    const body = new FormData();
+    body.append("original", jpeg());
+    body.append("thumb", jpeg(5));
+    body.append("display", jpeg(3));
+    let status = 0;
+    try {
+      const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+      status = response.status;
+    } catch {
+      status = 500;
+    } finally {
+      spy.mockRestore();
+    }
+    expect(status).toBeGreaterThanOrEqual(500);
+    expect((await env.PHOTOS.list({ prefix: `events/${eventId}/` })).objects).toEqual([]);
+    const rows = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(eventId).first<{ n: number }>();
+    expect(rows!.n).toBe(0);
   });
 
   it("stores a screen-sized copy and serves it, falling back to the original for older photos", async () => {
