@@ -39,4 +39,11 @@ describe("grid pages", () => {
     expect(rest).not.toContain("photos/8-130/thumb");
     expect(rest).toContain('data-total="130"');
   });
+
+  it("draws the heart once and points every tile at it", async () => {
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    const heartPath = "M12 20s-7-4.4-9-9.2";
+    expect(page.split(heartPath).length - 1).toBe(1);
+    expect(page.split('<use href="#icon-heart"').length - 1).toBeGreaterThanOrEqual(PAGE_SIZE);
+  });
 });
