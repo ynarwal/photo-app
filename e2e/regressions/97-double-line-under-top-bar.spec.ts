@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../test";
 import { RUN, signedInHost } from "./helpers";
 
 test("#97 no second line under the top bar on the host event page", async ({ browser }) => {

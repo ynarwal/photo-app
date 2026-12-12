@@ -1,7 +1,7 @@
 import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 

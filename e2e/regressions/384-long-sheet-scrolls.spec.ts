@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "../test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./helpers";
 
 const UPLOADERS = 30;

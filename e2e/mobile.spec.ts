@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
 import { expectInsideContainer, saveScreenshot } from "./layout";
 import { BASE_URL, runSql } from "./worker";

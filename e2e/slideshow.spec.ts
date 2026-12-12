@@ -1,6 +1,6 @@
 import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 

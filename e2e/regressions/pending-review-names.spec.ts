@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../test";
 import { RUN, runSqlForEvent, signedInHost } from "./helpers";
 
 test("the To review rows keep the guest name on one line at 360px", async ({ browser }) => {

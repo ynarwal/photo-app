@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");

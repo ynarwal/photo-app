@@ -1,5 +1,5 @@
 import { distinct } from "../worker";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
 
