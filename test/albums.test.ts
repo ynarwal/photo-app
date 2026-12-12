@@ -104,7 +104,12 @@ describe("albums", () => {
     expect(page).toContain(`<figure data-album="${id}" data-comments="0"><button type="button" class="open" data-id="${inAlbum.id}"`);
     expect(page).toContain(`<figure data-album="" data-comments="0"><button type="button" class="open" data-id="${loose.id}"`);
     expect(page).not.toContain('id="album-new"');
+    expect(page).not.toContain('id="album-name-sheet"');
     const hostPage = await (await exports.default.fetch(`${ORIGIN}/e/00000000000000000000000000000007`, { headers: { cookie: `guest_name=Ann; ${cookie}` } })).text();
     expect(hostPage).toContain('id="album-new"');
+    expect(hostPage).toContain('id="album-name-sheet"');
+    expect(hostPage).toContain('id="album-delete-sheet"');
+    expect(hostPage).not.toContain('prompt("');
+    expect(hostPage).not.toContain('confirm("');
   });
 });
