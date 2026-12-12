@@ -9,6 +9,7 @@ type PageConfig = {
   token: string;
   isHost: boolean;
   guest: string;
+  ownCount: number;
   sort: string;
   by: string;
   mine: boolean;
@@ -484,6 +485,16 @@ document.getElementById("album-delete-confirm")?.addEventListener("click", async
   await setView({});
 });
 
+// Name pill count
+let ownCount = config.ownCount;
+function showOwnCount(): void {
+  const added = ownCount === 0 ? "" : `, ${ownCount} ${ownCount === 1 ? "photo" : "photos"} added`;
+  meButton.setAttribute("aria-label", "Change your name, now " + GUEST + added);
+  const badge = byId("me-count");
+  badge.textContent = String(ownCount);
+  badge.hidden = ownCount === 0;
+}
+
 // Photo counter
 const counter = byId("counter");
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
@@ -823,6 +834,8 @@ digestForm.addEventListener("submit", async (e) => {
 document.addEventListener("photo-uploaded", (e) => {
   const { id, pending, tile, album } = (e as CustomEvent<{ id: string; pending: boolean; tile: HTMLElement | null; album: string }>).detail;
   addPhoto(id, pending, tile);
+  ownCount++;
+  showOwnCount();
   markChallengeDone(album);
   if (!digestDone) byId("digest").hidden = false;
   celebrateFirstUpload();
@@ -1047,7 +1060,7 @@ nameForm.addEventListener("submit", (e) => {
   try {
     localStorage.setItem(NAME_KEY, value);
   } catch {}
-  meButton.setAttribute("aria-label", "Change your name, now " + value);
+  showOwnCount();
   byId("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
   byId("me-name").textContent = value;
   nameSheet.close();

@@ -105,6 +105,22 @@ describe("guest name", () => {
     expect(page).not.toContain("Expires in");
   });
 
+  it("shows a guest how many photos they added on their name pill", async () => {
+    const token = "8".repeat(32);
+    await addEvent("h@example.com", token, "Count");
+    const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
+    const mine = "c3c3c3c3-0000-0000-0000-000000000003";
+    for (const [id, guest] of [["p1", mine], ["p2", mine], ["p3", "d4d4d4d4-0000-0000-0000-000000000004"]] as const) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id) VALUES (?, ?, 'Zoë', 'image/jpeg', ?, ?)")
+        .bind(id, event!.id, Date.now(), guest)
+        .run();
+    }
+    const cookie = `guest_name=${encodeURIComponent("Zoë")}; guest_id_${token}=${mine}`;
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
+    expect(page).toContain('aria-label="Change your name, now Zoë, 2 photos added"');
+    expect(page).toContain('<span id="me-count">2</span>');
+  });
+
   it("uses the same name cookie at another event", async () => {
     const other = "f".repeat(32);
     await addEvent("h@example.com", other, "Trip");
