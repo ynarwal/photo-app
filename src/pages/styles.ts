@@ -19,7 +19,7 @@ a.row small { color: var(--muted); font-size: 13px; }
 a.row .chev { flex: none; color: var(--muted); }
 .warn { color: var(--fg); font-weight: 700; }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
-button.danger { background: transparent; color: var(--danger-text); border-color: var(--danger-text); }
+button.danger { background: transparent; color: var(--danger-text); border-color: var(--void-red); }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
 input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
@@ -132,7 +132,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comment-form #comment-chars { flex: none; align-self: center; font-size: 13px; color: var(--muted-dark); }
 #comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 #viewer a.pill { text-decoration: none; }
-#viewer #delete { color: var(--danger-text); border-color: var(--danger-text); }
+#viewer #delete { color: var(--danger-text); border-color: var(--void-red); }
 img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -459,7 +459,7 @@ body.host .appbar button.secondary { color: var(--print-white); border: 0; }
 body.host a.pill { color: var(--print-white); }
 body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
 body.host .linkrow button.icon { color: var(--link); border: 0; }
-body.host button.danger { color: var(--danger-text); border-color: var(--danger-text); background: transparent; }
+body.host button.danger { color: var(--danger-text); border-color: var(--void-red); background: transparent; }
 body.host div.card, body.host form.card { background: var(--raised); border-color: var(--line); border-radius: var(--radius-control); }
 body.host .events { display: flex; flex-direction: column; gap: var(--space-sm); }
 body.host a.row { gap: var(--space-md); min-height: 72px; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); background: var(--raised); border-radius: var(--radius-control); color: var(--fg); }
@@ -471,7 +471,7 @@ body.host a.fab { background: var(--wrapper-cobalt); color: var(--print-white); 
 body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--space-lg); text-align: left; }
 body.host.auth > main { max-width: 24rem; margin: var(--space-lg) auto; padding-inline: var(--space-md); }
 body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-md) 0; }
-dialog.sheet button.danger { background: transparent; color: var(--danger-text); border-color: var(--danger-text); }
+dialog.sheet button.danger { background: transparent; color: var(--danger-text); border-color: var(--void-red); }
 dialog.sheet .error { margin: var(--space-sm) 0; color: var(--danger-text); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }
