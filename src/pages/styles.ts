@@ -136,6 +136,9 @@ body.auth form { text-align: left; border: 1px solid var(--line); border-radius:
 #selectbar button { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; }
 #selectbar button.icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; }
 #selectbar button.icon svg { width: 22px; height: 22px; }
+#selectbar button.busy::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { #selectbar button.busy::after { animation-duration: 2s; } }
 #select-toggle { width: auto; min-height: 44px; margin: 0; padding: 0 12px; background: transparent; color: var(--fg); border: 1px solid var(--line); font-size: 14px; font-weight: 700; }
 body.selecting #select-toggle { display: none; }
 body.selecting #bar, body.event.selecting #bar { display: none; }
