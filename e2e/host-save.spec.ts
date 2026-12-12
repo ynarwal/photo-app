@@ -117,6 +117,35 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await expect(protect).toBeChecked();
 });
 
+test("a save button is disabled and busy while its request runs", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'busy-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Busy party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+
+  await host.route(/\/host\/events\/\d+\/welcome$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await host.getByRole("button", { name: /^Welcome note/ }).click();
+  await host.getByRole("textbox", { name: "Welcome note" }).fill("Hello");
+  const save = host.locator(".welcome-form").getByRole("button", { name: "Save" });
+  const width = (await save.boundingBox())!.width;
+  await save.click();
+  await expect(save).toBeDisabled();
+  await expect(save).toHaveAttribute("aria-busy", "true");
+  expect(Math.abs((await save.boundingBox())!.width - width)).toBeLessThan(1);
+  await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(host.locator(".welcome-form").getByRole("button", { name: "Save" })).not.toHaveAttribute("aria-busy", "true");
+});
+
 test("a new event shows a confirmation toast that goes away", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

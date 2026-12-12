@@ -153,6 +153,11 @@ body.auth form { text-align: left; border: 1px solid var(--line); border-radius:
 #selectbar button.icon svg { width: 22px; height: 22px; }
 #selectbar button.busy::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+button[aria-busy="true"] { cursor: progress; }
+button[aria-busy="true"] svg { display: none; }
+button[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+button.icon[aria-busy="true"]::before, button.pill[aria-busy="true"]::before { margin-right: 0; }
+@media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::before { animation-duration: 2s; } }
 body.switching #grid figure { opacity: 0.5; transition: opacity 150ms; }
 body.switching #toolbar::after { content: ""; width: 16px; height: 16px; border: 2px solid var(--fg); border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @media (prefers-reduced-motion: reduce) { body.switching #toolbar::after { animation-duration: 2s; } }
