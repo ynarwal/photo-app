@@ -207,6 +207,31 @@ test("the phone frame holds the real band, tab row, grid and shutter and links t
   expect(addBox.x + addBox.width).toBeLessThanOrEqual(phoneBox.x + phoneBox.width);
 });
 
+test("tabs under the phone switch the band between a wedding, a trip and a birthday", async ({ page }) => {
+  await page.goto("/");
+  const title = page.locator(".phone #top h1");
+  const wedding = page.getByRole("button", { name: "Wedding" });
+  await expect(wedding).toHaveAttribute("aria-pressed", "true");
+  await expect(title).toHaveText("Maya & Theo's wedding");
+  await page.getByRole("button", { name: "Trip" }).click();
+  await expect(title).toHaveText("Lisbon trip");
+  await expect(page.getByRole("button", { name: "Trip" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Birthday" }).click();
+  await expect(title).toHaveText("Sam turns 30");
+  await wedding.click();
+  await expect(title).toHaveText("Maya & Theo's wedding");
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the phone shows the wedding and no tabs", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".phone #top h1")).toHaveText("Maya & Theo's wedding");
+    await expect(page.locator(".hero-tabs")).toBeHidden();
+  });
+});
+
 test("the headline stays whole at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
