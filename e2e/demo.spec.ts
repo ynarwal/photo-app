@@ -48,3 +48,14 @@ test("a visitor can open a sample photo, read its comments and like it", async (
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(like.locator(".n")).toHaveText("13");
 });
+
+test("the sample slideshow plays sample photos with the event name and QR corner", async ({ page }) => {
+  await page.goto("/e/demo/slideshow");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+  await expect(page.locator("#join .name")).toHaveText("Maya & Theo's wedding");
+  await expect(page.locator("#join .qr svg")).toBeVisible();
+  const photo = page.locator("#stage img.on").first();
+  await expect(photo).toBeVisible();
+  expect(await photo.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator("#empty")).toBeHidden();
+});

@@ -170,5 +170,16 @@ document.addEventListener(
   { once: true },
 );
 keepAwake();
-poll();
-setInterval(poll, POLL_MS);
+const sampleIds = document.documentElement.dataset.sampleIds;
+if (sampleIds) {
+  for (const id of sampleIds.split(",")) {
+    known.add(id);
+    loop.push(id);
+  }
+  started = true;
+  emptyNote.hidden = true;
+  advance();
+} else {
+  poll();
+  setInterval(poll, POLL_MS);
+}

@@ -218,6 +218,7 @@ describe("security headers", () => {
       ...getOnly(eventPaths(UNKNOWN_TOKEN, A_PHOTO)),
       ["GET", "/login"],
       ["GET", "/demo"],
+      ["GET", "/e/demo/slideshow"],
       ["GET", "/host"],
       ["GET", "/host/new"],
       ["GET", `/host/events/${aId}`],
