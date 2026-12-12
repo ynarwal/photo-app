@@ -101,6 +101,39 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await expect(like.locator(".n")).toHaveText("1");
 });
 
+test("tapping the like count lists who liked, newest first", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'likers-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Likers party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo Smith");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const photoId = await page.locator("button.open").getAttribute("data-id");
+  runSql(`INSERT INTO likes (photo_id, guest_name, created_at) VALUES ('${photoId}', 'Aunt May Jones', ${Date.now() - 1000})`);
+
+  await page.reload();
+  await page.locator("button.open").click();
+  await page.locator("#like-full").click();
+  await expect(page.locator("#like-full .n")).toHaveText("2");
+  await page.locator("#like-full .n").click();
+  const sheet = page.locator("#likers-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("li")).toHaveText(["Cleo", "Aunt"]);
+  await page.locator("#likers-close").click();
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#like-full .n")).toHaveText("2");
+});
+
 test("grid tiles sit edge to edge with 2px gaps and nothing under them", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

@@ -100,6 +100,15 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           Cancel
         </button>
       </dialog>
+      <dialog id="likers-sheet" class="sheet" aria-labelledby="likers-title">
+        <div class="sheet-header">
+          <h2 id="likers-title">Liked by</h2>
+          <button type="button" id="likers-close" class="sheet-close" aria-label="Close">
+            ×
+          </button>
+        </div>
+        <ul id="likers"></ul>
+      </dialog>
     </dialog>
   );
 }

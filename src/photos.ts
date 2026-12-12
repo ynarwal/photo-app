@@ -49,7 +49,11 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
   const starMatch = STAR_PATH_PATTERN.exec(path);
   if (starMatch) return isWrite ? starPhoto(request, env, starMatch[1]!, starMatch[2]!) : notFound();
   const likeMatch = LIKE_PATH_PATTERN.exec(path);
-  if (likeMatch) return isWrite ? likePhoto(request, env, likeMatch[1]!, likeMatch[2]!) : notFound();
+  if (likeMatch) {
+    const [, t, id] = likeMatch;
+    if (request.method === "GET") return listLikers(request, env, t!, id!);
+    return isWrite ? likePhoto(request, env, t!, id!) : notFound();
+  }
   const zipMatch = ZIP_PATH_PATTERN.exec(path);
   if (zipMatch) return request.method === "GET" ? downloadAll(request, env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
   const downloadMatch = DOWNLOAD_PATH_PATTERN.exec(path);
@@ -220,6 +224,15 @@ async function likePhoto(request: Request, env: Env, token: string, id: string):
     env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(id),
   ]);
   return Response.json({ liked, count: count!.results[0]!.n });
+}
+
+async function listLikers(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  if (!(await photoInEvent(request, env, token, id))) return notFound();
+  const rows = await env.DB.prepare("SELECT guest_name FROM likes WHERE photo_id = ? ORDER BY created_at DESC, rowid DESC")
+    .bind(id)
+    .all<{ guest_name: string }>();
+  const names = rows.results.map((row) => row.guest_name.trim().split(/\s+/)[0]!);
+  return Response.json({ names });
 }
 
 async function starPhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
