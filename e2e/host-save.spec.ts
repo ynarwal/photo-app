@@ -37,7 +37,12 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.locator(".welcome-form").getByRole("button", { name: "Save" }).click();
   await expect(host.locator("#toast")).toHaveText("Saved");
 
-  await host.getByRole("button", { name: /^Approve photos first/ }).click();
+  expect(Math.abs((await host.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+
+  const approvalRow = host.getByRole("button", { name: /^Approve photos first/ });
+  await approvalRow.scrollIntoViewIfNeeded();
+  const beforeSheet = await host.evaluate(() => window.scrollY);
+  await approvalRow.click();
   await host.getByRole("switch", { name: APPROVAL }).click();
   await expect(host.locator("#toast")).toHaveText("Saved");
   await expect(host.getByRole("button", { name: /^Approve photos first/ })).toContainText("On");
@@ -45,7 +50,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
 
   expect(navigations).toBe(0);
   expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
-  expect(Math.abs((await host.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+  expect(Math.abs((await host.evaluate(() => window.scrollY)) - beforeSheet)).toBeLessThan(5);
   await expect(note).toHaveValue("See you there");
   await host.reload();
   await expect(host.getByLabel("Welcome note")).toHaveValue("See you there");
