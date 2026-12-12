@@ -163,6 +163,8 @@ describe("stat tiles", () => {
     const html = await hostHtml(row!.id, "s-tiles");
     expect(tile(html, "stat-first-upload")).toEqual({ number: "–", label: "Typical first upload" });
     expect(tile(html, "stat-failed-uploads")).toEqual({ number: "0", label: "Failed uploads" });
+    expect(html).toContain("Median time from opening the link to the first photo");
+    expect(html).toContain("Photos guests tried to upload that did not go through");
     expect(html).toContain("Charts fill in as guests upload.");
   });
 

@@ -333,13 +333,14 @@ function shortDelay(ms: number): string {
   return `${Math.round(seconds / 60)}m`;
 }
 
-function StatTile({ id, value, label, sentence }: { id: string; value: number | string; label: string; sentence?: string }) {
+function StatTile({ id, value, label, sentence, hint }: { id: string; value: number | string; label: string; sentence?: string; hint?: string }) {
   return (
     <div class="tile" role={sentence ? "group" : undefined} aria-label={sentence}>
       <span class="tile-number">
         <span id={id}>{value}</span>
       </span>
       <span class="tile-label">{label}</span>
+      {hint ? <span class="tile-hint">{hint}</span> : null}
     </div>
   );
 }
@@ -361,9 +362,10 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
               id="stat-first-upload"
               value={stats.medianFirstUploadMs === null ? "–" : shortDelay(stats.medianFirstUploadMs)}
               label="Typical first upload"
+              hint="Median time from opening the link to the first photo"
               sentence={`Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}`}
             />
-            <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" sentence={`Failed uploads: ${stats.failedUploads}`} />
+            <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" hint="Photos guests tried to upload that did not go through" sentence={`Failed uploads: ${stats.failedUploads}`} />
           </>
         )}
       </div>
@@ -445,6 +447,7 @@ const HOST_EVENT_CSS = `
 .tile { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }
 .tile-number { font: 700 1.75rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 .tile-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.tile-hint { font-size: 0.8125rem; line-height: 1.3; color: var(--muted); }
 .chart { position: relative; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
