@@ -349,6 +349,9 @@ body.event #progress { position: absolute; left: var(--space-md); right: var(--s
 body.event #progress > * { pointer-events: auto; }
 #flash { position: fixed; inset: 0; z-index: 4; background: var(--print-white); opacity: 0; pointer-events: none; }
 #flash.on { opacity: 0.4; }
+#toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-pill); background: var(--fg); color: var(--bg); font-weight: 600; text-align: center; animation: toast-in 0.2s ease-out; }
+@keyframes toast-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #toast { animation: none; } }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }
 body.landing { --pad: max(var(--space-md), calc((100% - 60rem) / 2 + var(--space-md))); max-width: none; padding: 0; }
 body.landing > footer, .landing main > :not(.closing) { margin-inline: var(--pad); }
