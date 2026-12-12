@@ -55,6 +55,37 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   expect(Math.abs(s!.x + s!.width / 2 - VIEWPORT.width / 2)).toBeLessThan(2);
 });
 
+test("a long event name is shown in full at the top and cut to one line when compact", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'band-long-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  const name = `A very long event name that keeps going so we can see how the header copes on a small phone ${RUN}`;
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await context.close();
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("button.open")).toHaveCount(30);
+
+  const h1 = page.locator("#top h1");
+  await expect(h1).toHaveText(name);
+  const isCut = () => h1.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+  expect(await isCut()).toBe(false);
+
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect(page.locator("#top")).toHaveClass(/compact/);
+  expect(await isCut()).toBe(true);
+});
+
 test("the counter goes up after an upload and the grid is edge to edge", async ({ browser, page }) => {
   const link = await newEventLink(browser, "count");
   await page.goto(link);

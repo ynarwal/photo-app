@@ -17,7 +17,7 @@ function rulesFor(html: string, selector: string): string[] {
   return rules.filter((m) => m[1]!.split(",").some((s) => s.trim() === selector)).map((m) => m[2]!);
 }
 
-function expectWholeWords(html: string, selector: string) {
+function expectWholeWords(html: string, selector: string, isClamped = true) {
   const rules = rulesFor(html, selector);
   expect(rules.length).toBeGreaterThan(0);
   const joined = rules.join(";");
@@ -25,7 +25,7 @@ function expectWholeWords(html: string, selector: string) {
   expect(joined).toMatch(/overflow-wrap:\s*normal/);
   expect(joined).not.toMatch(/overflow-wrap:\s*(anywhere|break-word)/);
   expect(joined).not.toMatch(/word-break:\s*(break-all|break-word)/);
-  expect(joined).toMatch(/-webkit-line-clamp:\s*2/);
+  if (isClamped) expect(joined).toMatch(/-webkit-line-clamp:\s*2/);
 }
 
 it("keeps the reveal waiting page name whole", async () => {
@@ -62,5 +62,5 @@ it("keeps the guest band title whole for a long event name", async () => {
   const html = await (await exports.default.fetch(`${ORIGIN}/e/${"b".repeat(32)}`, { headers: { cookie: "guest_name=Bob" } })).text();
 
   expect(html).toContain(LONG_NAME);
-  expectWholeWords(html, "body.event #top h1");
+  expectWholeWords(html, "body.event #top h1", false);
 });
