@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./helpers";
 
 test("the host's viewer bar fits at 360px with a long uploader name", async ({ browser }) => {

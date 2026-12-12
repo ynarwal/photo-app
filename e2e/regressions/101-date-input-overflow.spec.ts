@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../test";
 import { expectInsideContainer } from "../layout";
 import { signedInHost } from "./helpers";
 
