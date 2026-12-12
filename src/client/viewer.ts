@@ -1,29 +1,227 @@
-// Gestures and animations for the photo viewer. The event page script talks to this module with events on #viewer:
-//   "viewer-center"     (in)  put the strip on the current photo
-//   "viewer-transition" (in)  run a change with the tile <-> full photo animation
-//   "viewer-step"       (out) the strip settled on a neighbour; detail is -1 or 1
-//   "viewer-activity"   (out) a tap or swipe, so the controls should show
-//   "viewer-close"      (out) a swipe down asked to close
+// The guest page's photo viewer: opening and closing, the swipe strip, comments, likes, highlights, download and delete.
+// The inline page script talks to this module in two ways:
+//   window.viewerHost        (in)  what the page knows: who the guest is, the grid's paging state, a few callbacks
+//   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
+//   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
+
+import { commentInitials, commentTime, keyboardOffset, photoTime } from "../comment-format";
+
+type ViewerHost = {
+  isHost: boolean;
+  token: string;
+  guest(): string;
+  askName(title: string, then: () => void): void;
+  showToast(message: string): void;
+  unloaded(): number;
+  activeAlbum(): string;
+  loadMore(): Promise<void>;
+  setLikeLabel(figure: HTMLElement): void;
+  photoDeleted(): void;
+  starChanged(): void;
+};
+declare global {
+  interface Window {
+    viewerHost: ViewerHost;
+  }
+}
+
+type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
+type Sibling = "previousElementSibling" | "nextElementSibling";
 
 const SETTLE_MS = 120;
 const CLOSE_DRAG_DISTANCE = 120;
 const CLOSE_DRAG_START = 10;
 const MIN_FADE = 0.2;
 const FADE_RANGE = CLOSE_DRAG_DISTANCE * 3;
+const SWIPE_DISTANCE = 50;
+const BAR_HIDE_MS = 3000;
+const COMMENT_COUNT_WARNING = 50;
+const HIGHLIGHT_NOTE_MS = 4000;
+const SPRING_MS = 200;
 
-export type TransitionDetail = {
-  tile: HTMLElement | null;
-  opening: boolean;
-  change: () => void;
-};
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
 
-const viewer = document.getElementById("viewer")!;
-const stage = document.getElementById("stage")!;
-const slidePrev = document.getElementById("slide-prev")!;
+const host = window.viewerHost;
+const photoUrl = (id: string) => `/e/${host.token}/photos/${id}`;
+
+const viewer = byId<HTMLDialogElement>("viewer");
+const stage = byId("stage");
+const slidePrev = byId("slide-prev");
+const full = byId<HTMLImageElement>("full");
+const grid = byId("grid");
+const deleteSheet = byId<HTMLDialogElement>("delete-sheet");
+const viewerBar = byId("viewer-bar");
+const commentsPanel = byId("comments-panel");
+const commentsScrim = byId("comments-scrim");
+const commentsBtn = byId("comments-btn");
+const commentsBox = byId("comments");
+const commentInput = byId<HTMLInputElement>("comment-input");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const wide = matchMedia("(min-width: 900px)");
+const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
+
+let current: HTMLElement | undefined;
+let opener: HTMLElement | null = null;
+let warmed: HTMLImageElement | null = null;
+
+function figureOf(button: HTMLElement): HTMLElement {
+  return button.closest("figure")!;
+}
+
+function buttonOf(figure: HTMLElement): HTMLElement {
+  return figure.querySelector<HTMLElement>("button.open")!;
+}
+
+function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
+  let f = figure[key] as HTMLElement | null;
+  while (f?.hidden) f = f[key] as HTMLElement | null;
+  return f?.querySelector<HTMLElement>("button.open") ?? null;
+}
+
+// ---- Opening, closing and moving between photos
+
+function warmAhead(figure: HTMLElement, key: Sibling) {
+  const next = neighbour(figure, key);
+  const target = next && neighbour(figureOf(next), key);
+  if (!target) return;
+  warmed = new Image();
+  warmed.fetchPriority = "low";
+  warmed.src = `${photoUrl(target.dataset.id!)}/display`;
+}
+
+function fillSlide(side: "prev" | "next", button: HTMLElement | null) {
+  const slide = byId(`slide-${side}`);
+  const img = byId<HTMLImageElement>(`${side}-img`);
+  slide.hidden = !button;
+  if (button) img.src = `${photoUrl(button.dataset.id!)}/display`;
+  else img.removeAttribute("src");
+}
+
+function show(button: HTMLElement | null) {
+  if (!button) return;
+  const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
+  current = button;
+  const id = button.dataset.id!;
+  const thumb = button.querySelector("img")!;
+  const fullSlide = byId("slide-full");
+  byId<HTMLImageElement>("placeholder").src = thumb.src;
+  fullSlide.classList.add("loading");
+  full.src = `${photoUrl(id)}/display`;
+  if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
+  full.alt = thumb.alt;
+  byId("who").textContent = button.dataset.name!;
+  byId("when").textContent = photoTime(Number(button.dataset.at), Date.now());
+  const figure = figureOf(button);
+  const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
+  const place = shownFigures.indexOf(figure) + 1;
+  const totalShown = shownFigures.length + (host.activeAlbum() === "" ? host.unloaded() : 0);
+  byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
+  byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
+  byId<HTMLAnchorElement>("download").href = `${photoUrl(id)}/original?download=1`;
+  const before = neighbour(figure, "previousElementSibling");
+  const after = neighbour(figure, "nextElementSibling");
+  byId("prev").hidden = !before;
+  byId("next").hidden = !after;
+  fillSlide("prev", before);
+  fillSlide("next", after);
+  warmAhead(figure, isGoingBack ? "previousElementSibling" : "nextElementSibling");
+  const isNearEnd = !after || !neighbour(figureOf(after), "nextElementSibling");
+  if (isNearEnd && host.unloaded() > 0) {
+    host.loadMore().then(() => {
+      if (current !== button) return;
+      const more = neighbour(figure, "nextElementSibling");
+      byId("next").hidden = !more;
+      fillSlide("next", more);
+    });
+  }
+  if (viewer.open) centerStage();
+  syncLike();
+  syncStar();
+  commentsBox.replaceChildren();
+  showCommentCount(Number(figure.dataset.comments || 0));
+  if (commentsOpen() || wide.matches) loadComments();
+}
+
+function tileImage(button: HTMLElement | undefined): HTMLElement | null {
+  return button?.querySelector("img") ?? null;
+}
+
+// Runs a change with the tile <-> full photo animation when the browser supports it.
+function transition(tile: HTMLElement | null, opening: boolean, change: () => void) {
+  if (!document.startViewTransition || reducedMotion.matches || !tile) {
+    change();
+    return;
+  }
+  const from = opening ? tile : full;
+  const to = opening ? full : tile;
+  from.style.viewTransitionName = "photo";
+  document
+    .startViewTransition(() => {
+      from.style.viewTransitionName = "";
+      to.style.viewTransitionName = "photo";
+      change();
+    })
+    .finished.finally(() => {
+      to.style.viewTransitionName = "";
+    });
+}
+
+function openViewer(button: HTMLElement) {
+  opener = button;
+  show(button);
+  history.pushState({ viewer: true }, "");
+  transition(tileImage(button), true, () => {
+    viewer.showModal();
+    centerStage();
+  });
+  revealBar();
+}
+
+function closeViewer() {
+  if (!viewer.open) return;
+  transition(tileImage(current), false, () => viewer.close());
+}
+
+document.addEventListener("open-photo", (e) => openViewer((e as CustomEvent<HTMLElement>).detail));
+window.addEventListener("popstate", () => {
+  if (!history.state?.viewer) closeViewer();
+});
+viewer.addEventListener("close", () => {
+  if (history.state?.viewer) history.back();
+});
+viewer.addEventListener("close", () => {
+  for (const img of [full, byId("prev-img"), byId("next-img")]) img.removeAttribute("src");
+  clearTimeout(barTimer);
+  commentsPanel.classList.remove("open");
+  commentsScrim.hidden = true;
+  opener?.focus();
+});
+viewer.addEventListener("cancel", (e) => {
+  if (!commentsOpen() || wide.matches) return;
+  e.preventDefault();
+  closeComments();
+});
+
+full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
+full.addEventListener("error", () => byId("slide-full").classList.remove("loading"));
+byId("prev").addEventListener("click", () => show(neighbour(figureOf(current!), "previousElementSibling")));
+byId("next").addEventListener("click", () => show(neighbour(figureOf(current!), "nextElementSibling")));
+byId("close").addEventListener("click", closeViewer);
+stage.addEventListener("click", revealBar);
+
+// ---- The swipe strip and drag-down-to-close
 
 function centerStage() {
   stage.scrollLeft = slidePrev.hidden ? 0 : stage.clientWidth;
+}
+
+function stepTo(delta: -1 | 1) {
+  const target = neighbour(figureOf(current!), delta < 0 ? "previousElementSibling" : "nextElementSibling");
+  if (target) show(target);
+  else centerStage();
+  revealBar();
 }
 
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
@@ -33,10 +231,9 @@ function settleStrip() {
   const offset = slidePrev.hidden ? 0 : width;
   const moved = Math.round((stage.scrollLeft - offset) / width);
   if (moved === 0) return;
-  viewer.dispatchEvent(new CustomEvent("viewer-step", { detail: moved < 0 ? -1 : 1 }));
+  stepTo(moved < 0 ? -1 : 1);
 }
 
-viewer.addEventListener("viewer-center", centerStage);
 stage.addEventListener("scroll", () => {
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(settleStrip, SETTLE_MS);
@@ -71,35 +268,405 @@ function endDrag(e: PointerEvent) {
   const dy = e.clientY - drag.y;
   drag = null;
   if (!wasActive) {
-    viewer.dispatchEvent(new Event("viewer-activity"));
+    revealBar();
     return;
   }
   stage.style.transform = "";
   viewer.style.removeProperty("--fade");
   const isClose = e.type === "pointerup" && dy >= CLOSE_DRAG_DISTANCE;
-  if (isClose) viewer.dispatchEvent(new Event("viewer-close"));
+  if (isClose) closeViewer();
   else stage.classList.add("springing");
 }
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 
-viewer.addEventListener("viewer-transition", (e) => {
-  const { tile, opening, change } = (e as CustomEvent<TransitionDetail>).detail;
-  const full = document.getElementById("full")!;
-  if (!document.startViewTransition || reducedMotion.matches || !tile) {
-    change();
+// ---- The info bar that fades away
+
+let barTimer: ReturnType<typeof setTimeout> | undefined;
+let barHovered = false;
+function revealBar() {
+  viewer.classList.remove("bar-away");
+  viewerBar.classList.remove("away");
+  clearTimeout(barTimer);
+  barTimer = setTimeout(() => {
+    const hasFocus = viewerBar.contains(document.activeElement) || commentsPanel.contains(document.activeElement);
+    if (barHovered || hasFocus || deleteSheet.open || commentsOpen()) {
+      revealBar();
+      return;
+    }
+    viewer.classList.add("bar-away");
+    viewerBar.classList.add("away");
+  }, BAR_HIDE_MS);
+}
+viewerBar.addEventListener("pointerenter", () => {
+  barHovered = true;
+  revealBar();
+});
+viewerBar.addEventListener("pointerleave", () => {
+  barHovered = false;
+  revealBar();
+});
+for (const part of [viewerBar, commentsPanel]) {
+  part.addEventListener("focusin", revealBar);
+  part.addEventListener("focusout", revealBar);
+}
+commentsBox.addEventListener("scroll", revealBar);
+viewerBar.addEventListener("click", revealBar);
+viewer.addEventListener("keydown", (e) => {
+  if (deleteSheet.open || (e.target as HTMLElement).matches("input")) return;
+  if (e.key === "ArrowRight") byId("next").click();
+  else if (e.key === "ArrowLeft") byId("prev").click();
+  else return;
+  revealBar();
+});
+
+// ---- Comments
+
+const commentCache = new Map<string, Comment[]>();
+const commentsUrl = (id: string) => `${photoUrl(id)}/comments`;
+
+function showCommentCount(n: number) {
+  byId("comment-count").textContent = String(n);
+  byId("comments-btn-count").textContent = String(n);
+  commentsBtn.setAttribute("aria-label", `Comments, ${n}`);
+}
+
+function setCommentCount(n: number) {
+  figureOf(current!).dataset.comments = String(n);
+  showCommentCount(n);
+}
+
+async function loadComments() {
+  const id = current!.dataset.id!;
+  if (!commentCache.has(id)) {
+    const res = await fetch(commentsUrl(id));
+    if (!res.ok) return;
+    commentCache.set(id, ((await res.json()) as { comments: Comment[] }).comments);
+  }
+  if (current!.dataset.id !== id) return;
+  const comments = commentCache.get(id)!;
+  commentsBox.replaceChildren(...comments.map((c) => commentRow(id, c)));
+  setCommentCount(comments.length);
+}
+
+function commentRow(photoId: string, c: Comment): HTMLElement {
+  const row = document.createElement("div");
+  row.className = "comment";
+  const avatar = document.createElement("span");
+  avatar.className = "avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = commentInitials(c.guest_name);
+  const text = document.createElement("p");
+  const by = document.createElement("span");
+  by.className = "by";
+  by.textContent = c.guest_name;
+  text.append(by, document.createTextNode(c.body));
+  row.append(avatar, text);
+  if (c.created_at) {
+    const when = document.createElement("time");
+    when.dateTime = new Date(c.created_at).toISOString();
+    when.textContent = commentTime(c.created_at, Date.now());
+    row.append(when);
+  }
+  if (host.isHost) {
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "secondary";
+    del.textContent = "Delete";
+    del.setAttribute("aria-label", "Delete comment");
+    del.addEventListener("click", async () => {
+      const res = await fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" });
+      if (!res.ok) return;
+      row.remove();
+      const left = commentCache.get(photoId)!.filter((x) => x.id !== c.id);
+      commentCache.set(photoId, left);
+      if (current!.dataset.id === photoId) setCommentCount(left.length);
+    });
+    row.append(del);
+  }
+  return row;
+}
+
+function commentsOpen(): boolean {
+  return commentsPanel.classList.contains("open");
+}
+
+function openComments() {
+  commentsPanel.classList.add("open");
+  commentsScrim.hidden = false;
+  loadComments();
+  commentInput.focus();
+}
+
+function closeComments() {
+  if (!commentsOpen()) return;
+  commentsPanel.classList.remove("open");
+  commentsPanel.style.bottom = "";
+  commentsScrim.hidden = true;
+  commentsBtn.focus();
+}
+
+function placeCommentsAboveKeyboard() {
+  const vv = window.visualViewport;
+  const offset = vv && !wide.matches ? keyboardOffset(window.innerHeight, vv) : 0;
+  commentsPanel.style.bottom = offset ? `${offset}px` : "";
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", placeCommentsAboveKeyboard);
+  window.visualViewport.addEventListener("scroll", placeCommentsAboveKeyboard);
+}
+
+commentsBtn.addEventListener("click", openComments);
+commentsScrim.addEventListener("click", closeComments);
+byId("comments-close").addEventListener("click", closeComments);
+
+let commentsStartY: number | null = null;
+function endCommentsDrag(e: PointerEvent) {
+  if (commentsStartY === null) return;
+  const dy = e.clientY - commentsStartY;
+  commentsStartY = null;
+  if (e.type === "pointerup" && dy > SWIPE_DISTANCE) {
+    commentsPanel.style.transform = "";
+    closeComments();
     return;
   }
-  const from = opening ? tile : full;
-  const to = opening ? full : tile;
-  from.style.viewTransitionName = "photo";
-  document
-    .startViewTransition(() => {
-      from.style.viewTransitionName = "";
-      to.style.viewTransitionName = "photo";
-      change();
-    })
-    .finished.finally(() => {
-      to.style.viewTransitionName = "";
-    });
+  commentsPanel.classList.add("springing");
+  commentsPanel.style.transform = "";
+  setTimeout(() => commentsPanel.classList.remove("springing"), SPRING_MS);
+}
+commentsPanel.addEventListener("pointerdown", (e) => {
+  if (wide.matches) return;
+  commentsPanel.classList.remove("springing");
+  commentsStartY = e.clientY;
+});
+commentsPanel.addEventListener("pointermove", (e) => {
+  if (commentsStartY === null) return;
+  const dy = e.clientY - commentsStartY;
+  commentsPanel.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
+});
+commentsPanel.addEventListener("pointerup", endCommentsDrag);
+commentsPanel.addEventListener("pointercancel", endCommentsDrag);
+commentsPanel.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab" || wide.matches) return;
+  const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button")].filter((el) => !(el as HTMLButtonElement).disabled);
+  const first = stops[0]!;
+  const last = stops[stops.length - 1]!;
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+wide.addEventListener("change", () => {
+  if (!wide.matches) return;
+  commentsPanel.classList.remove("open");
+  commentsScrim.hidden = true;
+  if (current && viewer.open) loadComments();
+});
+
+function updateCommentCount() {
+  const length = commentInput.value.length;
+  const count = byId("comment-chars");
+  count.hidden = length < commentInput.maxLength - COMMENT_COUNT_WARNING;
+  count.textContent = `${length} / ${commentInput.maxLength}`;
+}
+commentInput.addEventListener("input", updateCommentCount);
+
+const commentForm = byId<HTMLFormElement>("comment-form");
+commentForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!host.guest()) {
+    host.askName("What's your name?", () => commentForm.requestSubmit());
+    return;
+  }
+  const id = current!.dataset.id!;
+  const button = commentForm.querySelector("button")!;
+  if (button.disabled) return;
+  const idleLabel = button.textContent;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.textContent = "Posting…";
+  let res: Response | null = null;
+  try {
+    res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: commentInput.value }) });
+  } catch {
+    res = null;
+  } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.textContent = idleLabel;
+  }
+  if (!res || !res.ok) {
+    host.showToast("Couldn't post the comment.");
+    return;
+  }
+  commentInput.value = "";
+  updateCommentCount();
+  const posted = (await res.json()) as Comment;
+  commentCache.get(id)?.push(posted);
+  if (current!.dataset.id === id) {
+    commentsBox.append(commentRow(id, posted));
+    setCommentCount(commentsBox.children.length);
+  }
+});
+
+// ---- Likes and highlights
+
+function syncLike() {
+  const src = figureOf(current!).querySelector<HTMLElement>("button.like")!;
+  const dst = byId("like-full");
+  dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed")!);
+  const count = src.querySelector(".n")!.textContent!;
+  dst.querySelector(".n")!.textContent = count;
+  byId("like-label").textContent = count === "1" ? "Like" : "Likes";
+}
+
+function syncStar() {
+  const dst = document.getElementById("star-full");
+  if (!dst) return;
+  const starred = figureOf(current!).dataset.starred === "1";
+  dst.setAttribute("aria-pressed", String(starred));
+}
+
+const HIGHLIGHT_NOTE_KEY = `highlight-note-${host.token}`;
+function announceFirstHighlight() {
+  if (localStorage.getItem(HIGHLIGHT_NOTE_KEY)) return;
+  localStorage.setItem(HIGHLIGHT_NOTE_KEY, "1");
+  const note = byId("highlight-note");
+  note.textContent = "Added to Highlights. Everyone at the event can see these.";
+  note.classList.add("show");
+  setTimeout(() => note.classList.remove("show"), HIGHLIGHT_NOTE_MS);
+}
+
+function isCurrent(figure: HTMLElement): boolean {
+  return !!current && figureOf(current) === figure;
+}
+
+async function toggleStar(figure: HTMLElement) {
+  const button = figure.querySelector<HTMLElement>("button.star")!;
+  const id = buttonOf(figure).dataset.id!;
+  const starred = figure.dataset.starred !== "1";
+  const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" });
+  if (!res.ok) return;
+  if (starred) figure.dataset.starred = "1";
+  else delete figure.dataset.starred;
+  button.setAttribute("aria-pressed", String(starred));
+  if (starred) announceFirstHighlight();
+  if (isCurrent(figure)) syncStar();
+  if (host.activeAlbum() === "starred") figure.hidden = !starred;
+  host.starChanged();
+}
+
+const likesInFlight = new Set<string>();
+async function toggleLike(figure: HTMLElement) {
+  if (!host.guest()) {
+    host.askName("What's your name?", () => toggleLike(figure));
+    return;
+  }
+  const button = figure.querySelector<HTMLElement>("button.like")!;
+  const id = buttonOf(figure).dataset.id!;
+  if (likesInFlight.has(id)) return;
+  const countEl = button.querySelector(".n")!;
+  const wasLiked = button.getAttribute("aria-pressed") === "true";
+  const oldCount = countEl.textContent!;
+  const showLike = (isLiked: boolean, count: string) => {
+    button.setAttribute("aria-pressed", String(isLiked));
+    countEl.textContent = count;
+    host.setLikeLabel(figure);
+    if (isCurrent(figure)) syncLike();
+  };
+  showLike(!wasLiked, String(Math.max(0, Number(oldCount) + (wasLiked ? -1 : 1))));
+  likesInFlight.add(id);
+  try {
+    const res = await fetch(`${photoUrl(id)}/like`, { method: wasLiked ? "DELETE" : "POST" });
+    if (!res.ok) {
+      showLike(wasLiked, oldCount);
+      return;
+    }
+    const data = (await res.json()) as { liked: boolean; count: number };
+    showLike(data.liked, String(data.count));
+  } catch {
+    showLike(wasLiked, oldCount);
+  } finally {
+    likesInFlight.delete(id);
+  }
+}
+
+document.addEventListener("like-photo", (e) => toggleLike((e as CustomEvent<HTMLElement>).detail));
+document.addEventListener("star-photo", (e) => toggleStar((e as CustomEvent<HTMLElement>).detail));
+document.getElementById("star-full")?.addEventListener("click", () => toggleStar(figureOf(current!)));
+byId("like-full").addEventListener("click", () => toggleLike(figureOf(current!)));
+
+// ---- Download
+
+const downloadLink = byId<HTMLAnchorElement>("download");
+let isSavingPhoto = false;
+downloadLink.addEventListener("click", async (e) => {
+  if (!canShareFiles) return;
+  e.preventDefault();
+  if (isSavingPhoto) return;
+  isSavingPhoto = true;
+  downloadLink.setAttribute("aria-busy", "true");
+  downloadLink.classList.add("busy");
+  const url = downloadLink.href;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("fetch failed");
+    const blob = await response.blob();
+    const savedName = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "");
+    const fallbackName = `${current!.dataset.id!.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;
+    const file = new File([blob], savedName ? savedName[1]! : fallbackName, { type: blob.type });
+    await navigator.share({ files: [file] });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") return;
+    window.location.href = url;
+  } finally {
+    isSavingPhoto = false;
+    downloadLink.removeAttribute("aria-busy");
+    downloadLink.classList.remove("busy");
+  }
+});
+
+// ---- Delete
+
+byId("delete").addEventListener("click", () => {
+  byId("delete-title").textContent = host.isHost ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.";
+  deleteSheet.showModal();
+});
+byId("delete-cancel").addEventListener("click", () => deleteSheet.close());
+byId("delete-x").addEventListener("click", () => deleteSheet.close());
+deleteSheet.addEventListener("click", (e) => {
+  if (e.target === deleteSheet) deleteSheet.close();
+});
+deleteSheet.addEventListener("close", () => byId("delete").focus());
+deleteSheet.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const stops = [...deleteSheet.querySelectorAll("button")];
+  const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+  if (document.activeElement !== edge) return;
+  e.preventDefault();
+  (e.shiftKey ? stops[stops.length - 1]! : stops[0]!).focus();
+});
+let sheetStartY: number | null = null;
+deleteSheet.addEventListener("pointerdown", (e) => {
+  sheetStartY = e.clientY;
+});
+deleteSheet.addEventListener("pointerup", (e) => {
+  if (sheetStartY !== null && e.clientY - sheetStartY >= SWIPE_DISTANCE) deleteSheet.close();
+  sheetStartY = null;
+});
+byId("delete-confirm").addEventListener("click", async () => {
+  const res = await fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" });
+  if (!res.ok) {
+    host.showToast("Couldn't delete the photo.");
+    return;
+  }
+  const figure = figureOf(current!);
+  opener = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || byId("add");
+  figure.remove();
+  deleteSheet.close();
+  viewer.close();
+  host.photoDeleted();
 });

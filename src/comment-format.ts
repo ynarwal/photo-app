@@ -1,5 +1,3 @@
-// These functions are copied into the page script with toString(), so they must not use anything outside themselves.
-
 export function commentInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.slice(0, 2).map((word) => Array.from(word)[0]);

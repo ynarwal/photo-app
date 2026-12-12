@@ -1,6 +1,5 @@
 import { raw } from "hono/html";
 import { CAMERA_PLUS_ICON, CHECK_ICON, CLOCK_ICON, CLOSE_ICON, COMMENT_ICON, DELETE_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
-import { commentInitials, commentTime, keyboardOffset, photoTime } from "./comment-format";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
@@ -19,7 +18,6 @@ export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest
 export const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
 export const SELECTION_MAX = 50;
 export const COMMENT_MAX = 500;
-const COMMENT_COUNT_FROM = COMMENT_MAX - 50;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
 // Components become a string only where authPage or the inline script needs markup.
@@ -1138,352 +1136,6 @@ newPhotosButton.addEventListener("click", () => {
 });
 setInterval(checkNewPhotos, NEW_PHOTOS_CHECK_MS);
 document.addEventListener("visibilitychange", checkNewPhotos);
-const SWIPE_DISTANCE = 50;
-const viewer = document.getElementById("viewer");
-let opener = null;
-const full = document.getElementById("full");
-let current = null;
-let warmed = null;
-function warmAhead(figure, key) {
-  const next = neighbour(figure, key);
-  const target = next && neighbour(next.closest("figure"), key);
-  if (!target) return;
-  warmed = new Image();
-  warmed.fetchPriority = "low";
-  warmed.src = "/e/${event.share_token}/photos/" + target.dataset.id + "/display";
-}
-function show(button) {
-  if (!button) return;
-  const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
-  current = button;
-  const base = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
-  const shown = "/e/${event.share_token}/photos/" + button.dataset.id + "/display";
-  const fullSlide = document.getElementById("slide-full");
-  document.getElementById("placeholder").src = button.querySelector("img").src;
-  fullSlide.classList.add("loading");
-  full.src = shown;
-  if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
-  full.alt = button.querySelector("img").alt;
-  document.getElementById("who").textContent = button.dataset.name;
-  document.getElementById("when").textContent = photoTime(Number(button.dataset.at), Date.now());
-  const shownFigures = [...grid.children].filter((f) => f.tagName === "FIGURE" && !f.hidden && f.querySelector("button.open"));
-  const place = shownFigures.indexOf(button.closest("figure")) + 1;
-  const totalShown = shownFigures.length + (activeAlbum === "" ? unloaded : 0);
-  document.getElementById("position").textContent = place > 0 ? place + " of " + totalShown : "";
-  document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
-  document.getElementById("download").href = base + "?download=1";
-  const figure = button.closest("figure");
-  const before = neighbour(figure, "previousElementSibling");
-  const after = neighbour(figure, "nextElementSibling");
-  document.getElementById("prev").hidden = !before;
-  document.getElementById("next").hidden = !after;
-  fillSlide("prev", before);
-  fillSlide("next", after);
-  warmAhead(figure, isGoingBack ? "previousElementSibling" : "nextElementSibling");
-  const isNearEnd = !after || !neighbour(after.closest("figure"), "nextElementSibling");
-  if (isNearEnd && unloaded > 0) {
-    loadMore().then(() => {
-      if (current !== button) return;
-      const more = neighbour(figure, "nextElementSibling");
-      document.getElementById("next").hidden = !more;
-      fillSlide("next", more);
-    });
-  }
-  if (viewer.open) centerStage();
-  syncLike();
-  syncStar();
-  document.getElementById("comments").replaceChildren();
-  showCommentCount(Number(figure.dataset.comments || 0));
-  if (commentsOpen() || WIDE.matches) loadComments();
-}
-const stage = document.getElementById("stage");
-full.addEventListener("load", () => document.getElementById("slide-full").classList.remove("loading"));
-full.addEventListener("error", () => document.getElementById("slide-full").classList.remove("loading"));
-function fillSlide(side, button) {
-  const slide = document.getElementById("slide-" + side);
-  const img = document.getElementById(side + "-img");
-  slide.hidden = !button;
-  if (button) img.src = "/e/${event.share_token}/photos/" + button.dataset.id + "/display";
-  else img.removeAttribute("src");
-}
-function centerStage() { viewer.dispatchEvent(new Event("viewer-center")); }
-viewer.addEventListener("viewer-step", (e) => {
-  const key = e.detail < 0 ? "previousElementSibling" : "nextElementSibling";
-  const target = neighbour(current.closest("figure"), key);
-  if (target) show(target);
-  else centerStage();
-  revealBar();
-});
-viewer.addEventListener("viewer-activity", () => revealBar());
-viewer.addEventListener("viewer-close", () => closeViewer());
-stage.addEventListener("click", () => revealBar());
-function tileImage(button) { return button?.querySelector("img"); }
-function transition(tile, opening, change) {
-  viewer.dispatchEvent(new CustomEvent("viewer-transition", { detail: { tile, opening, change } }));
-}
-function openViewer(button) {
-  opener = button;
-  show(button);
-  history.pushState({ viewer: true }, "");
-  transition(tileImage(button), true, () => { viewer.showModal(); centerStage(); });
-  revealBar();
-}
-window.addEventListener("popstate", () => { if (!history.state?.viewer) closeViewer(); });
-viewer.addEventListener("close", () => {
-  if (history.state?.viewer) history.back();
-});
-function closeViewer() {
-  if (!viewer.open) return;
-  transition(tileImage(current), false, () => viewer.close());
-}
-const commentCache = new Map();
-async function loadComments() {
-  const id = current.dataset.id;
-  if (!commentCache.has(id)) {
-    const res = await fetch(commentsUrl(id));
-    if (!res.ok) return;
-    commentCache.set(id, (await res.json()).comments);
-  }
-  if (current.dataset.id !== id) return;
-  const box = document.getElementById("comments");
-  box.replaceChildren();
-  for (const c of commentCache.get(id)) box.append(commentRow(id, c));
-  setCommentCount(commentCache.get(id).length);
-}
-function setCommentCount(n) {
-  current.closest("figure").dataset.comments = n;
-  showCommentCount(n);
-}
-function showCommentCount(n) {
-  document.getElementById("comment-count").textContent = n;
-  document.getElementById("comments-btn-count").textContent = n;
-  document.getElementById("comments-btn").setAttribute("aria-label", "Comments, " + n);
-}
-const WIDE = matchMedia("(min-width: 900px)");
-const commentsPanel = document.getElementById("comments-panel");
-const commentsScrim = document.getElementById("comments-scrim");
-const commentsBtn = document.getElementById("comments-btn");
-function placeCommentsAboveKeyboard() {
-  const vv = window.visualViewport;
-  const offset = vv && !WIDE.matches ? keyboardOffset(window.innerHeight, vv) : 0;
-  commentsPanel.style.bottom = offset ? offset + "px" : "";
-}
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", placeCommentsAboveKeyboard);
-  window.visualViewport.addEventListener("scroll", placeCommentsAboveKeyboard);
-}
-function commentsOpen() { return commentsPanel.classList.contains("open"); }
-function openComments() {
-  commentsPanel.classList.add("open");
-  commentsScrim.hidden = false;
-  loadComments();
-  document.getElementById("comment-input").focus();
-}
-function closeComments() {
-  if (!commentsOpen()) return;
-  commentsPanel.classList.remove("open");
-  commentsPanel.style.bottom = "";
-  commentsScrim.hidden = true;
-  commentsBtn.focus();
-}
-commentsBtn.addEventListener("click", openComments);
-commentsScrim.addEventListener("click", closeComments);
-document.getElementById("comments-close").addEventListener("click", closeComments);
-let commentsStartY = null;
-function dragCommentsTo(dy) {
-  commentsPanel.style.transform = dy > 0 ? "translateY(" + dy + "px)" : "";
-}
-function endCommentsDrag(e) {
-  if (commentsStartY === null) return;
-  const dy = e.clientY - commentsStartY;
-  commentsStartY = null;
-  if (e.type === "pointerup" && dy > SWIPE_DISTANCE) {
-    commentsPanel.style.transform = "";
-    closeComments();
-    return;
-  }
-  commentsPanel.classList.add("springing");
-  commentsPanel.style.transform = "";
-  setTimeout(() => commentsPanel.classList.remove("springing"), 200);
-}
-commentsPanel.addEventListener("pointerdown", (e) => {
-  if (WIDE.matches) return;
-  commentsPanel.classList.remove("springing");
-  commentsStartY = e.clientY;
-});
-commentsPanel.addEventListener("pointermove", (e) => {
-  if (commentsStartY !== null) dragCommentsTo(e.clientY - commentsStartY);
-});
-commentsPanel.addEventListener("pointerup", endCommentsDrag);
-commentsPanel.addEventListener("pointercancel", endCommentsDrag);
-commentsPanel.addEventListener("keydown", (e) => {
-  if (e.key !== "Tab" || WIDE.matches) return;
-  const stops = [...commentsPanel.querySelectorAll("input, button")].filter((el) => !el.disabled);
-  const first = stops[0];
-  const last = stops[stops.length - 1];
-  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-});
-viewer.addEventListener("cancel", (e) => {
-  if (!commentsOpen() || WIDE.matches) return;
-  e.preventDefault();
-  closeComments();
-});
-WIDE.addEventListener("change", () => {
-  if (!WIDE.matches) return;
-  commentsPanel.classList.remove("open");
-  commentsScrim.hidden = true;
-  if (current && viewer.open) loadComments();
-});
-function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
-${commentInitials.toString()}
-${commentTime.toString()}
-${keyboardOffset.toString()}
-${photoTime.toString()}
-function commentRow(photoId, c) {
-  const row = document.createElement("div");
-  row.className = "comment";
-  const avatar = document.createElement("span");
-  avatar.className = "avatar";
-  avatar.setAttribute("aria-hidden", "true");
-  avatar.textContent = commentInitials(c.guest_name);
-  const text = document.createElement("p");
-  const by = document.createElement("span");
-  by.className = "by";
-  by.textContent = c.guest_name;
-  text.append(by, document.createTextNode(c.body));
-  row.append(avatar, text);
-  if (c.created_at) {
-    const when = document.createElement("time");
-    when.dateTime = new Date(c.created_at).toISOString();
-    when.textContent = commentTime(c.created_at, Date.now());
-    row.append(when);
-  }
-  if (IS_HOST) {
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "secondary";
-    del.textContent = "Delete";
-    del.setAttribute("aria-label", "Delete comment");
-    del.addEventListener("click", async () => {
-      const res = await fetch(commentsUrl(photoId) + "/" + c.id + "/delete", { method: "POST" });
-      if (!res.ok) return;
-      row.remove();
-      const left = commentCache.get(photoId).filter((x) => x.id !== c.id);
-      commentCache.set(photoId, left);
-      if (current.dataset.id === photoId) setCommentCount(left.length);
-    });
-    row.append(del);
-  }
-  return row;
-}
-const COMMENT_MAX = ${COMMENT_MAX};
-const COMMENT_COUNT_FROM = ${COMMENT_COUNT_FROM};
-function updateCommentCount() {
-  const length = document.getElementById("comment-input").value.length;
-  const count = document.getElementById("comment-chars");
-  count.hidden = length < COMMENT_COUNT_FROM;
-  count.textContent = length + " / " + COMMENT_MAX;
-}
-document.getElementById("comment-input").addEventListener("input", updateCommentCount);
-document.getElementById("comment-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!GUEST) { askName("What's your name?", () => e.target.requestSubmit()); return; }
-  const input = document.getElementById("comment-input");
-  const id = current.dataset.id;
-  const button = e.target.querySelector("button");
-  if (button.disabled) return;
-  const idleLabel = button.textContent;
-  button.disabled = true;
-  button.setAttribute("aria-busy", "true");
-  button.textContent = "Posting…";
-  let res;
-  try {
-    res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: input.value }) });
-  } catch (err) {
-    res = { ok: false };
-  } finally {
-    button.disabled = false;
-    button.removeAttribute("aria-busy");
-    button.textContent = idleLabel;
-  }
-  if (!res.ok) { showToast("Couldn't post the comment."); return; }
-  input.value = "";
-  updateCommentCount();
-  const posted = await res.json();
-  if (commentCache.has(id)) commentCache.get(id).push(posted);
-  if (current.dataset.id === id) {
-    document.getElementById("comments").append(commentRow(id, posted));
-    setCommentCount(document.getElementById("comments").children.length);
-  }
-});
-function syncLike() {
-  const src = current.closest("figure").querySelector("button.like");
-  const dst = document.getElementById("like-full");
-  dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed"));
-  const count = src.querySelector(".n").textContent;
-  dst.querySelector(".n").textContent = count;
-  document.getElementById("like-label").textContent = count === "1" ? "Like" : "Likes";
-}
-function syncStar() {
-  const dst = document.getElementById("star-full");
-  if (!dst) return;
-  const starred = current.closest("figure").dataset.starred === "1";
-  dst.setAttribute("aria-pressed", String(starred));
-}
-const HIGHLIGHT_NOTE_KEY = "highlight-note-${event.share_token}";
-function announceFirstHighlight() {
-  if (localStorage.getItem(HIGHLIGHT_NOTE_KEY)) return;
-  localStorage.setItem(HIGHLIGHT_NOTE_KEY, "1");
-  const note = document.getElementById("highlight-note");
-  note.textContent = "Added to Highlights. Everyone at the event can see these.";
-  note.classList.add("show");
-  setTimeout(() => note.classList.remove("show"), 4000);
-}
-async function toggleStar(figure) {
-  const button = figure.querySelector("button.star");
-  const id = figure.querySelector("button.open").dataset.id;
-  const starred = figure.dataset.starred !== "1";
-  const res = await fetch("/e/${event.share_token}/photos/" + id + "/star", { method: starred ? "POST" : "DELETE" });
-  if (!res.ok) return;
-  if (starred) figure.dataset.starred = "1"; else delete figure.dataset.starred;
-  button.setAttribute("aria-pressed", String(starred));
-  if (starred) announceFirstHighlight();
-  if (current && current.closest("figure") === figure) syncStar();
-  if (activeAlbum === "starred") figure.hidden = !starred;
-  syncStarTab();
-  updateCount();
-}
-document.getElementById("star-full")?.addEventListener("click", () => toggleStar(current.closest("figure")));
-async function toggleLike(figure) {
-  if (!GUEST) { askName("What's your name?", () => toggleLike(figure)); return; }
-  const button = figure.querySelector("button.like");
-  const id = figure.querySelector("button.open").dataset.id;
-  if (likesInFlight.has(id)) return;
-  const countEl = button.querySelector(".n");
-  const wasLiked = button.getAttribute("aria-pressed") === "true";
-  const oldCount = countEl.textContent;
-  const showLike = (isLiked, count) => {
-    button.setAttribute("aria-pressed", String(isLiked));
-    countEl.textContent = count;
-    setLikeLabel(figure);
-    if (current && current.closest("figure") === figure) syncLike();
-  };
-  showLike(!wasLiked, String(Math.max(0, Number(oldCount) + (wasLiked ? -1 : 1))));
-  likesInFlight.add(id);
-  try {
-    const res = await fetch("/e/${event.share_token}/photos/" + id + "/like", { method: wasLiked ? "DELETE" : "POST" });
-    if (!res.ok) { showLike(wasLiked, oldCount); return; }
-    const data = await res.json();
-    showLike(data.liked, data.count);
-  } catch {
-    showLike(wasLiked, oldCount);
-  } finally {
-    likesInFlight.delete(id);
-  }
-}
-const likesInFlight = new Set();
-document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
 const SELECTION_MAX = ${SELECTION_MAX};
 const TOAST_MS = 4000;
 const toastEl = document.getElementById("toast");
@@ -1542,32 +1194,6 @@ document.getElementById("select-all").addEventListener("click", async () => {
     f.querySelector("button.open").setAttribute("aria-pressed", String(isSelected));
   }
   syncSelection();
-});
-const downloadLink = document.getElementById("download");
-let isSavingPhoto = false;
-downloadLink.addEventListener("click", async (e) => {
-  if (!canShareFiles) return;
-  e.preventDefault();
-  if (isSavingPhoto) return;
-  isSavingPhoto = true;
-  downloadLink.setAttribute("aria-busy", "true");
-  downloadLink.classList.add("busy");
-  const url = downloadLink.href;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("fetch failed");
-    const blob = await response.blob();
-    const savedName = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "");
-    const file = new File([blob], savedName ? savedName[1] : current.dataset.id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
-    await navigator.share({ files: [file] });
-  } catch (error) {
-    if (error && error.name === "AbortError") return;
-    window.location.href = url;
-  } finally {
-    isSavingPhoto = false;
-    downloadLink.removeAttribute("aria-busy");
-    downloadLink.classList.remove("busy");
-  }
 });
 document.getElementById("selected-download").addEventListener("click", () => {
   const a = document.createElement("a");
@@ -1633,94 +1259,28 @@ grid.addEventListener("click", (e) => {
     return;
   }
   const star = e.target.closest("button.star");
-  if (star) { toggleStar(star.closest("figure")); return; }
+  if (star) { document.dispatchEvent(new CustomEvent("star-photo", { detail: star.closest("figure") })); return; }
   const like = e.target.closest("button.like");
-  if (like) { toggleLike(like.closest("figure")); return; }
+  if (like) { document.dispatchEvent(new CustomEvent("like-photo", { detail: like.closest("figure") })); return; }
   const button = e.target.closest("button.open");
   if (!button) return;
-  openViewer(button);
+  document.dispatchEvent(new CustomEvent("open-photo", { detail: button }));
 });
-const deleteSheet = document.getElementById("delete-sheet");
-document.getElementById("delete").addEventListener("click", () => {
-  document.getElementById("delete-title").textContent = IS_HOST ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.";
-  deleteSheet.showModal();
-});
-document.getElementById("delete-cancel").addEventListener("click", () => deleteSheet.close());
-document.getElementById("delete-x").addEventListener("click", () => deleteSheet.close());
-deleteSheet.addEventListener("click", (e) => { if (e.target === deleteSheet) deleteSheet.close(); });
-deleteSheet.addEventListener("close", () => document.getElementById("delete").focus());
-deleteSheet.addEventListener("keydown", (e) => {
-  if (e.key !== "Tab") return;
-  const stops = [...deleteSheet.querySelectorAll("button")];
-  const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-  if (document.activeElement !== edge) return;
-  e.preventDefault();
-  (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
-});
-let sheetStartY = null;
-deleteSheet.addEventListener("pointerdown", (e) => { sheetStartY = e.clientY; });
-deleteSheet.addEventListener("pointerup", (e) => {
-  if (sheetStartY !== null && e.clientY - sheetStartY >= SWIPE_DISTANCE) deleteSheet.close();
-  sheetStartY = null;
-});
-document.getElementById("delete-confirm").addEventListener("click", async () => {
-  const res = await fetch("/e/${event.share_token}/photos/" + current.dataset.id + "/delete", { method: "POST" });
-  if (!res.ok) { showToast("Couldn't delete the photo."); return; }
-  const figure = current.closest("figure");
-  opener = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || document.getElementById("add");
-  figure.remove();
-  serverLoaded--;
-  deleteSheet.close();
-  viewer.close();
-  updateCount();
-});
-function neighbour(figure, key) {
-  let f = figure[key];
-  while (f?.hidden) f = f[key];
-  return f?.querySelector("button.open");
-}
-document.getElementById("prev").addEventListener("click", () => show(neighbour(current.closest("figure"), "previousElementSibling")));
-document.getElementById("next").addEventListener("click", () => show(neighbour(current.closest("figure"), "nextElementSibling")));
-document.getElementById("close").addEventListener("click", closeViewer);
+window.viewerHost = {
+  isHost: IS_HOST,
+  token: "${event.share_token}",
+  guest: () => GUEST,
+  askName,
+  showToast,
+  unloaded: () => unloaded,
+  activeAlbum: () => activeAlbum,
+  loadMore,
+  setLikeLabel,
+  photoDeleted: () => { serverLoaded--; updateCount(); },
+  starChanged: () => { syncStarTab(); updateCount(); },
+};
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice(7) : "");
 document.getElementById("pre-album")?.remove();
-viewer.addEventListener("close", () => {
-  for (const img of [full, document.getElementById("prev-img"), document.getElementById("next-img")]) img.removeAttribute("src");
-  clearTimeout(barTimer);
-  commentsPanel.classList.remove("open");
-  commentsScrim.hidden = true;
-  opener?.focus();
-});
-const BAR_HIDE_MS = 3000;
-const viewerBar = document.getElementById("viewer-bar");
-let barTimer = 0;
-let barHovered = false;
-function revealBar() {
-  viewer.classList.remove("bar-away");
-  viewerBar.classList.remove("away");
-  clearTimeout(barTimer);
-  barTimer = setTimeout(() => {
-    const hasFocus = viewerBar.contains(document.activeElement) || commentsPanel.contains(document.activeElement);
-    if (barHovered || hasFocus || deleteSheet.open || commentsOpen()) { revealBar(); return; }
-    viewer.classList.add("bar-away");
-    viewerBar.classList.add("away");
-  }, BAR_HIDE_MS);
-}
-viewerBar.addEventListener("pointerenter", () => { barHovered = true; revealBar(); });
-viewerBar.addEventListener("pointerleave", () => { barHovered = false; revealBar(); });
-for (const part of [viewerBar, commentsPanel]) {
-  part.addEventListener("focusin", revealBar);
-  part.addEventListener("focusout", revealBar);
-}
-document.getElementById("comments").addEventListener("scroll", revealBar);
-viewerBar.addEventListener("click", revealBar);
-viewer.addEventListener("keydown", (e) => {
-  if (deleteSheet.open || e.target.matches("input")) return;
-  if (e.key === "ArrowRight") document.getElementById("next").click();
-  else if (e.key === "ArrowLeft") document.getElementById("prev").click();
-  else return;
-  revealBar();
-});
 ${facesScript}
 let digestDone = false;
 const digestForm = document.getElementById("digest");

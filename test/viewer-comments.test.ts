@@ -9,6 +9,11 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
+async function viewerScript(page: string): Promise<string> {
+  const url = /src="(\/assets\/viewer\.[0-9a-f]+\.js)"/.exec(page)![1]!;
+  return (await exports.default.fetch(`${ORIGIN}${url}`)).text();
+}
+
 describe("keyboard offset", () => {
   it("is the space the keyboard takes below the visual viewport", () => {
     expect(keyboardOffset(800, { height: 500, offsetTop: 0 })).toBe(300);
@@ -78,7 +83,7 @@ describe("viewer actions", () => {
     for (const tag of actions) expect(tag).toMatch(/aria-label="[^"]+"/);
     for (const label of ["Comment", "Download", "Delete"]) expect(bar).toContain(`<span class="label">${label}</span>`);
     expect(bar).toContain('<span class="label" id="like-label">Likes</span>');
-    expect(html).toContain('count === "1" ? "Like" : "Likes"');
+    expect(await viewerScript(html)).toContain('"1"?"Like":"Likes"');
     expect(bar).toContain('id="position"');
   });
 
@@ -90,6 +95,9 @@ describe("viewer actions", () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } });
     const html = await res.text();
     expect(html).toContain('id="comment-chars" hidden');
-    expect(html).toContain("const COMMENT_COUNT_FROM = 450;");
+    expect(html).toContain('maxlength="500"');
+    const script = await viewerScript(html);
+    const warning = /\.maxLength-(\w+)/.exec(script)![1]!;
+    expect(script).toMatch(new RegExp(`[,;]${warning}=50[,;]`));
   });
 });
