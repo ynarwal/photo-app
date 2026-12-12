@@ -449,6 +449,12 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .mini-notes p { display: flex; align-items: center; gap: var(--space-sm); margin: 0; padding: var(--space-sm); background: var(--bg); color: var(--fg); border-radius: 8px; font-weight: 600; }
 .mini-voice { width: 4rem; height: 0.5rem; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); }
 .mini-lock { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-md); text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+.landing .slide-frame { position: relative; display: block; max-width: 40rem; aspect-ratio: 16 / 9; margin: 0 auto; border: 6px solid var(--line); border-radius: 8px; background: var(--body-black); overflow: hidden; }
+.landing .slide-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.landing .slide-corner { position: absolute; left: var(--space-sm); bottom: var(--space-sm); display: flex; align-items: center; gap: var(--space-sm); max-width: 70%; padding: var(--space-xs) var(--space-sm); background: var(--body-black); color: var(--print-white); border-left: 4px solid var(--wrapper-cobalt); font: 800 0.625rem/1.1 var(--font-wrapper); text-transform: uppercase; }
+.landing .slide-qr { flex: none; width: 3rem; line-height: 0; background: #fff; padding: 3px; }
+.landing .slide-qr svg { width: 100%; height: auto; }
+.landing .slide-note { margin: var(--space-md) auto 0; max-width: 40rem; color: var(--muted); }
 .landing .tent { container-type: inline-size; display: flex; align-items: center; gap: 4cqw; max-width: 24rem; margin: 0 auto; padding: var(--space-md); background: #fff; color: #000; border: 1px solid #000; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
 .landing .tent-qr { flex: none; width: 34%; line-height: 0; }
 .landing .tent-qr svg { width: 100%; height: auto; }

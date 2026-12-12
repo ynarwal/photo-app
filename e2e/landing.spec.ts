@@ -56,6 +56,19 @@ test("four feature rows show the app and the old bullet lists are gone", async (
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("a 16:9 slideshow frame shows the sample event's name and QR code and opens the sample", async ({ page }) => {
+  await page.goto("/");
+  const frame = page.locator(".slide-frame");
+  await frame.scrollIntoViewIfNeeded();
+  await expect(frame).toHaveAttribute("href", "/demo");
+  await expect(frame.locator(".slide-corner b")).toHaveText("Maya & Theo's wedding");
+  await expect(frame.locator(".slide-qr svg")).toBeVisible();
+  const box = (await frame.boundingBox())!;
+  expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);
+  expect(box.x + box.width).toBeLessThanOrEqual(360);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("a table tent for the sample event shows its name, QR code and link", async ({ page }) => {
   await page.goto("/");
   const tent = page.locator(".tent");

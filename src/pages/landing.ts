@@ -32,6 +32,8 @@ const STEP_TEXTS = [
   "Every photo lands in the grid for everyone to see and download.",
 ];
 
+const SLIDESHOW_TEXT = "Photos appear on the screen as guests add them, with the QR code in the corner so the room can join.";
+
 const PRINT_TEXT = "Print this table tent from your event, fold it, and every table has its own way in.";
 
 const FEATURE_TITLES = ["Slideshow", "Print kit", "Guestbook", "Surprise reveal"];
@@ -138,6 +140,14 @@ ${STYLES}
 <h2 id="features-title">Made for the day</h2>
 <ul class="feature-rows">${featureRows}</ul>
 <p class="more">${MORE_FEATURES}</p>
+</section>
+<section class="screen-show" aria-labelledby="screen-title">
+<h2 id="screen-title">Show it on the venue screen</h2>
+<a class="slide-frame" href="/demo" aria-label="Open the sample event">
+<img src="/e/demo/photos/${SAMPLE_PHOTOS[0].id}/display" alt="">
+<div class="slide-corner"><div class="slide-qr">${qrSvg(sampleLink)}</div><b>${escapeHtml(event.name)}</b></div>
+</a>
+<p class="slide-note">${SLIDESHOW_TEXT}</p>
 </section>
 <section class="print" aria-labelledby="print-title">
 <h2 id="print-title">Print it, put it on the tables</h2>
