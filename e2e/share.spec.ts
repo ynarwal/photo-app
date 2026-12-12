@@ -58,6 +58,23 @@ test("host downloads the event's QR code as an SVG", async ({ browser }) => {
   expect(download.suggestedFilename()).toMatch(/\.svg$/);
 });
 
+test("host downloads the event's QR code as a PNG named after the event", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'qrpng-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Anna and Ben ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const downloadStarted = host.waitForEvent("download");
+  await host.getByRole("button", { name: "Download QR as PNG" }).click();
+  const download = await downloadStarted;
+  expect(download.suggestedFilename()).toBe(`anna-and-ben-${RUN}-qr.png`.toLowerCase());
+});
+
 test("tapping the short link shows the full link, and tapping again shortens it", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
