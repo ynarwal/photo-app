@@ -988,9 +988,14 @@ function transition(tile, opening, change) {
 function openViewer(button) {
   opener = button;
   show(button);
+  history.pushState({ viewer: true }, "");
   transition(tileImage(button), true, () => { viewer.showModal(); centerStage(); });
   revealBar();
 }
+window.addEventListener("popstate", () => closeViewer());
+viewer.addEventListener("close", () => {
+  if (history.state?.viewer) history.back();
+});
 function closeViewer() {
   if (!viewer.open) return;
   transition(tileImage(current), false, () => viewer.close());
