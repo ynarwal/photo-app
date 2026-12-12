@@ -412,6 +412,10 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing a.cta.ghost:hover { background: color-mix(in srgb, var(--wrapper-cobalt) 18%, transparent); }
 .landing .promise { margin: var(--space-lg) 0 0; max-width: 34rem; font-size: 1rem; line-height: 1.5; }
 .phone { display: block; width: 15rem; margin: var(--space-xl) auto 0; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); color: inherit; text-decoration: none; transition: transform 0.2s ease-out, border-color 0.2s; }
+.hero-tabs { display: flex; justify-content: center; gap: var(--space-xs, 0.25rem); margin-top: var(--space-md); }
+.hero-tabs[hidden] { display: none; }
+.hero-tabs button { min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.hero-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .phone:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--wrapper-cobalt) 60%, var(--line)); }
 .phone:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
 .screen { position: relative; border-radius: 28px; overflow: hidden; background: var(--body-black); }

@@ -24,6 +24,27 @@ const timer = setInterval(() => {
 })();
 `)}</script>`;
 
+const HERO_EVENTS = [
+  { label: "Trip", name: "Lisbon trip", date: "2026-09-12" },
+  { label: "Birthday", name: "Sam turns 30", date: "2026-10-24" },
+];
+
+const HERO_TABS_SCRIPT = `<script>${trusted(`
+(() => {
+const tabs = document.querySelector(".hero-tabs");
+const title = document.querySelector(".phone #top h1");
+const dateline = document.querySelector(".phone #dateline");
+tabs.hidden = false;
+tabs.addEventListener("click", (event) => {
+  const tab = event.target.closest("button");
+  if (!tab) return;
+  for (const other of tabs.children) other.setAttribute("aria-pressed", String(other === tab));
+  title.textContent = tab.dataset.name;
+  dateline.textContent = tab.dataset.date;
+});
+})();
+`)}</script>`;
+
 const PROMISE = "Free, with no cap on photos or guests. Guests don't install or sign up for anything.";
 
 const STEP_TEXTS = [
@@ -92,6 +113,12 @@ export function landingPage(isHost: boolean): string {
     (title, i) =>
       `<li class="feature-row"><figure class="mini wide" role="img" aria-label="${title}">${featureScreens[i]}</figure><div><h3>${title}</h3><p>${FEATURE_TEXTS[i]}</p></div></li>`,
   ).join("");
+  const heroChoices = [{ label: "Wedding", name: event.name, date: formatEventDate(event.event_date) }].concat(
+    HERO_EVENTS.map((choice) => ({ ...choice, date: formatEventDate(choice.date) })),
+  );
+  const heroTabs = heroChoices
+    .map((choice, i) => `<button type="button" aria-pressed="${i === 0}" data-name="${escapeHtml(choice.name)}" data-date="${escapeHtml(choice.date)}">${choice.label}</button>`)
+    .join("");
   const sampleLink = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const sampleLinkText = escapeHtml(sampleLink.replace(/^https?:\/\//, ""));
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
@@ -131,6 +158,7 @@ ${STYLES}
 </div>
 </div>
 </a>
+<div class="hero-tabs" role="group" aria-label="Sample event" hidden>${heroTabs}</div>
 </div>
 <section class="how" aria-labelledby="how-title">
 <h2 id="how-title">Guests don't install anything</h2>
@@ -173,6 +201,7 @@ ${questions}
 </main>
 <footer><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${COUNTER_SCRIPT}
+${HERO_TABS_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;
