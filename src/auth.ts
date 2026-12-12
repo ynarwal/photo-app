@@ -3,6 +3,9 @@ import { escapeHtml, html } from "./html";
 import { STYLES } from "./pages/styles";
 
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
+const LOGIN_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+const LOGIN_LIMIT_PER_EMAIL = 5;
+const LOGIN_LIMIT_PER_IP = 20;
 const SESSION_TTL_S = 30 * 24 * 60 * 60;
 const SESSION_COOKIE = "session";
 export const FROM_ADDRESS = "photos@ynarwal.com";
@@ -82,6 +85,23 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
     if (isPopup) return popupReply(400, "Please enter a valid email address.");
     return hostAuthPage("Sign in", "Please enter a valid email address.", `<p><a href="/login">Try again</a></p>`, 400);
   }
+
+  const now = Date.now();
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const ipRecent = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE ip = ? AND attempted_at > ?")
+    .bind(ip, now - LOGIN_LIMIT_WINDOW_MS)
+    .first<{ n: number }>();
+  // Tokens have no created_at; it is expires_at minus the token lifetime.
+  const emailRecent = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE email = ? AND expires_at > ?")
+    .bind(email, now - LOGIN_LIMIT_WINDOW_MS + LOGIN_TOKEN_TTL_MS)
+    .first<{ n: number }>();
+  const isOverLimit = ipRecent!.n >= LOGIN_LIMIT_PER_IP || emailRecent!.n >= LOGIN_LIMIT_PER_EMAIL;
+  if (isOverLimit) {
+    const message = "Too many sign-in emails requested. Please wait an hour and try again.";
+    if (isPopup) return popupReply(429, message);
+    return hostAuthPage("Sign in", message, `<p><a href="/login">Try again later</a></p>`, 429);
+  }
+  await env.DB.prepare("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, now).run();
 
   const token = randomToken();
   await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)")
