@@ -30,14 +30,19 @@ const DIGEST_THUMBS = 4;
 const RECAP_DELAY_DAYS = 3;
 const RECAP_THUMBS = 8;
 
+// Whole UTC calendar days to expiry, so "today" and "tomorrow" fall on the right days.
+function calendarDaysLeft(expiresAt: number, now: number): number {
+  return Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
+}
+
 export function daysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
-  const days = Math.max(0, Math.ceil((expiresAt - now) / DAY_MS));
+  const days = calendarDaysLeft(expiresAt, now);
   return { text: `${days} ${days === 1 ? "day" : "days"} left`, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
 }
 
 // HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
 export function formatExpiry(expiresAt: number, now = Date.now()): string {
-  const days = Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
+  const days = calendarDaysLeft(expiresAt, now);
   const text = days === 0 ? "Expires today" : days === 1 ? "Expires tomorrow" : `Expires in ${days} days`;
   return days < EXPIRY_WARNING_DAYS ? `<span class="warn">${text}</span>` : text;
 }

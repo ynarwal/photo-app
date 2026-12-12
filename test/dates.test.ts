@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { daysLeft } from "../src/expiry";
 import { formatEventDate, formatExpiry } from "../src/index";
 
 const NOW = Date.UTC(2026, 11, 9, 15, 0);
@@ -10,6 +11,22 @@ describe("formatEventDate", () => {
   });
   it("adds the year for other years", () => {
     expect(formatEventDate("2027-02-14", NOW)).toBe("Sun 14 Feb 2027");
+  });
+});
+
+describe("daysLeft and formatExpiry", () => {
+  it("show the same number at every time of day", () => {
+    const expiresAt = Date.UTC(2027, 2, 10, 12, 0);
+    for (const hour of [0, 1, 11, 12, 13, 23]) {
+      const now = Date.UTC(2026, 11, 9, hour, 30);
+      const band = daysLeft(expiresAt, now).text.match(/\d+/)![0];
+      const line = formatExpiry(expiresAt, now).match(/\d+/)![0];
+      expect(band).toBe(line);
+    }
+  });
+  it("agree on today and tomorrow", () => {
+    expect(daysLeft(NOW + 3 * 60 * 60 * 1000, NOW).text).toBe("0 days left");
+    expect(daysLeft(NOW + DAY, NOW).text).toBe("1 day left");
   });
 });
 
