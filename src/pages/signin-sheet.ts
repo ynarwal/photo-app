@@ -13,6 +13,11 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 <div id="signin-sent-view" hidden>
 <h2>Check your email</h2>
 <p class="hint">We sent you a sign-in link.</p>
+<form id="signin-code-form">
+<label>Or type the 6-digit code from the email <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required></label>
+<p id="signin-code-error" class="error" role="alert" hidden></p>
+<button type="submit">Sign in with code</button>
+</form>
 <p id="signin-resend-error" class="error" role="alert" hidden></p>
 <button type="button" id="signin-resend" class="secondary" disabled>Send again</button>
 <button type="button" id="signin-again" class="secondary">Use a different email</button>
@@ -86,6 +91,26 @@ form.addEventListener("submit", async (e) => {
   formView.hidden = true;
   sentView.hidden = false;
   startCountdown();
+});
+const codeForm = document.getElementById("signin-code-form");
+const codeError = document.getElementById("signin-code-error");
+codeForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  codeError.hidden = true;
+  const body = new FormData(codeForm);
+  body.set("email", new FormData(form).get("email"));
+  let reply;
+  try {
+    reply = await (await fetch("/login/code", { method: "POST", body })).json();
+  } catch {
+    reply = { ok: false, message: "We couldn’t check the code. Please try again." };
+  }
+  if (reply.ok) {
+    location.href = "/host";
+    return;
+  }
+  codeError.textContent = reply.message;
+  codeError.hidden = false;
 });
 resend.addEventListener("click", async () => {
   resend.disabled = true;

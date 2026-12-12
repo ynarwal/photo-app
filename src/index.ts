@@ -16,7 +16,7 @@ import {
   setGuestFaces,
 } from "./event-page";
 import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
-import { loginPage, logout, sendLoginEmail, sessionEmail, verifyLogin } from "./auth";
+import { loginPage, logout, sendLoginEmail, sessionEmail, verifyCode, verifyLogin } from "./auth";
 import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./client-scripts";
 import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
 import { ERROR_PAGE } from "./pages/not-found";
@@ -145,6 +145,7 @@ app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
 app.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 app.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
+app.post("/login/code", (c) => verifyCode(c.req.raw, c.env));
 app.get("/host", (c) => hostHome(c.req.raw, c.env));
 app.get("/host/new", (c) => newEventForm(c.req.raw, c.env));
 app.post("/host", (c) => createEvent(c.req.raw, c.env));
