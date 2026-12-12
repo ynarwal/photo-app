@@ -6,6 +6,7 @@ import { Layout, renderPage } from "./layout";
 import { WRAPPERS, parseWrapper } from "./wrapper";
 import { EVENT_COLUMNS, type EventRow } from "./expiry";
 import { AppBar } from "./host";
+import { attachmentHeader, slug } from "./photos";
 
 export const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
 const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
@@ -163,6 +164,25 @@ function CardsPage({ event, layout, paper }: { event: KitEvent; layout: CardLayo
       <script type="module" src={clientScriptUrl("print")} />
     </Layout>
   );
+}
+
+export const QR_FILE_PATH_PATTERN = /^\/host\/events\/(\d+)\/qr\.svg$/;
+
+export async function qrFile(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return notFound();
+  const event = await env.DB.prepare("SELECT name, share_token FROM events WHERE id = ? AND host_email = ?")
+    .bind(id, email)
+    .first<{ name: string; share_token: string }>();
+  if (!event) return notFound();
+  return new Response(qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`), {
+    headers: {
+      "content-type": "image/svg+xml",
+      "content-disposition": attachmentHeader(`${slug(event.name, "event")}-qr.svg`),
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
 }
 
 export async function cardsPage(request: Request, env: Env, id: string): Promise<Response> {

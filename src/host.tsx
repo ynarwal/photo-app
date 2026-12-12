@@ -12,7 +12,7 @@ import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_CSS, RevealForm, RevealTime, parseReveal } from "./reveal";
 import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
-import { CARDS_PATH_PATTERN, cardsPage } from "./print-kit";
+import { CARDS_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsPage, qrFile } from "./print-kit";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
@@ -305,6 +305,10 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           {raw(QR_ICON)}
           Show QR code
         </button>
+        <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download>
+          {raw(QR_ICON)}
+          Download QR code
+        </a>
         <button type="button" class="secondary action" id="messages">
           {raw(NOTE_ICON)}
           Messages
@@ -1299,6 +1303,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (eventMatch && isGet) return hostEventPage(request, env, eventMatch[1]!);
   const cardsMatch = CARDS_PATH_PATTERN.exec(path);
   if (cardsMatch && isGet) return cardsPage(request, env, cardsMatch[1]!);
+  const qrFileMatch = QR_FILE_PATH_PATTERN.exec(path);
+  if (qrFileMatch && isGet) return qrFile(request, env, qrFileMatch[1]!);
   const revokeMatch = REVOKE_PATH_PATTERN.exec(path);
   if (revokeMatch && isPost) return revokeLink(request, env, revokeMatch[1]!);
   const facesMatch = FACES_PATH_PATTERN.exec(path);
