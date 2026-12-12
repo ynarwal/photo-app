@@ -81,4 +81,15 @@ describe("viewer actions", () => {
     expect(html).toContain('count === "1" ? "Like" : "Likes"');
     expect(bar).toContain('id="position"');
   });
+
+  it("has a hidden comment character count that appears 50 characters before the limit", async () => {
+    const token = "d3".repeat(16);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind("host@example.com", "Party", "2026-06-01", token, Date.now())
+      .run();
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } });
+    const html = await res.text();
+    expect(html).toContain('id="comment-chars" hidden');
+    expect(html).toContain("const COMMENT_COUNT_FROM = 450;");
+  });
 });
