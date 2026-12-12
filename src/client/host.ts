@@ -138,6 +138,10 @@ document.addEventListener("click", (e) => {
 function refreshSettings(page: Document) {
   const openId = settingsSheets.querySelector("dialog[open]")?.id;
   for (const id of ROW_GROUPS) document.getElementById(id)!.innerHTML = page.getElementById(id)!.innerHTML;
+  const checklist = document.getElementById("checklist");
+  const savedChecklist = page.getElementById("checklist");
+  if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
+  if (checklist && !savedChecklist) checklist.remove();
   document.querySelector(".cover-hero")!.innerHTML = page.querySelector(".cover-hero")!.innerHTML;
   settingsSheets.innerHTML = page.getElementById("settings-sheets")!.innerHTML;
   for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
