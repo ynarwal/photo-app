@@ -108,7 +108,7 @@ function syncEmpty() {
 async function loadList() {
   const res = await fetch(base).catch(() => null);
   if (!res || !res.ok) {
-    statusLine.textContent = "Couldn't load the guestbook. Check your connection and try again.";
+    statusLine.textContent = "Couldn’t load the guestbook. Check your connection and try again.";
     return;
   }
   const data = (await res.json()) as { messages: Message[] };
@@ -280,7 +280,7 @@ noteForm.addEventListener("submit", async (e) => {
   const res = await fetch(base, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body }) }).catch(() => null);
   sendNote.disabled = false;
   if (!res || !res.ok) {
-    showNoteError(await errorText(res, "Couldn't send your note."));
+    showNoteError(await errorText(res, "Couldn’t send your note."));
     return;
   }
   note.value = "";
@@ -306,7 +306,7 @@ sendVoice.addEventListener("click", async () => {
   }).catch(() => null);
   sendVoice.disabled = false;
   if (!res || !res.ok) {
-    showVoiceError(await errorText(res, "Couldn't send your voice message."));
+    showVoiceError(await errorText(res, "Couldn’t send your voice message."));
     return;
   }
   addMessage((await res.json()) as Message, "Your voice message is in the guestbook.");
@@ -330,7 +330,7 @@ deleteSheet?.querySelector("#gb-delete-confirm")!.addEventListener("click", asyn
   const res = await fetch(`${base}/${item.dataset.id}/delete`, { method: "POST" }).catch(() => null);
   const isGone = res !== null && (res.ok || res.status === 404);
   if (!isGone) {
-    statusLine.textContent = "Couldn't delete the message. Try again.";
+    statusLine.textContent = "Couldn’t delete the message. Try again.";
     deleteSheet.close();
     return;
   }

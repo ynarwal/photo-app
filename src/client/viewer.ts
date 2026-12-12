@@ -478,7 +478,7 @@ const commentForm = byId<HTMLFormElement>("comment-form");
 commentForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!host.guest()) {
-    host.askName("What's your name?", () => commentForm.requestSubmit());
+    host.askName("What’s your name?", () => commentForm.requestSubmit());
     return;
   }
   const id = current!.dataset.id!;
@@ -499,7 +499,7 @@ commentForm.addEventListener("submit", async (e) => {
     button.textContent = idleLabel;
   }
   if (!res || !res.ok) {
-    host.showToast("Couldn't post the comment.");
+    host.showToast("Couldn’t post the comment.");
     return;
   }
   commentInput.value = "";
@@ -563,7 +563,7 @@ const LIKE_FORMAT = new Intl.NumberFormat("en");
 const likesInFlight = new Set<string>();
 async function toggleLike(figure: HTMLElement) {
   if (!host.guest()) {
-    host.askName("What's your name?", () => toggleLike(figure));
+    host.askName("What’s your name?", () => toggleLike(figure));
     return;
   }
   const button = figure.querySelector<HTMLElement>("button.like")!;
@@ -633,7 +633,7 @@ downloadLink.addEventListener("click", async (e) => {
 // ---- Delete
 
 byId("delete").addEventListener("click", () => {
-  byId("delete-title").textContent = host.isHost ? "Delete this photo for everyone? This can't be undone." : "Delete your photo? This can't be undone.";
+  byId("delete-title").textContent = host.isHost ? "Delete this photo for everyone? This can’t be undone." : "Delete your photo? This can’t be undone.";
   deleteSheet.showModal();
 });
 byId("delete-cancel").addEventListener("click", () => deleteSheet.close());
@@ -661,7 +661,7 @@ deleteSheet.addEventListener("pointerup", (e) => {
 byId("delete-confirm").addEventListener("click", async () => {
   const res = await fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" });
   if (!res.ok) {
-    host.showToast("Couldn't delete the photo.");
+    host.showToast("Couldn’t delete the photo.");
     return;
   }
   const figure = figureOf(current!);

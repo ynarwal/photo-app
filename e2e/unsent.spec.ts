@@ -80,15 +80,15 @@ test("a photo the server rejects shows as failed on its tile with Retry and Remo
 
   const failedTiles = page.locator('.uploading[data-state="failed"]');
   await expect(failedTiles).toHaveCount(2);
-  await expect(failedTiles.first().getByRole("img", { name: "Didn't upload" })).toBeVisible();
+  await expect(failedTiles.first().getByRole("img", { name: "Didn’t upload" })).toBeVisible();
   await expect(page.locator("#upload-sheet")).not.toBeVisible();
-  await expect(page.locator("#status")).toContainText("2 didn't upload, tap to retry");
+  await expect(page.locator("#status")).toContainText("2 didn’t upload, tap to retry");
 
   await failedTiles.first().locator("button.local").click();
   await expect(page.locator("#unsent-reason")).toContainText("Not allowed");
   await page.getByRole("button", { name: "Remove" }).click();
   await expect(page.locator(".uploading")).toHaveCount(1);
-  await expect(page.locator("#status")).toContainText("1 didn't upload, tap to retry");
+  await expect(page.locator("#status")).toContainText("1 didn’t upload, tap to retry");
 
   reject = false;
   await page.locator("#status button").click();
@@ -149,21 +149,21 @@ test("a file the browser can't read says why, offers Remove without Retry, isn't
   const failedTiles = page.locator('.uploading[data-state="failed"]');
   await expect(failedTiles).toHaveCount(2);
   await expect(page.locator("#status button")).toHaveCount(0);
-  await expect(page.locator("#status")).toContainText("2 photos can't be uploaded");
+  await expect(page.locator("#status")).toContainText("2 photos can’t be uploaded");
   await expect(page.locator("#status")).not.toContainText("retry");
 
   const heic = failedTiles.filter({ hasText: "IMG_0004.HEIC" });
   await expect(heic.locator("img")).toBeHidden();
   await expect(heic.locator(".filename")).toBeVisible();
   await heic.locator("button.local").click();
-  await expect(page.locator("#unsent-reason")).toContainText("This browser can't open IMG_0004.HEIC. Try again from your phone's camera roll.");
-  await expect(page.locator("#unsent-reason")).not.toContainText("isn't an image");
+  await expect(page.locator("#unsent-reason")).toContainText("This browser can’t open IMG_0004.HEIC. Try again from your phone’s camera roll.");
+  await expect(page.locator("#unsent-reason")).not.toContainText("isn’t an image");
   await expect(page.locator("#unsent-retry")).toBeHidden();
   await expect(page.locator("#unsent-img")).toBeHidden();
   await page.getByRole("button", { name: "Remove" }).click();
 
   await expect(page.locator(".uploading")).toHaveCount(1);
-  await expect(page.locator("#status")).toContainText("1 photo can't be uploaded");
+  await expect(page.locator("#status")).toContainText("1 photo can’t be uploaded");
 });
 
 test("an unreadable file doesn't count in the retry button next to a retryable failure", async ({ browser, page }) => {
@@ -176,7 +176,7 @@ test("an unreadable file doesn't count in the retry button next to a retryable f
     { name: "IMG_0004.HEIC", mimeType: "image/heic", buffer: Buffer.from("nope") },
   ]);
   await expect(page.locator('.uploading[data-state="failed"]')).toHaveCount(2);
-  await expect(page.locator("#status button")).toHaveText("1 didn't upload, tap to retry");
+  await expect(page.locator("#status button")).toHaveText("1 didn’t upload, tap to retry");
   await page.locator('.uploading[data-state="failed"]').filter({ hasText: "a.png" }).locator("button.local").click();
   await expect(page.locator("#unsent-retry")).toBeVisible();
 });

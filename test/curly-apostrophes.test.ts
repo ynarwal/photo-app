@@ -6,6 +6,7 @@ const ORIGIN = "https://example.com";
 const EMAIL = "curly@example.com";
 const SESSION = "s-curly";
 const STRAIGHT_APOSTROPHE = /\p{L}'\p{L}/u;
+const STRAIGHT_QUOTE = /"/;
 
 async function hash(token: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -24,8 +25,8 @@ async function get(path: string, cookie = ""): Promise<string> {
 }
 
 function expectCurly(html: string) {
-  const text = visibleText(html);
-  const match = text.match(STRAIGHT_APOSTROPHE);
+  const text = visibleText(html).replace(/&quot;|&#34;/g, '"');
+  const match = text.match(STRAIGHT_APOSTROPHE) ?? text.match(STRAIGHT_QUOTE);
   const around = match ? text.slice(Math.max(0, match.index! - 30), match.index! + 30) : "";
   expect(around).toBe("");
 }

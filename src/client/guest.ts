@@ -72,7 +72,7 @@ addEventListener("scroll", syncBand, { passive: true });
 syncBand();
 meButton.addEventListener("click", () => {
   if (!GUEST) {
-    askName("What's your name?", null, meButton);
+    askName("What’s your name?", null, meButton);
     return;
   }
   if (!meSheet.querySelector("form")) {
@@ -328,7 +328,7 @@ function showError(el: HTMLElement, message: string): void {
 async function albumRequest(path: string, name: string): Promise<Response | null> {
   const res = await fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
   if (res.ok) return res;
-  showError(albumNameError!, (await res.text()) || "Couldn't save the album.");
+  showError(albumNameError!, (await res.text()) || "Couldn’t save the album.");
   return null;
 }
 function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
@@ -398,7 +398,7 @@ document.getElementById("album-delete-cancel")?.addEventListener("click", () => 
 document.getElementById("album-delete-confirm")?.addEventListener("click", async () => {
   const res = await fetch(`/e/${TOKEN}/albums/${activeAlbum}/delete`, { method: "POST" });
   if (!res.ok) {
-    showError(albumDeleteError!, "Couldn't delete the album.");
+    showError(albumDeleteError!, "Couldn’t delete the album.");
     return;
   }
   const id = activeAlbum;
@@ -614,7 +614,7 @@ shareButton.addEventListener("click", async () => {
     await navigator.share({ files });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return;
-    showToast("Couldn't share the photos. Try again.");
+    showToast("Couldn’t share the photos. Try again.");
   } finally {
     shareButton.disabled = false;
     shareButton.classList.remove("busy");
@@ -723,7 +723,7 @@ optinSwitch?.addEventListener("change", async () => {
   const res = await fetch(`/e/${TOKEN}/faces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin: want }) }).catch(() => null);
   if (res && res.ok) return;
   optinSwitch.checked = !want;
-  status.textContent = "Couldn't save your choice. Try again.";
+  status.textContent = "Couldn’t save your choice. Try again.";
 });
 
 // Email digest
@@ -739,7 +739,7 @@ digestForm.addEventListener("submit", async (e) => {
     return;
   }
   digestDone = true;
-  digestForm.innerHTML = "<p role='status'>Thanks! We'll email you at most once a day.</p>";
+  digestForm.innerHTML = "<p role='status'>Thanks! We’ll email you at most once a day.</p>";
 });
 
 // Uploads
@@ -896,14 +896,14 @@ byId("name-close").addEventListener("click", () => nameSheet.close());
 document.addEventListener("guestbook-need-name", (e) => {
   const then = (e as CustomEvent<() => void>).detail;
   if (GUEST) then();
-  else askName("Who's writing?", then);
+  else askName("Who’s writing?", then);
 });
 function startUpload(): void {
   if (GUEST) {
     pick.click();
     return;
   }
-  askName("Who's taking these?", () => pick.click());
+  askName("Who’s taking these?", () => pick.click());
 }
 shutter.addEventListener("click", () => {
   const albumChoices = albumSheet ? [...albumSheet.querySelectorAll("input")] : [];
