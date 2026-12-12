@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { commentInitials, commentTime, photoTime } from "./comment-format";
+import { commentInitials, commentTime, keyboardOffset, photoTime } from "./comment-format";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
@@ -1234,6 +1234,15 @@ const WIDE = matchMedia("(min-width: 900px)");
 const commentsPanel = document.getElementById("comments-panel");
 const commentsScrim = document.getElementById("comments-scrim");
 const commentsBtn = document.getElementById("comments-btn");
+function placeCommentsAboveKeyboard() {
+  const vv = window.visualViewport;
+  const offset = vv && !WIDE.matches ? keyboardOffset(window.innerHeight, vv) : 0;
+  commentsPanel.style.bottom = offset ? offset + "px" : "";
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", placeCommentsAboveKeyboard);
+  window.visualViewport.addEventListener("scroll", placeCommentsAboveKeyboard);
+}
 function commentsOpen() { return commentsPanel.classList.contains("open"); }
 function openComments() {
   commentsPanel.classList.add("open");
@@ -1244,6 +1253,7 @@ function openComments() {
 function closeComments() {
   if (!commentsOpen()) return;
   commentsPanel.classList.remove("open");
+  commentsPanel.style.bottom = "";
   commentsScrim.hidden = true;
   commentsBtn.focus();
 }
@@ -1278,6 +1288,7 @@ WIDE.addEventListener("change", () => {
 function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
 ${commentInitials.toString()}
 ${commentTime.toString()}
+${keyboardOffset.toString()}
 ${photoTime.toString()}
 function commentRow(photoId, c) {
   const row = document.createElement("div");
