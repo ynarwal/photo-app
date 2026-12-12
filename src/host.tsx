@@ -1,4 +1,5 @@
 import { raw } from "hono/html";
+import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, COPY_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, TARGET_ICON, UNLINK_ICON, ZIP_ICON } from "./icons";
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
@@ -6,7 +7,7 @@ import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, type EventRow } from "./expiry";
-import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
+import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "./messages";
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_CSS, RevealForm, RevealTime, parseReveal } from "./reveal";
@@ -25,7 +26,6 @@ export async function removePhoto(env: Env, event: EventRow, id: string): Promis
   return new Response(null, { status: 204 });
 }
 
-const BACK_ICON =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
 function AppBar({ title, right, count, dateline }: { title: string; right?: Child; count?: number; dateline?: string }) {
   return (
@@ -47,14 +47,6 @@ function AppBar({ title, right, count, dateline }: { title: string; right?: Chil
   );
 }
 
-const COPY_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
-const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
-const PRINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></svg>';
-const CARDS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>';
-const SLIDESHOW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 8.5v5l4-2.5z"/><path d="M8 22h8"/></svg>';
-const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-const QR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h3v3h-3zM20 14v6h-3"/></svg>';
-const ZIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>';
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {
@@ -599,7 +591,7 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           Show QR code
         </button>
         <button type="button" class="secondary action" id="messages">
-          {raw(MESSAGES_ICON)}
+          {raw(NOTE_ICON)}
           Messages
         </button>
         <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
@@ -832,17 +824,6 @@ function ExtendForm({ event }: { event: HostEvent }) {
   );
 }
 
-const CHEVRON_ICON = '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
-const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
-const FACE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5"/></svg>';
-const PERSON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
-const PALETTE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.9-.7-1.3-.7-2.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>';
-const NOTE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
-const TARGET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
-const UNLINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 3.5 8.5M4 4l16 16"/></svg>';
-const EXTEND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 
@@ -915,7 +896,7 @@ function SettingsGroup({ event }: { event: HostEvent }) {
       <div class="group" id="settings-card">
         <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} />
         <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} />
-        {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
+        {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
         {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they're in" value={onOff(event.faces_enabled === 1)} /> : null}
         <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
       </div>

@@ -1,4 +1,5 @@
 import { raw } from "hono/html";
+import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "./icons";
 import { sessionEmail } from "./auth";
 import { badRequest, notFound } from "./html";
 
@@ -23,12 +24,6 @@ export type Challenge = { id: number; name: string; done: number };
 type ChallengeAction = "up" | "down" | "remove";
 type HostChallenge = { id: number; name: string };
 
-const CAMERA_PLUS_ICON =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
-const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const UP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
-const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-const REMOVE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
 export function challengesStatement(env: Env, eventId: number, gid: string): D1PreparedStatement {
   return env.DB.prepare(
@@ -150,7 +145,7 @@ export function ChallengeSection({ eventId, challenges }: { eventId: number; cha
                   {raw(DOWN_ICON)}
                 </button>
                 <button type="submit" formaction={`${base}/${c.id}/remove`} class="danger remove" aria-label={`Remove ${c.name}`}>
-                  {raw(REMOVE_ICON)}
+                  {raw(CLOSE_ICON)}
                 </button>
               </form>
             </li>

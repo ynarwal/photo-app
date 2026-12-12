@@ -10,7 +10,6 @@ type Mode = "write" | "recording" | "review";
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 const AUDIO_BITS_PER_SECOND = 64000;
 const TICK_MS = 250;
-const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -76,7 +75,7 @@ function row(message: Message): HTMLLIElement {
     remove.type = "button";
     remove.className = "remove";
     remove.setAttribute("aria-label", `Delete message from ${message.guest_name}`);
-    remove.innerHTML = DELETE_ICON;
+    remove.innerHTML = byId<HTMLTemplateElement>("gb-delete-icon").innerHTML;
     meta.append(remove);
   }
   item.append(meta);
