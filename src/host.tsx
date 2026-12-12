@@ -81,7 +81,7 @@ function EventRow({ event }: { event: EventCard }) {
       {event.cover_id ? (
         <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} alt="" loading="lazy" />
       ) : (
-        <span class="cover" aria-hidden="true">
+        <span class="cover letter" style={`background: ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} aria-hidden="true">
           {Array.from(event.name)[0]?.toUpperCase() ?? ""}
         </span>
       )}
@@ -1214,7 +1214,17 @@ a.new-event { display: none; }
 .who { margin: 0 0 var(--space-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 .new-sheet-hint { margin: 0 0 var(--space-sm); color: var(--muted); }
+.event-group { margin: 0 0 var(--space-lg); }
+.group-title { margin: 0 0 var(--space-sm); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+body.host a.row .cover.letter { color: var(--print-white); }
+body.host a.row .text small:not(.stamp) { font-size: 1rem; line-height: 1.5; }
 @media (min-width: 900px) {
+  body.host { max-width: 75rem; }
+  body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: var(--space-md); }
+  body.host a.row { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+  body.host a.row .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; font-size: 3rem; }
+  body.host a.row .text { padding: var(--space-md); }
+  body.host a.row .chev { display: none; }
   a.fab { display: none; }
   body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); margin-bottom: var(--space-md); border-radius: var(--radius-control); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; text-decoration: none; }
 }
@@ -1258,7 +1268,31 @@ function NewEventSheet() {
   );
 }
 
+function EventGroup({ title, events }: { title: string; events: EventCard[] }) {
+  if (events.length === 0) return null;
+  return (
+    <section class="event-group" aria-label={title}>
+      <h2 class="group-title">{title}</h2>
+      <div class="events">
+        {events.map((event) => (
+          <EventRow event={event} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+// Upcoming: today and later, soonest first. Past: earlier days, newest first.
+export function groupEvents(events: EventCard[], today: string): { upcoming: EventCard[]; past: EventCard[] } {
+  const byDate = [...events].sort((a, b) => a.event_date.localeCompare(b.event_date) || a.id - b.id);
+  return {
+    upcoming: byDate.filter((event) => event.event_date >= today),
+    past: byDate.filter((event) => event.event_date < today).reverse(),
+  };
+}
+
 function HostHomePage({ email, events }: { email: string; events: EventCard[] }) {
+  const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const account = (
     <form method="post" action="/logout" class="account">
       <button type="submit" class="secondary">
@@ -1276,11 +1310,10 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
         New event
       </a>
       {events.length ? (
-        <div class="events">
-          {events.map((event) => (
-            <EventRow event={event} />
-          ))}
-        </div>
+        <>
+          <EventGroup title="Upcoming" events={upcoming} />
+          <EventGroup title="Past" events={past} />
+        </>
       ) : (
         <section class="empty-state" aria-labelledby="empty-title">
           <h2 id="empty-title">No events yet</h2>
@@ -1309,7 +1342,10 @@ async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS},
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
-      (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1) AS cover_id
+      COALESCE(
+        (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
+        (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)
+      ) AS cover_id
     FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
   )
     .bind(email)

@@ -91,7 +91,7 @@ describe("host events", () => {
     const cookie = await signIn("theme@example.com");
     await create(cookie, { name: "row party", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><span class="cover" aria-hidden="true">R<\/span>/);
+    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><span class="cover letter" style="background: #1f4fd8" aria-hidden="true">R<\/span>/);
     expect(page).toContain("<strong>row party</strong>");
     expect(page).toContain("· 0 photos</small>");
     expect(page).not.toContain("<img");
