@@ -3,7 +3,7 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
-import { photoAlt } from "../comment-format";
+import { dayLabel, photoAlt } from "../comment-format";
 
 type PageConfig = {
   token: string;
@@ -117,6 +117,31 @@ function labelTiles(tiles: Iterable<Element>): void {
   }
 }
 labelTiles([grid]);
+
+function gridFigures(): HTMLElement[] {
+  return [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE");
+}
+
+// Full-width day rows, only when the loaded photos span several days and the order is by time.
+function renderDays(): void {
+  for (const old of grid.querySelectorAll(".day-divider")) old.remove();
+  if (SORT !== "newest" && SORT !== "oldest") return;
+  const dated = gridFigures().filter((f) => f.querySelector<HTMLElement>("button.open")?.dataset.at);
+  const labelOf = (f: HTMLElement) => dayLabel(Number(f.querySelector<HTMLElement>("button.open")!.dataset.at));
+  const days = new Set(dated.map(labelOf));
+  if (days.size < 2) return;
+  let previous = "";
+  for (const figure of dated) {
+    const label = labelOf(figure);
+    if (label === previous) continue;
+    previous = label;
+    const divider = document.createElement("h2");
+    divider.className = "day-divider";
+    divider.textContent = label;
+    divider.hidden = activeAlbum !== "";
+    figure.before(divider);
+  }
+}
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
 const filterSheet = byId<HTMLDialogElement>("filter-sheet");
 let activeAlbum = "";
@@ -142,9 +167,10 @@ function revealPressedTab(): void {
 function selectAlbum(id: string): void {
   activeAlbum = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
   for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
-  for (const f of grid.children as HTMLCollectionOf<HTMLElement>) {
+  for (const f of gridFigures()) {
     f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
   }
+  for (const d of grid.querySelectorAll<HTMLElement>(".day-divider")) d.hidden = activeAlbum !== "";
   byId("highlights-note").hidden = activeAlbum !== "starred";
   welcomeCard?.classList.toggle("filtered", activeAlbum !== "" || MINE || BY !== "");
   setUploadAlbum(/^[0-9]+$/.test(activeAlbum) ? activeAlbum : "");
@@ -197,6 +223,7 @@ async function setView(changes: Record<string, string>): Promise<void> {
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
+  renderDays();
   byId("chips").replaceWith(view.content.getElementById("chips")!);
   for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
     input.checked = input.value === (input.name === "sort" ? SORT : BY);
@@ -216,7 +243,8 @@ if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) {
   setView({ sort: savedView.sort === "newest" ? "" : (savedView.sort ?? ""), by: savedView.by ?? "" });
 }
 
-let serverLoaded = grid.children.length;
+let serverLoaded = gridFigures().length;
+renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
 let loadingPage: Promise<void> | null = null;
@@ -242,6 +270,7 @@ function loadMore(): Promise<void> {
     unloaded = tiles.length < PAGE_SIZE ? 0 : Math.max(0, unloaded - tiles.length);
     labelTiles(fresh);
     grid.append(...fresh);
+    renderDays();
     updateCount();
   })().finally(() => {
     loadingPage = null;
@@ -467,7 +496,7 @@ function setCounter(n: number): void {
   }, COUNTER_STEP_MS);
 }
 function updateCount(): void {
-  const tiles = [...grid.children] as HTMLElement[];
+  const tiles = gridFigures();
   const n = tiles.filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
   setCounter(activeAlbum === "" ? n + unloaded : n);
   byId("empty").hidden = n > 0;
@@ -515,6 +544,7 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   if (tile) tile.replaceWith(figure);
   else if (SORT === "newest") grid.prepend(figure);
   else grid.append(figure);
+  renderDays();
   figure.classList.add("arrived");
   updateCount();
 }
@@ -807,7 +837,7 @@ let firstUploadTimer = 0;
 function celebrateFirstUpload(): void {
   if (localStorage.getItem(firstUploadKey)) return;
   localStorage.setItem(firstUploadKey, "1");
-  const ready = [...grid.children].filter((f) => !f.classList.contains("uploading"));
+  const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
   const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
   const total = ready.length + unloaded;
   const hint = byId("shutter-hint");

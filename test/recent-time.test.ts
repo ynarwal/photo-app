@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { recentTime } from "../src/comment-format";
+import { dayLabel, recentTime } from "../src/comment-format";
+
+describe("dayLabel", () => {
+  it("shows the weekday, day and month in capitals", () => {
+    expect(dayLabel(new Date(2027, 5, 14, 12).getTime())).toBe("MON 14 JUN");
+  });
+});
 
 // Local-time dates, so the tests hold in any timezone. NOW is Friday 15 Jan 2027, 9:50 pm.
 const NOW = new Date(2027, 0, 15, 21, 50).getTime();

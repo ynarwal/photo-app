@@ -18,6 +18,13 @@ export function photoAlt(name: string, createdAt: number): string {
   return `Photo by ${name}, ${time}`;
 }
 
+// "SAT 14 JUN", in the viewer's time zone.
+export function dayLabel(createdAt: number): string {
+  const parts = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(createdAt));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${part("weekday")} ${part("day")} ${part("month")}`.toUpperCase();
+}
+
 // Just now, "12 min ago", "9:41 pm", "Yesterday", a weekday within a week, then the short date.
 export function recentTime(createdAt: number, now: number): string {
   const minutes = Math.floor((now - createdAt) / 60000);
