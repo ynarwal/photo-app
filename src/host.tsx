@@ -5,7 +5,7 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatEventDate, installH
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
-import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry, type EventRow } from "./expiry";
+import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, type EventRow } from "./expiry";
 import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
@@ -457,7 +457,7 @@ const HOST_EVENT_CSS = `
 .cover-hero .cover-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; margin: 0; border: 2px dashed var(--line); border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; box-sizing: border-box; }
 .cover-hero .cover-empty svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .event-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 16px 0 0; color: var(--muted); }
-.event-row .days-left { flex: 1 1 100%; }
+.event-row .extend-soon { flex: 1 1 100%; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); font: inherit; text-align: left; text-decoration: underline; }
 .event-row .guest-count { flex: 1; white-space: nowrap; }
 .event-row a.pill { width: auto; margin: 0; min-height: 48px; padding: 0 20px; }
 .appbar .counter { flex: none; padding: 2px 8px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--print-white); font: 700 1.25rem/1.3 var(--font-counter); }
@@ -522,6 +522,8 @@ function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: Eve
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = stats.guests === 1 ? `1 ${unit}` : `${stats.guests} ${unit}s`;
   const coverId = event.cover_photo_id;
+  const isClose = daysLeft(event.expires_at).soon;
+  const canExtendSoon = isClose && !event.extended;
   const placeholder = (
     <>
       {raw(CAMERA_ICON)}
@@ -545,7 +547,11 @@ function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: Eve
         )}
       </div>
       <div class="event-row">
-        <span class="days-left">{raw(formatExpiry(event.expires_at))}</span>
+        {canExtendSoon ? (
+          <button type="button" class="extend-soon" data-sheet="extend-sheet">
+            Extend by 90 days
+          </button>
+        ) : null}
         <span class="guest-count">{guests}</span>
         <a class="pill" href={`/e/${event.share_token}`}>
           Open event
