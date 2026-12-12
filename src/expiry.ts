@@ -1,7 +1,8 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
 import { emailHtml } from "./email";
-import { SHARE_ORIGIN, authPage, badRequest, formatEventDate, html, notFound, photoCount } from "./html";
+import { SHARE_ORIGIN, badRequest, formatEventDate, html, notFound, photoCount } from "./html";
+import { renderAuthPage } from "./layout";
 import { REVEALED_SQL } from "./reveal";
 
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string };
@@ -127,7 +128,7 @@ export async function subscribeDigest(request: Request, env: Env, event: EventRo
 export async function unsubscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
   if (request.method !== "GET" && request.method !== "POST") return notFound();
   await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
-  return authPage("Unsubscribed", "You're unsubscribed", "You won't get any more photo emails for this event.", "");
+  return renderAuthPage("Unsubscribed", "You're unsubscribed", "You won't get any more photo emails for this event.", "");
 }
 
 type Subscriber = { wrapper: string; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
