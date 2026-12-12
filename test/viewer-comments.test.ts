@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { commentInitials, commentTime, keyboardOffset } from "../src/comment-format";
+import { commentInitials, keyboardOffset, recentTime } from "../src/comment-format";
 
 const ORIGIN = "https://example.com";
 const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
@@ -32,16 +32,6 @@ describe("comment initials", () => {
     expect(commentInitials("leo")).toBe("L");
     expect(commentInitials("  ana maria lopez ")).toBe("AM");
     expect(commentInitials("   ")).toBe("?");
-  });
-});
-
-describe("comment time", () => {
-  it("renders relatively", () => {
-    expect(commentTime(NOW - 10_000, NOW)).toBe("now");
-    expect(commentTime(NOW - 5 * MINUTE, NOW)).toBe("5m");
-    expect(commentTime(NOW - 2 * HOUR, NOW)).toBe("2h");
-    expect(commentTime(NOW - 30 * HOUR, NOW)).toBe("yesterday");
-    expect(commentTime(NOW - 3 * DAY, NOW)).toBe("3d");
   });
 });
 

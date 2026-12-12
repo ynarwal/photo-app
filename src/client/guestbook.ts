@@ -1,6 +1,6 @@
 // The Guestbook tab on the event page. It talks to the inline page script through the "guestbook-need-name" event on document.
 
-export {};
+import { recentTime } from "../comment-format";
 
 type Message =
   | { id: string; guest_name: string; created_at: number; kind: "note"; body: string }
@@ -50,13 +50,6 @@ function formatSeconds(total: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-const SAME_DAY = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const OTHER_DAY = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-function formatTime(ms: number): string {
-  const when = new Date(ms);
-  const isToday = when.toDateString() === new Date().toDateString();
-  return (isToday ? SAME_DAY : OTHER_DAY).format(when);
-}
 
 function row(message: Message): HTMLLIElement {
   const item = document.createElement("li");
@@ -68,7 +61,7 @@ function row(message: Message): HTMLLIElement {
   who.textContent = message.guest_name;
   const time = document.createElement("time");
   time.dateTime = new Date(message.created_at).toISOString();
-  time.textContent = formatTime(message.created_at);
+  time.textContent = recentTime(message.created_at, Date.now());
   meta.append(who, time);
   if (isHost) {
     const remove = document.createElement("button");

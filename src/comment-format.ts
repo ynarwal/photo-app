@@ -8,21 +8,21 @@ export function keyboardOffset(layoutHeight: number, viewport: { height: number;
   return Math.max(0, Math.round(layoutHeight - viewport.height - viewport.offsetTop));
 }
 
-export function commentTime(createdAt: number, now: number): string {
-  const minutes = Math.floor((now - createdAt) / 60000);
-  if (minutes < 1) return "now";
-  if (minutes < 60) return minutes + "m";
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return hours + "h";
-  const days = Math.floor(hours / 24);
-  if (days === 1) return "yesterday";
-  if (days < 30) return days + "d";
-  return new Date(createdAt).toLocaleDateString();
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-export function photoTime(createdAt: number, now: number): string {
+// Just now, "12 min ago", "9:41 pm", "Yesterday", a weekday within a week, then the short date.
+export function recentTime(createdAt: number, now: number): string {
   const minutes = Math.floor((now - createdAt) / 60000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return minutes + " min ago";
-  return new Date(createdAt).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+  const created = new Date(createdAt);
+  const daysAgo = Math.round((startOfDay(new Date(now)) - startOfDay(created)) / 86400000);
+  if (daysAgo <= 0) return created.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  if (daysAgo === 1) return "Yesterday";
+  if (daysAgo < 7) return created.toLocaleDateString(undefined, { weekday: "long" });
+  const isThisYear = created.getFullYear() === new Date(now).getFullYear();
+  return created.toLocaleDateString(undefined, { day: "numeric", month: "short", year: isThisYear ? undefined : "numeric" });
 }
