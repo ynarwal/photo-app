@@ -36,7 +36,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
 
   await host.reload();
   await host.getByLabel("Welcome note").fill("Thanks for coming!\nAdd your photos below.");
-  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#cover-change").click();
   await host.locator("#cover-grid .tile").first().click();
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
@@ -71,7 +71,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
 
   await host.reload();
   await host.getByLabel("Welcome note").fill("Welcome to our weekend! ".repeat(6).slice(0, 140));
-  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#cover-change").click();
   await host.locator("#cover-grid .tile").first().click();
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
@@ -116,7 +116,7 @@ test("the host event page shows one small cover preview and picks a cover from a
   await host.reload();
   await expect(host.locator(".cover-row")).toContainText("No cover");
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
-  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#cover-change").click();
   await expect(host.locator("#cover-grid .tile")).toHaveCount(3);
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
   await host.locator("#cover-grid .tile").first().click();
@@ -125,7 +125,7 @@ test("the host event page shows one small cover preview and picks a cover from a
   await page.reload();
   await expect(page.locator(".event-cover")).toBeVisible();
 
-  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#cover-change").click();
   await host.getByRole("button", { name: "No cover" }).click();
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
   await page.reload();

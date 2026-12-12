@@ -55,7 +55,7 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   for (const size of WIDTHS) {
     await host.setViewportSize({ width: size.width, height: size.height });
     await host.goto(eventPath);
-    await host.getByRole("button", { name: "Change" }).click();
+    await host.locator("#cover-change").click();
     const tiles = host.locator("#cover-grid .tile");
     await expect(tiles).toHaveCount(2);
     const boxes = await tiles.evaluateAll((els) =>
