@@ -74,6 +74,19 @@ test("a hidden photo's URLs are refused to other guests until the reveal time", 
   expect((await dan.page.request.get(`${base}/thumb`)).status()).toBe(200);
 });
 
+test("guests see how long is left when the reveal is soon, and the line is gone after it", async ({ browser }) => {
+  const host = await signedInHost(browser, `countdown-${RUN}@example.com`);
+  const { path, id } = await createEvent(host, `Countdown ${RUN}`);
+  runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.now() + 2 * 3600_000 - 60_000} WHERE id = ${id}`);
+
+  const guest = await guestWithPhoto(browser, path, "Cleo");
+  await expect(guest.page.locator("#reveal .lead")).toHaveText("Everyone’s photos appear in 2 hours.");
+
+  runSql(`UPDATE events SET reveal_at = ${Date.now() - 1000} WHERE id = ${id}`);
+  await guest.page.reload();
+  await expect(guest.page.getByText("Everyone’s photos appear")).toHaveCount(0);
+});
+
 test("with Only me, guests only ever see their own photos", async ({ browser }) => {
   const host = await signedInHost(browser, `only-me-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Only me ${RUN}`);
