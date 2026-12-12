@@ -92,12 +92,11 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(page.locator("button.open")).toHaveCount(1);
-  await page.getByRole("button", { name: "Guestbook" }).click();
+  await page.getByRole("button", { name: "Ceremony" }).click();
 
   const guest = await browser.newPage();
   await guest.goto(hostPath);
   await joinAs(guest, "Cleo");
-  await guest.getByRole("button", { name: "Ceremony" }).click();
   await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("#grid figure")).toHaveCount(2);
 
@@ -105,17 +104,21 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await page.waitForTimeout(18000);
   await expect(button).toBeHidden();
 
-  await page.getByRole("button", { name: "Ceremony" }).click();
-  await expect(button).toHaveText("1 new photo", { timeout: 20000 });
   await page.getByRole("button", { name: "All photos" }).click();
   await expect(button).toHaveText("1 new photo");
   await page.getByRole("button", { name: "Ceremony" }).click();
+  await expect(button).toBeHidden();
+
+  await guest.getByRole("button", { name: "Ceremony" }).click();
+  await guest.locator("#pick").setInputFiles({ name: "d.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("#grid figure")).toHaveCount(3);
+  await expect(button).toHaveText("1 new photo", { timeout: 20000 });
   await button.click();
   await expect(page.locator("#grid figure:visible")).toHaveCount(1);
   await expect(page.locator("#grid figure[data-album]:visible:not([data-album=''])")).toHaveCount(1);
 });
 
-test("under Most liked,new photos go to the end of the grid", async ({ browser, page }) => {
+test("under Most liked, new photos go to the end of the grid", async ({ browser, page }) => {
   const path = await createEvent(browser, "NewPhotosLiked");
 
   await page.goto(path);
