@@ -14,6 +14,11 @@ it("crossfades page navigations, honours reduced motion, and gives grid tiles a 
   expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); }");
 });
 
+it("shows a zoom-in cursor on grid photos with a fine pointer, but not in select mode", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  expect(page).toContain("@media (pointer: fine) {\n  #grid button.open { cursor: zoom-in; }\n  body.selecting #grid button.open { cursor: default; }\n}");
+});
+
 it("uses dvh after a vh fallback for the viewer, auth pages and comments panel", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("max-height: 70vh; max-height: 70dvh;");
