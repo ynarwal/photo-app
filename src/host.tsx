@@ -2,6 +2,7 @@ import { raw } from "hono/html";
 import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, COPY_ICON, EXTEND_ICON, EYE_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, TARGET_ICON, UNLINK_ICON, ZIP_ICON } from "./icons";
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
+import { slug } from "./photos";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, notFound, photoCount, qrSvg, untilEvent } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
@@ -309,6 +310,10 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           {raw(QR_ICON)}
           Download QR code
         </a>
+        <button type="button" class="secondary action" id="download-qr-png" data-src={`/host/events/${event.id}/qr.svg`} data-filename={`${slug(event.name, "event")}-qr.png`}>
+          {raw(QR_ICON)}
+          Download QR as PNG
+        </button>
         <button type="button" class="secondary action" id="messages">
           {raw(NOTE_ICON)}
           Messages

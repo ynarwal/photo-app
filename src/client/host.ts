@@ -236,6 +236,31 @@ chartSvg.addEventListener("click", (e) => {
 const qrSheet = document.getElementById("qr-sheet") as HTMLDialogElement;
 document.getElementById("show-qr")!.addEventListener("click", () => openSheet(qrSheet));
 document.querySelector(".print")!.addEventListener("click", () => print());
+const PNG_SIZE = 1200;
+const pngButton = document.getElementById("download-qr-png")!;
+pngButton.addEventListener("click", async () => {
+  const svg = await (await fetch(pngButton.dataset.src!)).blob();
+  const url = URL.createObjectURL(svg);
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = PNG_SIZE;
+  canvas.height = PNG_SIZE;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "white";
+  context.fillRect(0, 0, PNG_SIZE, PNG_SIZE);
+  context.imageSmoothingEnabled = false;
+  context.drawImage(image, 0, 0, PNG_SIZE, PNG_SIZE);
+  URL.revokeObjectURL(url);
+  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!png) return;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(png);
+  link.download = pngButton.dataset.filename!;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+});
 const linkText = document.querySelector<HTMLElement>(".linkrow .link")!;
 function toggleLink() {
   const isOpen = linkText.classList.toggle("open");
