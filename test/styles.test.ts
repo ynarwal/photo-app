@@ -40,6 +40,13 @@ it("dims tiles and highlights viewer pills and setting rows when pressed, withou
   expect(page).toContain("button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }");
 });
 
+it("pops the like heart over 200ms when pressed and not for reduced motion", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain('button.like[aria-pressed="true"] svg { fill: currentColor; animation: like-pop 200ms ease-out; }');
+  expect(page).toContain("@keyframes like-pop { 50% { transform: scale(1.35); } }");
+  expect(page).toContain('@media (prefers-reduced-motion: reduce) { button.like[aria-pressed="true"] svg { animation: none; } }');
+});
+
 it("serves the shared stylesheet on the login page", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("<style>");

@@ -79,7 +79,9 @@ button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 4
 svg.sprite { position: absolute; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: var(--fg); }
-button.like[aria-pressed="true"] svg { fill: currentColor; }
+button.like[aria-pressed="true"] svg { fill: currentColor; animation: like-pop 200ms ease-out; }
+@keyframes like-pop { 50% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { button.like[aria-pressed="true"] svg { animation: none; } }
 button.star { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); }
 button.star svg { width: 16px; height: 16px; }
 button.star[aria-pressed="true"] { color: var(--fg); }
