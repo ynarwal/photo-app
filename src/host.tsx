@@ -80,7 +80,7 @@ function EventRow({ event }: { event: EventCard }) {
   return (
     <a class="row" href={`/host/events/${event.id}`}>
       {event.cover_id ? (
-        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} alt="" loading="lazy" />
+        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} style={`border-left: 4px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} alt="" loading="lazy" />
       ) : (
         <span class="cover letter" style={`background: ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} aria-hidden="true">
           {Array.from(event.name)[0]?.toUpperCase() ?? ""}
