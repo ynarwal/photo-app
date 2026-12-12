@@ -741,6 +741,7 @@ function selectAlbum(id) {
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
   revealPressedTab();
   updateCount();
+  showWaiting();
 }
 let viewRequest = 0;
 async function setView(changes) {
@@ -883,7 +884,7 @@ function updateCount() {
   const hasGuestbookTab = !!document.getElementById("guestbook-tab");
   document.getElementById("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
 }
-function addPhoto(id, pending, tile, name = GUEST, mine = true) {
+function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "") {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -896,7 +897,7 @@ function addPhoto(id, pending, tile, name = GUEST, mine = true) {
   button.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<CheckBadge />))});
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   button.dataset.name = name;
-  figure.dataset.album = mine ? uploadAlbum : "";
+  figure.dataset.album = mine ? uploadAlbum : album;
   if (mine) figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
   figure.append(button);
@@ -904,7 +905,7 @@ function addPhoto(id, pending, tile, name = GUEST, mine = true) {
   figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<LikeButton liked={false} count={0} />))});
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<StarButton starred={false} />))});
   if (tile) tile.replaceWith(figure);
-  else if (SORT === "oldest") grid.append(figure); else grid.prepend(figure);
+  else if (SORT === "newest") grid.prepend(figure); else grid.append(figure);
   figure.classList.add("arrived");
   updateCount();
 }
@@ -917,11 +918,15 @@ async function checkNewPhotos() {
   if (!res || !res.ok) return;
   const known = new Set([...grid.querySelectorAll("button.open")].map((b) => b.dataset.id));
   waitingPhotos = (await res.json()).photos.filter((p) => !known.has(p.id) && (BY === "" || p.name === BY));
-  newPhotosButton.hidden = waitingPhotos.length === 0;
-  newPhotosButton.textContent = waitingPhotos.length === 1 ? "1 new photo" : waitingPhotos.length + " new photos";
+  showWaiting();
+}
+function showWaiting() {
+  const inTab = waitingPhotos.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
+  newPhotosButton.hidden = inTab === 0;
+  newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
 }
 newPhotosButton.addEventListener("click", () => {
-  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false);
+  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album);
   waitingPhotos = [];
   newPhotosButton.hidden = true;
 });

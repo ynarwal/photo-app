@@ -69,3 +69,27 @@ test("new photos from others wait behind a button, and hidden pages don't check"
   await expect(page.locator("button.open")).toHaveCount(2);
   await expect(button).toBeHidden();
 });
+
+test("under Most liked, new photos go to the end of the grid", async ({ browser, page }) => {
+  const path = await createEvent(browser, "NewPhotosLiked");
+
+  await page.goto(path);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const firstId = await page.locator("button.open").first().getAttribute("data-id");
+  await page.goto(`${path}?sort=liked`);
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  const guest = await browser.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("button.open")).toHaveCount(2);
+
+  const button = page.locator("#new-photos");
+  await expect(button).toHaveText("1 new photo", { timeout: 20000 });
+  await button.click();
+  await expect(page.locator("button.open")).toHaveCount(2);
+  await expect(page.locator("button.open").first()).toHaveAttribute("data-id", firstId!);
+});

@@ -59,8 +59,8 @@ describe("slideshow", () => {
     await addEvent(token, "Names");
     await upload(token);
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);
-    const body = (await response.json()) as { ids: string[]; photos: { id: string; name: string }[] };
-    expect(body.photos).toEqual([{ id: body.ids[0], name: "Cleo" }]);
+    const body = (await response.json()) as { ids: string[]; photos: { id: string; name: string; album: string }[] };
+    expect(body.photos).toEqual([{ id: body.ids[0], name: "Cleo", album: "" }]);
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Cleo" } })).text();
     expect(page).toContain('id="new-photos"');
   });
