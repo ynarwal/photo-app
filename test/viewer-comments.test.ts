@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { commentInitials, keyboardOffset, recentTime } from "../src/comment-format";
+import { commentInitials, keyboardOffset, photoAlt, recentTime } from "../src/comment-format";
 
 const ORIGIN = "https://example.com";
 const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
@@ -89,5 +89,24 @@ describe("viewer actions", () => {
     const script = await viewerScript(html);
     const warning = /\.maxLength-(\w+)/.exec(script)![1]!;
     expect(script).toMatch(new RegExp(`[,;]${warning}=50[,;]`));
+  });
+});
+
+describe("photoAlt", () => {
+  it("names the guest and adds the time taken when known", () => {
+    const at = new Date(2026, 5, 10, 21, 41).getTime();
+    expect(photoAlt("Priya", at)).toMatch(/^Photo by Priya, 9:41\s?pm$/);
+    expect(photoAlt("Priya", 0)).toBe("Photo by Priya");
+  });
+
+  it("is set from each tile's data-at by the shipped guest script", async () => {
+    const token = "d4".repeat(16);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind("host@example.com", "Party", "2026-06-01", token, Date.now())
+      .run();
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } });
+    const url = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(await res.text())![1]!;
+    const script = await (await exports.default.fetch(`${ORIGIN}${url}`)).text();
+    expect(script).toMatch(/\.alt=\w+\(\w+\.dataset\.name\?\?"",Number\(\w+\.dataset\.at\)\)/);
   });
 });

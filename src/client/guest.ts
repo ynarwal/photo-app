@@ -3,6 +3,8 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
+import { photoAlt } from "../comment-format";
+
 type PageConfig = {
   token: string;
   isHost: boolean;
@@ -105,6 +107,16 @@ meButton.addEventListener("click", () => {
 byId("me-close").addEventListener("click", () => meSheet.close());
 
 const grid = byId("grid");
+// The server doesn't know the guest's time zone, so the time joins the alt text here.
+function labelTiles(tiles: Iterable<Element>): void {
+  for (const tile of tiles) {
+    for (const button of tile.querySelectorAll<HTMLElement>("button.open")) {
+      const img = button.querySelector("img");
+      if (img) img.alt = photoAlt(button.dataset.name ?? "", Number(button.dataset.at));
+    }
+  }
+}
+labelTiles([grid]);
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
 const filterSheet = byId<HTMLDialogElement>("filter-sheet");
 let activeAlbum = "";
@@ -183,6 +195,7 @@ async function setView(changes: Record<string, string>): Promise<void> {
   const newEnd = view.content.getElementById("grid-end")!;
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
+  labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
   byId("chips").replaceWith(view.content.getElementById("chips")!);
   for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
@@ -227,6 +240,7 @@ function loadMore(): Promise<void> {
     if (isSelecting) for (const f of fresh) f.querySelector("button.open")!.setAttribute("aria-pressed", "false");
     serverLoaded += tiles.length;
     unloaded = tiles.length < PAGE_SIZE ? 0 : Math.max(0, unloaded - tiles.length);
+    labelTiles(fresh);
     grid.append(...fresh);
     updateCount();
   })().finally(() => {
@@ -484,7 +498,7 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   button.dataset.id = id;
   const img = document.createElement("img");
   img.src = `/e/${TOKEN}/photos/${id}/thumb`;
-  img.alt = "Photo by " + name;
+  img.alt = photoAlt(name, at);
   button.append(img);
   button.insertAdjacentHTML("beforeend", CHECK_BADGE_HTML);
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
