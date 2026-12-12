@@ -26,6 +26,7 @@ describe("ready-made messages", () => {
     expect(m["last-call"]).toContain("Scan the QR code on your table");
     expect(m["last-call"]).toContain(LINK);
     expect(texts({ ...OPEN, justMe: true })["last-call"]).toContain(LINK);
+    expect(m["thank-you"]).toBe(`Thank you for celebrating with us! See and download every photo from Anna & Ben's wedding here: ${LINK}`);
     for (const event of [OPEN, { ...OPEN, passwordNeeded: true }, { ...OPEN, inviteOnly: true }, { ...OPEN, inviteOnly: true, passwordNeeded: true }, { ...OPEN, justMe: true }]) {
       for (const text of Object.values(texts(event))) expect(text.length).toBeLessThanOrEqual(TEXT_MAX);
     }
