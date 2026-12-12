@@ -1,4 +1,4 @@
-// Both functions are copied into the page script with toString(), so they must not use anything outside themselves.
+// These functions are copied into the page script with toString(), so they must not use anything outside themselves.
 
 export function commentInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -16,4 +16,11 @@ export function commentTime(createdAt: number, now: number): string {
   if (days === 1) return "yesterday";
   if (days < 30) return days + "d";
   return new Date(createdAt).toLocaleDateString();
+}
+
+export function photoTime(createdAt: number, now: number): string {
+  const minutes = Math.floor((now - createdAt) / 60000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return minutes + " min ago";
+  return new Date(createdAt).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
 }

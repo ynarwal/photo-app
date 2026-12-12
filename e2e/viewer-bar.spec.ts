@@ -45,6 +45,12 @@ test("the viewer bar stays while the comment input has focus", async ({ browser,
   await expect(page.locator("#viewer-bar")).toBeVisible();
 });
 
+test("the viewer bar shows when the photo was added", async ({ browser, page }) => {
+  await uploadTwo(page, await createEventWithPhotos(browser));
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#when")).toHaveText(/^(just now|\d+ min ago)$/);
+});
+
 async function openOnDesktop(browser: import("@playwright/test").Browser) {
   const path = await createEventWithPhotos(browser);
   const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false });

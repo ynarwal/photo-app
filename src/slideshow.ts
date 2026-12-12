@@ -38,11 +38,11 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
   // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list.
   const afterId = new URL(request.url).searchParams.get("after") ?? "";
   const anchor = afterId === "" ? null : await env.DB.prepare("SELECT created_at, rowid AS row FROM photos WHERE id = ? AND event_id = ?").bind(afterId, event.id).first<{ created_at: number; row: number }>();
-  const rows = await env.DB.prepare("SELECT id, guest_name, album_id FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) AND (? = 0 OR (created_at, rowid) > (?, ?)) ORDER BY created_at, rowid")
+  const rows = await env.DB.prepare("SELECT id, guest_name, album_id, created_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) AND (? = 0 OR (created_at, rowid) > (?, ?)) ORDER BY created_at, rowid")
     .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token), anchor ? 1 : 0, anchor?.created_at ?? 0, anchor?.row ?? 0)
-    .all<{ id: string; guest_name: string; album_id: number | null }>();
+    .all<{ id: string; guest_name: string; album_id: number | null; created_at: number }>();
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
-  const body = { ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id) })), reveal, revealed: isRevealed(reveal) };
+  const body = { ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at })), reveal, revealed: isRevealed(reveal) };
   return Response.json(body, { headers: { "cache-control": "no-store" } });
 }
 
