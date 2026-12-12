@@ -172,7 +172,37 @@ test("moving the mouse shows the slideshow controls, then hides them",async ({ b
   await expect(host.locator("body")).toHaveCSS("cursor", "none");
 });
 
-test("the host can pick 5 seconds per photo and the screen remembers it", async ({ browser, page }) => {
+test("Highlights only plays just the starred photo, and says when there are none", async ({ browser, page }) => {
+  test.setTimeout(60_000);
+  const host = await signedInHost(browser, `show-star-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Star ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+  await host.mouse.move(100, 100);
+  await host.mouse.move(300, 300);
+  await host.getByRole("button", { name: "Highlights only: off" }).click();
+  await expect(host.getByRole("button", { name: "Highlights only: on" })).toBeVisible();
+  await expect(host.locator("#highlights-fallback")).toBeVisible();
+
+  const listed = await page.request.get(`${path}/slideshow/photos`);
+  const ids = ((await listed.json()) as { ids: string[] }).ids;
+  const starred = ids[0]!;
+  runSql(`UPDATE photos SET starred_at = ${Date.now()} WHERE id = '${starred}'`);
+
+  await host.reload();
+  const shown = host.locator("#stage img.on");
+  await expect(shown).toHaveAttribute("src", `${path}/photos/${starred}/display`);
+  await expect(host.locator("#highlights-fallback")).toBeHidden();
+  for (let i = 0; i < 3; i++) {
+    await host.waitForTimeout(2_000);
+    await expect(shown).toHaveAttribute("src", `${path}/photos/${starred}/display`);
+  }
+});
+
+test("the host can pick 5 seconds per photo and the screen remembers it",async ({ browser, page }) => {
   test.setTimeout(60_000);
   const host = await signedInHost(browser, `show-speed-${RUN}@example.com`);
   const path = await createEvent(host, `Show Speed ${RUN}`);

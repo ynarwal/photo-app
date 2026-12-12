@@ -19,6 +19,8 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
 #empty[hidden] { display: none; }
+#highlights-fallback { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 14px; background: rgba(0, 0, 0, 0.6); border-radius: 999px; font-size: 0.875rem; }
+#highlights-fallback[hidden] { display: none; }
 #corner { position: fixed; left: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 45vw; }
 #credit { margin: 0; padding: 6px 12px; background: rgba(0, 0, 0, 0.6); border-radius: 999px; font-weight: 700; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #credit[hidden] { display: none; }
@@ -46,11 +48,11 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
   // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list.
   const afterId = new URL(request.url).searchParams.get("after") ?? "";
   const anchor = afterId === "" ? null : await env.DB.prepare("SELECT created_at, rowid AS row FROM photos WHERE id = ? AND event_id = ?").bind(afterId, event.id).first<{ created_at: number; row: number }>();
-  const rows = await env.DB.prepare("SELECT id, guest_name, album_id, created_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) AND (? = 0 OR (created_at, rowid) > (?, ?)) ORDER BY created_at, rowid")
+  const rows = await env.DB.prepare("SELECT id, guest_name, album_id, created_at, starred_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) AND (? = 0 OR (created_at, rowid) > (?, ?)) ORDER BY created_at, rowid")
     .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token), anchor ? 1 : 0, anchor?.created_at ?? 0, anchor?.row ?? 0)
-    .all<{ id: string; guest_name: string; album_id: number | null; created_at: number }>();
+    .all<{ id: string; guest_name: string; album_id: number | null; created_at: number; starred_at: number | null }>();
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
-  const body = { ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at })), reveal, revealed: isRevealed(reveal) };
+  const body = { ids: rows.results.map((r) => r.id), starred: rows.results.filter((r) => r.starred_at !== null).map((r) => r.id),photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at })), reveal, revealed: isRevealed(reveal) };
   return Response.json(body, { headers: { "cache-control": "no-store" } });
 }
 
@@ -97,6 +99,9 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div class="slide"></div>
           </div>
           <p id="empty">Waiting for photos…</p>
+          <p id="highlights-fallback" hidden>
+            No highlights yet, so showing all photos.
+          </p>
           <div id="corner">
             <p id="credit" hidden></p>
             <div id="join">
@@ -116,6 +121,9 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             </button>
             <button type="button" id="names" aria-pressed="true">
               Names: on
+            </button>
+            <button type="button" id="highlights" aria-pressed="false">
+              Highlights only: off
             </button>
             <select id="speed" aria-label="Seconds per photo">
               <option value="5">5 seconds</option>
