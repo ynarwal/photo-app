@@ -117,7 +117,11 @@ async function servedSampleCount(page: { request: { get(url: string): Promise<{ 
 
 test("the landing frame counter rolls up and ends on the sample count", async ({ page }) => {
   const count = await servedSampleCount(page);
+  const start = String(Math.max(0, Number(count) - 5)).padStart(3, "0");
+  await page.clock.install();
   await page.goto("/");
+  await expect(page.locator(".mockcount")).toHaveText(start);
+  await page.clock.runFor(900);
   await expect(page.locator(".mockcount")).toHaveText(count);
 });
 
@@ -131,7 +135,7 @@ test.describe("with reduced motion", () => {
   });
 });
 
-test("the headline stays whole at 320px",async ({ page }) => {
+test("the headline stays whole at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
   const h1 = page.locator("header.band h1");

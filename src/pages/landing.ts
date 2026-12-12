@@ -23,7 +23,7 @@ const timer = setInterval(() => {
 })();
 `)}</script>`;
 
-const PROMISES =["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
+const PROMISES = ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
 
 const STEPS = [
   ["Make an event", "Give it a name and a date. You sign in with a link sent to your email, so there's no password."],
