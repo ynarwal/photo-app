@@ -1266,11 +1266,12 @@ function NewEventPage({ error, values }: { error: string; values: { name: string
           Event name <input type="text" name="name" value={values.name} maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
-          Date <input type="date" name="date" value={values.date} required />
+          Date <input type="date" name="date" value={values.date} data-default-today={error ? undefined : ""} required />
         </label>
         <ModeChoice />
         <button type="submit">Create event</button>
       </form>
+      <script type="module" src={clientScriptUrl("new-event")} />
     </Layout>
   );
 }
@@ -1333,7 +1334,7 @@ function NewEventSheet() {
           Event name <input type="text" name="name" maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
-          Date <input type="date" name="date" value={new Date().toISOString().slice(0, 10)} required />
+          Date <input type="date" name="date" value={new Date().toISOString().slice(0, 10)} data-default-today required />
         </label>
         <ModeChoice />
         <button type="submit">Create event</button>
