@@ -244,6 +244,7 @@ test("the comments panel follows a downward drag, springs back, then closes", as
   await page.locator("#comments-btn").click();
   const panel = page.locator("#comments-panel");
   await expect(panel).toHaveClass(/open/);
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 
   const head = (await page.locator("#comments-panel .panel-head").boundingBox())!;
   const x = head.x + head.width / 2;
