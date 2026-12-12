@@ -124,3 +124,12 @@ describe("print kit", () => {
     expect((await cards("a4")).text).toContain('<div class="band">Share your photos</div>');
   });
 });
+
+describe("print kit tabs", () => {
+  it("use the same tab rules as the event page, with no cobalt pill of their own", async () => {
+    const { text } = await cards("tent");
+    expect(text).toContain('body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--print-white); color: var(--ink); }');
+    expect(text).toContain('@media (prefers-color-scheme: light) { body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current]');
+    expect(text).not.toContain("body.host .tabs a[aria-current] { background: var(--wrapper-cobalt)");
+  });
+});
