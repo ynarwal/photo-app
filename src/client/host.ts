@@ -103,6 +103,12 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
   const body = new FormData(form, submitter);
   const buttons = form.querySelectorAll("button");
   for (const b of buttons) b.disabled = true;
+  const switches = [...form.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
+  for (const s of switches) {
+    s.disabled = true;
+    s.closest(".switch-row")?.classList.add("saving");
+  }
+  let failed = false;
   try {
     const res = await fetch(action, { method: "POST", body, redirect: "follow" });
     if (!res.ok || !res.url.includes("/host/events/")) throw new Error("save failed");
@@ -110,9 +116,15 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
     refresh(page);
     showToast("Saved");
   } catch {
+    failed = true;
     showToast("Couldn't save. Try again.");
   }
   for (const b of buttons) b.disabled = false;
+  for (const s of switches) {
+    s.disabled = false;
+    s.closest(".switch-row")?.classList.remove("saving");
+    if (failed && submitter === null) s.checked = !s.checked;
+  }
 }
 
 const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
