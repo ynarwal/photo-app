@@ -75,6 +75,18 @@ describe("host event list", () => {
     expect(html).not.toContain("d".repeat(32));
   });
 
+  it("gives live events a copy-link button and expired events none", async () => {
+    const email = "copy@example.com";
+    const cookie = await hostCookie(email);
+    await addEvent(email, "Live", "2099-01-01", "f".repeat(32));
+    const expiredId = await addEvent(email, "Gone", "2099-01-02", "9".repeat(32));
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, expiredId).run();
+
+    const html = await page(cookie);
+    expect(html).toContain(`class="copy-row" data-link="https://photos.ynarwal.com/e/${"f".repeat(32)}"`);
+    expect(html).not.toContain("9".repeat(32));
+  });
+
   it("groups events into Upcoming (soonest first) and Past (newest first)", async () => {
     const email = "groups@example.com";
     const cookie = await hostCookie(email);
@@ -95,8 +107,8 @@ describe("host event list", () => {
   it("shows a pill with the count of photos waiting for approval, only when some are", async () => {
     const email = "waiting@example.com";
     const cookie = await hostCookie(email);
-    const busy = await addEvent(email, "Busy", "2030-01-01", "waiting-busy-token");
-    await addEvent(email, "Quiet", "2030-01-02", "waiting-quiet-token");
+    const busy = await addEvent(email, "Busy", "2030-01-01", "pill-busy-token");
+    await addEvent(email, "Quiet", "2030-01-02", "pill-quiet-token");
     for (const id of ["w1", "w2", "w3"]) {
       await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Ann', 'image/jpeg', 1, 0)").bind(id, busy).run();
     }
