@@ -61,4 +61,10 @@ describe("not found page", () => {
     expect(bodies[2]).toBe(bodies[0]);
     expect(bodies[0]).not.toContain("Secret Wedding");
   });
+
+  it("serves the landing page only at /", async () => {
+    expect((await exports.default.fetch(`${ORIGIN}/foo`)).status).toBe(404);
+    expect((await exports.default.fetch(`${ORIGIN}/e`)).status).toBe(404);
+    expect((await exports.default.fetch(`${ORIGIN}/`)).status).toBe(200);
+  });
 });
