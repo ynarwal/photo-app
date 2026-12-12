@@ -4,12 +4,13 @@ export const NOT_FOUND_LABEL = "Link not working";
 
 const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
 
-export const NOT_FOUND_PAGE = `<!DOCTYPE html>
+function messagePage(title: string, label: string, explanation: string): string {
+  return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Link not working</title>
+<title>${title}</title>
 <meta name="robots" content="noindex">
 ${STYLES}
 <style>
@@ -24,9 +25,14 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 <body class="not-found">
 <header class="band">Photos</header>
 <main>
-<p class="label">${NOT_FOUND_LABEL}</p>
-<p>${NOT_FOUND_EXPLANATION}</p>
+<p class="label">${label}</p>
+<p>${explanation}</p>
 <a class="home" href="/">Go to the home page</a>
 </main>
 </body>
 </html>`;
+}
+
+export const NOT_FOUND_PAGE = messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
+
+export const ERROR_PAGE = messagePage("Something went wrong", "Something went wrong", "That did not work on our side. Please try again in a moment.");
