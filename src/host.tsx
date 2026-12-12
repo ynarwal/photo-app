@@ -812,10 +812,10 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
         <SheetHeader>
           <h2 id="revoke-title">Revoke this link?</h2>
         </SheetHeader>
-        <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
+        <p class="hint">Printed QR codes and shared links will stop working. Guests will need the new link.</p>
         <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
           <button type="submit" id="revoke-confirm" class="danger">
-            Revoke link
+            Revoke and make a new link
           </button>
         </form>
         <button type="button" class="secondary cancel">

@@ -55,7 +55,7 @@ describe("host event page", () => {
       .bind("page-cards@example.com", "c".repeat(32), Date.now())
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
-    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Stats", "Danger", "Extend by 90 days", "Revoke link", "You can only do this once.", "The old link and QR code will stop working"].map(
+    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Stats", "Danger", "Extend by 90 days", "Revoke link", "You can only do this once.", "Printed QR codes and shared links will stop working"].map(
       (text) => body.indexOf(text, body.indexOf("<section class=\"event\">")),
     );
     expect(at.every((i) => i >= 0)).toBe(true);
@@ -95,6 +95,7 @@ describe("host event page", () => {
     expect(body).toContain('<dialog id="revoke-sheet" class="sheet"');
     const sheet = body.slice(body.indexOf('<dialog id="revoke-sheet"'), body.indexOf("</dialog>", body.indexOf('<dialog id="revoke-sheet"')));
     expect(sheet).toContain(`<form method="post" action="/host/events/${row!.id}/revoke" class="revoke"><button type="submit" id="revoke-confirm" class="danger">`);
+    expect(sheet).toContain("Revoke and make a new link");
     expect(body).not.toContain("confirm(");
     expect(body).not.toContain("button.danger.text");
   });
