@@ -307,9 +307,9 @@ dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
 dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--wrapper-cobalt); }
 dialog.sheet #album-tools { display: flex; flex-direction: column; }
-body.event .tab { min-height: 40px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-body.event .tab[aria-pressed="true"] { background: var(--print-white); color: var(--ink); }
-@media (prefers-color-scheme: light) { body.event .tab[aria-pressed="true"] { background: var(--ink); color: var(--print-white); } }
+body.event .tab, body.host .tabs a { min-height: 40px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--print-white); color: var(--ink); }
+@media (prefers-color-scheme: light) { body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--ink); color: var(--print-white); } }
 body.event #roll { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-inline: max(0px, calc((100% - var(--photos)) / 2)); }
 @media (min-width: 600px) { body.event #roll { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 900px) { body.event #roll { grid-template-columns: repeat(5, 1fr); } }

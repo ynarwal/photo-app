@@ -129,9 +129,6 @@ function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
   return `
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-sm); }
 .tabs a { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
-body.host .tabs a[aria-current] { background: var(--wrapper-cobalt); color: var(--print-white); }
-.tabs.paper a { min-height: 36px; border: 1px solid var(--line); }
-body.host .tabs.paper a[aria-current] { background: transparent; border-color: var(--fg); color: var(--fg); }
 .kit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: var(--space-sm) 0 0; }
 .kit-bar .note { flex: 1 1 12rem; margin: 0; color: var(--muted); font-size: 0.875rem; }
 button.print { width: auto; min-height: 48px; margin: 0; padding: 0 24px; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
