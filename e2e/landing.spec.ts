@@ -103,6 +103,8 @@ for (const width of [360, 1280]) {
     await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(band.getByText("Free, with no cap on photos or guests. Guests don't install or sign up for anything.")).toBeVisible();
+    await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
 }

@@ -24,7 +24,7 @@ const timer = setInterval(() => {
 })();
 `)}</script>`;
 
-const PROMISES = ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
+const PROMISE = "Free, with no cap on photos or guests. Guests don't install or sign up for anything.";
 
 const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
@@ -106,7 +106,7 @@ ${STYLES}
 <h1>One link for everyone's photos.</h1>
 <p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone.</p>
 <div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
-<ul class="promises">${items(PROMISES)}</ul>
+<p class="promise">${PROMISE}</p>
 </div>
 </header>
 <main>

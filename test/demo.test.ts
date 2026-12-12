@@ -114,7 +114,8 @@ describe("the landing page", () => {
 
   it("makes only the claims that are true today", async () => {
     const page = await (await get("/")).text();
-    for (const promise of ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"]) expect(page).toContain(`<li>${promise}</li>`);
+    expect(page).toContain(`<p class="promise">Free, with no cap on photos or guests. Guests don't install or sign up for anything.</p>`);
+    expect(page).not.toContain('class="promises"');
     expect(page).toContain("Each photo can be up to 25 MB.");
     expect(page).toContain("Nothing is sent to analytics or ad services.");
     expect(page).toContain("Events and their photos are deleted after 90 days.");

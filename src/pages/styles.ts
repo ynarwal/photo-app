@@ -410,9 +410,7 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; min-
 a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); }
 .landing a.cta.ghost { background: transparent; color: var(--link); }
 .landing a.cta.ghost:hover { background: color-mix(in srgb, var(--wrapper-cobalt) 18%, transparent); }
-.landing .promises { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); margin: var(--space-lg) 0 0; padding: 0; list-style: none; font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-.landing .promises li { display: flex; align-items: center; gap: var(--space-sm); min-height: 28px; }
-.landing .promises li::before { content: ""; width: 12px; height: 7px; margin-top: -3px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
+.landing .promise { margin: var(--space-lg) 0 0; max-width: 34rem; font-size: 1rem; line-height: 1.5; }
 .phone { display: block; width: 15rem; margin: var(--space-xl) auto 0; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); color: inherit; text-decoration: none; transition: transform 0.2s ease-out, border-color 0.2s; }
 .phone:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--wrapper-cobalt) 60%, var(--line)); }
 .phone:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
