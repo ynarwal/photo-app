@@ -7,13 +7,21 @@ export const SORTS = ["newest", "oldest", "liked"] as const;
 export type Sort = (typeof SORTS)[number];
 export const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
 
-export function NameForm({ event, value, error, button, autofocus }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean }) {
+export function NameForm({ event, value, error, button, autofocus, showPrivacy }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean; showPrivacy?: boolean }) {
   return (
     <form method="post" action={`/e/${event.share_token}/name`}>
       {error ? <p role="alert">{error}</p> : null}
       <label>
         Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus={autofocus} />
       </label>
+      {showPrivacy ? (
+        <p class="join-privacy">
+          Only people with this event's link see your photos.{" "}
+          <a href="/privacy" target="_blank" rel="noopener">
+            Privacy
+          </a>
+        </p>
+      ) : null}
       <button type="submit">{button}</button>
     </form>
   );

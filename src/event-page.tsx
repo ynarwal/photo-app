@@ -28,7 +28,7 @@ function markup(node: unknown): string {
 
 async function namePrompt(request: Request, env: Env, event: EventRow, value = "", error = "", status = 200): Promise<Response> {
   const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
-  const form = markup(<NameForm event={event} value={value} error={error} button="Join" autofocus />);
+  const form = markup(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
   return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
