@@ -9,8 +9,8 @@ import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookTab } from "./guestbook-view";
-import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, loadChallenges, type Challenge } from "./challenges";
-import { REVEAL_CSS, RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
+import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, challengesStatement, type Challenge } from "./challenges";
+import { REVEAL_CSS, RevealBand, isRevealed, parseReveal, type Reveal } from "./reveal";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
@@ -571,17 +571,20 @@ export function EventDocument({ p }: { p: PageProps }) {
   );
 }
 
-async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
+function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): D1PreparedStatement {
   const isOwn = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
-  const result = await env.DB.prepare(
+  return env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
       COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending
     FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${isOwn}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${isOwn}) ORDER BY ${SORT_ORDER[sort]}`,
   )
-    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0)
-    .all<PhotoRow>();
+    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0);
+}
+
+async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
+  const result = await photosStatement(env, event, name, gid, everyone, sort, by, mine).all<PhotoRow>();
   return result.results;
 }
 
@@ -603,25 +606,28 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
-  const faces = await env.DB.prepare(
-    "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
-  )
-    .bind(gid, event.id)
-    .first<{ enabled: number; opted: number }>();
-  const uploaders = (
-    await env.DB.prepare(
+  const [, faces, uploaders, photos, albums, welcome, challenges, others, pending] = await env.DB.batch([
+    // Records that a guest opened the page in the same round trip; hosts don't count.
+    env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isHost ? 1 : 0),
+    env.DB.prepare(
+      "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
+    ).bind(gid, event.id),
+    env.DB.prepare(
       "SELECT DISTINCT guest_name FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) ORDER BY guest_name",
-    )
-      .bind(event.id, everyone ? 1 : 0, gid)
-      .all<{ guest_name: string }>()
-  ).results;
-  const photos = await loadPhotos(env, event, name, gid, everyone, sort, by, mine);
-  const albums = (await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<AlbumRow>()).results;
-  const welcome = await env.DB.prepare(
-    "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
-  )
-    .bind(everyone ? 1 : 0, gid, event.id)
-    .first<{ note: string | null; cover: string | null; just_me: number }>();
+    ).bind(event.id, everyone ? 1 : 0, gid),
+    photosStatement(env, event, name, gid, everyone, sort, by, mine),
+    env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
+    env.DB.prepare(
+      "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+    ).bind(everyone ? 1 : 0, gid, event.id),
+    challengesStatement(env, event.id, gid),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
+    env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
+  ]);
+  const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
+  const welcomeRow = welcome.results[0] as { note: string | null; cover: string | null; just_me: number } | undefined;
+  const othersCount = (others.results[0] as { n: number }).n;
+  const hasPendingOthers = (pending.results[0] as { pending: number }).pending === 1;
   const props: PageProps = {
     event,
     name,
@@ -629,29 +635,19 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     sort,
     by,
     mine,
-    photos,
-    albums,
-    challenges: await loadChallenges(env, event.id, gid),
-    uploaders: uploaders.map((u) => u.guest_name),
+    photos: photos.results as PhotoRow[],
+    albums: albums.results as AlbumRow[],
+    challenges: challenges.results as Challenge[],
+    uploaders: (uploaders.results as { guest_name: string }[]).map((u) => u.guest_name),
     eventDate: formatEventDate(event.event_date),
-    welcome: { note: welcome?.note ?? null, cover: welcome?.cover ?? null },
-    faces: { enabled: faces?.enabled === 1, opted: faces?.opted === 1 },
-    viewOnly: welcome?.just_me === 1 && !isHost,
-    guestbook: welcome?.just_me !== 1,
-    reveal: revealed ? null : { reveal, othersCount: await othersCount(env, event, gid) },
-    hasPendingOthers: await hasPendingOthers(env, event, gid),
+    welcome: { note: welcomeRow?.note ?? null, cover: welcomeRow?.cover ?? null },
+    faces: { enabled: facesRow?.enabled === 1, opted: facesRow?.opted === 1 },
+    viewOnly: welcomeRow?.just_me === 1 && !isHost,
+    guestbook: welcomeRow?.just_me !== 1,
+    reveal: revealed ? null : { reveal, othersCount },
+    hasPendingOthers,
   };
   return renderPage(<EventDocument p={props} />);
-}
-
-async function othersCount(env: Env, event: EventRow, gid: string): Promise<number> {
-  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid).first<{ n: number }>();
-  return row!.n;
-}
-
-async function hasPendingOthers(env: Env, event: EventRow, gid: string): Promise<boolean> {
-  const row = await env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid).first<{ pending: number }>();
-  return row!.pending === 1;
 }
 
 // JSON that is safe to put inside an inline script.
@@ -1754,11 +1750,8 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     const gid = existing ?? crypto.randomUUID();
     const isHost = (await sessionEmail(request, env)) === event.host_email;
     const mine = params.get("mine") === "1";
-    const reveal = await loadReveal(env, event.id);
+    const reveal = parseReveal(event);
     if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine);
-    if (!isHost) {
-      await env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, ?, ?)").bind(event.id, gid, Date.now()).run();
-    }
     const page = await eventPage(event, name, isHost, env, gid, reveal, sort, by, mine);
     if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;

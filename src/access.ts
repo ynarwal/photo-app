@@ -3,6 +3,7 @@ import { EVENT_COLUMNS, EVENT_LIVE, ATTEMPT_WINDOW_MS, type EventRow } from "./e
 import { badRequest, escapeHtml, notFound } from "./html";
 import { joinScreen } from "./join";
 import { guestHead } from "./wrapper";
+import type { RevealColumns } from "./reveal";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -10,11 +11,11 @@ export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-export async function findEvent(token: string, env: Env): Promise<EventRow | null> {
+export async function findEvent(token: string, env: Env): Promise<(EventRow & RevealColumns) | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
-    .first<EventRow>();
+    .first<EventRow & RevealColumns>();
 }
 
 export const GUEST_COOKIE = "guest_name";
