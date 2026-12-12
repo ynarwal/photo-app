@@ -47,7 +47,7 @@ test.describe("a test that does not expect browser errors", () => {
 });
 
 test.describe("a test that expects browser errors", () => {
-  test.use({ expectedBrowserErrors: [/expected console failure/, /expected page failure/] });
+  test.use({ expectedBrowserErrors: /expected (console|page) failure/ });
 
   test("may log console.error and throw", async ({ page }) => {
     await page.goto("/health");

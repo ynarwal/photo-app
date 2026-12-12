@@ -4,14 +4,14 @@ import { expect, test as base, type Browser, type BrowserContext } from "@playwr
 const FAILED_RESOURCE = /^Failed to load resource/;
 
 type Options = {
-  // A test that triggers an error on purpose lists it here: `test.use({ expectedBrowserErrors: [/boom/] })`.
-  expectedBrowserErrors: RegExp[];
+  // A test that triggers an error on purpose matches it here: `test.use({ expectedBrowserErrors: /boom|bang/ })`. One regex, because Playwright reads a two-item array as [value, options].
+  expectedBrowserErrors: RegExp;
 };
 
 type Fixtures = { failOnBrowserErrors: void };
 
 export const test = base.extend<Options & Fixtures>({
-  expectedBrowserErrors: [[], { option: true }],
+  expectedBrowserErrors: [/(?!)/, { option: true }],
 
   failOnBrowserErrors: [
     async ({ browser, expectedBrowserErrors }, use) => {
@@ -36,7 +36,7 @@ export const test = base.extend<Options & Fixtures>({
       await use();
       browser.newContext = originalNewContext;
 
-      const unexpected = errors.filter((error) => !expectedBrowserErrors.some((pattern) => pattern.test(error)));
+      const unexpected = errors.filter((error) => !expectedBrowserErrors.test(error));
       expect(unexpected, "the browser reported errors").toEqual([]);
     },
     { auto: true },
