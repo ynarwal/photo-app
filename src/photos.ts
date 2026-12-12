@@ -347,7 +347,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   });
 }
 
-function downloadName(eventName: string, id: string, contentType: string): string {
+export function downloadName(eventName: string, id: string, contentType: string): string {
   const slug = eventName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "photo";
   return `${slug}-${id.slice(0, 8)}.${EXTENSIONS[contentType] ?? "jpg"}`;
 }
