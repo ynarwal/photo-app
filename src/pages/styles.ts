@@ -132,7 +132,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comment-form #comment-chars { flex: none; align-self: center; font-size: 13px; color: var(--muted-dark); }
 #comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 #viewer a.pill { text-decoration: none; }
-#viewer #delete { color: var(--danger-text); border-color: var(--void-red); }
+#viewer #delete { color: var(--void-red); border-color: var(--void-red); }
 img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -184,7 +184,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); animation: sheet-up 220ms ease-out; }
 #delete-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 #delete-sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; border-radius: var(--radius-pill); }
-#delete-sheet .danger { background: transparent; color: var(--danger-text); border: 1px solid var(--void-red); }
+#delete-sheet .danger { background: var(--counter-black); color: var(--void-red); border: 1px solid var(--void-red); }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } #viewer-bar { transition: none; } }
 #viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: var(--print-white); font-size: 28px; line-height: 1; }

@@ -130,6 +130,8 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
       ["muted on raised sheet", color("muted"), color("raised")],
       ["initial on cover tile", color("fg"), color("line")],
       ["danger text on page", color("danger-text"), color("bg")],
+      ["viewer delete on viewer bar", color("void-red"), color("counter-black")],
+      ["confirm delete on delete sheet", color("void-red"), color("counter-black")],
       ["welcome text", color("print-white"), color("wrapper-cobalt")],
       ["welcome heading", blend(color("print-white"), color("wrapper-cobalt"), 0.9), color("wrapper-cobalt")],
     ];
@@ -187,7 +189,8 @@ it("keeps the viewer comment button compact so the input fills the row", async (
 
 it("styles the viewer buttons evenly: red delete, no underline, readable comment delete, primary Post", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
-  expect(page).toContain("#viewer #delete { color: var(--danger-text); border-color: var(--void-red); }");
+  expect(page).toContain("#viewer #delete { color: var(--void-red); border-color: var(--void-red); }");
+  expect(page).toContain("#delete-sheet .danger { background: var(--counter-black); color: var(--void-red);");
   expect(page).toContain("#viewer a.pill { text-decoration: none; }");
   expect(page).toContain("font-size: 12px; background: transparent; color: var(--muted-dark);");
   expect(page).toContain("#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt);");
