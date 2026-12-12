@@ -315,3 +315,15 @@ test("the headline stays whole at 320px",async ({ page }) => {
   expect(fits).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("the closing call to action is a full-width cobalt band with two buttons", async ({ page }) => {
+  await page.goto("/");
+  const closing = page.locator("section.closing");
+  await closing.scrollIntoViewIfNeeded();
+  await expect(closing).toHaveCSS("background-color", "rgb(31, 79, 216)");
+  await expect(closing.getByRole("heading")).toHaveCount(1);
+  await expect(closing.getByRole("link")).toHaveCount(2);
+  const box = await closing.boundingBox();
+  expect(box!.x).toBe(0);
+  expect(box!.width).toBe(360);
+});
