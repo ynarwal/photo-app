@@ -16,6 +16,13 @@ describe("home page", () => {
     expect(page).toContain('<header class="band">\n<div class="brand"><strong>Photos</strong><a href="/login">Sign in</a></div>');
   });
 
+  it("shows four feature rows instead of the guest and host bullet lists", async () => {
+    const page = await (await exports.default.fetch("https://example.com/")).text();
+    expect(page.match(/class="feature-row"/g)).toHaveLength(4);
+    expect(page).not.toContain("What guests get");
+    expect(page).not.toContain("What hosts get");
+  });
+
   it("serves the landing page as HTML", async () => {
     const response = await exports.default.fetch("https://example.com/");
 
