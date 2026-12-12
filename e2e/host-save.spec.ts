@@ -60,3 +60,31 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await expect(host.locator(".welcome-form textarea")).toHaveValue("See you there");
   await expect(host.getByRole("button", { name: /^Approve photos first/ })).toContainText("On");
 });
+
+test("a setting switch is disabled with a spinner while saving and flips back on failure", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'spin-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Spin party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+
+  await host.route(/\/host\/events\/\d+\/approval$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.fulfill({ status: 500, body: "nope" });
+  });
+  await host.getByRole("button", { name: /^Approve photos first/ }).click();
+  const approval = host.getByRole("switch", { name: APPROVAL });
+  await approval.click();
+  await expect(approval).toBeDisabled();
+  await expect(host.locator(".switch-row.saving")).toHaveCount(1);
+  await expect(host.locator("#toast")).toHaveText("Couldn't save. Try again.");
+  await expect(approval).toBeEnabled();
+  await expect(approval).not.toBeChecked();
+  await expect(host.locator(".switch-row.saving")).toHaveCount(0);
+});
