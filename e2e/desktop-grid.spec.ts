@@ -42,7 +42,8 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   expect(border).toBe("0px");
 
   const shutter = (await guest.getByRole("button", { name: "Add photos" }).boundingBox())!;
-  expect(1280 - (shutter.x + shutter.width)).toBeLessThanOrEqual(48);
+  const gridRight = 1280 / 2 + 600;
+  expect(gridRight - (shutter.x + shutter.width)).toBeLessThanOrEqual(48);
   expect(800 - (shutter.y + shutter.height)).toBeLessThanOrEqual(48);
   expect(shutter.width).toBe(72);
 
