@@ -14,6 +14,7 @@ const ALBUMS_PATH_PATTERN = /^\/e\/([^/]+)\/albums(?:\/(\d+)\/(rename|delete))?$
 const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$/;
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
 const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
+const PHOTO_REPORT_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/report$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
@@ -48,6 +49,8 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
   }
   const starMatch = STAR_PATH_PATTERN.exec(path);
   if (starMatch) return isWrite ? starPhoto(request, env, starMatch[1]!, starMatch[2]!) : notFound();
+  const reportMatch = PHOTO_REPORT_PATH_PATTERN.exec(path);
+  if (reportMatch) return request.method === "POST" ? reportPhoto(request, env, reportMatch[1]!, reportMatch[2]!) : notFound();
   const likeMatch = LIKE_PATH_PATTERN.exec(path);
   if (likeMatch) {
     const [, t, id] = likeMatch;
@@ -224,6 +227,25 @@ async function likePhoto(request: Request, env: Env, token: string, id: string):
     env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(id),
   ]);
   return Response.json({ liked, count: count!.results[0]!.n });
+}
+
+async function reportPhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if (!(await canView(request, env, event, id))) return notFound();
+  const name = await actingName(request, env, event);
+  const gid = guestId(request, token);
+  if (!name || !gid) return badRequest("Enter your name first.", 403);
+  const isOwn = await env.DB.prepare(
+    "SELECT 1 AS ok FROM photos WHERE id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))",
+  )
+    .bind(id, gid)
+    .first();
+  if (isOwn) return badRequest("You can’t report your own photo.");
+  await env.DB.prepare("INSERT OR IGNORE INTO photo_reports (photo_id, guest_id, created_at) VALUES (?, ?, ?)")
+    .bind(id, gid, Date.now())
+    .run();
+  return new Response(null, { status: 204 });
 }
 
 async function listLikers(request: Request, env: Env, token: string, id: string): Promise<Response> {
