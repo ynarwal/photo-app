@@ -1,0 +1,70 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import { commentInitials, commentTime } from "../src/comment-format";
+
+const ORIGIN = "https://example.com";
+const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+describe("comment initials", () => {
+  it("uses the first letters of up to two words, in capitals", () => {
+    expect(commentInitials("Nana Rose")).toBe("NR");
+    expect(commentInitials("leo")).toBe("L");
+    expect(commentInitials("  ana maria lopez ")).toBe("AM");
+    expect(commentInitials("   ")).toBe("?");
+  });
+});
+
+describe("comment time", () => {
+  it("renders relatively", () => {
+    expect(commentTime(NOW - 10_000, NOW)).toBe("now");
+    expect(commentTime(NOW - 5 * MINUTE, NOW)).toBe("5m");
+    expect(commentTime(NOW - 2 * HOUR, NOW)).toBe("2h");
+    expect(commentTime(NOW - 30 * HOUR, NOW)).toBe("yesterday");
+    expect(commentTime(NOW - 3 * DAY, NOW)).toBe("3d");
+  });
+});
+
+describe("comments API time", () => {
+  it("returns when each comment was written", async () => {
+    const token = "d1".repeat(16);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind("host@example.com", "Party", "2026-06-01", token, Date.now())
+      .run();
+    const body = new FormData();
+    body.append("original", new File([new Uint8Array(7)], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([new Uint8Array(3)], "a.jpg", { type: "image/jpeg" }));
+    const up = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Ann" } });
+    const { id } = (await up.json()) as { id: string };
+    const url = `${ORIGIN}/e/${token}/photos/${id}/comments`;
+    const before = Date.now();
+    const posted = await exports.default.fetch(url, {
+      method: "POST",
+      headers: { cookie: "guest_name=Bob", "content-type": "application/json" },
+      body: JSON.stringify({ body: "Hi" }),
+    });
+    expect(((await posted.json()) as { created_at: number }).created_at).toBeGreaterThanOrEqual(before);
+    const listed = (await (await exports.default.fetch(url)).json()) as { comments: { created_at: number }[] };
+    expect(listed.comments[0]!.created_at).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("viewer actions", () => {
+  it("gives every action button an accessible name and a visible label", async () => {
+    const token = "d2".repeat(16);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind("host@example.com", "Party", "2026-06-01", token, Date.now())
+      .run();
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } });
+    const html = await res.text();
+    const bar = html.slice(html.indexOf('id="viewer-bar"'));
+    const actions = bar.slice(0, bar.indexOf('<dialog id="delete-sheet"')).match(/<(button|a)\b[^>]*>/g) ?? [];
+    expect(actions.length).toBeGreaterThanOrEqual(4);
+    for (const tag of actions) expect(tag).toMatch(/aria-label="[^"]+"/);
+    for (const label of ["Comment", "Like", "Download", "Delete"]) expect(bar).toContain(`<span class="label">${label}</span>`);
+    expect(bar).toContain('id="position"');
+  });
+});

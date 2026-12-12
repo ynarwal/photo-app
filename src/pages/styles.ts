@@ -101,9 +101,21 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
   #comments-scrim { display: none; }
   #comments-panel .panel-head button, #comments-btn { display: none !important; }
 }
-#comments p { margin: 4px 0; }
-#comments .by { font-weight: 700; margin-right: 6px; }
-#comments button { width: auto; min-height: 32px; margin: 0 0 0 6px; padding: 0 10px; font-size: 12px; }
+#comments .comment { display: grid; grid-template-columns: 32px 1fr auto; column-gap: var(--space-sm); align-items: start; padding: var(--space-sm) 0; }
+#comments .avatar { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--body-raised); border: 1px solid var(--line-dark); color: var(--muted-dark); font-size: 0.8125rem; font-weight: 700; }
+#comments p { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 1rem; line-height: 1.5; }
+#comments .by { display: block; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+#comments time { grid-column: 3; grid-row: 1; color: var(--muted-dark); font-size: 0.8125rem; line-height: 1.6; }
+#comments button { grid-column: 2 / span 2; justify-self: start; width: auto; min-height: 32px; margin: 4px 0 0; padding: 0 10px; font-size: 12px; }
+#viewer .who-box { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#viewer #position { display: none; color: var(--muted-dark); font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+#viewer .pill .label { display: none; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+#viewer .pill .n { order: 1; }
+@media (min-width: 900px) {
+  #viewer #position { display: block; }
+  #viewer .pill:has(.label) { width: auto; padding: 0 16px; gap: var(--space-sm); }
+  #viewer .pill .label { display: inline; order: 2; }
+}
 #comment-form { display: flex; gap: 8px; padding: var(--space-sm) var(--space-md); }
 #comment-form input { flex: 1; min-width: 0; min-height: 44px; margin: 0; background: var(--body-raised); color: var(--print-white); border: 1px solid var(--muted-dark); }
 #comment-form input::placeholder { color: var(--muted-dark); }
