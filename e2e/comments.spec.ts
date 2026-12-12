@@ -150,3 +150,37 @@ test("comments sit beside the photo from 900px", async ({ browser, page }) => {
   const overflow = await page.locator("#comments").evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("a slow network posts a comment once and failure keeps the text", async ({ browser, page }) => {
+  await page.setViewportSize({ width: 390, height: 710 });
+  await viewerWithManyComments(browser, page);
+  await page.locator("#comments-btn").click();
+
+  let posts = 0;
+  await page.route("**/comments", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    posts += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  const before = await page.locator("#comments p").count();
+  const post = page.locator("#comment-form button");
+  await page.getByLabel("Add a comment").fill("Only once");
+  await post.click();
+  await expect(post).toBeDisabled();
+  await expect(post).toHaveText("Posting…");
+  await post.dispatchEvent("click");
+  await page.getByLabel("Add a comment").press("Enter");
+  await expect(post).toBeEnabled();
+  await expect(post).toHaveText("Post");
+  await expect(page.locator("#comments p")).toHaveCount(before + 1);
+  expect(posts).toBe(1);
+
+  await page.unroute("**/comments");
+  await page.route("**/comments", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByLabel("Add a comment").fill("Keep me");
+  await post.click();
+  await expect(post).toBeEnabled();
+  await expect(page.getByLabel("Add a comment")).toHaveValue("Keep me");
+});

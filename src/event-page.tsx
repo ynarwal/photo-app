@@ -1090,7 +1090,22 @@ document.getElementById("comment-form").addEventListener("submit", async (e) => 
   if (!GUEST) { askName("What's your name?", () => e.target.requestSubmit()); return; }
   const input = document.getElementById("comment-input");
   const id = current.dataset.id;
-  const res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: input.value }) });
+  const button = e.target.querySelector("button");
+  if (button.disabled) return;
+  const idleLabel = button.textContent;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.textContent = "Posting…";
+  let res;
+  try {
+    res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: input.value }) });
+  } catch (err) {
+    res = { ok: false };
+  } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+    button.textContent = idleLabel;
+  }
   if (!res.ok) { alert("Couldn't post the comment."); return; }
   input.value = "";
   if (current.dataset.id === id) { document.getElementById("comments").append(commentRow(id, await res.json())); syncCommentCount(); }
