@@ -635,7 +635,8 @@ export function EventDocument({ p }: { p: PageProps }) {
       <p id="toast" role="status" popover="manual"></p>
       <div id="bar">
         <div id="progress">
-          <p id="status" role="status" hidden></p>
+          <p id="status" hidden></p>
+          <p id="upload-announce" role="status"></p>
         </div>
         <input type="file" id="pick" accept="image/*" multiple hidden />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly}>
@@ -1753,22 +1754,35 @@ let failed = 0;
 let blocked = 0;
 const SUCCESS_STATUS_MS = 4000;
 let hideStatusTimer = 0;
+const uploadAnnounce = document.getElementById("upload-announce");
+let announcedQuarter = -1;
+function announcePoint(done, count) { return Math.floor((done * 4) / count); }
+function announce(text) { announcedQuarter = -1; uploadAnnounce.textContent = text; }
 function showStatus() {
   clearTimeout(hideStatusTimer);
   status.hidden = total === 0;
-  if (finished + failed + blocked < total) { status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed - blocked); return; }
+  if (finished + failed + blocked < total) {
+    status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed - blocked);
+    const point = announcePoint(finished, total);
+    if (point === announcedQuarter) return;
+    announcedQuarter = point;
+    uploadAnnounce.textContent = status.textContent;
+    return;
+  }
   if (!failed && !blocked) {
     status.textContent = "All " + total + " uploaded";
+    announce(status.textContent);
     hideStatusTimer = setTimeout(() => { status.hidden = true; }, SUCCESS_STATUS_MS);
     return;
   }
-  if (!failed) { status.textContent = blocked + (blocked === 1 ? " photo can't be uploaded. Tap it to see why." : " photos can't be uploaded. Tap one to see why."); return; }
+  if (!failed) { status.textContent = blocked + (blocked === 1 ? " photo can't be uploaded. Tap it to see why." : " photos can't be uploaded. Tap one to see why."); announce(status.textContent); return; }
   const button = document.createElement("button");
   button.type = "button";
   const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
   button.textContent = waitingOnLimit ? failed + " waiting for the hourly limit, will retry in a while. Tap to retry now" : failed + " didn't upload, tap to retry";
   button.addEventListener("click", () => { for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item); });
   status.replaceChildren(button);
+  announce(button.textContent);
 }
 const UNSENT_STORE = "unsent";
 function openUnsentDb() {
