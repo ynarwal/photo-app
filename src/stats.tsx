@@ -96,13 +96,16 @@ export function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolea
         )}
       </div>
       {stats.top.length ? (
-        <ol class="top">
-          {stats.top.map((t) => (
-            <li>
-              {t.name} · {photoCount(t.photos)}
-            </li>
-          ))}
-        </ol>
+        <>
+          <p class="note">Top contributors</p>
+          <ol class="top">
+            {stats.top.map((t) => (
+              <li>
+                {t.name} · {photoCount(t.photos)}
+              </li>
+            ))}
+          </ol>
+        </>
       ) : null}
       <p class="note">Uploads by hour of day</p>
       <div class="chart">

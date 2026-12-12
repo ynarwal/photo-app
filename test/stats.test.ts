@@ -62,6 +62,31 @@ describe("event stats", () => {
   });
 });
 
+describe("top contributors", () => {
+  it("lists only the five guests with the most photos, most first", async () => {
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind("top@example.com", "Top party", "2026-08-01", "d4".repeat(16), Date.now())
+      .first<{ id: number }>();
+    const id = row!.id;
+    const guests = ["Ann", "Dee", "Eve", "Fay", "Gus", "Hal"];
+    for (const [i, name] of guests.entries()) {
+      for (let n = 0; n <= i; n++) {
+        await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, ?, 'image/jpeg', ?, 1)")
+          .bind(`x-${name}-${n}`, id, name, DAY)
+          .run();
+      }
+    }
+    const stats = await eventStats(env, id);
+    expect(stats.top).toEqual([
+      { name: "Hal", photos: 6 },
+      { name: "Gus", photos: 5 },
+      { name: "Fay", photos: 4 },
+      { name: "Eve", photos: 3 },
+      { name: "Dee", photos: 2 },
+    ]);
+  });
+});
+
 describe("typical time to first upload", () => {
   const TOKEN2 = "f6".repeat(16);
   let uploadCount = 0;

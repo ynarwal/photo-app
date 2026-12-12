@@ -38,7 +38,8 @@ test("the host sees event stats and a guest does not", async ({ browser, page })
   await expect(host.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
   await expect(host.locator("#stat-guests")).toHaveText("1");
   await expect(host.locator("#stat-photos")).toHaveText("2");
-  await expect(host.locator("#stats")).toContainText("Cleo · 2 photos");
+  await expect(host.locator("#stats")).toContainText("Top contributors");
+  await expect(host.locator("#stats ol.top li")).toHaveText(["Cleo · 2 photos"]);
   await expect(host.locator("#stats svg.hours")).toBeVisible();
 });
 
