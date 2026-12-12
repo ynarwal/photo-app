@@ -31,6 +31,18 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await guest.locator("#pick").setInputFiles(files);
   await expect(guest.locator("#grid figure")).toHaveCount(8);
 
+  await page.reload();
+  await page.getByRole("button", { name: /^Welcome note/ }).click();
+  await page.locator("#cover-change").click();
+  await page.locator("#cover-grid .tile").first().click();
+  await expect(page.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
+  await guest.reload();
+  await expect(guest.locator(".event-cover")).toBeVisible();
+  const cover = (await guest.locator(".event-cover").boundingBox())!;
+  expect(cover.height).toBeLessThanOrEqual(800 * 0.4 + 1);
+  const firstRow = (await guest.locator("#grid figure").first().boundingBox())!;
+  expect(firstRow.y + firstRow.height).toBeLessThanOrEqual(800);
+
   const tops = await guest.locator("#grid figure").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
   expect(tops.filter((top) => top === tops[0])).toHaveLength(6);
 
