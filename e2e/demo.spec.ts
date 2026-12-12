@@ -68,6 +68,14 @@ test("a visitor can open a sample photo, read its comments and like it", async (
   await expect(like.locator(".n")).toHaveText("13");
 });
 
+test("the sample's band says Sample event in Label type instead of a date", async ({ page }) => {
+  await page.goto("/demo");
+  const dateline = page.locator("#dateline");
+  await expect(dateline).toContainText("Sample event");
+  await expect(dateline).toHaveCSS("text-transform", "uppercase");
+  await expect(dateline).not.toContainText(/\d{4}/);
+});
+
 test("the sample slideshow plays sample photos with the event name and QR corner", async ({ page }) => {
   await page.goto("/e/demo/slideshow");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");

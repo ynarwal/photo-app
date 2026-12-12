@@ -3,7 +3,7 @@ import { EventDocument, type PageProps, type PhotoRow } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
 import { SORTS } from "./event-sheets";
 import { DAY_MS, type EventRow } from "./expiry";
-import { SHARE_ORIGIN, formatEventDate, notFound, trusted } from "./html";
+import { SHARE_ORIGIN, notFound, trusted } from "./html";
 import { renderPage } from "./layout";
 import { slideshowDocument } from "./slideshow";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
@@ -251,7 +251,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     photos: photoRowsList,
     albums: SAMPLE_ALBUMS,
     uploaders: [...new Set(SAMPLE_PHOTOS.map((p) => p.guest))].sort(),
-    eventDate: formatEventDate(event.event_date),
+    eventDate: "Sample event",
     welcome: { note: SAMPLE_NOTE, cover: null },
     faces: { enabled: false, opted: false },
     viewOnly: false,
