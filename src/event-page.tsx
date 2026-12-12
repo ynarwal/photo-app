@@ -1,5 +1,7 @@
 import { raw } from "hono/html";
-import { CAMERA_PLUS_ICON, CHECK_ICON, CLOCK_ICON, CLOSE_ICON, COMMENT_ICON, DELETE_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
+import { CAMERA_PLUS_ICON, CHECK_ICON, CLOCK_ICON, CLOSE_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
+import { HEART, STAR, Viewer } from "./event-viewer";
+import { NameForm, SORT_LABELS, SORTS, Sheets, type Sort } from "./event-sheets";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, trusted, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
@@ -17,24 +19,11 @@ export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
 export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
 export const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
 export const SELECTION_MAX = 50;
-export const COMMENT_MAX = 500;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
 // Components become a string only where authPage or the inline script needs markup.
 function markup(node: unknown): string {
   return String(node);
-}
-
-function NameForm({ event, value, error, button, autofocus }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean }) {
-  return (
-    <form method="post" action={`/e/${event.share_token}/name`}>
-      {error ? <p role="alert">{error}</p> : null}
-      <label>
-        Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus={autofocus} />
-      </label>
-      <button type="submit">{button}</button>
-    </form>
-  );
 }
 
 async function namePrompt(request: Request, env: Env, event: EventRow, value = "", error = "", status = 200): Promise<Response> {
@@ -46,10 +35,6 @@ async function namePrompt(request: Request, env: Env, event: EventRow, value = "
 export type PhotoRow = { pending: number; id: string; guest_name: string; created_at: number; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number };
 export type AlbumRow = { id: number; name: string };
 
-const SYMBOL_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"';
-// The paths live once in ICON_SPRITE; every tile and button just points at them.
-const HEART = `<svg ${SYMBOL_ATTRS}><use href="#icon-heart"/></svg>`;
-const STAR = `<svg ${SYMBOL_ATTRS}><use href="#icon-star"/></svg>`;
 const ICON_SPRITE =
   '<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">' +
   '<symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol>' +
@@ -111,15 +96,12 @@ function counterDigits(n: number): string {
   return String(n).padStart(3, "0");
 }
 
-export const SORTS = ["newest", "oldest", "liked"] as const;
-export type Sort = (typeof SORTS)[number];
 const SORT_ORDER: Record<Sort, string> = {
   newest: "created_at DESC, rowid DESC",
   oldest: "created_at ASC, rowid ASC",
   liked: "likes DESC, created_at DESC, rowid DESC",
 };
 
-const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
 export type PageProps = {
   event: EventRow;
   name: string;
@@ -284,251 +266,6 @@ function Chips({ sort, by }: { sort: Sort; by: string }) {
         </button>
       )}
     </div>
-  );
-}
-
-function Viewer({ isHost }: { isHost: boolean }) {
-  return (
-    <dialog id="viewer" aria-label="Photo">
-      <div class="col">
-        <button type="button" id="close" class="round" aria-label="Close">
-          ×
-        </button>
-        <div id="stage">
-          <div class="slide" id="slide-prev" hidden>
-            <img id="prev-img" alt="" draggable="false" />
-          </div>
-          <div class="slide" id="slide-full">
-            <img id="placeholder" alt="" draggable="false" />
-            <img id="full" alt="" draggable="false" />
-          </div>
-          <div class="slide" id="slide-next" hidden>
-            <img id="next-img" alt="" draggable="false" />
-          </div>
-        </div>
-        <button type="button" id="prev" class="step" aria-label="Previous photo">
-          ‹
-        </button>
-        <button type="button" id="next" class="step" aria-label="Next photo">
-          ›
-        </button>
-        <div id="comments-scrim" hidden></div>
-        <section id="comments-panel" role="dialog" aria-label="Comments">
-          <div class="panel-head">
-            <h2>
-              Comments <span id="comment-count">0</span>
-            </h2>
-            <button type="button" id="comments-close" class="secondary" aria-label="Close comments">
-              ×
-            </button>
-          </div>
-          <div id="comments"></div>
-          <form id="comment-form">
-            <input type="text" id="comment-input" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
-            <span id="comment-chars" hidden></span>
-            <button type="submit">Post</button>
-          </form>
-        </section>
-        <p id="highlight-note" role="status"></p>
-        <div id="viewer-bar">
-          <div class="info">
-            <div class="who-box">
-              <span id="who"></span>
-              <span id="when"></span>
-              <span id="position"></span>
-            </div>
-            <div class="actions">
-              <button type="button" id="comments-btn" class="pill" aria-label="Comments">
-                {raw(COMMENT_ICON)}
-                <span class="label">Comment</span>
-                <span class="n" id="comments-btn-count">
-                  0
-                </span>
-              </button>
-              <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
-                {raw(HEART)}
-                <span class="label" id="like-label">Likes</span>
-                <span class="n">0</span>
-              </button>
-              {isHost ? (
-                <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
-                  {raw(STAR)}
-                </button>
-              ) : null}
-              <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>
-                {raw(DELETE_ICON)}
-                <span class="label">Delete</span>
-              </button>
-              <a id="download" class="pill" href="#" download aria-label="Download">
-                {raw(DOWNLOAD_ICON)}
-                <span class="label">Download</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <dialog id="delete-sheet" aria-labelledby="delete-title">
-        <button type="button" id="delete-x" class="sheet-x" aria-label="Close">
-          ×
-        </button>
-        <p id="delete-title"></p>
-        <button type="button" id="delete-confirm" class="danger">
-          Delete
-        </button>
-        <button type="button" id="delete-cancel" class="secondary">
-          Cancel
-        </button>
-      </dialog>
-    </dialog>
-  );
-}
-
-function Choice({ name, value, checked, label }: { name: string; value: string; checked?: boolean; label: string }) {
-  return (
-    <label class="choice">
-      <input type="radio" name={name} value={value} checked={checked} /> {label}
-    </label>
-  );
-}
-
-function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
-  const { event, name, isHost, albums } = p;
-  const showUploaders = hasPhotos && p.uploaders.length > 0;
-  return (
-    <>
-      <dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
-        <div class="sheet-header">
-          <h2 id="me-title">Your name</h2>
-          <button type="button" id="me-close" class="text">
-            Cancel
-          </button>
-        </div>
-        <p class="hint">Your name shows next to the photos you add.</p>
-        {name ? <NameForm event={event} value={name} error="" button="Save" /> : null}
-        {name && p.faces.enabled ? (
-          <>
-            <label class="switch-row" id="optin-row">
-              <span>
-                Find photos I'm in<small>Your face will be matched in this event's photos. Optional, and you can turn it off any time.</small>
-              </span>
-              <input type="checkbox" role="switch" id="optin-switch" checked={p.faces.opted} />
-            </label>
-            <p id="optin-status" role="status"></p>
-          </>
-        ) : null}
-      </dialog>
-      {raw(expirySheet(event))}
-      <dialog id="filter-sheet" class="sheet" aria-label="Filter and sort">
-        <form id="view" method="get">
-          <fieldset class="needs-photos" hidden={!hasPhotos}>
-            <legend>Sort photos</legend>
-            {SORTS.map((k) => (
-              <Choice name="sort" value={k} checked={p.sort === k} label={SORT_LABELS[k]} />
-            ))}
-          </fieldset>
-          <fieldset hidden={!showUploaders}>
-            <legend>Photos by</legend>
-            <Choice name="by" value="" checked={p.by === ""} label="Everyone" />
-            {p.uploaders.map((u) => (
-              <Choice name="by" value={u} checked={u === p.by} label={u} />
-            ))}
-          </fieldset>
-        </form>
-        {isHost ? (
-          <div id="album-tools">
-            <button type="button" id="album-new" class="secondary">
-              New album
-            </button>
-            <button type="button" id="album-rename" class="secondary" hidden>
-              Rename album
-            </button>
-            <button type="button" id="album-delete" class="secondary" hidden>
-              Delete album
-            </button>
-          </div>
-        ) : null}
-        <button type="button" id="filter-close" class="secondary">
-          Close
-        </button>
-      </dialog>
-      {isHost ? (
-        <dialog id="album-sheet" class="sheet" aria-label="Add to album">
-          <h2>Add to</h2>
-          <Choice name="upload-album" value="" label="All photos" />
-          {albums.map((a) => (
-            <Choice name="upload-album" value={String(a.id)} label={a.name} />
-          ))}
-          <button type="button" id="album-go">
-            Choose photos
-          </button>
-          <button type="button" id="album-cancel" class="secondary">
-            Cancel
-          </button>
-        </dialog>
-      ) : null}
-      {isHost ? (
-        <>
-          <dialog id="album-name-sheet" class="sheet" aria-labelledby="album-name-title">
-            <form id="album-name-form">
-              <div class="sheet-header">
-                <h2 id="album-name-title">New album</h2>
-                <button type="button" id="album-name-close" class="text">
-                  Cancel
-                </button>
-              </div>
-              <p id="album-name-error" class="error" role="alert" hidden></p>
-              <label>
-                Album name <input type="text" id="album-name-input" name="name" maxlength={50} required autocomplete="off" />
-              </label>
-              <button type="submit" id="album-name-save">
-                Save
-              </button>
-            </form>
-          </dialog>
-          <dialog id="album-delete-sheet" class="sheet" aria-labelledby="album-delete-title">
-            <h2 id="album-delete-title">Delete this album?</h2>
-            <p class="hint">Its photos stay in All photos.</p>
-            <p id="album-delete-error" class="error" role="alert" hidden></p>
-            <button type="button" id="album-delete-confirm" class="danger">
-              Delete
-            </button>
-            <button type="button" id="album-delete-cancel" class="secondary">
-              Cancel
-            </button>
-          </dialog>
-        </>
-      ) : null}
-      <dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
-        <form id="name-form" method="post" action={`/e/${event.share_token}/name`}>
-          <div class="sheet-header">
-            <h2 id="name-title">Who's taking these?</h2>
-            <button type="button" id="name-close" class="text">
-              Cancel
-            </button>
-          </div>
-          <p class="hint">Your name shows next to your photos, likes and comments.</p>
-          <p id="name-error" class="error" role="alert" hidden></p>
-          <label>
-            Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus />
-          </label>
-          <button type="submit">Save</button>
-        </form>
-      </dialog>
-      <dialog id="upload-sheet" class="sheet" aria-labelledby="upload-title">
-        <h2 id="upload-title">Not shared yet</h2>
-        <img id="unsent-img" alt="Your photo, not shared yet" />
-        <p id="unsent-reason"></p>
-        <button type="button" id="unsent-retry">
-          Retry
-        </button>
-        <button type="button" id="unsent-remove" class="secondary">
-          Remove
-        </button>
-        <button type="button" id="upload-close" class="secondary">
-          Close
-        </button>
-      </dialog>
-    </>
   );
 }
 

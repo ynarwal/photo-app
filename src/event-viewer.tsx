@@ -1,0 +1,105 @@
+import { raw } from "hono/html";
+import { COMMENT_ICON, DELETE_ICON, DOWNLOAD_ICON } from "./icons";
+
+export const COMMENT_MAX = 500;
+
+const SYMBOL_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"';
+// The paths live once in the page's icon sprite; every tile and button just points at them.
+export const HEART = `<svg ${SYMBOL_ATTRS}><use href="#icon-heart"/></svg>`;
+export const STAR = `<svg ${SYMBOL_ATTRS}><use href="#icon-star"/></svg>`;
+
+export function Viewer({ isHost }: { isHost: boolean }) {
+  return (
+    <dialog id="viewer" aria-label="Photo">
+      <div class="col">
+        <button type="button" id="close" class="round" aria-label="Close">
+          ×
+        </button>
+        <div id="stage">
+          <div class="slide" id="slide-prev" hidden>
+            <img id="prev-img" alt="" draggable="false" />
+          </div>
+          <div class="slide" id="slide-full">
+            <img id="placeholder" alt="" draggable="false" />
+            <img id="full" alt="" draggable="false" />
+          </div>
+          <div class="slide" id="slide-next" hidden>
+            <img id="next-img" alt="" draggable="false" />
+          </div>
+        </div>
+        <button type="button" id="prev" class="step" aria-label="Previous photo">
+          ‹
+        </button>
+        <button type="button" id="next" class="step" aria-label="Next photo">
+          ›
+        </button>
+        <div id="comments-scrim" hidden></div>
+        <section id="comments-panel" role="dialog" aria-label="Comments">
+          <div class="panel-head">
+            <h2>
+              Comments <span id="comment-count">0</span>
+            </h2>
+            <button type="button" id="comments-close" class="secondary" aria-label="Close comments">
+              ×
+            </button>
+          </div>
+          <div id="comments"></div>
+          <form id="comment-form">
+            <input type="text" id="comment-input" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
+            <span id="comment-chars" hidden></span>
+            <button type="submit">Post</button>
+          </form>
+        </section>
+        <p id="highlight-note" role="status"></p>
+        <div id="viewer-bar">
+          <div class="info">
+            <div class="who-box">
+              <span id="who"></span>
+              <span id="when"></span>
+              <span id="position"></span>
+            </div>
+            <div class="actions">
+              <button type="button" id="comments-btn" class="pill" aria-label="Comments">
+                {raw(COMMENT_ICON)}
+                <span class="label">Comment</span>
+                <span class="n" id="comments-btn-count">
+                  0
+                </span>
+              </button>
+              <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
+                {raw(HEART)}
+                <span class="label" id="like-label">Likes</span>
+                <span class="n">0</span>
+              </button>
+              {isHost ? (
+                <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
+                  {raw(STAR)}
+                </button>
+              ) : null}
+              <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>
+                {raw(DELETE_ICON)}
+                <span class="label">Delete</span>
+              </button>
+              <a id="download" class="pill" href="#" download aria-label="Download">
+                {raw(DOWNLOAD_ICON)}
+                <span class="label">Download</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <dialog id="delete-sheet" aria-labelledby="delete-title">
+        <button type="button" id="delete-x" class="sheet-x" aria-label="Close">
+          ×
+        </button>
+        <p id="delete-title"></p>
+        <button type="button" id="delete-confirm" class="danger">
+          Delete
+        </button>
+        <button type="button" id="delete-cancel" class="secondary">
+          Cancel
+        </button>
+      </dialog>
+    </dialog>
+  );
+}
