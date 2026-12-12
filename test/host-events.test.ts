@@ -188,6 +188,29 @@ describe("host events", () => {
     expect(body).not.toContain("Existing");
   });
 
+  it("orders upcoming events soonest first and past events newest first by event date", async () => {
+    const cookie = await signIn("order@example.com");
+    const nextYear = new Date().getUTCFullYear() + 1;
+    const dates = [`${nextYear}-09-01`, "2020-01-01", `${nextYear}-03-01`, "2021-01-01", "2019-01-01"];
+    for (const [i, date] of dates.entries()) await create(cookie, { name: `Ordered ${i}`, date });
+
+    const body = await list(cookie);
+    const order = [2, 0, 3, 1, 4].map((i) => body.indexOf(`Ordered ${i}`));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("breaks event-date ties by creation time", async () => {
+    const cookie = await signIn("tie@example.com");
+    await create(cookie, { name: "Tie early", date: "2020-05-05" });
+    await create(cookie, { name: "Tie late", date: "2020-05-05" });
+    await env.DB.prepare("UPDATE events SET created_at = ? WHERE name = ?").bind(1000, "Tie late").run();
+    await env.DB.prepare("UPDATE events SET created_at = ? WHERE name = ?").bind(2000, "Tie early").run();
+
+    const body = await list(cookie);
+    expect(body.indexOf("Tie early")).toBeLessThan(body.indexOf("Tie late"));
+  });
+
   it("counts only approved photos in the event list", async () => {
     const cookie = await signIn("count@example.com");
     await create(cookie, { name: "Counted", date: "2026-06-01" });
