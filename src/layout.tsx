@@ -35,6 +35,17 @@ function pageSyntax(markup: string): string {
     .replace(/<(meta|input|img|br)( [^>]*?)? ?\/>/g, "<$1$2>");
 }
 
+export function SheetHeader({ children }: { children: Child }) {
+  return (
+    <div class="sheet-header">
+      {children}
+      <button type="button" class="sheet-close cancel" aria-label="Close">
+        ×
+      </button>
+    </div>
+  );
+}
+
 export async function renderPage(page: Child, status = 200): Promise<Response> {
   const body = await (<>{page}</>).toString();
   return new Response(pageSyntax(body), { status, headers: { "content-type": "text/html; charset=utf-8" } });

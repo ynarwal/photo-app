@@ -1,4 +1,5 @@
 import { sessionEmail } from "./auth";
+import { SheetHeader } from "./layout";
 import type { EventRow } from "./expiry";
 import { WRAPPER_FONT_PRELOAD } from "./fonts";
 import { badRequest, installHead, notFound, previewTags } from "./html";
@@ -71,7 +72,9 @@ function Swatch({ wrapper }: { wrapper: Wrapper }) {
 export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: Wrapper }) {
   return (
     <dialog id="wrapper-sheet" class="sheet" aria-labelledby="wrapper-title">
-      <h2 id="wrapper-title">Colour</h2>
+      <SheetHeader>
+        <h2 id="wrapper-title">Colour</h2>
+      </SheetHeader>
       <form method="post" action={`/host/events/${eventId}/wrapper`}>
         <input type="hidden" name="wrapper" value={wrapper} />
         {(Object.keys(WRAPPERS) as Wrapper[]).map((key) => (

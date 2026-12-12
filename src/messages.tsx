@@ -1,3 +1,5 @@
+import { SheetHeader } from "./layout";
+
 export type MessageEvent = {
   name: string;
   eventDate: string;
@@ -67,12 +69,9 @@ export function MessagesSheet({ event }: { event: MessageEvent }) {
   const messages = readyMessages(event);
   return (
     <dialog id="messages-sheet" class="sheet" aria-labelledby="messages-title">
-      <div class="sheet-header">
+      <SheetHeader>
         <h3 id="messages-title">Ready-made messages</h3>
-        <button type="button" class="secondary text cancel">
-          Close
-        </button>
-      </div>
+      </SheetHeader>
       <div class="msg-scroll">
         {messages.map((m) => (
           <section class="msg" aria-labelledby={`msg-${m.key}-label`}>

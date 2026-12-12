@@ -3,7 +3,7 @@ import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
 import { clientScriptUrl } from "./client-scripts";
-import { Layout, renderPage } from "./layout";
+import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry, type EventRow } from "./expiry";
 import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
@@ -498,7 +498,7 @@ body.host .settings-group .setting-row, body.host .sharecard .action { border-to
 #toast.show { opacity: 1; }
 div.card h2:not(.section-label) { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
-.note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.note { color: var(--muted); font-size: 0.875rem; margin: 0 0 8px; }
 .cover-row { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
 .cover-row > span:not(.cover-preview) { flex: 1; }
 dialog.sheet .cover-row button { width: auto; margin: 0; }
@@ -613,12 +613,9 @@ function QrSheet({ event }: { event: HostEvent }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title">
-      <div class="sheet-header">
+      <SheetHeader>
         <h2 id="qr-title">QR code</h2>
-        <button type="button" class="secondary text cancel">
-          Close
-        </button>
-      </div>
+      </SheetHeader>
       <div class="qr">
         <div class="tile">{raw(qrSvg(link))}</div>
       </div>
@@ -690,7 +687,7 @@ function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
       </label>
       <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
       <CoverPicker event={event} hasPhotos={hasPhotos} />
-      <button type="submit" class="secondary">
+      <button type="submit">
         Save
       </button>
     </form>
@@ -721,7 +718,7 @@ function InviteSection({ event, invited }: { event: HostEvent; invited: string[]
         <label>
           Invite a guest <input type="email" name="email" required autocomplete="off" />
         </label>
-        <button type="submit" class="secondary">
+        <button type="submit">
           Send invitation
         </button>
       </form>
@@ -757,7 +754,7 @@ function PasswordForm({ event }: { event: HostEvent }) {
           {isProtected ? "New password" : "Password"}{" "}
           <input type="password" name="password" minlength={PASSWORD_MIN} maxlength={PASSWORD_MAX} autocomplete="new-password" disabled={!isProtected} />
         </label>
-        <button type="submit" class="secondary">
+        <button type="submit">
           {isProtected ? "Change password" : "Save password"}
         </button>
       </div>
@@ -772,7 +769,7 @@ function ExtendForm({ event }: { event: HostEvent }) {
     <>
       <p class="note">Moves the expiry to {extendedUntil}. You can only do this once.</p>
       <form method="post" action={`/host/events/${event.id}/extend`} class="extend">
-        <button type="submit" class="secondary">
+        <button type="submit">
           Extend by 90 days
         </button>
       </form>
@@ -808,12 +805,9 @@ function SettingRow({ sheet, icon, title, value, id, destructive }: { sheet: str
 function SettingSheet({ id, title, children }: { id: string; title: string; children: Child }) {
   return (
     <dialog id={id} class="sheet" aria-labelledby={`${id}-title`}>
-      <div class="sheet-header">
+      <SheetHeader>
         <h2 id={`${id}-title`}>{title}</h2>
-        <button type="button" class="secondary text cancel">
-          Close
-        </button>
-      </div>
+      </SheetHeader>
       {children}
     </dialog>
   );
@@ -945,7 +939,9 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
         </SettingSheet>
       )}
       <dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
-        <h2 id="revoke-title">Revoke this link?</h2>
+        <SheetHeader>
+          <h2 id="revoke-title">Revoke this link?</h2>
+        </SheetHeader>
         <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
         <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
           <button type="submit" id="revoke-confirm" class="danger">
@@ -975,12 +971,9 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
         <SettingsSheets event={event} invited={invited} hasPhotos={hasPhotos} challenges={challenges} />
       </section>
       <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
-        <div class="sheet-header">
+        <SheetHeader>
           <h2 id="cover-title">Cover photo</h2>
-          <button type="button" class="secondary text cancel">
-            Close
-          </button>
-        </div>
+        </SheetHeader>
         <button type="button" class="secondary" id="cover-none">
           No cover
         </button>
@@ -1278,7 +1271,9 @@ function NewEventSheet() {
   return (
     <dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
       <form method="post" action="/host">
-        <h2 id="new-title">New event</h2>
+        <SheetHeader>
+          <h2 id="new-title">New event</h2>
+        </SheetHeader>
         <p class="new-sheet-hint">You'll get a link and a QR code to share.</p>
         <label>
           Event name <input type="text" name="name" maxlength={EVENT_NAME_MAX} required />
