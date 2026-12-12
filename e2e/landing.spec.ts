@@ -39,6 +39,23 @@ test("How it works shows three phone screens that fit a 360px screen", async ({ 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("four feature rows show the app and the old bullet lists are gone", async ({ page }) => {
+  await page.goto("/");
+  const rows = page.locator(".feature-row");
+  await expect(rows).toHaveCount(4);
+  for (const title of ["Slideshow", "Print kit", "Guestbook", "Surprise reveal"]) {
+    await expect(page.locator(".feature-row h3", { hasText: title })).toBeVisible();
+  }
+  for (let i = 0; i < 4; i++) {
+    await expect(rows.nth(i).locator("figure.mini")).toBeVisible();
+    await expect(rows.nth(i).locator("p")).toHaveCount(1);
+  }
+  await expect(page.getByRole("heading", { name: "What guests get" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What hosts get" })).toHaveCount(0);
+  await expect(page.locator(".gets")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("a returning host can tap Sign in", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();

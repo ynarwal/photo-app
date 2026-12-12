@@ -32,25 +32,17 @@ const STEP_TEXTS = [
   "Every photo lands in the grid for everyone to see and download.",
 ];
 
-const FOR_GUESTS = [
-  "Add lots of photos at once. If the signal drops, uploads try again.",
-  "iPhone photos open on every phone and laptop.",
-  "Like and comment on photos, or see just your own.",
-  "Download any photo at full quality, or a zip of the lot.",
-  "Find the photos you're in, when the host turns it on.",
-  "Take on the host's photo challenges, and each photo is filed in its album.",
-  "Leave the hosts a note or a voice message in the guestbook.",
+const FEATURE_TITLES = ["Slideshow", "Print kit", "Guestbook", "Surprise reveal"];
+
+const FEATURE_TEXTS = [
+  "A live slideshow for a screen at the venue, with the QR code in the corner so the room can join.",
+  "Print QR cards, a table tent and a welcome sign, each with the link typed out.",
+  "Guests leave the hosts a written note or a voice message, and the host can tidy them.",
+  "Choose when guests see each other's photos: right away, from a time you pick, or never.",
 ];
 
-const FOR_HOSTS = [
-  "A live slideshow for a screen at the venue, with the QR code on it.",
-  "Albums, and a Highlights row of photos you pick.",
-  "Approve photos before anyone else sees them, if you want to.",
-  "A password, or invite-only by email.",
-  "A surprise reveal: choose when guests see each other's photos.",
-  "A print kit with QR cards, a table tent and a welcome sign, plus ready-made messages to invite guests.",
-  "Photo challenges to suggest, and a guestbook you can read and tidy.",
-];
+const MORE_FEATURES =
+  "Guests can add lots of photos at once, and if the signal drops, uploads try again. iPhone photos open on every phone and laptop. They can like and comment, see just their own photos, and download any photo at full quality or a zip of the lot. Hosts can use albums and a Highlights row, approve photos before anyone else sees them, and add a password or make the event invite-only by email. Photo challenges file each photo in its album, and ready-made messages invite guests. The host can turn on finding the photos you're in.";
 
 const QUESTIONS = [
   ["Is it really free?", "Yes. There's nothing to pay and no cap on photos or guests. Each photo can be up to 25 MB."],
@@ -87,6 +79,15 @@ export function landingPage(isHost: boolean): string {
     `${miniBand}${miniGrid(miniTile(0, "landed") + oldTiles)}`,
   ];
   const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure><p>${text}</p></li>`).join("");
+  const slideshowScreen = `<div class="mini-slide"><img src="/e/demo/photos/${SAMPLE_PHOTOS[0].id}/thumb" alt=""><div class="mini-slide-corner"><b>${escapeHtml(event.name)}</b><span class="mini-qr"></span></div></div>`;
+  const printScreen = `<div class="mini-tent"><b>${escapeHtml(event.name)}</b><span class="mini-qr"></span><span>Scan to add your photos</span></div>`;
+  const guestbookScreen = `${miniBand}<div class="mini-notes"><p><b>Maya</b>So happy you came!</p><p><b>Theo</b><span class="mini-voice"></span>0:24</p></div>`;
+  const revealScreen = `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div><div class="mini-lock">Photos open Saturday, 6 pm</div>`;
+  const featureScreens = [slideshowScreen, printScreen, guestbookScreen, revealScreen];
+  const featureRows = FEATURE_TITLES.map(
+    (title, i) =>
+      `<li class="feature-row"><figure class="mini wide" role="img" aria-label="${title}">${featureScreens[i]}</figure><div><h3>${title}</h3><p>${FEATURE_TEXTS[i]}</p></div></li>`,
+  ).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -129,9 +130,10 @@ ${STYLES}
 <h2 id="how-title">How it works</h2>
 <ol class="steps">${steps}</ol>
 </section>
-<section class="gets">
-<div><h2>What guests get</h2><ul>${items(FOR_GUESTS)}</ul></div>
-<div><h2>What hosts get</h2><ul>${items(FOR_HOSTS)}</ul></div>
+<section class="features" aria-labelledby="features-title">
+<h2 id="features-title">Made for the day</h2>
+<ul class="feature-rows">${featureRows}</ul>
+<p class="more">${MORE_FEATURES}</p>
 </section>
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">Questions</h2>
