@@ -40,16 +40,57 @@ export function html(body: string, status = 200): Response {
 const HTML_SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
-  "content-security-policy": "frame-ancestors 'none'",
   "referrer-policy": "no-referrer",
   "permissions-policy": "camera=(self), microphone=(self)",
 };
 
-export function withSecurityHeaders(response: Response): Response {
+const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
+const INLINE_STYLE = /<style[^>]*>([\s\S]*?)<\/style>/g;
+const INLINE_HANDLER = /\son[a-z]+="([^"]*)"/g;
+
+function unescapeAttribute(value: string): string {
+  return value
+    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+async function hashSources(texts: string[]): Promise<string> {
+  const sources = [...new Set(texts)].map(async (text) => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
+  });
+  return (await Promise.all(sources)).join(" ");
+}
+
+// Inline scripts, styles and handlers run only if their hash is listed; style attributes stay open.
+export async function contentSecurityPolicy(page: string): Promise<string> {
+  const scripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1]);
+  const styles = [...page.matchAll(INLINE_STYLE)].map((m) => m[1]);
+  const handlers = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1]));
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'wasm-unsafe-eval' ${await hashSources(scripts)}`.trim(),
+    `script-src-attr 'unsafe-hashes' ${await hashSources(handlers)}`.trim(),
+    `style-src 'self' ${await hashSources(styles)}`.trim(),
+    "style-src-attr 'unsafe-inline'",
+    "img-src 'self' blob: data:",
+    "media-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
+}
+
+export async function withSecurityHeaders(response: Response): Promise<Response> {
   const isHtml = response.headers.get("content-type")?.startsWith("text/html") ?? false;
   if (!isHtml) return response;
-  const secured = new Response(response.body, response);
+  const page = await response.text();
+  const secured = new Response(page, response);
   for (const [name, value] of Object.entries(HTML_SECURITY_HEADERS)) secured.headers.set(name, value);
+  secured.headers.set("content-security-policy", await contentSecurityPolicy(page));
   return secured;
 }
 
