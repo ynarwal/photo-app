@@ -70,6 +70,7 @@ const CHECKLIST_ITEMS = [
 ] as const;
 const WELCOME_NOTE_MAX = 280;
 const WELCOME_NOTE_NEAR = 250;
+const WELCOME_SIGNATURE_MAX = 40;
 const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
 const COVER_PAGE_SIZE = 30;
 const JUST_ME_PATH_PATTERN = /^\/host\/events\/(\d+)\/just-me$/;
@@ -118,6 +119,7 @@ type HostEvent = EventRow & {
   protected: number;
   cover_photo_id: string | null;
   welcome_note: string | null;
+  welcome_signature: string | null;
   checklist_done: string;
   approval_required: number;
   just_me: number;
@@ -486,6 +488,11 @@ function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
         {(event.welcome_note ?? "").length} / {WELCOME_NOTE_MAX}
       </p>
       <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
+      <label>
+        Signed{" "}
+        <input type="text" name="signature" maxlength={WELCOME_SIGNATURE_MAX} value={event.welcome_signature ?? ""} placeholder="Maya & Theo" />
+      </label>
+      <p class="note">Optional. The note’s label reads “From Maya & Theo” instead of “From the hosts”.</p>
       <CoverPicker event={event} hasPhotos={hasPhotos} />
       <button type="submit">
         Save note
@@ -858,7 +865,7 @@ function messageEvent(event: HostEvent): MessageEvent {
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
     .first<HostEvent>();
   if (!event) return notFound();
@@ -1008,12 +1015,14 @@ async function setWelcome(request: Request, env: Env, id: string): Promise<Respo
   if (!form) return badRequest("Invalid form.");
   const note = String(form.get("note") ?? "").trim();
   if ([...note].length > WELCOME_NOTE_MAX) return badRequest(`The welcome note must be ${WELCOME_NOTE_MAX} characters or fewer.`);
+  const signature = String(form.get("signature") ?? "").trim();
+  if ([...signature].length > WELCOME_SIGNATURE_MAX) return badRequest(`The signature must be ${WELCOME_SIGNATURE_MAX} characters or fewer.`);
   const cover = String(form.get("cover") ?? "");
   const updated = await env.DB.prepare(
-    `UPDATE events SET welcome_note = ?, cover_photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = events.id)
+    `UPDATE events SET welcome_note = ?, welcome_signature = ?, cover_photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = events.id)
     WHERE id = ? AND host_email = ?`,
   )
-    .bind(note || null, cover, id, email)
+    .bind(note || null, signature || null, cover, id, email)
     .run();
   if (updated.meta.changes === 0) return notFound();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });

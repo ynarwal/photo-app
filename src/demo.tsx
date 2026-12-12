@@ -254,7 +254,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     albums: SAMPLE_ALBUMS,
     uploaders: [...new Set(SAMPLE_PHOTOS.map((p) => p.guest))].sort(),
     eventDate: "Sample event",
-    welcome: { note: SAMPLE_NOTE, cover: null },
+    welcome: { note: SAMPLE_NOTE, signature: null, cover: null },
     faces: { enabled: false, opted: false },
     viewOnly: false,
     guestbook: false,
