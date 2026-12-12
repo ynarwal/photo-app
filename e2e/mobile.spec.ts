@@ -120,6 +120,14 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await expect(page.locator("#status")).toHaveText(/Uploading \d of 2|All 2 uploaded/);
   await expect(page.locator("button.open")).toHaveCount(2);
   await expect(page.locator("#status")).toHaveText("All 2 uploaded");
+  for (const selector of [".tab", "#album-tools button", "button.like", "#comments button"]) {
+    for (const control of await page.locator(selector).all()) {
+      if (!(await control.isVisible())) continue;
+      const box = (await control.boundingBox())!;
+      expect(box.height, selector).toBeGreaterThanOrEqual(44);
+      expect(box.width, selector).toBeGreaterThanOrEqual(44);
+    }
+  }
   await expect(add).toBeInViewport();
   await expect(page.locator("#status")).toBeHidden({ timeout: 8000 });
 });
