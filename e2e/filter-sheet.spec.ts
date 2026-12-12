@@ -80,6 +80,7 @@ test("the back button closes the filter sheet and stays on the event page", asyn
   await host.locator("#filter-close").click();
   await expect(host.locator("#filter-sheet")).toBeHidden();
   expect(new URL(host.url()).pathname).toBe(path);
+  await host.waitForFunction(() => !history.state?.sheet);
   await host.goBack();
-  expect(new URL(host.url()).pathname).not.toBe(path);
+  await expect.poll(() => new URL(host.url()).pathname).not.toBe(path);
 });
