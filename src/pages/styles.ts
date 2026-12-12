@@ -76,6 +76,7 @@ small.pending svg { width: 18px; height: 18px; }
 #digest p { margin: 4px 0 0; }
 figure > button.like, figure > button.star { display: none; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
+svg.sprite { position: absolute; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: var(--fg); }
 button.like[aria-pressed="true"] svg { fill: currentColor; }
