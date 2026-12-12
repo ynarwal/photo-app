@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { photoRoute } from "./photos";
 import { landingPage } from "./pages/landing";
 import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
+import { privacyPage } from "./pages/privacy";
 import { createEvent, hostHome, hostRoute, newEventForm } from "./host";
 import {
   EVENT_MANIFEST_PATH_PATTERN,
@@ -139,6 +140,7 @@ app.onError((error, c) => {
 app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/login", () => loginPage());
 app.get("/demo", (c) => demoPage(c.req.raw, c.env));
+app.get("/privacy", () => privacyPage());
 app.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 app.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 app.get("/host", (c) => hostHome(c.req.raw, c.env));
