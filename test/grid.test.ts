@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -31,7 +32,7 @@ describe("photo grid", () => {
     const token = "a".repeat(32);
     await addEvent(token);
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
-    const page = await response.text();
+    const page = await textWithCss(response);
     expect(page).toContain('id="add"');
     expect(page).toContain('aria-label="Add photos"');
     expect(page).toContain("<svg");
@@ -44,7 +45,7 @@ describe("photo grid", () => {
   it("shows a 000 counter and a shutter hint when the event has no photos", async () => {
     const token = "9".repeat(32);
     await addEvent(token);
-    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } }));
     expect(page).toContain('aria-label="0 photos">000</span>');
     expect(page).toContain('<div id="empty"><h2>No photos yet</h2><p>Tap the yellow button to add the first one.</p></div>');
     expect(page).toContain("--wrapper-cobalt: #1f4fd8");
@@ -57,7 +58,7 @@ describe("photo grid", () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     const second = await upload(token, "Bob");
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
-    const page = await response.text();
+    const page = await textWithCss(response);
     const a = page.indexOf(`${first}/thumb`);
     const b = page.indexOf(`${second}/thumb`);
     expect(b).toBeGreaterThan(-1);
@@ -100,14 +101,14 @@ describe("photo grid", () => {
     expect(saved.headers.get("content-disposition")).toBe(`attachment; filename="party-${id.slice(0, 8)}.jpg"; filename*=UTF-8''party-${id.slice(0, 8)}.jpg`);
     const other = await exports.default.fetch(`${ORIGIN}/e/${"7".repeat(32)}/photos/${id}/original?download=1`);
     expect(other.status).toBe(404);
-    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } }));
     expect(page).toContain(`data-id="${id}"`);
     expect(page).toContain('id="viewer"');
     expect(page).toContain('id="stage"');
     expect(page).toContain("scroll-snap-type: x mandatory");
     expect(page).toContain("touch-action: pan-x pinch-zoom");
     const guestUrl = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(page)![1]!;
-    expect(await (await exports.default.fetch(`${ORIGIN}${guestUrl}`)).text()).toContain('addEventListener("pointerup"');
+    expect(await textWithCss(await exports.default.fetch(`${ORIGIN}${guestUrl}`))).toContain('addEventListener("pointerup"');
   });
 });
 
@@ -118,7 +119,7 @@ describe("event header", () => {
     await upload(token, "Zoe");
     await upload(token, "Zoe");
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
-    const page = await response.text();
+    const page = await textWithCss(response);
     expect(page).toContain('<header id="top">');
     expect(page).toContain("position: sticky");
     expect(page).toContain("backdrop-filter: blur");

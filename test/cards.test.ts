@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -25,7 +26,7 @@ beforeAll(async () => {
 async function cards(layout?: string) {
   const query = layout ? `?layout=${layout}` : "";
   const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}/cards${query}`, { headers: { cookie: COOKIE } });
-  return { status: res.status, text: await res.text() };
+  return { status: res.status, text: await textWithCss(res) };
 }
 
 describe("print cards", () => {
@@ -65,7 +66,7 @@ async function kitFor(column: string, value: string | number, layout: string) {
     .bind("cards@example.com", "Kit party", "2026-06-01", token, Date.now(), value)
     .first<{ id: number }>();
   const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/cards?layout=${layout}`, { headers: { cookie: COOKIE } });
-  return { token, text: await res.text() };
+  return { token, text: await textWithCss(res) };
 }
 
 describe("print kit", () => {
@@ -109,7 +110,7 @@ describe("print kit", () => {
       .bind("cards@example.com", "Kit party", "2026-06-01", token, Date.now(), "pbkdf2$secret-hash")
       .first<{ id: number }>();
     const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/cards?layout=tent`, { headers: { cookie: COOKIE } });
-    const text = await res.text();
+    const text = await textWithCss(res);
     expect(text).toContain("Invited? Open the link in your invite email");
     expect(text).toContain("You'll also need the password. Ask your host.");
     expect(text).not.toContain("secret-hash");

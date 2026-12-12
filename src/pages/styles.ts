@@ -1,6 +1,6 @@
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../fonts";
 
-export const STYLES = `<style>
+const STYLES_CSS = `
 ${WRAPPER_FONT_FACE}
 :root { color-scheme: dark; --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --raised: var(--body-raised); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); --link: var(--print-white); --danger-text: var(--void-red); }
 @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: var(--print-white); --fg: var(--ink); --muted: var(--muted-light); --line: var(--line-light); --raised: #ffffff; --link: var(--wrapper-cobalt); --danger-text: var(--ink); } }
@@ -495,4 +495,20 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
 @media (min-width: 600px) and (max-width: 899px) {
   #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
 }
-</style>`;
+`;
+
+// FNV-1a: a short sync hash is enough to change the URL whenever the CSS changes.
+function hashText(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
+}
+
+export const STYLESHEET_CSS = STYLES_CSS;
+export const STYLESHEET_PATH_PATTERN = /^\/assets\/styles\.([0-9a-f]+)\.css$/;
+export const STYLESHEET_URL = `/assets/styles.${hashText(STYLES_CSS)}.css`;
+
+export const STYLES = `<link rel="stylesheet" href="${STYLESHEET_URL}">`;

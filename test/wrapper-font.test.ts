@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -32,7 +33,7 @@ describe("the Wrapper font", () => {
 
   it("is named first in the band's font stack and preloaded on the event page", async () => {
     await makeEvent(TOKEN);
-    const page = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`)).text();
+    const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`));
     expect(page).toContain(`@font-face { font-family: "Wrapper"; src: url("${FONT_PATH}") format("woff2");`);
     expect(page).toContain("font-display: swap;");
     const stack = page.match(/--font-wrapper: ([^;]+);/)![1]!;
@@ -43,12 +44,12 @@ describe("the Wrapper font", () => {
 
   it("is named first on the slideshow and the reveal waiting screen", async () => {
     await makeEvent("f1".repeat(16));
-    const slideshow = await (await exports.default.fetch(`${ORIGIN}/e/${"f1".repeat(16)}/slideshow`)).text();
+    const slideshow = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f1".repeat(16)}/slideshow`));
     expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Wrapper"');
     expect(slideshow).toContain('@font-face { font-family: "Wrapper";');
 
     await makeEvent("f2".repeat(16), "manual");
-    const waiting = await (await exports.default.fetch(`${ORIGIN}/e/${"f2".repeat(16)}/slideshow`)).text();
+    const waiting = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f2".repeat(16)}/slideshow`));
     expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Wrapper"');
     expect(waiting).toContain('@font-face { font-family: "Wrapper";');
   });

@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -34,7 +35,7 @@ const save = (eventId: number, cookie: string, fields: Record<string, string>) =
     redirect: "manual",
   });
 
-const guestPage = async (token: string) => (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } })).text();
+const guestPage = async (token: string) => textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } }));
 
 describe("cover photo list", () => {
   it("pages the host's own approved photos and refuses others", async () => {
@@ -92,7 +93,7 @@ describe("cover photo and welcome note", () => {
   it("shows the host a character count out of 280 under the note", async () => {
     const { eventId, host } = await setup("c9".repeat(16));
     await save(eventId, host, { note: "Hello" });
-    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${eventId}`, { headers: { cookie: host } })).text();
+    const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/host/events/${eventId}`, { headers: { cookie: host } }));
     expect(page).toMatch(/class="note char-count"[^>]*>\s*5 \/ 280/);
   });
 

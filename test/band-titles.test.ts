@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
@@ -31,7 +32,7 @@ function expectWholeWords(html: string, selector: string, isClamped = true) {
 it("keeps the reveal waiting page name whole", async () => {
   const { revealWaitingPage } = await import("../src/reveal");
   const event = { name: LONG_NAME, share_token: "c".repeat(32) } as Parameters<typeof revealWaitingPage>[0];
-  const html = await revealWaitingPage(event, { mode: "never" }, "").text();
+  const html = await textWithCss(revealWaitingPage(event, { mode: "never" }, ""));
   expectWholeWords(html, ".name");
 });
 
@@ -43,7 +44,7 @@ it("keeps the host list band title whole and moves the email out of the band", a
     .bind(EMAIL, LONG_NAME, "2026-06-01", "band-host-token", Date.now())
     .run();
 
-  const html = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie: "session=s-band" } })).text();
+  const html = await textWithCss(await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie: "session=s-band" } }));
 
   const band = html.match(/<header class="appbar">([\s\S]*?)<\/header>/)![1]!;
   expect(band).toContain("<h1>Your events</h1>");
@@ -59,7 +60,7 @@ it("keeps the guest band title whole for a long event name", async () => {
     .bind(EMAIL, LONG_NAME, "2026-06-01", "b".repeat(32), Date.now())
     .run();
 
-  const html = await (await exports.default.fetch(`${ORIGIN}/e/${"b".repeat(32)}`, { headers: { cookie: "guest_name=Bob" } })).text();
+  const html = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"b".repeat(32)}`, { headers: { cookie: "guest_name=Bob" } }));
 
   expect(html).toContain(LONG_NAME);
   expectWholeWords(html, "body.event #top h1", false);

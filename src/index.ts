@@ -15,7 +15,8 @@ import {
 } from "./event-page";
 import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { loginPage, logout, sendLoginEmail, sessionEmail, verifyLogin } from "./auth";
-import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute } from "./client-scripts";
+import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./client-scripts";
+import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
 import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
@@ -48,7 +49,10 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
   const clientScriptMatch = CLIENT_SCRIPT_PATH_PATTERN.exec(path);
   if (clientScriptMatch) return clientScriptRoute(request, clientScriptMatch);
 
-  const demoMatch = DEMO_PATH_PATTERN.exec(path);
+  const stylesheetMatch = STYLESHEET_PATH_PATTERN.exec(path);
+  if (stylesheetMatch) return stylesheetRoute(request, stylesheetMatch);
+
+  const demoMatch =DEMO_PATH_PATTERN.exec(path);
   if (demoMatch) return demoRoute(request, env, demoMatch);
 
   const inviteOpenMatch =INVITE_OPEN_PATH_PATTERN.exec(path);
