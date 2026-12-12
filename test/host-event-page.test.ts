@@ -55,7 +55,7 @@ describe("host event page", () => {
       .bind("page-cards@example.com", "c".repeat(32), Date.now())
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
-    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Extend by 90 days", "You can only do this once.", "Stats", "Danger zone", "Revoke link", "Old link and QR code stop working. Photos stay."].map(
+    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Stats", "Danger", "Extend by 90 days", "Revoke link", "You can only do this once.", "The old link and QR code will stop working"].map(
       (text) => body.indexOf(text, body.indexOf("<section class=\"event\">")),
     );
     expect(at.every((i) => i >= 0)).toBe(true);
@@ -82,7 +82,7 @@ describe("host event page", () => {
     expect(body).not.toContain("wait in To review");
   });
 
-  it("shows Revoke link as an outlined button, not plain text", async () => {
+  it("shows Revoke link as a red row that opens a confirmation sheet", async () => {
     const cookie = await signIn("page-revoke@example.com", "tok-page-revoke");
     const row = await env.DB.prepare(
       "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Revoke', '2026-06-01', ?, ?) RETURNING id",
@@ -90,9 +90,10 @@ describe("host event page", () => {
       .bind("page-revoke@example.com", "d".repeat(32), Date.now())
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
-    expect(body).toContain('<button type="submit" class="danger">Revoke link</button>');
+    expect(body).toMatch(/<button type="button" class="secondary setting-row destructive" data-sheet="revoke-sheet">.*?<span class="title">Revoke link<\/span>/);
     expect(body).toContain('<dialog id="revoke-sheet" class="sheet"');
-    expect(body).toContain('<button type="button" id="revoke-confirm" class="danger">');
+    const sheet = body.slice(body.indexOf('<dialog id="revoke-sheet"'), body.indexOf("</dialog>", body.indexOf('<dialog id="revoke-sheet"')));
+    expect(sheet).toContain(`<form method="post" action="/host/events/${row!.id}/revoke" class="revoke"><button type="submit" id="revoke-confirm" class="danger">`);
     expect(body).not.toContain("confirm(");
     expect(body).not.toContain("button.danger.text");
   });

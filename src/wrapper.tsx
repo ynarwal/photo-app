@@ -55,9 +55,6 @@ export function guestHead(event: EventRow): string {
 }
 
 export const WRAPPER_CSS = `
-#wrapper-row { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
-#wrapper-row > span:not(.swatch) { flex: 1; }
-#wrapper-row button { width: auto; margin: 0; }
 .swatch { flex: none; display: block; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); }
 #wrapper-sheet form { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); margin: 0; }
 #wrapper-sheet button.pick { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); width: 100%; min-height: 48px; margin: 0; padding: var(--space-sm) 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--fg); font-weight: 600; font-size: 0.875rem; }
@@ -68,20 +65,6 @@ export const WRAPPER_CSS = `
 
 function Swatch({ wrapper }: { wrapper: Wrapper }) {
   return <span class="swatch" style={`background: ${WRAPPERS[wrapper].fill}`} aria-hidden="true" />;
-}
-
-export function WrapperRow({ wrapper }: { wrapper: Wrapper }) {
-  return (
-    <div id="wrapper-row">
-      <Swatch wrapper={wrapper} />
-      <span>
-        Colour: <strong id="wrapper-name">{WRAPPERS[wrapper].label}</strong>
-      </span>
-      <button type="button" class="secondary" id="wrapper-change">
-        Change
-      </button>
-    </div>
-  );
 }
 
 export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: Wrapper }) {

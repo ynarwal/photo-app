@@ -22,9 +22,11 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
+  await host.getByRole("button", { name: /^Photo challenges/ }).click();
   await host.getByRole("button", { name: "Add The cake" }).click();
   await expect(host.locator("#challenges li .name")).toHaveText(["The cake"]);
   await expect(host.getByRole("button", { name: "Add The cake" })).toHaveCount(0);
+  await expect(host.getByRole("button", { name: /^Photo challenges/ })).toContainText("1");
 
   await page.goto(path);
   const challenge = page.locator("#challenges .challenge", { hasText: "The cake" });
@@ -61,8 +63,10 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await host.getByRole("button", { name: /^Photo challenges/ }).click();
   await host.getByRole("button", { name: "Add Someone laughing" }).click();
   await expect(host.locator("#challenges li .name")).toHaveText(["Someone laughing"]);
+  await host.keyboard.press("Escape");
   await host.getByRole("button", { name: /^Just me/ }).click();
   await host.getByRole("switch", { name: "Just me" }).check();
   await expect(host.locator("#toast")).toHaveText("Saved");

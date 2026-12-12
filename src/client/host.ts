@@ -17,20 +17,21 @@ function showToast(text: string) {
   toastTimer = setTimeout(() => toast.classList.remove("show"), TOAST_MS);
 }
 
+const welcomeForm = () => document.querySelector<HTMLFormElement>(".welcome-form")!;
+const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputElement;
+
 const coverChange = document.getElementById("cover-change");
 if (coverChange) {
   const coverGrid = document.getElementById("cover-grid")!;
-  const welcomeForm = document.querySelector<HTMLFormElement>(".welcome-form")!;
-  const coverField = welcomeForm.elements.namedItem("cover") as HTMLInputElement;
   const photoBase = `/e/${SHARE_TOKEN}/photos/`;
   let loaded = 0;
   let more = true;
   let loading = false;
 
   const chooseCover = (id: string) => {
-    coverField.value = id;
+    coverField().value = id;
     coverSheet.close();
-    welcomeForm.requestSubmit();
+    welcomeForm().requestSubmit();
   };
 
   const loadCovers = async (): Promise<void> => {
@@ -47,7 +48,7 @@ if (coverChange) {
       tile.type = "button";
       tile.className = "tile";
       tile.setAttribute("aria-label", "Use this photo");
-      if (id === coverField.value) tile.setAttribute("aria-current", "true");
+      if (id === coverField().value) tile.setAttribute("aria-current", "true");
       const img = document.createElement("img");
       img.src = photoBase + id + "/thumb";
       img.alt = "";
@@ -70,19 +71,14 @@ if (coverChange) {
   });
 }
 
-const revokeForm = document.querySelector<HTMLFormElement>(".revoke")!;
-const revokeSheet = document.getElementById("revoke-sheet") as HTMLDialogElement;
-revokeForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  openSheet(revokeSheet);
-});
-document.getElementById("revoke-confirm")!.addEventListener("click", () => revokeForm.submit());
-
-async function saveInPlace(form: HTMLFormElement, refresh: (page: Document) => void) {
+async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
+  const hasOwnAction = submitter?.hasAttribute("formaction") ?? false;
+  const action = hasOwnAction ? submitter!.formAction : form.action;
+  const body = new FormData(form, submitter);
   const buttons = form.querySelectorAll("button");
   for (const b of buttons) b.disabled = true;
   try {
-    const res = await fetch(form.action, { method: "POST", body: new FormData(form), redirect: "follow" });
+    const res = await fetch(action, { method: "POST", body, redirect: "follow" });
     if (!res.ok || !res.url.includes("/host/events/")) throw new Error("save failed");
     const page = new DOMParser().parseFromString(await res.text(), "text/html");
     refresh(page);
@@ -93,9 +89,9 @@ async function saveInPlace(form: HTMLFormElement, refresh: (page: Document) => v
   for (const b of buttons) b.disabled = false;
 }
 
-const settingsRows = document.getElementById("settings-card")!;
+const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
 const settingsSheets = document.getElementById("settings-sheets")!;
-settingsRows.addEventListener("click", (e) => {
+document.addEventListener("click", (e) => {
   const row = (e.target as Element).closest<HTMLElement>(".setting-row");
   if (row) openSheet(document.getElementById(row.dataset.sheet!) as HTMLDialogElement);
 });
@@ -103,7 +99,8 @@ settingsRows.addEventListener("click", (e) => {
 // Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
 function refreshSettings(page: Document) {
   const openId = settingsSheets.querySelector("dialog[open]")?.id;
-  settingsRows.innerHTML = page.getElementById("settings-card")!.innerHTML;
+  for (const id of ROW_GROUPS) document.getElementById(id)!.innerHTML = page.getElementById(id)!.innerHTML;
+  document.querySelector(".cover-hero")!.innerHTML = page.querySelector(".cover-hero")!.innerHTML;
   settingsSheets.innerHTML = page.getElementById("settings-sheets")!.innerHTML;
   for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
   const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
@@ -116,11 +113,11 @@ function refreshSettings(page: Document) {
 
 settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
-  if (form.classList.contains("extend")) return;
+  const leavesPage = form.classList.contains("extend") || form.classList.contains("revoke");
+  if (leavesPage) return;
   e.preventDefault();
-  void saveInPlace(form, (page) => {
+  void saveInPlace(form, e.submitter as HTMLButtonElement | null, (page) => {
     refreshSettings(page);
-    if (form.classList.contains("just-me") && !page.getElementById("challenges")) document.getElementById("challenges")?.remove();
     document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
     for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = page.getElementById(message.id)!.textContent;
   });
@@ -141,27 +138,14 @@ settingsSheets.addEventListener("change", (e) => {
 
 const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement;
 const wrapperForm = wrapperSheet.querySelector("form")!;
-document.getElementById("wrapper-row")!.addEventListener("click", (e) => {
-  if ((e.target as Element).closest("#wrapper-change")) openSheet(wrapperSheet);
-});
 wrapperForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const picked = (e.submitter as HTMLButtonElement).dataset.wrapper!;
   (wrapperForm.elements.namedItem("wrapper") as HTMLInputElement).value = picked;
-  void saveInPlace(wrapperForm, (page) => {
-    document.getElementById("wrapper-row")!.innerHTML = page.getElementById("wrapper-row")!.innerHTML;
+  void saveInPlace(wrapperForm, null, (page) => {
+    refreshSettings(page);
     wrapperForm.innerHTML = page.querySelector("#wrapper-sheet form")!.innerHTML;
     wrapperSheet.close();
-  });
-});
-
-const welcomeFormEl =document.querySelector<HTMLFormElement>(".welcome-form")!;
-welcomeFormEl.addEventListener("submit", (e) => {
-  e.preventDefault();
-  void saveInPlace(welcomeFormEl, (page) => {
-    const row = page.querySelector(".cover-row");
-    if (row) welcomeFormEl.querySelector(".cover-row")!.innerHTML = row.innerHTML;
-    document.querySelector(".cover-hero")!.innerHTML = page.querySelector(".cover-hero")!.innerHTML;
   });
 });
 

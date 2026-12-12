@@ -10,7 +10,7 @@ import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from ".
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_CSS, RevealForm, RevealTime, parseReveal } from "./reveal";
-import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperRow, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
+import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , , deleted] = await env.DB.batch([
@@ -484,6 +484,7 @@ const HOST_EVENT_CSS = `
 .settings-group .setting-row .title { flex: 1; min-width: 0; }
 .settings-group .setting-row .value { flex: none; color: var(--muted); font-weight: 400; }
 .settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--muted); }
+.settings-group .setting-row.destructive .title { color: var(--void-red); }
 .settings-group .setting-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 #qr-sheet .qr .tile { max-width: 280px; }
 .sharecard .action, #qr-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
@@ -679,26 +680,21 @@ function CoverPicker({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
   );
 }
 
-function GuestPageCard({ event, hasPhotos, challenges }: { event: HostEvent; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
+function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
   return (
-    <div class="card">
-      <h2>Guest page</h2>
-      <WrapperRow wrapper={parseWrapper(event.wrapper)} />
-      <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
-        <label>
-          Welcome note{" "}
-          <textarea name="note" maxlength={WELCOME_NOTE_MAX} rows={3}>
-            {event.welcome_note ?? ""}
-          </textarea>
-        </label>
-        <p class="note">Up to {WELCOME_NOTE_MAX} characters.</p>
-        <CoverPicker event={event} hasPhotos={hasPhotos} />
-        <button type="submit" class="secondary">
-          Save
-        </button>
-      </form>
-      {event.just_me === 1 ? null : <ChallengeSection eventId={event.id} challenges={challenges} />}
-    </div>
+    <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
+      <label>
+        Welcome note{" "}
+        <textarea name="note" maxlength={WELCOME_NOTE_MAX} rows={3}>
+          {event.welcome_note ?? ""}
+        </textarea>
+      </label>
+      <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
+      <CoverPicker event={event} hasPhotos={hasPhotos} />
+      <button type="submit" class="secondary">
+        Save
+      </button>
+    </form>
   );
 }
 
@@ -791,13 +787,17 @@ const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" 
 const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
 const FACE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5"/></svg>';
 const PERSON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
+const PALETTE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.9-.7-1.3-.7-2.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/></svg>';
+const NOTE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
+const TARGET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>';
+const UNLINK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 3.5 8.5M4 4l16 16"/></svg>';
 const EXTEND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 
-function SettingRow({ sheet, icon, title, value }: { sheet: string; icon: string; title: string; value: Child }) {
+function SettingRow({ sheet, icon, title, value, id, destructive }: { sheet: string; icon: string; title: string; value: Child; id?: string; destructive?: boolean }) {
   return (
-    <button type="button" class="secondary setting-row" data-sheet={sheet}>
+    <button type="button" class={destructive ? "secondary setting-row destructive" : "secondary setting-row"} data-sheet={sheet} id={id}>
       {raw(icon)}
       <span class="title">{title}</span>
       <span class="value">{value}</span>
@@ -833,6 +833,32 @@ function revealValue(event: HostEvent): Child {
   return <RevealTime at={reveal.at} />;
 }
 
+function GuestPageGroup({ event, challenges }: { event: HostEvent; challenges: HostEventProps["challenges"] }) {
+  const hasNote = event.welcome_note !== null && event.welcome_note !== "";
+  return (
+    <div class="settings-group">
+      <h2>Guest page</h2>
+      <div class="group" id="guest-card">
+        <SettingRow sheet="wrapper-sheet" id="wrapper-change" icon={PALETTE_ICON} title="Colour" value={<span id="wrapper-name">{WRAPPERS[parseWrapper(event.wrapper)].label}</span>} />
+        <SettingRow sheet="welcome-sheet" icon={NOTE_ICON} title="Welcome note" value={hasNote ? "Added" : "None"} />
+        {event.just_me === 1 ? null : <SettingRow sheet="challenges-sheet" icon={TARGET_ICON} title="Photo challenges" value={challenges.length ? String(challenges.length) : "None"} />}
+      </div>
+    </div>
+  );
+}
+
+function DangerGroup({ event }: { event: HostEvent }) {
+  return (
+    <div class="settings-group">
+      <h2>Danger</h2>
+      <div class="group" id="danger-card">
+        {event.extended ? null : <SettingRow sheet="extend-sheet" icon={EXTEND_ICON} title="Extend by 90 days" value="Once" />}
+        <SettingRow sheet="revoke-sheet" icon={UNLINK_ICON} title="Revoke link" value="" destructive />
+      </div>
+    </div>
+  );
+}
+
 function SettingsGroup({ event }: { event: HostEvent }) {
   const isEveryoneAdding = event.just_me !== 1;
   return (
@@ -844,16 +870,23 @@ function SettingsGroup({ event }: { event: HostEvent }) {
         {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
         {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they're in" value={onOff(event.faces_enabled === 1)} /> : null}
         <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
-        {event.extended ? null : <SettingRow sheet="extend-sheet" icon={EXTEND_ICON} title="Extend by 90 days" value="Once" />}
       </div>
     </div>
   );
 }
 
-function SettingsSheets({ event, invited }: { event: HostEvent; invited: string[] }) {
+function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: HostEvent; invited: string[]; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
   const isEveryoneAdding = event.just_me !== 1;
   return (
     <div id="settings-sheets">
+      <SettingSheet id="welcome-sheet" title="Welcome note">
+        <WelcomeForm event={event} hasPhotos={hasPhotos} />
+      </SettingSheet>
+      {isEveryoneAdding ? (
+        <SettingSheet id="challenges-sheet" title="Photo challenges">
+          <ChallengeSection eventId={event.id} challenges={challenges} />
+        </SettingSheet>
+      ) : null}
       <SettingSheet id="join-sheet" title="Who can join">
         <SwitchForm
           event={event}
@@ -912,6 +945,18 @@ function SettingsSheets({ event, invited }: { event: HostEvent; invited: string[
           <ExtendForm event={event} />
         </SettingSheet>
       )}
+      <dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
+        <h2 id="revoke-title">Revoke this link?</h2>
+        <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
+        <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
+          <button type="submit" id="revoke-confirm" class="danger">
+            Yes, revoke it
+          </button>
+        </form>
+        <button type="button" class="secondary cancel">
+          Cancel
+        </button>
+      </dialog>
     </div>
   );
 }
@@ -924,19 +969,11 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
-        <GuestPageCard event={event} hasPhotos={hasPhotos} challenges={challenges} />
+        <GuestPageGroup event={event} challenges={challenges} />
         <SettingsGroup event={event} />
-        <SettingsSheets event={event} invited={invited} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
-        <div class="card danger-zone">
-          <h2>Danger zone</h2>
-          <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
-            <button type="submit" class="danger">
-              Revoke link
-            </button>
-          </form>
-          <p class="note">Old link and QR code stop working. Photos stay.</p>
-        </div>
+        <DangerGroup event={event} />
+        <SettingsSheets event={event} invited={invited} hasPhotos={hasPhotos} challenges={challenges} />
       </section>
       <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
         <div class="sheet-header">
@@ -951,16 +988,6 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
         <div class="cover-grid" id="cover-grid"></div>
       </dialog>
       <QrSheet event={event} />
-      <dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
-        <h2 id="revoke-title">Revoke this link?</h2>
-        <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
-        <button type="button" id="revoke-confirm" class="danger">
-          Yes, revoke it
-        </button>
-        <button type="button" class="secondary cancel">
-          Cancel
-        </button>
-      </dialog>
       <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />
       <MessagesSheet event={messageEvent(event)} />
       <script type="module" src={clientScriptUrl("host")} />

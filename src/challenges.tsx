@@ -112,8 +112,6 @@ function markChallengeDone(album) {
 `;
 
 export const CHALLENGE_SECTION_CSS = `
-#challenges { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--line); }
-#challenges h3 { margin: 0 0 var(--space-xs); font-size: 1.0625rem; font-weight: 600; }
 #challenges ol { margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
 #challenges li { display: flex; align-items: center; gap: var(--space-xs); min-height: 52px; border-top: 1px solid var(--line); }
 #challenges li:first-child { border-top: 0; }
@@ -140,7 +138,6 @@ export function ChallengeSection({ eventId, challenges }: { eventId: number; cha
   const base = `/host/events/${eventId}/challenges`;
   return (
     <div id="challenges">
-      <h3>Photo challenges</h3>
       <p class="note">Prompts guests see at the top of the event page. A photo added from one goes into its own album. Removing a prompt keeps its photos.</p>
       {challenges.length ? (
         <ol>

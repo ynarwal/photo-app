@@ -69,10 +69,47 @@ describe("host settings rows", () => {
   it("keeps every help paragraph inside a sheet", async () => {
     const id = await makeEvent("a4".repeat(16));
     const body = await page(id);
-    const section = body.slice(body.indexOf('<section class="event">'), body.indexOf("</section>"));
-    const rows = section.slice(section.indexOf('id="settings-card"'), section.indexOf('id="settings-sheets"'));
-    expect(rows).not.toContain('class="note"');
-    expect(body.indexOf("Guests need the link and the password")).toBeGreaterThan(body.indexOf('<dialog id="join-sheet"'));
-    expect(body.indexOf("Only you can add photos")).toBeGreaterThan(body.indexOf('<dialog id="just-me-sheet"'));
+    for (const group of ["guest-card", "settings-card", "danger-card"]) {
+      const start = body.indexOf(`id="${group}"`);
+      expect(start, group).toBeGreaterThan(0);
+      expect(body.slice(start, body.indexOf("</div>", start)), group).not.toContain('class="note"');
+    }
+    const outsideSheets = body.slice(body.indexOf('<section class="event">'), body.indexOf('<div id="settings-sheets">')).replace(/<div class="card stats".*?<div class="settings-group">/s, "");
+    expect(outsideSheets).not.toContain('class="note"');
+    const after = (text: string, sheet: string) => expect(body.indexOf(text), text).toBeGreaterThan(body.indexOf(`<dialog id="${sheet}"`));
+    after("Guests need the link and the password", "join-sheet");
+    after("Only you can add photos", "just-me-sheet");
+    after("Guests see it at the top of the event page", "welcome-sheet");
+    after("Prompts guests see at the top of the event page", "challenges-sheet");
+    after("You can only do this once.", "extend-sheet");
+    after("The old link and QR code will stop working", "revoke-sheet");
+  });
+
+  it("puts colour, welcome note and challenges under Guest page, and Extend and Revoke under Danger", async () => {
+    const id = await makeEvent("a5".repeat(16));
+    let body = await page(id);
+    expect(rowText(body, "wrapper-sheet")).toBe("Colour Cobalt");
+    expect(rowText(body, "welcome-sheet")).toBe("Welcome note None");
+    expect(rowText(body, "challenges-sheet")).toBe("Photo challenges None");
+    expect(rowText(body, "extend-sheet")).toBe("Extend by 90 days Once");
+    expect(rowText(body, "revoke-sheet")).toBe("Revoke link");
+    const order = ["Guest page", 'data-sheet="wrapper-sheet"', 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"', "Settings", 'data-sheet="join-sheet"', "<h2>Stats</h2>", "<h2>Danger</h2>", 'data-sheet="extend-sheet"', 'data-sheet="revoke-sheet"'].map((t) => body.indexOf(t));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+
+    await env.DB.prepare("UPDATE events SET wrapper = 'rose', welcome_note = 'Hi', extended = 1 WHERE id = ?").bind(id).run();
+    await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, 'The cake', ?, 1), (?, 'A toast', ?, 2)").bind(id, Date.now(), id, Date.now()).run();
+    body = await page(id);
+    expect(rowText(body, "wrapper-sheet")).toBe("Colour Rose");
+    expect(rowText(body, "welcome-sheet")).toBe("Welcome note Added");
+    expect(rowText(body, "challenges-sheet")).toBe("Photo challenges 2");
+    expect(rowText(body, "extend-sheet")).toBeNull();
+  });
+
+  it("drops the challenges row and sheet for a Just me event", async () => {
+    const id = await makeEvent("a6".repeat(16), "just_me = 1");
+    const body = await page(id);
+    expect(rowText(body, "challenges-sheet")).toBeNull();
+    expect(body).not.toContain('id="challenges-sheet"');
   });
 });

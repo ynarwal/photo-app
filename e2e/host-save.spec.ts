@@ -28,14 +28,18 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
     (window as unknown as { marker: string }).marker = "same-page";
   });
 
-  const note = host.getByLabel("Welcome note");
-  await note.scrollIntoViewIfNeeded();
+  const welcomeRow = host.getByRole("button", { name: /^Welcome note/ });
+  await welcomeRow.scrollIntoViewIfNeeded();
   await host.evaluate(() => window.scrollBy(0, 200));
   const before = await host.evaluate(() => window.scrollY);
   expect(before).toBeGreaterThan(0);
+  await welcomeRow.click();
+  const note = host.getByRole("textbox", { name: "Welcome note" });
   await note.fill("See you there");
   await host.locator(".welcome-form").getByRole("button", { name: "Save" }).click();
   await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(host.getByRole("button", { name: /^Welcome note/ })).toContainText("Added");
+  await host.keyboard.press("Escape");
 
   expect(Math.abs((await host.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
 
@@ -51,8 +55,8 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   expect(navigations).toBe(0);
   expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
   expect(Math.abs((await host.evaluate(() => window.scrollY)) - beforeSheet)).toBeLessThan(5);
-  await expect(note).toHaveValue("See you there");
+  await expect(host.locator(".welcome-form textarea")).toHaveValue("See you there");
   await host.reload();
-  await expect(host.getByLabel("Welcome note")).toHaveValue("See you there");
+  await expect(host.locator(".welcome-form textarea")).toHaveValue("See you there");
   await expect(host.getByRole("button", { name: /^Approve photos first/ })).toContainText("On");
 });
