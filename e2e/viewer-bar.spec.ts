@@ -101,3 +101,17 @@ test("on a wide desktop the Like and Download buttons are not covered by the com
   await page.locator("#like-full").click();
   await expect(page.locator("#like-full .n")).toHaveText("1");
 });
+
+test("on a touch screen the arrow buttons are not visible but stay in the page", async ({ browser }) => {
+  const path = await createEventWithPhotos(browser);
+  const touch = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const page = await touch.newPage();
+  await uploadTwo(page, path);
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#viewer-bar")).toBeVisible();
+  expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(true);
+  const box = await page.locator("#next").boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(1);
+  await expect(page.locator("#next")).toHaveCSS("opacity", "0");
+  await expect(page.locator("#next")).toHaveAttribute("aria-label", "Next photo");
+});
