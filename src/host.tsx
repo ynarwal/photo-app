@@ -1263,7 +1263,7 @@ function NewEventPage({ error, values }: { error: string; values: { name: string
       <form method="post" action="/host" class="card">
         {error ? <p role="alert">{error}</p> : null}
         <label>
-          Event name <input type="text" name="name" value={values.name} maxlength={EVENT_NAME_MAX} required />
+          Event name <input type="text" name="name" autofocus enterkeyhint="next" value={values.name} maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
           Date <input type="date" name="date" value={values.date} data-default-today={error ? undefined : ""} required />
