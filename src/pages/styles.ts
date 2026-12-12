@@ -145,6 +145,9 @@ body.auth form { text-align: left; border: 1px solid var(--line); border-radius:
 #selectbar button.icon svg { width: 22px; height: 22px; }
 #selectbar button.busy::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+body.switching #grid figure { opacity: 0.5; transition: opacity 150ms; }
+body.switching #toolbar::after { content: ""; width: 16px; height: 16px; border: 2px solid var(--fg); border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+@media (prefers-reduced-motion: reduce) { body.switching #toolbar::after { animation-duration: 2s; } }
 .switch-row.saving::before { content: ""; order: 1; margin-left: auto; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
 .switch-row.saving input[role="switch"] { order: 2; opacity: 0.6; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .switch-row.saving::before { animation-duration: 2s; } }

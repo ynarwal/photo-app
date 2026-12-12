@@ -830,6 +830,7 @@ function selectAlbum(id) {
   loadRest().then(() => { if (activeAlbum === id && unloaded === 0) selectAlbum(id); });
 }
 let viewRequest = 0;
+let viewAbort = null;
 const VIEW_KEY = "view-${event.share_token}";
 async function setView(changes) {
   const url = new URL(location.href);
@@ -840,8 +841,12 @@ async function setView(changes) {
   const fragmentUrl = new URL(url);
   fragmentUrl.searchParams.set("fragment", "1");
   const request = ++viewRequest;
-  const res = await fetch(fragmentUrl).catch(() => null);
+  viewAbort?.abort();
+  viewAbort = new AbortController();
+  document.body.classList.add("switching");
+  const res = await fetch(fragmentUrl, { signal: viewAbort.signal }).catch(() => null);
   if (request !== viewRequest) return;
+  document.body.classList.remove("switching");
   if (!res || !res.ok) { location.href = url; return; }
   const view = document.createElement("template");
   view.innerHTML = await res.text();
