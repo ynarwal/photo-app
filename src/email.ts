@@ -17,6 +17,8 @@ export type EmailContent = {
   // A quieter link under the button, such as "Download every photo".
   secondary?: { intro: string; label: string; url: string };
   unsubscribeUrl?: string;
+  // A short code shown under the button, for typing into the page that asked.
+  code?: { intro: string; digits: string };
 };
 
 function paragraph(text: string): string {
@@ -48,11 +50,14 @@ export function emailHtml(content: EmailContent): string {
   const secondary = content.secondary
     ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#0f1115;">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${wrapper.fill};">${escapeHtml(content.secondary.label)}</a></td></tr>`
     : "";
+  const code = content.code
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#0f1115;">${escapeHtml(content.code.intro)}<br><span style="font-size:28px;line-height:40px;font-weight:700;letter-spacing:4px;">${escapeHtml(content.code.digits)}</span></td></tr>`
+    : "";
   const unsubscribe = content.unsubscribeUrl
     ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:#5b606b;">Unsubscribe</a>`
     : "";
   const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:#5b606b;">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
-  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url, wrapper.fill)}${secondary}${footer}</table>`;
+  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url, wrapper.fill)}${code}${secondary}${footer}</table>`;
   const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f4f5f7;">${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
 }

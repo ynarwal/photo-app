@@ -56,3 +56,26 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
   await expect.poll(() => sent).toBe(2);
   await expect(resend).toBeDisabled();
 });
+
+test("the sign-in pop-up signs in with the code from the email", async ({ page }) => {
+  const email = `code-${RUN}@example.com`;
+  await page.route("**/login", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create an event" }).click();
+  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  await sheet.getByLabel("Email").fill(email);
+  await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
+
+  runSql(`INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES ('code-${RUN}', '${email}', ${Date.now() + 600_000}, '123456')`);
+  const codeField = sheet.getByLabel("Or type the 6-digit code from the email");
+  await codeField.fill("000000");
+  await sheet.getByRole("button", { name: "Sign in with code" }).click();
+  await expect(sheet.getByRole("alert").filter({ hasText: "didn’t work" })).toBeVisible();
+
+  await codeField.fill("123456");
+  await sheet.getByRole("button", { name: "Sign in with code" }).click();
+  await expect(page).toHaveURL(/\/host$/);
+});

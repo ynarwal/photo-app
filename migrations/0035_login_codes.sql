@@ -1,0 +1,2 @@
+ALTER TABLE login_tokens ADD COLUMN code TEXT;
+ALTER TABLE login_tokens ADD COLUMN code_attempts INTEGER NOT NULL DEFAULT 0;

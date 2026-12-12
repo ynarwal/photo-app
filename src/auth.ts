@@ -5,6 +5,7 @@ const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 const LOGIN_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const LOGIN_LIMIT_PER_EMAIL = 5;
 const LOGIN_LIMIT_PER_IP = 20;
+const LOGIN_CODE_MAX_ATTEMPTS = 5;
 const SESSION_TTL_S = 30 * 24 * 60 * 60;
 const SESSION_COOKIE = "session";
 export const FROM_ADDRESS = "photos@ynarwal.com";
@@ -89,8 +90,9 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
   await env.DB.prepare("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, now).run();
 
   const token = randomToken();
-  await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at) VALUES (?, ?, ?)")
-    .bind(await hashToken(token), email, Date.now() + LOGIN_TOKEN_TTL_MS)
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+  await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES (?, ?, ?, ?)")
+    .bind(await hashToken(token), email, Date.now() + LOGIN_TOKEN_TTL_MS, code)
     .run();
 
   const link = `${new URL(request.url).origin}/login/verify?token=${token}`;
@@ -101,8 +103,12 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
       from: FROM_ADDRESS,
       to: email,
       subject: "Your sign-in link",
-      text: `Open this link to sign in. It works once and expires in 15 minutes.\n\n${link}`,
-      html: emailHtml({ paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes."], button: { label: "Sign in", url: link } }),
+      text: `Open this link to sign in. It works once and expires in 15 minutes.\n\n${link}\n\nOr type this code where you asked for the link: ${code}`,
+      html: emailHtml({
+        paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes."],
+        button: { label: "Sign in", url: link },
+        code: { intro: "Or type this code where you asked for the link:", digits: code },
+      }),
     }),
   });
   if (!sent.ok) {
@@ -124,14 +130,40 @@ export async function verifyLogin(request: Request, env: Env): Promise<Response>
     return renderHostAuthPage("Link expired", "This link is invalid, expired or already used.", `<p><a href="/login">Try again</a></p>`, 400);
   }
 
-  const session = randomToken();
-  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
-    .bind(await hashToken(session), row.email, Date.now() + SESSION_TTL_S * 1000)
-    .run();
+  const session = await createSession(env, row.email);
   return new Response(null, {
     status: 302,
     headers: { location: "/host", "set-cookie": sessionCookie(session, SESSION_TTL_S) },
   });
+}
+
+async function createSession(env: Env, email: string): Promise<string> {
+  const session = randomToken();
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hashToken(session), email, Date.now() + SESSION_TTL_S * 1000)
+    .run();
+  return session;
+}
+
+export async function verifyCode(request: Request, env: Env): Promise<Response> {
+  const form = await request.formData();
+  const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const code = String(form.get("code") ?? "").replace(/\s/g, "");
+  const now = Date.now();
+  const row = await env.DB.prepare(
+    "UPDATE login_tokens SET used_at = ? WHERE email = ? AND code = ? AND used_at IS NULL AND expires_at > ? AND code_attempts < ? RETURNING email",
+  )
+    .bind(now, email, code, now, LOGIN_CODE_MAX_ATTEMPTS)
+    .first<{ email: string }>();
+  if (!row) {
+    await env.DB.prepare("UPDATE login_tokens SET code_attempts = code_attempts + 1 WHERE email = ? AND used_at IS NULL AND expires_at > ?")
+      .bind(email, now)
+      .run();
+    return Response.json({ ok: false, message: "That code didn’t work. Check it, or ask for a new one." }, { status: 400 });
+  }
+
+  const session = await createSession(env, row.email);
+  return Response.json({ ok: true }, { headers: { "set-cookie": sessionCookie(session, SESSION_TTL_S) } });
 }
 
 export async function logout(request: Request, env: Env): Promise<Response> {
