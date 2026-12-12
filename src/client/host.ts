@@ -123,7 +123,7 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
   for (const s of switches) {
     s.disabled = false;
     s.closest(".switch-row")?.classList.remove("saving");
-    if (failed) s.checked = !s.checked;
+    if (failed && submitter === null) s.checked = !s.checked;
   }
 }
 

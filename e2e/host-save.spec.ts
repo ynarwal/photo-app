@@ -88,3 +88,31 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   await expect(approval).not.toBeChecked();
   await expect(host.locator(".switch-row.saving")).toHaveCount(0);
 });
+
+test("a failed password save leaves the protect switch alone", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'pw-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Pw party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+
+  await host.getByRole("button", { name: /^Who can join/ }).click();
+  const protect = host.getByRole("switch", { name: "Password protect this event" });
+  await protect.check();
+  await host.getByLabel("Password", { exact: true }).fill("hunter22");
+  await host.getByRole("button", { name: "Save password" }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(protect).toBeChecked();
+
+  await host.route(/\/host\/events\/\d+\/password$/, (route) => route.fulfill({ status: 500, body: "nope" }));
+  await host.getByLabel("New password").fill("another-one");
+  await host.getByRole("button", { name: "Change password" }).click();
+  await expect(host.locator("#toast")).toHaveText("Couldn't save. Try again.");
+  await expect(protect).toBeChecked();
+});
