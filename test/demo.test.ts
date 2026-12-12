@@ -24,6 +24,11 @@ describe("the sample event", () => {
     expect(page).toContain('<a class="button" href="/login">Create an event</a>');
   });
 
+  it("shows Sample event in the band's date line instead of a date", async () => {
+    const page = await (await get("/demo")).text();
+    expect(page).toMatch(/<p id="dateline">\s*Sample event/);
+  });
+
   it("renders the real guest page with every sample photo, its albums and the sample note", async () => {
     const res = await get("/demo");
     expect(res.status).toBe(200);
