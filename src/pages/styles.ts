@@ -75,7 +75,7 @@ small.pending svg { width: 18px; height: 18px; }
 #digest button { flex: none; width: auto; margin: 0; }
 #digest p { margin: 4px 0 0; }
 figure > button.like, figure > button.star { display: none; }
-button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; }
+button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 400; }
 svg.sprite { position: absolute; }
 button.like svg { width: 16px; height: 16px; }
 button.like[aria-pressed="true"] { color: var(--fg); }
@@ -90,7 +90,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #highlight-note { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--print-white); color: var(--ink); font-size: 14px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 5; }
 #highlight-note.show { opacity: 1; }
 #viewer .pill[aria-pressed="true"] svg { fill: currentColor; }
-#viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; gap: var(--space-xs); color: var(--print-white); font-size: 14px; }
+#viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; gap: var(--space-xs); color: var(--print-white); font-size: 14px; font-variant-numeric: tabular-nums; }
 #comments-panel { position: fixed; inset: auto 0 0 0; z-index: 5; display: none; flex-direction: column; max-height: 70vh; max-height: 70dvh; padding: var(--space-md) 0 env(safe-area-inset-bottom); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
 #comments-panel.open { display: flex; animation: sheet-up 220ms ease-out; touch-action: none; }
 #comments-panel.springing { transition: transform 200ms ease-out; }
@@ -102,7 +102,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comments-panel h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
 #comments-panel .panel-head button { width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 50%; font-size: 24px; }
 #comments { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-md); font-size: 14px; overflow-wrap: anywhere; }
-#comments-btn-count { margin-left: 4px; font-size: 14px; }
+#comments-btn-count { margin-left: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
 #viewer #comments-btn { width: auto; min-width: 44px; padding: 0 12px; }
 @media (min-width: 900px) {
   #viewer > div.col { flex-direction: row; }
@@ -228,10 +228,10 @@ button.open:active img { filter: brightness(0.8); }
 #top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; }
 #top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
-#count { margin: 0; color: var(--muted); font-size: 13px; }
+#count { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 #upload-announce { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#status { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+#status { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--fg); font-variant-numeric: tabular-nums; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); animation: sheet-up 220ms ease-out; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 .section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }

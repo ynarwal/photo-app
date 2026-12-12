@@ -55,6 +55,15 @@ it("gives the frame counter a four-digit minimum width with tabular numbers", as
   expect(rule).toContain("font-variant-numeric: tabular-nums;");
 });
 
+it("sets tabular figures on the like, comment, photo and upload counts", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  const lines = page.split("\n");
+  for (const start of ["button.like {", "#viewer .pill.like {", "#comments-btn-count {", "#count {", "#status {"]) {
+    const rule = lines.find((line) => line.startsWith(start));
+    expect(rule, start).toContain("font-variant-numeric: tabular-nums;");
+  }
+});
+
 it("serves the shared CSS from a hashed URL with a forever cache, and pages link it", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   const href = /<link rel="stylesheet" href="(\/assets\/styles\.[0-9a-f]+\.css)">/.exec(page)?.[1];

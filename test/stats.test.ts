@@ -168,6 +168,13 @@ describe("stat tiles", () => {
     expect(html).toContain("Charts fill in as guests upload.");
   });
 
+  it("sets tabular figures on the tile numbers", async () => {
+    const row = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(TOKEN).first<{ id: number }>();
+    const html = await hostHtml(row!.id, "s-stats");
+    const rule = html.split("\n").find((line) => line.startsWith(".tile-number {"));
+    expect(rule).toContain("font-variant-numeric: tabular-nums;");
+  });
+
   it("shows each known count as a number with its label", async () => {
     const row = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(TOKEN).first<{ id: number }>();
     const html = await hostHtml(row!.id, "s-stats");
