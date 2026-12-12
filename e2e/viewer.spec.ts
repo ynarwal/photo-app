@@ -309,3 +309,37 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   await host.reload();
   await expect(host.getByRole("button", { name: /^Let guests find photos/ })).toContainText("On");
 });
+
+test("the back button closes the photo viewer and stays on the event page", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'back-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Back party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-17");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+
+  await page.goto(path);
+  await joinAs(page, "Bea");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#viewer")).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe(path);
+
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await page.locator("#close").click();
+  await expect(page.locator("#viewer")).toBeHidden();
+  expect(new URL(page.url()).pathname).toBe(path);
+  await page.goBack();
+  expect(new URL(page.url()).pathname).not.toBe(path);
+});
