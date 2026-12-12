@@ -40,7 +40,7 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
   await page.goto("/");
   await page.getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
-  await sheet.getByLabel("Email").fill(`resend-${RUN}@example.com`);
+  await sheet.getByLabel("Email", { exact: true }).fill(`resend-${RUN}@example.com`);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
 
   const resend = sheet.locator("#signin-resend");
@@ -66,7 +66,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
   await page.goto("/");
   await page.getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
-  await sheet.getByLabel("Email").fill(email);
+  await sheet.getByLabel("Email", { exact: true }).fill(email);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
 
   runSql(`INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES ('code-${RUN}', '${email}', ${Date.now() + 600_000}, '123456')`);
