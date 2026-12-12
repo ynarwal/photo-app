@@ -43,11 +43,11 @@ input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; t
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
 button.secondary, button.copy, button.share { background: transparent; color: var(--link); }
-button { transition: transform 0.1s, background-color 0.1s; -webkit-tap-highlight-color: transparent; }
-:where(button):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
-button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, transparent); transform: scale(0.97); }
-button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent); transform: scale(0.97); }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
+button { -webkit-tap-highlight-color: transparent; }
+:where(button):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep) }
+button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, transparent) }
+button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent) }
+@media (prefers-reduced-motion: no-preference) { button { transition: transform 0.1s, background-color 0.1s; } :where(button):active { transform: scale(0.97); } }
 button:focus-visible, a.cta:focus-visible, a.pill:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 summary, a { display: inline-flex; align-items: center; min-height: 44px; }
 form button, p button { width: 100%; margin: 4px 0; }
@@ -259,9 +259,9 @@ dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; col
 dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
 dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
 dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
-dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
+dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep) }
 dialog.sheet button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
-dialog.sheet button.secondary:active { background: color-mix(in srgb, var(--fg) 10%, transparent); transform: scale(0.97); }
+dialog.sheet button.secondary:active { background: color-mix(in srgb, var(--fg) 10%, transparent) }
 dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 #unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }
 #unsent-reason { margin: var(--space-sm) 0 0; color: var(--fg); }
@@ -569,7 +569,7 @@ body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-
 body.host.auth > main { max-width: 24rem; margin: var(--space-lg) auto; padding-inline: var(--space-md); }
 body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-md) 0; }
 dialog.sheet button.danger { background: transparent; color: var(--danger-text); border-color: var(--void-red); }
-dialog.sheet button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent); transform: scale(0.97); }
+dialog.sheet button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent) }
 dialog.sheet .error { margin: var(--space-sm) 0; color: var(--danger-text); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }

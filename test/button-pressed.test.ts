@@ -6,10 +6,8 @@ function rulesFor(selectorPart: string): string[] {
   return rules.filter((m) => m[1]!.includes(selectorPart)).map((m) => m[2]!);
 }
 
-it("darkens primary buttons to Wrapper Cobalt Deep and scales them when pressed", () => {
-  const rule = rulesFor(":where(button):active").join();
-  expect(rule).toContain("background: var(--wrapper-cobalt-deep)");
-  expect(rule).toContain("transform: scale(0.97)");
+it("darkens primary buttons to Wrapper Cobalt Deep when pressed", () => {
+  expect(rulesFor(":where(button):active").join()).toContain("background: var(--wrapper-cobalt-deep)");
 });
 
 it("keeps the base pressed rule weaker than any button style that sets its own background", () => {
@@ -31,7 +29,12 @@ it("gives secondary and danger buttons a subtle fill when pressed", () => {
   expect(rulesFor("button.danger:active").join()).toContain("color-mix");
 });
 
-it("turns off the press motion with reduced motion", () => {
-  const reduced = "@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }";
-  expect(STYLESHEET_CSS).toContain(reduced);
+it("scales pressed buttons only when the user allows motion", () => {
+  const motionOnly = "@media (prefers-reduced-motion: no-preference) { button { transition: transform 0.1s, background-color 0.1s; } :where(button):active { transform: scale(0.97); } }";
+  expect(STYLESHEET_CSS).toContain(motionOnly);
+  const rest = STYLESHEET_CSS.replace(motionOnly, "");
+  const buttonPressRules = Array.from(rest.matchAll(/([^{}@]+)\{([^}]*)\}/g)).filter((m) => /button[^,]*:active/.test(m[1]!));
+  for (const [, selector, body] of buttonPressRules) {
+    expect(body, selector).not.toContain("transform");
+  }
 });
