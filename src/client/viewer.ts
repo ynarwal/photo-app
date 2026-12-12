@@ -127,6 +127,7 @@ function show(button: HTMLElement | null) {
   const totalShown = shownFigures.length + (host.activeAlbum() === "" ? host.unloaded() : 0);
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
+  showReport(figure);
   byId<HTMLAnchorElement>("download").href = `${photoUrl(id)}/original?download=1`;
   const before = neighbour(figure, "previousElementSibling");
   const after = neighbour(figure, "nextElementSibling");
@@ -795,6 +796,32 @@ downloadLink.addEventListener("click", async (e) => {
     downloadLink.removeAttribute("aria-busy");
     downloadLink.classList.remove("busy");
   }
+});
+
+// ---- Report to host
+
+function showReport(figure: HTMLElement) {
+  const button = document.getElementById("report") as HTMLButtonElement | null;
+  if (!button) return;
+  const isOthers = figure.dataset.mine !== "1" && figure.dataset.pending !== "1";
+  const isReported = figure.dataset.reported === "1";
+  button.hidden = !isOthers;
+  button.disabled = isReported;
+  const text = isReported ? "Reported" : "Report to host";
+  button.querySelector(".label")!.textContent = text;
+  button.setAttribute("aria-label", text);
+}
+
+document.getElementById("report")?.addEventListener("click", async () => {
+  const figure = figureOf(current!);
+  const res = await fetch(`${photoUrl(current!.dataset.id!)}/report`, { method: "POST" });
+  if (!res.ok) {
+    host.showToast("Couldn’t report the photo.");
+    return;
+  }
+  figure.dataset.reported = "1";
+  showReport(figure);
+  host.showToast("Reported. The host will take a look.");
 });
 
 // ---- Delete

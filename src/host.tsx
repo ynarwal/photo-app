@@ -16,8 +16,9 @@ import { CARDS_PATH_PATTERN, cardsPage } from "./print-kit";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
-  const [, , , , deleted] = await env.DB.batch([
+  const [, , , , , deleted] = await env.DB.batch([
     env.DB.prepare("UPDATE events SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?").bind(event.id, id),
+    env.DB.prepare("DELETE FROM photo_reports WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
@@ -64,6 +65,7 @@ const COVER_PAGE_SIZE = 30;
 const JUST_ME_PATH_PATTERN = /^\/host\/events\/(\d+)\/just-me$/;
 const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
+const HOST_REPORT_PATH_PATTERN = /^\/host\/events\/(\d+)\/reports\/([0-9a-f-]{36})\/(keep|delete)$/;
 const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 type EventCard = EventRow & { photo_count: number; cover_id: string | null; created_at: number };
@@ -110,11 +112,13 @@ type HostEvent = EventRow & {
   reveal_at: number | null;
 };
 type PendingPhoto = { id: string; guest_name: string };
+type ReportedPhoto = { id: string; guest_name: string; reports: number };
 
 type HostEventProps = {
   event: HostEvent;
   stats: EventStats;
   pending: PendingPhoto[];
+  reported: ReportedPhoto[];
   invited: string[];
   hasPhotos: boolean;
   downloadSent: boolean;
@@ -349,6 +353,30 @@ function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhot
           <button type="button" class="danger delete-pending" data-id={p.id} data-name={p.guest_name} aria-label={`Delete photo by ${p.guest_name}`}>
             Delete
           </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ReportedCard({ event, reported }: { event: HostEvent; reported: ReportedPhoto[] }) {
+  return (
+    <div class="card review reported">
+      <h2>Reported by guests ({formatCount(reported.length)})</h2>
+      {reported.map((p) => (
+        <div class="pending-photo">
+          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" />
+          <span>{p.guest_name}</span>
+          <form method="post" action={`/host/events/${event.id}/reports/${p.id}/keep`}>
+            <button type="submit" class="secondary" aria-label={`Keep photo by ${p.guest_name}`}>
+              Keep
+            </button>
+          </form>
+          <form method="post" action={`/host/events/${event.id}/reports/${p.id}/delete`}>
+            <button type="submit" class="danger" aria-label={`Delete photo by ${p.guest_name}`}>
+              Delete
+            </button>
+          </form>
         </div>
       ))}
     </div>
@@ -685,11 +713,12 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
   );
 }
 
-function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
+function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} />
       <section class="event">
+        {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
@@ -738,13 +767,20 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
   if (!event) return notFound();
   const hasPhotos = (await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE event_id = ? AND approved = 1 LIMIT 1").bind(event.id).first()) !== null;
   const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
+  const reported = (
+    await env.DB.prepare(
+      "SELECT photos.id, photos.guest_name, COUNT(*) AS reports FROM photo_reports JOIN photos ON photos.id = photo_reports.photo_id WHERE photos.event_id = ? AND photo_reports.resolved_at IS NULL GROUP BY photos.id ORDER BY MIN(photo_reports.created_at)",
+    )
+      .bind(event.id)
+      .all<ReportedPhoto>()
+  ).results;
   const invited = event.invite_only
     ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<{ email: string }>()).results.map((i) => i.email)
     : [];
   const stats = await eventStats(env, event.id);
   const downloadSent = new URL(request.url).searchParams.get("download") === "sent";
   const challenges = await hostChallenges(env, event.id);
-  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} challenges={challenges} />);
+  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} reported={reported} invited={invited} hasPhotos={hasPhotos} downloadSent={downloadSent} challenges={challenges} />);
 }
 
 
@@ -804,6 +840,24 @@ async function reviewPhoto(request: Request, env: Env, id: string, target: strin
   if (!pending) return notFound();
   const removed = await removePhoto(env, event, target);
   return removed.status === 204 ? back : removed;
+}
+
+async function resolveReport(request: Request, env: Env, id: string, photoId: string, action: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`).bind(id, email).first<EventRow>();
+  if (!event) return notFound();
+  const back = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  if (action === "delete") {
+    const removed = await removePhoto(env, event, photoId);
+    return removed.status === 204 ? back : removed;
+  }
+  const kept = await env.DB.prepare(
+    "UPDATE photo_reports SET resolved_at = ? WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?) AND resolved_at IS NULL",
+  )
+    .bind(Date.now(), photoId, event.id)
+    .run();
+  return kept.meta.changes === 0 ? notFound() : back;
 }
 
 async function coverPhotos(request: Request, env: Env, id: string): Promise<Response> {
@@ -1140,6 +1194,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (approvalMatch && isPost) return setApproval(request, env, approvalMatch[1]!);
   const reviewMatch = REVIEW_PATH_PATTERN.exec(path);
   if (reviewMatch && isPost) return reviewPhoto(request, env, reviewMatch[1]!, reviewMatch[2]!, reviewMatch[3]!);
+  const reportMatch = HOST_REPORT_PATH_PATTERN.exec(path);
+  if (reportMatch && isPost) return resolveReport(request, env, reportMatch[1]!, reportMatch[2]!, reportMatch[3]!);
   const coverPhotosMatch = COVER_PHOTOS_PATH_PATTERN.exec(path);
   if (coverPhotosMatch && isGet) return coverPhotos(request, env, coverPhotosMatch[1]!);
   const welcomeMatch = WELCOME_PATH_PATTERN.exec(path);
