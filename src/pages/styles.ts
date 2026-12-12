@@ -44,7 +44,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
 button.secondary, button.copy, button.share { background: transparent; color: var(--link); }
 button { transition: transform 0.1s, background-color 0.1s; -webkit-tap-highlight-color: transparent; }
-button:not(:is(.secondary, .copy, .share, .danger, .like, .star, .open, .tab, .chip, .extend-soon, .view-pending, .cover-empty, .change-cover, .copy-row)):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
+:where(button):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
 button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, transparent); transform: scale(0.97); }
 button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent); transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
@@ -259,6 +259,7 @@ dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; col
 dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
 dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
 dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
+dialog.sheet button:not(.sheet-close, .text):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
 dialog.sheet button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
 dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 #unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }

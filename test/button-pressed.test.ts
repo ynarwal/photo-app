@@ -7,16 +7,18 @@ function rulesFor(selectorPart: string): string[] {
 }
 
 it("darkens primary buttons to Wrapper Cobalt Deep and scales them when pressed", () => {
-  const rule = rulesFor(":not(:is(.secondary, .copy, .share, .danger, .like, .star, .open, .tab, .chip, .extend-soon, .view-pending, .cover-empty, .change-cover, .copy-row)):active").join();
+  const rule = rulesFor(":where(button):active").join();
   expect(rule).toContain("background: var(--wrapper-cobalt-deep)");
   expect(rule).toContain("transform: scale(0.97)");
 });
 
-it("does not press chips and other non-primary buttons to cobalt", () => {
-  const selector = STYLESHEET_CSS.match(/(button:not\(:is\([^)]*\)\):active)\s*\{/)![1]!;
-  for (const name of ["chip", "extend-soon", "view-pending", "cover-empty", "change-cover", "copy-row"]) {
-    expect(selector).toContain("." + name);
+it("keeps the base pressed rule weaker than any button style that sets its own background", () => {
+  expect(STYLESHEET_CSS).not.toMatch(/(^|\n)button:not\([^{]*\):active/);
+  const ghostSelectors = [".welcome button {", ".hero-tabs button {", "dialog.sheet button.sheet-close {", "dialog.sheet button.text {", "body.host .appbar button {"];
+  for (const selector of ghostSelectors) {
+    expect(STYLESHEET_CSS).toContain(selector);
   }
+  expect(rulesFor("dialog.sheet button:not(.sheet-close, .text):active").join()).toContain("--wrapper-cobalt-deep");
 });
 
 it("gives secondary and danger buttons a subtle fill when pressed", () => {
