@@ -601,6 +601,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       </div>
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
+      <p id="toast" role="status" hidden></p>
       <div id="bar">
         <div id="progress">
           <p id="status" role="status" hidden></p>
@@ -1277,7 +1278,7 @@ document.getElementById("comment-form").addEventListener("submit", async (e) => 
     button.removeAttribute("aria-busy");
     button.textContent = idleLabel;
   }
-  if (!res.ok) { alert("Couldn't post the comment."); return; }
+  if (!res.ok) { showToast("Couldn't post the comment."); return; }
   input.value = "";
   const posted = await res.json();
   if (commentCache.has(id)) commentCache.get(id).push(posted);
@@ -1353,6 +1354,15 @@ async function toggleLike(figure) {
 const likesInFlight = new Set();
 document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
 const SELECTION_MAX = ${SELECTION_MAX};
+const TOAST_MS = 4000;
+const toastEl = document.getElementById("toast");
+let toastTimer = 0;
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.hidden = true; }, TOAST_MS);
+}
 const SHARE_MAX = 10;
 const selectBar = document.getElementById("selectbar");
 const selectToggle = document.getElementById("select-toggle");
@@ -1389,7 +1399,7 @@ document.getElementById("select-all").addEventListener("click", async () => {
   await loadRest();
   const figures = visibleFigures();
   const chosen = allVisibleSelected() ? [] : figures.slice(0, SELECTION_MAX);
-  if (chosen.length < figures.length && chosen.length > 0) alert("You can select up to " + SELECTION_MAX + " photos at a time.");
+  if (chosen.length < figures.length && chosen.length > 0) showToast("You can select up to " + SELECTION_MAX + " photos at a time.");
   for (const f of figures) {
     const isSelected = chosen.includes(f);
     f.classList.toggle("selected", isSelected);
@@ -1445,7 +1455,7 @@ shareButton.addEventListener("click", async () => {
     await navigator.share({ files });
   } catch (error) {
     if (error && error.name === "AbortError") return;
-    alert("Couldn't share the photos. Try again.");
+    showToast("Couldn't share the photos. Try again.");
   } finally {
     shareButton.disabled = false;
     shareButton.classList.remove("busy");
@@ -1456,7 +1466,7 @@ grid.addEventListener("click", (e) => {
   if (document.body.classList.contains("selecting")) {
     const figure = e.target.closest("figure");
     if (!figure) return;
-    if (!figure.classList.contains("selected") && selectedIds().length >= SELECTION_MAX) { alert("You can select up to " + SELECTION_MAX + " photos at a time."); return; }
+    if (!figure.classList.contains("selected") && selectedIds().length >= SELECTION_MAX) { showToast("You can select up to " + SELECTION_MAX + " photos at a time."); return; }
     const isSelected = figure.classList.toggle("selected");
     figure.querySelector("button.open").setAttribute("aria-pressed", String(isSelected));
     syncSelection();
@@ -1486,7 +1496,7 @@ deleteSheet.addEventListener("pointerup", (e) => {
 });
 document.getElementById("delete-confirm").addEventListener("click", async () => {
   const res = await fetch("/e/${event.share_token}/photos/" + current.dataset.id + "/delete", { method: "POST" });
-  if (!res.ok) { alert("Couldn't delete the photo."); return; }
+  if (!res.ok) { showToast("Couldn't delete the photo."); return; }
   const figure = current.closest("figure");
   opener = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || document.getElementById("add");
   figure.remove();
