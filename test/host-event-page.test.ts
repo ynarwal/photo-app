@@ -157,4 +157,17 @@ describe("host event header", () => {
     expect(body).toContain("Change cover");
     expect(body).not.toContain("Add a cover photo");
   });
+
+  it("keeps row dividers on the line colour and the revoke icon red", async () => {
+    const cookie = await signIn("dividers@example.com", "tok-dividers");
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind("dividers@example.com", "Dividers", "2026-08-01", "dividers-token", Date.now())
+      .run();
+    const row = await env.DB.prepare("SELECT id FROM events WHERE host_email = ?")
+      .bind("dividers@example.com")
+      .first<{ id: number }>();
+    const body = await (await page(row!.id, cookie)).text();
+    expect(body).toContain("body.host .settings-group .setting-row, body.host .sharecard .action { border-top-color: var(--line); }");
+    expect(body).toContain(".settings-group .setting-row.destructive svg:not(.chevron)");
+  });
 });

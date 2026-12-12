@@ -482,7 +482,8 @@ const HOST_EVENT_CSS = `
 .settings-group .setting-row .title { flex: 1; min-width: 0; }
 .settings-group .setting-row .value { flex: none; color: var(--muted); font-weight: 400; }
 .settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--muted); }
-.settings-group .setting-row.destructive .title { color: var(--void-red); }
+.settings-group .setting-row.destructive .title, .settings-group .setting-row.destructive svg:not(.chevron) { color: var(--void-red); }
+body.host .settings-group .setting-row, body.host .sharecard .action { border-top-color: var(--line); }
 .settings-group .setting-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 #qr-sheet .qr .tile { max-width: 280px; }
 .sharecard .action, #qr-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
