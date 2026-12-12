@@ -182,6 +182,9 @@ describe("photo challenges", () => {
     const otherPage = await guestPage(token, OTHER_GUEST_ID);
     expect(otherPage).not.toContain("challenge done");
     expect(otherPage).toContain("0 of 2 done");
+    expect(page).toContain('data-count="1">1 photo</span>');
+    expect(page).toContain('data-count="0">Be the first</span>');
+    expect(otherPage).toContain('data-count="1">1 photo</span>');
   });
 
   it("shows no challenges when there are none, or to viewers of a Just me event", async () => {

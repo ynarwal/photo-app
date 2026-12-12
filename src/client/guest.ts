@@ -1180,7 +1180,12 @@ for (const button of document.querySelectorAll<HTMLElement>("#challenges .challe
 }
 function markChallengeDone(album: string): void {
   const button = document.querySelector(`#challenges .challenge[data-album="${album}"]`);
-  if (!button || button.classList.contains("done")) return;
+  if (!button) return;
+  const count = button.querySelector<HTMLElement>(".count")!;
+  const photos = Number(count.dataset.count) + 1;
+  count.dataset.count = String(photos);
+  count.textContent = photos === 1 ? "1 photo" : photos + " photos";
+  if (button.classList.contains("done")) return;
   button.classList.add("done");
   byId("challenge-state-" + album).textContent = "Done. Tap to add another photo.";
   const tally = byId("challenges-tally");
