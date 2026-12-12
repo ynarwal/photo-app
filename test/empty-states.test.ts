@@ -39,6 +39,17 @@ describe("empty event", () => {
     const full = await get(`/e/${token}`, "guest_name=Zoe");
     expect(full).toContain(`<div id="empty" hidden>${EMPTY_TITLE}`);
     expect(empty).toContain(`<div id="empty">${EMPTY_TITLE}`);
+    expect(full).not.toContain(`<div id="empty">${EMPTY_TITLE}`);
+  });
+
+  it("keeps the waiting message when another guest's photo awaits approval", async () => {
+    const token = "c5".repeat(16);
+    const id = await addEvent(token, "approval_required=1");
+    await addPhoto(id, "ep5", "other");
+    await env.DB.prepare("UPDATE photos SET approved = 0 WHERE id = 'ep5'").run();
+    const page = await get(`/e/${token}`, "guest_name=Zoe");
+    expect(page).toContain("Add your first photo");
+    expect(page).not.toContain(EMPTY_TITLE);
   });
 
   it("keeps the waiting message when photos exist but the guest cannot see them", async () => {
