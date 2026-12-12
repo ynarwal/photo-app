@@ -1,5 +1,6 @@
-import { SAMPLE_PHOTOS } from "../demo";
-import { previewTags, trusted } from "../html";
+import { SAMPLE_PHOTOS, sampleEvent } from "../demo";
+import { escapeHtml, formatEventDate, photoCount, previewTags, trusted } from "../html";
+import { CAMERA_PLUS_ICON } from "../icons";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
 
@@ -9,7 +10,7 @@ const PREVIEW_TILE_COUNT = 12;
 // Same steps as the real counter: 180ms each, at most 5, after a jump.
 const COUNTER_SCRIPT = `<script>${trusted(`
 (() => {
-const counter = document.querySelector(".mockcount");
+const counter = document.querySelector(".phone #counter");
 const target = Number(counter.textContent);
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 let shown = Math.max(0, target - 5);
@@ -68,8 +69,9 @@ export function landingPage(isHost: boolean): string {
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
   const ctaLabel = isHost ? "Your events" : "Create an event";
+  const event = sampleEvent();
   const tiles = SAMPLE_PHOTOS.slice(0, PREVIEW_TILE_COUNT)
-    .map((photo) => `<img src="/e/demo/photos/${photo.id}/thumb" alt="">`)
+    .map((photo) => `<figure><img class="thumb loaded" src="/e/demo/photos/${photo.id}/thumb" alt=""></figure>`)
     .join("");
   const steps = STEPS.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
@@ -97,9 +99,16 @@ ${STYLES}
 <div class="top">
 <a class="phone" href="/demo" aria-label="Open the sample event">
 <div class="screen">
-<div class="mockband"><span>Maya &amp; Theo's wedding</span><span class="mockcount">${String(SAMPLE_PHOTOS.length).padStart(3, "0")}</span></div>
-<div class="mocktiles">${tiles}</div>
-<b class="shutter"></b>
+<div class="frame">
+<header id="top">
+<h1>${escapeHtml(event.name)}</h1>
+<span id="counter" role="img" aria-label="${photoCount(SAMPLE_PHOTOS.length)}">${String(SAMPLE_PHOTOS.length).padStart(3, "0")}</span>
+<p id="dateline">${formatEventDate(event.event_date)}</p>
+</header>
+<div id="toolbar"><nav id="tabs" aria-label="Photos"><span class="tab" aria-pressed="true">All photos</span><span class="tab" aria-pressed="false">Mine</span></nav></div>
+<div id="roll"><div id="grid">${tiles}</div></div>
+<div id="bar"><span id="add">${CAMERA_PLUS_ICON}</span></div>
+</div>
 </div>
 </a>
 </div>

@@ -109,7 +109,7 @@ describe("the landing page", () => {
     const page = await (await get("/")).text();
     expect(page).toContain('<a class="cta ghost" href="/demo">Try a sample event</a>');
     expect(page).toContain('<a class="phone" href="/demo" aria-label="Open the sample event">');
-    expect([...page.matchAll(/<img src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(12);
+    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(12);
   });
 
   it("makes only the claims that are true today", async () => {
