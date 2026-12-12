@@ -129,6 +129,7 @@ export type PageProps = {
   viewOnly: boolean;
   guestbook: boolean;
   reveal: { reveal: Reveal; othersCount: number } | null;
+  hasPendingOthers: boolean;
 };
 
 function AdminBar({ event }: { event: EventRow }) {
@@ -480,6 +481,8 @@ const PRE_ALBUM_SCRIPT = `{
 export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
+  const hasHiddenPhotos = p.reveal !== null && p.reveal.othersCount > 0;
+  const isWaiting = !isHost && !p.viewOnly && (hasHiddenPhotos || p.hasPendingOthers);
   return (
     <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
@@ -498,9 +501,16 @@ export function EventDocument({ p }: { p: PageProps }) {
           <Tile event={event} photo={photo} isHost={isHost} />
         ))}
       </div>
-      <p id="empty" class={p.viewOnly ? undefined : "to-shutter"} hidden={photos.length > 0}>
-        {p.viewOnly ? "No photos yet" : p.reveal && !isHost ? "Add your first photo" : "Add the first photo"}
-      </p>
+      {isWaiting ? (
+        <p id="empty" class="to-shutter" hidden={photos.length > 0}>
+          Add your first photo
+        </p>
+      ) : (
+        <div id="empty" hidden={photos.length > 0}>
+          <h2>No photos yet</h2>
+          <p>{p.viewOnly ? "Photos will appear here." : "Tap the yellow button to add the first one."}</p>
+        </div>
+      )}
       {p.guestbook ? <Guestbook token={event.share_token} isHost={isHost} /> : null}
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
@@ -611,6 +621,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     viewOnly: welcome?.just_me === 1 && !isHost,
     guestbook: welcome?.just_me !== 1,
     reveal: revealed ? null : { reveal, othersCount: await othersCount(env, event, gid) },
+    hasPendingOthers: await hasPendingOthers(env, event, gid),
   };
   return renderPage(<EventDocument p={props} />);
 }
@@ -618,6 +629,11 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
 async function othersCount(env: Env, event: EventRow, gid: string): Promise<number> {
   const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid).first<{ n: number }>();
   return row!.n;
+}
+
+async function hasPendingOthers(env: Env, event: EventRow, gid: string): Promise<boolean> {
+  const row = await env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid).first<{ pending: number }>();
+  return row!.pending === 1;
 }
 
 // JSON that is safe to put inside an inline script.

@@ -323,6 +323,7 @@ function formatDelay(ms: number): string {
 
 function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
   const max = Math.max(1, ...stats.hours);
+  const hasUploads = stats.hours.some((n) => n > 0);
   return (
     <div class="card stats" id="stats">
       <h2>Stats</h2>
@@ -346,6 +347,8 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
         </>
       )}
       <p class="note">Uploads by hour of day (UTC)</p>
+      <div class="chart">
+      {hasUploads ? null : <p class="chart-empty">Charts fill in as guests upload.</p>}
       <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">
         {stats.hours.map((n, hour) => {
           const h = Math.round((n / max) * 40);
@@ -360,6 +363,7 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
           );
         })}
       </svg>
+      </div>
       <div class="hour-axis" aria-hidden="true">
         <span>00:00</span>
         <span>06:00</span>
@@ -407,6 +411,8 @@ const HOST_EVENT_CSS = `
 .linkrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .linkrow .link { flex: 1 0 100%; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hour-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.chart { position: relative; }
+.chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
 .linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); }
 .linkrow button[hidden] { display: none; }
@@ -1024,6 +1030,10 @@ const HOST_HOME_CSS = `
 a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
 a.fab svg { width: 28px; height: 28px; }
 a.new-event { display: none; }
+.empty-state { margin: var(--space-xl) 0; text-align: center; }
+.empty-state h2 { margin: 0 0 var(--space-md); }
+.empty-state ol { display: inline-block; margin: 0 0 var(--space-lg); padding-left: var(--space-lg); text-align: left; color: var(--muted); }
+.empty-state a.start { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); border-radius: var(--radius-control); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; text-decoration: none; }
 .who { margin: 0 0 var(--space-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 .new-sheet-hint { margin: 0 0 var(--space-sm); color: var(--muted); }
@@ -1095,7 +1105,17 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
           ))}
         </div>
       ) : (
-        <p class="empty">No events yet</p>
+        <section class="empty-state" aria-labelledby="empty-title">
+          <h2 id="empty-title">No events yet</h2>
+          <ol>
+            <li>Create an event.</li>
+            <li>Print the QR code.</li>
+            <li>Watch photos arrive.</li>
+          </ol>
+          <a class="start" href="/host/new">
+            Create an event
+          </a>
+        </section>
       )}
       <a class="fab" href="/host/new" aria-label="New event">
         <svg viewBox="0 0 24 24" aria-hidden="true">

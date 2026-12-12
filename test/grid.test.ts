@@ -46,7 +46,7 @@ describe("photo grid", () => {
     await addEvent(token);
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
     expect(page).toContain('aria-label="0 photos">000</span>');
-    expect(page).toContain('<p id="empty" class="to-shutter">Add the first photo');
+    expect(page).toContain('<div id="empty"><h2>No photos yet</h2><p>Tap the yellow button to add the first one.</p></div>');
     expect(page).toContain("--wrapper-cobalt: #1f4fd8");
   });
 

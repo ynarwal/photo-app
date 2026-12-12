@@ -79,7 +79,9 @@ describe("Just me mode", () => {
 
     const guestPage = await (await call("GET", `/e/${TOKEN}`, GUEST)).text();
     expect(guestPage).not.toContain('class="tab needs-photos" data-album="mine"');
-    expect(guestPage).toContain("No photos yet");
+    expect(guestPage).toContain("<h2>No photos yet</h2>");
+    expect(guestPage).toContain("Photos will appear here.");
+    expect(guestPage).not.toContain("yellow button");
     expect(guestPage).toMatch(/<div id="bar" style="display: ?none/);
 
     const hostPage = await (await call("GET", `/e/${TOKEN}`, HOST)).text();
