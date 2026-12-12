@@ -35,6 +35,23 @@ const highlightsButton = document.getElementById("highlights")!;
 const highlightsFallback = document.getElementById("highlights-fallback")!;
 const HIGHLIGHTS_KEY = "slideshow-highlights-only";
 let highlightsOnly = localStorage.getItem(HIGHLIGHTS_KEY) === "1";
+const albumSelect = document.getElementById("album") as HTMLSelectElement | null;
+const ALBUM_KEY = "slideshow-album-" + document.documentElement.dataset.base;
+const albumOf = new Map<string, string>();
+let albumFilter = "";
+if (albumSelect) {
+  const saved = localStorage.getItem(ALBUM_KEY) ?? "";
+  const exists = [...albumSelect.options].some((o) => o.value === saved);
+  albumFilter = exists ? saved : "";
+  albumSelect.value = albumFilter;
+  albumSelect.onchange = () => {
+    albumFilter = albumSelect.value;
+    if (albumFilter) localStorage.setItem(ALBUM_KEY, albumFilter);
+    else localStorage.removeItem(ALBUM_KEY);
+    applyFeed();
+    showControls();
+  };
+}
 let allIds: string[] = [];
 let starredIds: string[] = [];
 const known = new Set<string>();
@@ -54,9 +71,12 @@ async function poll() {
   try {
     const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
     if (!res.ok) return;
-    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string }[]; revealed: boolean };
+    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string }[]; revealed: boolean };
     if (!feed.revealed) return location.reload();
-    for (const p of feed.photos) firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
+    for (const p of feed.photos) {
+      firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
+      albumOf.set(p.id, p.album);
+    }
     allIds = feed.ids;
     starredIds = feed.starred;
     applyFeed();
@@ -64,9 +84,12 @@ async function poll() {
 }
 
 function applyFeed() {
-  const useHighlights = highlightsOnly && starredIds.length > 0;
+  const inAlbum = (id: string) => albumFilter === "" || albumOf.get(id) === albumFilter;
+  const albumIds = allIds.filter(inAlbum);
+  const albumStarred = starredIds.filter(inAlbum);
+  const useHighlights = highlightsOnly && albumStarred.length > 0;
   highlightsFallback.hidden = !highlightsOnly || useHighlights;
-  const ids = useHighlights ? starredIds : allIds;
+  const ids = useHighlights ? albumStarred : albumIds;
   const current = new Set(ids);
   const removed = [...known].filter((id) => !current.has(id));
   if (removed.length) {
@@ -159,6 +182,13 @@ async function advance() {
     for (const img of photos) img.classList.add("on");
     front = 1 - front;
   }
+  if (!photos.length && !loop.length) {
+    for (const img of slides[front]!.children) img.classList.remove("on");
+    onScreen = new Set();
+    updateCredit();
+    emptyNote.hidden = false;
+  }
+  if (photos.length) emptyNote.hidden = true;
   if (!paused) timer = setTimeout(advance, photos.length ? slideMs : RETRY_MS);
 }
 
