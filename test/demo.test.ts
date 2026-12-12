@@ -15,6 +15,15 @@ async function photoCountInDb() {
 }
 
 describe("the sample event", () => {
+  it("ends the grid with a Create an event row that opens sign-in", async () => {
+    const page = await (await get("/demo")).text();
+    const end = page.indexOf('id="demo-end"');
+    expect(end).toBeGreaterThan(page.indexOf('id="grid"'));
+    expect(end).toBeLessThan(page.indexOf('id="grid-end"'));
+    expect(page).toContain("That's the sample. Your event looks like this.");
+    expect(page).toContain('<a class="button" href="/login">Create an event</a>');
+  });
+
   it("renders the real guest page with every sample photo, its albums and the sample note", async () => {
     const res = await get("/demo");
     expect(res.status).toBe(200);

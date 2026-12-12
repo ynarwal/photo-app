@@ -183,7 +183,11 @@ addEventListener("click", (e) => {
 document.getElementById("demo-close").addEventListener("click", () => demoSheet.close());
 `)}</script>`;
 
-const DEMO_CSS = `<style>#demo-sheet a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: var(--space-md); border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-sheet a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
+function demoEndBar(makeHref: string): string {
+  return `<div id="demo-end"><p>That's the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
+}
+
+const DEMO_CSS = `<style>#demo-end { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; font-weight: 700; } #demo-end p { margin: 0; } #demo-end a.button, #demo-sheet a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #demo-sheet a.button { margin-top: var(--space-md); } #demo-sheet a.button:focus-visible, #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
 
 export async function demoPage(request: Request, env: Env): Promise<Response> {
   const params = new URL(request.url).searchParams;
@@ -216,7 +220,9 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
   };
   const isSignedIn = (await sessionEmail(request, env)) !== null;
   const page = await (await renderPage(<EventDocument p={props} />)).text();
+  const makeHref = isSignedIn ? "/host/new" : "/login";
   const withDemo = page
+    .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)
     .replace('<body class="event">', `<body class="event">${demoSheet(isSignedIn ? "/host/new" : "/login")}`)
     .replace(/<\/body>(?![\s\S]*<\/body>)/, `${DEMO_SCRIPT}${isSignedIn ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}</body>`);
