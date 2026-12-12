@@ -27,6 +27,7 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
 
+  await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Password protect this event" }).check();
   await host.getByLabel("Password", { exact: true }).fill("hunter22");
   await host.getByRole("button", { name: "Save password" }).click();

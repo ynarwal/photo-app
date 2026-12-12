@@ -9,7 +9,7 @@ import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, formatExpiry,
 import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from "./messages";
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
-import { REVEAL_CSS, RevealForm } from "./reveal";
+import { REVEAL_CSS, RevealForm, RevealTime, parseReveal } from "./reveal";
 import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperRow, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
@@ -444,6 +444,16 @@ const HOST_EVENT_CSS = `
 .sharecard .linkrow .link { flex: 1 1 auto; }
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
+.settings-group { margin-bottom: 16px; }
+.settings-group h2 { margin: 0 0 8px 16px; color: var(--muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.settings-group .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; }
+.settings-group .setting-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; }
+.settings-group .setting-row:first-child { border-top: 0; }
+.settings-group .setting-row svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.settings-group .setting-row .title { flex: 1; min-width: 0; }
+.settings-group .setting-row .value { flex: none; color: var(--muted); font-weight: 400; }
+.settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--muted); }
+.settings-group .setting-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 #qr-sheet .qr .tile { max-width: 280px; }
 .sharecard .action, #qr-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
 #qr-sheet .action { margin-top: 8px; border-top: 0; }
@@ -731,68 +741,146 @@ function PasswordForm({ event }: { event: HostEvent }) {
 }
 
 function ExtendForm({ event }: { event: HostEvent }) {
-  if (event.extended) return null;
   const extendedUntil = formatEventDate(new Date(event.expires_at + EVENT_LIFETIME_MS).toISOString().slice(0, 10));
   return (
     <>
+      <p class="note">Moves the expiry to {extendedUntil}. You can only do this once.</p>
       <form method="post" action={`/host/events/${event.id}/extend`} class="extend">
         <button type="submit" class="secondary">
           Extend by 90 days
         </button>
       </form>
-      <p class="note">Moves the expiry to {extendedUntil}. You can only do this once.</p>
     </>
   );
 }
 
-function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] }) {
+const CHEVRON_ICON = '<svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+const LOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const CLOCK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
+const FACE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5"/></svg>';
+const PERSON_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></svg>';
+const EXTEND_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+
+const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
+
+function SettingRow({ sheet, icon, title, value }: { sheet: string; icon: string; title: string; value: Child }) {
   return (
-    <div class="card" id="settings-card">
+    <button type="button" class="secondary setting-row" data-sheet={sheet}>
+      {raw(icon)}
+      <span class="title">{title}</span>
+      <span class="value">{value}</span>
+      {raw(CHEVRON_ICON)}
+    </button>
+  );
+}
+
+function SettingSheet({ id, title, children }: { id: string; title: string; children: Child }) {
+  return (
+    <dialog id={id} class="sheet" aria-labelledby={`${id}-title`}>
+      <div class="sheet-header">
+        <h2 id={`${id}-title`}>{title}</h2>
+        <button type="button" class="secondary text cancel">
+          Close
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
+function joinValue(event: HostEvent): string {
+  if (event.invite_only) return "Invite-only";
+  if (event.protected) return "Password";
+  return "Link";
+}
+
+function revealValue(event: HostEvent): Child {
+  const reveal = parseReveal(event);
+  if (reveal.mode === "now") return "Right away";
+  if (reveal.mode === "never") return "Only me";
+  return <RevealTime at={reveal.at} />;
+}
+
+function SettingsGroup({ event }: { event: HostEvent }) {
+  const isEveryoneAdding = event.just_me !== 1;
+  return (
+    <div class="settings-group">
       <h2>Settings</h2>
-      {event.just_me === 1 ? null : (
+      <div class="group" id="settings-card">
+        <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} />
+        <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} />
+        {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
+        {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they're in" value={onOff(event.faces_enabled === 1)} /> : null}
+        <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
+        {event.extended ? null : <SettingRow sheet="extend-sheet" icon={EXTEND_ICON} title="Extend by 90 days" value="Once" />}
+      </div>
+    </div>
+  );
+}
+
+function SettingsSheets({ event, invited }: { event: HostEvent; invited: string[] }) {
+  const isEveryoneAdding = event.just_me !== 1;
+  return (
+    <div id="settings-sheets">
+      <SettingSheet id="join-sheet" title="Who can join">
         <SwitchForm
           event={event}
-          path="faces"
-          cls="faces"
-          field="faces"
-          label="Let guests find photos they're in"
-          checked={event.faces_enabled === 1}
-          note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
+          path="invite-only"
+          cls="invite-only"
+          field="invite_only"
+          label="Invite-only"
+          checked={event.invite_only === 1}
+          note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
         />
-      )}
-      <SwitchForm
-        event={event}
-        path="just-me"
-        cls="just-me"
-        field="just_me"
-        label="Just me"
-        checked={event.just_me === 1}
-        note="Only you can add photos. Everyone with the link can still view, download, like and comment."
-      />
-      {event.just_me === 1 ? null : (
+        {event.invite_only ? <InviteSection event={event} invited={invited} /> : null}
+        <PasswordForm event={event} />
+      </SettingSheet>
+      <SettingSheet id="reveal-sheet" title="When guests see photos">
+        <RevealForm eventId={event.id} columns={event} />
+      </SettingSheet>
+      {isEveryoneAdding ? (
+        <SettingSheet id="approval-sheet" title="Approve photos first">
+          <SwitchForm
+            event={event}
+            path="approval"
+            cls="approval"
+            field="approval"
+            label="Approve photos before guests see them"
+            checked={event.approval_required === 1}
+            note="New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it."
+          />
+        </SettingSheet>
+      ) : null}
+      {isEveryoneAdding ? (
+        <SettingSheet id="faces-sheet" title="Let guests find photos they're in">
+          <SwitchForm
+            event={event}
+            path="faces"
+            cls="faces"
+            field="faces"
+            label="Let guests find photos they're in"
+            checked={event.faces_enabled === 1}
+            note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
+          />
+        </SettingSheet>
+      ) : null}
+      <SettingSheet id="just-me-sheet" title="Just me">
         <SwitchForm
           event={event}
-          path="approval"
-          cls="approval"
-          field="approval"
-          label="Approve photos before guests see them"
-          checked={event.approval_required === 1}
-          note="New photos stay hidden from other guests until you approve them. Whoever uploaded a photo can still see it."
+          path="just-me"
+          cls="just-me"
+          field="just_me"
+          label="Just me"
+          checked={event.just_me === 1}
+          note="Only you can add photos. Everyone with the link can still view, download, like and comment."
         />
+      </SettingSheet>
+      {event.extended ? null : (
+        <SettingSheet id="extend-sheet" title="Extend this event">
+          <ExtendForm event={event} />
+        </SettingSheet>
       )}
-      <RevealForm eventId={event.id} columns={event} />
-      <SwitchForm
-        event={event}
-        path="invite-only"
-        cls="invite-only"
-        field="invite_only"
-        label="Invite-only"
-        checked={event.invite_only === 1}
-        note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
-      />
-      {event.invite_only ? <InviteSection event={event} invited={invited} /> : null}
-      <PasswordForm event={event} />
-      <ExtendForm event={event} />
     </div>
   );
 }
@@ -806,7 +894,8 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
         <ShareGroup event={event} downloadSent={downloadSent} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         <GuestPageCard event={event} hasPhotos={hasPhotos} challenges={challenges} />
-        <SettingsCard event={event} invited={invited} />
+        <SettingsGroup event={event} />
+        <SettingsSheets event={event} invited={invited} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
         <div class="card danger-zone">
           <h2>Danger zone</h2>

@@ -70,7 +70,7 @@ export async function setReveal(request: Request, env: Env, id: string): Promise
 }
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.
-function RevealTime({ at }: { at: number }) {
+export function RevealTime({ at }: { at: number }) {
   const iso = new Date(at).toISOString();
   return (
     <time datetime={iso} data-reveal-time="">

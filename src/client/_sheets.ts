@@ -6,7 +6,8 @@ export function openSheet(sheet: HTMLDialogElement) {
   sheet.showModal();
 }
 
-function setUpSheet(sheet: HTMLDialogElement) {
+export function setUpSheet(sheet: HTMLDialogElement) {
+  for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => sheet.close());
   let startY: number | null = null;
   if (!sheet.querySelector(".sheet-header")) {
     const x = document.createElement("button");
@@ -36,4 +37,3 @@ function setUpSheet(sheet: HTMLDialogElement) {
 }
 
 for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
-for (const cancel of document.querySelectorAll("dialog.sheet .cancel")) cancel.addEventListener("click", () => cancel.closest("dialog")!.close());

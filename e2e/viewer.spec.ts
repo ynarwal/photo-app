@@ -226,6 +226,7 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   const extend = card.getByRole("button", { name: "Extend by 90 days" });
   const before = await card.locator("p.when").textContent();
   await extend.click();
+  await host.getByRole("dialog").getByRole("button", { name: "Extend by 90 days" }).click();
   await expect(extend).toHaveCount(0);
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   expect(await card.locator("p.when").textContent()).not.toBe(before);
@@ -297,13 +298,14 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   await host.getByLabel("Event name").fill(`Switch party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-20");
   await host.getByRole("button", { name: "Create event" }).click();
+  await host.getByRole("button", { name: /^Let guests find photos/ }).click();
   const toggle = host.getByRole("switch", { name: "Let guests find photos they're in" });
-  const [t, l] = [await toggle.boundingBox(), await host.locator(".switch-row span").first().boundingBox()];
+  const [t, l] = [await toggle.boundingBox(), await host.locator("#faces-sheet .switch-row span").first().boundingBox()];
   expect(t!.width).toBeLessThan(60);
   expect(Math.abs(t!.y + t!.height / 2 - (l!.y + l!.height / 2))).toBeLessThan(6);
   const saved = expect(host.locator("#toast")).toHaveText("Saved");
   await toggle.click();
   await saved;
   await host.reload();
-  await expect(host.getByRole("switch", { name: "Let guests find photos they're in" })).toBeChecked();
+  await expect(host.getByRole("button", { name: /^Let guests find photos/ })).toContainText("On");
 });

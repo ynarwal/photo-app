@@ -31,10 +31,10 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   const buttons = host.locator("button:visible");
   await expect(buttons.last()).toHaveText("Revoke link");
 
-  const extend = await host.getByRole("button", { name: "Extend by 90 days" }).boundingBox();
-  const revoke = await host.getByRole("button", { name: "Revoke link" }).boundingBox();
-  expect(Math.round(extend!.width)).toBe(Math.round(revoke!.width));
+  await expect(host.getByText("You can only do this once.")).toBeHidden();
+  await host.getByRole("button", { name: /^Extend by 90 days/ }).click();
   await expect(host.getByText("You can only do this once.")).toBeVisible();
+  await host.keyboard.press("Escape");
 
   await host.locator(".hours .bar").nth(5).focus();
   await expect(host.locator("#hour-readout")).toHaveText("05:00 UTC: 0 photos");

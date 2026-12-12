@@ -59,8 +59,7 @@ document.addEventListener(
   true,
 );
 
-const settingsCard = document.getElementById("settings-card");
-if (settingsCard) new MutationObserver(refresh).observe(settingsCard, { childList: true });
+document.addEventListener("settings-refreshed", refresh);
 
 const slideshowRevealAt = document.documentElement.dataset.revealAt;
 if (slideshowRevealAt) afterReveal(Number(slideshowRevealAt), () => location.reload());

@@ -173,10 +173,12 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   expect((await request.get(thumb)).status()).toBe(200);
   expect((await request.get(display)).status()).toBe(200);
 
+  await ana.getByRole("button", { name: /^Who can join/ }).click();
   await ana.getByRole("switch", { name: "Password protect this event" }).check();
   await ana.getByLabel("Password", { exact: true }).fill("hunter22");
   await ana.getByRole("button", { name: "Save password" }).click();
   await expect(ana.getByText("Guests will also need the password")).toBeVisible();
+  await ana.keyboard.press("Escape");
 
   for (const url of [thumb, display, original, `${original}?download`, `${anaPath}/photos.zip`]) {
     expect((await request.get(url)).status()).toBe(401);

@@ -30,8 +30,10 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
   await expect(page.locator("#optin-switch")).toHaveCount(0);
   await page.locator("#me-close").click();
 
+  await host.getByRole("button", { name: /^Let guests find photos/ }).click();
   await host.getByRole("switch", { name: HOST_SWITCH }).check();
   await expect(host.getByRole("switch", { name: HOST_SWITCH })).toBeChecked();
+  await host.keyboard.press("Escape");
 
   await page.goto(path);
   await page.locator("#menu-btn").click();
