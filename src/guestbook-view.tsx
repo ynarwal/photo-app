@@ -74,6 +74,11 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
             Leave a note
           </button>
         </div>
+        {isHost ? (
+          <a id="gb-download" href={`/e/${token}/guestbook.zip`} download>
+            Download the guestbook
+          </a>
+        ) : null}
         <p class="hint">Notes and voice messages for the hosts. Everyone in the event can read them.</p>
         <p id="gb-status" class="hint" role="status"></p>
         <ol id="gb-list"></ol>

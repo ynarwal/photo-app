@@ -2,11 +2,14 @@ import { sessionEmail } from "./auth";
 import { actingName, findEvent } from "./access";
 import type { EventRow } from "./expiry";
 import { badRequest, notFound } from "./html";
+import { attachmentHeader, slug } from "./photos";
+import { zipStream, type ZipEntry } from "./zip";
 
 const GUESTBOOK_PATH_PATTERN = /^\/e\/([^/]+)\/guestbook$/;
 const GUESTBOOK_VOICE_PATH_PATTERN = /^\/e\/([^/]+)\/guestbook\/voice$/;
 const GUESTBOOK_AUDIO_PATH_PATTERN = /^\/e\/([^/]+)\/guestbook\/([0-9a-f-]{36})\/audio$/;
 const GUESTBOOK_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/guestbook\/([0-9a-f-]{36})\/delete$/;
+const GUESTBOOK_ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/guestbook\.zip$/;
 const RANGE_PATTERN = /^bytes=(\d*)-(\d*)$/;
 
 export const NOTE_MAX = 1000;
@@ -25,6 +28,8 @@ export async function guestbookRoute(request: Request, env: Env, path: string): 
     if (request.method === "GET") return listMessages(env, listMatch[1]!);
     return request.method === "POST" ? postNote(request, env, listMatch[1]!) : notFound();
   }
+  const zipMatch = GUESTBOOK_ZIP_PATH_PATTERN.exec(path);
+  if (zipMatch) return request.method === "GET" ? downloadGuestbook(request, env, zipMatch[1]!) : notFound();
   const voiceMatch = GUESTBOOK_VOICE_PATH_PATTERN.exec(path);
   if (voiceMatch) return request.method === "POST" ? postVoice(request, env, voiceMatch[1]!) : notFound();
   const audioMatch = GUESTBOOK_AUDIO_PATH_PATTERN.exec(path);
@@ -190,6 +195,34 @@ async function serveAudio(request: Request, env: Env, token: string, id: string)
   return new Response(object.body, {
     status: 206,
     headers: { ...headers, "content-range": `bytes ${served.offset}-${last}/${object.size}`, "content-length": String(served.length) },
+  });
+}
+
+const AUDIO_EXTENSIONS: Record<AudioType, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
+
+async function downloadGuestbook(request: Request, env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can download the guestbook.", 403);
+  const messages = (await loadMessages(env, event.id)).reverse();
+  const audioName = (m: Message) => `${slug(m.guest_name, "guest")}-${m.id.slice(0, 8)}.${m.kind === "voice" ? AUDIO_EXTENSIONS[m.audio_type] : "txt"}`;
+  const lines = messages.map((m) => {
+    const when = new Date(m.created_at).toISOString();
+    return m.kind === "note" ? `${m.guest_name} (${when})\n${m.body}` : `${m.guest_name} (${when})\nVoice note: ${audioName(m)}`;
+  });
+  const text = new Blob([lines.join("\n\n")]);
+  const entries: ZipEntry[] = [{ name: "guestbook.txt", time: Date.now(), open: async () => text.stream() }];
+  for (const m of messages) {
+    if (m.kind !== "voice") continue;
+    entries.push({ name: audioName(m), time: m.created_at, open: async () => (await env.PHOTOS.get(audioKey(event.id, m.id)))?.body ?? null });
+  }
+  return new Response(zipStream(entries), {
+    headers: {
+      "content-type": "application/zip",
+      "content-disposition": attachmentHeader(`${slug(event.name, "event")}-guestbook.zip`),
+      "cache-control": "private, no-store",
+      "x-content-type-options": "nosniff",
+    },
   });
 }
 
