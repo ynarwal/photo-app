@@ -487,6 +487,11 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing .closing a.cta:focus-visible { outline-color: var(--print-white); }
 .landing footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm) var(--space-md); padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); color: var(--muted); font-size: 0.875rem; }
 .landing footer a { color: inherit; text-decoration: underline; }
+.sticky-bar { display: none; }
+@media (max-width: 37.4375rem) {
+  .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: var(--space-sm); padding: var(--space-sm) var(--space-md) calc(var(--space-sm) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .sticky-bar a.cta { flex: 1; padding: 0 var(--space-sm); white-space: nowrap; }
+}
 @media (prefers-reduced-motion: reduce) { .phone, a.cta { transition: none; } .phone:hover { transform: none; } }
 @media (min-width: 48rem) {
   .landing h1 { font-size: 3.25rem; margin-top: 0; }
