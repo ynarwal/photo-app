@@ -103,4 +103,28 @@ describe("welcome note tile", () => {
     await addEvent(token);
     expect(await page(token, GUEST)).not.toContain('id="welcome"');
   });
+
+  it("labels the tile with the signature, or the hosts when unset", async () => {
+    const token = "e1".repeat(16);
+    await addEvent(token, { note: "Hello" });
+    expect(await page(token, GUEST)).toContain("From the hosts</h2>");
+    await env.DB.prepare("UPDATE events SET welcome_signature = 'Maya and Theo' WHERE share_token = ?").bind(token).run();
+    expect(await page(token, GUEST)).toContain("From Maya and Theo</h2>");
+  });
+
+  it("saves a signature from the host form and rejects one over 40 characters", async () => {
+    const token = "e2".repeat(16);
+    await addEvent(token, { note: "Hello" });
+    const row = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
+    const save = (signature: string) =>
+      exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/welcome`, {
+        method: "POST",
+        headers: { cookie: HOST },
+        body: new URLSearchParams({ note: "Hello", signature }),
+        redirect: "manual",
+      });
+    expect((await save("x".repeat(41))).status).toBe(400);
+    expect((await save("Maya and Theo")).status).toBe(303);
+    expect(await page(token, GUEST)).toContain("From Maya and Theo</h2>");
+  });
 });

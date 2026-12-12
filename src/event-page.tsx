@@ -120,7 +120,7 @@ export type PageProps = {
   challenges: Challenge[];
   uploaders: string[];
   eventDate: string;
-  welcome: { note: string | null; cover: string | null };
+  welcome: { note: string | null; signature: string | null; cover: string | null };
   faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
   guestbook: boolean;
@@ -211,13 +211,13 @@ const DISMISSED_SCRIPT = trusted(
   `const s = document.currentScript; const seen = (localStorage.getItem("welcome-dismissed-" + s.dataset.token) || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
 );
 
-function WelcomeNote({ event, note, filtered }: { event: EventRow; note: string; filtered: boolean }) {
+function WelcomeNote({ event, note, signature, filtered }: { event: EventRow; note: string; signature: string | null; filtered: boolean }) {
   const lines = note.split(/\r?\n/);
   const isLong = [...note].length > LONG_NOTE_CHARS || lines.length > 4;
   return (
     <>
       <article class={["welcome", isLong ? "long" : "", filtered ? "filtered" : ""].filter(Boolean).join(" ")} id="welcome" aria-labelledby="welcome-from">
-        <h2 id="welcome-from">From the hosts</h2>
+        <h2 id="welcome-from">{signature ? `From ${signature}` : "From the hosts"}</h2>
         <p>
           {lines.map((line, i) => (
             <>
@@ -348,7 +348,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       <button type="button" id="new-photos" class="secondary" hidden></button>
       <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
       <div id="roll">
-        {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} filtered={p.mine || p.by !== ""} /> : null}
+        {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
         <div id="grid">
           {photos.map((photo) => (
             <Tile event={event} photo={photo} isHost={isHost} />
@@ -495,7 +495,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     photosStatement(env, event, name, gid, everyone, sort, by, mine, 0),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
-      "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
     ).bind(everyone ? 1 : 0, gid, event.id),
     challengesStatement(env, event.id, gid),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
@@ -507,7 +507,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
   ]);
   const pageRows = photos.results as PageRow[];
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
-  const welcomeRow = welcome.results[0] as { note: string | null; cover: string | null; just_me: number } | undefined;
+  const welcomeRow = welcome.results[0] as { note: string | null; signature: string | null; cover: string | null; just_me: number } | undefined;
   const othersCount = (others.results[0] as { n: number }).n;
   const hasPendingOthers = (pending.results[0] as { pending: number }).pending === 1;
   const props: PageProps = {
@@ -526,7 +526,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     challenges: challenges.results as Challenge[],
     uploaders: (uploaders.results as { guest_name: string }[]).map((u) => u.guest_name),
     eventDate: formatEventDate(event.event_date),
-    welcome: { note: welcomeRow?.note ?? null, cover: welcomeRow?.cover ?? null },
+    welcome: { note: welcomeRow?.note ?? null, signature: welcomeRow?.signature ?? null, cover: welcomeRow?.cover ?? null },
     faces: { enabled: facesRow?.enabled === 1, opted: facesRow?.opted === 1 },
     viewOnly: welcomeRow?.just_me === 1 && !isHost,
     guestbook: welcomeRow?.just_me !== 1,

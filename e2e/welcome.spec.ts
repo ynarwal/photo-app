@@ -37,6 +37,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await host.reload();
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: "Welcome note" }).fill("Thanks for coming!\nAdd your photos below.");
+  await host.getByRole("textbox", { name: "Signed" }).fill("Maya & Theo");
   await host.locator("#cover-change").click();
   await host.locator("#cover-grid .tile").first().click();
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
@@ -45,6 +46,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await expect(page.locator(".event-cover")).toBeVisible();
   await expect(page.locator(".welcome")).toContainText("Thanks for coming!");
   await expect(page.locator(".welcome br")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "From Maya & Theo" })).toBeVisible();
   const add = await page.locator("#add").boundingBox();
   expect(add!.y + add!.height).toBeLessThanOrEqual(VIEWPORT.height);
 });
