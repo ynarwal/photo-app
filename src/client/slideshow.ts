@@ -10,6 +10,11 @@ const controls = document.getElementById("controls")!;
 const emptyNote = document.getElementById("empty")!;
 const pauseButton = document.getElementById("pause")!;
 const nextButton = document.getElementById("next")!;
+const credit = document.getElementById("credit")!;
+const namesButton = document.getElementById("names")!;
+const NAMES_KEY = "slideshow-names-off";
+const firstNames = new Map<string, string>();
+let showNames = localStorage.getItem(NAMES_KEY) !== "1";
 const known = new Set<string>();
 let loop: string[] = [];
 let fresh: string[] = [];
@@ -27,8 +32,9 @@ async function poll() {
   try {
     const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
     if (!res.ok) return;
-    const { ids, revealed } = (await res.json()) as { ids: string[]; revealed: boolean };
+    const { ids, photos, revealed } = (await res.json()) as { ids: string[]; photos: { id: string; name: string }[]; revealed: boolean };
     if (!revealed) return location.reload();
+    for (const p of photos) firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
     const current = new Set(ids);
     const removed = [...known].filter((id) => !current.has(id));
     if (removed.length) {
@@ -114,6 +120,7 @@ async function advance() {
     const back = slides[1 - front]!;
     back.replaceChildren(...photos);
     onScreen = new Set(photos.map((img) => img.dataset.id!));
+    updateCredit();
     back.classList.remove("zoom");
     back.offsetWidth;
     back.classList.add("zoom");
@@ -123,6 +130,24 @@ async function advance() {
   }
   if (!paused) timer = setTimeout(advance, photos.length ? SLIDE_MS : RETRY_MS);
 }
+
+function updateCredit() {
+  const names = new Set([...onScreen].map((id) => firstNames.get(id) ?? "").filter(Boolean));
+  credit.textContent = "by " + [...names].join(" & ");
+  credit.hidden = !showNames || names.size === 0;
+}
+
+namesButton.onclick = () => {
+  showNames = !showNames;
+  if (showNames) localStorage.removeItem(NAMES_KEY);
+  else localStorage.setItem(NAMES_KEY, "1");
+  namesButton.textContent = showNames ? "Names: on" : "Names: off";
+  namesButton.setAttribute("aria-pressed", String(showNames));
+  updateCredit();
+  showControls();
+};
+namesButton.textContent = showNames ? "Names: on" : "Names: off";
+namesButton.setAttribute("aria-pressed", String(showNames));
 
 function showControls() {
   controls.hidden = false;

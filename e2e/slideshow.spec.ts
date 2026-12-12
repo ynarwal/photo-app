@@ -138,7 +138,26 @@ test("slideshow photos zoom slowly, and not with reduced motion", async ({ brows
   await expect(slide).toHaveCSS("animation-name", "none");
 });
 
-test("moving the mouse shows the slideshow controls, then hides them", async ({ browser }) => {
+test("slideshow credits the uploader's first name and the host can turn it off", async ({ browser, page }) => {
+  test.setTimeout(60_000);
+  const host = await signedInHost(browser, `show-name-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Name ${RUN}`);
+  await addPhoto(page, path, "Priya Shah");
+
+  await host.goto(`${path}/slideshow`);
+  const credit = host.locator("#credit");
+  await expect(credit).toHaveText("by Priya");
+
+  await host.mouse.move(100, 100);
+  await host.mouse.move(300, 300);
+  await host.getByRole("button", { name: "Names: on" }).click();
+  await expect(credit).toBeHidden();
+  await host.reload();
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+  await expect(credit).toBeHidden();
+});
+
+test("moving the mouse shows the slideshow controls, then hides them",async ({ browser }) => {
   const host = await signedInHost(browser, `show-move-${RUN}@example.com`);
   const path = await createEvent(host, `Show Move ${RUN}`);
   await host.goto(`${path}/slideshow`);

@@ -19,7 +19,10 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
 #empty[hidden] { display: none; }
-#join { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; max-width: 45vw; }
+#corner { position: fixed; left: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 45vw; }
+#credit { margin: 0; padding: 6px 12px; background: rgba(0, 0, 0, 0.6); border-radius: 999px; font-weight: 700; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#credit[hidden] { display: none; }
+#join { display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; }
 #join .qr { flex: none; width: 160px; height: 160px; background: #fff; border-radius: 8px; padding: 8px; box-sizing: border-box; line-height: 0; }
 #join .qr svg { width: 100%; height: 100%; }
 #join .name { margin: 0 0 8px; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -94,11 +97,14 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div class="slide"></div>
           </div>
           <p id="empty">Waiting for photos…</p>
-          <div id="join">
-            <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
-            <div>
-              <p class="name">{p.name}</p>
-              <p class="hint">{p.hint}</p>
+          <div id="corner">
+            <p id="credit" hidden></p>
+            <div id="join">
+              <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
+              <div>
+                <p class="name">{p.name}</p>
+                <p class="hint">{p.hint}</p>
+              </div>
             </div>
           </div>
           <div id="controls" hidden>
@@ -107,6 +113,9 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             </button>
             <button type="button" id="next">
               Next
+            </button>
+            <button type="button" id="names" aria-pressed="true">
+              Names: on
             </button>
             <a id="exit" href={isSample ? "/demo" : p.base}>
               Exit
