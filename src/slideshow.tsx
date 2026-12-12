@@ -29,6 +29,12 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #join .qr svg { width: 100%; height: 100%; }
 #join .name { margin: 0 0 8px; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #join .hint { margin: 0; font-size: 1.125rem; }
+#card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
+#card[hidden] { display: none; }
+#card .name { margin: 0; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 6vh; text-transform: uppercase; }
+#card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #fff; border-radius: 16px; padding: 2vh; box-sizing: border-box; line-height: 0; }
+#card .qr svg { width: 100%; height: 100%; }
+#card .scan { margin: 0; font-size: 5vh; font-weight: 700; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
@@ -114,6 +120,11 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
                 <p class="hint">{p.hint}</p>
               </div>
             </div>
+          </div>
+          <div id="card" hidden>
+            <p class="name">{p.name}</p>
+            <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
+            <p class="scan">{p.hint}</p>
           </div>
           <div id="controls" hidden>
             <button type="button" id="pause">

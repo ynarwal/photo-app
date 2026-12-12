@@ -272,3 +272,19 @@ test("the host can pick 5 seconds per photo and the screen remembers it",async (
   await host.reload();
   await expect(speed).toHaveValue("5");
 });
+
+test("the slideshow shows a full-screen join card every few photos, then carries on", async ({ browser, page }) => {
+  test.setTimeout(60_000);
+  const host = await signedInHost(browser, `show-card-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Card ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+
+  await host.goto(`${path}/slideshow?card-every=2`);
+  const card = host.locator("#card");
+  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(card).toContainText(`Show Card ${RUN}`);
+  await expect(card).toContainText("Scan to add your photos");
+  await expect(card.locator(".qr svg")).toBeVisible();
+  await expect(card).toBeHidden({ timeout: 15_000 });
+});
