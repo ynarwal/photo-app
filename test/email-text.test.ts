@@ -4,6 +4,7 @@ import { emailBody } from "../src/email";
 describe("email text body", () => {
   it("writes out every link and the code", () => {
     const { text, html } = emailBody({
+      preheader: "A short preview",
       paragraphs: ["Hello there."],
       button: { label: "Open", url: "https://example.com/main" },
       code: { intro: "Your code:", digits: "123456" },
@@ -17,5 +18,16 @@ describe("email text body", () => {
     expect(text).toContain("https://example.com/unsub");
     expect(text).not.toContain("<");
     expect(html).toContain("https://example.com/main");
+  });
+
+  it("puts a hidden, escaped preheader first in the HTML and not in the text", () => {
+    const { text, html } = emailBody({
+      preheader: "Ann & Bo: 3 photos",
+      paragraphs: ["Hello there."],
+      button: { label: "Open", url: "https://example.com/main" },
+    });
+    const body = html.slice(html.indexOf("<body"));
+    expect(body).toMatch(/^<body[^>]*><div style="display:none[^"]*">Ann &#38; Bo: 3 photos<\/div>/);
+    expect(text).not.toContain("Ann & Bo");
   });
 });

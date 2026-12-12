@@ -11,6 +11,8 @@ export type EmailContent = {
   eventName?: string;
   // The event's wrapper colour name; unknown or missing means cobalt.
   wrapper?: string | null;
+  // Hidden line that inboxes show as the preview.
+  preheader: string;
   paragraphs: string[];
   thumbUrls?: string[];
   button: { label: string; url: string };
@@ -45,6 +47,7 @@ export function emailHtml(content: EmailContent): string {
   const wrapper = WRAPPERS[parseWrapper(content.wrapper)];
   const name = escapeHtml(content.eventName ?? APP_NAME);
   const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${BAND_FONT};font-size:22px;line-height:28px;font-weight:800;text-transform:uppercase;color:#ffffff;">${name}</td></tr>`;
+  const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
   const rows = content.paragraphs.map(paragraph).join("");
   const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls) : "";
   const secondary = content.secondary
@@ -59,7 +62,7 @@ export function emailHtml(content: EmailContent): string {
   const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:#5b606b;">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
   const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url, wrapper.fill)}${code}${secondary}${footer}</table>`;
   const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f4f5f7;">${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f4f5f7;">${preheader}${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
 }
 
 export function emailText(content: EmailContent): string {

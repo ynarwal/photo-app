@@ -42,6 +42,7 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, gue
       to: guestEmail,
       subject: `You’re invited to ${eventName}`,
       ...emailBody({
+        preheader: `Open the link to add your photos to ${eventName}`,
         eventName,
         wrapper: event.wrapper,
         paragraphs: [intro, "This link is only for you. Please don’t share it."],
