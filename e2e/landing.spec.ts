@@ -104,6 +104,23 @@ test("a table tent for the sample event shows its name, QR code and link", async
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("a bar with both actions shows after the hero and hides over the closing call to action", async ({ page }) => {
+  await page.goto("/");
+  const bar = page.locator(".sticky-bar");
+  await expect(bar).toBeHidden();
+  await page.locator("main > .top").scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height + 200));
+  await expect(bar).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Create an event" })).toBeVisible();
+  await expect(bar.getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", "/demo");
+  const box = (await bar.boundingBox())!;
+  expect(box.y + box.height).toBeCloseTo(740, 0);
+  await page.locator("section.closing").scrollIntoViewIfNeeded();
+  await expect(bar).toBeHidden();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(bar).toBeHidden();
+});
+
 test("a returning host can tap Sign in", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();

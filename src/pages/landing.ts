@@ -43,6 +43,27 @@ for (const section of document.querySelectorAll(".landing main > section")) {
 })();
 `)}</script>`;
 
+// The bar shows once the hero is gone and hides over the closing call to action.
+const STICKY_BAR_SCRIPT = `<script>${trusted(`
+(() => {
+if (!("IntersectionObserver" in window)) return;
+const bar = document.querySelector(".sticky-bar");
+const hero = document.querySelector(".landing .band");
+const closing = document.querySelector(".landing .closing");
+let heroInView = true;
+let closingInView = false;
+const update = () => { bar.hidden = heroInView || closingInView; };
+new IntersectionObserver((entries) => {
+  heroInView = entries[entries.length - 1].isIntersecting;
+  update();
+}).observe(hero);
+new IntersectionObserver((entries) => {
+  closingInView = entries[entries.length - 1].isIntersecting;
+  update();
+}).observe(closing);
+})();
+`)}</script>`;
+
 const HERO_EVENTS = [
   { label: "Trip", name: "Lisbon trip", date: "2026-09-12" },
   { label: "Birthday", name: "Sam turns 30", date: "2026-10-24" },
@@ -231,10 +252,12 @@ ${questions}
 <div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="/demo">See the sample first</a></div>
 </section>
 </main>
+<div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
 <footer><b>${APP_NAME}</b><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${COUNTER_SCRIPT}
 ${HERO_TABS_SCRIPT}
 ${FADE_SCRIPT}
+${STICKY_BAR_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;
