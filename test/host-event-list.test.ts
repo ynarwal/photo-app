@@ -38,6 +38,11 @@ function rowFor(html: string, name: string) {
 }
 
 describe("host event list", () => {
+  it("styles the New event button as a pill", async () => {
+    const html = await page(await hostCookie("pill@example.com"));
+    expect(html).toMatch(/body\.host a\.new-event \{[^}]*border-radius: var\(--radius-pill\)/);
+  });
+
   it("shows the cover, else the newest photo, else a letter on the wrapper colour", async () => {
     const email = "covers@example.com";
     const cookie = await hostCookie(email);

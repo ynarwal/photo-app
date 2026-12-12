@@ -144,6 +144,14 @@ describe("host event header", () => {
     expect(qrAt).toBe(body.lastIndexOf('<div class="qr">'));
   });
 
+  it("keeps the cover box inside the column and makes Open event 48px tall", async () => {
+    const { id, cookie } = await eventWithCover("hdr-fit@example.com", "tok-hdr-fit", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toMatch(/\.event-header \{ margin: 0 0 24px;/);
+    expect(body).not.toMatch(/\.event-header \{[^}]*-16px/);
+    expect(body).toMatch(/\.event-row a\.pill \{[^}]*min-height: 48px/);
+  });
+
   it("shows the Add a cover photo placeholder with no cover", async () => {
     const { id, cookie } = await eventWithCover("hdr2@example.com", "tok-hdr-2", false);
     const body = await (await page(id, cookie)).text();
