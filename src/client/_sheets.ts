@@ -19,7 +19,7 @@ export function setUpSheet(sheet: HTMLDialogElement) {
     sheet.prepend(x);
   }
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
-  sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
+  sheet.addEventListener("pointerdown", (e) => { startY = sheet.scrollTop === 0 ? e.clientY : null; });
   sheet.addEventListener("pointerup", (e) => {
     if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
     startY = null;
