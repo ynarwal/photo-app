@@ -41,3 +41,25 @@ test("the host sees event stats and a guest does not", async ({ browser, page })
   await expect(host.locator("#stats")).toContainText("Cleo · 2 photos");
   await expect(host.locator("#stats svg.hours")).toBeVisible();
 });
+
+test("tapping the hours chart shows the nearest hour's count", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'tap-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ hasTouch: true });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Tap party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+
+  const chart = host.locator("#stats svg.hours");
+  await chart.scrollIntoViewIfNeeded();
+  const box = (await chart.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(96);
+  await chart.tap({ position: { x: box.width - 2, y: box.height / 2 } });
+  await expect(host.locator("#hour-readout")).toHaveText("23:00: 0 photos");
+  await chart.tap({ position: { x: 2, y: box.height / 2 } });
+  await expect(host.locator("#hour-readout")).toHaveText("00:00: 0 photos");
+});

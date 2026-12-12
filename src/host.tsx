@@ -379,7 +379,7 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
       <p class="note">Uploads by hour of day</p>
       <div class="chart">
       {hasUploads ? null : <p class="chart-empty">Charts fill in as guests upload.</p>}
-      <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">
+      <svg class="hours" viewBox="0 0 240 40" width="100%" height="96" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">
         {stats.hours.map((n, hour) => {
           const h = Math.round((n / max) * 40);
           const label = `${String(hour).padStart(2, "0")}:00: ${photoCount(n)}`;
@@ -402,7 +402,7 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
         <span>24:00</span>
       </div>
       <p class="note" id="hour-readout" aria-live="polite">
-        Hover or focus a bar to see its count.
+        Tap or hover a bar to see its count.
       </p>
     </div>
   );
