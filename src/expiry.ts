@@ -94,6 +94,7 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
       to: event.host_email,
       subject: `${event.name} will be deleted on ${expiryDate(event)}`,
       ...emailBody({
+        preheader: `Extend ${event.name} or download its photos before ${expiryDate(event)}`,
         eventName: event.name,
         wrapper: event.wrapper,
         paragraphs: [`Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.`, "You can extend it once by another 90 days."],
@@ -161,6 +162,7 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
         to: sub.email,
         subject: `${photoCount(n)} added to ${sub.name}`,
         ...emailBody({
+          preheader: `${photoCount(n)} ${verb} added to ${sub.name}`,
           eventName: sub.name,
           wrapper: sub.wrapper,
           paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
@@ -206,6 +208,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
         to: sub.email,
         subject: `Highlights from ${sub.name}`,
         ...emailBody({
+          preheader: `The host picked the best photos from ${sub.name}`,
           eventName: sub.name,
           wrapper: sub.wrapper,
           paragraphs: [`The host picked the highlights from "${sub.name}".`],
@@ -251,6 +254,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
         to: event.host_email,
         subject: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
         ...emailBody({
+          preheader: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
           eventName: event.name,
           wrapper: event.wrapper,
           paragraphs: [`${photoCount(event.photos)} came in from ${guests} at "${event.name}".`, ...(event.waiting > 0 ? [waiting.trim()] : [])],
