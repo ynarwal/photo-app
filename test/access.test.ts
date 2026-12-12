@@ -22,6 +22,7 @@ const COVERED_ROUTES = [
   "GET /demo",
   "GET /privacy",
   "GET /terms",
+  "GET /robots.txt",
   "POST /login",
   "GET /login/verify",
   "POST /login/code",
