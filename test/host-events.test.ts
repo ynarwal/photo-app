@@ -184,6 +184,13 @@ describe("host events", () => {
     expect(anon.headers.get("location")).toContain("/login");
   });
 
+  it("flags a new event so its page can show a confirmation toast", async () => {
+    const cookie = await signIn("flash@example.com");
+    const response = await create(cookie, { name: "Flash", date: "2027-01-15" });
+    const id = response.headers.get("location")!.split("/").pop();
+    expect(response.headers.get("set-cookie")).toContain(`event_created=1; Path=/host/events/${id}`);
+  });
+
   it("re-renders the new-event form, not the list, with the values kept on error", async () => {
     const cookie = await signIn("keep@example.com");
     await create(cookie, { name: "Existing", date: "2026-06-01" });

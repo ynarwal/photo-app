@@ -341,7 +341,7 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           </p>
         ) : null}
       </div>
-      <div id="toast" role="status"></div>
+      <div id="toast" role="status" aria-live="polite"></div>
     </div>
   );
 }
@@ -1120,7 +1120,8 @@ export async function createEvent(request: Request, env: Env): Promise<Response>
   )
     .bind(email, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS, justMe)
     .first<{ id: number }>();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}` } });
+  const flash = `event_created=1; Path=/host/events/${created!.id}; Max-Age=60; Secure; SameSite=Lax`;
+  return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}`, "set-cookie": flash } });
 }
 
 function NewEventPage({ error, values }: { error: string; values: { name: string; date: string } }) {

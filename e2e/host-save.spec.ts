@@ -116,3 +116,23 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
   await expect(protect).toBeChecked();
 });
+
+test("a new event shows a confirmation toast that goes away", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'created-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Toast party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const toast = host.locator("#toast");
+  await expect(toast).toHaveText("Event created. Share the link or print the kit.");
+  await expect(toast).toHaveAttribute("aria-live", "polite");
+  await expect(toast).not.toHaveClass(/show/, { timeout: 8000 });
+  await host.reload();
+  await expect(toast).not.toHaveClass(/show/);
+  await context.close();
+});
