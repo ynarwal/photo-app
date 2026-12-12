@@ -82,6 +82,9 @@ const QUESTIONS = [
   ["Do I get the original files?", "Yes. Downloads are the file the guest added. iPhone HEIC photos are saved as full-size JPEGs so they open everywhere."],
   ["How long are photos kept?", "Events and their photos are deleted after 90 days. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
   ["Does it take videos?", "No, photos only."],
+  ["What if the wifi is bad at the venue?", "Photos wait on the guest's phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
+  ["Is there a limit on uploads?", "One guest can add up to 500 photos an hour to an event. Real guests never reach it. It only stops a script or a stuck phone."],
+  ["Can a guest take a photo back?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
 ];
 
 function items(list: string[]): string {

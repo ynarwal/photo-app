@@ -27,6 +27,16 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/login$/);
 });
 
+test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("What if the wifi is bad at the venue?").click();
+  await expect(page.getByText("try again when the signal comes back")).toBeVisible();
+  await page.getByText("Is there a limit on uploads?").click();
+  await expect(page.getByText("500 photos an hour")).toBeVisible();
+  await page.getByText("Can a guest take a photo back?").click();
+  await expect(page.getByText("the host can delete any photo")).toBeVisible();
+});
+
 test("a group chat comparison lists three plain claims and no table", async ({ page }) => {
   await page.goto("/");
   const section = page.locator("section.chat");
