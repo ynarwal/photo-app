@@ -89,6 +89,13 @@ describe("cover photo and welcome note", () => {
     expect(page).toContain("min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; }");
   });
 
+  it("shows the host a character count out of 280 under the note", async () => {
+    const { eventId, host } = await setup("c9".repeat(16));
+    await save(eventId, host, { note: "Hello" });
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${eventId}`, { headers: { cookie: host } })).text();
+    expect(page).toMatch(/class="note char-count"[^>]*>\s*5 \/ 280/);
+  });
+
   it("lets only the host of the event save, and rejects long notes", async () => {
     const token = "c2".repeat(16);
     const { eventId, photo, host } = await setup(token);

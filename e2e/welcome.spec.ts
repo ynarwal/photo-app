@@ -191,3 +191,30 @@ test("closing the welcome note with unsaved text asks before discarding", async 
   await open();
   await expect(note).toHaveValue("Not saved yet");
 });
+
+test("the welcome note shows a live character count that warns near the limit", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'welcome5-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Note count ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-19");
+  await host.getByRole("button", { name: "Create event" }).click();
+
+  await host.getByRole("button", { name: /^Welcome note/ }).click();
+  const note = host.getByRole("textbox", { name: "Welcome note" });
+  const count = host.locator("#welcome-sheet .char-count");
+  await expect(count).toHaveText("0 / 280");
+  const calm = await count.evaluate((el) => getComputedStyle(el).color);
+
+  await note.fill("x".repeat(120));
+  await expect(count).toHaveText("120 / 280");
+  expect(await count.evaluate((el) => getComputedStyle(el).color)).toBe(calm);
+
+  await note.fill("x".repeat(260));
+  await expect(count).toHaveText("260 / 280");
+  expect(await count.evaluate((el) => getComputedStyle(el).color)).not.toBe(calm);
+});
