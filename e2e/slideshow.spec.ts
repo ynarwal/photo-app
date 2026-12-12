@@ -91,11 +91,18 @@ test("slideshow drops a photo the host deleted", async ({ browser, page }) => {
   await expect(host.locator("#stage img.on")).toHaveAttribute("src", /\/display$/);
 
   runSql(`DELETE FROM photos WHERE id = '${gone}'`);
+  const polled = host.waitForResponse((res) => res.url().endsWith("/slideshow/photos"), { timeout: 30_000 });
+  await polled;
   const keptUrl = `${path}/photos/${kept}/display`;
-  await expect(host.locator("#stage img.on")).toHaveAttribute("src", keptUrl, { timeout: 45_000 });
-
   const goneUrl = `${path}/photos/${gone}/display`;
+  const shown = host.locator("#stage img.on");
+  await expect(shown).toHaveAttribute("src", keptUrl, { timeout: 15_000 });
+
   requested.length = 0;
-  await host.waitForTimeout(15_000);
+  for (let i = 0; i < 3; i++) {
+    await host.waitForTimeout(5_000);
+    expect(await shown.getAttribute("src")).not.toBe(goneUrl);
+    expect(await host.locator(`#stage img.on[data-id="${gone}"]`).count()).toBe(0);
+  }
   expect(requested.filter((url) => url.endsWith(goneUrl))).toEqual([]);
 });
