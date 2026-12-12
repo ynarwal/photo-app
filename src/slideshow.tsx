@@ -2,7 +2,9 @@ import { findEvent, guestId } from "./access";
 import { isRevealed, loadReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
-import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
+import { raw } from "hono/html";
+import { SHARE_ORIGIN, notFound, qrSvg } from "./html";
+import { renderPage } from "./layout";
 import { WRAPPERS, parseWrapper } from "./wrapper";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
@@ -55,24 +57,46 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   const hint = mode?.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   const reveal = await loadReveal(env, event.id);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
-  return html(`<!DOCTYPE html>
-<html lang="en" data-base="${base}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>${WRAPPER_FONT_PRELOAD}
-<style>${SLIDESHOW_STYLES}
-#join { border-left: 8px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }</style></head>
-<body>
-<div id="stage"><div class="slide"></div><div class="slide"></div></div>
-<p id="empty">Waiting for photos…</p>
-<div id="join">
-<div class="qr">${qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`)}</div>
-<div><p class="name">${escapeHtml(event.name)}</p><p class="hint">${hint}</p></div>
-</div>
-<div id="controls" hidden>
-<button type="button" id="pause">Pause</button>
-<button type="button" id="next">Next</button>
-<a id="exit" href="${base}">Exit</a>
-</div>
-<script type="module" src="${clientScriptUrl("slideshow")}"></script>
-</body>
-</html>`);
+  const styles = `${SLIDESHOW_STYLES}\n#join { border-left: 8px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }`;
+  return renderPage(
+    <>
+      {raw("<!DOCTYPE html>")}
+      <html lang="en" data-base={base}>
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <meta name="referrer" content="no-referrer" />
+          <title>{event.name}</title>
+          {raw(WRAPPER_FONT_PRELOAD)}
+          <style>{raw(styles)}</style>
+        </head>
+        <body>
+          <div id="stage">
+            <div class="slide"></div>
+            <div class="slide"></div>
+          </div>
+          <p id="empty">Waiting for photos…</p>
+          <div id="join">
+            <div class="qr">{raw(qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`))}</div>
+            <div>
+              <p class="name">{event.name}</p>
+              <p class="hint">{hint}</p>
+            </div>
+          </div>
+          <div id="controls" hidden>
+            <button type="button" id="pause">
+              Pause
+            </button>
+            <button type="button" id="next">
+              Next
+            </button>
+            <a id="exit" href={base}>
+              Exit
+            </a>
+          </div>
+          <script type="module" src={clientScriptUrl("slideshow")}></script>
+        </body>
+      </html>
+    </>,
+  );
 }
