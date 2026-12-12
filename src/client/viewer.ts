@@ -456,7 +456,7 @@ for (const part of [viewerBar, commentsPanel]) {
 commentsBox.addEventListener("scroll", revealBar);
 viewerBar.addEventListener("click", revealBar);
 viewer.addEventListener("keydown", (e) => {
-  if (deleteSheet.open || (e.target as HTMLElement).matches("input")) return;
+  if (deleteSheet.open || likersSheet.open || (e.target as HTMLElement).matches("input")) return;
   if (e.key === "ArrowRight") byId("next").click();
   else if (e.key === "ArrowLeft") byId("prev").click();
   else return;
@@ -741,7 +741,31 @@ async function toggleLike(figure: HTMLElement) {
 document.addEventListener("like-photo", (e) => toggleLike((e as CustomEvent<HTMLElement>).detail));
 document.addEventListener("star-photo", (e) => toggleStar((e as CustomEvent<HTMLElement>).detail));
 document.getElementById("star-full")?.addEventListener("click", () => toggleStar(figureOf(current!)));
-byId("like-full").addEventListener("click", () => toggleLike(figureOf(current!)));
+const likersSheet = byId<HTMLDialogElement>("likers-sheet");
+async function showLikers() {
+  const count = byId("like-full").querySelector(".n")!.textContent;
+  if (count === "0") return;
+  const res = await fetch(`${photoUrl(current!.dataset.id!)}/like`);
+  if (!res.ok) return;
+  const { names } = (await res.json()) as { names: string[] };
+  byId("likers").replaceChildren(
+    ...names.map((name) => {
+      const item = document.createElement("li");
+      item.textContent = name;
+      return item;
+    }),
+  );
+  if (!likersSheet.open) likersSheet.showModal();
+}
+byId("likers-close").addEventListener("click", () => likersSheet.close());
+likersSheet.addEventListener("click", (e) => {
+  if (e.target === likersSheet) likersSheet.close();
+});
+byId("like-full").addEventListener("click", (e) => {
+  const tappedCount = (e.target as HTMLElement).closest(".n") !== null;
+  if (tappedCount) showLikers();
+  else toggleLike(figureOf(current!));
+});
 
 // ---- Download
 

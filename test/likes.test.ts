@@ -65,6 +65,25 @@ describe("likes", () => {
     expect((await like(other, id, "POST")).status).toBe(404);
   });
 
+  it("lists first names of who liked, newest first, for people in the event only", async () => {
+    const token = "a6".repeat(16);
+    const other = "a7".repeat(16);
+    const id = await setup(token);
+    await like(token, id, "POST", "Ann Lee");
+    await like(token, id, "POST", "Bob");
+    await like(token, id, "POST", "Cy Young");
+    const url = `${ORIGIN}/e/${token}/photos/${id}/like`;
+    const res = await exports.default.fetch(url, { headers: { cookie: "guest_name=Dee" } });
+    expect(await res.json()).toEqual({ names: ["Cy", "Bob", "Ann"] });
+    await env.DB.prepare(
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)",
+    )
+      .bind("host@example.com", "Other", "2026-06-01", other, Date.now())
+      .run();
+    const outsider = await exports.default.fetch(`${ORIGIN}/e/${other}/photos/${id}/like`, { headers: { cookie: "guest_name=Dee" } });
+    expect(outsider.status).toBe(404);
+  });
+
   it("deletes likes with the photo", async () => {
     const token = "a4".repeat(16);
     const id = await setup(token);
