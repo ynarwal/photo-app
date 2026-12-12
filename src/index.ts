@@ -42,6 +42,8 @@ export { formatEventDate } from "./html";
 export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
+
 const ROBOTS_TXT = `User-agent: *
 Allow: /$
 Allow: /demo$
@@ -148,6 +150,12 @@ app.onError((error, c) => {
 
 app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
+app.get("/sitemap.xml", (c) => {
+  const origin = new URL(c.req.url).origin;
+  const urls = PUBLIC_PATHS.map((path) => `<url><loc>${origin}${path}</loc></url>`).join("");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
+  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
+});
 app.get("/login", () => loginPage());
 app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
