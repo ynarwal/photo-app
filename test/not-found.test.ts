@@ -42,6 +42,7 @@ describe("not found page", () => {
     expect(body).toContain('class="band"');
     expect(body).toContain("Link not working");
     expect(body).toContain("Ask the host for the current link or QR code");
+    expect(body).toContain('<a class="home" href="/">');
   });
 
   it("is identical for unknown, revoked and expired links", async () => {

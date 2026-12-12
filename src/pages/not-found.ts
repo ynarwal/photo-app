@@ -18,6 +18,7 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 .not-found main { margin-inline: var(--pad); }
 .not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--void-red); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .not-found p { margin: 0; }
+.not-found a.home { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-lg); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 </style>
 </head>
 <body class="not-found">
@@ -25,6 +26,7 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 <main>
 <p class="label">${NOT_FOUND_LABEL}</p>
 <p>${NOT_FOUND_EXPLANATION}</p>
+<a class="home" href="/">Go to the home page</a>
 </main>
 </body>
 </html>`;
