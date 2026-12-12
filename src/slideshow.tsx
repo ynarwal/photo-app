@@ -17,8 +17,13 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
-#empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
+#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: var(--wrapper-fill); color: #fff; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
 #empty[hidden] { display: none; }
+#empty .name { margin: 0; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 7vh; text-transform: uppercase; }
+#empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #fff; border-radius: 16px; padding: 2vh; box-sizing: border-box; line-height: 0; }
+#empty .qr svg { width: 100%; height: 100%; }
+#empty .first { margin: 0; font-size: 5vh; font-weight: 700; }
+#empty .waiting { margin: 0; font-size: 2.5vh; opacity: 0.85; }
 #highlights-fallback { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 14px; background: rgba(0, 0, 0, 0.6); border-radius: 999px; font-size: 0.875rem; }
 #highlights-fallback[hidden] { display: none; }
 #corner { position: fixed; left: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 45vw; }
@@ -90,7 +95,7 @@ type SlideshowDocumentProps = {
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
-  const styles = `${SLIDESHOW_STYLES}\n#join { border-left: 8px solid ${WRAPPERS[p.wrapper].fill}; }`;
+  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${WRAPPERS[p.wrapper].fill}; }\n#join { border-left: 8px solid ${WRAPPERS[p.wrapper].fill}; }`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
   return renderPage(
@@ -111,7 +116,12 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div class="slide"></div>
             <div class="slide"></div>
           </div>
-          <p id="empty">Waiting for photos…</p>
+          <div id="empty" hidden>
+            <p class="name">{p.name}</p>
+            <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
+            <p class="first">Be the first to add a photo</p>
+            <p class="waiting">Waiting for photos…</p>
+          </div>
           <p id="highlights-fallback" hidden>
             No highlights yet, so showing all photos.
           </p>

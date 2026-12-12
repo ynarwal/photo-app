@@ -107,7 +107,8 @@ describe("slideshow", () => {
     expect(page).toContain("Scan to add your photos");
     expect(page).toContain(qrFor(token));
     expect(page).toContain('<div id="card" hidden>');
-    expect(page.split(qrFor(token)).length - 1).toBe(2);
+    expect(page.split(qrFor(token)).length - 1).toBe(3);
+    expect(page).toContain("Be the first to add a photo");
 
     await env.DB.prepare("UPDATE events SET share_token = ? WHERE share_token = ?").bind(newToken, token).run();
     const after = await (await exports.default.fetch(`${ORIGIN}/e/${newToken}/slideshow`)).text();

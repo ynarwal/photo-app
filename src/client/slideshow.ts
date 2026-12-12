@@ -105,6 +105,7 @@ async function poll() {
     setFrameCounter(feed.ids.length);
     starredIds = feed.starred;
     applyFeed();
+    if (!started && loop.length === 0) emptyNote.hidden = false;
   } catch {}
 }
 
