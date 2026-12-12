@@ -1,4 +1,6 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const SOON_HOURS = 3;
 const MAX_TIMER_MS = 2 ** 31 - 1;
 const RELOAD_SLACK_MS = 1000;
 
@@ -7,6 +9,10 @@ function startOfDay(date: Date): number {
 }
 
 function friendlyTime(at: Date, now = new Date()): string {
+  const minutesLeft = Math.ceil((at.getTime() - now.getTime()) / MINUTE_MS);
+  if (minutesLeft > 0 && minutesLeft < 60) return minutesLeft === 1 ? "in 1 minute" : `in ${minutesLeft} minutes`;
+  const hoursLeft = Math.round(minutesLeft / 60);
+  if (minutesLeft >= 60 && hoursLeft <= SOON_HOURS) return hoursLeft === 1 ? "in 1 hour" : `in ${hoursLeft} hours`;
   const time = at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const days = Math.round((startOfDay(at) - startOfDay(now)) / DAY_MS);
   if (days === 0) return `today at ${time}`;
@@ -85,5 +91,6 @@ const bandRevealAt = band?.querySelector<HTMLTimeElement>("time[data-reveal-time
 if (band && bandRevealAt) afterReveal(new Date(bandRevealAt.dateTime).getTime(), () => { band.hidden = true; });
 
 refresh();
+setInterval(refresh, 30000);
 
 export {};
