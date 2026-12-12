@@ -61,3 +61,15 @@ export function emailHtml(content: EmailContent): string {
   const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f4f5f7;">${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
 }
+
+export function emailText(content: EmailContent): string {
+  const parts = [...content.paragraphs, `${content.button.label}:\n${content.button.url}`];
+  if (content.code) parts.push(`${content.code.intro} ${content.code.digits}`);
+  if (content.secondary) parts.push(`${content.secondary.intro}\n${content.secondary.url}`);
+  if (content.unsubscribeUrl) parts.push(`Unsubscribe:\n${content.unsubscribeUrl}`);
+  return parts.join("\n\n");
+}
+
+export function emailBody(content: EmailContent): { text: string; html: string } {
+  return { text: emailText(content), html: emailHtml(content) };
+}
