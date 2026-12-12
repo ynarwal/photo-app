@@ -163,31 +163,75 @@ function photoRows(sort: string, by: string, mine: boolean): PhotoRow[] {
   return rows;
 }
 
-function demoSheet(makeHref: string): string {
-  return `<dialog id="demo-sheet" class="sheet" aria-labelledby="demo-title">
-<h2 id="demo-title">This is a sample</h2>
-<p class="hint">This is a sample. Make your own event to add photos. It's free, and your guests won't need an app or an account.</p>
-<a id="demo-make" class="button" href="${makeHref}">Make your own event</a>
-<button type="button" id="demo-close" class="secondary">Keep looking</button>
-</dialog>`;
+const DEMO_PICKER = `<input type="file" id="demo-pick" accept="image/*" multiple hidden>`;
+
+// Nothing is sent anywhere: picked files only live in this page until it reloads.
+const DEMO_SCRIPT = `<script>${trusted(`
+const RING_SVG = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/></g></svg>';
+const FINISH_MS = 1000;
+const TICK_MS = 50;
+const COUNT_STEP_MS = 180;
+const pick = document.getElementById("demo-pick");
+const grid = document.getElementById("grid");
+const counter = document.getElementById("counter");
+let shown = Number(counter.textContent);
+let finished = shown;
+
+function rollCounterTo(n) {
+  const timer = setInterval(() => {
+    shown += 1;
+    counter.textContent = String(shown).padStart(3, "0");
+    counter.setAttribute("aria-label", shown + (shown === 1 ? " photo" : " photos"));
+    if (shown >= n) clearInterval(timer);
+  }, COUNT_STEP_MS);
 }
 
-const DEMO_SCRIPT = `<script>${trusted(`
-const demoSheet = document.getElementById("demo-sheet");
+function pretendUpload(file) {
+  const url = URL.createObjectURL(file);
+  const tile = document.createElement("div");
+  tile.className = "uploading";
+  tile.dataset.demo = "1";
+  tile.innerHTML = '<span class="local"><img alt=""></span><span class="cloud" role="img" aria-label="Uploading">' + RING_SVG + '</span>';
+  tile.querySelector("img").src = url;
+  grid.prepend(tile);
+  const ring = tile.querySelector(".ring");
+  let elapsed = 0;
+  const timer = setInterval(() => {
+    elapsed += TICK_MS;
+    const pct = Math.min(100, Math.round((elapsed / FINISH_MS) * 100));
+    ring.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+    if (elapsed < FINISH_MS) return;
+    clearInterval(timer);
+    const done = document.createElement("figure");
+    done.dataset.demo = "done";
+    const img = document.createElement("img");
+    img.alt = "Your photo";
+    img.src = url;
+    done.append(img);
+    tile.replaceWith(done);
+    finished += 1;
+    rollCounterTo(finished);
+  }, TICK_MS);
+}
+
+pick.addEventListener("change", () => {
+  for (const file of pick.files) pretendUpload(file);
+  pick.value = "";
+});
+
 addEventListener("click", (e) => {
   if (!e.target.closest("#add")) return;
   e.preventDefault();
   e.stopImmediatePropagation();
-  demoSheet.showModal();
+  pick.click();
 }, true);
-document.getElementById("demo-close").addEventListener("click", () => demoSheet.close());
 `)}</script>`;
 
 function demoEndBar(makeHref: string): string {
   return `<div id="demo-end"><p>That's the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
 }
 
-const DEMO_CSS = `<style>#demo-end { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; font-weight: 700; } #demo-end p { margin: 0; } #demo-end a.button, #demo-sheet a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #demo-sheet a.button { margin-top: var(--space-md); } #demo-sheet a.button:focus-visible, #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
+const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; font-weight: 700; } #demo-end p { margin: 0; } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
 
 export async function demoPage(request: Request, env: Env): Promise<Response> {
   const params = new URL(request.url).searchParams;
@@ -224,7 +268,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
   const withDemo = page
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)
-    .replace('<body class="event">', `<body class="event">${demoSheet(isSignedIn ? "/host/new" : "/login")}`)
+    .replace('<body class="event">', `<body class="event">${DEMO_PICKER}`)
     .replace(/<\/body>(?![\s\S]*<\/body>)/, `${DEMO_SCRIPT}${isSignedIn ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}</body>`);
   return new Response(withDemo, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }

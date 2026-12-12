@@ -22,18 +22,28 @@ test("the phone preview on the landing page opens the sample event too", async (
   await expect(page).toHaveURL(/\/demo$/);
 });
 
-test("the sample's shutter explains it's a sample instead of opening the photo picker", async ({ page }) => {
+test("the sample's shutter opens the picker and shows a pretend upload without sending anything", async ({ page }) => {
   await page.goto("/demo");
-  let pickerOpened = false;
-  page.on("filechooser", () => { pickerOpened = true; });
+  const posts: string[] = [];
+  page.on("request", (request) => { if (request.method() === "POST") posts.push(request.url()); });
+  const counter = page.locator("#counter");
+  await expect(counter).toHaveText("015");
+  const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Add photos" }).click();
-  const sheet = page.getByRole("dialog", { name: "This is a sample" });
-  await expect(sheet).toBeVisible();
-  await expect(sheet).toContainText("This is a sample. Make your own event to add photos.");
-  await expect(sheet.getByRole("link", { name: "Make your own event" })).toHaveAttribute("href", "/login");
-  expect(pickerOpened).toBe(false);
-  await sheet.getByRole("button", { name: "Keep looking" }).click();
-  await expect(sheet).toBeHidden();
+  await (await chooser).setFiles({
+    name: "mine.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"),
+  });
+  await expect(page.locator("#grid .uploading")).toHaveCount(1);
+  await expect(page.locator("#grid .uploading .ring")).toBeAttached();
+  await expect(page.locator("#grid .uploading")).toHaveCount(0);
+  await expect(counter).toHaveText("016");
+  await expect(page.locator("#grid figure[data-demo='done']")).toHaveCount(1);
+  expect(posts).toEqual([]);
+  await page.reload();
+  await expect(counter).toHaveText("015");
+  await expect(page.locator("#grid figure[data-demo='done']")).toHaveCount(0);
 });
 
 test("the sample grid ends with a Create an event button that opens sign-in", async ({ page }) => {
