@@ -43,6 +43,11 @@ input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; t
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
 button.secondary, button.copy, button.share { background: transparent; color: var(--link); }
+button { transition: transform 0.1s, background-color 0.1s; -webkit-tap-highlight-color: transparent; }
+button:not(:is(.secondary, .copy, .share, .danger, .like, .star, .open, .tab)):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
+button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, transparent); transform: scale(0.97); }
+button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent); transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
 button:focus-visible, a.cta:focus-visible, a.pill:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 summary, a { display: inline-flex; align-items: center; min-height: 44px; }
 form button, p button { width: 100%; margin: 4px 0; }
