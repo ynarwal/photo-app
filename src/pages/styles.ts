@@ -467,7 +467,9 @@ dialog.sheet button.danger { background: transparent; color: var(--void-red); bo
 dialog.sheet .error { margin: var(--space-sm) 0; color: var(--void-red); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }
+dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--radius-pill); background: var(--muted); opacity: 0.6; pointer-events: none; }
 @media (min-width: 600px) {
+  dialog.sheet::before, #delete-sheet::before { display: none; }
   dialog.sheet, #delete-sheet { inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 2 * var(--space-lg)); overflow: auto; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding: var(--space-lg); border-radius: var(--radius-sheet); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); animation: none; }
   dialog.sheet:has(> button.sheet-x), #delete-sheet { position: fixed; padding-top: calc(var(--space-lg) + 32px); }
   dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: flex; align-items: center; justify-content: center; position: absolute; top: var(--space-sm); right: var(--space-sm); width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); font-size: 1.5rem; line-height: 1; }
