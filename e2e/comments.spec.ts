@@ -218,3 +218,47 @@ test("comment form shows a character count within 50 of the limit", async ({ bro
   await input.fill("");
   await expect(count).toBeHidden();
 });
+
+test("the comments panel follows a downward drag, springs back, then closes", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'commentdrag-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Comment drag ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.setViewportSize({ width: 390, height: 710 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  const panel = page.locator("#comments-panel");
+  await expect(panel).toHaveClass(/open/);
+
+  const head = (await page.locator("#comments-panel .panel-head").boundingBox())!;
+  const x = head.x + head.width / 2;
+  const y = head.y + head.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 30, { steps: 5 });
+  await expect(panel).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 30)");
+  await page.mouse.up();
+  await expect(panel).toHaveClass(/open/);
+  await expect(panel).toHaveCSS("transform", "none");
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 120, { steps: 5 });
+  await page.mouse.up();
+  await expect(panel).not.toHaveClass(/open/);
+  await expect(panel).toBeHidden();
+});
