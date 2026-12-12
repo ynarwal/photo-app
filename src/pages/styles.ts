@@ -424,6 +424,8 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .phone #bar { position: absolute; }
 .phone #grid figure img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .landing section { margin-top: 56px; }
+.landing section.fade { opacity: 0; transform: translateY(12px); }
+.landing section.fade.shown { opacity: 1; transform: none; transition: opacity 300ms ease-out, transform 300ms ease-out; }
 .landing .steps { display: grid; gap: var(--space-xl); margin: 0; padding: 0; list-style: none; justify-items: center; }
 .landing .steps li { display: grid; gap: var(--space-md); justify-items: center; width: 100%; max-width: 13rem; text-align: center; }
 .landing .steps p { margin: 0; color: var(--muted); }

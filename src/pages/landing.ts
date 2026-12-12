@@ -24,6 +24,25 @@ const timer = setInterval(() => {
 })();
 `)}</script>`;
 
+// Without JavaScript or with reduced motion, nothing is hidden.
+const FADE_SCRIPT = `<script>${trusted(`
+(() => {
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+if (!("IntersectionObserver" in window)) return;
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    entry.target.classList.add("shown");
+    observer.unobserve(entry.target);
+  }
+});
+for (const section of document.querySelectorAll(".landing main > section")) {
+  section.classList.add("fade");
+  observer.observe(section);
+}
+})();
+`)}</script>`;
+
 const HERO_EVENTS = [
   { label: "Trip", name: "Lisbon trip", date: "2026-09-12" },
   { label: "Birthday", name: "Sam turns 30", date: "2026-10-24" },
@@ -215,6 +234,7 @@ ${questions}
 <footer><b>${APP_NAME}</b><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${COUNTER_SCRIPT}
 ${HERO_TABS_SCRIPT}
+${FADE_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;
