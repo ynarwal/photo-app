@@ -64,7 +64,9 @@ describe("viewer actions", () => {
     const actions = bar.slice(0, bar.indexOf('<dialog id="delete-sheet"')).match(/<(button|a)\b[^>]*>/g) ?? [];
     expect(actions.length).toBeGreaterThanOrEqual(4);
     for (const tag of actions) expect(tag).toMatch(/aria-label="[^"]+"/);
-    for (const label of ["Comment", "Like", "Download", "Delete"]) expect(bar).toContain(`<span class="label">${label}</span>`);
+    for (const label of ["Comment", "Download", "Delete"]) expect(bar).toContain(`<span class="label">${label}</span>`);
+    expect(bar).toContain('<span class="label" id="like-label">Likes</span>');
+    expect(html).toContain('count === "1" ? "Like" : "Likes"');
     expect(bar).toContain('id="position"');
   });
 });

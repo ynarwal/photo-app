@@ -109,7 +109,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comments p { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 1rem; line-height: 1.5; }
 #comments .by { display: block; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 #comments time { grid-column: 3; grid-row: 1; color: var(--muted-dark); font-size: 0.8125rem; line-height: 1.6; }
-#comments button { grid-column: 2 / span 2; justify-self: start; width: auto; min-height: 32px; margin: 4px 0 0; padding: 0 10px; font-size: 12px; }
+#comments button { grid-column: 2 / span 2; justify-self: start; width: auto; min-height: 32px; margin: 4px 0 0; padding: 0 10px; font-size: 12px; background: transparent; color: var(--muted-dark); border-color: var(--muted-dark); }
 #viewer .who-box { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #viewer #position { display: none; color: var(--muted-dark); font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
 #viewer .pill .label { display: none; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -122,7 +122,9 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comment-form { display: flex; gap: 8px; padding: var(--space-sm) var(--space-md); }
 #comment-form input { flex: 1; min-width: 0; min-height: 44px; margin: 0; background: var(--body-raised); color: var(--print-white); border: 1px solid var(--muted-dark); }
 #comment-form input::placeholder { color: var(--muted-dark); }
-#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; }
+#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
+#viewer a.pill { text-decoration: none; }
+#viewer #delete { color: var(--void-red); border-color: var(--void-red); }
 img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
