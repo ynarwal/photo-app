@@ -133,5 +133,7 @@ test("moving the mouse shows the slideshow controls, then hides them", async ({ 
   await host.mouse.move(100, 100);
   await host.mouse.move(300, 300);
   await expect(controls).toHaveJSProperty("hidden", false);
+  await expect(host.locator("body")).not.toHaveCSS("cursor", "none");
   await expect(controls).toHaveJSProperty("hidden", true, { timeout: 8_000 });
+  await expect(host.locator("body")).toHaveCSS("cursor", "none");
 });

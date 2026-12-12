@@ -22,6 +22,7 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #join .hint { margin: 0; font-size: 1.125rem; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
+body:has(#controls[hidden]) { cursor: none; }
 #controls button, #controls a { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
 export async function slideshowRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
