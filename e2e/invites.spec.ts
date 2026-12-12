@@ -29,6 +29,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   const eventPath = new URL(link).pathname;
   const eventId = new URL(host.url()).pathname.split("/").pop();
 
+  await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Invite-only" }).check();
   await expect(host.getByLabel("Invite a guest")).toBeVisible();
 

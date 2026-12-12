@@ -1,4 +1,4 @@
-import { openSheet } from "./_sheets";
+import { openSheet, setUpSheet } from "./_sheets";
 import "./_reveal";
 
 const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
@@ -93,18 +93,38 @@ async function saveInPlace(form: HTMLFormElement, refresh: (page: Document) => v
   for (const b of buttons) b.disabled = false;
 }
 
-const settingsCard = document.getElementById("settings-card")!;
-settingsCard.addEventListener("submit", (e) => {
+const settingsRows = document.getElementById("settings-card")!;
+const settingsSheets = document.getElementById("settings-sheets")!;
+settingsRows.addEventListener("click", (e) => {
+  const row = (e.target as Element).closest<HTMLElement>(".setting-row");
+  if (row) openSheet(document.getElementById(row.dataset.sheet!) as HTMLDialogElement);
+});
+
+// Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
+function refreshSettings(page: Document) {
+  const openId = settingsSheets.querySelector("dialog[open]")?.id;
+  settingsRows.innerHTML = page.getElementById("settings-card")!.innerHTML;
+  settingsSheets.innerHTML = page.getElementById("settings-sheets")!.innerHTML;
+  for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
+  const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
+  if (reopened) {
+    reopened.style.animation = "none";
+    reopened.showModal();
+  }
+  document.dispatchEvent(new Event("settings-refreshed"));
+}
+
+settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
   if (form.classList.contains("extend")) return;
   e.preventDefault();
   void saveInPlace(form, (page) => {
-    settingsCard.innerHTML = page.getElementById("settings-card")!.innerHTML;
+    refreshSettings(page);
     document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
     for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = page.getElementById(message.id)!.textContent;
   });
 });
-settingsCard.addEventListener("change", (e) => {
+settingsSheets.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
   const form = input.form!;
   if (input.getAttribute("role") !== "switch") return;

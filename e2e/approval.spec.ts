@@ -23,8 +23,11 @@ test("a pending photo is hidden from other guests until the host approves it", a
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
   const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  await host.getByRole("button", { name: /^Approve photos first/ }).click();
   await host.getByRole("switch", { name: "Approve photos before guests see them" }).check();
   await expect(host.getByRole("switch", { name: "Approve photos before guests see them" })).toBeChecked();
+  await expect(host.getByRole("button", { name: /^Approve photos first/ })).toContainText("On");
+  await host.keyboard.press("Escape");
 
   const cleo = await (await browser.newContext()).newPage();
   await cleo.goto(path);
