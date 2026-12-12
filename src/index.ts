@@ -49,7 +49,7 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
   if (clientScriptMatch) return clientScriptRoute(request, clientScriptMatch);
 
   const demoMatch = DEMO_PATH_PATTERN.exec(path);
-  if (demoMatch) return demoRoute(request, demoMatch);
+  if (demoMatch) return demoRoute(request, env, demoMatch);
 
   const inviteOpenMatch =INVITE_OPEN_PATH_PATTERN.exec(path);
   if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
