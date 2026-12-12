@@ -42,6 +42,21 @@ describe("slideshow photos after a given photo", () => {
   });
 });
 
+describe("slideshow highlights", () => {
+  it("lists the starred photos and offers the Highlights only button", async () => {
+    const token = "d6".repeat(16);
+    await addEvent(token, "Stars");
+    await upload(token);
+    await upload(token);
+    const all = await photoIds(token);
+    await env.DB.prepare("UPDATE photos SET starred_at = ? WHERE id = ?").bind(Date.now(), all[1]).run();
+    const feed = (await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`)).json()) as { starred: string[] };
+    expect(feed.starred).toEqual([all[1]]);
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`)).text();
+    expect(page).toContain("Highlights only: off");
+  });
+});
+
 describe("slideshow photos after a given photo before the reveal", () => {
   it("shows a guest without access only their own photos", async () => {
     const token = "d5".repeat(16);

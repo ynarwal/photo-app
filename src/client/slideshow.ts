@@ -31,6 +31,12 @@ const namesButton = document.getElementById("names")!;
 const NAMES_KEY = "slideshow-names-off";
 const firstNames = new Map<string, string>();
 let showNames = localStorage.getItem(NAMES_KEY) !== "1";
+const highlightsButton = document.getElementById("highlights")!;
+const highlightsFallback = document.getElementById("highlights-fallback")!;
+const HIGHLIGHTS_KEY = "slideshow-highlights-only";
+let highlightsOnly = localStorage.getItem(HIGHLIGHTS_KEY) === "1";
+let allIds: string[] = [];
+let starredIds: string[] = [];
 const known = new Set<string>();
 let loop: string[] = [];
 let fresh: string[] = [];
@@ -48,31 +54,40 @@ async function poll() {
   try {
     const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
     if (!res.ok) return;
-    const { ids, photos, revealed } = (await res.json()) as { ids: string[]; photos: { id: string; name: string }[]; revealed: boolean };
-    if (!revealed) return location.reload();
-    for (const p of photos) firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
-    const current = new Set(ids);
-    const removed = [...known].filter((id) => !current.has(id));
-    if (removed.length) {
-      const isOnScreen = removed.some((id) => onScreen.has(id));
-      for (const id of removed) known.delete(id);
-      loop = loop.filter((id) => current.has(id));
-      fresh = fresh.filter((id) => current.has(id));
-      if (leftover && !current.has(leftover)) leftover = undefined;
-      if (isOnScreen && started) advance();
-    }
-    for (const id of ids) {
-      if (known.has(id)) continue;
-      known.add(id);
-      loop.push(id);
-      if (started) fresh.push(id);
-    }
-    if (!started && loop.length) {
-      started = true;
-      emptyNote.hidden = true;
-      advance();
-    }
+    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string }[]; revealed: boolean };
+    if (!feed.revealed) return location.reload();
+    for (const p of feed.photos) firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
+    allIds = feed.ids;
+    starredIds = feed.starred;
+    applyFeed();
   } catch {}
+}
+
+function applyFeed() {
+  const useHighlights = highlightsOnly && starredIds.length > 0;
+  highlightsFallback.hidden = !highlightsOnly || useHighlights;
+  const ids = useHighlights ? starredIds : allIds;
+  const current = new Set(ids);
+  const removed = [...known].filter((id) => !current.has(id));
+  if (removed.length) {
+    const isOnScreen = removed.some((id) => onScreen.has(id));
+    for (const id of removed) known.delete(id);
+    loop = loop.filter((id) => current.has(id));
+    fresh = fresh.filter((id) => current.has(id));
+    if (leftover && !current.has(leftover)) leftover = undefined;
+    if (isOnScreen && started) advance();
+  }
+  for (const id of ids) {
+    if (known.has(id)) continue;
+    known.add(id);
+    loop.push(id);
+    if (started) fresh.push(id);
+  }
+  if (!started && loop.length) {
+    started = true;
+    emptyNote.hidden = true;
+    advance();
+  }
 }
 
 function isPortrait(img: HTMLImageElement) {
@@ -164,6 +179,20 @@ namesButton.onclick = () => {
 };
 namesButton.textContent = showNames ? "Names: on" : "Names: off";
 namesButton.setAttribute("aria-pressed", String(showNames));
+
+function showHighlightsState() {
+  highlightsButton.textContent = highlightsOnly ? "Highlights only: on" : "Highlights only: off";
+  highlightsButton.setAttribute("aria-pressed", String(highlightsOnly));
+}
+highlightsButton.onclick = () => {
+  highlightsOnly = !highlightsOnly;
+  if (highlightsOnly) localStorage.setItem(HIGHLIGHTS_KEY, "1");
+  else localStorage.removeItem(HIGHLIGHTS_KEY);
+  showHighlightsState();
+  poll();
+  showControls();
+};
+showHighlightsState();
 
 function showControls() {
   controls.hidden = false;
