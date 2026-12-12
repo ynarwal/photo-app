@@ -19,6 +19,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   const path = new URL(link).pathname;
 
   await page.goto(path);
+  await expect(page.locator("#guestbook-tab-count")).toBeHidden();
   await page.locator("#guestbook-tab").click();
   await expect(page.locator("#guestbook")).toBeVisible();
   await expect(page.locator("#gb-empty")).toBeVisible();
@@ -38,8 +39,10 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await expect(note).toContainText("What a lovely day. Thank you!");
   await expect(note.locator("time")).toBeVisible();
   await expect(note.getByRole("button", { name: /Delete/ })).toHaveCount(0);
+  await expect(page.locator("#guestbook-tab")).toHaveText(/Guestbook\s+1/);
 
   await page.reload();
+  await expect(page.locator("#guestbook-tab")).toHaveText(/Guestbook\s+1/);
   await expect(page.locator("#guestbook")).toBeVisible();
   await expect(page.locator("#gb-list li")).toContainText("What a lovely day. Thank you!");
 
@@ -52,6 +55,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await confirm.getByRole("button", { name: "Delete message", exact: true }).click();
   await expect(host.locator("#gb-list li")).toHaveCount(0);
   await expect(host.locator("#gb-empty")).toBeVisible();
+  await expect(host.locator("#guestbook-tab-count")).toBeHidden();
 
   await page.reload();
   await expect(page.locator("#gb-empty")).toBeVisible();

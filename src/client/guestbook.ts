@@ -20,7 +20,8 @@ const base = `/e/${section.dataset.token}/guestbook`;
 const isHost = section.dataset.host === "1";
 const voiceMax = Number(section.dataset.voiceMax);
 const tab = byId<HTMLButtonElement>("guestbook-tab");
-const tabsNav = byId<HTMLElement>("tabs");
+const tabCount = byId<HTMLElement>("guestbook-tab-count");
+const tabsNav =byId<HTMLElement>("tabs");
 const list = byId<HTMLOListElement>("gb-list");
 const empty = byId<HTMLElement>("gb-empty");
 const statusLine = byId<HTMLElement>("gb-status");
@@ -96,12 +97,14 @@ function row(message: Message): HTMLLIElement {
 
 function syncEmpty() {
   empty.hidden = list.children.length > 0;
+  tabCount.textContent = String(list.children.length);
+  tabCount.hidden = list.children.length === 0;
 }
 
-async function loadList() {
+async function loadList(isQuiet = false) {
   const res = await fetch(base).catch(() => null);
   if (!res || !res.ok) {
-    statusLine.textContent = "Couldn’t load the guestbook. Check your connection and try again.";
+    if (!isQuiet) statusLine.textContent = "Couldn’t load the guestbook. Check your connection and try again.";
     return;
   }
   const data = (await res.json()) as { messages: Message[] };
@@ -332,5 +335,11 @@ deleteSheet?.querySelector("#gb-delete-confirm")!.addEventListener("click", asyn
   statusLine.textContent = "Message deleted.";
   deleteSheet.close();
 });
+
+const REFRESH_MS = 15000;
+setInterval(() => {
+  const isIdle = document.hidden || sheet.open || deleteSheet?.open;
+  if (!isIdle) loadList(true);
+}, REFRESH_MS);
 
 if (isOpen()) openGuestbook();

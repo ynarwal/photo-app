@@ -258,6 +258,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     faces: { enabled: false, opted: false },
     viewOnly: false,
     guestbook: false,
+    guestbookCount: 0,
     shareable: false,
     challenges: [],
     reveal: null,
