@@ -17,7 +17,7 @@ colors:
   void-red: "#e5484d"
 typography:
   wrapper:
-    fontFamily: "\"Avenir Next Condensed\", \"Roboto Condensed\", \"Arial Narrow\", system-ui, sans-serif"
+    fontFamily: "\"Wrapper\", \"Avenir Next Condensed\", \"Roboto Condensed\", \"Arial Narrow\", system-ui, sans-serif"
     fontSize: "1.375rem"
     fontWeight: 800
     lineHeight: 1.1
@@ -39,7 +39,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   label:
-    fontFamily: "\"Avenir Next Condensed\", \"Roboto Condensed\", \"Arial Narrow\", system-ui, sans-serif"
+    fontFamily: "\"Wrapper\", \"Avenir Next Condensed\", \"Roboto Condensed\", \"Arial Narrow\", system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 700
     lineHeight: 1.2
@@ -162,7 +162,7 @@ Light mode (from `prefers-color-scheme: light`) keeps the cobalt band, the shutt
 
 ## Typography
 
-**Wrapper Font:** Avenir Next Condensed on Apple devices, Roboto Condensed on Android, and Arial Narrow elsewhere, falling back to the system sans. All are system fonts, so nothing is downloaded.
+**Wrapper Font:** Barlow Condensed ExtraBold (800), under the SIL Open Font License, as one Latin-subset WOFF2 file of about 20 KB. The Worker serves it from `/fonts/wrapper-800.woff2` as the "Wrapper" family, so the band looks the same on every phone. Avenir Next Condensed, Roboto Condensed and Arial Narrow are the fallbacks while it loads.
 **Body Font:** the system UI stack.
 **Counter Font:** the system monospace with tabular figures.
 

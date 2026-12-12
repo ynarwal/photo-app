@@ -27,6 +27,7 @@ const COVERED_ROUTES = [
   "POST /host",
   "POST /logout",
   "GET ${HOST_MANIFEST_PATH}",
+  "GET /fonts/wrapper-800.woff2",
   "CLIENT_SCRIPT_PATH_PATTERN",
   "HOST_EVENT_PATH_PATTERN",
   "CARDS_PATH_PATTERN",

@@ -1,5 +1,6 @@
 import { sessionEmail } from "./auth";
 import type { EventRow } from "./expiry";
+import { WRAPPER_FONT_PRELOAD } from "./fonts";
 import { badRequest, installHead, notFound, previewTags } from "./html";
 
 export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
@@ -51,7 +52,7 @@ export function themeColor(wrapper: Wrapper): string | null {
 export function guestHead(event: EventRow): string {
   const wrapper = parseWrapper(event.wrapper);
   const preview = previewTags(event.name, `Add your photos to ${event.name}`);
-  return installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + preview + wrapperStyle(wrapper);
+  return installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + preview + WRAPPER_FONT_PRELOAD + wrapperStyle(wrapper);
 }
 
 export const WRAPPER_CSS = `

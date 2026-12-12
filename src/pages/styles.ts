@@ -1,7 +1,10 @@
+import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../fonts";
+
 export const STYLES = `<style>
+${WRAPPER_FONT_FACE}
 :root { color-scheme: dark; --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --raised: var(--body-raised); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); --link: var(--print-white); }
 @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: var(--print-white); --fg: var(--ink); --muted: var(--muted-light); --line: var(--line-light); --raised: var(--print-white); --link: var(--wrapper-cobalt); } }
-:root { --wrapper-cobalt: #1f4fd8; --wrapper-cobalt-deep: #163a9e; --flash-yellow: #ffd23f; --body-black: #111214; --body-raised: #1c1d21; --counter-black: #000000; --print-white: #f4f5f7; --ink: #0f1115; --muted-dark: #8b8f98; --muted-light: #5b606b; --line-dark: #2a2c31; --line-light: #d5d8de; --void-red: #e5484d; --font-wrapper: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; --font-counter: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --radius-counter: 6px; --radius-control: 12px; --radius-sheet: 20px; --radius-pill: 999px; --column: 40rem; --photos: 75rem; }
+:root { --wrapper-cobalt: #1f4fd8; --wrapper-cobalt-deep: #163a9e; --flash-yellow: #ffd23f; --body-black: #111214; --body-raised: #1c1d21; --counter-black: #000000; --print-white: #f4f5f7; --ink: #0f1115; --muted-dark: #8b8f98; --muted-light: #5b606b; --line-dark: #2a2c31; --line-light: #d5d8de; --void-red: #e5484d; --font-wrapper: ${WRAPPER_FONT_STACK}; --font-counter: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --radius-counter: 6px; --radius-control: 12px; --radius-sheet: 20px; --radius-pill: 999px; --column: 40rem; --photos: 75rem; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }

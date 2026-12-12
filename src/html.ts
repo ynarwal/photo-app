@@ -1,4 +1,5 @@
 import qrcode from "qrcode-generator";
+import { WRAPPER_FONT_BASE64 } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import { NOT_FOUND_PAGE } from "./pages/not-found";
 import { STYLES } from "./pages/styles";
@@ -115,6 +116,9 @@ export function installAssetRoute(request: Request): Response | null {
   const path = new URL(request.url).pathname;
   const route = `GET ${path}`;
   if (route === `GET ${HOST_MANIFEST_PATH}`) return manifestResponse(APP_NAME, "/host", "/");
+  if (route === "GET /fonts/wrapper-800.woff2") {
+    return new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
+  }
   const icon = ICON_PATHS[path];
   if (!icon) return null;
   return new Response(icon.body(), { headers: { "content-type": icon.type, "cache-control": "public, max-age=86400" } });

@@ -1,12 +1,14 @@
 import { findEvent, guestId } from "./access";
 import { isRevealed, loadReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
+import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
 import { WRAPPERS, parseWrapper } from "./wrapper";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 
-const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+const SLIDESHOW_STYLES = `${WRAPPER_FONT_FACE}
+html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
 #stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
@@ -16,7 +18,7 @@ const SLIDESHOW_STYLES = `html, body { margin: 0; height: 100%; background: #000
 #join { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; max-width: 45vw; }
 #join .qr { flex: none; width: 160px; height: 160px; background: #fff; border-radius: 8px; padding: 8px; box-sizing: border-box; line-height: 0; }
 #join .qr svg { width: 100%; height: 100%; }
-#join .name { margin: 0 0 8px; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#join .name { margin: 0 0 8px; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #join .hint { margin: 0; font-size: 1.125rem; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
@@ -51,7 +53,7 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
   return html(`<!DOCTYPE html>
 <html lang="en" data-base="${base}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>${WRAPPER_FONT_PRELOAD}
 <style>${SLIDESHOW_STYLES}
 #join { border-left: 8px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }</style></head>
 <body>
