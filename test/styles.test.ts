@@ -256,3 +256,13 @@ it("fades the end of the event tab row so a tab cut off by the filter and Select
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent);");
 });
+
+it("keeps the shutter and selected tab visible in forced colours mode", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  const forced = page.slice(page.indexOf("@media (forced-colors: active)"));
+  expect(forced).toContain("body.event #add { background: ButtonFace; color: ButtonText; border: 4px solid ButtonText;");
+  expect(forced).toContain("body.event #add svg { stroke: ButtonText; }");
+  expect(forced).toContain('body.event .tab[aria-pressed="true"]');
+  expect(forced).toContain("border: 2px solid ButtonText;");
+  expect(forced).toContain("outline: 2px solid Highlight;");
+});
