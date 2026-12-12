@@ -151,7 +151,7 @@ function refreshSettings(page: Document) {
 
 settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
-  const leavesPage = form.classList.contains("extend") || form.classList.contains("revoke");
+  const leavesPage = form.classList.contains("extend") || form.classList.contains("revoke") || form.classList.contains("details");
   if (leavesPage) return;
   e.preventDefault();
   void saveInPlace(form, e.submitter as HTMLButtonElement | null, (page) => {

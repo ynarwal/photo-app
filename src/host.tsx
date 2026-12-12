@@ -57,7 +57,8 @@ function shortLink(link: string): string {
   const tokenStart = bare.lastIndexOf("/") + 1;
   return `${bare.slice(0, tokenStart + 4)}…${bare.slice(-3)}`;
 }
-const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
+const DETAILS_PATH_PATTERN = /^\/host\/events\/(\d+)\/details$/;
+const WELCOME_PATH_PATTERN =/^\/host\/events\/(\d+)\/welcome$/;
 const WELCOME_NOTE_MAX = 280;
 const WELCOME_NOTE_NEAR = 250;
 const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
@@ -462,6 +463,21 @@ function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
   );
 }
 
+function DetailsForm({ event }: { event: HostEvent }) {
+  return (
+    <form method="post" action={`/host/events/${event.id}/details`} class="details">
+      <label>
+        Event name <input type="text" name="name" value={event.name} autocapitalize="words" maxlength={EVENT_NAME_MAX} required />
+      </label>
+      <label>
+        Date <input type="date" name="date" value={event.event_date} required />
+      </label>
+      <p class="note">Guests, emails and the print kit use the new name. The expiry date stays the same.</p>
+      <button type="submit">Save</button>
+    </form>
+  );
+}
+
 function SwitchForm({ event, path, cls, field, label, checked, note }: { event: HostEvent; path: string; cls: string; field: string; label: string; checked: boolean; note: string }) {
   return (
     <form method="post" action={`/host/events/${event.id}/${path}`} class={cls}>
@@ -615,6 +631,7 @@ function SettingsGroup({ event }: { event: HostEvent }) {
     <div class="settings-group">
       <h2 class="section-label">Settings</h2>
       <div class="group" id="settings-card">
+        <SettingRow sheet="details-sheet" icon={EXTEND_ICON} title="Name and date" value={formatEventDate(event.event_date)} />
         <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} />
         <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} />
         {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
@@ -629,6 +646,9 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
   const isEveryoneAdding = event.just_me !== 1;
   return (
     <div id="settings-sheets">
+      <SettingSheet id="details-sheet" title="Name and date">
+        <DetailsForm event={event} />
+      </SettingSheet>
       <SettingSheet id="welcome-sheet" title="Welcome note">
         <WelcomeForm event={event} hasPhotos={hasPhotos} />
       </SettingSheet>
@@ -872,6 +892,21 @@ async function coverPhotos(request: Request, env: Env, id: string): Promise<Resp
       .all<{ id: string }>()
   ).results;
   return Response.json({ ids: rows.slice(0, COVER_PAGE_SIZE).map((r) => r.id), more: rows.length > COVER_PAGE_SIZE });
+}
+
+async function setDetails(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const name = String(form.get("name") ?? "").trim();
+  const date = String(form.get("date") ?? "").trim();
+  if (!name) return badRequest("Please enter an event name.");
+  if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
+  if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
+  const updated = await env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ? AND host_email = ?").bind(name, date, id, email).run();
+  if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
 async function setWelcome(request: Request, env: Env, id: string): Promise<Response> {
@@ -1198,6 +1233,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (reportMatch && isPost) return resolveReport(request, env, reportMatch[1]!, reportMatch[2]!, reportMatch[3]!);
   const coverPhotosMatch = COVER_PHOTOS_PATH_PATTERN.exec(path);
   if (coverPhotosMatch && isGet) return coverPhotos(request, env, coverPhotosMatch[1]!);
+  const detailsMatch = DETAILS_PATH_PATTERN.exec(path);
+  if (detailsMatch && isPost) return setDetails(request, env, detailsMatch[1]!);
   const welcomeMatch = WELCOME_PATH_PATTERN.exec(path);
   if (welcomeMatch && isPost) return setWelcome(request, env, welcomeMatch[1]!);
   const downloadLinkMatch = DOWNLOAD_LINK_PATH_PATTERN.exec(path);
