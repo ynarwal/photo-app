@@ -275,6 +275,16 @@ test("the footer opens the privacy page, which says what is stored and when it i
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("the footer opens the terms page", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Terms" }).click();
+  await expect(page).toHaveURL(/\/terms$/);
+  await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
+  await expect(page.getByText("Last updated")).toBeVisible();
+  await expect(page.getByText("free and offered as is")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the headline stays whole at 320px",async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");

@@ -3,6 +3,7 @@ import { photoRoute } from "./photos";
 import { landingPage } from "./pages/landing";
 import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";
+import { termsPage } from "./pages/terms";
 import { createEvent, hostHome, hostRoute, newEventForm } from "./host";
 import {
   EVENT_MANIFEST_PATH_PATTERN,
@@ -141,6 +142,7 @@ app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/login", () => loginPage());
 app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
+app.get("/terms", () => termsPage());
 app.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 app.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 app.get("/host", (c) => hostHome(c.req.raw, c.env));
