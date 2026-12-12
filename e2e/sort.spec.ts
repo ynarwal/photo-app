@@ -61,6 +61,20 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
   await expect(page.getByRole("button", { name: "Remove sort: Most liked" })).toBeVisible();
   await expect(page).toHaveURL(/sort=liked/);
 
+  await page.goto(path);
+  await page.route("**/*fragment=1*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue().catch(() => {});
+  });
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByLabel("Oldest", { exact: true }).check();
+  await expect(page.locator("body.switching")).toHaveCount(1);
+  await expect(page.locator("#grid figure").first()).toHaveCSS("opacity", "0.5");
+  await expect(page.locator("body.switching")).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator("#grid figure").first()).toHaveCSS("opacity", "1");
+  await expect(page).toHaveURL(/sort=oldest/);
+  await page.unroute("**/*fragment=1*");
+
   await host.goto(path);
   await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "New album" }).click();
