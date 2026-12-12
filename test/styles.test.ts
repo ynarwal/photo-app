@@ -104,7 +104,17 @@ it("keeps accent fills and links at 4.5:1 contrast in both schemes", async () =>
   }
 });
 
-const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
+it("lifts raised surfaces above the page in light mode with readable muted text", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
+  const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
+  const raised = resolve(light, "raised");
+  expect(raised).toBe("#ffffff");
+  expect(luminance(raised)).toBeGreaterThan(luminance(resolve(light, "bg")));
+  expect(contrast(resolve(light, "muted"), raised)).toBeGreaterThanOrEqual(4.5);
+});
+
+const SOURCE_FILES =import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
   ["#1f4fd8", "#163a9e", "#ffd23f", "#111214", "#1c1d21", "#000000", "#f4f5f7", "#0f1115", "#8b8f98", "#5b606b", "#2a2c31", "#d5d8de", "#e5484d"],
 );
