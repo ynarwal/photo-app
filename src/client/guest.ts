@@ -247,6 +247,7 @@ async function setView(changes: Record<string, string>): Promise<void> {
   }
   syncStarTab();
   selectAlbum("");
+  syncByDelete();
 }
 
 const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
@@ -260,6 +261,15 @@ let serverLoaded = gridFigures().length;
 renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
+
+const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
+function syncByDelete(): void {
+  if (!byDeleteButton) return;
+  const n = serverLoaded + unloaded;
+  byDeleteButton.hidden = BY === "" || n === 0;
+  byDeleteButton.textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}`;
+}
+syncByDelete();
 let loadingPage: Promise<void> | null = null;
 function loadMore(): Promise<void> {
   if (unloaded <= 0) return Promise.resolve();
@@ -483,6 +493,29 @@ document.getElementById("album-delete-confirm")?.addEventListener("click", async
   albumChoice(id).remove();
   albumDeleteSheet!.close();
   await setView({});
+});
+
+const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
+byDeleteButton?.addEventListener("click", () => {
+  const n = serverLoaded + unloaded;
+  byId("by-delete-title").textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}?`;
+  byId("by-delete-error").hidden = true;
+  byDeleteSheet!.showModal();
+});
+document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
+document.getElementById("by-delete-confirm")?.addEventListener("click", async () => {
+  const name = BY;
+  const res = await fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null);
+  if (!res || !res.ok) {
+    showError(byId("by-delete-error"), "Couldn’t delete the photos. Try again.");
+    return;
+  }
+  for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
+    if (input.value === name) input.closest("label")?.remove();
+  }
+  byDeleteSheet!.close();
+  filterSheet.close();
+  await setView({ by: "" });
 });
 
 // Name pill count

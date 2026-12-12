@@ -10,6 +10,7 @@ import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./rev
 
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
 const BULK_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/delete$/;
+const DELETE_BY_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/delete-by$/;
 const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
 const ALBUM_NAME_MAX = 50;
 const ALBUMS_PATH_PATTERN = /^\/e\/([^/]+)\/albums(?:\/(\d+)\/(rename|delete))?$/;
@@ -34,6 +35,8 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
 
   const bulkDeleteMatch = BULK_DELETE_PATH_PATTERN.exec(path);
   if (bulkDeleteMatch) return request.method === "POST" ? deleteSelectedPhotos(request, env, bulkDeleteMatch[1]!) : notFound();
+  const deleteByMatch = DELETE_BY_PATH_PATTERN.exec(path);
+  if (deleteByMatch) return request.method === "POST" ? deleteAllBy(request, env, deleteByMatch[1]!) : notFound();
   const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(path);
   if (deleteMatch) {
     return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
@@ -328,6 +331,20 @@ async function deleteSelectedPhotos(request: Request, env: Env, token: string): 
     if (res.status === 204) deleted.push(id);
   }
   return Response.json({ deleted });
+}
+
+async function deleteAllBy(request: Request, env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  if (!isHost) return badRequest("Only the host can delete a guest’s photos.", 403);
+  const body = await request.json().catch(() => null);
+  const name = body && typeof body === "object" ? (body as { name?: unknown }).name : null;
+  if (typeof name !== "string" || name === "") return badRequest("Say whose photos to delete.");
+
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND guest_name = ?").bind(event.id, name).all<{ id: string }>();
+  for (const row of rows.results) await removePhoto(env, event, row.id);
+  return Response.json({ deleted: rows.results.length });
 }
 
 async function deletePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
