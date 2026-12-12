@@ -44,7 +44,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
 button.secondary, button.copy, button.share { background: transparent; color: var(--link); }
 button { transition: transform 0.1s, background-color 0.1s; -webkit-tap-highlight-color: transparent; }
-button:not(:is(.secondary, .copy, .share, .danger, .like, .star, .open, .tab)):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
+button:not(:is(.secondary, .copy, .share, .danger, .like, .star, .open, .tab, .chip, .extend-soon, .view-pending, .cover-empty, .change-cover, .copy-row)):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep); transform: scale(0.97); }
 button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, transparent); transform: scale(0.97); }
 button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent); transform: scale(0.97); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } button:active { transform: none; } }
