@@ -34,6 +34,7 @@ const COVERED_ROUTES = [
   "STYLESHEET_PATH_PATTERN",
   "HOST_EVENT_PATH_PATTERN",
   "CARDS_PATH_PATTERN",
+  "QR_FILE_PATH_PATTERN",
   "REVOKE_PATH_PATTERN",
   "FACES_PATH_PATTERN",
   "APPROVAL_PATH_PATTERN",
@@ -233,6 +234,7 @@ describe("security headers", () => {
       ["GET", "/host/new"],
       ["GET", `/host/events/${aId}`],
       ["GET", `/host/events/${aId}/cards`],
+      ["GET", `/host/events/${aId}/qr.svg`],
       ["GET", "/nowhere"],
     ];
     let htmlCount = 0;
@@ -335,6 +337,7 @@ describe("host B", () => {
     const hostRoutes = [
       ["GET", `/host/events/${aId}`],
       ["GET", `/host/events/${aId}/cards`],
+      ["GET", `/host/events/${aId}/qr.svg`],
       ["GET", `/host/events/${aId}/cover-photos`],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
