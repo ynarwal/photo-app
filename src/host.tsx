@@ -191,6 +191,10 @@ const HOST_EVENT_CSS = `
 .linkrow .link.open { white-space: normal; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
+.slideshow-device { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.slideshow-device .slideshow-qr { flex: none; width: 96px; height: 96px; background: #fff; border-radius: 8px; padding: 4px; box-sizing: border-box; line-height: 0; }
+.slideshow-device .slideshow-qr svg { width: 100%; height: 100%; }
+.slideshow-device .slideshow-text { color: var(--muted); font-size: 0.875rem; margin: 0; overflow-wrap: anywhere; }
 .settings-group { margin-bottom: 16px; }
 .check-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border-top: 1px solid var(--line); font-weight: 600; }
 .check-row:first-child { border-top: 0; }
@@ -335,6 +339,10 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           {raw(SLIDESHOW_ICON)}
           Start slideshow
         </a>
+        <div class="slideshow-device" id="slideshow-device">
+          <div class="slideshow-qr" aria-label="QR code for the slideshow">{raw(qrSvg(`${link}/slideshow`))}</div>
+          <p class="slideshow-text">Scan to open it on a venue screen, or type <span class="slideshow-url">{`${link}/slideshow`.replace("https://", "")}</span></p>
+        </div>
         <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
           {raw(EYE_ICON)}
           See it as a guest
