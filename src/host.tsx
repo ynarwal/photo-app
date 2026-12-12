@@ -486,7 +486,7 @@ body.host .settings-group .setting-row, body.host .sharecard .action { border-to
 button.view-pending { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
 button.view-pending img { display: block; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
 #review-photo { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
-#review-sheet form { margin-top: 8px; }
+#review-sheet form, #review-delete-sheet form { margin-top: 8px; }
 .sharecard .action, #qr-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
 #qr-sheet .action { margin-top: 8px; border-top: 0; }
 .action svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -654,11 +654,9 @@ function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhot
               Approve
             </button>
           </form>
-          <form method="post" action={`/host/events/${event.id}/review/${p.id}/delete`}>
-            <button type="submit" class="danger">
-              Delete
-            </button>
-          </form>
+          <button type="button" class="danger delete-pending" data-id={p.id} data-name={p.guest_name} aria-label={`Delete photo by ${p.guest_name}`}>
+            Delete
+          </button>
         </div>
       ))}
     </div>
@@ -680,6 +678,25 @@ function ReviewSheet({ event }: { event: HostEvent }) {
           Delete
         </button>
       </form>
+    </dialog>
+  );
+}
+
+function ReviewDeleteSheet({ event }: { event: HostEvent }) {
+  return (
+    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title" data-review-base={`/host/events/${event.id}/review/`}>
+      <SheetHeader>
+        <h2 id="review-delete-title">Delete this photo?</h2>
+      </SheetHeader>
+      <p class="note">It's removed for good. This can't be undone.</p>
+      <form method="post" id="review-delete-form">
+        <button type="submit" class="danger">
+          Delete photo
+        </button>
+      </form>
+      <button type="button" class="secondary cancel">
+        Cancel
+      </button>
     </dialog>
   );
 }
@@ -1009,6 +1026,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
       </dialog>
       <QrSheet event={event} />
       {pending.length ? <ReviewSheet event={event} /> : null}
+      {pending.length ? <ReviewDeleteSheet event={event} /> : null}
       <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />
       <MessagesSheet event={messageEvent(event)} />
       <script type="module" src={clientScriptUrl("host")} />

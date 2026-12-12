@@ -46,6 +46,13 @@ test("a pending photo is hidden from other guests until the host approves it", a
 
   await host.goto(hostPage);
   await expect(host.getByRole("heading", { name: "To review (1)" })).toBeVisible();
+  await host.getByRole("button", { name: "Delete photo by Cleo" }).click();
+  const confirm = host.locator("#review-delete-sheet");
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(host.getByRole("heading", { name: "To review (1)" })).toBeVisible();
+  expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(404);
   await host.getByRole("button", { name: "View photo by Cleo" }).click();
   const sheet = host.locator("#review-sheet");
   await expect(sheet).toBeVisible();
