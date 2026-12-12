@@ -67,6 +67,14 @@ describe("guestbook notes", () => {
     ]);
   });
 
+  it("shows the note count on the Guestbook tab", async () => {
+    const { token } = await makeEvent();
+    await postNote(token, "One");
+    await postNote(token, "Two");
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } });
+    expect(await res.text()).toMatch(/id="guestbook-tab-count" class="tab-count">2</);
+  });
+
   it("signs the host's note as Host", async () => {
     const { token } = await makeEvent();
     expect((await postNote(token, "Thanks for coming", await hostCookie())).status).toBe(201);

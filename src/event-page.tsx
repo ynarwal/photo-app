@@ -124,6 +124,7 @@ export type PageProps = {
   faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
   guestbook: boolean;
+  guestbookCount: number;
   shareable: boolean;
   reveal: { reveal: Reveal; othersCount: number } | null;
   hasPendingOthers: boolean;
@@ -261,7 +262,7 @@ function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
               {a.name}
             </button>
           ))}
-          {p.guestbook ? <GuestbookTab /> : null}
+          {p.guestbook ? <GuestbookTab count={p.guestbookCount} /> : null}
         </nav>
         <button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort" hidden={!showFilter}>
           {raw(FILTER_ICON)}
@@ -499,7 +500,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     photosStatement(env, event, name, gid, everyone, sort, by, mine, 0),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
-      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT COUNT(*) FROM guestbook WHERE event_id = events.id) AS notes, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
     ).bind(everyone ? 1 : 0, gid, event.id),
     challengesStatement(env, event.id, gid),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
@@ -511,7 +512,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
   ]);
   const pageRows = photos.results as PageRow[];
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
-  const welcomeRow = welcome.results[0] as { note: string | null; signature: string | null; cover: string | null; just_me: number; shareable: number } | undefined;
+  const welcomeRow = welcome.results[0] as { note: string | null; signature: string | null; cover: string | null; just_me: number; shareable: number; notes: number } | undefined;
   const othersCount = (others.results[0] as { n: number }).n;
   const hasPendingOthers = (pending.results[0] as { pending: number }).pending === 1;
   const props: PageProps = {
@@ -534,6 +535,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     faces: { enabled: facesRow?.enabled === 1, opted: facesRow?.opted === 1 },
     viewOnly: welcomeRow?.just_me === 1 && !isHost,
     guestbook: welcomeRow?.just_me !== 1,
+    guestbookCount: welcomeRow?.notes ?? 0,
     shareable: welcomeRow?.shareable === 1 && welcomeRow.just_me !== 1,
     reveal: revealed ? null : { reveal, othersCount },
     hasPendingOthers,

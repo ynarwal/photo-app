@@ -27,6 +27,8 @@ body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #d
 #gb-list button.remove { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px auto; padding: 0; border: 0; background: transparent; color: var(--muted); }
 #gb-list button.remove:hover { color: var(--void-red); }
 #gb-list button.remove svg { width: 20px; height: 20px; }
+.tab-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.tab[aria-pressed="true"] .tab-count { color: inherit; opacity: 0.7; }
 #gb-empty { margin: var(--space-xl) 0; color: var(--muted); text-align: center; }
 #gb-sheet label { margin: var(--space-md) 0 var(--space-xs); font-weight: 600; }
 #gb-sheet textarea { display: block; width: 100%; min-height: 8rem; padding: 12px var(--space-md); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); font: inherit; font-size: 16px; resize: vertical; }
@@ -45,10 +47,13 @@ body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #d
 #gb-preview { display: block; width: 100%; margin: var(--space-md) 0 var(--space-sm); }
 `;
 
-export function GuestbookTab() {
+export function GuestbookTab({ count }: { count: number }) {
   return (
     <button type="button" class="tab" id="guestbook-tab" aria-pressed="false" aria-controls="guestbook">
-      Guestbook
+      Guestbook{" "}
+      <span id="guestbook-tab-count" class="tab-count" hidden={count === 0}>
+        {count}
+      </span>
     </button>
   );
 }
