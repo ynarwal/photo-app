@@ -1,6 +1,7 @@
 import { getCookie, sessionEmail, toHex } from "./auth";
 import { EVENT_COLUMNS, EVENT_LIVE, ATTEMPT_WINDOW_MS, type EventRow } from "./expiry";
-import { authPage, badRequest, escapeHtml, notFound } from "./html";
+import { badRequest, escapeHtml, notFound } from "./html";
+import { joinScreen } from "./join";
 import { guestHead } from "./wrapper";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
@@ -86,13 +87,13 @@ async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | n
     .first<LockedEvent>();
 }
 
-function passwordPrompt(event: LockedEvent, error = "", status = 200): Response {
+function passwordPrompt(event: LockedEvent, error = "", status = 200): Promise<Response> {
   const form = `<form method="post" action="/e/${event.share_token}/password">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
 <button type="submit">Continue</button>
 </form>`;
-  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, guestHead(event));
+  return joinScreen({ title: event.name, head: guestHead(event) }, "This event is password protected.", form, null, status);
 }
 
 async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
