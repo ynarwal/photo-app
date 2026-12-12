@@ -202,6 +202,40 @@ test("Highlights only plays just the starred photo, and says when there are none
   }
 });
 
+test("the host can play just one album and new photos in it still arrive", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `show-album-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Album ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+  const listed = await page.request.get(`${path}/slideshow/photos`);
+  const [inAlbum, other] = ((await listed.json()) as { ids: string[] }).ids as [string, string];
+  const joinAlbum = (id: string) => `UPDATE photos SET album_id = (SELECT id FROM albums WHERE name = 'First dance' AND event_id = photos.event_id) WHERE id = '${id}'`;
+  runSql(`INSERT INTO albums (event_id, name, created_at) SELECT event_id, 'First dance', ${Date.now()} FROM photos WHERE id = '${inAlbum}'`);
+  runSql(joinAlbum(inAlbum));
+
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+  await host.mouse.move(100, 100);
+  await host.mouse.move(300, 300);
+  await host.locator("#album").selectOption({ label: "First dance" });
+
+  const shown = host.locator("#stage img.on");
+  const albumUrl = `${path}/photos/${inAlbum}/display`;
+  await expect(shown).toHaveAttribute("src", albumUrl);
+  for (let i = 0; i < 3; i++) {
+    await host.waitForTimeout(2_000);
+    await expect(shown).toHaveAttribute("src", albumUrl);
+  }
+  expect(await host.locator(`#stage img[data-id="${other}"].on`).count()).toBe(0);
+
+  await addPhoto(page, path, "Alma");
+  const latest = await page.request.get(`${path}/slideshow/photos`);
+  const newest = ((await latest.json()) as { ids: string[] }).ids[2]!;
+  runSql(joinAlbum(newest));
+  await expect(host.locator(`#stage img.on[data-id="${newest}"]`)).toHaveCount(1, { timeout: 60_000 });
+});
+
 test("the host can pick 5 seconds per photo and the screen remembers it",async ({ browser, page }) => {
   test.setTimeout(60_000);
   const host = await signedInHost(browser, `show-speed-${RUN}@example.com`);

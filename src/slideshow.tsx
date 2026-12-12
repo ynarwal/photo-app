@@ -64,7 +64,8 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   const hint = mode?.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   const reveal = await loadReveal(env, event.id);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
-  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null });
+  const albums = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<{ id: number; name: string }>();
+  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums: albums.results });
 }
 
 type SlideshowDocumentProps = {
@@ -74,12 +75,14 @@ type SlideshowDocumentProps = {
   hint: string;
   wrapper: Wrapper;
   samplePhotoIds: string[] | null;
+  albums?: { id: number; name: string }[];
 };
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
   const styles = `${SLIDESHOW_STYLES}\n#join { border-left: 8px solid ${WRAPPERS[p.wrapper].fill}; }`;
   const isSample = p.samplePhotoIds !== null;
+  const albums = p.albums ?? [];
   return renderPage(
     <>
       {raw("<!DOCTYPE html>")}
@@ -133,6 +136,14 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
               <option value="8">8 seconds</option>
               <option value="12">12 seconds</option>
             </select>
+            {albums.length > 0 ? (
+              <select id="album" aria-label="Album">
+                <option value="">All photos</option>
+                {albums.map((a) => (
+                  <option value={String(a.id)}>{a.name}</option>
+                ))}
+              </select>
+            ) : null}
             <a id="exit" href={isSample ? "/demo" : p.base}>
               Exit
             </a>

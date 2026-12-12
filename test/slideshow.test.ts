@@ -165,6 +165,20 @@ describe("slideshow", () => {
   });
 });
 
+describe("slideshow album picker", () => {
+  it("lists the event's albums, and only when it has some", async () => {
+    const token = "9a".repeat(16);
+    await addEvent(token, "Albums");
+    const bare = await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`)).text();
+    expect(bare).not.toContain('id="album"');
+    const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
+    await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?)").bind(event!.id, "First dance", Date.now()).run();
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow`)).text();
+    expect(page).toContain('id="album"');
+    expect(page).toContain("First dance");
+  });
+});
+
 describe("client scripts", () => {
   it("serves the slideshow script from a hashed, immutable URL and 404s an unknown hash", async () => {
     const token = "3c".repeat(16);
