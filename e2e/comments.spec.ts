@@ -186,3 +186,35 @@ test("a slow network posts a comment once and failure keeps the text", async ({ 
   await expect(page.locator("#toast")).toBeVisible();
   await expect(page.locator("#toast")).toHaveText("Couldn't post the comment.");
 });
+
+test("comment form shows a character count within 50 of the limit", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'commentcount-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Comment count ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  const input = page.getByLabel("Add a comment");
+  const count = page.locator("#comment-chars");
+  await input.fill("a".repeat(449));
+  await expect(count).toBeHidden();
+  await input.fill("a".repeat(450));
+  await expect(count).toBeVisible();
+  await expect(count).toHaveText("450 / 500");
+  await input.fill("a".repeat(500));
+  await expect(count).toHaveText("500 / 500");
+  await input.fill("");
+  await expect(count).toBeHidden();
+});

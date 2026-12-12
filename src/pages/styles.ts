@@ -124,6 +124,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comment-form { display: flex; gap: 8px; padding: var(--space-sm) var(--space-md); }
 #comment-form input { flex: 1; min-width: 0; min-height: 44px; margin: 0; background: var(--body-raised); color: var(--print-white); border: 1px solid var(--muted-dark); }
 #comment-form input::placeholder { color: var(--muted-dark); }
+#comment-form #comment-chars { flex: none; align-self: center; font-size: 13px; color: var(--muted-dark); }
 #comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 #viewer a.pill { text-decoration: none; }
 #viewer #delete { color: var(--void-red); border-color: var(--void-red); }

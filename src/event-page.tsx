@@ -18,6 +18,7 @@ export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest
 export const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
 export const SELECTION_MAX = 50;
 export const COMMENT_MAX = 500;
+const COMMENT_COUNT_FROM = COMMENT_MAX - 50;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
 // Components become a string only where authPage or the inline script needs markup.
@@ -325,6 +326,7 @@ function Viewer({ isHost }: { isHost: boolean }) {
           <div id="comments"></div>
           <form id="comment-form">
             <input type="text" id="comment-input" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
+            <span id="comment-chars" hidden></span>
             <button type="submit">Post</button>
           </form>
         </section>
@@ -1333,6 +1335,15 @@ function commentRow(photoId, c) {
   }
   return row;
 }
+const COMMENT_MAX = ${COMMENT_MAX};
+const COMMENT_COUNT_FROM = ${COMMENT_COUNT_FROM};
+function updateCommentCount() {
+  const length = document.getElementById("comment-input").value.length;
+  const count = document.getElementById("comment-chars");
+  count.hidden = length < COMMENT_COUNT_FROM;
+  count.textContent = length + " / " + COMMENT_MAX;
+}
+document.getElementById("comment-input").addEventListener("input", updateCommentCount);
 document.getElementById("comment-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!GUEST) { askName("What's your name?", () => e.target.requestSubmit()); return; }
@@ -1356,6 +1367,7 @@ document.getElementById("comment-form").addEventListener("submit", async (e) => 
   }
   if (!res.ok) { showToast("Couldn't post the comment."); return; }
   input.value = "";
+  updateCommentCount();
   const posted = await res.json();
   if (commentCache.has(id)) commentCache.get(id).push(posted);
   if (current.dataset.id === id) {
