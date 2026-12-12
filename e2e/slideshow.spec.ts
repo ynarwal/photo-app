@@ -73,6 +73,22 @@ test("slideshow shows photos, picks up new uploads and never shows another event
   expect(((await other.json()) as { ids: string[] }).ids).toHaveLength(1);
 });
 
+test("the slideshow frame counter sits by the event name and goes up when a photo arrives", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `show-count-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Count ${RUN}`);
+  await addPhoto(page, path, "Alma");
+
+  await host.goto(`${path}/slideshow`);
+  const counter = host.locator("#join #frame-counter");
+  await expect(counter).toHaveText("001");
+  await expect(counter).toHaveAttribute("aria-label", "1 photo");
+
+  await addPhoto(page, path, "Alma");
+  await expect(counter).toHaveText("002", { timeout: 60_000 });
+  await expect(counter).toHaveAttribute("aria-label", "2 photos");
+});
+
 test("slideshow drops a photo the host deleted", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const host = await signedInHost(browser, `show-del-${RUN}@example.com`);

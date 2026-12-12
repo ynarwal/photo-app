@@ -29,6 +29,10 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #join .qr svg { width: 100%; height: 100%; }
 #join .name { margin: 0 0 8px; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 #join .hint { margin: 0; font-size: 1.125rem; }
+#join .title { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; }
+#join .title .name { margin: 0; min-width: 0; }
+#frame-counter { flex: none; padding: 6px 10px; border-radius: 6px; background: #000; color: #ffd23f; font: 700 1.125rem/1 ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#frame-counter[hidden] { display: none; }
 #card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
 #card[hidden] { display: none; }
 #card .name { margin: 0; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 6vh; text-transform: uppercase; }
@@ -116,7 +120,12 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div id="join">
               <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
               <div>
-                <p class="name">{p.name}</p>
+                <div class="title">
+                  <p class="name">{p.name}</p>
+                  <span id="frame-counter" role="img" aria-label="0 photos" hidden>
+                    000
+                  </span>
+                </div>
                 <p class="hint">{p.hint}</p>
               </div>
             </div>
