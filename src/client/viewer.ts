@@ -83,7 +83,7 @@ function buttonOf(figure: HTMLElement): HTMLElement {
 
 function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
   let f = figure[key] as HTMLElement | null;
-  while (f?.hidden) f = f[key] as HTMLElement | null;
+  while (f && (f.hidden || f.tagName !== "FIGURE")) f = f[key] as HTMLElement | null;
   return f?.querySelector<HTMLElement>("button.open") ?? null;
 }
 

@@ -37,6 +37,21 @@ test("a trip across two days shows a divider for each day", async ({ browser, pa
   expect(texts[0]).not.toBe(texts[1]);
 });
 
+test("the viewer moves from the last photo of one day to the first of the next", async ({ browser, page }) => {
+  const path = await eventWithPhotos(browser, "walk", [NOON, NOON + 60_000, NOON + 2 * DAY_MS]);
+  await page.goto(path);
+  await expect(page.locator("#grid figure")).toHaveCount(3);
+  const buttons = page.locator("#grid figure button.open");
+  const lastOfFirstDay = buttons.nth(1);
+  const firstOfSecondDay = await buttons.nth(2).getAttribute("data-id");
+  const lastOfFirstDayId = await lastOfFirstDay.getAttribute("data-id");
+  await lastOfFirstDay.click();
+  await page.getByRole("button", { name: "Next photo" }).click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await expect(page.locator("#viewer img[src*='" + firstOfSecondDay + "']").first()).toBeAttached();
+  expect(firstOfSecondDay).not.toBe(lastOfFirstDayId);
+});
+
 test("a single-day event shows no dividers", async ({ browser, page }) => {
   const path = await eventWithPhotos(browser, "one", [NOON, NOON + 60_000]);
   await page.goto(path);
