@@ -103,21 +103,23 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   await expect(host.locator("#grid figure")).toHaveCount(PHOTO_COUNT + 1);
   await host.evaluate(() => window.scrollTo(0, 400));
 
-  host.once("dialog", (d) => d.accept("Ceremony"));
   await tap(host, "#filter-btn");
   await tap(host, "#album-new");
+  await host.locator("#album-name-input").fill("Ceremony");
+  await tap(host, "#album-name-form button[type=submit]");
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony", "Guestbook"]);
   await expect(host.locator("#tabs .tab", { hasText: "Ceremony" })).toHaveAttribute("aria-pressed", "true");
   await expect(host.locator("#filter-sheet")).not.toHaveAttribute("open", "");
 
-  host.once("dialog", (d) => d.accept("Vows"));
   await tap(host, "#filter-btn");
   await tap(host, "#album-rename");
+  await host.locator("#album-name-input").fill("Vows");
+  await tap(host, "#album-name-form button[type=submit]");
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Vows", "Guestbook"]);
   await expect(host.locator("#tabs .tab", { hasText: "Vows" })).toHaveAttribute("aria-pressed", "true");
 
-  host.once("dialog", (d) => d.accept());
   await tap(host, "#album-delete");
+  await tap(host, "#album-delete-confirm");
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Guestbook"]);
   await expect(host.locator("#filter-sheet")).toHaveAttribute("open", "");
   await verifyStayed();

@@ -458,6 +458,38 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           </button>
         </dialog>
       ) : null}
+      {isHost ? (
+        <>
+          <dialog id="album-name-sheet" class="sheet" aria-labelledby="album-name-title">
+            <form id="album-name-form">
+              <div class="sheet-header">
+                <h2 id="album-name-title">New album</h2>
+                <button type="button" id="album-name-close" class="text">
+                  Cancel
+                </button>
+              </div>
+              <p id="album-name-error" class="error" role="alert" hidden></p>
+              <label>
+                Album name <input type="text" id="album-name-input" name="name" maxlength={50} required autocomplete="off" />
+              </label>
+              <button type="submit" id="album-name-save">
+                Save
+              </button>
+            </form>
+          </dialog>
+          <dialog id="album-delete-sheet" class="sheet" aria-labelledby="album-delete-title">
+            <h2 id="album-delete-title">Delete this album?</h2>
+            <p class="hint">Its photos stay in All photos.</p>
+            <p id="album-delete-error" class="error" role="alert" hidden></p>
+            <button type="button" id="album-delete-confirm" class="danger">
+              Delete
+            </button>
+            <button type="button" id="album-delete-cancel" class="secondary">
+              Cancel
+            </button>
+          </dialog>
+        </>
+      ) : null}
       <dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
         <form id="name-form" method="post" action={`/e/${event.share_token}/name`}>
           <div class="sheet-header">
@@ -875,22 +907,54 @@ function syncStarTab() {
 }
 async function albumRequest(path, name) {
   const res = await fetch("/e/${event.share_token}/albums" + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
-  if (!res.ok) { alert((await res.text()) || "Couldn't save the album."); return null; }
-  return res;
+  if (res.ok) return res;
+  showError(albumNameError, (await res.text()) || "Couldn't save the album.");
+  return null;
 }
-document.getElementById("album-new")?.addEventListener("click", async () => {
-  const name = prompt("Album name");
-  if (!name) return;
+const albumNameSheet = document.getElementById("album-name-sheet");
+const albumNameInput = document.getElementById("album-name-input");
+const albumNameError = document.getElementById("album-name-error");
+const albumDeleteSheet = document.getElementById("album-delete-sheet");
+const albumDeleteError = document.getElementById("album-delete-error");
+let albumNameMode = "new";
+function showError(el, message) { el.textContent = message; el.hidden = false; }
+function openAlbumNameSheet(mode, current) {
+  albumNameMode = mode;
+  document.getElementById("album-name-title").textContent = mode === "new" ? "New album" : "Rename album";
+  albumNameInput.value = current;
+  albumNameError.hidden = true;
+  albumNameSheet.showModal();
+  albumNameInput.select();
+}
+document.getElementById("album-new")?.addEventListener("click", () => openAlbumNameSheet("new", ""));
+document.getElementById("album-rename")?.addEventListener("click", () => {
+  openAlbumNameSheet("rename", tabs.find((t) => t.dataset.album === activeAlbum).textContent);
+});
+document.getElementById("album-name-close")?.addEventListener("click", () => albumNameSheet.close());
+document.getElementById("album-name-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = albumNameInput.value.trim();
+  if (!name) { showError(albumNameError, "Enter an album name."); return; }
+  if (albumNameMode === "rename") {
+    if (!(await albumRequest("/" + activeAlbum + "/rename", name))) return;
+    tabs.find((t) => t.dataset.album === activeAlbum).textContent = name;
+    albumSheet.querySelector('input[value="' + activeAlbum + '"]').parentElement.lastChild.textContent = " " + name;
+    albumNameSheet.close();
+    return;
+  }
   const res = await albumRequest("", name);
   if (!res) return;
+  albumNameSheet.close();
   filterSheet.close();
-  const id = String((await res.json()).id);
+  addAlbumTab(String((await res.json()).id), name);
+});
+function addAlbumTab(id, name) {
   const tab = document.createElement("button");
   tab.type = "button";
   tab.className = "tab";
   tab.dataset.album = id;
   tab.setAttribute("aria-pressed", "false");
-  tab.textContent = name.trim();
+  tab.textContent = name;
   tab.addEventListener("click", () => onTab(tab));
   tabs.push(tab);
   document.getElementById("tabs").insertBefore(tab, document.getElementById("guestbook-tab"));
@@ -900,24 +964,22 @@ document.getElementById("album-new")?.addEventListener("click", async () => {
   radio.type = "radio";
   radio.name = "upload-album";
   radio.value = id;
-  choice.append(radio, " " + name.trim());
+  choice.append(radio, " " + name);
   albumSheet.querySelector("#album-go").before(choice);
   selectAlbum(id);
+}
+document.getElementById("album-delete")?.addEventListener("click", () => {
+  albumDeleteError.hidden = true;
+  albumDeleteSheet.showModal();
 });
-document.getElementById("album-rename")?.addEventListener("click", async () => {
-  const current = tabs.find((t) => t.dataset.album === activeAlbum);
-  const name = prompt("New album name", current.textContent);
-  if (!name || !(await albumRequest("/" + activeAlbum + "/rename", name))) return;
-  current.textContent = name.trim();
-  albumSheet.querySelector('input[value="' + activeAlbum + '"]').parentElement.lastChild.textContent = " " + name.trim();
-});
-document.getElementById("album-delete")?.addEventListener("click", async () => {
-  if (!confirm("Delete this album? Its photos stay in All photos.")) return;
+document.getElementById("album-delete-cancel")?.addEventListener("click", () => albumDeleteSheet.close());
+document.getElementById("album-delete-confirm")?.addEventListener("click", async () => {
   const res = await fetch("/e/${event.share_token}/albums/" + activeAlbum + "/delete", { method: "POST" });
-  if (!res.ok) { alert("Couldn't delete the album."); return; }
+  if (!res.ok) { showError(albumDeleteError, "Couldn't delete the album."); return; }
   const id = activeAlbum;
   tabs.splice(tabs.findIndex((t) => t.dataset.album === id), 1)[0].remove();
   albumSheet.querySelector('input[value="' + id + '"]').parentElement.remove();
+  albumDeleteSheet.close();
   await setView({});
 });
 const counter = document.getElementById("counter");
