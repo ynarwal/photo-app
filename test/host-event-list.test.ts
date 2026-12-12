@@ -86,4 +86,16 @@ describe("host event list", () => {
     expect(at('aria-label="Past"')).toBeLessThan(at("<strong>Recent</strong>"));
     expect(at("<strong>Recent</strong>")).toBeLessThan(at("<strong>Old</strong>"));
   });
+
+  it("uses one section label class on the event list and the host event page", async () => {
+    const cookie = await hostCookie("labels@example.com");
+    const id = await addEvent("labels@example.com", "Labels", "2030-01-01", "labels-token");
+    const list = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
+    expect(list).toContain('<h2 class="section-label">');
+    for (const title of ["Share with guests", "Guest page", "Settings", "Danger", "Stats"]) {
+      expect(page).toContain(`<h2 class="section-label">${title}</h2>`);
+    }
+    expect(page).toContain("font: 700 0.8125rem/1.2 var(--font-wrapper)");
+  });
 });
