@@ -254,7 +254,18 @@ test.describe("without JavaScript", () => {
   });
 });
 
-test("the headline stays whole at 320px", async ({ page }) => {
+test("the footer has the app name, a sample link and the lost-guest line, reachable by keyboard", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await expect(footer).toContainText("Photos");
+  await expect(footer).toContainText("Looking for an event?");
+  const sample = footer.getByRole("link", { name: "Sample event" });
+  await expect(sample).toHaveAttribute("href", "/demo");
+  await sample.focus();
+  await expect(sample).toBeFocused();
+});
+
+test("the headline stays whole at 320px",async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
   const h1 = page.locator("header.band h1");

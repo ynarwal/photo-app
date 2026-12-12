@@ -1,5 +1,5 @@
 import { SAMPLE_PHOTOS, sampleEvent } from "../demo";
-import { SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../html";
+import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../html";
 import { CAMERA_PLUS_ICON } from "../icons";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
@@ -212,7 +212,7 @@ ${questions}
 <div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="/demo">See the sample first</a></div>
 </section>
 </main>
-<footer><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+<footer><b>${APP_NAME}</b><a href="/demo">Sample event</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${COUNTER_SCRIPT}
 ${HERO_TABS_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
