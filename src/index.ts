@@ -35,7 +35,7 @@ import {
 } from "./expiry";
 
 export { formatEventDate } from "./html";
-export { eventStats } from "./host";
+export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 
 async function legacyFetch(request: Request, env: Env): Promise<Response> {
