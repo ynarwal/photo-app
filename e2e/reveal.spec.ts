@@ -107,6 +107,19 @@ test("guests see how long is left when the reveal is soon, and the line is gone 
   await expect(guest.page.getByText("Everyone’s photos appear")).toHaveCount(0);
 });
 
+test("a far-off reveal shows the time in the guest's time zone", async ({ browser }) => {
+  const host = await signedInHost(browser, `zone-${RUN}@example.com`);
+  const { path, id } = await createEvent(host, `Zone ${RUN}`);
+  runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.UTC(2030, 0, 1, 22, 0)} WHERE id = ${id}`);
+
+  const context = await browser.newContext({ timezoneId: "America/New_York", locale: "en-US" });
+  const page = await context.newPage();
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await expect(page.locator("#reveal .lead")).toContainText("Everyone’s photos appear");
+  await expect(page.locator("#reveal .lead")).toContainText(/5:00\s?PM/);
+});
+
 test("with Only me, guests only ever see their own photos", async ({ browser }) => {
   const host = await signedInHost(browser, `only-me-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Only me ${RUN}`);
