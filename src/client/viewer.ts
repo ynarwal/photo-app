@@ -5,6 +5,7 @@
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
 import { commentInitials, keyboardOffset, recentTime } from "../comment-format";
+import { whileBusy } from "./_busy";
 
 type ViewerHost = {
   isHost: boolean;
@@ -879,8 +880,9 @@ deleteSheet.addEventListener("pointerup", (e) => {
   if (sheetStartY !== null && e.clientY - sheetStartY >= SWIPE_DISTANCE) deleteSheet.close();
   sheetStartY = null;
 });
-byId("delete-confirm").addEventListener("click", async () => {
-  const res = await fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" });
+byId<HTMLButtonElement>("delete-confirm").addEventListener("click", async (e) => {
+  const button = e.currentTarget as HTMLButtonElement;
+  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" }));
   if (!res.ok) {
     host.showToast("Couldn’t delete the photo.");
     return;

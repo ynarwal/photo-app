@@ -98,6 +98,10 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
   const body = new FormData(form, submitter);
   const buttons = form.querySelectorAll("button");
   for (const b of buttons) b.disabled = true;
+  if (submitter) {
+    submitter.style.minWidth = `${submitter.offsetWidth}px`;
+    submitter.setAttribute("aria-busy", "true");
+  }
   const switches = [...form.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
   for (const s of switches) {
     s.disabled = true;
@@ -115,6 +119,10 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
     showToast("Couldn’t save. Try again.");
   }
   for (const b of buttons) b.disabled = false;
+  if (submitter) {
+    submitter.style.minWidth = "";
+    submitter.removeAttribute("aria-busy");
+  }
   for (const s of switches) {
     s.disabled = false;
     s.closest(".switch-row")?.classList.remove("saving");

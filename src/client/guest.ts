@@ -4,6 +4,7 @@
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
 import { dayLabel, photoAlt } from "../comment-format";
+import { whileBusy } from "./_busy";
 import { showToast } from "./_toast";
 
 type PageConfig = {
@@ -792,13 +793,13 @@ byId("bulk-delete-x").addEventListener("click", () => bulkDeleteSheet.close());
 bulkDeleteSheet.addEventListener("click", (e) => {
   if (e.target === bulkDeleteSheet) bulkDeleteSheet.close();
 });
-byId("bulk-delete-confirm").addEventListener("click", async () => {
+byId<HTMLButtonElement>("bulk-delete-confirm").addEventListener("click", async (e) => {
   const ids = selectedIds();
-  const res = await fetch(`/e/${TOKEN}/photos/delete`, {
+  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ ids }),
-  }).catch(() => null);
+  }).catch(() => null));
   if (!res || !res.ok) {
     showToast("Couldn’t delete the photos. Try again.");
     return;
@@ -950,7 +951,8 @@ digestForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const note = byId("digest-status");
   const email = byId<HTMLInputElement>("digest-email").value;
-  const res = await fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+  const button = digestForm.querySelector("button")!;
+  const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }));
   if (!res.ok) {
     note.textContent = "Please check the email address and try again.";
     return;
