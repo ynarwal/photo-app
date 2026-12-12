@@ -329,16 +329,46 @@ function formatDelay(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
+function shortDelay(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 60) return `${seconds}s`;
+  return `${Math.round(seconds / 60)}m`;
+}
+
+function StatTile({ id, value, label, sentence }: { id: string; value: number | string; label: string; sentence?: string }) {
+  return (
+    <div class="tile" role={sentence ? "group" : undefined} aria-label={sentence}>
+      <span class="tile-number">
+        <span id={id}>{value}</span>
+      </span>
+      <span class="tile-label">{label}</span>
+    </div>
+  );
+}
+
 function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
   const max = Math.max(1, ...stats.hours);
   const hasUploads = stats.hours.some((n) => n > 0);
   return (
     <div class="card stats" id="stats">
       <h2>Stats</h2>
-      <p>
-        <span id="stat-guests">{stats.guests}</span> {justMe ? "visitors" : "guests"} · <span id="stat-photos">{stats.photos}</span> photos · <span id="stat-likes">{stats.likes}</span> likes ·{" "}
-        <span id="stat-comments">{stats.comments}</span> comments
-      </p>
+      <div class="tiles">
+        <StatTile id="stat-guests" value={stats.guests} label={justMe ? "Visitors" : "Guests"} />
+        <StatTile id="stat-photos" value={stats.photos} label="Photos" />
+        <StatTile id="stat-likes" value={stats.likes} label="Likes" />
+        <StatTile id="stat-comments" value={stats.comments} label="Comments" />
+        {justMe ? null : (
+          <>
+            <StatTile
+              id="stat-first-upload"
+              value={stats.medianFirstUploadMs === null ? "–" : shortDelay(stats.medianFirstUploadMs)}
+              label="Typical first upload"
+              sentence={`Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}`}
+            />
+            <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" sentence={`Failed uploads: ${stats.failedUploads}`} />
+          </>
+        )}
+      </div>
       {stats.top.length ? (
         <ol class="top">
           {stats.top.map((t) => (
@@ -348,12 +378,6 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
           ))}
         </ol>
       ) : null}
-      {justMe ? null : (
-        <>
-          <p id="stat-first-upload">Typical time to first upload: {stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}</p>
-          <p id="stat-failed-uploads">Failed uploads: {stats.failedUploads}</p>
-        </>
-      )}
       <p class="note">Uploads by hour of day (UTC)</p>
       <div class="chart">
       {hasUploads ? null : <p class="chart-empty">Charts fill in as guests upload.</p>}
@@ -419,6 +443,10 @@ const HOST_EVENT_CSS = `
 .linkrow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .linkrow .link { flex: 1 0 100%; min-width: 0; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hour-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+.tile { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 12px; background: var(--raised); border: 1px solid var(--line); }
+.tile-number { font: 700 1.75rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
+.tile-label { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .chart { position: relative; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
