@@ -292,6 +292,12 @@ function slug(text: string, fallback: string): string {
   return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
 }
 
+function zipDisposition(eventName: string): string {
+  const asciiName = eventName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "event";
+  const fullName = encodeURIComponent(`${slug(eventName, "event")}.zip`);
+  return `attachment; filename="${asciiName}.zip"; filename*=UTF-8''${fullName}`;
+}
+
 async function downloadByToken(env: Env, token: string): Promise<Response> {
   const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE download_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
@@ -326,7 +332,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   return new Response(zipStream(entries), {
     headers: {
       "content-type": "application/zip",
-      "content-disposition": `attachment; filename="${slug(event.name, "event")}.zip"`,
+      "content-disposition": zipDisposition(event.name),
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },

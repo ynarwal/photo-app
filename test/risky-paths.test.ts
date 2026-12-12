@@ -150,7 +150,7 @@ describe("zip contents", () => {
     await addPhoto(id, "deadbeef-0000-0000-0000-000000000003", { guest: "-Cy-", type: "image/webp", at: AT + 2000, blob: false });
     await addPhoto(id, "cafebabe-0000-0000-0000-000000000004", { guest: "Pending", at: AT + 3000, approved: 0 });
     const res = await get(`/e/${t}/photos.zip`);
-    expect(res.headers.get("content-disposition")).toBe('attachment; filename="ana-bo.zip"');
+    expect(res.headers.get("content-disposition")).toBe("attachment; filename=\"ana-bo.zip\"; filename*=UTF-8''ana-bo.zip");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
     expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(zipNames(new Uint8Array(await res.arrayBuffer()))).toEqual([
@@ -164,7 +164,7 @@ describe("zip contents", () => {
     const id = await makeEvent(t, "***");
     await addPhoto(id, "01234567-0000-0000-0000-000000000005", { guest: "g".repeat(60), at: AT });
     const res = await get(`/e/${t}/photos.zip`);
-    expect(res.headers.get("content-disposition")).toBe('attachment; filename="event.zip"');
+    expect(res.headers.get("content-disposition")).toBe("attachment; filename=\"event.zip\"; filename*=UTF-8''event.zip");
     expect(zipNames(new Uint8Array(await res.arrayBuffer()))).toEqual([`${"g".repeat(40)}-20260305T140709-01234567.jpg`]);
   });
 
