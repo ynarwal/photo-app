@@ -120,6 +120,13 @@ test("the host event page shows one small cover preview and picks a cover from a
   await expect(host.locator(".cover-row")).toContainText("No cover");
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
   await host.getByRole("button", { name: /^Welcome note/ }).click();
+  const thumb = await host.locator("dialog.sheet .cover-preview").boundingBox();
+  const label = await host.locator("dialog.sheet .cover-row > span:not(.cover-preview)").boundingBox();
+  const change = await host.locator("#cover-change").boundingBox();
+  const coverRow = await host.locator("dialog.sheet .cover-row").boundingBox();
+  expect(thumb!.width).toBe(56);
+  expect(label!.height).toBeLessThanOrEqual(thumb!.height);
+  expect(change!.width).toBeLessThan(coverRow!.width / 2);
   await host.locator("#cover-change").click();
   await expect(host.locator("#cover-grid .tile")).toHaveCount(3);
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
