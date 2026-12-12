@@ -114,8 +114,14 @@ export function badRequest(message: string, status = 400): Response {
   return new Response(message, { status, headers: { "content-type": "text/plain" } });
 }
 
+const COUNT_FORMAT = new Intl.NumberFormat("en");
+
+export function formatCount(n: number): string {
+  return COUNT_FORMAT.format(n);
+}
+
 export function photoCount(n: number): string {
-  return `${n} ${n === 1 ? "photo" : "photos"}`;
+  return `${formatCount(n)} ${n === 1 ? "photo" : "photos"}`;
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });

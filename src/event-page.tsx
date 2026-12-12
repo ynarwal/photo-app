@@ -4,7 +4,7 @@ import { HEART, STAR, Viewer } from "./event-viewer";
 import { NameForm, SORT_LABELS, SORTS, Sheets, type Sort } from "./event-sheets";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
-import { SHARE_ORIGIN, trusted, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
+import { SHARE_ORIGIN, trusted, badRequest, formatCount, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
@@ -42,14 +42,14 @@ const ICON_SPRITE =
   "</svg>";
 
 function likeLabel(name: string, count: number): string {
-  return `Like photo by ${name}, ${count} ${count === 1 ? "like" : "likes"}`;
+  return `Like photo by ${name}, ${formatCount(count)} ${count === 1 ? "like" : "likes"}`;
 }
 
 function LikeButton({ liked, count, name }: { liked: boolean; count: number; name: string }) {
   return (
     <button type="button" class="like" aria-pressed={String(liked)} aria-label={likeLabel(name, count)}>
       {raw(HEART)}
-      <span class="n">{count}</span>
+      <span class="n">{formatCount(count)}</span>
     </button>
   );
 }

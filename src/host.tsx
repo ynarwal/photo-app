@@ -2,7 +2,7 @@ import { raw } from "hono/html";
 import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, COPY_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, TARGET_ICON, UNLINK_ICON, ZIP_ICON } from "./icons";
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
@@ -69,7 +69,7 @@ const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
 type EventCard = EventRow & { photo_count: number; cover_id: string | null; created_at: number };
 
 function EventRow({ event }: { event: EventCard }) {
-  const photos = `${event.photo_count} ${event.photo_count === 1 ? "photo" : "photos"}`;
+  const photos = photoCount(event.photo_count);
   const isExpired = event.expires_at <= Date.now();
   return (
     <a class="row" href={`/host/events/${event.id}`}>
@@ -216,7 +216,7 @@ a.outline { justify-content: center; width: 100%; box-sizing: border-box; border
 
 function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: EventStats; hasPhotos: boolean }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
-  const guests = stats.guests === 1 ? `1 ${unit}` : `${stats.guests} ${unit}s`;
+  const guests = stats.guests === 1 ? `1 ${unit}` : `${formatCount(stats.guests)} ${unit}s`;
   const coverId = event.cover_photo_id;
   const isClose = daysLeft(event.expires_at).soon;
   const canExtendSoon = isClose && !event.extended;
@@ -329,7 +329,7 @@ function QrSheet({ event }: { event: HostEvent }) {
 function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhoto[] }) {
   return (
     <div class="card review">
-      <h2>To review ({pending.length})</h2>
+      <h2>To review ({formatCount(pending.length)})</h2>
       <form method="post" action={`/host/events/${event.id}/review/all/approve`}>
         <button type="submit" class="secondary">
           Approve all

@@ -1,7 +1,7 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
 import { emailHtml } from "./email";
-import { SHARE_ORIGIN, badRequest, formatEventDate, html, notFound, photoCount } from "./html";
+import { SHARE_ORIGIN, badRequest, formatCount, formatEventDate, html, notFound, photoCount } from "./html";
 import { renderAuthPage } from "./layout";
 import { REVEALED_SQL } from "./reveal";
 
@@ -244,7 +244,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
     .all<SummaryEvent>();
   for (const event of due.results) {
     const zip = await downloadLink(env, event.id);
-    const guests = `${event.guests} ${event.guests === 1 ? "guest" : "guests"}`;
+    const guests = `${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
     const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
     const sent = await fetch("https://api.resend.com/emails", {
       method: "POST",

@@ -559,6 +559,7 @@ async function toggleStar(figure: HTMLElement) {
   host.starChanged();
 }
 
+const LIKE_FORMAT = new Intl.NumberFormat("en");
 const likesInFlight = new Set<string>();
 async function toggleLike(figure: HTMLElement) {
   if (!host.guest()) {
@@ -577,7 +578,7 @@ async function toggleLike(figure: HTMLElement) {
     host.setLikeLabel(figure);
     if (isCurrent(figure)) syncLike();
   };
-  showLike(!wasLiked, String(Math.max(0, Number(oldCount) + (wasLiked ? -1 : 1))));
+  showLike(!wasLiked, LIKE_FORMAT.format(Math.max(0, Number(oldCount.replace(/,/g, "")) + (wasLiked ? -1 : 1))));
   likesInFlight.add(id);
   try {
     const res = await fetch(`${photoUrl(id)}/like`, { method: wasLiked ? "DELETE" : "POST" });
@@ -586,7 +587,7 @@ async function toggleLike(figure: HTMLElement) {
       return;
     }
     const data = (await res.json()) as { liked: boolean; count: number };
-    showLike(data.liked, String(data.count));
+    showLike(data.liked, LIKE_FORMAT.format(data.count));
   } catch {
     showLike(wasLiked, oldCount);
   } finally {

@@ -1,4 +1,4 @@
-import { photoCount } from "./html";
+import { formatCount, photoCount } from "./html";
 
 export type EventStats = {
   guests: number;
@@ -63,7 +63,7 @@ function StatTile({ id, value, label, sentence, hint }: { id: string; value: num
   return (
     <div class="tile" role={sentence ? "group" : undefined} aria-label={sentence}>
       <span class="tile-number">
-        <span id={id}>{value}</span>
+        <span id={id}>{typeof value === "number" ? formatCount(value) : value}</span>
       </span>
       <span class="tile-label">{label}</span>
       {hint ? <span class="tile-hint">{hint}</span> : null}
@@ -91,7 +91,7 @@ export function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolea
               hint="Median time from opening the link to the first photo"
               sentence={`Typical time to first upload: ${stats.medianFirstUploadMs === null ? "No uploads yet" : formatDelay(stats.medianFirstUploadMs)}`}
             />
-            <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" hint="Photos guests tried to upload that did not go through" sentence={`Failed uploads: ${stats.failedUploads}`} />
+            <StatTile id="stat-failed-uploads" value={stats.failedUploads} label="Failed uploads" hint="Photos guests tried to upload that did not go through" sentence={`Failed uploads: ${formatCount(stats.failedUploads)}`} />
           </>
         )}
       </div>
