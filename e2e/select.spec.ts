@@ -94,14 +94,18 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
   await expect(page.locator("button.open").nth(1)).toHaveAttribute("aria-pressed", "false");
   await page.locator("button.open").nth(1).click();
   await expect(page.locator("#selected-count")).toHaveText("2 selected");
+  await expect(page.getByRole("button", { name: "Download 2" })).toBeEnabled();
+  await expect(page.locator("#selected-download")).toHaveText("Download 2");
   await expect(page.locator("#viewer")).not.toBeVisible();
 
   await page.locator("#select-all").click();
   await expect(page.locator("#selected-count")).toHaveText("3 selected");
+  await expect(page.locator("#selected-download")).toHaveText("Download 3");
   await expect(page.locator("#select-all")).toHaveText("Deselect all");
   await page.locator("#select-all").click();
   await expect(page.locator("#selected-count")).toHaveText("0 selected");
   await expect(page.locator("#selected-download")).toBeDisabled();
+  await expect(page.locator("#selected-download")).toHaveText("Download");
   await page.locator("button.open").nth(0).click();
   await page.locator("#select-cancel").click();
   await expect(page.locator("#selectbar")).toBeHidden();
