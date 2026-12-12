@@ -11,7 +11,50 @@ const PNG = Buffer.from(
   "base64",
 );
 
-test("guests select two photos and download them as a zip", async ({ browser, page }) => {
+test("holding a photo for half a second starts selecting it; a tap still opens it", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'hold-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Hold party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Hana");
+  const files = [1, 2].map((n) => ({ name: `h${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("button.open")).toHaveCount(2);
+
+  const touch = (type: string, index: number) =>
+    page.locator("button.open").nth(index).evaluate((el, type) => {
+      const t = new Touch({ identifier: 1, target: el, clientX: 10, clientY: 10 });
+      const list = type === "touchend" ? [] : [t];
+      el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: list, targetTouches: list, changedTouches: [t] }));
+    }, type);
+
+  await touch("touchstart", 0);
+  await page.waitForTimeout(700);
+  await touch("touchend", 0);
+  await page.locator("button.open").nth(0).dispatchEvent("click");
+  await expect(page.locator("#selected-count")).toHaveText("1 selected");
+  await expect(page.locator("button.open").nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#viewer")).not.toBeVisible();
+
+  await page.locator("#select-cancel").click();
+  await touch("touchstart", 1);
+  await page.waitForTimeout(100);
+  await touch("touchend", 1);
+  await page.locator("button.open").nth(1).click();
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await expect(page.locator("#viewer")).toBeVisible();
+});
+
+test("guests select two photos and download them as a zip",async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'select-${RUN}@example.com', ${Date.now() + 3600_000})`;

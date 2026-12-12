@@ -1463,7 +1463,30 @@ shareButton.addEventListener("click", async () => {
     shareButton.removeAttribute("aria-busy");
   }
 });
+const LONG_PRESS_MS = 500;
+let pressTimer = 0;
+let isLongPressed = false;
+function cancelPress() { clearTimeout(pressTimer); }
+grid.addEventListener("touchstart", (e) => {
+  cancelPress();
+  const figure = e.target.closest("figure");
+  const isTile = figure !== null && figure.querySelector("button.open") !== null;
+  const isFirstFinger = e.touches.length === 1;
+  if (!isTile || !isFirstFinger || document.body.classList.contains("selecting")) return;
+  pressTimer = setTimeout(() => {
+    isLongPressed = true;
+    setSelecting(true);
+    figure.classList.add("selected");
+    figure.querySelector("button.open").setAttribute("aria-pressed", "true");
+    syncSelection();
+  }, LONG_PRESS_MS);
+}, { passive: true });
+grid.addEventListener("touchmove", cancelPress, { passive: true });
+grid.addEventListener("touchend", () => { cancelPress(); setTimeout(() => { isLongPressed = false; }, 400); });
+grid.addEventListener("touchcancel", cancelPress);
+grid.addEventListener("contextmenu", (e) => { if (e.target.closest("button.open")) e.preventDefault(); });
 grid.addEventListener("click", (e) => {
+  if (isLongPressed) { isLongPressed = false; e.preventDefault(); return; }
   if (document.body.classList.contains("selecting")) {
     const figure = e.target.closest("figure");
     if (!figure) return;
