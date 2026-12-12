@@ -1,4 +1,4 @@
-import { emailHtml } from "./email";
+import { emailBody } from "./email";
 import { renderHostAuthPage } from "./layout";
 
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -103,8 +103,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
       from: FROM_ADDRESS,
       to: email,
       subject: "Your sign-in link",
-      text: `Open this link to sign in. It works once and expires in 15 minutes.\n\n${link}\n\nOr type this code where you asked for the link: ${code}`,
-      html: emailHtml({
+      ...emailBody({
         paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes."],
         button: { label: "Sign in", url: link },
         code: { intro: "Or type this code where you asked for the link:", digits: code },

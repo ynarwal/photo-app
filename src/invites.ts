@@ -1,6 +1,6 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
-import { emailHtml } from "./email";
+import { emailBody } from "./email";
 import { EVENT_LIVE } from "./expiry";
 import { joinScreen } from "./join";
 import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags } from "./html";
@@ -41,8 +41,7 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, gue
       from: FROM_ADDRESS,
       to: guestEmail,
       subject: `You’re invited to ${eventName}`,
-      text: `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos:\n\n${link}\n\nThis link is only for you. Please don’t share it.`,
-      html: emailHtml({
+      ...emailBody({
         eventName,
         wrapper: event.wrapper,
         paragraphs: [intro, "This link is only for you. Please don’t share it."],

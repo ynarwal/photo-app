@@ -1,6 +1,6 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
-import { emailHtml } from "./email";
+import { emailBody } from "./email";
 import { SHARE_ORIGIN, badRequest, formatCount, formatEventDate, html, notFound, photoCount } from "./html";
 import { renderAuthPage } from "./layout";
 import { REVEALED_SQL } from "./reveal";
@@ -93,8 +93,7 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
       from: FROM_ADDRESS,
       to: event.host_email,
       subject: `${event.name} will be deleted on ${expiryDate(event)}`,
-      text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host\n\nOr download every photo as a zip first:\n\n${zip}`,
-      html: emailHtml({
+      ...emailBody({
         eventName: event.name,
         wrapper: event.wrapper,
         paragraphs: [`Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.`, "You can extend it once by another 90 days."],
@@ -161,8 +160,7 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
         from: FROM_ADDRESS,
         to: sub.email,
         subject: `${photoCount(n)} added to ${sub.name}`,
-        text: `${photoCount(n)} ${verb} added to "${sub.name}".\n\nSee them here:\n${link}\n\nUnsubscribe:\n${unsubscribe}`,
-        html: emailHtml({
+        ...emailBody({
           eventName: sub.name,
           wrapper: sub.wrapper,
           paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
@@ -207,8 +205,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
         from: FROM_ADDRESS,
         to: sub.email,
         subject: `Highlights from ${sub.name}`,
-        text: `The host picked the highlights from "${sub.name}".\n\nSee them here:\n${link}\n\nWant photos from your own event? Make one here:\n${ownEvent}\n\nUnsubscribe:\n${unsubscribe}`,
-        html: emailHtml({
+        ...emailBody({
           eventName: sub.name,
           wrapper: sub.wrapper,
           paragraphs: [`The host picked the highlights from "${sub.name}".`],
@@ -253,8 +250,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
         from: FROM_ADDRESS,
         to: event.host_email,
         subject: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
-        text: `${photoCount(event.photos)} came in from ${guests} at "${event.name}".${waiting}\n\nSee the event:\n${SHARE_ORIGIN}/host/events/${event.id}\n\nDownload every photo as a zip:\n${zip}`,
-        html: emailHtml({
+        ...emailBody({
           eventName: event.name,
           wrapper: event.wrapper,
           paragraphs: [`${photoCount(event.photos)} came in from ${guests} at "${event.name}".`, ...(event.waiting > 0 ? [waiting.trim()] : [])],
