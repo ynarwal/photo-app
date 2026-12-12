@@ -769,7 +769,27 @@ document.addEventListener("photo-uploaded", (e) => {
   addPhoto(id, pending, tile);
   markChallengeDone(album);
   if (!digestDone) byId("digest").hidden = false;
+  celebrateFirstUpload();
 });
+
+const FIRST_UPLOAD_MS = 3000;
+const firstUploadKey = "first-upload-seen-" + TOKEN;
+let firstUploadTimer = 0;
+function celebrateFirstUpload(): void {
+  if (localStorage.getItem(firstUploadKey)) return;
+  localStorage.setItem(firstUploadKey, "1");
+  const ready = [...grid.children].filter((f) => !f.classList.contains("uploading"));
+  const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
+  const total = ready.length + unloaded;
+  const hint = byId("shutter-hint");
+  hint.textContent = `You're in the album. ${mineCount} of ${total} ${total === 1 ? "photo" : "photos"}.`;
+  hint.classList.add("shown");
+  clearTimeout(firstUploadTimer);
+  firstUploadTimer = window.setTimeout(() => {
+    hint.classList.remove("shown");
+    hint.textContent = "";
+  }, FIRST_UPLOAD_MS);
+}
 document.addEventListener("unsent-removed", updateCount);
 const pick = byId<HTMLInputElement>("pick");
 const shutter = byId("add");
