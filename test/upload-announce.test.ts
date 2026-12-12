@@ -1,21 +1,9 @@
-import { env } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
-
-const TOKEN = "e6".repeat(16);
+import { createUploadStatus } from "../src/client/_upload-status";
 
 type Driver = { spoken: string[]; shown: string[]; step: (finished: number, total: number) => void };
 
-async function loadStatus(): Promise<Driver> {
-  await env.DB.prepare("INSERT OR IGNORE INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
-    .bind("h@example.com", "Announce", "2026-06-01", TOKEN, Date.now())
-    .run();
-  const page = await (await exports.default.fetch(`https://example.com/e/${TOKEN}`, { headers: { cookie: "guest_name=Cleo" } })).text();
-  expect(page).toContain('id="upload-announce"');
-  const start = page.indexOf("const uploadAnnounce");
-  const end = page.indexOf("const UNSENT_STORE");
-  const source = page.slice(start, end);
-
+function loadStatus(): Driver {
   const spoken: string[] = [];
   const shown: string[] = [];
   const element = (log: string[]) => ({
@@ -25,13 +13,13 @@ async function loadStatus(): Promise<Driver> {
     set textContent(value: string) { this.text = value; log.push(value); },
     replaceChildren() {},
   });
-  const document = { getElementById: () => element(spoken), createElement: () => ({ addEventListener() {} }) };
-  const status = element(shown);
-  const body = `let total = 0, finished = 0, failed = 0, blocked = 0, hideStatusTimer = 0; const unsent = [];
-    const SUCCESS_STATUS_MS = 4000; function retryItem() {}
-    ${source}
-    return (f, t) => { finished = f; total = t; showStatus(); };`;
-  const step = new Function("document", "status", body)(document, status) as Driver["step"];
+  const show = createUploadStatus({
+    status: element(shown),
+    announcer: element(spoken),
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener() {} }),
+    retryAll: () => {},
+  });
+  const step = (finished: number, total: number) => show({ total, finished, failed: 0, blocked: 0, waitingOnLimit: false });
   return { spoken, shown, step };
 }
 
