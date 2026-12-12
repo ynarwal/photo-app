@@ -108,10 +108,15 @@ byId("me-close").addEventListener("click", () => meSheet.close());
 
 const grid = byId("grid");
 // The server doesn't know the guest's time zone, so the time joins the alt text here.
-for (const button of grid.querySelectorAll<HTMLElement>("button.open")) {
-  const img = button.querySelector("img");
-  if (img) img.alt = photoAlt(button.dataset.name ?? "", Number(button.dataset.at));
+function labelTiles(tiles: Iterable<Element>): void {
+  for (const tile of tiles) {
+    for (const button of tile.querySelectorAll<HTMLElement>("button.open")) {
+      const img = button.querySelector("img");
+      if (img) img.alt = photoAlt(button.dataset.name ?? "", Number(button.dataset.at));
+    }
+  }
 }
+labelTiles([grid]);
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
 const filterSheet = byId<HTMLDialogElement>("filter-sheet");
 let activeAlbum = "";
@@ -190,6 +195,7 @@ async function setView(changes: Record<string, string>): Promise<void> {
   const newEnd = view.content.getElementById("grid-end")!;
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
+  labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
   byId("chips").replaceWith(view.content.getElementById("chips")!);
   for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
@@ -234,6 +240,7 @@ function loadMore(): Promise<void> {
     if (isSelecting) for (const f of fresh) f.querySelector("button.open")!.setAttribute("aria-pressed", "false");
     serverLoaded += tiles.length;
     unloaded = tiles.length < PAGE_SIZE ? 0 : Math.max(0, unloaded - tiles.length);
+    labelTiles(fresh);
     grid.append(...fresh);
     updateCount();
   })().finally(() => {

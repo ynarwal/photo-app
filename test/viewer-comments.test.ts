@@ -98,4 +98,15 @@ describe("photoAlt", () => {
     expect(photoAlt("Priya", at)).toMatch(/^Photo by Priya, 9:41\s?pm$/);
     expect(photoAlt("Priya", 0)).toBe("Photo by Priya");
   });
+
+  it("is set from each tile's data-at by the shipped guest script", async () => {
+    const token = "d4".repeat(16);
+    await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+      .bind("host@example.com", "Party", "2026-06-01", token, Date.now())
+      .run();
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } });
+    const url = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(await res.text())![1]!;
+    const script = await (await exports.default.fetch(`${ORIGIN}${url}`)).text();
+    expect(script).toMatch(/\.alt=\w+\(\w+\.dataset\.name\?\?"",Number\(\w+\.dataset\.at\)\)/);
+  });
 });
