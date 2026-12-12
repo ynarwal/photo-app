@@ -1458,7 +1458,8 @@ const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
 const MAX_AUTO_RETRIES = 6;
 const unsent = [];
-let busy = false;
+const MAX_AT_ONCE = 2;
+let inFlight = 0;
 let total = 0;
 let finished = 0;
 let failed = 0;
@@ -1589,12 +1590,13 @@ function setProgress(item, pct) {
   item.badge.querySelector(".ring").setAttribute("stroke-dasharray", pct + " " + (100 - pct));
 }
 function pump() {
-  if (busy || !navigator.onLine) return;
+  if (inFlight >= MAX_AT_ONCE || !navigator.onLine) return;
   const item = unsent.find((i) => i.state === "waiting");
   if (!item) return;
-  busy = true;
+  inFlight++;
   setState(item, "uploading");
-  upload(item).then(() => { busy = false; pump(); });
+  upload(item).then(() => { inFlight--; pump(); });
+  pump();
 }
 function permanent(message, final) {
   const err = new Error(message);
