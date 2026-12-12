@@ -34,7 +34,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await expect(host.getByLabel("Invite a guest")).toBeVisible();
 
   await page.goto(eventPath);
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name })).toHaveCount(0);
 
   const inviteToken = randomBytes(16).toString("hex");

@@ -9,7 +9,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
   const url = page.url();
   await page.getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
-  await sheet.getByLabel("Email").fill("host@example.com");
+  await sheet.getByLabel("Email", { exact: true }).fill("host@example.com");
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(sheet.getByRole("alert")).toContainText("couldn’t send");
   reply = { status: 200, json: { ok: true, message: "We sent you a sign-in link." } };
