@@ -111,7 +111,10 @@ async function submitPassword(request: Request, env: Env, token: string): Promis
   if (recent!.n >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
   const form = await request.formData().catch(() => null);
   const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
-  if ((await hashPassword(password, event.password_salt)) !== event.password_hash) {
+  const attempt = new TextEncoder().encode(await hashPassword(password, event.password_salt));
+  const stored = new TextEncoder().encode(event.password_hash);
+  const isCorrect = attempt.byteLength === stored.byteLength && crypto.subtle.timingSafeEqual(attempt, stored);
+  if (!isCorrect) {
     await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(event.id, ip, Date.now()).run();
     return passwordPrompt(event, "That password is wrong. Try again.", 401);
   }
