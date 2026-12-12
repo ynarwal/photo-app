@@ -7,6 +7,11 @@ it("crossfades page navigations, honours reduced motion, and gives grid tiles a 
   expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); }");
 });
 
+it("makes the open button a block so no strip shows under grid photos", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("button.open { display: block; width: 100%;");
+});
+
 it("serves the shared stylesheet on the login page", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("<style>");
