@@ -38,13 +38,12 @@ describe("the sample event", () => {
     expect(page).toContain('<meta name="robots" content="noindex">');
   });
 
-  it("turns the shutter into a sheet that explains it's a sample and links to sign in", async () => {
+  it("turns the shutter into a local picker that pretends to upload", async () => {
     const page = await (await get("/demo")).text();
-    expect(page).toContain("This is a sample. Make your own event to add photos.");
-    expect(page).toContain('<a id="demo-make" class="button" href="/login">Make your own event</a>');
+    expect(page).toContain('<input type="file" id="demo-pick"');
+    expect(page).not.toContain('id="demo-sheet"');
     const guestScript = page.indexOf('src="/assets/guest.');
-    expect(page.indexOf('id="demo-sheet"')).toBeLessThan(guestScript);
-    expect(page.lastIndexOf("demoSheet.showModal()")).toBeGreaterThan(guestScript);
+    expect(page.lastIndexOf("function pretendUpload")).toBeGreaterThan(guestScript);
   });
 
   it("sends a signed-in host from the sample straight to a new event", async () => {
@@ -53,7 +52,7 @@ describe("the sample event", () => {
     const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
     await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, "demo@example.com", Date.now() + 3600_000).run();
     const page = await (await get("/demo", { headers: { cookie: `session=${token}` } })).text();
-    expect(page).toContain('href="/host/new">Make your own event</a>');
+    expect(page).toContain('href="/host/new">Create an event</a>');
   });
 
   it("sorts and filters the sample on the server", async () => {
