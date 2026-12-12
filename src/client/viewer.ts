@@ -798,6 +798,33 @@ downloadLink.addEventListener("click", async (e) => {
   }
 });
 
+// ---- Photo links
+
+const PHOTO_HASH = "#photo-";
+
+byId("copy-link").addEventListener("click", async () => {
+  const link = `${location.origin}/e/${host.token}${PHOTO_HASH}${current!.dataset.id!}`;
+  const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
+  host.showToast(isCopied ? "Link copied" : "Couldn’t copy the link.");
+});
+
+// A photo this guest can't see never reaches the grid, so an unknown id just leaves the grid showing.
+async function openPhotoFromHash() {
+  if (!location.hash.startsWith(PHOTO_HASH)) return;
+  const id = location.hash.slice(PHOTO_HASH.length);
+  history.replaceState(history.state, "", location.pathname + location.search);
+  const findTile = () => [...grid.querySelectorAll<HTMLElement>("button.open")].find((b) => b.dataset.id === id);
+  let tile = findTile();
+  while (!tile && host.unloaded() > 0) {
+    const before = host.unloaded();
+    await host.loadMore();
+    if (host.unloaded() === before) return;
+    tile = findTile();
+  }
+  if (tile) openViewer(tile);
+}
+openPhotoFromHash();
+
 // ---- Report to host
 
 function showReport(figure: HTMLElement) {

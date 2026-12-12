@@ -137,6 +137,25 @@ test("another event's link never shows a photo's screen-sized copy", async ({ br
   expect((await request.get(`${benPath}/photos/${photoId}/display`)).status()).toBe(404);
 });
 
+test("another event's photo id in the hash shows nothing", async ({ browser, page }) => {
+  const ana = await signedInHost(browser, `hash-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `hash-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Hash A ${RUN}`);
+  const benPath = await createEvent(ben, `Hash B ${RUN}`);
+  await page.goto(anaPath);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const anaPhoto = (await page.locator("button.open").first().getAttribute("data-id"))!;
+
+  await page.context().clearCookies();
+  await page.goto(`${benPath}#photo-${anaPhoto}`);
+  await expect(page.getByRole("heading", { name: `Hash B ${RUN}` })).toBeVisible();
+  await expect(page.locator("button.open")).toHaveCount(0);
+  await expect(page.locator("#viewer")).not.toBeVisible();
+  await expect(page.locator("#full")).not.toHaveAttribute("src", /.+/);
+});
+
 test("an event's manifest never names another event", async ({ browser, page, request }) => {
   const ana = await signedInHost(browser, `man-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `man-ben-${RUN}@example.com`);

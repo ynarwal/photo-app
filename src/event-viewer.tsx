@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { COMMENT_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
+import { COMMENT_ICON, COPY_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
 
 export const COMMENT_MAX = 500;
 
@@ -86,6 +86,10 @@ export function Viewer({ isHost }: { isHost: boolean }) {
                   <span class="label">Report to host</span>
                 </button>
               )}
+              <button type="button" id="copy-link" class="pill" aria-label="Copy link to photo">
+                {raw(COPY_ICON)}
+                <span class="label">Copy link</span>
+              </button>
               <a id="download" class="pill" href="#" download aria-label="Download">
                 {raw(DOWNLOAD_ICON)}
                 <span class="label">Download</span>
