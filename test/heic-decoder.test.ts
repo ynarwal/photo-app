@@ -11,10 +11,9 @@ describe("HEIC decoder for browsers that can't open HEIC", () => {
       .bind("h@example.com", "Heic", "2026-06-01", TOKEN, Date.now())
       .run();
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`, { headers: { cookie: "guest_name=Cleo" } })).text();
-    const url = /import\("(\/assets\/heic\.[0-9a-f]+\.js)"\)/.exec(page)?.[1];
+    const url = /data-heic-url="(\/assets\/heic\.[0-9a-f]+\.js)"/.exec(page)?.[1];
     expect(url).toBeDefined();
     expect(page).not.toContain(`src="${url}"`);
-    expect(page).toContain('file.type === "" && !isHeic(file)');
 
     const script = await exports.default.fetch(`${ORIGIN}${url}`);
     expect(script.status).toBe(200);

@@ -1,0 +1,396 @@
+// The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
+// It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
+// and reads the target album from document.body.dataset.uploadAlbum.
+
+import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
+import { createUploadStatus } from "./_upload-status";
+
+type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
+type Item = {
+  file: File;
+  album: string;
+  id: IDBValidKey | undefined;
+  tile: HTMLElement;
+  img: HTMLImageElement;
+  badge: HTMLElement;
+  state: State;
+  attempts: number;
+  reason: string;
+  timer: number;
+  previewUrl: string;
+  prepared: Prepared | null;
+  final?: boolean;
+  limited?: boolean;
+};
+type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string };
+type Saved = { id: string; pending: boolean };
+type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
+
+const RETRY_BASE_MS = 2000;
+const RETRY_MAX_MS = 30000;
+const MAX_AUTO_RETRIES = 6;
+const LIMIT_RETRY_MS = 5 * 60 * 1000;
+const MAX_AT_ONCE = 2;
+const FLASH_MS = 120;
+const UNSENT_STORE = "unsent";
+const CLOUD_SVG =
+  '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/><path class="slash" d="M3 3l18 18"/></g></svg>';
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+const pick = byId<HTMLInputElement>("pick");
+const token = pick.dataset.token!;
+const maxBytes = Number(pick.dataset.maxBytes);
+const heicUrl = pick.dataset.heicUrl!;
+const grid = byId<HTMLElement>("grid");
+const status = byId<HTMLElement>("status");
+const uploadAnnounce = byId<HTMLElement>("upload-announce");
+const flash = byId<HTMLElement>("flash");
+const uploadSheet = byId<HTMLDialogElement>("upload-sheet");
+const unsentReason = byId<HTMLElement>("unsent-reason");
+const unsentRetry = byId<HTMLButtonElement>("unsent-retry");
+const unsentRemove = byId<HTMLButtonElement>("unsent-remove");
+const unsentImg = byId<HTMLImageElement>("unsent-img");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+const unsent: Item[] = [];
+let inFlight = 0;
+let total = 0;
+let finished = 0;
+let failed = 0;
+let blocked = 0;
+let currentUnsent: Item | null = null;
+
+function retryAllFailed(): void {
+  for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item);
+}
+
+const renderStatus = createUploadStatus({
+  status,
+  announcer: uploadAnnounce,
+  makeRetryButton: () => document.createElement("button"),
+  retryAll: retryAllFailed,
+});
+
+function showStatus(): void {
+  const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit });
+}
+
+const browserTools: Tools = {
+  createBitmap: (source) => createImageBitmap(source as ImageBitmapSource),
+  createCanvas: () => document.createElement("canvas"),
+  decodeHeic: async (file) => {
+    const heic = (await import(/* @vite-ignore */ heicUrl)) as typeof import("./heic");
+    return heic.decodeHeic(file);
+  },
+};
+
+function prepare(file: File): Promise<Prepared> {
+  return prepareFile(browserTools, file);
+}
+
+function openUnsentDb(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) {
+      resolve(null);
+      return;
+    }
+    const req = indexedDB.open("photo-app-unsent", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(UNSENT_STORE, { keyPath: "id", autoIncrement: true });
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+
+const unsentDb = openUnsentDb();
+
+async function unsentRequest<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
+  const db = await unsentDb;
+  if (!db) return undefined;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(UNSENT_STORE, mode);
+      const req = act(tx.objectStore(UNSENT_STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => resolve(undefined);
+      tx.onabort = () => resolve(undefined);
+    } catch {
+      resolve(undefined);
+    }
+  });
+}
+
+function saveUnsent(file: File, album: string): Promise<IDBValidKey | undefined> {
+  return unsentRequest("readwrite", (s) => s.add({ token, file, album }));
+}
+
+function forgetUnsent(id: IDBValidKey | undefined): void {
+  if (id === undefined) return;
+  void unsentRequest("readwrite", (s) => s.delete(id));
+}
+
+function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
+  const tile = document.createElement("div");
+  tile.className = "uploading";
+  tile.dataset.album = album;
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "local";
+  open.setAttribute("aria-label", "View photo " + file.name);
+  const img = document.createElement("img");
+  img.alt = "";
+  const badge = document.createElement("span");
+  badge.className = "cloud";
+  badge.setAttribute("role", "img");
+  badge.innerHTML = CLOUD_SVG;
+  const filename = document.createElement("span");
+  filename.className = "filename";
+  filename.textContent = file.name;
+  img.addEventListener("error", () => tile.classList.add("no-preview"));
+  img.addEventListener("load", () => tile.classList.remove("no-preview"));
+  open.append(img, filename);
+  tile.append(open, badge);
+  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, previewUrl: URL.createObjectURL(file), prepared: null };
+  img.src = item.previewUrl;
+  open.addEventListener("click", () => openUnsent(item));
+  unsent.push(item);
+  setState(item, "saving");
+  grid.prepend(tile);
+  if (isHeic(file)) void previewHeic(item);
+  return item;
+}
+
+async function previewHeic(item: Item): Promise<void> {
+  try {
+    item.prepared = await prepare(item.file);
+  } catch {
+    return;
+  }
+  URL.revokeObjectURL(item.previewUrl);
+  item.previewUrl = URL.createObjectURL(item.prepared.original);
+  item.img.src = item.previewUrl;
+}
+
+function setState(item: Item, state: State): void {
+  item.state = state;
+  item.tile.dataset.state = state === "failed" ? "failed" : "uploading";
+  item.badge.setAttribute("aria-label", state === "failed" ? "Didn't upload" : "Uploading");
+}
+
+function setProgress(item: Item, pct: number): void {
+  item.badge.querySelector(".ring")!.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+}
+
+function pump(): void {
+  if (inFlight >= MAX_AT_ONCE || !navigator.onLine) return;
+  const item = unsent.find((i) => i.state === "waiting");
+  if (!item) return;
+  inFlight++;
+  setState(item, "uploading");
+  void upload(item).then(() => {
+    inFlight--;
+    pump();
+  });
+  pump();
+}
+
+function permanent(message: string, final = false): UploadError {
+  const err: UploadError = new Error(message);
+  err.permanent = true;
+  err.final = final;
+  return err;
+}
+
+function sendPhoto(item: Item, body: FormData): Promise<Saved> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/e/" + token + "/photos");
+    xhr.upload.onprogress = (p) => {
+      if (p.lengthComputable) setProgress(item, Math.round((p.loaded / p.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status === 201) {
+        resolve(JSON.parse(xhr.responseText) as Saved);
+        return;
+      }
+      if (xhr.status === 429) {
+        const err: UploadError = new Error((xhr.responseText || "Too many photos.") + " Try again in a while.");
+        err.limited = true;
+        reject(err);
+        return;
+      }
+      const isTemporary = xhr.status >= 500 || xhr.status === 408;
+      reject(isTemporary ? new Error("The server was busy.") : permanent(xhr.responseText || "The server turned it down."));
+    };
+    xhr.onerror = () => reject(new Error("The connection dropped."));
+    xhr.send(body);
+  });
+}
+
+async function upload(item: Item): Promise<void> {
+  const file = item.file;
+  try {
+    const cantOpen = "This browser can't open " + file.name + ". Try again from your phone's camera roll.";
+    const isOtherFile = file.type !== "" && !file.type.startsWith("image/");
+    if (isOtherFile) throw permanent(file.name + " isn't a photo, so it can't be shared.", true);
+    if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
+    if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
+    if (!item.prepared) {
+      item.prepared = await prepare(file).catch(() => {
+        throw permanent(cantOpen, true);
+      });
+    }
+    const prepared = item.prepared;
+    const body = new FormData();
+    body.append("original", prepared.original, prepared.originalName);
+    body.append("album", item.album);
+    body.append("thumb", prepared.thumb, "thumb.jpg");
+    body.append("display", prepared.display, "display.jpg");
+    finishUnsent(item, await sendPhoto(item, body));
+  } catch (caught) {
+    const err = caught as UploadError;
+    item.limited = Boolean(err.limited);
+    const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
+    if (canRetry) scheduleRetry(item);
+    else giveUp(item, err.message, err.final);
+  }
+}
+
+function scheduleRetry(item: Item): void {
+  const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** item.attempts);
+  item.attempts++;
+  setState(item, "retrying");
+  setProgress(item, 0);
+  item.timer = window.setTimeout(() => {
+    setState(item, "waiting");
+    pump();
+  }, delay);
+}
+
+function giveUp(item: Item, reason: string, final: boolean | undefined): void {
+  item.reason = reason;
+  item.final = Boolean(final);
+  setState(item, "failed");
+  if (item.final) blocked++;
+  else failed++;
+  showStatus();
+  if (item.limited) {
+    item.timer = window.setTimeout(() => {
+      if (item.state === "failed") retryItem(item);
+    }, LIMIT_RETRY_MS);
+  }
+  fetch("/e/" + token + "/upload-failed", { method: "POST", keepalive: true }).catch(() => {});
+  if (currentUnsent === item) showUnsentReason(item);
+}
+
+function dropUnsent(item: Item): void {
+  clearTimeout(item.timer);
+  unsent.splice(unsent.indexOf(item), 1);
+  forgetUnsent(item.id);
+  URL.revokeObjectURL(item.previewUrl);
+  if (currentUnsent === item) uploadSheet.close();
+}
+
+function finishUnsent(item: Item, saved: Saved): void {
+  finished++;
+  dropUnsent(item);
+  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, pending: saved.pending, tile: item.tile, album: item.album } }));
+  showStatus();
+}
+
+function retryItem(item: Item): void {
+  clearTimeout(item.timer);
+  failed--;
+  item.attempts = 0;
+  setProgress(item, 0);
+  setState(item, "waiting");
+  showStatus();
+  pump();
+}
+
+function showUnsentReason(item: Item): void {
+  const isFailed = item.state === "failed";
+  unsentReason.classList.toggle("failed", isFailed);
+  unsentReason.textContent = isFailed ? "Didn't upload. " + item.reason : "Not shared yet. It uploads by itself; it will try again if the connection drops.";
+  unsentRetry.hidden = !isFailed || Boolean(item.final);
+  unsentRemove.hidden = !isFailed;
+}
+
+function openUnsent(item: Item): void {
+  currentUnsent = item;
+  unsentImg.hidden = item.tile.classList.contains("no-preview");
+  unsentImg.src = item.previewUrl;
+  showUnsentReason(item);
+  uploadSheet.showModal();
+}
+
+uploadSheet.addEventListener("close", () => {
+  currentUnsent = null;
+});
+unsentRetry.addEventListener("click", () => {
+  const item = currentUnsent;
+  uploadSheet.close();
+  if (item) retryItem(item);
+});
+unsentRemove.addEventListener("click", () => {
+  const item = currentUnsent;
+  if (!item) return;
+  if (item.final) blocked--;
+  else failed--;
+  total--;
+  dropUnsent(item);
+  item.tile.remove();
+  document.dispatchEvent(new Event("unsent-removed"));
+  showStatus();
+});
+window.addEventListener("online", () => {
+  for (const item of unsent.filter((i) => i.state === "retrying")) {
+    clearTimeout(item.timer);
+    setState(item, "waiting");
+  }
+  pump();
+});
+pick.addEventListener("change", () => {
+  if (finished === total) {
+    total = 0;
+    finished = 0;
+    failed = 0;
+    blocked = 0;
+  }
+  const files = [...(pick.files ?? [])];
+  if (files.length && !reducedMotion.matches) {
+    flash.classList.add("on");
+    setTimeout(() => flash.classList.remove("on"), FLASH_MS);
+  }
+  total += files.length;
+  showStatus();
+  const album = document.body.dataset.uploadAlbum ?? "";
+  for (const file of files) {
+    const item = addUnsent(file, album, undefined);
+    void saveUnsent(file, album).then((id) => {
+      item.id = id;
+      setState(item, "waiting");
+      pump();
+    });
+  }
+  pick.value = "";
+});
+byId("upload-close").addEventListener("click", () => uploadSheet.close());
+
+async function restoreUnsent(): Promise<void> {
+  const stored = (await unsentRequest<StoredEntry[]>("readonly", (s) => s.getAll())) ?? [];
+  const mine = stored.filter((entry) => entry.token === token);
+  for (const entry of mine) {
+    total++;
+    const item = addUnsent(entry.file, entry.album, entry.id);
+    setState(item, "waiting");
+  }
+  if (!mine.length) return;
+  showStatus();
+  pump();
+}
+
+void restoreUnsent();

@@ -38,7 +38,7 @@ describe("photo grid", () => {
     expect(page).toContain('accept="image/*" multiple');
     expect(page).toContain("body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px;");
     expect(page).not.toContain("style=");
-    expect(page).toContain('"Uploading "');
+    expect(page).toMatch(/<script type="module" src="\/assets\/upload\.[0-9a-f]+\.js"/);
   });
 
   it("shows a 000 counter and a shutter hint when the event has no photos", async () => {
