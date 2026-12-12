@@ -94,6 +94,22 @@ for (const [width, size] of [[360, 48], [1280, 72]]) {
   });
 }
 
+for (const [scheme, token] of [["dark", "--body-black"], ["light", "--print-white"]] as const) {
+  test(`below the band the landing sits on ${token} in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    const colors = await page.evaluate((name) => {
+      const probe = document.createElement("i");
+      probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      document.body.append(probe);
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      return { background: getComputedStyle(document.body).backgroundColor, expected };
+    }, token);
+    expect(colors.background).toBe(colors.expected);
+  });
+}
+
 test("the headline stays whole at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
