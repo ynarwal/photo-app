@@ -768,7 +768,7 @@ function InviteSection({ event, invited }: { event: HostEvent; invited: string[]
     <>
       <form method="post" action={`/host/events/${event.id}/invites`} class="invite-add">
         <label>
-          Invite a guest <input type="email" name="email" required autocomplete="off" />
+          Invite a guest <input type="email" name="email" autocapitalize="off" required autocomplete="off" />
         </label>
         <button type="submit">
           Send invitation
@@ -1263,7 +1263,7 @@ function NewEventPage({ error, values }: { error: string; values: { name: string
       <form method="post" action="/host" class="card">
         {error ? <p role="alert">{error}</p> : null}
         <label>
-          Event name <input type="text" name="name" autofocus enterkeyhint="next" value={values.name} maxlength={EVENT_NAME_MAX} required />
+          Event name <input type="text" name="name" autofocus enterkeyhint="next" autocapitalize="words" value={values.name} maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
           Date <input type="date" name="date" value={values.date} data-default-today={error ? undefined : ""} required />
@@ -1331,7 +1331,7 @@ function NewEventSheet() {
         </SheetHeader>
         <p class="new-sheet-hint">You'll get a link and a QR code to share.</p>
         <label>
-          Event name <input type="text" name="name" maxlength={EVENT_NAME_MAX} required />
+          Event name <input type="text" name="name" autocapitalize="words" enterkeyhint="next" maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
           Date <input type="date" name="date" value={new Date().toISOString().slice(0, 10)} data-default-today required />
