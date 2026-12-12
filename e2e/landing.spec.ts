@@ -77,3 +77,28 @@ for (const width of [360, 1280]) {
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
 }
+
+for (const [width, size] of [[360, 48], [1280, 72]]) {
+  test(`the headline is uppercase Wrapper at ${size}px at ${width}px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const h1 = page.locator("header.band h1");
+    const style = await h1.evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
+    });
+    expect(style.family.replace(/"/g, "")).toMatch(/^Wrapper/);
+    expect(style.size).toBe(`${size}px`);
+    expect(style.transform).toBe("uppercase");
+    expect(style.weight).toBe("800");
+  });
+}
+
+test("the headline stays whole at 320px", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  const h1 = page.locator("header.band h1");
+  const fits = await h1.evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(fits).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

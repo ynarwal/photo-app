@@ -391,7 +391,9 @@ body.landing > footer, .landing main > :not(.closing) { margin-inline: var(--pad
 .landing .brand strong { font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
 .landing .brand a { display: inline-flex; align-items: center; min-height: 44px; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
 .landing .brand a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
-.landing .band h1 { font: 800 2.25rem/1.05 var(--font-wrapper); letter-spacing: 0.01em; text-transform: uppercase; }
+.landing .band h1 { font: 800 3rem/0.95 var(--font-wrapper); letter-spacing: 0.01em; text-transform: uppercase; overflow-wrap: normal; word-break: normal; hyphens: none; }
+@media (max-width: 22rem) { .landing .band h1 { font-size: 2.5rem; } }
+@media (min-width: 56.25rem) { .landing .band h1 { font-size: 4.5rem; } }
 .landing .band a.cta { background: var(--print-white); border-color: var(--print-white); color: var(--ink); }
 .landing .band a.cta.ghost { background: transparent; color: var(--print-white); }
 .landing .band a.cta:hover { background: color-mix(in srgb, var(--print-white) 85%, var(--wrapper-cobalt)); }
@@ -445,7 +447,6 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 @media (prefers-reduced-motion: reduce) { .phone, a.cta { transition: none; } .phone:hover { transform: none; } }
 @media (min-width: 48rem) {
   .landing h1 { font-size: 3.25rem; margin-top: 0; }
-  .landing .band h1 { font-size: 3.25rem; }
   .phone { width: 18rem; margin: 0; }
   .landing section { margin-top: 88px; }
   .landing .steps { grid-template-columns: repeat(3, 1fr); gap: var(--space-xl); }
