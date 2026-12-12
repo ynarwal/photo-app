@@ -1,7 +1,8 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
 import { EVENT_LIVE } from "./expiry";
-import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./html";
+import { joinScreen } from "./join";
+import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./html";
 import { STYLES } from "./pages/styles";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;
@@ -100,16 +101,14 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   if ((await sessionEmail(request, env)) === event.host_email) return null;
   const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
   if (!isEventPage) return notFound();
-  return emailPage("Get your link", "This event is invite-only. Enter your email and we'll send your personal link if you're invited.", match[1]!);
+  const form = `<form method="post" action="/e/${match[1]}/invite-link">
+<label>Email <input type="email" name="email" required autocomplete="email" autofocus></label>
+<button type="submit">Email me my link</button>
+</form>`;
+  return joinScreen({ title: APP_NAME, head: '<meta name="robots" content="noindex">' }, "This event is invite-only. Enter your email and we'll send your personal link if you're invited.", form, null);
 }
 
-function emailPage(title: string, lead: string, shareToken: string | null): Response {
-  const form = shareToken
-    ? `<form method="post" action="/e/${shareToken}/invite-link">
-<label>Email <input type="email" name="email" required autocomplete="email"></label>
-<button type="submit">Email me my link</button>
-</form>`
-    : "";
+function emailPage(title: string, lead: string): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${STYLES}</head>
@@ -117,7 +116,6 @@ function emailPage(title: string, lead: string, shareToken: string | null): Resp
 <header class="appbar"><h1>${escapeHtml(title)}</h1></header>
 <main>
 <p>${escapeHtml(lead)}</p>
-${form}
 </main>
 </body>
 </html>`);
@@ -133,5 +131,5 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
   if (invite) await sendInviteEmail(env, event.name, guestEmail, invite.token).catch(() => null);
-  return emailPage("Check your email", "If that address is invited, we've sent it a personal link.", null);
+  return emailPage("Check your email", "If that address is invited, we've sent it a personal link.");
 }

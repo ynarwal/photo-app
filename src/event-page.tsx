@@ -1,7 +1,8 @@
 import { raw } from "hono/html";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
-import { authPage, badRequest, formatEventDate, manifestResponse, notFound, photoCount } from "./html";
+import { badRequest, formatEventDate, manifestResponse, notFound, photoCount } from "./html";
+import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
@@ -35,10 +36,10 @@ function NameForm({ event, value, error, button, autofocus }: { event: EventRow;
   );
 }
 
-function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
-  const heading = markup(<>You're joining {event.name}</>);
-  const form = markup(<NameForm event={event} value={value} error={error} button="Continue" autofocus />);
-  return authPage(event.name, heading, "Your name shows next to the photos you add", form, status, guestHead(event));
+async function namePrompt(request: Request, env: Env, event: EventRow, value = "", error = "", status = 200): Promise<Response> {
+  const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
+  const form = markup(<NameForm event={event} value={value} error={error} button="Join" autofocus />);
+  return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
 export type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
@@ -1653,9 +1654,9 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     return page;
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
-  if (!name) return namePrompt(event, "", "Please enter your name.", 400);
+  if (!name) return namePrompt(request, env, event, "", "Please enter your name.", 400);
   if (name.length > GUEST_NAME_MAX) {
-    return namePrompt(event, name, `Your name must be ${GUEST_NAME_MAX} characters or fewer.`, 400);
+    return namePrompt(request, env, event, name, `Your name must be ${GUEST_NAME_MAX} characters or fewer.`, 400);
   }
   return new Response(null, {
     status: 303,
