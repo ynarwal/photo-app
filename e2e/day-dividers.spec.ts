@@ -42,14 +42,14 @@ test("the viewer moves from the last photo of one day to the first of the next",
   await page.goto(path);
   await expect(page.locator("#grid figure")).toHaveCount(3);
   const buttons = page.locator("#grid figure button.open");
-  const lastOfFirstDay = buttons.nth(1);
-  const firstOfSecondDay = await buttons.nth(2).getAttribute("data-id");
-  const lastOfFirstDayId = await lastOfFirstDay.getAttribute("data-id");
-  await lastOfFirstDay.click();
+  const newestDayPhoto = buttons.nth(0);
+  const nextDayPhotoId = await buttons.nth(1).getAttribute("data-id");
+  const newestDayPhotoId = await newestDayPhoto.getAttribute("data-id");
+  await newestDayPhoto.click();
   await page.getByRole("button", { name: "Next photo" }).click();
   await expect(page.locator("#viewer")).toBeVisible();
-  await expect(page.locator("#viewer img[src*='" + firstOfSecondDay + "']").first()).toBeAttached();
-  expect(firstOfSecondDay).not.toBe(lastOfFirstDayId);
+  await expect(page.locator("#viewer img[src*='" + nextDayPhotoId + "']").first()).toBeAttached();
+  expect(nextDayPhotoId).not.toBe(newestDayPhotoId);
 });
 
 test("a single-day event shows no dividers", async ({ browser, page }) => {
