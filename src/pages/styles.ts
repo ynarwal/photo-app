@@ -369,6 +369,8 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 .welcome button:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 @media (min-width: 900px) { .welcome { padding: var(--space-lg); } .welcome p { font-size: 1.1875rem; } }
 .phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); }
+.day-divider { grid-column: 1 / -1; margin: var(--space-md) var(--space-sm) var(--space-xs); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.day-divider[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 html.welcome-dismissed .welcome { display: none; }
