@@ -308,6 +308,7 @@ describe("login", () => {
     const sent = JSON.parse(String(init!.body));
     expect(sent.subject).toBe("Your sign-in link");
     expect(sent.text).toContain("It works once and expires in 15 minutes.");
+    expect(sent.text).toContain("If you didn’t ask for this, you can ignore this email.");
     expect(sent.text).toContain(`${ORIGIN}/login/verify?token=`);
   });
 
