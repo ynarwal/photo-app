@@ -41,6 +41,16 @@ function readZip(buf: Uint8Array): { name: string; data: Uint8Array; crc: number
 }
 
 describe("download all", () => {
+  it("downloads for an event with a non-Latin name", async () => {
+    const token = "0b".repeat(16);
+    await addEvent(token, "婚礼 2026");
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip`);
+    expect(response.status).toBe(200);
+    const header = response.headers.get("content-disposition")!;
+    expect(header).toContain('filename="2026.zip"');
+    expect(header).toContain(`filename*=UTF-8''${encodeURIComponent("婚礼-2026.zip")}`);
+  });
+
   it("zips only this event's original photos, named by uploader and time", async () => {
     const a = "a1".repeat(16);
     const b = "b2".repeat(16);
@@ -53,7 +63,7 @@ describe("download all", () => {
 
     const response = await exports.default.fetch(`${ORIGIN}/e/${a}/photos.zip`);
     expect(response.headers.get("content-type")).toBe("application/zip");
-    expect(response.headers.get("content-disposition")).toBe('attachment; filename="ana-s-wedding.zip"');
+    expect(response.headers.get("content-disposition")).toBe("attachment; filename=\"ana-s-wedding.zip\"; filename*=UTF-8''ana-s-wedding.zip");
     const files = readZip(new Uint8Array(await response.arrayBuffer()));
     expect(files).toHaveLength(2);
     expect(files[0]!.name).toMatch(/^cleo-\d{8}T\d{6}-[0-9a-f]{8}\.jpg$/);
@@ -66,7 +76,7 @@ describe("download all", () => {
 
   it("returns 404 for unknown links and offers the button on the event page", async () => {
     expect((await exports.default.fetch(`${ORIGIN}/e/${"f".repeat(32)}/photos.zip`)).status).toBe(404);
-    const token = "c3".repeat(16);
+    const token = "e9".repeat(16);
     await addEvent(token, "Party");
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
     expect(page).toContain(`href="/e/${token}/photos.zip"`);
