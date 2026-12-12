@@ -14,7 +14,9 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
 #stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { #stage img { transition: none; } }
+#stage .slide.zoom { animation: slide-zoom 6s linear forwards; }
+@keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
 #empty[hidden] { display: none; }
 #join { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; max-width: 45vw; }
