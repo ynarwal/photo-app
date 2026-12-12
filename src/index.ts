@@ -113,7 +113,7 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
 
   if (path !== "/") return notFound();
 
-  return html(landingPage((await sessionEmail(request, env)) !== null));
+  return html(landingPage((await sessionEmail(request, env)) !== null, url.origin));
 }
 
 const app = new Hono<{ Bindings: Env }>();
