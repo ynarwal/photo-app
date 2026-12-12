@@ -1240,7 +1240,7 @@ a.new-event { display: none; }
 body.host a.row .cover.letter { color: var(--print-white); }
 body.host a.row .text small:not(.stamp) { font-size: 1rem; line-height: 1.5; }
 @media (min-width: 900px) {
-  body.host { max-width: 75rem; }
+  body.host { --pad: max(var(--space-md), calc((100% - 75rem) / 2)); }
   body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: var(--space-md); }
   body.host a.row { flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
   body.host a.row .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; font-size: 3rem; }

@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 
 const ORIGIN = "https://example.com";
 
+async function sha256(text: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 async function makeEvent(token: string, expiresAt: number) {
   await env.DB.prepare(
     "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
@@ -13,6 +18,22 @@ async function makeEvent(token: string, expiresAt: number) {
 }
 
 describe("not found page", () => {
+  it("has a full-width uppercase band like the host pages", async () => {
+    const body = await (await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`)).text();
+    expect(body).toMatch(/\.not-found \.band \{[^}]*margin: 0;[^}]*padding:[^}]*var\(--pad\)[^}]*text-transform: uppercase/);
+    expect(body).toMatch(/body\.not-found \{[^}]*max-width: none/);
+  });
+
+  it("keeps the event list band full width", async () => {
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await sha256("s-nf-band"), "nf-band@example.com", Date.now() + 3600_000)
+      .run();
+    const res = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie: "session=s-nf-band" } });
+    const html = await res.text();
+    expect(html).not.toMatch(/body\.host \{ max-width: 75rem/);
+    expect(html).toMatch(/body\.host \{ --pad: max\(var\(--space-md\), calc\(\(100% - 75rem\) \/ 2\)\)/);
+  });
+
   it("is a designed page with the band and label, and no event details", async () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`);
     const body = await res.text();
