@@ -883,13 +883,22 @@ window.addEventListener("popstate", () => {
   for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]")) sheet.close();
 });
 
-// Asking for the guest's name
+// Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.
+const NAME_KEY = "guest-name";
+function rememberedName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
 let afterName: (() => void) | null = null;
 let nameOpener: HTMLElement = shutter;
 function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter): void {
   afterName = then;
   nameOpener = opener;
   byId("name-title").textContent = title;
+  if (!nameInput.value) nameInput.value = rememberedName();
   nameError.hidden = true;
   nameSheet.showModal();
 }
@@ -924,6 +933,9 @@ nameForm.addEventListener("submit", (e) => {
   if (problem) return;
   document.cookie = `${config.guestCookie}=${encodeURIComponent(value)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
   GUEST = value;
+  try {
+    localStorage.setItem(NAME_KEY, value);
+  } catch {}
   meButton.setAttribute("aria-label", "Change your name, now " + value);
   byId("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
   byId("me-name").textContent = value;
