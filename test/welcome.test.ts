@@ -68,6 +68,7 @@ describe("cover photo and welcome note", () => {
     expect((await save(eventId, host, { note: "Hi <b>all</b>\nAdd photos", cover: photo })).status).toBe(303);
     const page = await guestPage(token);
     expect(page).toContain(`<img class="event-cover" src="/e/${token}/photos/${photo}/display"`);
+    expect(page).toMatch(/<img class="event-cover"[^>]*fetchpriority="high"/);
     expect(page).toContain("Hi &#60;b&#62;all&#60;/b&#62;<br>Add photos");
   });
 

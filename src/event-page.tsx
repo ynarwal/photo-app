@@ -98,7 +98,7 @@ function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHo
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined}>
       <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name}>
-        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} loading="lazy" alt={`Photo by ${photo.guest_name}`} />
+        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} />
         <CheckBadge />
       </button>
       {photo.pending === 1 ? <PendingLabel /> : null}
@@ -514,7 +514,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       {raw(ICON_SPRITE)}
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={p.total} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
-      {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" /> : null}
+      {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
