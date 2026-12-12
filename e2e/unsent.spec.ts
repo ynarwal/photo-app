@@ -178,6 +178,27 @@ test("an unreadable file doesn't count in the retry button next to a retryable f
   await expect(page.locator("#unsent-retry")).toBeVisible();
 });
 
+test("uploads run two at a time, never three", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent parallel ${RUN}`]);
+  let inFlight = 0;
+  let mostInFlight = 0;
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    inFlight++;
+    mostInFlight = Math.max(mostInFlight, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    inFlight--;
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles(
+    ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG })),
+  );
+  await expect(page.locator("#grid button.open")).toHaveCount(4, { timeout: 20_000 });
+  expect(mostInFlight).toBe(2);
+});
+
 test("a network failure retries by itself without giving up", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent retry ${RUN}`]);
   let failures = 1;
