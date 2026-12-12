@@ -610,8 +610,22 @@ const NEW_PHOTOS_CHECK_MS = 15000;
 const newPhotosButton = byId("new-photos");
 let waitingPhotos: WaitingPhoto[] = [];
 let newestChecked = "";
-async function checkNewPhotos(): Promise<void> {
-  if (document.hidden || MINE) return;
+const HIDDEN_CHECK_MS = 30000;
+const BASE_TITLE = document.title;
+let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
+function showTitleCount(): void {
+  const count = waitingPhotos.length;
+  document.title = document.hidden && count > 0 ? `(${count}) ${BASE_TITLE}` : BASE_TITLE;
+}
+function onVisibilityChange(): void {
+  clearTimeout(hiddenTimer);
+  showTitleCount();
+  if (document.hidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
+  else checkNewPhotos();
+}
+async function checkNewPhotos(whileHidden = false): Promise<void> {
+  if (MINE || (document.hidden && !whileHidden)) return;
+  if (whileHidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
   const query = newestChecked === "" ? "" : "?after=" + encodeURIComponent(newestChecked);
   const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
   if (!res || !res.ok) return;
@@ -624,6 +638,7 @@ async function checkNewPhotos(): Promise<void> {
   const fresh = isFirstListing && hasUnloaded ? [] : listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
   waitingPhotos = isFirstListing ? fresh : [...waitingPhotos, ...fresh];
   showWaiting();
+  showTitleCount();
 }
 function showWaiting(): void {
   const inTab = waitingPhotos.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
@@ -635,8 +650,8 @@ newPhotosButton.addEventListener("click", () => {
   waitingPhotos = [];
   newPhotosButton.hidden = true;
 });
-setInterval(checkNewPhotos, NEW_PHOTOS_CHECK_MS);
-document.addEventListener("visibilitychange", checkNewPhotos);
+setInterval(() => checkNewPhotos(), NEW_PHOTOS_CHECK_MS);
+document.addEventListener("visibilitychange", onVisibilityChange);
 
 // Toast
 const TOAST_MS = 4000;
