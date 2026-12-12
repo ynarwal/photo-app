@@ -295,6 +295,7 @@ body.event #top.compact #dateline { display: none; }
 body.event #top :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 body.event > :is(#toolbar, #chips, #digest, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
 body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margin: 0 auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--line); }
+@media (min-width: 601px) { body.event > .event-cover { max-height: 40vh; } }
 @media (min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; } }
 body.event #toolbar { flex-wrap: nowrap; overflow: visible; padding: var(--space-sm) 0 0; margin-block: 0; }
 body.event #toolbar > * { flex: none; }
