@@ -296,14 +296,14 @@ async function deletePhoto(request: Request, env: Env, token: string, id: string
   return new Response(null, { status: 204 });
 }
 
-function slug(text: string, fallback: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || fallback;
+export function slug(text: string, fallback: string): string {
+  const words = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+  return [...words].slice(0, 40).join("").replace(/-$/, "") || fallback;
 }
 
-function zipDisposition(eventName: string): string {
-  const asciiName = eventName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "event";
-  const fullName = encodeURIComponent(`${slug(eventName, "event")}.zip`);
-  return `attachment; filename="${asciiName}.zip"; filename*=UTF-8''${fullName}`;
+export function attachmentHeader(filename: string): string {
+  const asciiName = filename.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9.]+/g, "-").replace(/^-+/, "");
+  return `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
 }
 
 async function downloadByToken(env: Env, token: string): Promise<Response> {
@@ -340,7 +340,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   return new Response(zipStream(entries), {
     headers: {
       "content-type": "application/zip",
-      "content-disposition": zipDisposition(event.name),
+      "content-disposition": attachmentHeader(`${slug(event.name, "event")}.zip`),
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
     },
@@ -348,8 +348,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
 }
 
 export function downloadName(eventName: string, id: string, contentType: string): string {
-  const slug = eventName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "photo";
-  return `${slug}-${id.slice(0, 8)}.${EXTENSIONS[contentType] ?? "jpg"}`;
+  return `${slug(eventName, "photo")}-${id.slice(0, 8)}.${EXTENSIONS[contentType] ?? "jpg"}`;
 }
 
 async function photoFile(request: Request, env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
@@ -363,7 +362,7 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
   const isJpegCopy = kind === "thumb" || displayObject !== null;
   const disposition: Record<string, string> =
     download && kind === "original"
-      ? { "content-disposition": `attachment; filename="${downloadName(event.name, id, photo.contentType)}"` }
+      ? { "content-disposition": attachmentHeader(downloadName(event.name, id, photo.contentType)) }
       : {};
   const headers = {
     ...disposition,
