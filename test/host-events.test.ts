@@ -49,7 +49,7 @@ describe("host events", () => {
     expect(row?.share_token).toMatch(/^[0-9a-f]{32}$/);
   });
 
-  it("never shows another host's events", async () => {
+  it("never shows another host’s events", async () => {
     const a = await signIn("a-host@example.com");
     const b = await signIn("b-host@example.com");
     await create(a, { name: "Secret of A", date: "2026-06-01" });
@@ -98,7 +98,7 @@ describe("host events", () => {
     expect(page).not.toContain("Revoke link");
     expect(page).toContain('<dialog id="new-sheet" class="sheet"');
     expect(page).toContain('<body class="host">');
-    expect(page).toContain("You'll get a link and a QR code to share.");
+    expect(page).toContain("You’ll get a link and a QR code to share.");
     expect(page).toContain('<a class="new-event" href="/host/new">New event</a>');
     expect(page).not.toContain('<p class="signed-in">');
     expect(page).toContain('<small class="left">90 days left</small>');
@@ -114,7 +114,7 @@ describe("host events", () => {
     expect(page).not.toContain("days left");
   });
 
-  it("shows the photo count and the newest photo's thumbnail as the cover", async () => {
+  it("shows the photo count and the newest photo’s thumbnail as the cover", async () => {
     const cookie = await signIn("cover@example.com");
     await create(cookie, { name: "Cover party", date: "2026-06-01" });
     const event = await env.DB.prepare("SELECT share_token FROM events WHERE name = ?")
@@ -139,7 +139,7 @@ describe("host events", () => {
     expect(await list(cookie)).toContain("· 1 photo</small>");
   });
 
-  it("never shows another host's cover photo", async () => {
+  it("never shows another host’s cover photo", async () => {
     const a = await signIn("cover-a@example.com");
     const b = await signIn("cover-b@example.com");
     await create(a, { name: "A cover", date: "2026-06-01" });
@@ -171,7 +171,7 @@ describe("host events", () => {
     expect(page).toMatch(/<input type="text" name="name" autofocus enterkeyhint="next"/);
   });
 
-  it("serves the new-event form with today's date and requires sign-in", async () => {
+  it("serves the new-event form with today’s date and requires sign-in", async () => {
     const cookie = await signIn("newform@example.com");
     const page = await (await exports.default.fetch(`${ORIGIN}/host/new`, { headers: { cookie } })).text();
     expect(page).toContain('<form method="post" action="/host"');

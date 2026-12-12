@@ -380,7 +380,7 @@ function ReviewDeleteSheet({ event }: { event: HostEvent }) {
       <SheetHeader>
         <h2 id="review-delete-title">Delete this photo?</h2>
       </SheetHeader>
-      <p class="note">It's removed for good. This can't be undone.</p>
+      <p class="note">It’s removed for good. This can’t be undone.</p>
       <form method="post" id="review-delete-form">
         <button type="submit" class="danger">
           Delete photo
@@ -590,7 +590,7 @@ function SettingsGroup({ event }: { event: HostEvent }) {
         <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} />
         <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} />
         {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
-        {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they're in" value={onOff(event.faces_enabled === 1)} /> : null}
+        {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they’re in" value={onOff(event.faces_enabled === 1)} /> : null}
         <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
       </div>
     </div>
@@ -639,13 +639,13 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
         </SettingSheet>
       ) : null}
       {isEveryoneAdding ? (
-        <SettingSheet id="faces-sheet" title="Let guests find photos they're in">
+        <SettingSheet id="faces-sheet" title="Let guests find photos they’re in">
           <SwitchForm
             event={event}
             path="faces"
             cls="faces"
             field="faces"
-            label="Let guests find photos they're in"
+            label="Let guests find photos they’re in"
             checked={event.faces_enabled === 1}
             note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
           />
@@ -883,7 +883,7 @@ async function emailDownloadLink(request: Request, env: Env, id: string): Promis
       text: `Download every photo from "${event.name}" as a zip:\n\n${link}\n\nThe link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.`,
     }),
   });
-  if (!sent.ok) return badRequest("We couldn't send the email. Please try again.", 502);
+  if (!sent.ok) return badRequest("We couldn’t send the email. Please try again.", 502);
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}?download=sent` } });
 }
 
@@ -1006,7 +1006,7 @@ function NewEventSheet() {
         <SheetHeader>
           <h2 id="new-title">New event</h2>
         </SheetHeader>
-        <p class="new-sheet-hint">You'll get a link and a QR code to share.</p>
+        <p class="new-sheet-hint">You’ll get a link and a QR code to share.</p>
         <label>
           Event name <input type="text" name="name" autocapitalize="words" enterkeyhint="next" maxlength={EVENT_NAME_MAX} required />
         </label>

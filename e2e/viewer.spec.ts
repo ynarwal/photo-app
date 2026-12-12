@@ -317,14 +317,14 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   await host.getByLabel("Event name").fill(`Faces party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-19");
   await host.getByRole("button", { name: "Create event" }).click();
-  const box = host.getByLabel("Let guests find photos they're in");
+  const box = host.getByLabel("Let guests find photos they’re in");
   await expect(box).not.toBeChecked();
   await expect(host.getByText("Nobody is matched unless they turn it on")).toBeVisible();
   const saved = expect(host.locator("#toast")).toHaveText("Saved");
   await box.check();
   await saved;
   await host.reload();
-  await expect(host.getByLabel("Let guests find photos they're in")).toBeChecked();
+  await expect(host.getByLabel("Let guests find photos they’re in")).toBeChecked();
 });
 
 test("photos I am in switch sits on one row with its label and saves on flip", async ({ browser }) => {
@@ -340,7 +340,7 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   await host.getByLabel("Date").fill("2027-01-20");
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: /^Let guests find photos/ }).click();
-  const toggle = host.getByRole("switch", { name: "Let guests find photos they're in" });
+  const toggle = host.getByRole("switch", { name: "Let guests find photos they’re in" });
   const [t, l] = [await toggle.boundingBox(), await host.locator("#faces-sheet .switch-row span").first().boundingBox()];
   expect(t!.width).toBeLessThan(60);
   expect(Math.abs(t!.y + t!.height / 2 - (l!.y + l!.height / 2))).toBeLessThan(6);

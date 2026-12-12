@@ -70,7 +70,7 @@ async function kitFor(column: string, value: string | number, layout: string) {
 }
 
 describe("print kit", () => {
-  it("offers Cards, Table tent and Welcome sign, with the tent's top half upside down", async () => {
+  it("offers Cards, Table tent and Welcome sign, with the tent’s top half upside down", async () => {
     const { text } = await cards("tent");
     expect(text).toContain(">Cards</a>");
     expect(text).toContain(">Table tent</a>");
@@ -91,7 +91,7 @@ describe("print kit", () => {
   it("says a password is needed without printing it", async () => {
     for (const layout of ["a6", "tent", "a4"]) {
       const { text } = await kitFor("password_hash", "pbkdf2$secret-hash", layout);
-      expect(text).toContain("You'll also need the password. Ask your host.");
+      expect(text).toContain("You’ll also need the password. Ask your host.");
       expect(text).not.toContain("secret-hash");
     }
     expect((await cards("a4")).text).not.toContain("need the password");
@@ -112,7 +112,7 @@ describe("print kit", () => {
     const res = await exports.default.fetch(`${ORIGIN}/host/events/${row!.id}/cards?layout=tent`, { headers: { cookie: COOKIE } });
     const text = await textWithCss(res);
     expect(text).toContain("Invited? Open the link in your invite email");
-    expect(text).toContain("You'll also need the password. Ask your host.");
+    expect(text).toContain("You’ll also need the password. Ask your host.");
     expect(text).not.toContain("secret-hash");
   });
 

@@ -61,7 +61,7 @@ export function sampleEvent(now = Date.now()): EventRow {
   return {
     id: 0,
     host_email: "",
-    name: "Maya & Theo's wedding",
+    name: "Maya & Theo’s wedding",
     event_date: new Date(now - DEMO_DAYS_AGO * DAY_MS).toISOString().slice(0, 10),
     share_token: DEMO_TOKEN,
     wrapper: "cobalt",
@@ -228,7 +228,7 @@ addEventListener("click", (e) => {
 `)}</script>`;
 
 function demoEndBar(makeHref: string): string {
-  return `<div id="demo-end"><p>That's the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
+  return `<div id="demo-end"><p>That’s the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
 }
 
 const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; font-weight: 700; } #demo-end p { margin: 0; } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;

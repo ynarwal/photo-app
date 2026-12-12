@@ -17,7 +17,7 @@ export const CHALLENGE_SUGGESTIONS = [
   "A group photo of your table",
   "The cake",
   "Something blue",
-  "The moment you'll remember",
+  "The moment you’ll remember",
 ];
 
 export type Challenge = { id: number; name: string; done: number };
@@ -134,7 +134,7 @@ export function ChallengeSection({ eventId, challenges }: { eventId: number; cha
         </ol>
       ) : null}
       {isFull ? (
-        <p class="note">That's the most you can have ({CHALLENGES_MAX}). Remove one to add another.</p>
+        <p class="note">That’s the most you can have ({CHALLENGES_MAX}). Remove one to add another.</p>
       ) : (
         <>
           <form method="post" action={base} class="challenge-add">

@@ -33,19 +33,19 @@ export async function setInviteOnly(request: Request, env: Env, id: string): Pro
 function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, guestEmail: string, inviteToken: string): Promise<Response> {
   const eventName = event.name;
   const link = `${SHARE_ORIGIN}/i/${inviteToken}`;
-  const intro = `You're invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
+  const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
   return fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify({
       from: FROM_ADDRESS,
       to: guestEmail,
-      subject: `You're invited to ${eventName}`,
-      text: `You're invited to the photo event "${eventName}". Open your personal link to view and add photos:\n\n${link}\n\nThis link is only for you. Please don't share it.`,
+      subject: `You’re invited to ${eventName}`,
+      text: `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos:\n\n${link}\n\nThis link is only for you. Please don’t share it.`,
       html: emailHtml({
         eventName,
         wrapper: event.wrapper,
-        paragraphs: [intro, "This link is only for you. Please don't share it."],
+        paragraphs: [intro, "This link is only for you. Please don’t share it."],
         button: { label: "Open the event", url: link },
       }),
     }),
@@ -66,7 +66,7 @@ export async function addInvite(request: Request, env: Env, id: string): Promise
     .run();
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
   const sent = await sendInviteEmail(env, event, guestEmail, invite!.token);
-  if (!sent.ok) return badRequest("We couldn't send the invitation. Please try again.", 502);
+  if (!sent.ok) return badRequest("We couldn’t send the invitation. Please try again.", 502);
   return redirect(`/host/events/${id}`);
 }
 
@@ -114,7 +114,7 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email" autofocus></label>
 <button type="submit">Email me my link</button>
 </form>`;
-  return joinScreen({ title: APP_NAME, head: `<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we'll send your personal link if you're invited.", form, null);
+  return joinScreen({ title: APP_NAME, head: `<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
 }
 
 function emailPage(title: string, lead: string): Response {
@@ -140,5 +140,5 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
   if (invite) await sendInviteEmail(env, event, guestEmail, invite.token).catch(() => null);
-  return emailPage("Check your email", "If that address is invited, we've sent it a personal link.");
+  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.");
 }

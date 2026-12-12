@@ -3,7 +3,7 @@ import { trusted } from "../html";
 export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labelledby="signin-title">
 <div class="sheet-header"><h2 id="signin-title">Sign in</h2><button type="button" id="signin-close" class="text">Close</button></div>
 <div id="signin-form-view">
-<p class="hint">We'll email you a link to manage your events.</p>
+<p class="hint">We’ll email you a link to manage your events.</p>
 <form id="signin-form" method="post" action="/login">
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"></label>
 <p id="signin-error" class="error" role="alert" hidden></p>
@@ -51,7 +51,7 @@ async function requestLink() {
     const response = await fetch("/login", { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
     return await response.json();
   } catch {
-    return { ok: false, message: "We couldn't send the email. Please try again." };
+    return { ok: false, message: "We couldn’t send the email. Please try again." };
   }
 }
 function showForm() {

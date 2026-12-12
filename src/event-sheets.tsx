@@ -16,7 +16,7 @@ export function NameForm({ event, value, error, button, autofocus, showPrivacy }
       </label>
       {showPrivacy ? (
         <p class="join-privacy">
-          Only people with this event's link see your photos.{" "}
+          Only people with this event’s link see your photos.{" "}
           <a href="/privacy" target="_blank" rel="noopener">
             Privacy
           </a>
@@ -53,7 +53,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           <>
             <label class="switch-row" id="optin-row">
               <span>
-                Find photos I'm in<small>Your face will be matched in this event's photos. Optional, and you can turn it off any time.</small>
+                Find photos I’m in<small>Your face will be matched in this event’s photos. Optional, and you can turn it off any time.</small>
               </span>
               <input type="checkbox" role="switch" id="optin-switch" checked={p.faces.opted} />
             </label>
@@ -145,7 +145,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
       <dialog id="name-sheet" class="sheet" aria-labelledby="name-title">
         <form id="name-form" method="post" action={`/e/${event.share_token}/name`}>
           <div class="sheet-header">
-            <h2 id="name-title">Who's taking these?</h2>
+            <h2 id="name-title">Who’s taking these?</h2>
             <button type="button" id="name-close" class="text">
               Cancel
             </button>
