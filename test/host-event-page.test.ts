@@ -78,7 +78,7 @@ describe("host event page", () => {
     const body = await (await page(row!.id, cookie)).text();
     expect(body).toMatch(/Moves the expiry to Tue 30 Jun\. You can only do this once\./);
     expect(body).toContain("<span>12:00</span>");
-    expect(body).toContain('data-label="00:00 UTC: 0 photos"');
+    expect(body).toContain('data-label="00:00: 0 photos"');
     expect(body).not.toContain("Photos I'm in");
     expect(body).not.toContain("wait in To review");
   });

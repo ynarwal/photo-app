@@ -1,5 +1,6 @@
 import { openSheet, setUpSheet } from "./_sheets";
 import "./_reveal";
+import { shiftHours } from "./_hours";
 
 const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
 const EVENT_ID = coverSheet.dataset.eventId!;
@@ -150,7 +151,19 @@ wrapperForm.addEventListener("submit", (e) => {
 });
 
 const readout = document.getElementById("hour-readout")!;
-for (const bar of document.querySelectorAll<HTMLElement>(".hours .bar")) {
+const bars = [...document.querySelectorAll<SVGElement>(".hours .bar")];
+const fills = [...document.querySelectorAll<SVGElement>(".hours .fill")];
+const localHours = shiftHours(bars.map((bar) => Number(bar.dataset.utcCount)), -new Date().getTimezoneOffset());
+const maxCount = Math.max(1, ...localHours);
+localHours.forEach((n, hour) => {
+  const height = Math.round((n / maxCount) * 40);
+  fills[hour]!.setAttribute("y", String(40 - height));
+  fills[hour]!.setAttribute("height", String(height));
+  const label = `${String(hour).padStart(2, "0")}:00: ${n === 1 ? "1 photo" : `${n} photos`}`;
+  bars[hour]!.dataset.label = label;
+  bars[hour]!.querySelector("title")!.textContent = label;
+});
+for (const bar of bars) {
   const show = () => { readout.textContent = bar.dataset.label ?? ""; };
   bar.addEventListener("mouseenter", show);
   bar.addEventListener("focus", show);
