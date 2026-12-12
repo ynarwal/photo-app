@@ -2,7 +2,7 @@ import { raw } from "hono/html";
 import { commentInitials, commentTime, photoTime } from "./comment-format";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
-import { badRequest, formatEventDate, manifestResponse, notFound, photoCount } from "./html";
+import { SHARE_ORIGIN, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
@@ -543,6 +543,28 @@ const PRE_ALBUM_SCRIPT = `{
   }
 }`;
 
+function HostShareActions({ link, name }: { link: string; name: string }) {
+  return (
+    <div id="host-share" style="display:flex;gap:12px;justify-content:center;margin-top:16px">
+      <button type="button" id="host-share-link" class="secondary" data-link={link} data-name={name}>
+        Share link
+      </button>
+      <button type="button" id="host-show-qr" class="secondary">
+        Show QR code
+      </button>
+    </div>
+  );
+}
+
+function HostQrSheet({ link }: { link: string }) {
+  return (
+    <dialog id="host-qr-sheet" class="sheet" aria-label="QR code">
+      <h2>QR code</h2>
+      <div style="background:#fff;padding:16px;border-radius:16px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
+    </dialog>
+  );
+}
+
 export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
@@ -579,8 +601,10 @@ export function EventDocument({ p }: { p: PageProps }) {
         <div id="empty" hidden={photos.length > 0}>
           <h2>No photos yet</h2>
           <p>{p.viewOnly ? "Photos will appear here." : "Tap the yellow button to add the first one."}</p>
+          {isHost ? <HostShareActions link={`${SHARE_ORIGIN}/e/${event.share_token}`} name={event.name} /> : null}
         </div>
       )}
+      {isHost ? <HostQrSheet link={`${SHARE_ORIGIN}/e/${event.share_token}`} /> : null}
       {p.guestbook ? <Guestbook token={event.share_token} isHost={isHost} /> : null}
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
@@ -1620,6 +1644,16 @@ const nameForm = document.getElementById("name-form");
 const nameInput = document.getElementById("name-input");
 const nameError = document.getElementById("name-error");
 const uploadSheet = document.getElementById("upload-sheet");
+const hostShare = document.getElementById("host-share-link");
+if (hostShare) {
+  hostShare.addEventListener("click", async () => {
+    const { link, name } = hostShare.dataset;
+    if (navigator.share) { navigator.share({ title: name, text: name, url: link }).catch(() => {}); return; }
+    await navigator.clipboard.writeText(link).catch(() => {});
+    showToast("Link copied");
+  });
+  document.getElementById("host-show-qr").addEventListener("click", () => document.getElementById("host-qr-sheet").showModal());
+}
 const SWIPE_CLOSE = 60;
 for (const sheet of document.querySelectorAll("dialog.sheet")) {
   let startY = null;

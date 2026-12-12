@@ -23,8 +23,15 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
+  await host.goto(new URL(link).pathname);
+  await expect(host.locator("#empty")).toBeVisible();
+  await expect(host.getByRole("button", { name: "Share link" })).toBeVisible();
+  await host.getByRole("button", { name: "Show QR code" }).click();
+  await expect(host.locator("#host-qr-sheet svg")).toBeVisible();
+
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#empty")).toBeVisible();
+  await expect(page.locator("#host-share")).toHaveCount(0);
   const box = await page.locator("#empty").boundingBox();
   const viewport = page.viewportSize()!;
   expect(box!.y).toBeGreaterThan(viewport.height / 3);
