@@ -73,7 +73,8 @@ describe("guest new-photos digest", () => {
     expect(mail.html).toContain(`/e/${token}/photos/${photo}/thumb`);
     expect(mail.text).toContain(`/e/${token}`);
     expect(mail.text).toContain(`/unsubscribe/${sub.token}`);
-    expect(mail.headers["List-Unsubscribe"]).toContain(sub.token);
+    expect(mail.headers["List-Unsubscribe"]).toMatch(new RegExp(`^<https://[^>]+/unsubscribe/${sub.token}>$`));
+    expect(mail.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 
   it("sends at most one email a day, and ignores the subscriber's own photos", async () => {
@@ -120,7 +121,7 @@ describe("guest new-photos digest", () => {
     await subscribe(token, "b@example.com");
     const [a, b] = await subscribers(id);
     expect((await exports.default.fetch(`${ORIGIN}/unsubscribe/${a!.token}`)).status).toBe(200);
-    expect((await exports.default.fetch(`${ORIGIN}/unsubscribe/${b!.token}`, { method: "POST" })).status).toBe(200);
+    expect((await exports.default.fetch(`${ORIGIN}/unsubscribe/${b!.token}`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click" })).status).toBe(200);
     expect(await subscribers(id)).toEqual([]);
   });
 
