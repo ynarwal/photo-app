@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -27,7 +27,7 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   const guest = await guestContext.newPage();
   await guest.goto(new URL(link).pathname);
   await joinAs(guest, "Cleo");
-  const files = ["a", "b", "c", "d", "e", "f", "g", "h"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = ["a", "b", "c", "d", "e", "f", "g", "h"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await guest.locator("#pick").setInputFiles(files);
   await expect(guest.locator("#grid figure")).toHaveCount(8);
 
