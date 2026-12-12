@@ -4,6 +4,7 @@ import { CAMERA_PLUS_ICON } from "../icons";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
 
+const LANDING_DESCRIPTION = "Free photo sharing for weddings, trips and parties. No cap on photos or guests, and no app to install. Guests scan a QR code and add photos.";
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
 const PREVIEW_TILE_COUNT = 12;
 
@@ -131,7 +132,7 @@ function items(list: string[]): string {
   return list.map((text) => `<li>${text}</li>`).join("");
 }
 
-export function landingPage(isHost: boolean): string {
+export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
   const ctaLabel = isHost ? "Your events" : "Create an event";
@@ -177,7 +178,8 @@ export function landingPage(isHost: boolean): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Photos: one link for everyone's photos</title>
-<meta name="description" content="${LANDING_SUBHEAD}">
+<meta name="description" content="${LANDING_DESCRIPTION}">
+<link rel="canonical" href="${escapeHtml(origin)}/">
 ${previewTags("Photos: one link for everyone's photos", LANDING_SUBHEAD)}
 ${STYLES}
 </head>
