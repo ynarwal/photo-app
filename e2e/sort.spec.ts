@@ -79,7 +79,7 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
   await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "New album" }).click();
   await host.getByLabel("Album name").fill("Ceremony");
-  await host.getByRole("button", { name: "Save" }).click();
+  await host.getByRole("button", { name: "Create album" }).click();
   await expect(host).toHaveURL(/#album-\d+/);
   const albumHash = new URL(host.url()).hash;
   await page.goto(path + albumHash);

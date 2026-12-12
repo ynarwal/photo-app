@@ -240,7 +240,7 @@ test("host revokes a link after confirming; the old link 404s and the new one sh
   await expect(card.locator(".link")).toHaveAttribute("data-link", oldLink);
 
   await card.getByRole("button", { name: "Revoke link" }).click();
-  await sheet.getByRole("button", { name: "Yes, revoke it" }).click();
+  await sheet.getByRole("button", { name: "Revoke link" }).click();
   await expect(card.locator(".link")).not.toHaveAttribute("data-link", oldLink);
   const newLink = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
   await expect(card.getByRole("button", { name: "Show QR code" })).toBeVisible();

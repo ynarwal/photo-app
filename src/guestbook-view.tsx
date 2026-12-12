@@ -131,7 +131,7 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
           <h2 id="gb-delete-title">Delete this message for everyone?</h2>
           <p class="hint">This can’t be undone.</p>
           <button type="button" id="gb-delete-confirm" class="danger">
-            Delete
+            Delete message
           </button>
           <button type="button" id="gb-delete-cancel" class="secondary">
             Cancel

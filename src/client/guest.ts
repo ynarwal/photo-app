@@ -334,6 +334,7 @@ async function albumRequest(path: string, name: string): Promise<Response | null
 function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
   albumNameMode = mode;
   byId("album-name-title").textContent = mode === "new" ? "New album" : "Rename album";
+  byId("album-name-save").textContent = mode === "new" ? "Create album" : "Rename album";
   albumNameInput!.value = current;
   albumNameError!.hidden = true;
   albumNameSheet!.showModal();

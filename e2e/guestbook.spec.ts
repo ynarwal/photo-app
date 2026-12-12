@@ -49,7 +49,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await hostNote.getByRole("button", { name: "Delete message from Cleo" }).click();
   const confirm = host.locator("#gb-delete-sheet");
   await expect(confirm).toBeVisible();
-  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  await confirm.getByRole("button", { name: "Delete message", exact: true }).click();
   await expect(host.locator("#gb-list li")).toHaveCount(0);
   await expect(host.locator("#gb-empty")).toBeVisible();
 

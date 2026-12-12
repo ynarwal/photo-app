@@ -383,7 +383,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       </div>
       <div id="page-config" hidden data-config={JSON.stringify(pageConfig(p))}></div>
       <template id="name-form-template">
-        <NameForm event={event} value="" error="" button="Save" />
+        <NameForm event={event} value="" error="" button="Save name" />
       </template>
       <template id="check-badge-template">
         <CheckBadge />
