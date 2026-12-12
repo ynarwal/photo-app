@@ -106,3 +106,20 @@ test("slideshow drops a photo the host deleted", async ({ browser, page }) => {
   }
   expect(requested.filter((url) => url.endsWith(goneUrl))).toEqual([]);
 });
+
+test("a tap on a touch screen shows the slideshow controls", async ({ browser }) => {
+  const host = await signedInHost(browser, `show-tap-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Tap ${RUN}`);
+  const context = await browser.newContext({ hasTouch: true });
+  await context.addCookies(await host.context().cookies());
+  const tablet = await context.newPage();
+  await tablet.goto(`${path}/slideshow`);
+
+  const controls = tablet.locator("#controls");
+  await expect(controls).toHaveJSProperty("hidden", true);
+  await tablet.touchscreen.tap(200, 200);
+  await expect(controls).toHaveJSProperty("hidden", false);
+  await expect(tablet.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(controls).toHaveJSProperty("hidden", true, { timeout: 8_000 });
+  await context.close();
+});

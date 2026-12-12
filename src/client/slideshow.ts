@@ -137,9 +137,12 @@ function togglePause() {
   else if (started) timer = setTimeout(advance, SLIDE_MS);
 }
 
-document.addEventListener("click", (e) => {
+function showControlsUnlessOnThem(e: Event) {
   if (!controls.contains(e.target as Node)) showControls();
-});
+}
+document.addEventListener("click", showControlsUnlessOnThem);
+document.addEventListener("pointerdown", showControlsUnlessOnThem);
+document.addEventListener("mousemove", showControls);
 document.addEventListener("keydown", (e) => {
   showControls();
   if (e.key === "ArrowRight" && started) advance();
