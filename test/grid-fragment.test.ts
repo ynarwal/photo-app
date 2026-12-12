@@ -25,6 +25,7 @@ describe("grid fragment", () => {
     expect(body).toContain('data-clear="by"');
     expect(body).toContain('data-clear="sort"');
     expect(body).toContain("photos/7-a/thumb");
+    expect(body).toMatch(/<img src="[^"]*photos\/7-a\/thumb"[^>]*decoding="async"/);
     expect(body).not.toContain("photos/7-b/thumb");
   });
 
