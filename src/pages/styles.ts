@@ -184,8 +184,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
 #me { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--fg); font-size: 16px; font-weight: 700; text-transform: uppercase; }
 #count { margin: 0; color: var(--muted); font-size: 13px; }
-.banner { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 12px; margin: 0 0 4px; background: var(--line); }
-.welcome { position: relative; margin: 0 0 4px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.welcome { position: relative; margin: 0 0 4px; padding: 0; font-size: 13px; overflow-wrap: anywhere; }
 .welcome[hidden] { display: none; }
 .welcome p { margin: 3px 0; line-height: 1.25; }
 .welcome p::before { content: ""; float: right; width: 44px; height: 24px; }
@@ -256,8 +255,10 @@ body.event #top.compact #dateline, body.event #top.compact .actions { display: n
 @media (prefers-reduced-motion: reduce) { body.event #top { transition: none; } }
 body.event #top :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 body.event > :is(.welcome, #toolbar, #chips, #digest, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
-body.event > .banner { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: calc(100% - 2 * max(var(--space-md), calc((100% - var(--photos)) / 2))); }
-body.event > #top + :is(.banner, .welcome) { margin-top: var(--space-xs); }
+body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margin: 0 auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--line); }
+@media (min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; } }
+body.event > #top + .welcome { margin-top: var(--space-xs); }
+body.event > .event-cover + .welcome { margin-top: var(--space-sm); }
 body.event #toolbar { flex-wrap: nowrap; overflow: visible; padding: var(--space-sm) 0 0; margin-block: 0; }
 body.event #toolbar > * { flex: none; }
 body.event #toolbar #tabs[hidden] { display: none; }

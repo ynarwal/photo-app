@@ -8,7 +8,7 @@ const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const GUESTBOOK_CSS = `
 #guestbook { display: none; }
 body.guestbook-open #guestbook { display: block; max-width: var(--column); margin: 0 auto; padding: var(--space-md) var(--space-md) 0; }
-body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome, .banner) { display: none; }
+body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome, .event-cover) { display: none; }
 #guestbook .gb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 #guestbook h2 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
 #guestbook .hint { margin: var(--space-xs) 0 var(--space-md); color: var(--muted); }

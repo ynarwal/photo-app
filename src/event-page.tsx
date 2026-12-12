@@ -172,7 +172,7 @@ function Welcome({ event, note, cover }: { event: EventRow; note: string | null;
   const dismissedScript = `if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${jsonForScript(note ?? "")}) document.documentElement.classList.add("welcome-dismissed");`;
   return (
     <>
-      {cover ? <img class="banner" src={`/e/${event.share_token}/photos/${cover}/display`} alt="" /> : null}
+      {cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${cover}/display`} alt="" /> : null}
       {note ? (
         <>
           <div class="welcome" id="welcome">
