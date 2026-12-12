@@ -35,11 +35,11 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
   if (!event) return notFound();
   const reveal = await loadReveal(env, event.id);
   const everyone = await seesEveryone(request, env, event);
-  const rows = await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) ORDER BY created_at, rowid")
+  const rows = await env.DB.prepare("SELECT id, guest_name, album_id FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) ORDER BY created_at, rowid")
     .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token))
-    .all<{ id: string; guest_name: string }>();
+    .all<{ id: string; guest_name: string; album_id: number | null }>();
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
-  const body = { ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name })), reveal, revealed: isRevealed(reveal) };
+  const body = { ids: rows.results.map((r) => r.id), photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id) })), reveal, revealed: isRevealed(reveal) };
   return Response.json(body, { headers: { "cache-control": "no-store" } });
 }
 

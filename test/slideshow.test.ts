@@ -59,10 +59,27 @@ describe("slideshow", () => {
     await addEvent(token, "Names");
     await upload(token);
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);
-    const body = (await response.json()) as { ids: string[]; photos: { id: string; name: string }[] };
-    expect(body.photos).toEqual([{ id: body.ids[0], name: "Cleo" }]);
+    const body = (await response.json()) as { ids: string[]; photos: { id: string; name: string; album: string }[] };
+    expect(body.photos).toEqual([{ id: body.ids[0], name: "Cleo", album: "" }]);
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Cleo" } })).text();
     expect(page).toContain('id="new-photos"');
+  });
+
+  it("tags a photo uploaded into an album with that album's id", async () => {
+    const token = "b8".repeat(16);
+    await addEvent(token, "Tagged");
+    const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
+    const album = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
+      .bind(event!.id, "Ceremony", Date.now())
+      .first<{ id: number }>();
+    const body = new FormData();
+    body.append("original", new File([new Uint8Array([++uploadCount])], "a.jpg", { type: "image/jpeg" }));
+    body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+    body.append("album", String(album!.id));
+    await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Cleo" } });
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`);
+    const photos = ((await response.json()) as { photos: { album: string }[] }).photos;
+    expect(photos.map((p) => p.album)).toEqual([String(album!.id)]);
   });
 
   it("lists only this event's photos", async () => {

@@ -69,3 +69,75 @@ test("new photos from others wait behind a button, and hidden pages don't check"
   await expect(page.locator("button.open")).toHaveCount(2);
   await expect(button).toBeHidden();
 });
+
+test("the new photos count only includes photos the open tab shows", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'tabs-${RUN}@example.com', ${Date.now() + 3600000})`);
+  const hostContext = await browser.newContext();
+  await hostContext.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await hostContext.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Tabs ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const hostPath = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  await host.goto(hostPath);
+  host.once("dialog", (d) => d.accept("Ceremony"));
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.getByRole("button", { name: "New album" }).click();
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony", "Guestbook"]);
+
+  await page.goto(hostPath);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.getByRole("button", { name: "Ceremony" }).click();
+
+  const guest = await browser.newPage();
+  await guest.goto(hostPath);
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("#grid figure")).toHaveCount(2);
+
+  const button = page.locator("#new-photos");
+  await page.waitForTimeout(18000);
+  await expect(button).toBeHidden();
+
+  await page.getByRole("button", { name: "All photos" }).click();
+  await expect(button).toHaveText("1 new photo");
+  await page.getByRole("button", { name: "Ceremony" }).click();
+  await expect(button).toBeHidden();
+
+  await guest.getByRole("button", { name: "Ceremony" }).click();
+  await guest.locator("#pick").setInputFiles({ name: "d.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("#grid figure")).toHaveCount(3);
+  await expect(button).toHaveText("1 new photo", { timeout: 20000 });
+  await button.click();
+  await expect(page.locator("#grid figure:visible")).toHaveCount(1);
+  await expect(page.locator("#grid figure[data-album]:visible:not([data-album=''])")).toHaveCount(1);
+});
+
+test("under Most liked, new photos go to the end of the grid", async ({ browser, page }) => {
+  const path = await createEvent(browser, "NewPhotosLiked");
+
+  await page.goto(path);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const firstId = await page.locator("button.open").first().getAttribute("data-id");
+  await page.goto(`${path}?sort=liked`);
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  const guest = await browser.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("button.open")).toHaveCount(2);
+
+  const button = page.locator("#new-photos");
+  await expect(button).toHaveText("1 new photo", { timeout: 20000 });
+  await button.click();
+  await expect(page.locator("button.open")).toHaveCount(2);
+  await expect(page.locator("button.open").first()).toHaveAttribute("data-id", firstId!);
+});
