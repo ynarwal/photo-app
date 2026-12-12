@@ -25,6 +25,15 @@ export function setUpSheet(sheet: HTMLDialogElement) {
     startY = null;
   });
   sheet.addEventListener("pointercancel", () => { startY = null; });
+  // Real touch drags make the browser pan and cancel pointer events, but touch events still end.
+  let touchStartY: number | null = null;
+  sheet.addEventListener("touchstart", (e) => { touchStartY = sheet.scrollTop === 0 ? e.touches[0]!.clientY : null; }, { passive: true });
+  sheet.addEventListener("touchend", (e) => {
+    const endY = e.changedTouches[0]!.clientY;
+    if (touchStartY !== null && endY - touchStartY > SWIPE_CLOSE) sheet.close();
+    touchStartY = null;
+  });
+  sheet.addEventListener("touchcancel", () => { touchStartY = null; });
   sheet.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
     const stops = [...sheet.querySelectorAll<HTMLInputElement | HTMLButtonElement>("input, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
