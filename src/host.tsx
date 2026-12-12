@@ -1361,7 +1361,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
 async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS},
-      (SELECT COUNT(*) FROM photos WHERE event_id = events.id) AS photo_count,
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1) AS photo_count,
       COALESCE(
         (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
         (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)
