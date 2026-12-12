@@ -55,7 +55,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   expect(Math.abs(s!.x + s!.width / 2 - VIEWPORT.width / 2)).toBeLessThan(2);
 });
 
-test("a long event name is shown in full at the top and cut to one line when compact", async ({ browser, page }) => {
+test("a long event name is cut to two lines at the top and one line when compact", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'band-long-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -79,11 +79,42 @@ test("a long event name is shown in full at the top and cut to one line when com
   const h1 = page.locator("#top h1");
   await expect(h1).toHaveText(name);
   const isCut = () => h1.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
-  expect(await isCut()).toBe(false);
+  expect(await isCut()).toBe(true);
+  const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  expect((await h1.boundingBox())!.height).toBeLessThanOrEqual(lineHeight * 2 + 1);
 
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(page.locator("#top")).toHaveClass(/compact/);
   expect(await isCut()).toBe(true);
+});
+
+test("a 60 character name wraps to two lines at most at 320px and the counter stays clear of it", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'band-320-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  const name = `Wide Wonderful Mmmm Weekend Wedding Mmmm Wwww ${RUN}`.padEnd(60, "M").slice(0, 60);
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await context.close();
+
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+
+  const h1 = page.locator("#top h1");
+  await expect(h1).toHaveText(name);
+  const lineHeight = await h1.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+  const title = (await h1.boundingBox())!;
+  const counter = (await page.locator("#counter").boundingBox())!;
+  expect(title.height).toBeLessThanOrEqual(lineHeight * 2 + 1);
+  expect(title.x + title.width).toBeLessThanOrEqual(counter.x);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
 test("the counter goes up after an upload and the grid is edge to edge", async ({ browser, page }) => {
