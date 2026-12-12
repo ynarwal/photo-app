@@ -72,3 +72,37 @@ test("slideshow shows photos, picks up new uploads and never shows another event
   const other = await page.request.get(`${benPath}/slideshow/photos`);
   expect(((await other.json()) as { ids: string[] }).ids).toHaveLength(1);
 });
+
+test("slideshow drops a photo the host deleted", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `show-del-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Del ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+
+  const listed = await page.request.get(`${path}/slideshow/photos`);
+  const ids = ((await listed.json()) as { ids: string[] }).ids;
+  expect(ids).toHaveLength(2);
+  const [gone, kept] = ids as [string, string];
+
+  const requested: string[] = [];
+  host.on("request", (req) => requested.push(req.url()));
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveAttribute("src", /\/display$/);
+
+  runSql(`DELETE FROM photos WHERE id = '${gone}'`);
+  const polled = host.waitForResponse((res) => res.url().endsWith("/slideshow/photos"), { timeout: 30_000 });
+  await polled;
+  const keptUrl = `${path}/photos/${kept}/display`;
+  const goneUrl = `${path}/photos/${gone}/display`;
+  const shown = host.locator("#stage img.on");
+  await expect(shown).toHaveAttribute("src", keptUrl, { timeout: 15_000 });
+
+  requested.length = 0;
+  for (let i = 0; i < 3; i++) {
+    await host.waitForTimeout(5_000);
+    expect(await shown.getAttribute("src")).not.toBe(goneUrl);
+    expect(await host.locator(`#stage img.on[data-id="${gone}"]`).count()).toBe(0);
+  }
+  expect(requested.filter((url) => url.endsWith(goneUrl))).toEqual([]);
+});
