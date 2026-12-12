@@ -72,6 +72,21 @@ if (coverChange) {
   });
 }
 
+const reviewSheet = document.getElementById("review-sheet") as HTMLDialogElement | null;
+if (reviewSheet) {
+  const photo = document.getElementById("review-photo") as HTMLImageElement;
+  document.addEventListener("click", (e) => {
+    const thumb = (e.target as Element).closest<HTMLElement>(".view-pending");
+    if (!thumb) return;
+    const id = thumb.dataset.id!;
+    photo.src = `${reviewSheet.dataset.photoBase}${id}/display`;
+    photo.alt = `Photo by ${thumb.dataset.name}`;
+    (document.getElementById("review-approve") as HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/approve`;
+    (document.getElementById("review-delete") as HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/delete`;
+    openSheet(reviewSheet);
+  });
+}
+
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const hasOwnAction = submitter?.hasAttribute("formaction") ?? false;
   const action = hasOwnAction ? submitter!.formAction : form.action;
