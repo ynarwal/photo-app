@@ -917,7 +917,8 @@ async function checkNewPhotos() {
   const known = new Set([...grid.querySelectorAll("button.open")].map((b) => b.dataset.id));
   const listed = (await res.json()).photos;
   if (listed.length > 0) newestChecked = listed[listed.length - 1].id;
-  const fresh = listed.filter((p) => !known.has(p.id) && (BY === "" || p.name === BY));
+  const waitingIds = new Set(query === "" ? [] : waitingPhotos.map((p) => p.id));
+  const fresh = listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
   waitingPhotos = query === "" ? fresh : [...waitingPhotos, ...fresh];
   showWaiting();
 }
