@@ -36,6 +36,15 @@ test("the sample's shutter explains it's a sample instead of opening the photo p
   await expect(sheet).toBeHidden();
 });
 
+test("the sample grid ends with a Create an event button that opens sign-in", async ({ page }) => {
+  await page.goto("/demo");
+  const end = page.locator("#demo-end");
+  await end.scrollIntoViewIfNeeded();
+  await expect(end).toContainText("That's the sample. Your event looks like this.");
+  await end.getByRole("link", { name: "Create an event" }).click();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+});
+
 test("a visitor can open a sample photo, read its comments and like it", async ({ page }) => {
   await page.goto("/demo");
   await page.locator("#grid button.open").first().click();
