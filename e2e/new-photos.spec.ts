@@ -143,3 +143,32 @@ test("under Most liked, new photos go to the end of the grid", async ({ browser,
   await expect(page.locator("button.open")).toHaveCount(2);
   await expect(page.locator("button.open").first()).toHaveAttribute("data-id", firstId!);
 });
+
+test("a hidden tab shows the number of new photos in its title and resets when visible", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const path = await createEvent(browser, "NewPhotosTitle");
+
+  await page.goto(path);
+  await joinAs(page, "Alma");
+  const title = await page.title();
+  expect(title).toContain("NewPhotosTitle");
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+
+  const guest = await browser.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("button.open")).toHaveCount(1);
+
+  await expect(page).toHaveTitle(`(1) ${title}`, { timeout: 45000 });
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page).toHaveTitle(title);
+});
