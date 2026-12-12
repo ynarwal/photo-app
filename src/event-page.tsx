@@ -1269,11 +1269,32 @@ commentsBtn.addEventListener("click", openComments);
 commentsScrim.addEventListener("click", closeComments);
 document.getElementById("comments-close").addEventListener("click", closeComments);
 let commentsStartY = null;
-commentsPanel.addEventListener("pointerdown", (e) => { commentsStartY = e.clientY; });
-commentsPanel.addEventListener("pointerup", (e) => {
-  if (commentsStartY !== null && e.clientY - commentsStartY > SWIPE_DISTANCE) closeComments();
+function dragCommentsTo(dy) {
+  commentsPanel.style.transform = dy > 0 ? "translateY(" + dy + "px)" : "";
+}
+function endCommentsDrag(e) {
+  if (commentsStartY === null) return;
+  const dy = e.clientY - commentsStartY;
   commentsStartY = null;
+  if (e.type === "pointerup" && dy > SWIPE_DISTANCE) {
+    commentsPanel.style.transform = "";
+    closeComments();
+    return;
+  }
+  commentsPanel.classList.add("springing");
+  commentsPanel.style.transform = "";
+  setTimeout(() => commentsPanel.classList.remove("springing"), 200);
+}
+commentsPanel.addEventListener("pointerdown", (e) => {
+  if (WIDE.matches) return;
+  commentsPanel.classList.remove("springing");
+  commentsStartY = e.clientY;
 });
+commentsPanel.addEventListener("pointermove", (e) => {
+  if (commentsStartY !== null) dragCommentsTo(e.clientY - commentsStartY);
+});
+commentsPanel.addEventListener("pointerup", endCommentsDrag);
+commentsPanel.addEventListener("pointercancel", endCommentsDrag);
 commentsPanel.addEventListener("keydown", (e) => {
   if (e.key !== "Tab" || WIDE.matches) return;
   const stops = [...commentsPanel.querySelectorAll("input, button")].filter((el) => !el.disabled);
