@@ -65,9 +65,13 @@ const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
 const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
-function LikeButton({ liked, count }: { liked: boolean; count: number }) {
+function likeLabel(name: string, count: number): string {
+  return `Like photo by ${name}, ${count} ${count === 1 ? "like" : "likes"}`;
+}
+
+function LikeButton({ liked, count, name }: { liked: boolean; count: number; name: string }) {
   return (
-    <button type="button" class="like" aria-pressed={String(liked)} aria-label="Like">
+    <button type="button" class="like" aria-pressed={String(liked)} aria-label={likeLabel(name, count)}>
       {raw(HEART)}
       <span class="n">{count}</span>
     </button>
@@ -102,7 +106,7 @@ function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHo
         <CheckBadge />
       </button>
       {photo.pending === 1 ? <PendingLabel /> : null}
-      <LikeButton liked={photo.liked === 1} count={photo.likes} />
+      <LikeButton liked={photo.liked === 1} count={photo.likes} name={photo.guest_name} />
       {isHost ? <StarButton starred={photo.starred === 1} /> : null}
     </figure>
   );
@@ -1013,6 +1017,12 @@ function updateCount() {
   const hasGuestbookTab = !!document.getElementById("guestbook-tab");
   document.getElementById("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
 }
+function setLikeLabel(figure) {
+  const like = figure.querySelector("button.like");
+  const name = figure.querySelector("button.open").dataset.name;
+  const count = Number(like.querySelector(".n").textContent);
+  like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
+}
 function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "") {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
@@ -1031,7 +1041,8 @@ function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "") {
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
   figure.append(button);
   if (pending) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<PendingLabel />))});
-  figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<LikeButton liked={false} count={0} />))});
+  figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<LikeButton liked={false} count={0} name="" />))});
+  setLikeLabel(figure);
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<StarButton starred={false} />))});
   if (tile) tile.replaceWith(figure);
   else if (SORT === "newest") grid.prepend(figure); else grid.append(figure);
@@ -1336,6 +1347,7 @@ async function toggleLike(figure) {
   const showLike = (isLiked, count) => {
     button.setAttribute("aria-pressed", String(isLiked));
     countEl.textContent = count;
+    setLikeLabel(figure);
     if (current && current.closest("figure") === figure) syncLike();
   };
   showLike(!wasLiked, String(Math.max(0, Number(oldCount) + (wasLiked ? -1 : 1))));
