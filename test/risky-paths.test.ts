@@ -93,7 +93,7 @@ describe("photo files", () => {
     expect(await original.text()).toBe(`orig-${photo}`);
 
     const download = await get(`/e/${t}/photos/${photo}/original?download`);
-    expect(download.headers.get("content-disposition")).toBe('attachment; filename="ana-bo-s-party-aaaaaaaa.png"');
+    expect(download.headers.get("content-disposition")).toBe("attachment; filename=\"ana-bo-s-party-aaaaaaaa.png\"; filename*=UTF-8''ana-bo-s-party-aaaaaaaa.png");
     expect(download.headers.get("content-type")).toBe("image/png");
 
     const thumbDownload = await get(`/e/${t}/photos/${photo}/thumb?download`);
@@ -106,14 +106,14 @@ describe("photo files", () => {
     const photo = "aaaaaaaa-4444-4444-4444-444444444444";
     await addPhoto(id, photo, { type: "image/x-odd" });
     const download = await get(`/e/${t}/photos/${photo}/original?download`);
-    expect(download.headers.get("content-disposition")).toBe('attachment; filename="photo-aaaaaaaa.jpg"');
+    expect(download.headers.get("content-disposition")).toBe("attachment; filename=\"photo-aaaaaaaa.jpg\"; filename*=UTF-8''photo-aaaaaaaa.jpg");
 
     const long = "b3".repeat(16);
     const longId = await makeEvent(long, `--${"x".repeat(60)}--`);
     const other = "aaaaaaaa-5555-5555-5555-555555555555";
     await addPhoto(longId, other);
     const res = await get(`/e/${long}/photos/${other}/original?download`);
-    expect(res.headers.get("content-disposition")).toBe(`attachment; filename="${"x".repeat(40)}-aaaaaaaa.jpg"`);
+    expect(res.headers.get("content-disposition")).toBe(`attachment; filename="${"x".repeat(40)}-aaaaaaaa.jpg"; filename*=UTF-8''${"x".repeat(40)}-aaaaaaaa.jpg`);
   });
 
   it("is 404 when the file is missing from storage", async () => {

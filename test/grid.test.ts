@@ -97,7 +97,7 @@ describe("photo grid", () => {
     const plain = await exports.default.fetch(base);
     expect(plain.headers.get("content-disposition")).toBeNull();
     const saved = await exports.default.fetch(`${base}?download=1`);
-    expect(saved.headers.get("content-disposition")).toBe(`attachment; filename="party-${id.slice(0, 8)}.jpg"`);
+    expect(saved.headers.get("content-disposition")).toBe(`attachment; filename="party-${id.slice(0, 8)}.jpg"; filename*=UTF-8''party-${id.slice(0, 8)}.jpg`);
     const other = await exports.default.fetch(`${ORIGIN}/e/${"7".repeat(32)}/photos/${id}/original?download=1`);
     expect(other.status).toBe(404);
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } })).text();
