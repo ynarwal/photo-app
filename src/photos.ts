@@ -122,10 +122,13 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     id = copy.id;
     isPending = copy.approved === 0;
   } else {
+    const puts = [
+      env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } }),
+      env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
+      display ? env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } }) : null,
+    ];
     try {
-      await env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type } });
-      await env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } });
-      if (display) await env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } });
+      await Promise.all(puts);
       const inserted = await env.DB.prepare(
         "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
@@ -139,6 +142,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
         isPending = winner!.approved === 0;
       }
     } catch (err) {
+      // Promise.all rejects early; let the other writes land so the delete removes them.
+      await Promise.allSettled(puts);
       await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
       throw err;
     }
