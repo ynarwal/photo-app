@@ -32,7 +32,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
-  await expect(page.locator(".banner")).toHaveCount(0);
+  await expect(page.locator(".event-cover")).toHaveCount(0);
 
   await host.reload();
   await host.getByLabel("Welcome note").fill("Thanks for coming!\nAdd your photos below.");
@@ -41,7 +41,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
   await page.reload();
-  await expect(page.locator(".banner")).toBeVisible();
+  await expect(page.locator(".event-cover")).toBeVisible();
   await expect(page.locator(".welcome")).toContainText("Thanks for coming!");
   await expect(page.locator(".welcome br")).toHaveCount(1);
   const add = await page.locator("#add").boundingBox();
@@ -76,10 +76,11 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
   await page.reload();
-  await expect(page.locator(".banner")).toBeVisible();
-  const banner = await page.locator(".banner").boundingBox();
-  expect(banner!.width / banner!.height).toBeCloseTo(16 / 7, 1);
-  expect(banner!.x + banner!.width).toBeLessThanOrEqual(page.viewportSize()!.width - 16);
+  await expect(page.locator(".event-cover")).toBeVisible();
+  const cover = await page.locator(".event-cover").boundingBox();
+  expect(cover!.width / cover!.height).toBeCloseTo(4 / 3, 1);
+  expect(cover!.x).toBe(0);
+  expect(cover!.width).toBe(page.viewportSize()!.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   const row = await page.locator("#grid figure").first().boundingBox();
   expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
@@ -88,7 +89,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await expect(page.locator(".welcome")).toBeHidden();
   await page.reload();
   await expect(page.locator(".welcome")).toBeHidden();
-  await expect(page.locator(".banner")).toBeVisible();
+  await expect(page.locator(".event-cover")).toBeVisible();
 });
 
 test("the host event page shows one small cover preview and picks a cover from a sheet", async ({ browser, page }) => {
@@ -122,11 +123,11 @@ test("the host event page shows one small cover preview and picks a cover from a
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(1);
 
   await page.reload();
-  await expect(page.locator(".banner")).toBeVisible();
+  await expect(page.locator(".event-cover")).toBeVisible();
 
   await host.getByRole("button", { name: "Change" }).click();
   await host.getByRole("button", { name: "No cover" }).click();
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
   await page.reload();
-  await expect(page.locator(".banner")).toHaveCount(0);
+  await expect(page.locator(".event-cover")).toHaveCount(0);
 });
