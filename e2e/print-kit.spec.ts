@@ -58,6 +58,24 @@ test("host prints a table tent with an upside-down back and a Letter welcome sig
   await expect(host.locator(".sheet .url")).toContainText(link.replace("https://", ""));
 });
 
+test("host edits the instruction line and sees it on the table tent", async ({ browser }) => {
+  const { host } = await hostWithEvent(browser, "line", "browser");
+  await host.getByRole("link", { name: "Print kit" }).click();
+  await host.getByRole("link", { name: "Table tent" }).click();
+  const field = host.getByLabel("Line telling guests what to do");
+  await expect(field).toHaveValue("Scan to add your photos, no app needed");
+  await expect(field).toHaveAttribute("maxlength", "60");
+
+  await field.fill("Share your photos of Maya and Theo");
+  await host.getByRole("button", { name: "Save" }).click();
+  await expect(host).toHaveURL(/layout=tent/);
+  await expect(host.locator(".sheet .how")).toHaveCount(2);
+  await expect(host.locator(".sheet .how").last()).toHaveText("Share your photos of Maya and Theo");
+
+  await host.reload();
+  await expect(host.getByLabel("Line telling guests what to do")).toHaveValue("Share your photos of Maya and Theo");
+});
+
 test("host opens the Messages sheet, copies the invite and shares the reminder", async ({ browser }) => {
   const { host, name, link } = await hostWithEvent(browser, "msg", "stub");
   await host.getByRole("button", { name: "Messages" }).click();
