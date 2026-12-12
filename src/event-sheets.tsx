@@ -113,6 +113,9 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           </fieldset>
         </form>
         {isHost ? (
+          <button type="button" id="by-delete" class="secondary" hidden></button>
+        ) : null}
+        {isHost ? (
           <div id="album-tools">
             <button type="button" id="album-new" class="secondary">
               New album
@@ -163,7 +166,18 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
               </button>
             </form>
           </dialog>
-          <dialog id="album-delete-sheet" class="sheet" aria-labelledby="album-delete-title">
+          <dialog id="by-delete-sheet" class="sheet" aria-labelledby="by-delete-title">
+            <h2 id="by-delete-title"></h2>
+            <p class="hint">This can’t be undone.</p>
+            <p id="by-delete-error" class="error" role="alert" hidden></p>
+            <button type="button" id="by-delete-confirm" class="danger">
+              Delete photos
+            </button>
+            <button type="button" id="by-delete-cancel" class="secondary">
+              Cancel
+            </button>
+          </dialog>
+          <dialog id="album-delete-sheet"class="sheet" aria-labelledby="album-delete-title">
             <h2 id="album-delete-title">Delete this album?</h2>
             <p class="hint">Its photos stay in All photos.</p>
             <p id="album-delete-error" class="error" role="alert" hidden></p>

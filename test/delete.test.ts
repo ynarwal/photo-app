@@ -179,3 +179,45 @@ describe("deleting several selected photos at once", () => {
     expect((await bulk(token, ["nope"], "guest_name=Ann")).status).toBe(400);
   });
 });
+
+describe("deleting every photo by one guest", () => {
+  const upload = async (token: string, name: string) => {
+    const body = new FormData();
+    body.append("original", jpeg(7 + ++uploadCount));
+    body.append("thumb", jpeg(3));
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}` } });
+    return ((await res.json()) as { id: string }).id;
+  };
+  const deleteBy = (token: string, name: string, cookie: string) =>
+    exports.default.fetch(`${ORIGIN}/e/${token}/photos/delete-by`, {
+      method: "POST",
+      headers: { cookie, "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+  const exists = async (id: string) => (await env.DB.prepare("SELECT id FROM photos WHERE id = ?").bind(id).first()) !== null;
+
+  it("removes only that guest's photos in that event", async () => {
+    const token = "5".repeat(32);
+    const otherToken = "4".repeat(32);
+    await setup(token, "by-owner@example.com");
+    await setup(otherToken, "by-owner2@example.com");
+    const sam = [await upload(token, "Sam"), await upload(token, "Sam")];
+    const ann = await upload(token, "Ann");
+    const samElsewhere = await upload(otherToken, "Sam");
+    const owner = await signIn("by-owner@example.com", "tok-by-owner");
+    const res = await deleteBy(token, "Sam", owner);
+    expect(await res.json()).toEqual({ deleted: 2 });
+    expect(await exists(sam[0]!)).toBe(false);
+    expect(await exists(sam[1]!)).toBe(false);
+    expect(await exists(ann)).toBe(true);
+    expect(await exists(samElsewhere)).toBe(true);
+  });
+
+  it("refuses anyone but the host", async () => {
+    const token = "3".repeat(32);
+    await setup(token, "by-owner3@example.com");
+    const sam = await upload(token, "Sam");
+    expect((await deleteBy(token, "Sam", "guest_name=Sam")).status).toBe(403);
+    expect(await exists(sam)).toBe(true);
+  });
+});
