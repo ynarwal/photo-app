@@ -225,6 +225,13 @@ for (const bar of bars) {
   bar.addEventListener("mouseenter", show);
   bar.addEventListener("focus", show);
 }
+const chartSvg = document.querySelector<SVGElement>("svg.hours")!;
+chartSvg.addEventListener("click", (e) => {
+  const box = chartSvg.getBoundingClientRect();
+  const share = (e.clientX - box.left) / box.width;
+  const hour = Math.min(bars.length - 1, Math.max(0, Math.floor(share * bars.length)));
+  readout.textContent = bars[hour]!.dataset.label ?? "";
+});
 
 const qrSheet = document.getElementById("qr-sheet") as HTMLDialogElement;
 document.getElementById("show-qr")!.addEventListener("click", () => openSheet(qrSheet));
