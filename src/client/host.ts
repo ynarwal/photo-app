@@ -120,6 +120,7 @@ settingsSheets.addEventListener("submit", (e) => {
   e.preventDefault();
   void saveInPlace(form, (page) => {
     refreshSettings(page);
+    if (form.classList.contains("just-me") && !page.getElementById("challenges")) document.getElementById("challenges")?.remove();
     document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
     for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = page.getElementById(message.id)!.textContent;
   });
