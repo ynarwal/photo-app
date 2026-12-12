@@ -87,6 +87,16 @@ if (reviewSheet) {
   });
 }
 
+const reviewDeleteSheet = document.getElementById("review-delete-sheet") as HTMLDialogElement | null;
+if (reviewDeleteSheet) {
+  document.addEventListener("click", (e) => {
+    const button = (e.target as Element).closest<HTMLElement>(".delete-pending");
+    if (!button) return;
+    (document.getElementById("review-delete-form") as HTMLFormElement).action = `${reviewDeleteSheet.dataset.reviewBase}${button.dataset.id}/delete`;
+    openSheet(reviewDeleteSheet);
+  });
+}
+
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const hasOwnAction = submitter?.hasAttribute("formaction") ?? false;
   const action = hasOwnAction ? submitter!.formAction : form.action;
