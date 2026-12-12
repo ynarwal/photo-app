@@ -11,7 +11,7 @@ describe("home page", () => {
     expect(page).toContain('<b class="shutter">');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="phone"')).toBeLessThan(page.indexOf("How it works"));
-    expect(page).toContain('<header class="appbar"><strong>Photos</strong><a href="/login">Sign in</a></header>');
+    expect(page).toContain('<header class="band">\n<div class="brand"><strong>Photos</strong><a href="/login">Sign in</a></div>');
   });
 
   it("serves the landing page as HTML", async () => {

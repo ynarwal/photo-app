@@ -67,8 +67,8 @@ ${previewTags("Photos: one link for everyone's photos", LANDING_SUBHEAD)}
 ${STYLES}
 </head>
 <body class="landing">
-<header class="appbar"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></header>
-<main>
+<header class="band">
+<div class="brand"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></div>
 <div class="top">
 <div class="hero">
 <h1>One link for everyone's photos.</h1>
@@ -84,6 +84,8 @@ ${STYLES}
 </div>
 </a>
 </div>
+</header>
+<main>
 <section class="how" aria-labelledby="how-title">
 <h2 id="how-title">How it works</h2>
 <ol class="steps">${steps}</ol>
