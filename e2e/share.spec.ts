@@ -41,6 +41,27 @@ test("host sees Share only when the browser can share, and the QR fits the scree
   expect(shared).toEqual([{ title: name, text: name, url: link }]);
 });
 
+test("tapping the short link shows the full link, and tapping again shortens it", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'expand-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 390, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Expand ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const linkText = host.locator("section.event .link");
+  const link = await linkText.evaluate((el) => (el as HTMLElement).dataset.link!);
+  const short = (await linkText.textContent())!;
+  expect(short).toContain("…");
+  await linkText.click();
+  await expect(linkText).toHaveText(link);
+  await linkText.click();
+  await expect(linkText).toHaveText(short);
+});
+
 for (const scheme of ["light", "dark"] as const) {
   test(`QR tile is white in ${scheme} mode and Copy puts the full link on the clipboard`, async ({ browser }) => {
     const token = randomBytes(32).toString("hex");

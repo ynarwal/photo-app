@@ -209,6 +209,19 @@ for (const bar of bars) {
 const qrSheet = document.getElementById("qr-sheet") as HTMLDialogElement;
 document.getElementById("show-qr")!.addEventListener("click", () => openSheet(qrSheet));
 document.querySelector(".print")!.addEventListener("click", () => print());
+const linkText = document.querySelector<HTMLElement>(".linkrow .link")!;
+function toggleLink() {
+  const isOpen = linkText.classList.toggle("open");
+  linkText.textContent = isOpen ? linkText.dataset.link! : linkText.dataset.short!;
+  linkText.setAttribute("aria-expanded", String(isOpen));
+}
+linkText.addEventListener("click", toggleLink);
+linkText.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    toggleLink();
+  }
+});
 document.querySelector<HTMLElement>(".copy")!.addEventListener("click", async (e) => {
   await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);
   showToast("Copied");

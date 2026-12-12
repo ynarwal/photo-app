@@ -468,7 +468,8 @@ const HOST_EVENT_CSS = `
 .appbar:has(.counter) .back { color: var(--print-white); }
 .sharecard .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; margin-bottom: 16px; }
 .sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 0; padding-left: 16px; }
-.sharecard .linkrow .link { flex: 1 1 auto; }
+.sharecard .linkrow .link { flex: 1 1 auto; cursor: pointer; }
+.linkrow .link.open { white-space: normal; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
 .settings-group { margin-bottom: 16px; }
@@ -572,7 +573,7 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
       <h2 class="section-label">Share with guests</h2>
       <div class="group">
         <div class="linkrow">
-          <span class="link" data-link={link} title={link}>
+          <span class="link" data-link={link} data-short={shortLink(link)} role="button" tabindex={0} aria-expanded="false" title={link}>
             {shortLink(link)}
           </span>
           <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
