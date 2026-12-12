@@ -61,3 +61,30 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await guestContext.close();
   await context.close();
 });
+
+test("on a 1600px screen the shutter floats inside the grid's bottom right corner", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'huge-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 1600, height: 800 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const page = await context.newPage();
+  await page.goto("/host/new");
+  await page.getByLabel("Event name").fill(`Huge ${RUN}`);
+  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByRole("button", { name: "Create event" }).click();
+  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  const guestContext = await browser.newContext({ viewport: { width: 1600, height: 800 } });
+  const guest = await guestContext.newPage();
+  await guest.goto(new URL(link).pathname);
+  await joinAs(guest, "Dana");
+
+  const shutter = (await guest.getByRole("button", { name: "Add photos" }).boundingBox())!;
+  const gridRight = 1600 / 2 + 600;
+  expect(shutter.x + shutter.width).toBeLessThanOrEqual(gridRight);
+  expect(gridRight - (shutter.x + shutter.width)).toBeGreaterThanOrEqual(23);
+  expect(800 - (shutter.y + shutter.height)).toBeLessThanOrEqual(48);
+  await guestContext.close();
+  await context.close();
+});
