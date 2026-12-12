@@ -12,7 +12,7 @@ a { color: var(--link); }
 section.event { border-top: 1px solid var(--line); }
 .appbar + section.event { border-top: 0; }
 a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; color: var(--fg); text-decoration: none; }
-a.row .cover { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--muted); }
+a.row .cover { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--fg); }
 a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 a.row strong { font-size: 17px; }
 a.row small { color: var(--muted); font-size: 13px; }

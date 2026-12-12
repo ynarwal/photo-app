@@ -114,6 +114,31 @@ it("lifts raised surfaces above the page in light mode with readable muted text"
   expect(contrast(resolve(light, "muted"), raised)).toBeGreaterThanOrEqual(4.5);
 });
 
+function blend(fg: string, bg: string, alpha: number) {
+  const mixed = [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)));
+  return "#" + mixed.map((c) => c.toString(16).padStart(2, "0")).join("");
+}
+
+it("keeps every documented text and background pair at 4.5:1 in both themes", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
+  const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
+  for (const [theme, v] of [["dark", dark], ["light", light]] as const) {
+    const color = (name: string) => resolve(v, name);
+    const pairs: [string, string, string][] = [
+      ["muted on page", color("muted"), color("bg")],
+      ["muted on raised sheet", color("muted"), color("raised")],
+      ["initial on cover tile", color("fg"), color("line")],
+      ["danger red on page", color("void-red"), color("bg")],
+      ["welcome text", color("print-white"), color("wrapper-cobalt")],
+      ["welcome heading", blend(color("print-white"), color("wrapper-cobalt"), 0.8), color("wrapper-cobalt")],
+    ];
+    for (const [name, fg, bg] of pairs) {
+      expect(contrast(fg, bg), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});
+
 const SOURCE_FILES =import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
   ["#1f4fd8", "#163a9e", "#ffd23f", "#111214", "#1c1d21", "#000000", "#f4f5f7", "#0f1115", "#8b8f98", "#5b606b", "#2a2c31", "#d5d8de", "#e5484d"],
