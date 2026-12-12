@@ -1467,10 +1467,17 @@ let total = 0;
 let finished = 0;
 let failed = 0;
 let blocked = 0;
+const SUCCESS_STATUS_MS = 4000;
+let hideStatusTimer = 0;
 function showStatus() {
+  clearTimeout(hideStatusTimer);
   status.hidden = total === 0;
   if (finished + failed + blocked < total) { status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed - blocked); return; }
-  if (!failed && !blocked) { status.textContent = "All " + total + " uploaded"; return; }
+  if (!failed && !blocked) {
+    status.textContent = "All " + total + " uploaded";
+    hideStatusTimer = setTimeout(() => { status.hidden = true; }, SUCCESS_STATUS_MS);
+    return;
+  }
   if (!failed) { status.textContent = blocked + (blocked === 1 ? " photo can't be uploaded. Tap it to see why." : " photos can't be uploaded. Tap one to see why."); return; }
   const button = document.createElement("button");
   button.type = "button";

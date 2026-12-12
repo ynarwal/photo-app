@@ -121,6 +121,7 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
   await expect(page.locator("button.open")).toHaveCount(2);
   await expect(page.locator("#status")).toHaveText("All 2 uploaded");
   await expect(add).toBeInViewport();
+  await expect(page.locator("#status")).toBeHidden({ timeout: 8000 });
 });
 
 for (const scheme of ["light", "dark"] as const) {
