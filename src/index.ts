@@ -42,6 +42,14 @@ export { formatEventDate } from "./html";
 export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 
+const ROBOTS_TXT = `User-agent: *
+Allow: /$
+Allow: /demo$
+Allow: /privacy$
+Allow: /terms$
+Disallow: /
+`;
+
 async function legacyFetch(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -139,6 +147,7 @@ app.onError((error, c) => {
 });
 
 app.get("/health", () => Response.json({ status: "ok" }));
+app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/login", () => loginPage());
 app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
