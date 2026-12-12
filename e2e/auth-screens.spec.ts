@@ -27,3 +27,31 @@ test("guest name prompt focuses the name field and shows the button without scro
   await expect(sheet.getByLabel("Your name")).toBeFocused();
   await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
 });
+
+test("the sign-in pop-up offers Send again after a 30 second countdown", async ({ page }) => {
+  await page.clock.install();
+  let sent = 0;
+  await page.route("**/login", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    sent += 1;
+    return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create an event" }).click();
+  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  await sheet.getByLabel("Email").fill(`resend-${RUN}@example.com`);
+  await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
+
+  const resend = sheet.locator("#signin-resend");
+  await expect(resend).toBeDisabled();
+  await expect(resend).toHaveText("Send again in 30s");
+  await page.clock.fastForward(10_000);
+  await expect(resend).toHaveText("Send again in 20s");
+  await page.clock.fastForward(20_000);
+  await expect(resend).toBeEnabled();
+  await expect(resend).toHaveText("Send again");
+
+  await resend.click();
+  await expect.poll(() => sent).toBe(2);
+  await expect(resend).toBeDisabled();
+});

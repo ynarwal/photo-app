@@ -12,6 +12,8 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 <div id="signin-sent-view" hidden>
 <h2>Check your email</h2>
 <p class="hint">We sent you a sign-in link.</p>
+<p id="signin-resend-error" class="error" role="alert" hidden></p>
+<button type="button" id="signin-resend" class="secondary" disabled>Send again</button>
 <button type="button" id="signin-again" class="secondary">Use a different email</button>
 </div>
 </dialog>`;
@@ -23,7 +25,37 @@ const form = document.getElementById("signin-form");
 const error = document.getElementById("signin-error");
 const formView = document.getElementById("signin-form-view");
 const sentView = document.getElementById("signin-sent-view");
+const resend = document.getElementById("signin-resend");
+const resendError = document.getElementById("signin-resend-error");
+const RESEND_SECONDS = 30;
+let countdown = null;
+function startCountdown() {
+  clearInterval(countdown);
+  let left = RESEND_SECONDS;
+  resend.disabled = true;
+  resend.textContent = "Send again in " + left + "s";
+  countdown = setInterval(() => {
+    left -= 1;
+    if (left > 0) {
+      resend.textContent = "Send again in " + left + "s";
+      return;
+    }
+    clearInterval(countdown);
+    resend.textContent = "Send again";
+    resend.disabled = false;
+  }, 1000);
+}
+async function requestLink() {
+  try {
+    const response = await fetch("/login", { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
+    return await response.json();
+  } catch {
+    return { ok: false, message: "We couldn't send the email. Please try again." };
+  }
+}
 function showForm() {
+  clearInterval(countdown);
+  resendError.hidden = true;
   error.hidden = true;
   sentView.hidden = true;
   formView.hidden = false;
@@ -44,13 +76,7 @@ document.getElementById("signin-again").addEventListener("click", () => {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   error.hidden = true;
-  let reply;
-  try {
-    const response = await fetch("/login", { method: "POST", body: new FormData(form), headers: { accept: "application/json" } });
-    reply = await response.json();
-  } catch {
-    reply = { ok: false, message: "We couldn't send the email. Please try again." };
-  }
+  const reply = await requestLink();
   if (!reply.ok) {
     error.textContent = reply.message;
     error.hidden = false;
@@ -58,6 +84,19 @@ form.addEventListener("submit", async (e) => {
   }
   formView.hidden = true;
   sentView.hidden = false;
+  startCountdown();
+});
+resend.addEventListener("click", async () => {
+  resend.disabled = true;
+  resendError.hidden = true;
+  const reply = await requestLink();
+  if (!reply.ok) {
+    resendError.textContent = reply.message;
+    resendError.hidden = false;
+    resend.disabled = false;
+    return;
+  }
+  startCountdown();
 });
 })();
 </script>`;

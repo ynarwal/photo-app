@@ -76,6 +76,7 @@ describe("login", () => {
   it("puts the sign-in pop-up on the landing page and the demo, keeping the /login links", async () => {
     const landing = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     expect(landing).toContain('id="signin-sheet"');
+    expect(landing).toContain('id="signin-resend"');
     expect(landing).toContain('<a class="cta" href="/login">Create an event</a>');
     const demo = await (await exports.default.fetch(`${ORIGIN}/demo`)).text();
     expect(demo).toContain('id="signin-sheet"');
