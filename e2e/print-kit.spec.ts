@@ -81,7 +81,12 @@ test("host opens the Messages sheet, copies the invite and shares the reminder",
   await host.getByRole("button", { name: "Messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator(".msg p")).toHaveCount(3);
+  await expect(sheet.locator(".msg p")).toHaveCount(4);
+  await expect(sheet.locator("#msg-thank-you")).toContainText(link);
+  const thanks = await sheet.locator("#msg-thank-you").textContent();
+  await sheet.getByRole("button", { name: "Copy thank-you" }).click();
+  await expect(sheet.getByRole("button", { name: "Copied thank-you" })).toBeVisible();
+  expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(thanks);
   await expect(sheet.locator("#msg-invite")).toContainText(name);
   await expect(sheet.locator("#msg-invite")).toContainText("Friday 15 January");
   await expect(sheet.locator("#msg-invite")).toContainText(link);
@@ -105,7 +110,7 @@ test("Messages sheet hides Share when the browser can't share", async ({ browser
   await host.getByRole("button", { name: "Messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet.getByRole("button", { name: "Copy reminder" })).toBeVisible();
-  await expect(sheet.locator(".msg-share")).toHaveCount(3);
+  await expect(sheet.locator(".msg-share")).toHaveCount(4);
   for (const button of await sheet.locator(".msg-share").all()) await expect(button).toBeHidden();
 });
 

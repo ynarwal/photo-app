@@ -9,7 +9,7 @@ export type MessageEvent = {
   inviteOnly: boolean;
 };
 
-export type ReadyMessage = { key: "invite" | "reminder" | "last-call"; label: string; noun: string; text: string };
+export type ReadyMessage = { key: "invite" | "reminder" | "last-call" | "thank-you"; label: string; noun: string; text: string };
 
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const PASSWORD_LINE = "Ask me for the password too.";
@@ -42,11 +42,17 @@ function lastCallText(event: MessageEvent): string {
   return withPassword(`Last call for photos! Scan the QR code on your table and add your favourite shots from today, no app needed. ${event.link}`, event, SPOKEN_PASSWORD_LINE);
 }
 
+function thankYouText(event: MessageEvent): string {
+  if (event.inviteOnly) return withPassword(`Thank you for celebrating with us! See and download every photo from ${event.name} with the personal link in your invite email.`, event);
+  return withPassword(`Thank you for celebrating with us! See and download every photo from ${event.name} here: ${event.link}`, event);
+}
+
 export function readyMessages(event: MessageEvent): ReadyMessage[] {
   return [
     { key: "invite", label: "Before the event", noun: "invite", text: inviteText(event) },
     { key: "reminder", label: "On the day", noun: "reminder", text: reminderText(event) },
     { key: "last-call", label: "Last call, for the MC", noun: "last call", text: lastCallText(event) },
+    { key: "thank-you", label: "After the event", noun: "thank-you", text: thankYouText(event) },
   ];
 }
 
