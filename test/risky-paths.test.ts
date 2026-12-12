@@ -84,7 +84,7 @@ describe("photo files", () => {
     expect(thumb.headers.get("content-type")).toBe("image/jpeg");
     expect(thumb.headers.get("content-disposition")).toBeNull();
     expect(await thumb.text()).toBe(`thumb-${photo}`);
-    expect(thumb.headers.get("cache-control")).toBe("private, max-age=86400");
+    expect(thumb.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
     expect(thumb.headers.get("x-content-type-options")).toBe("nosniff");
 
     const original = await get(`/e/${t}/photos/${photo}/original`);

@@ -362,7 +362,7 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
   const headers = {
     ...disposition,
     etag: object.httpEtag,
-    "cache-control": "private, max-age=86400",
+    "cache-control": "private, max-age=31536000, immutable",
     "x-content-type-options": "nosniff",
   };
   const sentEtags = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
