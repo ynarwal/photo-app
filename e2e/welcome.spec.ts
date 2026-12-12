@@ -87,7 +87,8 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   const row = await page.locator("#grid figure").first().boundingBox();
   expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
 
-  await page.getByRole("button", { name: "Dismiss welcome note" }).click();
+  await expect(page.locator("#welcome")).toHaveAttribute("aria-labelledby", "welcome-from");
+  await page.locator("#welcome").getByRole("button", { name: "Got it" }).click();
   await expect(page.locator(".welcome")).toBeHidden();
   await page.reload();
   await expect(page.locator(".welcome")).toBeHidden();

@@ -86,8 +86,8 @@ test("the change-name sheet is a bottom sheet with a heading, and Escape returns
   await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
   await chooser;
 
-  await page.locator("#menu-btn").click();
-  await expect(page.locator("#me")).toHaveText("Change your name");
+  await expect(page.locator("#me")).toHaveAttribute("aria-label", "Change your name, now Cleo");
+  await expect(page.locator("#me-initial")).toHaveText("C");
   await page.locator("#me").click();
   const sheet = page.locator("#me-sheet");
   await expect(sheet).toBeVisible();
@@ -96,7 +96,7 @@ test("the change-name sheet is a bottom sheet with a heading, and Escape returns
   expect(box!.y + box!.height).toBeGreaterThan(VIEWPORT.height - 1);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  await expect(page.locator("#menu-btn")).toBeFocused();
+  await expect(page.locator("#me")).toBeFocused();
 });
 
 test("a failed upload shows a red message on its tile and can be retried", async ({ browser, page }) => {
@@ -167,47 +167,46 @@ test("on a wide screen the name sheet is a centred dialog that Escape closes", a
   await expect(shutter).toBeFocused();
 });
 
-test("at 1280px the menu is a dropdown under the Menu button with no Close button, and Esc or an outside tap closes it", async ({ browser, page }) => {
-  const link = await newEventLink(browser, "dropdown");
+test("at 1280px your name and Download all sit in the band, and your name opens the name sheet", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "band-actions");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(link);
   await joinAs(page, "Cleo");
-  const menu = page.locator("#menu-sheet");
-  const button = (await page.locator("#menu-btn").boundingBox())!;
+  await page.locator("#pick").setInputFiles([FILE]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator("#menu-btn")).toHaveCount(0);
 
-  await page.locator("#menu-btn").click();
-  const box = (await menu.boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(button.y + button.height);
-  expect(box.y).toBeLessThan(button.y + button.height + 40);
-  expect(Math.abs(box.x + box.width - (button.x + button.width))).toBeLessThan(2);
-  await expect(menu.getByRole("button", { name: "Close" })).toHaveCount(0);
-  await expect(menu.locator(".sheet-x")).toHaveCount(0);
-  await expect(menu.getByRole("button", { name: "Change your name" })).toBeVisible();
+  const band = (await page.locator("#top").boundingBox())!;
+  const me = (await page.locator("#me").boundingBox())!;
+  const download = (await page.locator("#download-all").boundingBox())!;
+  for (const box of [me, download]) {
+    expect(box.y).toBeGreaterThanOrEqual(band.y);
+    expect(box.y + box.height).toBeLessThanOrEqual(band.y + band.height);
+  }
+  expect(download.x + download.width).toBeLessThanOrEqual(me.x);
 
+  await page.locator("#me").click();
+  await expect(page.locator("#me-sheet")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  await page.locator("#menu-btn").click();
-  await page.mouse.click(20, 400);
-  await expect(menu).toBeHidden();
+  await expect(page.locator("#me")).toBeFocused();
 });
 
-test("on a phone the menu is a bottom sheet and Select is its own button outside it", async ({ browser, page }) => {
-  const link = await newEventLink(browser, "phone-menu");
+test("on a phone your name and Download all flank the shutter, and Select is its own button", async ({ browser, page }) => {
+  const link = await newEventLink(browser, "phone-actions");
   await page.goto(link);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([FILE]);
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator("#select-toggle")).toBeVisible();
-  await expect(page.locator("#menu-sheet #select-toggle")).toHaveCount(0);
 
-  await page.locator("#menu-btn").click();
-  const menu = page.locator("#menu-sheet");
-  const box = (await menu.boundingBox())!;
-  expect(box.y + box.height).toBeGreaterThan(VIEWPORT.height - 1);
-  await expect(menu.getByRole("button", { name: "Close" })).toHaveCount(0);
-  await expect(menu.getByText("Download all")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  const shutter = (await page.locator("#add").boundingBox())!;
+  const me = (await page.locator("#me").boundingBox())!;
+  const download = (await page.locator("#download-all").boundingBox())!;
+  const shutterMid = shutter.y + shutter.height / 2;
+  for (const box of [me, download]) expect(Math.abs(box.y + box.height / 2 - shutterMid)).toBeLessThan(4);
+  expect(me.x + me.width).toBeLessThanOrEqual(shutter.x);
+  expect(download.x).toBeGreaterThanOrEqual(shutter.x + shutter.width);
+
 });
 
 test("on a wide screen the filter sheet gets a close button, hidden on a phone", async ({ browser, page }) => {
@@ -227,8 +226,8 @@ test("on a wide screen the filter sheet gets a close button, hidden on a phone",
 
 for (const scheme of ["light", "dark"] as const) {
   for (const width of [VIEWPORT.width, 1280]) {
-    test(`menu options are readable and inside the menu in ${scheme} mode at ${width}px`, async ({ browser, page }) => {
-      const link = await newEventLink(browser, `menu-${scheme}-${width}`);
+    test(`your name and Download all are readable in ${scheme} mode at ${width}px`, async ({ browser, page }) => {
+      const link = await newEventLink(browser, `actions-${scheme}-${width}`);
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 800 });
       await page.goto(link);
@@ -236,18 +235,12 @@ for (const scheme of ["light", "dark"] as const) {
       await page.locator("#pick").setInputFiles([FILE]);
       await expect(page.locator("button.open")).toHaveCount(1);
       await page.reload();
-      await page.locator("#menu-btn").click();
-      const sheet = page.locator("#menu-sheet");
-      const sheetBox = (await sheet.boundingBox())!;
-      const sheetBackground = await sheet.evaluate((el) => getComputedStyle(el).backgroundColor);
-      for (const name of ["Download all", "Change your name"]) {
-        const item = sheet.getByText(name, { exact: true });
+      const ground = page.locator(width >= 900 ? "#top" : "#bar");
+      const groundBackground = await ground.evaluate((el) => getComputedStyle(el).backgroundColor);
+      for (const label of ["Cleo", "Download all"]) {
+        const item = page.locator("#top .actions .action-label", { hasText: label });
         await expect(item).toBeVisible();
-        const color = await item.evaluate((el) => getComputedStyle(el).color);
-        expect(color).not.toBe(sheetBackground);
-        const box = (await item.boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(sheetBox.x);
-        expect(box.x + box.width).toBeLessThanOrEqual(sheetBox.x + sheetBox.width);
+        expect(await item.evaluate((el) => getComputedStyle(el).color)).not.toBe(groundBackground);
       }
     });
   }

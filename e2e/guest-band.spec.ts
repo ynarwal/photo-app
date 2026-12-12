@@ -45,7 +45,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   await expect(page.locator("#counter")).toHaveCSS("color", YELLOW);
   await expect(page.locator("#empty")).toBeVisible();
   await expect(page.locator("#empty")).toContainText("Tap the yellow button to add the first one.");
-  await expect(page.locator("#dateline")).toContainText("days left");
+  await expect(page.locator("#dateline")).not.toContainText("days left");
 
   const shutter = page.getByRole("button", { name: "Add photos" });
   await expect(shutter).toBeInViewport();
@@ -66,14 +66,14 @@ test("the counter goes up after an upload and the grid is edge to edge", async (
   await expect(page.locator("#counter")).toHaveAttribute("aria-label", "4 photos");
   await expect(page.locator("#empty")).toBeHidden();
 
-  const cols = await page.locator("#grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  const cols = await page.locator("#roll").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(cols).toBe(3);
-  const grid = await page.locator("#grid").boundingBox();
+  const grid = await page.locator("#roll").boundingBox();
   expect(grid!.x).toBe(0);
   expect(grid!.width).toBe(VIEWPORT.width);
 
   await page.setViewportSize({ width: 700, height: 740 });
-  const wide = await page.locator("#grid").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  const wide = await page.locator("#roll").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
   expect(wide).toBe(4);
 });
 

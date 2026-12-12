@@ -45,7 +45,7 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
     expect(tiles.length, size.name).toBe(2);
     await expect.poll(() => page.locator("#grid img").evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0)), size.name).toBe(true);
 
-    const tracks = await page.locator("#grid").evaluate((el) => {
+    const tracks = await page.locator("#roll").evaluate((el) => {
       const widths = getComputedStyle(el).gridTemplateColumns.split(" ").map(parseFloat);
       return { sum: widths.reduce((a, b) => a + b, 0) + 2 * (widths.length - 1), width: el.getBoundingClientRect().width };
     });

@@ -53,14 +53,6 @@ export function GuestbookTab() {
   );
 }
 
-export function GuestbookMenuItem() {
-  return (
-    <button type="button" id="menu-guestbook" class="secondary">
-      Guestbook
-    </button>
-  );
-}
-
 const OPEN_FROM_HASH = 'if (location.hash === "#guestbook") document.body.classList.add("guestbook-open");';
 
 export function Guestbook({ token, isHost }: { token: string; isHost: boolean }) {

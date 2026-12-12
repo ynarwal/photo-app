@@ -82,11 +82,11 @@ describe("Just me mode", () => {
     expect(guestPage).toContain("<h2>No photos yet</h2>");
     expect(guestPage).toContain("Photos will appear here.");
     expect(guestPage).not.toContain("yellow button");
-    expect(guestPage).toMatch(/<div id="bar" style="display: ?none/);
+    expect(guestPage).toContain('id="add" aria-label="Add photos" hidden');
 
     const hostPage = await (await call("GET", `/e/${TOKEN}`, HOST)).text();
     expect(hostPage).toContain('class="tab needs-photos" data-album="mine"');
-    expect(hostPage).not.toMatch(/<div id="bar" style="display: ?none/);
+    expect(hostPage).toContain('id="add" aria-label="Add photos">');
   });
 
   it("words the print cards and slideshow QR for viewing in Just me mode only", async () => {

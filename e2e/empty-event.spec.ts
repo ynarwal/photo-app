@@ -30,12 +30,10 @@ test("an empty event hides dead controls and points at the shutter until the fir
   expect(box!.y).toBeGreaterThan(viewport.height / 3);
   expect(box!.y + box!.height).toBeLessThan(viewport.height);
   await expect(page.locator("#empty h2")).toHaveText("No photos yet");
-  await expect(page.locator("#tabs")).toBeHidden();
+  await expect(page.locator("#tabs .tab:visible")).toHaveText(["All photos", "Guestbook"]);
   await expect(page.locator("#filter-btn")).toBeHidden();
-  await page.locator("#menu-btn").click();
   await expect(page.locator("#select-toggle")).toBeHidden();
   await expect(page.locator("#download-all")).toBeHidden();
-  await page.keyboard.press("Escape");
 
   await joinAs(page, "Zed");
   await page.locator("#pick").setInputFiles([{ name: "z.png", mimeType: "image/png", buffer: PNG }]);
@@ -43,7 +41,6 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await expect(page.locator("#empty")).toBeHidden();
   await expect(page.locator("#tabs")).toBeVisible();
   await expect(page.locator("#filter-btn")).toBeVisible();
-  await page.locator("#menu-btn").click();
   await expect(page.locator("#select-toggle")).toBeVisible();
   await expect(page.locator("#download-all")).toBeVisible();
 });

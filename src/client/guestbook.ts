@@ -139,11 +139,6 @@ tab.addEventListener("click", openGuestbook);
 tabsNav.addEventListener("click", (e) => {
   if ((e.target as Element).closest(".tab[data-album]")) closeGuestbook();
 });
-document.getElementById("menu-guestbook")?.addEventListener("click", () => {
-  byId<HTMLDialogElement>("menu-sheet").close();
-  openGuestbook();
-  scrollTo(0, 0);
-});
 byId<HTMLInputElement>("pick").addEventListener("change", () => {
   if (isOpen()) tabsNav.querySelector<HTMLButtonElement>('.tab[data-album=""]')?.click();
 });

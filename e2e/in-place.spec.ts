@@ -126,7 +126,6 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Guestbook"]);
 
   const verifyGuestStayed = await watch(guest);
-  await guest.locator("#menu-btn").click();
   await guest.locator("#me").click();
   await expect(guest.locator("#me-sheet")).toHaveAttribute("open", "");
   await expect(guest.locator("#me-sheet").getByLabel("Your name")).toHaveValue("Bob");

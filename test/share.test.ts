@@ -90,6 +90,7 @@ describe("guest name", () => {
     expect(first).toContain('<dialog id="name-sheet"');
     expect(first.match(/<dialog id="me-sheet"[\s\S]*?<\/dialog>/)![0]).not.toContain("<form");
     expect(first).not.toContain('aria-label="Change your name, now');
+    expect(first).toContain('<span class="action-label" id="me-name">Add name</span>');
 
     const saved = await submit("  Zoë  ");
     expect(saved.status).toBe(303);
@@ -98,7 +99,8 @@ describe("guest name", () => {
 
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text();
     expect(page).toContain("Mon 1 Jun");
-    expect(page).toContain('aria-label="Change your name, now Zoë">Change your name</button>');
+    expect(page).toContain('aria-label="Change your name, now Zoë">');
+    expect(page).toContain('<span class="action-icon" id="me-initial" aria-hidden="true">Z</span><span class="action-label" id="me-name">Zoë</span>');
     expect(page).toContain(`<dialog id="me-sheet" class="sheet"`);
     expect(page).not.toContain("Expires in");
   });

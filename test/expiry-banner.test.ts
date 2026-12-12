@@ -26,10 +26,11 @@ describe("expiry sheet", () => {
     expect(page).toContain(`href="/e/${token}/photos.zip"`);
   });
 
-  it("is absent more than 14 days before expiry", async () => {
+  it("is absent more than 14 days before expiry, when guests see no days left at all", async () => {
     const page = await guestPage("b2".repeat(16), 15 * DAY);
     expect(page).not.toContain('id="expiry-sheet"');
-    expect(page).toContain('<span id="days-left">');
+    expect(page).not.toContain('id="days-left"');
+    expect(page).toContain('<p id="dateline">Mon 1 Jun</p>');
   });
 
   it("goes away when the event is extended", async () => {

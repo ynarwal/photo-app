@@ -105,6 +105,6 @@ it("keeps the viewer comment button compact so the input fills the row", async (
 
 it("hides the empty-state prompt while the first photo uploads and rings focused inputs", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
-  expect(page).toContain("body.event #grid:has(> .uploading) ~ #empty { display: none; }");
+  expect(page).toContain("body.event #roll:has(.uploading) ~ #empty { display: none; }");
   expect(page).toContain("body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
 });

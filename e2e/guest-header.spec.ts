@@ -32,13 +32,12 @@ test("guest header keeps photos above the fold and lets guests change their name
   await expect(page.locator("button.open")).toHaveCount(1);
 
   await expect(page.locator("#counter")).toHaveText("001");
-  await expect(page.locator("#dateline")).toContainText("Fri 15 Jan 2027 · ");
+  await expect(page.locator("#dateline")).toHaveText("Fri 15 Jan 2027");
   await expect(page.getByText("Expires")).toHaveCount(0);
   await expect(page.locator("#admin-bar")).toHaveCount(0);
   const tile = await page.locator("button.open").first().boundingBox();
   expect(tile!.y + tile!.height).toBeLessThanOrEqual(VIEWPORT.height);
 
-  await page.locator("#menu-btn").click();
   await expect(page.locator("#select-toggle")).toBeVisible();
   await expect(page.locator("#download-all")).toBeVisible();
   await page.locator("#me").click();
@@ -48,7 +47,8 @@ test("guest header keeps photos above the fold and lets guests change their name
 
   await host.goto(new URL(link).pathname);
   await expect(host.locator("#admin-bar")).toBeVisible();
-  await expect(host.locator("#menu-btn")).toBeVisible();
+  await expect(host.locator("#me")).toBeVisible();
+  await expect(host.locator("#dateline")).toContainText("Fri 15 Jan 2027 · ");
 });
 
 test("the band clamps a long name, collapses to one short row on scroll and expands at the top", async ({ browser, page }) => {

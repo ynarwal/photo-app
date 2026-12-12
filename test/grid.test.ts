@@ -123,6 +123,6 @@ describe("event header", () => {
     expect(page).toContain("backdrop-filter: blur");
     expect(page).toContain("env(safe-area-inset-top)");
     expect(page).toContain('<span id="counter" role="img" aria-label="2 photos">002</span>');
-    expect(page).toContain("Mon 1 Jun · ");
+    expect(page).toContain('<p id="dateline">Mon 1 Jun</p>');
   });
 });

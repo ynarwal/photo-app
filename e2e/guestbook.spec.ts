@@ -19,8 +19,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   const path = new URL(link).pathname;
 
   await page.goto(path);
-  await page.locator("#menu-btn").click();
-  await page.locator("#menu-sheet").getByRole("button", { name: "Guestbook" }).click();
+  await page.locator("#guestbook-tab").click();
   await expect(page.locator("#guestbook")).toBeVisible();
   await expect(page.locator("#gb-empty")).toBeVisible();
 

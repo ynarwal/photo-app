@@ -182,7 +182,7 @@ Light mode (from `prefers-color-scheme: light`) keeps the cobalt band, the shutt
 
 The app is phone-first, but a laptop is a first-class screen too: hosts set events up there and guests browse the photos afterwards. The wrapper band always spans the full width. Photo screens (the event grid and the viewer) use the width they get, with the grid capped at 75rem and centred. Reading and form screens (sign-in, the event list, host settings, sheets) stay one column capped at 40rem and centred, because long lines are hard to read. Spacing follows a 4px base: 4, 8, 16, 24 and 32.
 
-An event screen has three fixed parts. The wrapper band sits at the top, with the event name on the left, the frame counter on the right, and the date and days left below them in Label type. The photo grid fills the middle: three square columns on phones, four from 600px, five from 900px and six from 1200px, with 2px gaps and no outer padding, so the grid runs edge to edge. On phones the bottom bar is fixed, with the shutter in the centre, a secondary action on each side, and padding for `env(safe-area-inset-bottom)`. From 900px there is no bottom bar: the shutter floats over the bottom right of the grid, 24px from its edges, and the secondary actions move into the band.
+An event screen has three fixed parts. The wrapper band sits at the top, with the event name on the left, the frame counter on the right, and the date below them in Label type. The photo grid fills the middle: three square columns on phones, four from 600px, five from 900px and six from 1200px, with 2px gaps and no outer padding, so the grid runs edge to edge. On phones the bottom bar is fixed, with the shutter in the centre, the guest's name (an initial in a cobalt circle) on the left, Download all on the right, and padding for `env(safe-area-inset-bottom)`. From 900px there is no bottom bar: the shutter floats over the bottom right of the grid, 24px from its edges, and the name and Download all move into the band as pills under the counter. There is no menu button.
 
 Tabs or filters (everyone, mine, albums) sit in one scrollable row directly under the band. They're standard tabs, not part of the wrapper.
 
@@ -205,10 +205,12 @@ The single most important control. It's a 72px yellow circle with a 4px Body Bla
 A black window with yellow tabular digits showing the event's photo count. When new photos arrive, the digits roll up one step at a time (180ms each, at most 5 steps, then it jumps to the final number). With reduced motion the number just changes. It isn't interactive.
 
 ### Wrapper band
-A full-width Wrapper Cobalt region with Wrapper Cobalt Deep along its bottom 3px. It holds the event name, the date and the days left in Label type, and the counter. When the event is close to expiry, the days-left text turns Flash Yellow on cobalt. That is the counter's one exception to the One Flash Rule, and only within the band.
+A full-width Wrapper Cobalt region with Wrapper Cobalt Deep along its bottom 3px. It holds the event name, the date in Label type, and the counter. Days left is the host's concern, so guests only see it in the last 14 days, when the days-left text turns Flash Yellow on cobalt and opens a sheet with a download link. That is the counter's one exception to the One Flash Rule, and only within the band.
 
 ### Photo grid
 Square tiles with 2px gaps. Photos the guest is still uploading appear first, dimmed to 50%, with a thin progress ring. They come up to full opacity when the upload finishes. Tapping a photo opens the viewer.
+
+The host's welcome note is the first print in the grid: a Wrapper Cobalt tile two columns wide and two rows tall, with a "From the hosts" label, the note in body type and a "Got it" pill that dismisses it on that device. A long note spans the full row instead. It shows only under All photos.
 
 ### Viewer
 A full-screen black view. Swipe sideways for the next photo and swipe down to close. The uploader's name and the actions (like, comments, download, and delete for the host) sit in a bar at the bottom that hides after 3 seconds without interaction and comes back on tap. The photo is always shown whole; comments open in a sheet on phones and never cover it. From 900px, comments sit in a panel to the right of the photo, and round previous and next buttons show on either side whenever the bar is visible, with the arrow keys doing the same.

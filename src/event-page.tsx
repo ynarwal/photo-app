@@ -8,7 +8,7 @@ import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
-import { Guestbook, GuestbookMenuItem, GuestbookTab } from "./guestbook-view";
+import { Guestbook, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, CHALLENGE_STRIP_SCRIPT, ChallengeStrip, loadChallenges, type Challenge } from "./challenges";
 import { REVEAL_CSS, RevealBand, isRevealed, loadReveal, type Reveal } from "./reveal";
 
@@ -52,6 +52,7 @@ const STAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const COMMENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
 const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
 const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
 const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
@@ -143,7 +144,7 @@ function AdminBar({ event }: { event: EventRow }) {
   );
 }
 
-function Band({ event, eventDate, count }: { event: EventRow; eventDate: string; count: number }) {
+function Band({ event, eventDate, count, isHost, name, hasPhotos }: { event: EventRow; eventDate: string; count: number; isHost: boolean; name: string; hasPhotos: boolean }) {
   const left = daysLeft(event.expires_at);
   return (
     <header id="top">
@@ -152,48 +153,63 @@ function Band({ event, eventDate, count }: { event: EventRow; eventDate: string;
         {counterDigits(count)}
       </span>
       <p id="dateline">
-        {eventDate} ·{" "}
+        {eventDate}
         {left.soon ? (
-          <button type="button" id="days-left" class="soon" aria-haspopup="dialog">
-            {left.text}
-          </button>
-        ) : (
-          <span id="days-left">{left.text}</span>
-        )}
+          <>
+            {" · "}
+            <button type="button" id="days-left" class="soon" aria-haspopup="dialog">
+              {left.text}
+            </button>
+          </>
+        ) : isHost ? (
+          <>
+            {" · "}
+            <span id="days-left">{left.text}</span>
+          </>
+        ) : null}
       </p>
       <div class="actions">
-        <button type="button" id="menu-btn" aria-haspopup="dialog">
-          Menu
+        <button type="button" id="me" aria-haspopup="dialog" aria-label={name ? `Change your name, now ${name}` : undefined}>
+          <span class="action-icon" id="me-initial" aria-hidden="true">{name ? initial(name) : raw(PLUS_ICON)}</span>
+          <span class="action-label" id="me-name">{name || "Add name"}</span>
         </button>
+        <a id="download-all" class="needs-photos" hidden={!hasPhotos} href={`/e/${event.share_token}/photos.zip`} download>
+          <span class="action-icon">{raw(DOWNLOAD_ICON)}</span>
+          <span class="action-label">Download all</span>
+        </a>
       </div>
     </header>
   );
 }
 
-function Welcome({ event, note, cover }: { event: EventRow; note: string | null; cover: string | null }) {
-  const lines = (note ?? "").split(/\r?\n/);
-  const dismissedScript = `if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${jsonForScript(note ?? "")}) document.documentElement.classList.add("welcome-dismissed");`;
+function initial(name: string): string {
+  const first = new Intl.Segmenter().segment(name)[Symbol.iterator]().next().value;
+  return (first?.segment ?? "").toUpperCase();
+}
+
+const LONG_NOTE_CHARS = 140;
+
+function WelcomeNote({ event, note, filtered }: { event: EventRow; note: string; filtered: boolean }) {
+  const lines = note.split(/\r?\n/);
+  const isLong = [...note].length > LONG_NOTE_CHARS || lines.length > 4;
+  const dismissedScript = `if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${jsonForScript(note)}) document.documentElement.classList.add("welcome-dismissed");`;
   return (
     <>
-      {cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${cover}/display`} alt="" /> : null}
-      {note ? (
-        <>
-          <div class="welcome" id="welcome">
-            <p>
-              {lines.map((line, i) => (
-                <>
-                  {i > 0 ? <br /> : null}
-                  {line}
-                </>
-              ))}
-            </p>
-            <button type="button" id="welcome-dismiss" aria-label="Dismiss welcome note">
-              ×
-            </button>
-          </div>
-          <script dangerouslySetInnerHTML={{ __html: dismissedScript }} />
-        </>
-      ) : null}
+      <article class={["welcome", isLong ? "long" : "", filtered ? "filtered" : ""].filter(Boolean).join(" ")} id="welcome" aria-labelledby="welcome-from">
+        <h2 id="welcome-from">From the hosts</h2>
+        <p>
+          {lines.map((line, i) => (
+            <>
+              {i > 0 ? <br /> : null}
+              {line}
+            </>
+          ))}
+        </p>
+        <button type="button" id="welcome-dismiss">
+          Got it
+        </button>
+      </article>
+      <script dangerouslySetInnerHTML={{ __html: dismissedScript }} />
     </>
   );
 }
@@ -204,7 +220,7 @@ function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
   return (
     <>
       <div id="toolbar">
-        <nav id="tabs" aria-label="Photos" hidden={!hasPhotos && p.albums.length === 0}>
+        <nav id="tabs" aria-label="Photos" hidden={!hasPhotos && p.albums.length === 0 && !p.guestbook}>
           <button type="button" class="tab" data-album="" aria-pressed="true">
             All photos
           </button>
@@ -361,15 +377,6 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
   const showUploaders = hasPhotos && p.uploaders.length > 0;
   return (
     <>
-      <dialog id="menu-sheet" class="sheet" aria-label="Event menu">
-        <a id="download-all" class="menu-item needs-photos" hidden={!hasPhotos} href={`/e/${event.share_token}/photos.zip`} download>
-          Download all
-        </a>
-        <button type="button" id="me" class="secondary" aria-label={name ? `Change your name, now ${name}` : undefined} hidden={!name}>
-          Change your name
-        </button>
-        {p.guestbook ? <GuestbookMenuItem /> : null}
-      </dialog>
       <dialog id="me-sheet" class="sheet" aria-labelledby="me-title">
         <div class="sheet-header">
           <h2 id="me-title">Your name</h2>
@@ -494,8 +501,8 @@ export function EventDocument({ p }: { p: PageProps }) {
   return (
     <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
-      <Band event={event} eventDate={p.eventDate} count={photos.length} />
-      <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
+      <Band event={event} eventDate={p.eventDate} count={photos.length} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
+      {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" /> : null}
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
@@ -504,10 +511,13 @@ export function EventDocument({ p }: { p: PageProps }) {
       </p>
       <button type="button" id="new-photos" class="secondary" hidden></button>
       <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
-      <div id="grid">
-        {photos.map((photo) => (
-          <Tile event={event} photo={photo} isHost={isHost} />
-        ))}
+      <div id="roll">
+        {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} filtered={p.mine || p.by !== ""} /> : null}
+        <div id="grid">
+          {photos.map((photo) => (
+            <Tile event={event} photo={photo} isHost={isHost} />
+          ))}
+        </div>
       </div>
       {isWaiting ? (
         <p id="empty" class="to-shutter" hidden={photos.length > 0}>
@@ -546,12 +556,12 @@ export function EventDocument({ p }: { p: PageProps }) {
       </div>
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
-      <div id="bar" style={p.viewOnly ? "display: none" : undefined}>
+      <div id="bar">
         <div id="progress">
           <p id="status" role="status" hidden></p>
         </div>
         <input type="file" id="pick" accept="image/*" multiple hidden />
-        <button type="button" id="add" aria-label="Add photos">
+        <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly}>
           {raw(CAMERA_ICON)}
         </button>
       </div>
@@ -687,16 +697,6 @@ const nameFormTemplate = document.createElement("template");
 nameFormTemplate.innerHTML = ${JSON.stringify(markup(<NameForm event={event} value="" error="" button="Save" />))};
 const meSheet = document.getElementById("me-sheet");
 const meButton = document.getElementById("me");
-const menuSheet = document.getElementById("menu-sheet");
-const DROPDOWN_MIN_WIDTH = 900;
-document.getElementById("menu-btn").addEventListener("click", (e) => {
-  menuSheet.showModal();
-  const isDropdown = innerWidth >= DROPDOWN_MIN_WIDTH;
-  const box = e.currentTarget.getBoundingClientRect();
-  menuSheet.style.top = isDropdown ? box.bottom + 8 + "px" : "";
-  menuSheet.style.right = isDropdown ? innerWidth - box.right + "px" : "";
-});
-document.getElementById("download-all").addEventListener("click", () => menuSheet.close());
 const topBand = document.getElementById("top");
 function syncBand() {
   const collapsed = topBand.classList.contains("compact");
@@ -706,7 +706,7 @@ function syncBand() {
 addEventListener("scroll", syncBand, { passive: true });
 syncBand();
 meButton.addEventListener("click", () => {
-  menuSheet.close();
+  if (!GUEST) { askName("What's your name?", null, meButton); return; }
   if (!meSheet.querySelector("form")) meSheet.querySelector(".hint").after(...nameFormTemplate.content.cloneNode(true).children);
   meSheet.querySelector("input[name=name]").value = GUEST;
   meSheet.showModal();
@@ -735,6 +735,7 @@ function selectAlbum(id) {
   for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
   for (const f of grid.children) f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
   document.getElementById("highlights-note").hidden = activeAlbum !== "starred";
+  welcomeCard?.classList.toggle("filtered", activeAlbum !== "" || MINE || BY !== "");
   uploadAlbum = /^[0-9]+$/.test(activeAlbum) ? activeAlbum : "";
   for (const b of document.querySelectorAll("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
@@ -879,7 +880,8 @@ function updateCount() {
   for (const el of document.querySelectorAll(".needs-photos")) el.hidden = !any;
   document.getElementById("filter-btn").hidden = !any && !IS_HOST;
   const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
-  document.getElementById("tabs").hidden = !any && !hasAlbumTab;
+  const hasGuestbookTab = !!document.getElementById("guestbook-tab");
+  document.getElementById("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
 }
 function addPhoto(id, pending, tile, name = GUEST, mine = true) {
   const figure = document.createElement("figure");
@@ -1341,7 +1343,7 @@ const uploadSheet = document.getElementById("upload-sheet");
 const SWIPE_CLOSE = 60;
 for (const sheet of document.querySelectorAll("dialog.sheet")) {
   let startY = null;
-  if (!sheet.querySelector(".sheet-header") && sheet !== menuSheet) {
+  if (!sheet.querySelector(".sheet-header")) {
     const x = document.createElement("button");
     x.type = "button";
     x.className = "sheet-x";
@@ -1365,13 +1367,15 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
     e.preventDefault();
     (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
   });
-  sheet.addEventListener("close", () => (sheet === meSheet ? document.getElementById("menu-btn") : shutter).focus());
+  sheet.addEventListener("close", () => (sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter).focus());
 }
 document.getElementById("name-close").addEventListener("click", () => nameSheet.close());
 document.addEventListener("guestbook-need-name", (e) => { if (GUEST) e.detail(); else askName("Who's writing?", e.detail); });
 let afterName = null;
-function askName(title, then) {
+let nameOpener = shutter;
+function askName(title, then, opener = shutter) {
   afterName = then;
+  nameOpener = opener;
   document.getElementById("name-title").textContent = title;
   nameError.hidden = true;
   nameSheet.showModal();
@@ -1391,7 +1395,8 @@ nameForm.addEventListener("submit", (e) => {
   document.cookie = "${GUEST_COOKIE}=" + encodeURIComponent(value) + "; Path=/; Max-Age=${GUEST_COOKIE_TTL_S}; Secure; SameSite=Lax";
   GUEST = value;
   meButton.setAttribute("aria-label", "Change your name, now " + value);
-  meButton.hidden = false;
+  document.getElementById("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
+  document.getElementById("me-name").textContent = value;
   nameSheet.close();
   const next = afterName;
   afterName = null;

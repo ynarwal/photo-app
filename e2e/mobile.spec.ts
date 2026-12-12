@@ -52,7 +52,6 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await chooser;
   await expect(page.getByRole("button", { name: "Add photos" })).toBeVisible();
   await expectNoSidewaysScroll(page);
-  await page.locator("#menu-btn").click();
   await page.locator("#me").click();
   const input = page.locator("#me-sheet").getByLabel("Your name");
   expect((await input.boundingBox())!.height).toBeGreaterThanOrEqual(44);
