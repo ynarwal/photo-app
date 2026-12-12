@@ -770,7 +770,22 @@ document.addEventListener("photo-uploaded", (e) => {
   markChallengeDone(album);
   if (!digestDone) byId("digest").hidden = false;
   celebrateFirstUpload();
+  offerHomeScreen();
 });
+
+const installKey = "install-offered-" + TOKEN;
+function offerHomeScreen(): void {
+  const installSheet = document.getElementById("install-sheet") as HTMLDialogElement | null;
+  if (!installSheet || installSheet.open) return;
+  const isIPhone = /iPhone/.test(navigator.userAgent);
+  const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
+  const isStandalone = (navigator as { standalone?: boolean }).standalone === true;
+  if (!isIPhone || isOtherBrowser || isStandalone) return;
+  if (localStorage.getItem(installKey)) return;
+  localStorage.setItem(installKey, "1");
+  installSheet.showModal();
+}
+document.getElementById("install-close")?.addEventListener("click", () => document.querySelector<HTMLDialogElement>("#install-sheet")!.close());
 
 const FIRST_UPLOAD_MS = 3000;
 const firstUploadKey = "first-upload-seen-" + TOKEN;

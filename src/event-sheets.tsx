@@ -62,6 +62,24 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         ) : null}
       </dialog>
       {raw(expirySheet(event))}
+      {p.isHost || p.viewOnly ? null : (
+        <dialog id="install-sheet" class="sheet" aria-labelledby="install-title">
+          <h2 id="install-title">Keep this event on your phone</h2>
+          <ol class="hint">
+            <li>
+              Tap the Share icon{" "}
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 15V3M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" />
+              </svg>
+              .
+            </li>
+            <li>Choose “Add to Home Screen”.</li>
+          </ol>
+          <button type="button" id="install-close" class="secondary">
+            Not now
+          </button>
+        </dialog>
+      )}
       <dialog id="filter-sheet" class="sheet" aria-label="Filter and sort">
         <form id="view" method="get">
           <fieldset class="needs-photos" hidden={!hasPhotos}>
