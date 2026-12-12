@@ -74,6 +74,26 @@ test("a hidden photo's URLs are refused to other guests until the reveal time", 
   expect((await dan.page.request.get(`${base}/thumb`)).status()).toBe(200);
 });
 
+test("photos fill in without a reload when the reveal time passes with the page open", async ({ browser }) => {
+  const host = await signedInHost(browser, `fill-${RUN}@example.com`);
+  const { path, id } = await createEvent(host, `Fill in ${RUN}`);
+  runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.now() + 3600_000} WHERE id = ${id}`);
+
+  const cleo = await guestWithPhoto(browser, path, "Cleo");
+  const dan = await guestWithPhoto(browser, path, "Dan");
+  await expect(dan.page.locator("#grid button.open")).toHaveCount(1);
+
+  await dan.page.evaluate(() => ((window as unknown as { marker: string }).marker = "same page"));
+  const revealAt = Date.now() + 3000;
+  runSql(`UPDATE events SET reveal_at = ${revealAt} WHERE id = ${id}`);
+  await dan.page.reload();
+  await dan.page.evaluate(() => ((window as unknown as { marker: string }).marker = "same page"));
+
+  await expect(dan.page.locator(`#grid button.open[data-id="${cleo.photo}"]`)).toHaveCount(1, { timeout: 15_000 });
+  await expect(dan.page.locator("#counter")).toHaveAttribute("aria-label", "2 photos");
+  expect(await dan.page.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same page");
+});
+
 test("guests see how long is left when the reveal is soon, and the line is gone after it", async ({ browser }) => {
   const host = await signedInHost(browser, `countdown-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Countdown ${RUN}`);

@@ -540,8 +540,17 @@ function showCounter(n: number): void {
   counter.textContent = String(n).padStart(3, "0");
   counter.setAttribute("aria-label", n + (n === 1 ? " photo" : " photos"));
 }
+let rollSpanMs = 0;
 function setCounter(n: number): void {
   clearInterval(rolling);
+  if (rollSpanMs > 0 && !REDUCED_MOTION.matches && n > shown) {
+    const stepMs = Math.max(10, rollSpanMs / (n - shown));
+    rolling = setInterval(() => {
+      showCounter(shown + 1);
+      if (shown >= n) clearInterval(rolling);
+    }, stepMs);
+    return;
+  }
   if (REDUCED_MOTION.matches || n <= shown || n - shown > COUNTER_MAX_STEPS) {
     showCounter(n);
     return;
@@ -653,6 +662,35 @@ newPhotosButton.addEventListener("click", () => {
 });
 setInterval(() => checkNewPhotos(), NEW_PHOTOS_CHECK_MS);
 document.addEventListener("visibilitychange", onVisibilityChange);
+
+// When the reveal time passes with the page open, other guests' photos fade in tile by tile
+const REVEAL_SLACK_MS = 1000;
+const REVEAL_FADE_MS = 1000;
+const MAX_TIMER_MS = 2 ** 31 - 1;
+async function fillGridAtReveal(): Promise<void> {
+  const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
+  rollSpanMs = REVEAL_FADE_MS;
+  await setView({});
+  const fresh = gridFigures().filter((f) => !known.has(f.querySelector<HTMLElement>("button.open")?.dataset.id));
+  const delayMs = REVEAL_FADE_MS / Math.max(fresh.length, 1);
+  fresh.forEach((f, i) => {
+    f.style.setProperty("--reveal-delay", `${Math.round(i * delayMs)}ms`);
+    f.classList.add("revealing");
+  });
+  setTimeout(() => {
+    rollSpanMs = 0;
+    for (const f of fresh) f.classList.remove("revealing");
+  }, REVEAL_FADE_MS * 2);
+}
+function watchForReveal(): void {
+  const time = document.querySelector<HTMLTimeElement>("#reveal time[data-reveal-time]");
+  if (!time) return;
+  const wait = new Date(time.dateTime).getTime() - Date.now() + REVEAL_SLACK_MS;
+  if (wait <= 0) return;
+  if (wait > MAX_TIMER_MS) return;
+  setTimeout(fillGridAtReveal, wait);
+}
+watchForReveal();
 
 // Toast
 const TOAST_MS = 4000;
