@@ -180,20 +180,22 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
   return Response.json({ id: row!.id, name }, { status: 201 });
 }
 
-async function canView(request: Request, env: Env, event: EventRow, id: string): Promise<boolean> {
+async function canView(request: Request, env: Env, event: EventRow, id: string): Promise<{ contentType: string } | null> {
   const photo = await env.DB.prepare(
-    "SELECT photos.approved, photos.guest_id, events.reveal_mode, events.reveal_at FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ? AND photos.event_id = ?",
+    "SELECT photos.approved, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ? AND photos.event_id = ?",
   )
     .bind(id, event.id)
-    .first<{ approved: number; guest_id: string | null } & RevealColumns>();
-  if (!photo) return false;
+    .first<{ approved: number; guest_id: string | null; content_type: string } & RevealColumns>();
+  if (!photo) return null;
+  const allowed = { contentType: photo.content_type };
   const isPublic = photo.approved === 1 && isRevealed(parseReveal(photo));
-  if (isPublic) return true;
+  if (isPublic) return allowed;
   const gid = guestId(request, event.share_token);
-  if (gid && gid === photo.guest_id) return true;
+  if (gid && gid === photo.guest_id) return allowed;
   const alsoUploaded = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photo_uploaders WHERE photo_id = ? AND guest_id = ?").bind(id, gid).first());
-  if (alsoUploaded) return true;
-  return (await sessionEmail(request, env)) === event.host_email;
+  if (alsoUploaded) return allowed;
+  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  return isHost ? allowed : null;
 }
 
 async function likePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
@@ -347,10 +349,7 @@ function downloadName(eventName: string, id: string, contentType: string): strin
 async function photoFile(request: Request, env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if (!(await canView(request, env, event, id))) return notFound();
-  const photo = await env.DB.prepare("SELECT content_type FROM photos WHERE id = ?")
-    .bind(id)
-    .first<{ content_type: string }>();
+  const photo = await canView(request, env, event, id);
   if (!photo) return notFound();
   const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`) : null;
   const object = displayObject ?? (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`));
@@ -358,12 +357,12 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
   const isJpegCopy = kind === "thumb" || displayObject !== null;
   const disposition: Record<string, string> =
     download && kind === "original"
-      ? { "content-disposition": `attachment; filename="${downloadName(event.name, id, photo.content_type)}"` }
+      ? { "content-disposition": `attachment; filename="${downloadName(event.name, id, photo.contentType)}"` }
       : {};
   return new Response(object.body, {
     headers: {
       ...disposition,
-      "content-type": isJpegCopy ? "image/jpeg" : photo.content_type,
+      "content-type": isJpegCopy ? "image/jpeg" : photo.contentType,
       "cache-control": "private, max-age=86400",
       "x-content-type-options": "nosniff",
     },
