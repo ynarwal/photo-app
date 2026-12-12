@@ -357,12 +357,15 @@ export function EventDocument({ p }: { p: PageProps }) {
         </div>
         <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"}></div>
       </div>
+      <p id="empty-mine" hidden={!p.mine || photos.length > 0}>
+        Photos you add show up here
+      </p>
       {isWaiting ? (
-        <p id="empty" class="to-shutter" hidden={photos.length > 0}>
+        <p id="empty" class="to-shutter" hidden={photos.length > 0 || p.mine}>
           Add your first photo
         </p>
       ) : (
-        <div id="empty" hidden={photos.length > 0}>
+        <div id="empty" hidden={photos.length > 0 || p.mine}>
           <h2>No photos yet</h2>
           <p>{p.viewOnly ? "Photos will appear here." : "Tap the yellow button to add the first one."}</p>
           {isHost ? <HostShareActions link={`${SHARE_ORIGIN}/e/${event.share_token}`} name={event.name} /> : null}

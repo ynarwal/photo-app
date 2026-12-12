@@ -555,7 +555,8 @@ function updateCount(): void {
   const tiles = gridFigures();
   const n = tiles.filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
   setCounter(activeAlbum === "" ? n + unloaded : n);
-  byId("empty").hidden = n > 0;
+  byId("empty").hidden = n > 0 || MINE;
+  byId("empty-mine").hidden = n > 0 || !MINE;
   const any = tiles.some((f) => !f.classList.contains("uploading")) || MINE || BY !== "";
   for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !any;
   byId("filter-btn").hidden = !any && !IS_HOST;
