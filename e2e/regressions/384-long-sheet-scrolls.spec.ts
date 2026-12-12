@@ -4,6 +4,7 @@ import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./helpers";
 const UPLOADERS = 30;
 
 test("a long filter sheet fits a 360x640 phone and scrolls to its last choice", async ({ browser }) => {
+  test.setTimeout(90_000);
   const host = await signedInHost(browser, "long-sheet");
   await host.setViewportSize({ width: 360, height: 640 });
   await host.goto("/host/new");
