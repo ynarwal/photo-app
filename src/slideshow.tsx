@@ -14,7 +14,7 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
 #stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
-#stage .slide.zoom { animation: slide-zoom 6s linear forwards; }
+#stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
 #empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; }
@@ -30,7 +30,7 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
-#controls button, #controls a { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+#controls button, #controls a, #controls select { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
 export async function slideshowRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
   if (request.method !== "GET") return notFound();
@@ -117,6 +117,14 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <button type="button" id="names" aria-pressed="true">
               Names: on
             </button>
+            <select id="speed" aria-label="Seconds per photo">
+              <option value="5">5 seconds</option>
+              <option value="6" selected>
+                6 seconds
+              </option>
+              <option value="8">8 seconds</option>
+              <option value="12">12 seconds</option>
+            </select>
             <a id="exit" href={isSample ? "/demo" : p.base}>
               Exit
             </a>

@@ -171,3 +171,40 @@ test("moving the mouse shows the slideshow controls, then hides them",async ({ b
   await expect(controls).toHaveJSProperty("hidden", true, { timeout: 8_000 });
   await expect(host.locator("body")).toHaveCSS("cursor", "none");
 });
+
+test("the host can pick 5 seconds per photo and the screen remembers it", async ({ browser, page }) => {
+  test.setTimeout(60_000);
+  const host = await signedInHost(browser, `show-speed-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Speed ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+
+  await host.goto(`${path}/slideshow`);
+  const shown = host.locator("#stage img.on");
+  await expect(shown).toHaveCount(1);
+  const speed = host.locator("#speed");
+  await expect(speed).toHaveValue("6");
+
+  await host.mouse.move(100, 100);
+  await host.mouse.move(300, 300);
+  await speed.selectOption("5");
+  await expect(host.locator("#stage .slide.zoom")).toHaveCSS("animation-duration", "5s");
+
+  const changes: number[] = [];
+  let lastSrc = await shown.getAttribute("src");
+  const watchStart = Date.now();
+  while (changes.length < 2 && Date.now() - watchStart < 25_000) {
+    await host.waitForTimeout(100);
+    const src = await shown.getAttribute("src");
+    if (src === lastSrc) continue;
+    lastSrc = src;
+    changes.push(Date.now());
+  }
+  expect(changes).toHaveLength(2);
+  const gap = changes[1]! - changes[0]!;
+  expect(gap).toBeGreaterThan(4_000);
+  expect(gap).toBeLessThan(5_800);
+
+  await host.reload();
+  await expect(speed).toHaveValue("5");
+});
