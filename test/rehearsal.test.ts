@@ -30,10 +30,10 @@ describe("rehearsal script", () => {
     await addEvent();
     const flaky = async (request: Request) => {
       if (request.method !== "POST") return worker(request);
-      await new Promise((resolve) => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 1200));
       return new Response("no", { status: 500 });
     };
-    const report = await runRehearsal({ ...small, slowMs: 60 }, flaky);
+    const report = await runRehearsal({ ...small, slowMs: 1000 }, flaky);
     expect(report).toMatchObject({ total: 9, failed: 6, slow: 6 });
   });
 
