@@ -23,6 +23,7 @@ body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #d
 #gb-list .body { margin: var(--space-xs) 0 0; white-space: pre-wrap; }
 #gb-list .voice { display: flex; align-items: center; gap: var(--space-sm); margin-top: var(--space-sm); }
 #gb-list audio { flex: 1; min-width: 0; height: 40px; }
+#gb-list button.speed { flex: none; width: auto; min-width: 48px; min-height: 44px; margin: 0; padding: 0 var(--space-sm); font: 700 0.875rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #gb-list .len { color: var(--muted); font: 700 0.875rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #gb-list button.remove { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px auto; padding: 0; border: 0; background: transparent; color: var(--muted); }
 #gb-list button.remove:hover { color: var(--void-red); }

@@ -10,6 +10,13 @@ type Mode = "write" | "recording" | "review";
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 const AUDIO_BITS_PER_SECOND = 64000;
 const TICK_MS = 250;
+const SPEEDS = [1, 1.5, 2];
+const SPEED_KEY = "guestbook-voice-speed";
+
+function savedSpeed(): number {
+  const speed = Number(localStorage.getItem(SPEED_KEY));
+  return SPEEDS.includes(speed) ? speed : 1;
+}
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -90,7 +97,27 @@ function row(message: Message): HTMLLIElement {
   const length = document.createElement("span");
   length.className = "len";
   length.textContent = formatSeconds(message.duration_s);
-  voice.append(audio, length);
+  const speed = document.createElement("button");
+  speed.type = "button";
+  speed.className = "speed";
+  const showSpeed = () => {
+    audio.playbackRate = savedSpeed();
+    speed.textContent = `${savedSpeed()}x`;
+    speed.setAttribute("aria-label", `Playback speed ${savedSpeed()}x. Change speed`);
+  };
+  showSpeed();
+  speed.addEventListener("click", () => {
+    const next = SPEEDS[(SPEEDS.indexOf(savedSpeed()) + 1) % SPEEDS.length];
+    localStorage.setItem(SPEED_KEY, String(next));
+    for (const other of list.querySelectorAll<HTMLAudioElement>("audio")) other.playbackRate = next;
+    for (const button of list.querySelectorAll<HTMLButtonElement>("button.speed")) {
+      button.textContent = `${next}x`;
+      button.setAttribute("aria-label", `Playback speed ${next}x. Change speed`);
+    }
+  });
+  // Browsers reset the rate when the source loads.
+  audio.addEventListener("loadedmetadata", showSpeed);
+  voice.append(audio, speed, length);
   item.append(voice);
   return item;
 }

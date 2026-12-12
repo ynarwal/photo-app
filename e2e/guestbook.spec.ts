@@ -84,3 +84,39 @@ test("a note from another guest shows up in the count without a reload", async (
   );
   await expect(page.locator("#guestbook-tab")).toHaveText(/Guestbook\s+1/, { timeout: 30_000 });
 });
+
+test("a guest sets the voice note speed and it is remembered", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'guestbook-speed-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Speed guestbook ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+  const shareToken = path.split("/").pop()!;
+  runSql(
+    `INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) SELECT 'speed-${RUN}', id, 'Eli', 'audio/webm', 30, ${Date.now()} FROM events WHERE share_token = '${shareToken}'`,
+  );
+
+  await page.goto(`${path}#guestbook`);
+  const audio = page.locator("#gb-list audio");
+  const speed = page.locator("#gb-list button.speed");
+  const rate = () => audio.evaluate((el) => (el as HTMLAudioElement).playbackRate);
+  await expect(speed).toHaveText("1x");
+  await expect.poll(rate).toBe(1);
+  await speed.click();
+  await expect(speed).toHaveText("1.5x");
+  await expect.poll(rate).toBe(1.5);
+  await speed.click();
+  await expect(speed).toHaveText("2x");
+  await expect.poll(rate).toBe(2);
+
+  await page.reload();
+  await expect(speed).toHaveText("2x");
+  await expect.poll(rate).toBe(2);
+});
