@@ -30,6 +30,16 @@ describe("content security policy", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 
+  it("gives a hash to the skip link's inline handler on the event page", async () => {
+    const res = await exports.default.fetch("https://example.com/demo");
+    const page = await res.text();
+    const csp = res.headers.get("content-security-policy") ?? "";
+    const handler = page.match(/id="skip-link"[^>]*onclick="([^"]*)"/)?.[1];
+    expect(handler).toBeDefined();
+    const code = handler!.replaceAll("&#39;", "'").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+    expect(csp).toContain(await hashOf(code));
+  });
+
   it("lists every inline script on the landing and demo pages", async () => {
     for (const path of ["/", "/demo"]) {
       const res = await exports.default.fetch(`https://example.com${path}`);
