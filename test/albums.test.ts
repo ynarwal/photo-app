@@ -101,8 +101,8 @@ describe("albums", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/e/00000000000000000000000000000007`, { headers: { cookie: "guest_name=Ann" } })).text();
     expect(page).toContain("All photos</button>");
     expect(page).toContain(`data-album="${id}" aria-pressed="false">Ceremony &#60;b&#62;</button>`);
-    expect(page).toContain(`<figure data-album="${id}"><button type="button" class="open" data-id="${inAlbum.id}"`);
-    expect(page).toContain(`<figure data-album=""><button type="button" class="open" data-id="${loose.id}"`);
+    expect(page).toContain(`<figure data-album="${id}" data-comments="0"><button type="button" class="open" data-id="${inAlbum.id}"`);
+    expect(page).toContain(`<figure data-album="" data-comments="0"><button type="button" class="open" data-id="${loose.id}"`);
     expect(page).not.toContain('id="album-new"');
     const hostPage = await (await exports.default.fetch(`${ORIGIN}/e/00000000000000000000000000000007`, { headers: { cookie: `guest_name=Ann; ${cookie}` } })).text();
     expect(hostPage).toContain('id="album-new"');
