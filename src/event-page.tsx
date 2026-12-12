@@ -1585,6 +1585,7 @@ nameForm.addEventListener("submit", (e) => {
 const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
 const MAX_AUTO_RETRIES = 6;
+const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const unsent = [];
 const MAX_AT_ONCE = 2;
 let inFlight = 0;
@@ -1606,7 +1607,8 @@ function showStatus() {
   if (!failed) { status.textContent = blocked + (blocked === 1 ? " photo can't be uploaded. Tap it to see why." : " photos can't be uploaded. Tap one to see why."); return; }
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = failed + " didn't upload, tap to retry";
+  const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
+  button.textContent = waitingOnLimit ? failed + " waiting for the hourly limit, will retry in a while. Tap to retry now" : failed + " didn't upload, tap to retry";
   button.addEventListener("click", () => { for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item); });
   status.replaceChildren(button);
 }
@@ -1755,7 +1757,12 @@ async function upload(item) {
       };
       xhr.onload = () => {
         if (xhr.status === 201) { resolve(JSON.parse(xhr.responseText)); return; }
-        if (xhr.status === 429) { reject(permanent(xhr.responseText || "Too many photos. Please wait a little and try again.")); return; }
+        if (xhr.status === 429) {
+          const err = new Error((xhr.responseText || "Too many photos.") + " Try again in a while.");
+          err.limited = true;
+          reject(err);
+          return;
+        }
         const isTemporary = xhr.status >= 500 || xhr.status === 408;
         reject(isTemporary ? new Error("The server was busy.") : permanent(xhr.responseText || "The server turned it down."));
       };
@@ -1764,7 +1771,8 @@ async function upload(item) {
     });
     finishUnsent(item, saved);
   } catch (err) {
-    const canRetry = !err.permanent && item.attempts < MAX_AUTO_RETRIES;
+    item.limited = Boolean(err.limited);
+    const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
     if (canRetry) scheduleRetry(item);
     else giveUp(item, err.message, err.final);
   }
@@ -1782,6 +1790,7 @@ function giveUp(item, reason, final) {
   setState(item, "failed");
   if (item.final) blocked++; else failed++;
   showStatus();
+  if (item.limited) item.timer = setTimeout(() => { if (item.state === "failed") retryItem(item); }, LIMIT_RETRY_MS);
   fetch("/e/${event.share_token}/upload-failed", { method: "POST", keepalive: true }).catch(() => {});
   if (currentUnsent === item) showUnsentReason();
 }
@@ -1801,6 +1810,7 @@ function finishUnsent(item, saved) {
   if (!digestDone) document.getElementById("digest").hidden = false;
 }
 function retryItem(item) {
+  clearTimeout(item.timer);
   failed--;
   item.attempts = 0;
   setProgress(item, 0);
