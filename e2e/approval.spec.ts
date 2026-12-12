@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
@@ -63,4 +63,19 @@ test("a pending photo is hidden from other guests until the host approves it", a
   await dan.reload();
   await expect(dan.locator("#grid figure")).toHaveCount(1);
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(200);
+});
+
+test("the host's event list shows how many photos are waiting", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `waiting-${RUN}@example.com`;
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
+  const shareToken = randomBytes(16).toString("hex");
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, approval_required) VALUES ('${email}', 'Waiting party ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()}, 1)`);
+  runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) SELECT '${randomUUID()}', id, 'Cleo', 'image/png', ${Date.now()}, 0 FROM events WHERE share_token = '${shareToken}'`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host");
+  await expect(host.locator("a.row", { hasText: `Waiting party ${RUN}` }).locator("small.waiting")).toHaveText("1 waiting");
 });
