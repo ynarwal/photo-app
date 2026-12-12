@@ -26,10 +26,10 @@ const timer = setInterval(() => {
 
 const PROMISES = ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
 
-const STEPS = [
-  ["Make an event", "Give it a name and a date. You sign in with a link sent to your email, so there's no password."],
-  ["Share the QR code", "Print table cards with the QR code on them, or send the link to your group chat."],
-  ["Everyone adds photos", "Guests type their name once and add photos. Everyone sees every photo and can download them all."],
+const STEP_TEXTS = [
+  "Guests scan the QR code and type their name once.",
+  "They tap the shutter and pick photos from their camera roll.",
+  "Every photo lands in the grid for everyone to see and download.",
 ];
 
 const FOR_GUESTS = [
@@ -73,7 +73,20 @@ export function landingPage(isHost: boolean): string {
   const tiles = SAMPLE_PHOTOS.slice(0, PREVIEW_TILE_COUNT)
     .map((photo) => `<figure><img class="thumb loaded" src="/e/demo/photos/${photo.id}/thumb" alt=""></figure>`)
     .join("");
-  const steps = STEPS.map(([title, text]) => `<li><h3>${title}</h3><p>${text}</p></li>`).join("");
+  const miniBand = `<div class="mini-band">${escapeHtml(event.name)}</div>`;
+  const miniTile = (index: number, className = "") =>
+    `<img class="${className}" src="/e/demo/photos/${SAMPLE_PHOTOS[index].id}/thumb" alt="">`;
+  const miniGrid = (cells: string) => `<div class="mini-grid">${cells}</div>`;
+  const oldTiles = [1, 2, 3, 4, 5, 6].map((index) => miniTile(index)).join("");
+  const screens = [
+    `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div>
+<div class="mini-sheet"><div class="mini-field">Maya</div><div class="mini-btn">Join</div></div>`,
+    `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div>
+<div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
+<div class="mini-shutter"></div>`,
+    `${miniBand}${miniGrid(miniTile(0, "landed") + oldTiles)}`,
+  ];
+  const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure><p>${text}</p></li>`).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">

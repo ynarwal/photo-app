@@ -27,6 +27,18 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/login$/);
 });
 
+test("How it works shows three phone screens that fit a 360px screen", async ({ page }) => {
+  await page.goto("/");
+  const frames = page.locator(".steps figure");
+  await expect(frames).toHaveCount(3);
+  for (let i = 0; i < 3; i++) {
+    const box = await frames.nth(i).boundingBox();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("a returning host can tap Sign in", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();

@@ -28,7 +28,8 @@ describe("home page", () => {
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
-    expect(page).toContain("Everyone sees every photo and can download them all.");
+    expect(page).toContain("Every photo lands in the grid for everyone to see and download.");
+    expect(page.match(/<figure class="mini"/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
   });
 
