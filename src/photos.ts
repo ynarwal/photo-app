@@ -359,12 +359,16 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
     download && kind === "original"
       ? { "content-disposition": `attachment; filename="${downloadName(event.name, id, photo.contentType)}"` }
       : {};
+  const headers = {
+    ...disposition,
+    etag: object.httpEtag,
+    "cache-control": "private, max-age=86400",
+    "x-content-type-options": "nosniff",
+  };
+  const sentEtags = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+  const isUnchanged = sentEtags.includes(object.httpEtag) || sentEtags.includes("*");
+  if (isUnchanged) return new Response(null, { status: 304, headers });
   return new Response(object.body, {
-    headers: {
-      ...disposition,
-      "content-type": isJpegCopy ? "image/jpeg" : photo.contentType,
-      "cache-control": "private, max-age=86400",
-      "x-content-type-options": "nosniff",
-    },
+    headers: { ...headers, "content-type": isJpegCopy ? "image/jpeg" : photo.contentType },
   });
 }
