@@ -112,7 +112,7 @@ for (const [scheme, token] of [["dark", "--body-black"], ["light", "--print-whit
 
 async function servedSampleCount(page: { request: { get(url: string): Promise<{ text(): Promise<string> }> } }): Promise<string> {
   const html = await (await page.request.get("/")).text();
-  return html.match(/class="mockcount">(\d{3})</)![1]!;
+  return html.match(/id="counter"[^>]*>(\d{3})</)![1]!;
 }
 
 test("the landing frame counter rolls up and ends on the sample count", async ({ page }) => {
@@ -120,9 +120,9 @@ test("the landing frame counter rolls up and ends on the sample count", async ({
   const start = String(Math.max(0, Number(count) - 5)).padStart(3, "0");
   await page.clock.install();
   await page.goto("/");
-  await expect(page.locator(".mockcount")).toHaveText(start);
+  await expect(page.locator(".phone #counter")).toHaveText(start);
   await page.clock.runFor(900);
-  await expect(page.locator(".mockcount")).toHaveText(count);
+  await expect(page.locator(".phone #counter")).toHaveText(count);
 });
 
 test.describe("with reduced motion", () => {
@@ -131,8 +131,23 @@ test.describe("with reduced motion", () => {
   test("the landing frame counter shows the sample count at once", async ({ page }) => {
     const count = await servedSampleCount(page);
     await page.goto("/");
-    await expect(page.locator(".mockcount")).toHaveText(count, { timeout: 100 });
+    await expect(page.locator(".phone #counter")).toHaveText(count, { timeout: 100 });
   });
+});
+
+test("the phone frame holds the real band, tab row, grid and shutter and links to the demo", async ({ page }) => {
+  await page.goto("/");
+  const phone = page.locator("a.phone");
+  await expect(phone).toHaveAttribute("href", "/demo");
+  await expect(phone.locator("header#top h1")).toHaveText("Maya & Theo's wedding");
+  await expect(phone.locator("#counter")).toBeVisible();
+  await expect(phone.locator("#tabs .tab").first()).toHaveText("All photos");
+  await expect(phone.locator("#grid figure").first()).toBeVisible();
+  await expect(phone.locator("#add")).toBeVisible();
+  const phoneBox = (await phone.boundingBox())!;
+  const addBox = (await phone.locator("#add").boundingBox())!;
+  expect(addBox.x).toBeGreaterThanOrEqual(phoneBox.x);
+  expect(addBox.x + addBox.width).toBeLessThanOrEqual(phoneBox.x + phoneBox.width);
 });
 
 test("the headline stays whole at 320px", async ({ page }) => {

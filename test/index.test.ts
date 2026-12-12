@@ -5,10 +5,12 @@ import { exports } from "cloudflare:workers";
 describe("home page", () => {
   it("draws the phone preview with a band, counter, tile grid and shutter, right after the hero", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    expect([...page.matchAll(/<img src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(12);
+    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(12);
     expect(page).toContain('<a class="phone" href="/demo" aria-label="Open the sample event">');
-    expect(page).toContain('<span class="mockcount">');
-    expect(page).toContain('<b class="shutter">');
+    expect(page).toContain('<header id="top">');
+    expect(page).toContain('<span id="counter"');
+    expect(page).toContain('<nav id="tabs" aria-label="Photos">');
+    expect(page).toContain('<div id="bar"><span id="add">');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="phone"')).toBeLessThan(page.indexOf("How it works"));
     expect(page).toContain('<header class="band">\n<div class="brand"><strong>Photos</strong><a href="/login">Sign in</a></div>');
