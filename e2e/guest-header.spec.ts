@@ -51,7 +51,7 @@ test("guest header keeps photos above the fold and lets guests change their name
   await expect(host.locator("#dateline")).toContainText("Fri 15 Jan 2027 · ");
 });
 
-test("the band clamps a long name, collapses to one short row on scroll and expands at the top", async ({ browser, page }) => {
+test("the band shows a long name in full, collapses to one short row on scroll and expands at the top", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'collapse-${RUN}@example.com', ${Date.now() + 3600_000})`;
@@ -77,7 +77,7 @@ test("the band clamps a long name, collapses to one short row on scroll and expa
     const s = getComputedStyle(el);
     return Math.round(el.getBoundingClientRect().height / parseFloat(s.lineHeight));
   });
-  expect(lines).toBeLessThanOrEqual(2);
+  expect(lines).toBeLessThanOrEqual(3);
 
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(band).toHaveClass(/compact/);

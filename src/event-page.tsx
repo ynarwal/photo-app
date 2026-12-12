@@ -159,11 +159,13 @@ function AdminBar({ event }: { event: EventRow }) {
   );
 }
 
+const LONG_NAME_LENGTH = 60;
+
 function Band({ event, eventDate, count, isHost, name, hasPhotos }: { event: EventRow; eventDate: string; count: number; isHost: boolean; name: string; hasPhotos: boolean }) {
   const left = daysLeft(event.expires_at);
   return (
     <header id="top">
-      <h1>{event.name}</h1>
+      <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
       <span id="counter" role="img" aria-label={photoCount(count)}>
         {counterDigits(count)}
       </span>
