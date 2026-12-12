@@ -205,8 +205,10 @@ dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 .section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 dialog.sheet .hint { margin: 0; color: var(--muted); }
-dialog.sheet .sheet-header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
+dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
+dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); font-size: 1.5rem; line-height: 1; }
 dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--void-red); }
 dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }

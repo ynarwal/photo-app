@@ -108,7 +108,7 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
             Date and time <input type="datetime-local" name="reveal_local" data-reveal-at={at ?? undefined} required={reveal.mode === "at"} />
           </label>
           <input type="hidden" name="reveal_at" value={at === null ? "" : String(at)} />
-          <button type="submit" class="secondary">
+          <button type="submit">
             Save time
           </button>
         </div>

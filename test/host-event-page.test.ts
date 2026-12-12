@@ -62,7 +62,8 @@ describe("host event page", () => {
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(body.match(/<h2 class="section-label">/g)).toHaveLength(5);
     expect(body.match(/class="pill"/g)).toHaveLength(1);
-    const buttons = body.match(/<button [^>]*>/g)!;
+    const outsideSheets = body.replace(/<dialog[\s\S]*?<\/dialog>/g, "");
+    const buttons = outsideSheets.match(/<button [^>]*>/g)!;
     expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b))).toEqual([]);
   });
 

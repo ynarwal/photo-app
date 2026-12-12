@@ -167,7 +167,7 @@ export function ChallengeSection({ eventId, challenges }: { eventId: number; cha
             <label>
               New challenge <input type="text" name="name" maxlength={CHALLENGE_NAME_MAX} required autocomplete="off" />
             </label>
-            <button type="submit" class="secondary">
+            <button type="submit">
               Add
             </button>
           </form>
