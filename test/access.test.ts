@@ -34,6 +34,7 @@ const COVERED_ROUTES = [
   "STYLESHEET_PATH_PATTERN",
   "HOST_EVENT_PATH_PATTERN",
   "CARDS_PATH_PATTERN",
+  "KIT_LINE_PATH_PATTERN",
   "QR_FILE_PATH_PATTERN",
   "REVOKE_PATH_PATTERN",
   "FACES_PATH_PATTERN",
@@ -362,6 +363,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/wrapper`],
       ["POST", `/host/events/${aId}/details`],
       ["POST", `/host/events/${aId}/checklist`],
+      ["POST", `/host/events/${aId}/kit-line`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -464,6 +466,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/wrapper`],
       ["POST", `/host/events/${aId}/details`],
       ["POST", `/host/events/${aId}/checklist`],
+      ["POST", `/host/events/${aId}/kit-line`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);

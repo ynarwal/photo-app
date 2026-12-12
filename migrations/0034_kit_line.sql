@@ -1,0 +1,1 @@
+ALTER TABLE events ADD COLUMN kit_line TEXT;

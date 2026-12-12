@@ -134,3 +134,29 @@ describe("print kit tabs", () => {
     expect(text).not.toContain("body.host .tabs a[aria-current] { background: var(--wrapper-cobalt)");
   });
 });
+
+describe("print kit instruction line", () => {
+  async function saveLine(line: string) {
+    const body = new URLSearchParams({ line, layout: "tent" });
+    return exports.default.fetch(`${ORIGIN}/host/events/${id}/kit-line`, { method: "POST", headers: { cookie: COOKIE, "content-type": "application/x-www-form-urlencoded" }, body, redirect: "manual" });
+  }
+
+  it("is remembered and shown in every layout, and clearing restores the default", async () => {
+    const res = await saveLine("Share your photos of Maya and Theo");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/host/events/${id}/cards?layout=tent`);
+    for (const layout of ["a6", "tent", "a4"]) {
+      const { text } = await cards(layout);
+      expect(text).toContain("Share your photos of Maya and Theo");
+      expect(text).not.toContain("Scan to add your photos, no app needed");
+    }
+    await saveLine("");
+    expect((await cards("a6")).text).toContain("Scan to add your photos, no app needed");
+  });
+
+  it("refuses a line over 60 characters", async () => {
+    expect((await saveLine("x".repeat(61))).status).toBe(400);
+    expect((await saveLine("x".repeat(60))).status).toBe(303);
+    await saveLine("");
+  });
+});
