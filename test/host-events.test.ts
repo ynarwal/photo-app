@@ -64,7 +64,11 @@ describe("host events", () => {
     const badDate = await create(cookie, { name: "Bad date", date: "2026-02-31" });
 
     expect(noName.status).toBe(400);
-    expect(await noName.text()).toContain("Please enter an event name.");
+    const noNameHtml = await noName.text();
+    expect(noNameHtml).toContain("Please enter an event name.");
+    expect(noNameHtml).toContain('aria-invalid="true"');
+    expect(noNameHtml).toContain('aria-describedby="name-error"');
+    expect(noNameHtml).toContain('id="name-error"');
     expect(noDate.status).toBe(400);
     expect(await noDate.text()).toContain("Please choose the event date.");
     expect(badDate.status).toBe(400);
