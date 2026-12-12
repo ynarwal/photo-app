@@ -502,7 +502,7 @@ div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 .cover-row { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
 .cover-row > span:not(.cover-preview) { flex: 1; }
-.cover-row button { width: auto; margin: 0; }
+dialog.sheet .cover-row button { width: auto; margin: 0; }
 .cover-preview { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); }
 #cover-sheet .cover-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; max-height: 55vh; overflow-y: auto; margin-top: var(--space-sm); }
 dialog.sheet button.tile { margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
