@@ -396,8 +396,7 @@ body.landing > footer, .landing main > :not(.closing) { margin-inline: var(--pad
 .landing .band a.cta.ghost { background: transparent; color: var(--print-white); }
 .landing .band a.cta:hover { background: color-mix(in srgb, var(--print-white) 85%, var(--wrapper-cobalt)); }
 .landing .band a.cta.ghost:hover { background: color-mix(in srgb, var(--print-white) 15%, transparent); }
-.landing .band a.cta:focus-visible, .landing .band .phone:focus-visible { outline-color: var(--print-white); }
-.landing .band .phone { border-color: var(--wrapper-cobalt-deep); }
+.landing .band a.cta:focus-visible { outline-color: var(--print-white); }
 .landing ::selection { background: var(--wrapper-cobalt); color: var(--print-white); }
 .landing h1 { font-size: 2.25rem; line-height: 1.08; letter-spacing: -0.02em; margin: var(--space-lg) 0 var(--space-md); text-wrap: balance; }
 .landing h2 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 var(--space-md); text-wrap: balance; }
@@ -445,7 +444,6 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing footer { padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .phone, a.cta { transition: none; } .phone:hover { transform: none; } }
 @media (min-width: 48rem) {
-  .landing .top { display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: center; padding-block: 32px 0; }
   .landing h1 { font-size: 3.25rem; margin-top: 0; }
   .landing .band h1 { font-size: 3.25rem; }
   .phone { width: 18rem; margin: 0; }

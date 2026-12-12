@@ -69,13 +69,15 @@ ${STYLES}
 <body class="landing">
 <header class="band">
 <div class="brand"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></div>
-<div class="top">
 <div class="hero">
 <h1>One link for everyone's photos.</h1>
 <p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone.</p>
 <div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
 <ul class="promises">${items(PROMISES)}</ul>
 </div>
+</header>
+<main>
+<div class="top">
 <a class="phone" href="/demo" aria-label="Open the sample event">
 <div class="screen">
 <div class="mockband"><span>Maya &amp; Theo's wedding</span><span class="mockcount">${String(SAMPLE_PHOTOS.length).padStart(3, "0")}</span></div>
@@ -84,8 +86,6 @@ ${STYLES}
 </div>
 </a>
 </div>
-</header>
-<main>
 <section class="how" aria-labelledby="how-title">
 <h2 id="how-title">How it works</h2>
 <ol class="steps">${steps}</ol>

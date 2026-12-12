@@ -44,6 +44,7 @@ test("the cobalt band is at the top and the mock-up comes before How it works", 
   await page.goto("/");
   const band = await page.locator("header.band").boundingBox();
   expect(band!.y).toBe(0);
+  expect(band!.y + band!.height).toBeLessThanOrEqual(740);
   const phone = await page.locator(".phone").boundingBox();
   const how = await page.getByRole("heading", { name: "How it works" }).boundingBox();
   expect(phone!.y).toBeLessThan(how!.y);
