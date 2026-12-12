@@ -47,6 +47,59 @@ test("guests like and unlike a photo from the viewer", async ({ browser, page })
   await expect(page.locator("#like-full")).toHaveAttribute("aria-pressed", "false");
 });
 
+test("a like shows before the server answers, ignores repeat taps and reverts on failure", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'optimistic-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Optimistic party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await page.locator("button.open").click();
+
+  const like = page.locator("#like-full");
+  let requests = 0;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/like", async (route) => {
+    requests += 1;
+    await gate;
+    await route.continue();
+  });
+
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like.locator(".n")).toHaveText("1");
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  release();
+  await expect(like.locator(".n")).toHaveText("1");
+  expect(requests).toBe(1);
+
+  await page.unroute("**/like");
+  let fail: () => void = () => {};
+  const failGate = new Promise<void>((resolve) => { fail = resolve; });
+  await page.route("**/like", async (route) => {
+    await failGate;
+    await route.fulfill({ status: 500, body: "no" });
+  });
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "false");
+  await expect(like.locator(".n")).toHaveText("0");
+  fail();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like.locator(".n")).toHaveText("1");
+});
+
 test("grid tiles sit edge to edge with 2px gaps and nothing under them", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

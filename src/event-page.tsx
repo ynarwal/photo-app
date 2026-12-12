@@ -1152,14 +1152,29 @@ async function toggleLike(figure) {
   if (!GUEST) { askName("What's your name?", () => toggleLike(figure)); return; }
   const button = figure.querySelector("button.like");
   const id = figure.querySelector("button.open").dataset.id;
-  const liked = button.getAttribute("aria-pressed") !== "true";
-  const res = await fetch("/e/${event.share_token}/photos/" + id + "/like", { method: liked ? "POST" : "DELETE" });
-  if (!res.ok) return;
-  const data = await res.json();
-  button.setAttribute("aria-pressed", String(data.liked));
-  button.querySelector(".n").textContent = data.count;
-  if (current && current.closest("figure") === figure) syncLike();
+  if (likesInFlight.has(id)) return;
+  const countEl = button.querySelector(".n");
+  const wasLiked = button.getAttribute("aria-pressed") === "true";
+  const oldCount = countEl.textContent;
+  const showLike = (isLiked, count) => {
+    button.setAttribute("aria-pressed", String(isLiked));
+    countEl.textContent = count;
+    if (current && current.closest("figure") === figure) syncLike();
+  };
+  showLike(!wasLiked, String(Math.max(0, Number(oldCount) + (wasLiked ? -1 : 1))));
+  likesInFlight.add(id);
+  try {
+    const res = await fetch("/e/${event.share_token}/photos/" + id + "/like", { method: wasLiked ? "DELETE" : "POST" });
+    if (!res.ok) { showLike(wasLiked, oldCount); return; }
+    const data = await res.json();
+    showLike(data.liked, data.count);
+  } catch {
+    showLike(wasLiked, oldCount);
+  } finally {
+    likesInFlight.delete(id);
+  }
 }
+const likesInFlight = new Set();
 document.getElementById("like-full").addEventListener("click", () => toggleLike(current.closest("figure")));
 const SELECTION_MAX = ${SELECTION_MAX};
 const SHARE_MAX = 10;
