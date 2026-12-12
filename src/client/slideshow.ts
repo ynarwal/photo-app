@@ -114,7 +114,9 @@ async function advance() {
     const back = slides[1 - front]!;
     back.replaceChildren(...photos);
     onScreen = new Set(photos.map((img) => img.dataset.id!));
+    back.classList.remove("zoom");
     back.offsetWidth;
+    back.classList.add("zoom");
     for (const img of slides[front]!.children) img.classList.remove("on");
     for (const img of photos) img.classList.add("on");
     front = 1 - front;

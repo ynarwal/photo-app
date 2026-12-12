@@ -123,6 +123,21 @@ test("tapping the slideshow shows the controls, then hides them", async ({ brows
   await expect(controls).toHaveJSProperty("hidden", true, { timeout: 8_000 });
 });
 
+test("slideshow photos zoom slowly, and not with reduced motion", async ({ browser, page }) => {
+  test.setTimeout(60_000);
+  const host = await signedInHost(browser, `show-zoom-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Zoom ${RUN}`);
+  await addPhoto(page, path, "Alma");
+
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+  const slide = host.locator("#stage .slide.zoom");
+  await expect(slide).toHaveCSS("animation-name", "slide-zoom");
+
+  await host.emulateMedia({ reducedMotion: "reduce" });
+  await expect(slide).toHaveCSS("animation-name", "none");
+});
+
 test("moving the mouse shows the slideshow controls, then hides them", async ({ browser }) => {
   const host = await signedInHost(browser, `show-move-${RUN}@example.com`);
   const path = await createEvent(host, `Show Move ${RUN}`);
