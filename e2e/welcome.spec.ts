@@ -142,3 +142,52 @@ test("the host event page shows one small cover preview and picks a cover from a
   await page.reload();
   await expect(page.locator(".event-cover")).toHaveCount(0);
 });
+
+test("closing the welcome note with unsaved text asks before discarding", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'welcome4-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: VIEWPORT });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Discard note ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-18");
+  await host.getByRole("button", { name: "Create event" }).click();
+
+  const sheet = host.locator("#welcome-sheet");
+  const note = host.getByRole("textbox", { name: "Welcome note" });
+  const open = () => host.getByRole("button", { name: /^Welcome note/ }).click();
+  const messages: string[] = [];
+  let accept = false;
+  host.on("dialog", (d) => {
+    messages.push(d.message());
+    return accept ? d.accept() : d.dismiss();
+  });
+
+  await open();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).not.toBeVisible();
+  expect(messages).toEqual([]);
+
+  await open();
+  await note.fill("Not saved yet");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeVisible();
+  expect(messages).toEqual(["Discard changes?"]);
+  await expect(note).toHaveValue("Not saved yet");
+
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).not.toBeVisible();
+  expect(messages).toHaveLength(1);
+
+  await open();
+  await note.fill("Changed my mind");
+  accept = true;
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).not.toBeVisible();
+  await open();
+  await expect(note).toHaveValue("Not saved yet");
+});

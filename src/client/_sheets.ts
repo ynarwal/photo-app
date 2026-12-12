@@ -6,8 +6,18 @@ export function openSheet(sheet: HTMLDialogElement) {
   sheet.showModal();
 }
 
+// A "beforeclose" listener can call preventDefault() to keep the sheet open.
+export function closeSheet(sheet: HTMLDialogElement) {
+  const allowed = sheet.dispatchEvent(new Event("beforeclose", { bubbles: true, cancelable: true }));
+  if (allowed) sheet.close();
+}
+
 export function setUpSheet(sheet: HTMLDialogElement) {
-  for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => sheet.close());
+  sheet.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    closeSheet(sheet);
+  });
+  for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => closeSheet(sheet));
   let startY: number | null = null;
   if (!sheet.querySelector(".sheet-header")) {
     const x = document.createElement("button");
@@ -15,13 +25,13 @@ export function setUpSheet(sheet: HTMLDialogElement) {
     x.className = "sheet-x";
     x.setAttribute("aria-label", "Close");
     x.textContent = "×";
-    x.addEventListener("click", () => sheet.close());
+    x.addEventListener("click", () => closeSheet(sheet));
     sheet.prepend(x);
   }
-  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(sheet); });
   sheet.addEventListener("pointerdown", (e) => { startY = sheet.scrollTop === 0 ? e.clientY : null; });
   sheet.addEventListener("pointerup", (e) => {
-    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
+    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) closeSheet(sheet);
     startY = null;
   });
   sheet.addEventListener("pointercancel", () => { startY = null; });
@@ -30,7 +40,7 @@ export function setUpSheet(sheet: HTMLDialogElement) {
   sheet.addEventListener("touchstart", (e) => { touchStartY = sheet.scrollTop === 0 ? e.touches[0]!.clientY : null; }, { passive: true });
   sheet.addEventListener("touchend", (e) => {
     const endY = e.changedTouches[0]!.clientY;
-    if (touchStartY !== null && endY - touchStartY > SWIPE_CLOSE) sheet.close();
+    if (touchStartY !== null && endY - touchStartY > SWIPE_CLOSE) closeSheet(sheet);
     touchStartY = null;
   });
   sheet.addEventListener("touchcancel", () => { touchStartY = null; });
