@@ -47,7 +47,14 @@ it("pops the like heart over 200ms when pressed and not for reduced motion", asy
   expect(page).toContain('@media (prefers-reduced-motion: reduce) { button.like[aria-pressed="true"] svg { animation: none; } }');
 });
 
-it("serves the shared stylesheet on the login page", async () => {
+it("gives the frame counter a four-digit minimum width with tabular numbers", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const rule = page.split("\n").find((line) => line.startsWith("#counter {"));
+  expect(rule).toContain("min-width: 4ch;");
+  expect(rule).toContain("font-variant-numeric: tabular-nums;");
+});
+
+it("serves the shared stylesheet on the login page",async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("<style>");
   expect(page).toContain("min-height: 44px");
