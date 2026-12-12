@@ -2,7 +2,6 @@ import qrcode from "qrcode-generator";
 import { WRAPPER_FONT_BASE64 } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import { NOT_FOUND_PAGE } from "./pages/not-found";
-import { STYLES } from "./pages/styles";
 
 export function qrSvg(text: string): string {
   const qr = qrcode(0, "M");

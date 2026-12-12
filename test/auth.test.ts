@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -74,18 +75,18 @@ describe("login", () => {
   });
 
   it("puts the sign-in pop-up on the landing page and the demo, keeping the /login links", async () => {
-    const landing = await (await exports.default.fetch(`${ORIGIN}/`)).text();
+    const landing = await textWithCss(await exports.default.fetch(`${ORIGIN}/`));
     expect(landing).toContain('id="signin-sheet"');
     expect(landing).toContain('id="signin-resend"');
     expect(landing).toContain('<a class="cta" href="/login">Create an event</a>');
-    const demo = await (await exports.default.fetch(`${ORIGIN}/demo`)).text();
+    const demo = await textWithCss(await exports.default.fetch(`${ORIGIN}/demo`));
     expect(demo).toContain('id="signin-sheet"');
     expect(demo).toContain('href="/login"');
   });
 
   it("styles the check-email page and links back to sign-in", async () => {
     const { response } = await requestLink("styled@example.com");
-    const page = await response.text();
+    const page = await textWithCss(response);
     expect(page).toContain("<style>");
     expect(page).toContain('<a href="/login">Use a different email</a>');
   });

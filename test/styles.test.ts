@@ -1,39 +1,40 @@
+import { textWithCss } from "./stylesheet";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 
 it("scales down and darkens the shutter when pressed, without scaling for reduced motion", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }");
   expect(page).toContain("body.event #add:active { transform: none; }");
 });
 
 it("crossfades page navigations, honours reduced motion, and gives grid tiles a background", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("prefers-reduced-motion: reduce) { ::view-transition-group");
   expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); }");
 });
 
 it("uses dvh after a vh fallback for the viewer, auth pages and comments panel", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("max-height: 70vh; max-height: 70dvh;");
   expect(page).toContain("min-height: 100vh; min-height: 100dvh;");
   expect(page).toContain("max-height: 100vh; max-height: 100dvh;");
 });
 
 it("makes the open button a block so no strip shows under grid photos", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("button.open { display: block; width: 100%;");
 });
 
 it("fades thumbnails in over 150ms and turns the fade off for reduced motion", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("button.open img.thumb:not(.loaded) { opacity: 0; }");
   expect(page).toContain("button.open img.thumb.fade { transition: transform 0.1s, opacity 150ms ease-out; }");
   expect(page).toContain("@media (prefers-reduced-motion: reduce) { button.open img, button.open img.thumb.fade { transition: none; } }");
 });
 
 it("dims tiles and highlights viewer pills and setting rows when pressed, without the grey tap highlight", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("button.open:active img { filter: brightness(0.8); }");
   expect(page).toContain("#viewer .pill:active { background: var(--line); }");
   expect(page).toContain(".settings-group .setting-row:active { background: var(--line); }");
@@ -41,28 +42,44 @@ it("dims tiles and highlights viewer pills and setting rows when pressed, withou
 });
 
 it("pops the like heart over 200ms when pressed and not for reduced motion", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain('button.like[aria-pressed="true"] svg { fill: currentColor; animation: like-pop 200ms ease-out; }');
   expect(page).toContain("@keyframes like-pop { 50% { transform: scale(1.35); } }");
   expect(page).toContain('@media (prefers-reduced-motion: reduce) { button.like[aria-pressed="true"] svg { animation: none; } }');
 });
 
 it("gives the frame counter a four-digit minimum width with tabular numbers", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const rule = page.split("\n").find((line) => line.startsWith("#counter {"));
   expect(rule).toContain("min-width: 4ch;");
   expect(rule).toContain("font-variant-numeric: tabular-nums;");
 });
 
-it("serves the shared stylesheet on the login page",async () => {
+it("serves the shared CSS from a hashed URL with a forever cache, and pages link it", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const href = /<link rel="stylesheet" href="(\/assets\/styles\.[0-9a-f]+\.css)">/.exec(page)?.[1];
+  expect(href).toBeDefined();
+  expect(page).not.toContain("min-height: 44px");
+
+  const css = await exports.default.fetch(`https://example.com${href}`);
+  expect(css.status).toBe(200);
+  expect(css.headers.get("content-type")).toContain("text/css");
+  expect(css.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+  expect(await css.text()).toContain("min-height: 44px");
+
+  const stale = await exports.default.fetch("https://example.com/assets/styles.00000000.css");
+  expect(stale.status).toBe(404);
+});
+
+it("serves the shared stylesheet on the login page",async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("<style>");
   expect(page).toContain("min-height: 44px");
   expect(page).toContain("font-size: 16px");
 });
 
 it("themes pages with dark and light palettes, pill buttons and an accent focus border", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("--accent:");
   expect(page).toContain("prefers-color-scheme: light");
   expect(page).toContain("border-radius: 999px");
@@ -93,7 +110,7 @@ function resolve(all: Record<string, string>, name: string): string {
 }
 
 it("keeps accent fills and links at 4.5:1 contrast in both schemes", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
   for (const v of [dark, light]) {
@@ -105,7 +122,7 @@ it("keeps accent fills and links at 4.5:1 contrast in both schemes", async () =>
 });
 
 it("lifts raised surfaces above the page in light mode with readable muted text", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
   const raised = resolve(light, "raised");
@@ -120,7 +137,7 @@ function blend(fg: string, bg: string, alpha: number) {
 }
 
 it("keeps every documented text and background pair at 4.5:1 in both themes", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
   for (const [theme, v] of [["dark", dark], ["light", light]] as const) {
@@ -165,30 +182,30 @@ it("keeps the retired palette variables out of the stylesheet", () => {
 });
 
 it("gives pill links the same focus outline as buttons", async () => {
-  const page = await (await exports.default.fetch("https://example.com/")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/"));
   expect(page).toContain("a.cta:focus-visible");
   expect(page).toContain("a.pill:focus-visible");
 });
 
 it("keeps date inputs inside their card and left-aligned on iOS Safari", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain('input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }');
   expect(page).toContain('input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }');
 });
 
 it("serves the shared stylesheet on the landing page", async () => {
-  const page = await (await exports.default.fetch("https://example.com/")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/"));
   expect(page).toContain("min-height: 44px");
 });
 
 it("keeps the viewer comment button compact so the input fills the row", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("#comment-form button { width: auto; flex: none;");
   expect(page).toContain("#comment-form input { flex: 1; min-width: 0;");
 });
 
 it("styles the viewer buttons evenly: red delete, no underline, readable comment delete, primary Post", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("#viewer #delete { color: var(--void-red); border-color: var(--void-red); }");
   expect(page).toContain("#delete-sheet .danger { background: var(--counter-black); color: var(--void-red);");
   expect(page).toContain("#viewer a.pill { text-decoration: none; }");
@@ -197,13 +214,13 @@ it("styles the viewer buttons evenly: red delete, no underline, readable comment
 });
 
 it("hides the empty-state prompt while the first photo uploads and rings focused inputs", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("body.event #roll:has(.uploading) ~ #empty { display: none; }");
   expect(page).toContain("body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
 });
 
 it("sets sheet legends in the body face and hides the reveal sheet legend visually", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const rule = page.split("\n").find((line) => line.startsWith("dialog.sheet legend {"));
   expect(rule).toBeDefined();
   expect(rule).not.toContain("--muted-dark");
@@ -216,12 +233,12 @@ it("sets sheet legends in the body face and hides the reveal sheet legend visual
 });
 
 it("shows a grabber bar on phone bottom sheets and hides it on wide screens", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain('dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm);');
   expect(page).toContain("@media (min-width: 600px) {\n  dialog.sheet::before, #delete-sheet::before { display: none; }");
 });
 
 it("fades the end of the event tab row so a tab cut off by the filter and Select buttons reads as scrollable", async () => {
-  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent);");
 });

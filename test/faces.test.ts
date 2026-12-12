@@ -1,3 +1,4 @@
+import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -37,7 +38,7 @@ const stored = async (id: number) =>
   (await env.DB.prepare("SELECT faces_enabled FROM events WHERE id = ?").bind(id).first<{ faces_enabled: number }>())!.faces_enabled;
 
 const hostPage = async (id: number, cookie: string) =>
-  (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
+  textWithCss(await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } }));
 
 describe("host face recognition switch", () => {
   it("starts off, turns on and off, and persists", async () => {
@@ -74,7 +75,7 @@ describe("host face recognition switch", () => {
     await setFaces(id, true, host);
     const row = await env.DB.prepare("SELECT share_token FROM events WHERE id = ?").bind(id).first<{ share_token: string }>();
     expect(row!.share_token).toBe(token);
-    const guestPage = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
+    const guestPage = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`));
     expect(guestPage).not.toMatch(/faces|Photos I'm in/i);
   });
 });

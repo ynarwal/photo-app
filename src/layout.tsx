@@ -1,6 +1,6 @@
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
-import { STYLES } from "./pages/styles";
+import { STYLESHEET_URL } from "./pages/styles";
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
 
@@ -16,7 +16,7 @@ export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
           <meta name="referrer" content="no-referrer" />
           <title>{title}</title>
           {head}
-          {raw(STYLES)}
+          <link rel="stylesheet" href={STYLESHEET_URL} />
           {css ? <style>{raw(css)}</style> : null}
         </head>
         <body class={bodyClass}>{children}</body>
@@ -32,7 +32,7 @@ function pageSyntax(markup: string): string {
   return markup
     .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
     .replace(/ (hidden|checked|required|download|disabled|multiple|autofocus)=""/g, " $1")
-    .replace(/<(meta|input|img|br)( [^>]*?)? ?\/>/g, "<$1$2>");
+    .replace(/<(meta|link|input|img|br)( [^>]*?)? ?\/>/g, "<$1$2>");
 }
 
 export function SheetHeader({ children }: { children: Child }) {
