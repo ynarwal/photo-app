@@ -1437,10 +1437,11 @@ downloadLink.addEventListener("click", async (e) => {
   downloadLink.classList.add("busy");
   const url = downloadLink.href;
   try {
-    const response = await fetch(url.replace("?download=1", ""));
+    const response = await fetch(url);
     if (!response.ok) throw new Error("fetch failed");
     const blob = await response.blob();
-    const file = new File([blob], current.dataset.id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+    const savedName = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "");
+    const file = new File([blob], savedName ? savedName[1] : current.dataset.id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
     await navigator.share({ files: [file] });
   } catch (error) {
     if (error && error.name === "AbortError") return;
