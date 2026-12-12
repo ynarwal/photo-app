@@ -37,6 +37,7 @@ test("guests like and unlike a photo from the viewer", async ({ browser, page })
   await page.locator("#like-full").click();
   await expect(page.locator("#like-full")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#like-full .n")).toHaveText("1");
+  await expect(gridLike).toHaveAttribute("aria-label", "Like photo by Cleo, 1 like");
 
   await page.reload();
   await page.locator("button.open").click();

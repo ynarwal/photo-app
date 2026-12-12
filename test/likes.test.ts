@@ -45,9 +45,9 @@ describe("likes", () => {
     const token = "a2".repeat(16);
     const id = await setup(token);
     await like(token, id, "POST");
-    expect(await page(token, "Bob")).toContain('aria-pressed="true" aria-label="Like"><svg');
+    expect(await page(token, "Bob")).toContain('aria-pressed="true" aria-label="Like photo by Ann, 1 like"><svg');
     expect(await page(token, "Bob")).toContain('<span class="n">1</span>');
-    expect(await page(token, "Dee")).toContain('aria-pressed="false" aria-label="Like"><svg');
+    expect(await page(token, "Dee")).toContain('aria-pressed="false" aria-label="Like photo by Ann, 1 like"><svg');
   });
 
   it("needs a name, a real photo and the right event", async () => {
