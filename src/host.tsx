@@ -59,6 +59,14 @@ function shortLink(link: string): string {
 }
 const DETAILS_PATH_PATTERN = /^\/host\/events\/(\d+)\/details$/;
 const WELCOME_PATH_PATTERN =/^\/host\/events\/(\d+)\/welcome$/;
+const CHECKLIST_PATH_PATTERN = /^\/host\/events\/(\d+)\/checklist$/;
+const CHECKLIST_ITEMS = [
+  { key: "note", label: "Add a welcome note", auto: true },
+  { key: "kit", label: "Print the kit", auto: false },
+  { key: "invite", label: "Send the invite message", auto: false },
+  { key: "upload", label: "Try an upload", auto: true },
+  { key: "slideshow", label: "Test the slideshow on the venue screen", auto: false },
+] as const;
 const WELCOME_NOTE_MAX = 280;
 const WELCOME_NOTE_NEAR = 250;
 const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
@@ -106,6 +114,7 @@ type HostEvent = EventRow & {
   protected: number;
   cover_photo_id: string | null;
   welcome_note: string | null;
+  checklist_done: string;
   approval_required: number;
   just_me: number;
   invite_only: number;
@@ -167,6 +176,12 @@ const HOST_EVENT_CSS = `
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
 .settings-group { margin-bottom: 16px; }
+.check-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border-top: 1px solid var(--line); font-weight: 600; }
+.check-row:first-child { border-top: 0; }
+.check-row button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--fg); font: inherit; text-align: left; }
+.check-row .tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 50%; font-size: 0.875rem; }
+.check-row .tick.done { background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
+.check-row[data-done="1"] .title { color: var(--muted); }
 .settings-group .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; }
 .settings-group .setting-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; }
 .settings-group .setting-row:first-child { border-top: 0; }
@@ -603,6 +618,51 @@ function revealValue(event: HostEvent): Child {
   return <RevealTime at={reveal.at} />;
 }
 
+function Checklist({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const isBeforeEvent = event.event_date >= today;
+  const ticked = event.checklist_done.split(",");
+  const hasNote = event.welcome_note !== null && event.welcome_note !== "";
+  const items = CHECKLIST_ITEMS.map((item) => {
+    const isAutoDone = item.key === "note" ? hasNote : item.key === "upload" ? hasPhotos : false;
+    return { ...item, done: isAutoDone || ticked.includes(item.key) };
+  });
+  const isAllDone = items.every((item) => item.done);
+  if (!isBeforeEvent || isAllDone) return null;
+  return (
+    <div class="settings-group" id="checklist">
+      <h2 class="section-label">Before the day</h2>
+      <div class="group">
+        {items.map((item) => {
+          const tick = (
+            <span class={item.done ? "tick done" : "tick"} aria-hidden="true">
+              {item.done ? "✓" : ""}
+            </span>
+          );
+          if (item.auto) {
+            return (
+              <div class="check-row" data-item={item.key} data-done={item.done ? "1" : "0"}>
+                {tick}
+                <span class="title">{item.label}</span>
+              </div>
+            );
+          }
+          return (
+            <form method="post" action={`/host/events/${event.id}/checklist`} class="check-row" data-item={item.key} data-done={item.done ? "1" : "0"}>
+              <input type="hidden" name="item" value={item.key} />
+              <input type="hidden" name="done" value={item.done ? "0" : "1"} />
+              <button type="submit" aria-pressed={item.done ? "true" : "false"}>
+                {tick}
+                <span class="title">{item.label}</span>
+              </button>
+            </form>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function GuestPageGroup({ event, challenges }: { event: HostEvent; challenges: HostEventProps["challenges"] }) {
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
@@ -744,6 +804,7 @@ function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, do
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
+        <Checklist event={event} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         <GuestPageGroup event={event} challenges={challenges} />
@@ -785,7 +846,7 @@ function messageEvent(event: HostEvent): MessageEvent {
 async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`)
+  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`)
     .bind(id, email)
     .first<HostEvent>();
   if (!event) return notFound();
@@ -910,6 +971,21 @@ async function setDetails(request: Request, env: Env, id: string): Promise<Respo
   if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
   const updated = await env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ? AND host_email = ?").bind(name, date, id, email).run();
   if (updated.meta.changes === 0) return notFound();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+}
+
+async function setChecklist(request: Request, env: Env, id: string): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const event = await env.DB.prepare("SELECT checklist_done FROM events WHERE id = ? AND host_email = ?").bind(id, email).first<{ checklist_done: string }>();
+  if (!event) return notFound();
+  const item = CHECKLIST_ITEMS.find((candidate) => candidate.key === form.get("item") && !candidate.auto);
+  if (!item) return badRequest("Unknown checklist item.");
+  const others = event.checklist_done.split(",").filter((key) => key !== "" && key !== item.key);
+  const next = form.get("done") === "1" ? [...others, item.key] : others;
+  await env.DB.prepare("UPDATE events SET checklist_done = ? WHERE id = ? AND host_email = ?").bind(next.join(","), id, email).run();
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
 }
 
@@ -1239,6 +1315,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (coverPhotosMatch && isGet) return coverPhotos(request, env, coverPhotosMatch[1]!);
   const detailsMatch = DETAILS_PATH_PATTERN.exec(path);
   if (detailsMatch && isPost) return setDetails(request, env, detailsMatch[1]!);
+  const checklistMatch = CHECKLIST_PATH_PATTERN.exec(path);
+  if (checklistMatch && isPost) return setChecklist(request, env, checklistMatch[1]!);
   const welcomeMatch = WELCOME_PATH_PATTERN.exec(path);
   if (welcomeMatch && isPost) return setWelcome(request, env, welcomeMatch[1]!);
   const downloadLinkMatch = DOWNLOAD_LINK_PATH_PATTERN.exec(path);

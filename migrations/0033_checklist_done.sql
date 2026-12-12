@@ -1,0 +1,1 @@
+ALTER TABLE events ADD COLUMN checklist_done TEXT NOT NULL DEFAULT '';

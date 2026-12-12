@@ -42,6 +42,7 @@ const COVERED_ROUTES = [
   "EXTEND_PATH_PATTERN",
   "DETAILS_PATH_PATTERN",
   "WELCOME_PATH_PATTERN",
+  "CHECKLIST_PATH_PATTERN",
   "COVER_PHOTOS_PATH_PATTERN",
   "HOST_PASSWORD_PATH_PATTERN",
   "EVENT_PATH_PATTERN",
@@ -357,6 +358,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/reveal`],
       ["POST", `/host/events/${aId}/wrapper`],
       ["POST", `/host/events/${aId}/details`],
+      ["POST", `/host/events/${aId}/checklist`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -458,6 +460,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/reveal`],
       ["POST", `/host/events/${aId}/wrapper`],
       ["POST", `/host/events/${aId}/details`],
+      ["POST", `/host/events/${aId}/checklist`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);
