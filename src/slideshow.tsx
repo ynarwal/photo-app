@@ -106,7 +106,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="referrer" content="no-referrer" />
-          {isSample ? <meta name="robots" content="noindex" /> : null}
+          <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.name}</title>
           {raw(WRAPPER_FONT_PRELOAD)}
           <style>{raw(styles)}</style>

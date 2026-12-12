@@ -3,7 +3,7 @@ import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import type { EventRow } from "./expiry";
 import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, qrSvg } from "./html";
-import { WRAPPERS, parseWrapper } from "./wrapper";
+import { NOINDEX_TAG, WRAPPERS, parseWrapper } from "./wrapper";
 
 export type Reveal = { mode: "now" } | { mode: "at"; at: number } | { mode: "never" };
 export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
@@ -179,7 +179,7 @@ export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string)
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>${WRAPPER_FONT_PRELOAD}
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${WRAPPER_FONT_PRELOAD}
 <style>:root { --wrapper: ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }
 ${WAITING_STYLES}</style></head>
 <body>
