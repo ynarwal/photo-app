@@ -47,7 +47,6 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          MAX_ISSUES: 5
         run: |
           if [ ! -s results.json ]; then
             echo "::error::Playwright wrote no results.json, so the suite didn't start. See the log above."; exit 1
@@ -55,10 +54,9 @@ jobs:
           jq -c '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false)
             | {file, title, error: ([.tests[].results[-1].error.message // empty] | first // "No error message.")}] | .[]' results.json > failures.jsonl
           echo "Failed tests: $(wc -l < failures.jsonl)"
-          open_titles=$(gh issue list --repo "$REPO" --state open --limit 200 --json title --jq '.[].title')
+          open_titles=$(gh issue list --repo "$REPO" --state open --limit 1000 --json title --jq '.[].title')
           created=0
           while read -r failure; do
-            [ "$created" -ge "$MAX_ISSUES" ] && break
             file=$(jq -r .file <<<"$failure")
             name=$(jq -r .title <<<"$failure")
             title="Fix failing e2e test: ${file} › ${name}"
