@@ -112,6 +112,13 @@ describe("the landing page", () => {
     expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(12);
   });
 
+  it("fades sections in only through a script that skips reduced motion", async () => {
+    const page = await (await get("/")).text();
+    expect(page).toContain("IntersectionObserver");
+    expect(page).toContain('matchMedia("(prefers-reduced-motion: reduce)").matches) return;\nif (!("IntersectionObserver"');
+    expect(page).not.toContain('<section class="how fade"');
+  });
+
   it("makes only the claims that are true today", async () => {
     const page = await (await get("/")).text();
     expect(page).toContain(`<p class="promise">Free, with no cap on photos or guests. Guests don't install or sign up for anything.</p>`);
