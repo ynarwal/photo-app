@@ -131,6 +131,6 @@ export default {
     ctx.waitUntil(runExpiry(env).then(() => runDigests(env)).then(() => runRecaps(env)).then(() => runHostSummaries(env)));
   },
   async fetch(request, env, ctx) {
-    return withSecurityHeaders(await app.fetch(request, env, ctx));
+    return await withSecurityHeaders(await app.fetch(request, env, ctx));
   },
 } satisfies ExportedHandler<Env>;

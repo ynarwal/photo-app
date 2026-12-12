@@ -2,7 +2,7 @@ import { raw } from "hono/html";
 import { CAMERA_PLUS_ICON, CHECK_ICON, CLOCK_ICON, CLOSE_ICON, COMMENT_ICON, DELETE_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
-import { SHARE_ORIGIN, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
+import { SHARE_ORIGIN, trusted, badRequest, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
@@ -91,7 +91,7 @@ function CheckBadge() {
 
 // Fade in only thumbnails that took a while to arrive; cached ones show at once.
 const THUMB_LOADED =
-  "var e=performance.getEntriesByName(this.currentSrc)[0];if(e&&e.duration>50)this.classList.add('fade');this.classList.add('loaded')";
+  trusted("var e=performance.getEntriesByName(this.currentSrc)[0];if(e&&e.duration>50)this.classList.add('fade');this.classList.add('loaded')");
 
 function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
   return (
@@ -201,10 +201,14 @@ function initial(name: string): string {
 
 const LONG_NOTE_CHARS = 140;
 
+// Static code; the token and note arrive as data attributes, so the script's hash never changes.
+const DISMISSED_SCRIPT = trusted(
+  `const s = document.currentScript; const seen = (localStorage.getItem("welcome-dismissed-" + s.dataset.token) || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
+);
+
 function WelcomeNote({ event, note, filtered }: { event: EventRow; note: string; filtered: boolean }) {
   const lines = note.split(/\r?\n/);
   const isLong = [...note].length > LONG_NOTE_CHARS || lines.length > 4;
-  const dismissedScript = `if (localStorage.getItem("welcome-dismissed-${event.share_token}") === ${jsonForScript(note)}) document.documentElement.classList.add("welcome-dismissed");`;
   return (
     <>
       <article class={["welcome", isLong ? "long" : "", filtered ? "filtered" : ""].filter(Boolean).join(" ")} id="welcome" aria-labelledby="welcome-from">
@@ -221,7 +225,7 @@ function WelcomeNote({ event, note, filtered }: { event: EventRow; note: string;
           Got it
         </button>
       </article>
-      <script dangerouslySetInnerHTML={{ __html: dismissedScript }} />
+      <script data-token={event.share_token} data-note={note} dangerouslySetInnerHTML={{ __html: DISMISSED_SCRIPT }} />
     </>
   );
 }
@@ -528,7 +532,7 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
   );
 }
 
-const PRE_ALBUM_SCRIPT = `{
+const PRE_ALBUM_SCRIPT = trusted(`{
   const m = /^#album-(starred|[0-9]+)$/.exec(location.hash);
   if (m) {
     const style = document.createElement("style");
@@ -538,7 +542,7 @@ const PRE_ALBUM_SCRIPT = `{
       : '#grid figure:not([data-album="' + m[1] + '"]) { display: none; }';
     document.head.append(style);
   }
-}`;
+}`);
 
 function HostShareActions({ link, name }: { link: string; name: string }) {
   return (
@@ -763,11 +767,6 @@ function pageConfig(p: PageProps) {
     guestCookie: GUEST_COOKIE,
     guestCookieTtlS: GUEST_COOKIE_TTL_S,
   };
-}
-
-// JSON that is safe to put inside an inline script.
-function jsonForScript(value: string): string {
-  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {

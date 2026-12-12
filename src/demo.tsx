@@ -1,7 +1,7 @@
 import { sessionEmail } from "./auth";
 import { COMMENT_MAX, EventDocument, SORTS, type PageProps, type PhotoRow } from "./event-page";
 import { DAY_MS, type EventRow } from "./expiry";
-import { formatEventDate, notFound } from "./html";
+import { formatEventDate, notFound, trusted } from "./html";
 import { renderPage } from "./layout";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
 import { zipStream } from "./zip";
@@ -169,7 +169,7 @@ function demoSheet(makeHref: string): string {
 </dialog>`;
 }
 
-const DEMO_SCRIPT = `<script>
+const DEMO_SCRIPT = `<script>${trusted(`
 const demoSheet = document.getElementById("demo-sheet");
 addEventListener("click", (e) => {
   if (!e.target.closest("#add")) return;
@@ -178,7 +178,7 @@ addEventListener("click", (e) => {
   demoSheet.showModal();
 }, true);
 document.getElementById("demo-close").addEventListener("click", () => demoSheet.close());
-</script>`;
+`)}</script>`;
 
 const DEMO_CSS = `<style>#demo-sheet a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: var(--space-md); border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-sheet a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
 

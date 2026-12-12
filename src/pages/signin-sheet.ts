@@ -1,3 +1,4 @@
+import { trusted } from "../html";
 // A sign-in pop-up for pages with a link to /login. Without JavaScript the link still goes there.
 export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labelledby="signin-title">
 <div class="sheet-header"><h2 id="signin-title">Sign in</h2><button type="button" id="signin-close" class="text">Close</button></div>
@@ -18,7 +19,7 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 </div>
 </dialog>`;
 
-export const SIGNIN_SCRIPT = `<script>
+export const SIGNIN_SCRIPT = `<script>${trusted(`
 (() => {
 const sheet = document.getElementById("signin-sheet");
 const form = document.getElementById("signin-form");
@@ -99,4 +100,4 @@ resend.addEventListener("click", async () => {
   startCountdown();
 });
 })();
-</script>`;
+`)}</script>`;
