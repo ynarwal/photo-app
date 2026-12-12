@@ -1533,11 +1533,15 @@ async function readImage(file) {
 }
 async function prepare(file) {
   const bitmap = await readImage(file);
-  const thumb = await drawJpeg(bitmap, THUMB_SIZE, 0.8);
-  const display = await drawJpeg(bitmap, DISPLAY_SIZE, 0.85);
-  if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display };
-  const original = await drawJpeg(bitmap, Infinity, 0.92);
-  return { original, originalName: file.name.replace(/\\.[^.]*$/, "") + ".jpg", thumb, display };
+  try {
+    const thumb = await drawJpeg(bitmap, THUMB_SIZE, 0.8);
+    const display = await drawJpeg(bitmap, DISPLAY_SIZE, 0.85);
+    if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display };
+    const original = await drawJpeg(bitmap, Infinity, 0.92);
+    return { original, originalName: file.name.replace(/\\.[^.]*$/, "") + ".jpg", thumb, display };
+  } finally {
+    bitmap.close();
+  }
 }
 const CLOUD_SVG = '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/><path class="slash" d="M3 3l18 18"/></g></svg>';
 function addUnsent(file, album, id) {
