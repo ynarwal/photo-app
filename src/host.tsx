@@ -85,7 +85,9 @@ function EventRow({ event }: { event: EventCard }) {
   const photos = photoCount(event.photo_count);
   const isExpired = event.expires_at <= Date.now();
   const until = untilEvent(event.event_date);
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
+    <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>
     <a class="row" href={`/host/events/${event.id}`}>
       {event.cover_id ? (
         <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} style={`border-left: 4px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} alt="" loading="lazy" />
@@ -107,6 +109,12 @@ function EventRow({ event }: { event: EventCard }) {
         <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </a>
+      {isExpired ? null : (
+        <button type="button" class="copy-row" data-link={link} aria-label={`Copy link for ${event.name}`}>
+          Copy
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -1160,6 +1168,11 @@ a.new-event { display: none; }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 .new-sheet-hint { margin: 0 0 var(--space-sm); color: var(--muted); }
 .event-group { margin: 0 0 var(--space-lg); }
+body.host .row-wrap { position: relative; }
+body.host .has-copy a.row { padding-right: 96px; }
+body.host .copy-row { position: absolute; right: 28px; top: 50%; transform: translateY(-50%); min-width: 44px; min-height: 44px; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--link); font-weight: 700; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+#toast.show { opacity: 1; }
 body.host a.row .cover.letter { color: var(--print-white); }
 body.host a.row .text small:not(.stamp) { font-size: 1rem; line-height: 1.5; }
 body.host a.row .text small.waiting { align-self: flex-start; padding: 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; }
@@ -1170,6 +1183,8 @@ body.host a.row .text small.waiting { align-self: flex-start; padding: 0 var(--s
   body.host a.row .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; font-size: 3rem; }
   body.host a.row .text { padding: var(--space-md); }
   body.host a.row .chev { display: none; }
+  body.host .has-copy a.row { padding-right: 0; }
+  body.host .copy-row { right: var(--space-sm); top: var(--space-sm); transform: none; }
   a.fab { display: none; }
   body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 var(--space-lg); margin-bottom: var(--space-md); border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; text-decoration: none; }
 }
@@ -1280,6 +1295,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
         </svg>
       </a>
       <NewEventSheet />
+      <div id="toast" role="status" aria-live="polite"></div>
       <script type="module" src={clientScriptUrl("host-home")} />
     </Layout>
   );
