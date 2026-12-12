@@ -23,7 +23,8 @@ test("host sees Share only when the browser can share, and the QR fits the scree
   const card = host.locator("section.event");
   await expect(card.getByRole("button", { name: "Copy link" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Share" })).toBeHidden();
-  const qr = await card.locator(".qr svg").boundingBox();
+  await card.getByRole("button", { name: "Show QR code" }).click();
+  const qr = await host.locator(".qr svg").boundingBox();
   expect(qr!.width).toBeLessThanOrEqual(WIDTH);
 
   await host.addInitScript(() => {
@@ -55,7 +56,9 @@ for (const scheme of ["light", "dark"] as const) {
     await host.getByLabel("Date").fill("2027-01-15");
     await host.getByRole("button", { name: "Create event" }).click();
     const card = host.locator("section.event");
-    await expect(card.locator(".qr .tile")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await card.getByRole("button", { name: "Show QR code" }).click();
+    await expect(host.locator(".qr .tile")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await host.getByRole("button", { name: "Close" }).click();
 
     const link = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
     await card.getByRole("button", { name: "Copy link" }).click();

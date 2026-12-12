@@ -59,8 +59,8 @@ if (coverChange) {
     if (more && coverGrid.scrollHeight <= coverGrid.clientHeight) await loadCovers();
   };
 
-  welcomeForm.addEventListener("click", (e) => {
-    if (!(e.target as Element).closest("#cover-change")) return;
+  document.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("#cover-change, #cover-change-hero")) return;
     openSheet(coverSheet);
     void loadCovers();
   });
@@ -140,6 +140,7 @@ welcomeFormEl.addEventListener("submit", (e) => {
   void saveInPlace(welcomeFormEl, (page) => {
     const row = page.querySelector(".cover-row");
     if (row) welcomeFormEl.querySelector(".cover-row")!.innerHTML = row.innerHTML;
+    document.querySelector(".cover-hero")!.innerHTML = page.querySelector(".cover-hero")!.innerHTML;
   });
 });
 
@@ -150,6 +151,8 @@ for (const bar of document.querySelectorAll<HTMLElement>(".hours .bar")) {
   bar.addEventListener("focus", show);
 }
 
+const qrSheet = document.getElementById("qr-sheet") as HTMLDialogElement;
+document.getElementById("show-qr")!.addEventListener("click", () => openSheet(qrSheet));
 document.querySelector(".print")!.addEventListener("click", () => print());
 document.querySelector<HTMLElement>(".copy")!.addEventListener("click", async (e) => {
   await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);

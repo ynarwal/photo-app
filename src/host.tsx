@@ -27,7 +27,7 @@ export async function removePhoto(env: Env, event: EventRow, id: string): Promis
 
 const BACK_ICON =`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
-function AppBar({ title, right }: { title: string; right?: Child }) {
+function AppBar({ title, right, count, dateline }: { title: string; right?: Child; count?: number; dateline?: string }) {
   return (
     <header class="appbar">
       {right ? null : (
@@ -36,6 +36,12 @@ function AppBar({ title, right }: { title: string; right?: Child }) {
         </a>
       )}
       <h1>{title}</h1>
+      {count === undefined ? null : (
+        <span class="counter" role="img" aria-label={photoCount(count)}>
+          {String(count).padStart(3, "0")}
+        </span>
+      )}
+      {dateline ? <p class="dateline">{dateline}</p> : null}
       {right}
     </header>
   );
@@ -46,6 +52,8 @@ const SHARE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V
 const PRINT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="7" y="14" width="10" height="7"/></svg>';
 const CARDS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>';
 const SLIDESHOW_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M10 8.5v5l4-2.5z"/><path d="M8 22h8"/></svg>';
+const CAMERA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+const QR_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h3v3h-3zM20 14v6h-3"/></svg>';
 const ZIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/></svg>';
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
@@ -417,18 +425,31 @@ const HOST_EVENT_CSS = `
 .linkrow button.icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); }
 .linkrow button[hidden] { display: none; }
 .linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 8px 0 0; padding-left: 16px; border: 1px solid var(--line); border-radius: 12px; }
+.event-header { margin: 0 -16px 24px; }
+.cover-hero { position: relative; aspect-ratio: 16 / 9; background: var(--raised); overflow: hidden; }
+.cover-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-hero .change-cover { position: absolute; right: 8px; bottom: 8px; width: auto; min-height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 14px; font-weight: 600; }
+.cover-hero .cover-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; margin: 0; border: 2px dashed var(--line); border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; box-sizing: border-box; }
+.cover-hero .cover-empty svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.event-row { display: flex; align-items: center; gap: 16px; padding: 16px 16px 0; color: var(--muted); }
+.event-row .guest-count { flex: 1; }
+.event-row a.pill { width: auto; margin: 0; padding: 0 20px; }
+.appbar .counter { flex: none; padding: 2px 8px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--print-white); font: 700 1.25rem/1.3 var(--font-counter); }
+.appbar .dateline { flex: 1 0 100%; order: 3; margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
+.appbar:has(.counter) { flex-wrap: wrap; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.appbar:has(.counter) .back { color: var(--print-white); }
+.sharecard h2 { margin: 0 0 8px 16px; color: var(--muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sharecard .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; margin-bottom: 16px; }
+.sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 0; padding-left: 16px; }
 .sharecard .linkrow .link { flex: 1 1 auto; }
-.sharecard a.pill { margin-top: 16px; }
-.actions { margin-top: 12px; }
-.actions form { margin: 0; }
-.sharecard .actions .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
-.actions > :first-child .action, .actions > .action:first-child { border-top: 0; }
-.actions .action svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.actions .action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.actions .note { margin: 0 0 8px 42px; }
-.actions details.more summary { width: 100%; min-height: 52px; padding: 0 4px; border-top: 1px solid var(--line); color: var(--muted); font-weight: 600; cursor: pointer; }
-@media (hover: hover) { .actions .action:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); } }
+.sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
+.sharecard form { margin: 0; }
+#qr-sheet .qr .tile { max-width: 280px; }
+.sharecard .action, #qr-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
+#qr-sheet .action { margin-top: 8px; border-top: 0; }
+.action svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+@media (hover: hover) { .sharecard .action:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); } }
 @media (min-width: 600px) {
   section.event a.pill, section.event a.outline, section.event form > button:not(.action) { width: auto; padding-left: 20px; padding-right: 20px; }
 }
@@ -451,53 +472,80 @@ textarea:focus { outline: none; border-color: var(--accent); }
 a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
-  body > *:not(.event) { display: none; }
-  .event > *:not(.sharecard), .sharecard > *:not(.qr) { display: none; }
-  .sharecard { border: 0; padding: 0; margin: 0; }
+  body > *:not(#qr-sheet) { display: none; }
+  #qr-sheet { position: static; display: block; box-shadow: none; animation: none; }
+  #qr-sheet > *:not(.qr) { display: none; }
   .qr .tile { width: auto; max-width: none; padding: 0; }
   .qr svg { width: 15cm; max-width: none; height: 15cm; }
 }
 `;
 
-function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: boolean }) {
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
-  const printRows = (
+function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: EventStats; hasPhotos: boolean }) {
+  const unit = event.just_me === 1 ? "visitor" : "guest";
+  const guests = stats.guests === 1 ? `1 ${unit}` : `${stats.guests} ${unit}s`;
+  const coverId = event.cover_photo_id;
+  const placeholder = (
     <>
-      <button type="button" class="secondary action print">
-        {raw(PRINT_ICON)}
-        Print QR code
-      </button>
-      <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
-        {raw(CARDS_ICON)}
-        Print kit
-      </a>
+      {raw(CAMERA_ICON)}
+      Add a cover photo
     </>
   );
   return (
-    <div class="card sharecard">
+    <div class="event-header">
+      <div class="cover-hero">
+        {coverId ? <img src={`/e/${event.share_token}/photos/${coverId}/display`} alt="Cover photo" /> : null}
+        {coverId ? (
+          <button type="button" class="change-cover" id="cover-change-hero">
+            Change cover
+          </button>
+        ) : hasPhotos ? (
+          <button type="button" class="cover-empty" id="cover-change-hero">
+            {placeholder}
+          </button>
+        ) : (
+          <div class="cover-empty">{placeholder}</div>
+        )}
+      </div>
+      <div class="event-row">
+        <span class="days-left">{raw(formatExpiry(event.expires_at))}</span>
+        <span class="guest-count">{guests}</span>
+        <a class="pill" href={`/e/${event.share_token}`}>
+          Open event
+        </a>
+      </div>
+    </div>
+  );
+}
+
+function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: boolean }) {
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  return (
+    <div class="sharecard">
       <h2>Share with guests</h2>
-      <div class="qr">
-        <div class="tile">{raw(qrSvg(link))}</div>
-      </div>
-      <div class="linkrow">
-        <span class="link" data-link={link} title={link}>
-          {shortLink(link)}
-        </span>
-        <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
-          {raw(COPY_ICON)}
+      <div class="group">
+        <div class="linkrow">
+          <span class="link" data-link={link} title={link}>
+            {shortLink(link)}
+          </span>
+          <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
+            {raw(COPY_ICON)}
+          </button>
+          <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
+            {raw(SHARE_ICON)}
+          </button>
+        </div>
+        <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
+        <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
+          {raw(CARDS_ICON)}
+          Print kit
+        </a>
+        <button type="button" class="secondary action" id="show-qr">
+          {raw(QR_ICON)}
+          Show QR code
         </button>
-        <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
-          {raw(SHARE_ICON)}
-        </button>
-      </div>
-      <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
-      <a class="pill" href={`/e/${event.share_token}`}>
-        Open event
-      </a>
-      <div class="actions">
         <button type="button" class="secondary action" id="messages">
           {raw(MESSAGES_ICON)}
-          Ready-made messages
+          Messages
         </button>
         <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
           {raw(SLIDESHOW_ICON)}
@@ -514,17 +562,30 @@ function ShareCard({ event, downloadSent }: { event: HostEvent; downloadSent: bo
             Link sent to your email.
           </p>
         ) : null}
-        {event.just_me === 1 ? (
-          <details class="more">
-            <summary>More</summary>
-            {printRows}
-          </details>
-        ) : (
-          printRows
-        )}
       </div>
       <div id="toast" role="status"></div>
     </div>
+  );
+}
+
+function QrSheet({ event }: { event: HostEvent }) {
+  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  return (
+    <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title">
+      <div class="sheet-header">
+        <h2 id="qr-title">QR code</h2>
+        <button type="button" class="secondary text cancel">
+          Close
+        </button>
+      </div>
+      <div class="qr">
+        <div class="tile">{raw(qrSvg(link))}</div>
+      </div>
+      <button type="button" class="secondary action print">
+        {raw(PRINT_ICON)}
+        Print QR code
+      </button>
+    </dialog>
   );
 }
 
@@ -739,12 +800,10 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
 function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
-      <AppBar title={event.name} />
+      <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} />
       <section class="event">
-        <ShareCard event={event} downloadSent={downloadSent} />
-        <p class="when">
-          {formatEventDate(event.event_date)} · {stats.guests === 1 ? `1 ${event.just_me === 1 ? "visitor" : "guest"}` : `${stats.guests} ${event.just_me === 1 ? "visitors" : "guests"}`} · {photoCount(stats.photos)} · {formatExpiry(event.expires_at)}
-        </p>
+        <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
+        <ShareGroup event={event} downloadSent={downloadSent} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         <GuestPageCard event={event} hasPhotos={hasPhotos} challenges={challenges} />
         <SettingsCard event={event} invited={invited} />
@@ -771,6 +830,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
         </button>
         <div class="cover-grid" id="cover-grid"></div>
       </dialog>
+      <QrSheet event={event} />
       <dialog id="revoke-sheet" class="sheet" aria-labelledby="revoke-title">
         <h2 id="revoke-title">Revoke this link?</h2>
         <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>

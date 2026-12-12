@@ -91,12 +91,8 @@ test("the host page of a Just me event hides print, approval, faces and upload s
 
   await createEvent(`Solo ${RUN}`, "Just me");
   const share = host.locator(".sharecard");
-  await expect(share.getByRole("link", { name: "Open event" })).toBeVisible();
-  await expect(share.locator(".more")).toBeVisible();
-  await expect(share.locator(".more .print")).toBeHidden();
-  await expect(share.locator(".actions > .print, .actions > #cards")).toHaveCount(0);
-  await share.locator(".more summary").click();
-  await expect(share.getByRole("button", { name: "Print QR code" })).toBeVisible();
+  await expect(host.getByRole("link", { name: "Open event" })).toBeVisible();
+  await expect(share.getByRole("button", { name: "Show QR code" })).toBeVisible();
   await expect(share.getByRole("link", { name: "Print kit" })).toBeVisible();
   await expect(host.locator("form.faces")).toHaveCount(0);
   await expect(host.locator("form.approval")).toHaveCount(0);
@@ -105,8 +101,8 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await expect(host.locator("#stats")).toContainText("visitors");
 
   await createEvent(`Party ${RUN}`, "Everyone can add photos");
-  await expect(host.locator(".sharecard .actions > .print")).toBeVisible();
-  await expect(host.locator(".sharecard .actions > #cards")).toBeVisible();
+  await expect(host.locator(".sharecard #show-qr")).toBeVisible();
+  await expect(host.locator(".sharecard #cards")).toBeVisible();
   await expect(host.locator("form.faces")).toHaveCount(1);
   await expect(host.locator("form.approval")).toHaveCount(1);
   await expect(host.locator("#stat-first-upload")).toBeVisible();
