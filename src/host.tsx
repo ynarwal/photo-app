@@ -78,7 +78,7 @@ const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})
 const HOST_REPORT_PATH_PATTERN = /^\/host\/events\/(\d+)\/reports\/([0-9a-f-]{36})\/(keep|delete)$/;
 const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
-type EventCard = EventRow & { photo_count: number; cover_id: string | null; created_at: number };
+type EventCard = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
 
 function EventRow({ event }: { event: EventCard }) {
   const photos = photoCount(event.photo_count);
@@ -99,6 +99,7 @@ function EventRow({ event }: { event: EventCard }) {
           {formatEventDate(event.event_date)} · {until ? `${until} · ` : ""}
           {photos}
         </small>
+        {event.waiting_count > 0 ? <small class="waiting">{event.waiting_count} waiting</small> : null}
         {isExpired ? <small class="stamp">Expired</small> : <small class="left">{daysLeft(event.expires_at).text}</small>}
       </span>
       <svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -1151,6 +1152,7 @@ a.new-event { display: none; }
 .event-group { margin: 0 0 var(--space-lg); }
 body.host a.row .cover.letter { color: var(--print-white); }
 body.host a.row .text small:not(.stamp) { font-size: 1rem; line-height: 1.5; }
+body.host a.row .text small.waiting { align-self: flex-start; padding: 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; }
 @media (min-width: 900px) {
   body.host { --pad: max(var(--space-md), calc((100% - 75rem) / 2)); }
   body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: var(--space-md); }
@@ -1277,6 +1279,7 @@ async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
     `SELECT ${EVENT_COLUMNS}, created_at,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1) AS photo_count,
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0) AS waiting_count,
       COALESCE(
         (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
         (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)

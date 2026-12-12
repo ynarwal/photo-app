@@ -92,6 +92,20 @@ describe("host event list", () => {
     expect(at("<strong>Recent</strong>")).toBeLessThan(at("<strong>Old</strong>"));
   });
 
+  it("shows a pill with the count of photos waiting for approval, only when some are", async () => {
+    const email = "waiting@example.com";
+    const cookie = await hostCookie(email);
+    const busy = await addEvent(email, "Busy", "2030-01-01", "waiting-busy-token");
+    await addEvent(email, "Quiet", "2030-01-02", "waiting-quiet-token");
+    for (const id of ["w1", "w2", "w3"]) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Ann', 'image/jpeg', 1, 0)").bind(id, busy).run();
+    }
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('ok1', ?, 'Ann', 'image/jpeg', 1)").bind(busy).run();
+    const html = await page(cookie);
+    expect(rowFor(html, "Busy")).toContain('<small class="waiting">3 waiting</small>');
+    expect(rowFor(html, "Quiet")).not.toContain("waiting");
+  });
+
   it("uses one section label class on the event list and the host event page", async () => {
     const cookie = await hostCookie("labels@example.com");
     const id = await addEvent("labels@example.com", "Labels", "2030-01-01", "labels-token");
