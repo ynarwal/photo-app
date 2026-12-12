@@ -18,7 +18,12 @@ it("keeps the base pressed rule weaker than any button style that sets its own b
   for (const selector of ghostSelectors) {
     expect(STYLESHEET_CSS).toContain(selector);
   }
-  expect(rulesFor("dialog.sheet button:not(.sheet-close, .text):active").join()).toContain("--wrapper-cobalt-deep");
+  expect(rulesFor("dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active").join()).toContain("--wrapper-cobalt-deep");
+});
+
+it("gives sheet secondary and danger buttons their subtle pressed fill, not cobalt", () => {
+  expect(rulesFor("dialog.sheet button.secondary:active").join()).toContain("color-mix");
+  expect(rulesFor("dialog.sheet button.danger:active").join()).toContain("color-mix");
 });
 
 it("gives secondary and danger buttons a subtle fill when pressed", () => {
