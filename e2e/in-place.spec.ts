@@ -113,6 +113,7 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
 
   await tap(host, "#filter-btn");
   await tap(host, "#album-rename");
+  await expect(host.locator("#album-name-save")).toHaveText("Rename album");
   await host.locator("#album-name-input").fill("Vows");
   await tap(host, "#album-name-form button[type=submit]");
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Vows", "Guestbook"]);

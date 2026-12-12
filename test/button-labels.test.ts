@@ -16,7 +16,7 @@ function buttonTexts(html: string) {
 }
 
 describe("button labels", () => {
-  it("never labels a host or guest button with a bare OK, Confirm, Submit, Save, Yes or Delete in a sheet", async () => {
+  it("never labels a button OK, Confirm, Submit or Yes, and names the action on the main buttons", async () => {
     const token = "b1".repeat(16);
     await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
       .bind(await hash("tok-labels"), "labels@example.com", Date.now() + 3600_000)
