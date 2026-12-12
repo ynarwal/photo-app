@@ -106,7 +106,7 @@ describe("photo grid", () => {
     expect(page).toContain('id="viewer"');
     expect(page).toContain('id="stage"');
     expect(page).toContain("scroll-snap-type: x mandatory");
-    expect(page).toContain("touch-action: pan-x pinch-zoom");
+    expect(page).toContain("touch-action: pan-x;");
     const guestUrl = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(page)![1]!;
     expect(await textWithCss(await exports.default.fetch(`${ORIGIN}${guestUrl}`))).toContain('addEventListener("pointerup"');
   });

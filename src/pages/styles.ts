@@ -206,15 +206,16 @@ button.open:active img { filter: brightness(0.8); }
 #viewer .pill:active { background: var(--line); }
 .settings-group .setting-row:active { background: var(--line); }
 #viewer { background: color-mix(in srgb, var(--counter-black) calc(var(--fade, 1) * 100%), transparent); }
-#stage { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pinch-zoom; overscroll-behavior: contain; }
+#stage { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
 #stage::-webkit-scrollbar { display: none; }
+#stage.zoomed { overflow-x: hidden; touch-action: none; }
 #stage.springing { transition: transform 200ms ease-out; }
 #stage .slide { flex: 0 0 100%; min-width: 0; display: flex; scroll-snap-align: center; scroll-snap-stop: always; }
 #stage .slide[hidden] { display: none; }
 #stage img { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #stage img:not([src]) { visibility: hidden; }
 #stage #slide-full { position: relative; }
-#stage #full { position: relative; }
+#stage #full { position: relative; transform-origin: center; }
 #stage #placeholder { position: absolute; inset: 0; height: 100%; filter: blur(8px); }
 #stage #slide-full:not(.loading) #placeholder { display: none; }
 #stage #full { opacity: 1; }
