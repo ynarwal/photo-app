@@ -824,6 +824,7 @@ function selectAlbum(id) {
   loadRest().then(() => { if (activeAlbum === id && unloaded === 0) selectAlbum(id); });
 }
 let viewRequest = 0;
+const VIEW_KEY = "view-${event.share_token}";
 async function setView(changes) {
   const url = new URL(location.href);
   for (const [key, value] of Object.entries(changes)) {
@@ -842,6 +843,7 @@ async function setView(changes) {
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
   history.replaceState(null, "", url);
+  localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = view.content.getElementById("grid");
   serverLoaded = newGrid.children.length;
@@ -858,6 +860,9 @@ async function setView(changes) {
   syncStarTab();
   selectAlbum("");
 }
+const savedView = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
+const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
+if (!urlHasView && (savedView.sort || savedView.by)) setView({ sort: savedView.sort === "newest" ? "" : savedView.sort, by: savedView.by });
 const PAGE_SIZE = ${PAGE_SIZE};
 let serverLoaded = grid.children.length;
 const gridEnd = document.getElementById("grid-end");

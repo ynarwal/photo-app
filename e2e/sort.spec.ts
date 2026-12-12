@@ -53,4 +53,11 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
   await expect(page.locator("#grid figure")).toHaveCount(2);
   await page.getByRole("button", { name: "Remove filter: photos by Cleo" }).click();
   await expect(page).not.toHaveURL(/by=/);
+
+  await page.getByRole("button", { name: "Filter and sort" }).click();
+  await page.getByLabel("Most liked", { exact: true }).check();
+  await expect(page).toHaveURL(/sort=liked/);
+  await page.goto(path);
+  await expect(page.getByRole("button", { name: "Remove sort: Most liked" })).toBeVisible();
+  await expect(page).toHaveURL(/sort=liked/);
 });
