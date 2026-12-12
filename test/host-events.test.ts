@@ -164,6 +164,12 @@ describe("host events", () => {
     expect(page).not.toContain("Watch photos arrive.");
   });
 
+  it("focuses the event name field on the new-event page", async () => {
+    const cookie = await signIn("autofocus@example.com");
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/new`, { headers: { cookie } })).text();
+    expect(page).toMatch(/<input type="text" name="name" autofocus enterkeyhint="next"/);
+  });
+
   it("serves the new-event form with today's date and requires sign-in", async () => {
     const cookie = await signIn("newform@example.com");
     const page = await (await exports.default.fetch(`${ORIGIN}/host/new`, { headers: { cookie } })).text();
