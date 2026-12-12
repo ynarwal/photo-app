@@ -311,6 +311,7 @@ export function EventDocument({ p }: { p: PageProps }) {
   return (
     <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {raw(ICON_SPRITE)}
+      <a id="skip-link" href="#grid" onclick="var t=document.querySelector('#grid button.open');if(t){event.preventDefault();t.focus();}">Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={p.total} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
