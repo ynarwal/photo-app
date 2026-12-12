@@ -31,7 +31,7 @@ function NameForm({ event, value, error, button, autofocus }: { event: EventRow;
     <form method="post" action={`/e/${event.share_token}/name`}>
       {error ? <p role="alert">{error}</p> : null}
       <label>
-        Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="name" autofocus={autofocus} />
+        Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus={autofocus} />
       </label>
       <button type="submit">{button}</button>
     </form>
@@ -325,7 +325,7 @@ function Viewer({ isHost }: { isHost: boolean }) {
           </div>
           <div id="comments"></div>
           <form id="comment-form">
-            <input type="text" id="comment-input" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
+            <input type="text" id="comment-input" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
             <span id="comment-chars" hidden></span>
             <button type="submit">Post</button>
           </form>
@@ -510,7 +510,7 @@ function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           <p class="hint">Your name shows next to your photos, likes and comments.</p>
           <p id="name-error" class="error" role="alert" hidden></p>
           <label>
-            Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="name" autofocus />
+            Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus />
           </label>
           <button type="submit">Save</button>
         </form>
@@ -611,7 +611,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
         <div class="row">
-          <input type="email" id="digest-email" required autocomplete="email" maxlength={254} />
+          <input type="email" id="digest-email" autocapitalize="off" required autocomplete="email" maxlength={254} />
           <button type="submit">Notify me</button>
         </div>
         <p id="digest-status" role="status"></p>

@@ -71,7 +71,7 @@ async function findSessionEmail(request: Request, env: Env): Promise<string | nu
 
 export function loginPage(): Response {
   return hostAuthPage("Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
-<label>Email <input type="email" name="email" required autocomplete="email"></label>
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
 }
