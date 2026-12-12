@@ -192,6 +192,10 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #viewer .pill { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--print-white); }
 #viewer .pill svg { width: 22px; height: 22px; }
 #viewer .pill.busy { opacity: 0.5; cursor: progress; }
+button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }
+button.open:active img { filter: brightness(0.8); }
+#viewer .pill:active { background: var(--line); }
+.settings-group .setting-row:active { background: var(--line); }
 #viewer { background: color-mix(in srgb, var(--counter-black) calc(var(--fade, 1) * 100%), transparent); }
 #stage { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x pinch-zoom; overscroll-behavior: contain; }
 #stage::-webkit-scrollbar { display: none; }

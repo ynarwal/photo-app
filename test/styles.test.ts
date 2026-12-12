@@ -32,6 +32,14 @@ it("fades thumbnails in over 150ms and turns the fade off for reduced motion", a
   expect(page).toContain("@media (prefers-reduced-motion: reduce) { button.open img, button.open img.thumb.fade { transition: none; } }");
 });
 
+it("dims tiles and highlights viewer pills and setting rows when pressed, without the grey tap highlight", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("button.open:active img { filter: brightness(0.8); }");
+  expect(page).toContain("#viewer .pill:active { background: var(--line); }");
+  expect(page).toContain(".settings-group .setting-row:active { background: var(--line); }");
+  expect(page).toContain("button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }");
+});
+
 it("serves the shared stylesheet on the login page", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("<style>");
