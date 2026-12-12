@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, COPY_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, TARGET_ICON, UNLINK_ICON, ZIP_ICON } from "./icons";
+import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, COPY_ICON, EXTEND_ICON, EYE_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, TARGET_ICON, UNLINK_ICON, ZIP_ICON } from "./icons";
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
@@ -295,6 +295,10 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
         <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
           {raw(SLIDESHOW_ICON)}
           Start slideshow
+        </a>
+        <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
+          {raw(EYE_ICON)}
+          See it as a guest
         </a>
         <form method="post" action={`/host/events/${event.id}/download-link`} class="download-link">
           <button type="submit" class="secondary action">
