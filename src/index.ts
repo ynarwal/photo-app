@@ -17,6 +17,7 @@ import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { loginPage, logout, sendLoginEmail, sessionEmail, verifyLogin } from "./auth";
 import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./client-scripts";
 import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
+import { ERROR_PAGE } from "./pages/not-found";
 import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
@@ -114,6 +115,26 @@ async function legacyFetch(request: Request, env: Env): Promise<Response> {
 }
 
 const app = new Hono<{ Bindings: Env }>();
+
+// Share tokens, ids and guest names never reach the log.
+export function pathPattern(path: string): string {
+  const segments = path.split("/");
+  return segments
+    .map((segment, i) => {
+      const followsEventPrefix = i === 2 && (segments[1] === "e" || segments[1] === "i");
+      if (followsEventPrefix) return ":token";
+      const isId = /^[0-9a-f-]{8,}(\.zip)?$/i.test(segment) || /^\d+$/.test(segment);
+      return isId ? ":id" : segment;
+    })
+    .join("/");
+}
+
+app.onError((error, c) => {
+  const route = `${c.req.method} ${pathPattern(new URL(c.req.url).pathname)}`;
+  const message = error instanceof Error ? error.message : "unknown error";
+  console.error(`500 ${route}: ${message}`);
+  return new Response(ERROR_PAGE, { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
+});
 
 app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/login", () => loginPage());
