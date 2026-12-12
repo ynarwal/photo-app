@@ -212,7 +212,7 @@ ${questions}
 <div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="/demo">See the sample first</a></div>
 </section>
 </main>
-<footer><b>${APP_NAME}</b><a href="/demo">Sample event</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+<footer><b>${APP_NAME}</b><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${COUNTER_SCRIPT}
 ${HERO_TABS_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}

@@ -265,6 +265,16 @@ test("the footer has the app name, a sample link and the lost-guest line, reacha
   await expect(sample).toBeFocused();
 });
 
+test("the footer opens the privacy page, which says what is stored and when it is deleted", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { name: "Privacy" })).toBeVisible();
+  await expect(page.getByText("Last updated")).toBeVisible();
+  await expect(page.getByText("90 days after the event is created")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the headline stays whole at 320px",async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
