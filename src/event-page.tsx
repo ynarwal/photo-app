@@ -601,7 +601,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       </div>
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
-      <p id="toast" role="status" hidden></p>
+      <p id="toast" role="status" popover="manual"></p>
       <div id="bar">
         <div id="progress">
           <p id="status" role="status" hidden></p>
@@ -1359,9 +1359,10 @@ const toastEl = document.getElementById("toast");
 let toastTimer = 0;
 function showToast(message) {
   toastEl.textContent = message;
-  toastEl.hidden = false;
+  if (toastEl.matches(":popover-open")) toastEl.hidePopover();
+  toastEl.showPopover();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toastEl.hidden = true; }, TOAST_MS);
+  toastTimer = setTimeout(() => { toastEl.hidePopover(); }, TOAST_MS);
 }
 const SHARE_MAX = 10;
 const selectBar = document.getElementById("selectbar");
