@@ -73,6 +73,25 @@ test("slideshow shows photos, picks up new uploads and never shows another event
   expect(((await other.json()) as { ids: string[] }).ids).toHaveLength(1);
 });
 
+test("an empty slideshow shows a waiting screen and switches to photos when one arrives", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `show-wait-${RUN}@example.com`);
+  const name = `Show Wait ${RUN}`;
+  const path = await createEvent(host, name);
+
+  await host.goto(`${path}/slideshow`);
+  const waiting = host.locator("#empty");
+  await expect(waiting).toBeVisible();
+  await expect(waiting.locator(".name")).toHaveText(name);
+  await expect(waiting.locator(".qr svg")).toBeVisible();
+  await expect(waiting).toContainText("Be the first to add a photo");
+  await expect(waiting).toHaveCSS("background-color", "rgb(31, 79, 216)");
+
+  await addPhoto(page, path, "Alma");
+  await expect(waiting).toBeHidden({ timeout: 60_000 });
+  await expect(host.locator("#stage img.on")).toHaveAttribute("src", /\/display$/);
+});
+
 test("the slideshow frame counter sits by the event name and goes up when a photo arrives", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const host = await signedInHost(browser, `show-count-${RUN}@example.com`);
