@@ -221,7 +221,17 @@ const SVG_HEADERS = {
   "cache-control": "public, max-age=86400",
 };
 
-function photoFile(photo: SamplePhoto, download: boolean): Response {
+async function photoFile(env: Env, photo: SamplePhoto, kind: string, download: boolean): Promise<Response> {
+  const real = await env.PHOTOS.get(`demo/${photo.id}/${kind}`);
+  if (real) {
+    const headers: Record<string, string> = {
+      "content-type": "image/jpeg",
+      "x-content-type-options": "nosniff",
+      "cache-control": "public, max-age=86400",
+    };
+    if (download) headers["content-disposition"] = `attachment; filename="sample-${photo.id.slice(-2)}.jpg"`;
+    return new Response(real.body, { headers });
+  }
   const disposition: Record<string, string> = download ? { "content-disposition": `attachment; filename="sample-${photo.id.slice(-2)}.svg"` } : {};
   return new Response(samplePhotoSvg(photo), { headers: { ...SVG_HEADERS, ...disposition } });
 }
@@ -251,7 +261,7 @@ async function postedComment(request: Request): Promise<string | null> {
 
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
 
-export async function demoRoute(request: Request, match: RegExpExecArray): Promise<Response> {
+export async function demoRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
   const rest = match[1] ?? "";
   const method = request.method;
   const url = new URL(request.url);
@@ -262,7 +272,7 @@ export async function demoRoute(request: Request, match: RegExpExecArray): Promi
   if (!action || !photo) return notFound();
   const kind = action[2]!;
   const isFile = kind === "thumb" || kind === "display" || kind === "original";
-  if (isFile && method === "GET") return photoFile(photo, kind === "original" && url.searchParams.has("download"));
+  if (isFile && method === "GET") return photoFile(env, photo, kind, kind === "original" && url.searchParams.has("download"));
   const isLike = kind === "like" && (method === "POST" || method === "DELETE");
   if (isLike) return Response.json({ liked: method === "POST", count: photo.likes + (method === "POST" ? 1 : 0) });
   if (kind === "comments" && method === "GET") return Response.json({ comments: photo.comments.map((c, i) => ({ id: i + 1, ...c })) });
