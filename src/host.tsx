@@ -351,7 +351,7 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
   const hasUploads = stats.hours.some((n) => n > 0);
   return (
     <div class="card stats" id="stats">
-      <h2>Stats</h2>
+      <h2 class="section-label">Stats</h2>
       <div class="tiles">
         <StatTile id="stat-guests" value={stats.guests} label={justMe ? "Visitors" : "Guests"} />
         <StatTile id="stat-photos" value={stats.photos} label="Photos" />
@@ -469,14 +469,12 @@ const HOST_EVENT_CSS = `
 .appbar:has(.counter) .counter { grid-column: 3; }
 .appbar:has(.counter) { flex-wrap: wrap; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .appbar:has(.counter) .back { color: var(--print-white); }
-.sharecard h2 { margin: 0 0 8px 16px; color: var(--muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .sharecard .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; margin-bottom: 16px; }
 .sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 0; padding-left: 16px; }
 .sharecard .linkrow .link { flex: 1 1 auto; }
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
 .settings-group { margin-bottom: 16px; }
-.settings-group h2 { margin: 0 0 8px 16px; color: var(--muted); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .settings-group .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; }
 .settings-group .setting-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; }
 .settings-group .setting-row:first-child { border-top: 0; }
@@ -497,7 +495,7 @@ const HOST_EVENT_CSS = `
 }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 #toast.show { opacity: 1; }
-div.card h2 { font-size: 17px; margin: 8px 0; }
+div.card h2:not(.section-label) { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
 .cover-row { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; }
@@ -563,7 +561,7 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <div class="sharecard">
-      <h2>Share with guests</h2>
+      <h2 class="section-label">Share with guests</h2>
       <div class="group">
         <div class="linkrow">
           <span class="link" data-link={link} title={link}>
@@ -837,7 +835,7 @@ function GuestPageGroup({ event, challenges }: { event: HostEvent; challenges: H
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
     <div class="settings-group">
-      <h2>Guest page</h2>
+      <h2 class="section-label">Guest page</h2>
       <div class="group" id="guest-card">
         <SettingRow sheet="wrapper-sheet" id="wrapper-change" icon={PALETTE_ICON} title="Colour" value={<span id="wrapper-name">{WRAPPERS[parseWrapper(event.wrapper)].label}</span>} />
         <SettingRow sheet="welcome-sheet" icon={NOTE_ICON} title="Welcome note" value={hasNote ? "Added" : "None"} />
@@ -850,7 +848,7 @@ function GuestPageGroup({ event, challenges }: { event: HostEvent; challenges: H
 function DangerGroup({ event }: { event: HostEvent }) {
   return (
     <div class="settings-group">
-      <h2>Danger</h2>
+      <h2 class="section-label">Danger</h2>
       <div class="group" id="danger-card">
         {event.extended ? null : <SettingRow sheet="extend-sheet" icon={EXTEND_ICON} title="Extend by 90 days" value="Once" />}
         <SettingRow sheet="revoke-sheet" icon={UNLINK_ICON} title="Revoke link" value="" destructive />
@@ -863,7 +861,7 @@ function SettingsGroup({ event }: { event: HostEvent }) {
   const isEveryoneAdding = event.just_me !== 1;
   return (
     <div class="settings-group">
-      <h2>Settings</h2>
+      <h2 class="section-label">Settings</h2>
       <div class="group" id="settings-card">
         <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} />
         <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} />
@@ -1245,7 +1243,6 @@ a.new-event { display: none; }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 .new-sheet-hint { margin: 0 0 var(--space-sm); color: var(--muted); }
 .event-group { margin: 0 0 var(--space-lg); }
-.group-title { margin: 0 0 var(--space-sm); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 body.host a.row .cover.letter { color: var(--print-white); }
 body.host a.row .text small:not(.stamp) { font-size: 1rem; line-height: 1.5; }
 @media (min-width: 900px) {
@@ -1302,7 +1299,7 @@ function EventGroup({ title, events }: { title: string; events: EventCard[] }) {
   if (events.length === 0) return null;
   return (
     <section class="event-group" aria-label={title}>
-      <h2 class="group-title">{title}</h2>
+      <h2 class="section-label">{title}</h2>
       <div class="events">
         {events.map((event) => (
           <EventRow event={event} />

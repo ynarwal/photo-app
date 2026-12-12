@@ -93,7 +93,7 @@ describe("host settings rows", () => {
     expect(rowText(body, "challenges-sheet")).toBe("Photo challenges None");
     expect(rowText(body, "extend-sheet")).toBe("Extend by 90 days Once");
     expect(rowText(body, "revoke-sheet")).toBe("Revoke link");
-    const order = ["Guest page", 'data-sheet="wrapper-sheet"', 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"', "Settings", 'data-sheet="join-sheet"', "<h2>Stats</h2>", "<h2>Danger</h2>", 'data-sheet="extend-sheet"', 'data-sheet="revoke-sheet"'].map((t) => body.indexOf(t));
+    const order = ["Guest page", 'data-sheet="wrapper-sheet"', 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"', "Settings", 'data-sheet="join-sheet"', "<h2 class=\"section-label\">Stats</h2>", "<h2 class=\"section-label\">Danger</h2>", 'data-sheet="extend-sheet"', 'data-sheet="revoke-sheet"'].map((t) => body.indexOf(t));
     expect(order.every((i) => i > 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
 
