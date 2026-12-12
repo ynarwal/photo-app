@@ -71,7 +71,7 @@ const APPROVAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/approval$/;
 const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
 const DOWNLOAD_LINK_PATH_PATTERN = /^\/host\/events\/(\d+)\/download-link$/;
 const HOST_PASSWORD_PATH_PATTERN = /^\/host\/events\/(\d+)\/password$/;
-type EventCard = EventRow & { photo_count: number; cover_id: string | null };
+type EventCard = EventRow & { photo_count: number; cover_id: string | null; created_at: number };
 
 function EventRow({ event }: { event: EventCard }) {
   const photos = `${event.photo_count} ${event.photo_count === 1 ? "photo" : "photos"}`;
@@ -1304,7 +1304,7 @@ function EventGroup({ title, events }: { title: string; events: EventCard[] }) {
 
 // Upcoming: today and later, soonest first. Past: earlier days, newest first.
 export function groupEvents(events: EventCard[], today: string): { upcoming: EventCard[]; past: EventCard[] } {
-  const byDate = [...events].sort((a, b) => a.event_date.localeCompare(b.event_date) || a.id - b.id);
+  const byDate = [...events].sort((a, b) => a.event_date.localeCompare(b.event_date) || a.created_at - b.created_at || a.id - b.id);
   return {
     upcoming: byDate.filter((event) => event.event_date >= today),
     past: byDate.filter((event) => event.event_date < today).reverse(),
@@ -1360,7 +1360,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
 
 async function hostPage(email: string, env: Env): Promise<Response> {
   const events = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS},
+    `SELECT ${EVENT_COLUMNS}, created_at,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1) AS photo_count,
       COALESCE(
         (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
