@@ -127,7 +127,7 @@ ${STYLES}
 </a>
 </div>
 <section class="how" aria-labelledby="how-title">
-<h2 id="how-title">How it works</h2>
+<h2 id="how-title">Guests don't install anything</h2>
 <ol class="steps">${steps}</ol>
 </section>
 <section class="features" aria-labelledby="features-title">
@@ -136,7 +136,7 @@ ${STYLES}
 <p class="more">${MORE_FEATURES}</p>
 </section>
 <section class="faq" aria-labelledby="faq-title">
-<h2 id="faq-title">Questions</h2>
+<h2 id="faq-title">Answers before you ask</h2>
 ${questions}
 </section>
 <section class="closing">

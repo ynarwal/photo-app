@@ -12,7 +12,7 @@ describe("home page", () => {
     expect(page).toContain('<nav id="tabs" aria-label="Photos">');
     expect(page).toContain('<div id="bar"><span id="add">');
     expect(page).not.toContain('class="add"');
-    expect(page.indexOf('class="phone"')).toBeLessThan(page.indexOf("How it works"));
+    expect(page.indexOf('class="phone"')).toBeLessThan(page.indexOf("how-title"));
     expect(page).toContain('<header class="band">\n<div class="brand"><strong>Photos</strong><a href="/login">Sign in</a></div>');
   });
 
