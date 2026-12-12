@@ -132,7 +132,11 @@ export type PageProps = {
   guestbook: boolean;
   reveal: { reveal: Reveal; othersCount: number } | null;
   hasPendingOthers: boolean;
+  total: number;
+  hasHighlights: boolean;
 };
+
+export const PAGE_SIZE = 120;
 
 function AdminBar({ event }: { event: EventRow }) {
   return (
@@ -215,7 +219,7 @@ function WelcomeNote({ event, note, filtered }: { event: EventRow; note: string;
 }
 
 function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
-  const hasHighlights = p.photos.some((photo) => photo.starred === 1);
+  const hasHighlights = p.hasHighlights;
   const showFilter = hasPhotos || p.isHost;
   return (
     <>
@@ -501,7 +505,7 @@ export function EventDocument({ p }: { p: PageProps }) {
   return (
     <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
-      <Band event={event} eventDate={p.eventDate} count={photos.length} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
+      <Band event={event} eventDate={p.eventDate} count={p.total} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" /> : null}
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
@@ -518,6 +522,7 @@ export function EventDocument({ p }: { p: PageProps }) {
             <Tile event={event} photo={photo} isHost={isHost} />
           ))}
         </div>
+        <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"}></div>
       </div>
       {isWaiting ? (
         <p id="empty" class="to-shutter" hidden={photos.length > 0}>
@@ -571,26 +576,25 @@ export function EventDocument({ p }: { p: PageProps }) {
   );
 }
 
-function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): D1PreparedStatement {
+type PageRow = PhotoRow & { total: number; highlights: number };
+
+function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, offset: number): D1PreparedStatement {
   const isOwn = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
   return env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
-      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending
-    FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${isOwn}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${isOwn}) ORDER BY ${SORT_ORDER[sort]}`,
+      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending,
+      COUNT(*) OVER () AS total, MAX(starred_at IS NOT NULL) OVER () AS highlights
+    FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${isOwn}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${isOwn}) ORDER BY ${SORT_ORDER[sort]} LIMIT ${PAGE_SIZE} OFFSET ?7`,
   )
-    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0);
+    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, offset);
 }
 
-async function loadPhotos(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<PhotoRow[]> {
-  const result = await photosStatement(env, event, name, gid, everyone, sort, by, mine).all<PhotoRow>();
-  return result.results;
-}
-
-// The chips and the tiles for one view, for the page to swap in without a reload.
-async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<Response> {
-  const photos = await loadPhotos(env, event, name, gid, everyone, sort, by, mine);
+// The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
+async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, offset: number): Promise<Response> {
+  const result = await photosStatement(env, event, name, gid, everyone, sort, by, mine, offset).all<PageRow>();
+  const photos = result.results;
   return renderPage(
     <>
       <Chips sort={sort} by={by} />
@@ -599,6 +603,7 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
           <Tile event={event} photo={photo} isHost={isHost} />
         ))}
       </div>
+      <div id="grid-end" data-total={photos[0]?.total ?? 0} data-highlights={photos[0]?.highlights === 1 ? "1" : "0"}></div>
     </>,
   );
 }
@@ -615,7 +620,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     env.DB.prepare(
       "SELECT DISTINCT guest_name FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) ORDER BY guest_name",
     ).bind(event.id, everyone ? 1 : 0, gid),
-    photosStatement(env, event, name, gid, everyone, sort, by, mine),
+    photosStatement(env, event, name, gid, everyone, sort, by, mine, 0),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
       "SELECT welcome_note AS note, just_me, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
@@ -624,6 +629,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
   ]);
+  const pageRows = photos.results as PageRow[];
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
   const welcomeRow = welcome.results[0] as { note: string | null; cover: string | null; just_me: number } | undefined;
   const othersCount = (others.results[0] as { n: number }).n;
@@ -635,7 +641,9 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     sort,
     by,
     mine,
-    photos: photos.results as PhotoRow[],
+    photos: pageRows,
+    total: pageRows[0]?.total ?? 0,
+    hasHighlights: pageRows[0]?.highlights === 1,
     albums: albums.results as AlbumRow[],
     challenges: challenges.results as Challenge[],
     uploaders: (uploaders.results as { guest_name: string }[]).map((u) => u.guest_name),
@@ -738,6 +746,8 @@ function selectAlbum(id) {
   revealPressedTab();
   updateCount();
   showWaiting();
+  if (activeAlbum === "" || unloaded === 0) return;
+  loadRest().then(() => { if (activeAlbum === id && unloaded === 0) selectAlbum(id); });
 }
 let viewRequest = 0;
 async function setView(changes) {
@@ -759,7 +769,12 @@ async function setView(changes) {
   MINE = url.searchParams.get("mine") === "1";
   history.replaceState(null, "", url);
   const uploading = [...grid.querySelectorAll(".uploading")];
-  grid.replaceChildren(...uploading, ...view.content.getElementById("grid").children);
+  const newGrid = view.content.getElementById("grid");
+  serverLoaded = newGrid.children.length;
+  const newEnd = view.content.getElementById("grid-end");
+  unloaded = Number(newEnd.dataset.total) - serverLoaded;
+  gridEnd.dataset.highlights = newEnd.dataset.highlights;
+  grid.replaceChildren(...uploading, ...newGrid.children);
   document.getElementById("chips").replaceWith(view.content.getElementById("chips"));
   for (const input of document.querySelectorAll("#view input")) input.checked = input.value === (input.name === "sort" ? SORT : BY);
   if (document.body.classList.contains("selecting")) {
@@ -769,6 +784,52 @@ async function setView(changes) {
   syncStarTab();
   selectAlbum("");
 }
+const PAGE_SIZE = ${PAGE_SIZE};
+let serverLoaded = grid.children.length;
+const gridEnd = document.getElementById("grid-end");
+let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
+let loadingPage = null;
+function loadMore() {
+  if (unloaded <= 0) return Promise.resolve();
+  if (loadingPage) return loadingPage;
+  const request = viewRequest;
+  const url = new URL(location.href);
+  url.hash = "";
+  url.searchParams.set("fragment", "1");
+  url.searchParams.set("offset", String(serverLoaded));
+  loadingPage = (async () => {
+    const res = await fetch(url).catch(() => null);
+    if (!res || !res.ok || request !== viewRequest) return;
+    const page = document.createElement("template");
+    page.innerHTML = await res.text();
+    const tiles = [...page.content.getElementById("grid").children];
+    const known = new Set([...grid.querySelectorAll("button.open")].map((b) => b.dataset.id));
+    const fresh = tiles.filter((f) => !known.has(f.querySelector("button.open").dataset.id));
+    const isSelecting = document.body.classList.contains("selecting");
+    for (const b of fresh.map((f) => f.querySelector("button.open"))) if (isSelecting) b.setAttribute("aria-pressed", "false");
+    serverLoaded += tiles.length;
+    unloaded = tiles.length < PAGE_SIZE ? 0 : Math.max(0, unloaded - tiles.length);
+    grid.append(...fresh);
+    updateCount();
+  })().finally(() => { loadingPage = null; });
+  return loadingPage;
+}
+async function loadRest() {
+  while (unloaded > 0) {
+    const before = serverLoaded;
+    await loadMore();
+    if (serverLoaded === before) return;
+  }
+}
+const gridEndWatcher = new IntersectionObserver(async (entries) => {
+  if (!entries.some((e) => e.isIntersecting)) return;
+  const before = serverLoaded;
+  await loadMore();
+  if (serverLoaded === before) return;
+  gridEndWatcher.unobserve(gridEnd);
+  gridEndWatcher.observe(gridEnd);
+}, { rootMargin: "800px 0px" });
+gridEndWatcher.observe(gridEnd);
 for (const input of document.querySelectorAll("#view input")) input.addEventListener("change", () => { filterSheet.close(); setView({ [input.name]: input.value }); });
 document.body.addEventListener("click", (e) => {
   const chip = e.target.closest("#chips .chip");
@@ -785,7 +846,7 @@ function onTab(t) {
 }
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
 function syncStarTab() {
-  const has = grid.querySelector("figure[data-starred]") !== null;
+  const has = grid.querySelector("figure[data-starred]") !== null || (unloaded > 0 && gridEnd.dataset.highlights === "1");
   const tab = tabs.find((t) => t.dataset.album === "starred");
   if (has && !tab) {
     const added = document.createElement("button");
@@ -871,7 +932,7 @@ function setCounter(n) {
 }
 function updateCount() {
   const n = [...grid.children].filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
-  setCounter(n);
+  setCounter(activeAlbum === "" ? n + unloaded : n);
   document.getElementById("empty").hidden = n > 0;
   const any = [...grid.children].some((f) => !f.classList.contains("uploading")) || MINE || BY !== "";
   for (const el of document.querySelectorAll(".needs-photos")) el.hidden = !any;
@@ -918,7 +979,9 @@ async function checkNewPhotos() {
   const listed = (await res.json()).photos;
   if (listed.length > 0) newestChecked = listed[listed.length - 1].id;
   const waitingIds = new Set(query === "" ? [] : waitingPhotos.map((p) => p.id));
-  const fresh = listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
+  const isFirstListing = query === "";
+  const hasUnloaded = unloaded > 0;
+  const fresh = isFirstListing && hasUnloaded ? [] : listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
   waitingPhotos = query === "" ? fresh : [...waitingPhotos, ...fresh];
   showWaiting();
 }
@@ -949,7 +1012,8 @@ function show(button) {
   document.getElementById("who").textContent = button.dataset.name;
   const shownFigures = [...grid.children].filter((f) => f.tagName === "FIGURE" && !f.hidden && f.querySelector("button.open"));
   const place = shownFigures.indexOf(button.closest("figure")) + 1;
-  document.getElementById("position").textContent = place > 0 ? place + " of " + shownFigures.length : "";
+  const totalShown = shownFigures.length + (activeAlbum === "" ? unloaded : 0);
+  document.getElementById("position").textContent = place > 0 ? place + " of " + totalShown : "";
   document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
   const figure = button.closest("figure");
@@ -959,6 +1023,15 @@ function show(button) {
   document.getElementById("next").hidden = !after;
   fillSlide("prev", before);
   fillSlide("next", after);
+  const isNearEnd = !after || !neighbour(after.closest("figure"), "nextElementSibling");
+  if (isNearEnd && unloaded > 0) {
+    loadMore().then(() => {
+      if (current !== button) return;
+      const more = neighbour(figure, "nextElementSibling");
+      document.getElementById("next").hidden = !more;
+      fillSlide("next", more);
+    });
+  }
   if (viewer.open) centerStage();
   syncLike();
   syncStar();
@@ -1191,7 +1264,7 @@ const shareButton = document.getElementById("selected-share");
 const canShareFiles = !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
 function selectedIds() { return [...grid.querySelectorAll("figure.selected button.open")].map((b) => b.dataset.id); }
 function visibleFigures() { return [...grid.querySelectorAll("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open")); }
-function allVisibleSelected() { const figures = visibleFigures(); return figures.length > 0 && figures.every((f) => f.classList.contains("selected")); }
+function allVisibleSelected() { const figures = visibleFigures(); return unloaded === 0 && figures.length > 0 && figures.every((f) => f.classList.contains("selected")); }
 function syncSelection() {
   const n = selectedIds().length;
   document.getElementById("select-all").textContent = allVisibleSelected() ? "Deselect all" : "Select all";
@@ -1216,7 +1289,8 @@ document.addEventListener("keydown", (e) => {
   const isOverlayOpen = document.querySelector("dialog[open]") !== null;
   if (isEscape && isSelecting && !isOverlayOpen) setSelecting(false);
 });
-document.getElementById("select-all").addEventListener("click", () => {
+document.getElementById("select-all").addEventListener("click", async () => {
+  await loadRest();
   const figures = visibleFigures();
   const chosen = allVisibleSelected() ? [] : figures.slice(0, SELECTION_MAX);
   if (chosen.length < figures.length && chosen.length > 0) alert("You can select up to " + SELECTION_MAX + " photos at a time.");
@@ -1307,6 +1381,7 @@ document.getElementById("delete-confirm").addEventListener("click", async () => 
   const figure = current.closest("figure");
   opener = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || document.getElementById("add");
   figure.remove();
+  serverLoaded--;
   deleteSheet.close();
   viewer.close();
   updateCount();
@@ -1762,8 +1837,9 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     const gid = existing ?? crypto.randomUUID();
     const isHost = (await sessionEmail(request, env)) === event.host_email;
     const mine = params.get("mine") === "1";
+    const offset = Math.max(0, Math.floor(Number(params.get("offset"))) || 0);
     const reveal = parseReveal(event);
-    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine);
+    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, offset);
     const page = await eventPage(event, name, isHost, env, gid, reveal, sort, by, mine);
     if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;
