@@ -626,8 +626,8 @@ export function EventDocument({ p }: { p: PageProps }) {
         <button type="button" id="selected-share" class="secondary" hidden>
           Share
         </button>
-        <button type="button" id="selected-download" class="icon" aria-label="Download" disabled>
-          {raw(DOWNLOAD_ICON)}
+        <button type="button" id="selected-download" aria-label="Download" disabled>
+          Download
         </button>
       </div>
       <Sheets p={p} hasPhotos={hasPhotos} />
@@ -1453,7 +1453,11 @@ function syncSelection() {
   const n = selectedIds().length;
   document.getElementById("select-all").textContent = allVisibleSelected() ? "Deselect all" : "Select all";
   document.getElementById("selected-count").textContent = n + " selected";
-  document.getElementById("selected-download").disabled = n === 0;
+  const downloadButton = document.getElementById("selected-download");
+  const downloadLabel = n === 0 ? "Download" : "Download " + n;
+  downloadButton.disabled = n === 0;
+  downloadButton.textContent = downloadLabel;
+  downloadButton.setAttribute("aria-label", downloadLabel);
   shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
 }
 function setSelecting(on) {
