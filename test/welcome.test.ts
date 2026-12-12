@@ -64,11 +64,28 @@ describe("cover photo and welcome note", () => {
   it("shows the cover and an escaped note with line breaks to guests", async () => {
     const token = "c1".repeat(16);
     const { eventId, photo, host } = await setup(token);
-    expect(await guestPage(token)).not.toContain('class="banner"');
+    expect(await guestPage(token)).not.toContain('<img class="event-cover"');
     expect((await save(eventId, host, { note: "Hi <b>all</b>\nAdd photos", cover: photo })).status).toBe(303);
     const page = await guestPage(token);
-    expect(page).toContain(`<img class="banner" src="/e/${token}/photos/${photo}/display"`);
+    expect(page).toContain(`<img class="event-cover" src="/e/${token}/photos/${photo}/display"`);
     expect(page).toContain("Hi &#60;b&#62;all&#60;/b&#62;<br>Add photos");
+  });
+
+  it("puts the cover right after the band with nothing over it and the note unboxed", async () => {
+    const token = "c7".repeat(16);
+    const { eventId, photo, host } = await setup(token);
+    await save(eventId, host, { note: "Hello", cover: photo });
+    const page = await guestPage(token);
+    const afterBand = page.slice(page.indexOf("</header>") + "</header>".length);
+    expect(afterBand.startsWith('<img class="event-cover"')).toBe(true);
+    expect(afterBand).toContain('/display"');
+    expect(page).not.toMatch(/class="[^"]*(cover-overlay|overlay)[^"]*"/);
+    const welcomeRule = page.match(/\.welcome \{[^}]*\}/)![0];
+    expect(welcomeRule).not.toContain("border");
+    const coverRule = page.match(/body\.event > \.event-cover \{[^}]*\}/)![0];
+    expect(coverRule).toContain("border-radius: 0");
+    expect(coverRule).toContain("aspect-ratio: 4 / 3");
+    expect(page).toContain("min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; }");
   });
 
   it("lets only the host of the event save, and rejects long notes", async () => {
