@@ -449,6 +449,16 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .mini-notes p { display: flex; align-items: center; gap: var(--space-sm); margin: 0; padding: var(--space-sm); background: var(--bg); color: var(--fg); border-radius: 8px; font-weight: 600; }
 .mini-voice { width: 4rem; height: 0.5rem; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); }
 .mini-lock { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-md); text-align: center; text-transform: uppercase; letter-spacing: 0.06em; }
+.landing .tent { container-type: inline-size; display: flex; align-items: center; gap: 4cqw; max-width: 24rem; margin: 0 auto; padding: var(--space-md); background: #fff; color: #000; border: 1px solid #000; border-radius: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.landing .tent-qr { flex: none; width: 34%; line-height: 0; }
+.landing .tent-qr svg { width: 100%; height: auto; }
+.landing .tent-text { flex: 1; min-width: 0; }
+.landing .tent h3 { margin: 0; color: var(--wrapper-cobalt); font: 800 1.125rem/1.1 var(--font-wrapper); text-wrap: balance; }
+.landing .tent p { margin: var(--space-xs) 0 0; font-size: 0.75rem; }
+.landing .tent .tent-how { font-weight: 700; }
+.landing .tent .tent-url { font: 700 0.625rem/1.3 var(--font-counter); overflow-wrap: anywhere; }
+.landing .tent .tent-url span { display: block; font: 400 0.625rem/1.3 system-ui, sans-serif; }
+.landing .print-note { margin: var(--space-lg) auto 0; max-width: 24rem; color: var(--muted); }
 .landing .faq details { border-top: 1px solid var(--line); }
 .landing .faq details:last-child { border-bottom: 1px solid var(--line); }
 .landing .faq summary { display: flex; justify-content: space-between; gap: var(--space-md); min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }

@@ -1,5 +1,5 @@
 import { SAMPLE_PHOTOS, sampleEvent } from "../demo";
-import { escapeHtml, formatEventDate, photoCount, previewTags, trusted } from "../html";
+import { SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../html";
 import { CAMERA_PLUS_ICON } from "../icons";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
@@ -31,6 +31,8 @@ const STEP_TEXTS = [
   "They tap the shutter and pick photos from their camera roll.",
   "Every photo lands in the grid for everyone to see and download.",
 ];
+
+const PRINT_TEXT = "Print this table tent from your event, fold it, and every table has its own way in.";
 
 const FEATURE_TITLES = ["Slideshow", "Print kit", "Guestbook", "Surprise reveal"];
 
@@ -88,6 +90,8 @@ export function landingPage(isHost: boolean): string {
     (title, i) =>
       `<li class="feature-row"><figure class="mini wide" role="img" aria-label="${title}">${featureScreens[i]}</figure><div><h3>${title}</h3><p>${FEATURE_TEXTS[i]}</p></div></li>`,
   ).join("");
+  const sampleLink = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const sampleLinkText = escapeHtml(sampleLink.replace(/^https?:\/\//, ""));
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -134,6 +138,19 @@ ${STYLES}
 <h2 id="features-title">Made for the day</h2>
 <ul class="feature-rows">${featureRows}</ul>
 <p class="more">${MORE_FEATURES}</p>
+</section>
+<section class="print" aria-labelledby="print-title">
+<h2 id="print-title">Print it, put it on the tables</h2>
+<div class="tent" aria-label="Table tent for ${escapeHtml(event.name)}">
+<div class="tent-qr">${qrSvg(sampleLink)}</div>
+<div class="tent-text">
+<h3>${escapeHtml(event.name)}</h3>
+<p class="tent-when">${formatEventDate(event.event_date)}</p>
+<p class="tent-how">Scan to add your photos, no app needed</p>
+<p class="tent-url"><span>Or type</span>${sampleLinkText}</p>
+</div>
+</div>
+<p class="print-note">${PRINT_TEXT}</p>
 </section>
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">Answers before you ask</h2>
