@@ -113,6 +113,8 @@ async function viewerWithManyComments(browser: Browser, page: Page) {
       await fetch(`${location.pathname}/photos/${id}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: text }) });
     }, body);
   }
+  await page.reload();
+  await expect(page.locator("button.open")).toHaveCount(1);
   await page.locator("button.open").click();
   return bodies.length;
 }
