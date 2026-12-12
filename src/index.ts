@@ -16,7 +16,7 @@ import {
 import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { loginPage, logout, sendLoginEmail, sessionEmail, verifyLogin } from "./auth";
 import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute } from "./client-scripts";
-import { html, installAssetRoute, notFound } from "./html";
+import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
 import { guestbookRoute } from "./guestbook";
@@ -126,5 +126,7 @@ export default {
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(runExpiry(env).then(() => runDigests(env)).then(() => runRecaps(env)).then(() => runHostSummaries(env)));
   },
-  fetch: app.fetch,
+  async fetch(request, env, ctx) {
+    return withSecurityHeaders(await app.fetch(request, env, ctx));
+  },
 } satisfies ExportedHandler<Env>;
