@@ -187,6 +187,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
   const by = SAMPLE_PHOTOS.some((p) => p.guest === params.get("by")) ? params.get("by")! : "";
   const mine = params.get("mine") === "1";
   const event = sampleEvent();
+  const photoRowsList = photoRows(sort, by, mine);
   const props: PageProps = {
     event,
     name: DEMO_GUEST,
@@ -194,7 +195,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     sort,
     by,
     mine,
-    photos: photoRows(sort, by, mine),
+    photos: photoRowsList,
     albums: SAMPLE_ALBUMS,
     uploaders: [...new Set(SAMPLE_PHOTOS.map((p) => p.guest))].sort(),
     eventDate: formatEventDate(event.event_date),
@@ -205,6 +206,8 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     challenges: [],
     reveal: null,
     hasPendingOthers: false,
+    total: photoRowsList.length,
+    hasHighlights: photoRowsList.some((p) => p.starred === 1),
   };
   const isSignedIn = (await sessionEmail(request, env)) !== null;
   const page = await (await renderPage(<EventDocument p={props} />)).text();
