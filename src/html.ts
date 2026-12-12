@@ -51,6 +51,22 @@ export function html(body: string, status = 200): Response {
   });
 }
 
+const HTML_SECURITY_HEADERS: Record<string, string> = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "content-security-policy": "frame-ancestors 'none'",
+  "referrer-policy": "no-referrer",
+  "permissions-policy": "camera=(self), microphone=(self)",
+};
+
+export function withSecurityHeaders(response: Response): Response {
+  const isHtml = response.headers.get("content-type")?.startsWith("text/html") ?? false;
+  if (!isHtml) return response;
+  const secured = new Response(response.body, response);
+  for (const [name, value] of Object.entries(HTML_SECURITY_HEADERS)) secured.headers.set(name, value);
+  return secured;
+}
+
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
