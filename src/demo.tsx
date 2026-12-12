@@ -149,6 +149,7 @@ function photoRows(sort: string, by: string, mine: boolean): PhotoRow[] {
     guest_name: p.guest,
     album_id: p.album,
     likes: p.likes,
+    comments: p.comments.length,
     liked: 0,
     mine: 0,
     starred: p.starred ? 1 : 0,

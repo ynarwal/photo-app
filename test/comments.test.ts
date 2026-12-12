@@ -60,6 +60,15 @@ describe("comments", () => {
     ]);
   });
 
+  it("puts each photo's comment count on its tile", async () => {
+    const token = "c9".repeat(16);
+    const id = await setup(token);
+    await post(token, id, "one");
+    await post(token, id, "two", "Cy");
+    const html = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } })).text();
+    expect(html).toMatch(/<figure[^>]*data-comments="2"/);
+  });
+
   it("limits a comment to 500 characters and needs text and a name", async () => {
     const token = "c2".repeat(16);
     const id = await setup(token);

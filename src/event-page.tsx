@@ -43,7 +43,7 @@ async function namePrompt(request: Request, env: Env, event: EventRow, value = "
   return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
-export type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
+export type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number };
 export type AlbumRow = { id: number; name: string };
 
 const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
@@ -96,7 +96,7 @@ function CheckBadge() {
 
 function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
   return (
-    <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined}>
+    <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
       <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name}>
         <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} />
         <CheckBadge />
@@ -591,6 +591,7 @@ function photosStatement(env: Env, event: EventRow, name: string, gid: string, e
   return env.DB.prepare(
     `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
+      (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
       COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending,
       COUNT(*) OVER () AS total, MAX(starred_at IS NOT NULL) OVER () AS highlights
@@ -1043,7 +1044,9 @@ function show(button) {
   if (viewer.open) centerStage();
   syncLike();
   syncStar();
-  loadComments();
+  document.getElementById("comments").replaceChildren();
+  showCommentCount(Number(figure.dataset.comments || 0));
+  if (commentsOpen() || WIDE.matches) loadComments();
 }
 const stage = document.getElementById("stage");
 function fillSlide(side, button) {
@@ -1083,17 +1086,25 @@ function closeViewer() {
   if (!viewer.open) return;
   transition(tileImage(current), false, () => viewer.close());
 }
+const commentCache = new Map();
 async function loadComments() {
-  const box = document.getElementById("comments");
   const id = current.dataset.id;
+  if (!commentCache.has(id)) {
+    const res = await fetch(commentsUrl(id));
+    if (!res.ok) return;
+    commentCache.set(id, (await res.json()).comments);
+  }
+  if (current.dataset.id !== id) return;
+  const box = document.getElementById("comments");
   box.replaceChildren();
-  const res = await fetch(commentsUrl(id));
-  if (!res.ok || current.dataset.id !== id) return;
-  for (const c of (await res.json()).comments) box.append(commentRow(id, c));
-  syncCommentCount();
+  for (const c of commentCache.get(id)) box.append(commentRow(id, c));
+  setCommentCount(commentCache.get(id).length);
 }
-function syncCommentCount() {
-  const n = document.getElementById("comments").children.length;
+function setCommentCount(n) {
+  current.closest("figure").dataset.comments = n;
+  showCommentCount(n);
+}
+function showCommentCount(n) {
   document.getElementById("comment-count").textContent = n;
   document.getElementById("comments-btn-count").textContent = n;
   document.getElementById("comments-btn").setAttribute("aria-label", "Comments, " + n);
@@ -1106,6 +1117,7 @@ function commentsOpen() { return commentsPanel.classList.contains("open"); }
 function openComments() {
   commentsPanel.classList.add("open");
   commentsScrim.hidden = false;
+  loadComments();
   document.getElementById("comment-input").focus();
 }
 function closeComments() {
@@ -1136,7 +1148,12 @@ viewer.addEventListener("cancel", (e) => {
   e.preventDefault();
   closeComments();
 });
-WIDE.addEventListener("change", () => { if (WIDE.matches) { commentsPanel.classList.remove("open"); commentsScrim.hidden = true; } });
+WIDE.addEventListener("change", () => {
+  if (!WIDE.matches) return;
+  commentsPanel.classList.remove("open");
+  commentsScrim.hidden = true;
+  if (current && viewer.open) loadComments();
+});
 function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
 ${commentInitials.toString()}
 ${commentTime.toString()}
@@ -1167,7 +1184,11 @@ function commentRow(photoId, c) {
     del.setAttribute("aria-label", "Delete comment");
     del.addEventListener("click", async () => {
       const res = await fetch(commentsUrl(photoId) + "/" + c.id + "/delete", { method: "POST" });
-      if (res.ok) { row.remove(); syncCommentCount(); }
+      if (!res.ok) return;
+      row.remove();
+      const left = commentCache.get(photoId).filter((x) => x.id !== c.id);
+      commentCache.set(photoId, left);
+      if (current.dataset.id === photoId) setCommentCount(left.length);
     });
     row.append(del);
   }
@@ -1196,7 +1217,12 @@ document.getElementById("comment-form").addEventListener("submit", async (e) => 
   }
   if (!res.ok) { alert("Couldn't post the comment."); return; }
   input.value = "";
-  if (current.dataset.id === id) { document.getElementById("comments").append(commentRow(id, await res.json())); syncCommentCount(); }
+  const posted = await res.json();
+  if (commentCache.has(id)) commentCache.get(id).push(posted);
+  if (current.dataset.id === id) {
+    document.getElementById("comments").append(commentRow(id, posted));
+    setCommentCount(document.getElementById("comments").children.length);
+  }
 });
 function syncLike() {
   const src = current.closest("figure").querySelector("button.like");
