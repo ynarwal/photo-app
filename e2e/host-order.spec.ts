@@ -37,5 +37,5 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   await host.keyboard.press("Escape");
 
   await host.locator(".hours .bar").nth(5).focus();
-  await expect(host.locator("#hour-readout")).toHaveText("05:00 UTC: 0 photos");
+  await expect(host.locator("#hour-readout")).toHaveText("05:00: 0 photos");
 });

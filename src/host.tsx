@@ -375,17 +375,17 @@ function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
           ))}
         </ol>
       ) : null}
-      <p class="note">Uploads by hour of day (UTC)</p>
+      <p class="note">Uploads by hour of day</p>
       <div class="chart">
       {hasUploads ? null : <p class="chart-empty">Charts fill in as guests upload.</p>}
       <svg class="hours" viewBox="0 0 240 40" width="100%" height="64" preserveAspectRatio="none" aria-label="Uploads by hour of day" style="color:var(--accent)">
         {stats.hours.map((n, hour) => {
           const h = Math.round((n / max) * 40);
-          const label = `${String(hour).padStart(2, "0")}:00 UTC: ${photoCount(n)}`;
+          const label = `${String(hour).padStart(2, "0")}:00: ${photoCount(n)}`;
           return (
             <>
-              <rect x={hour * 10 + 1} y={40 - h} width="8" height={h} fill="currentColor" />
-              <rect class="bar" tabindex="0" x={hour * 10} y="0" width="10" height="40" fill="transparent" data-label={label}>
+              <rect class="fill" x={hour * 10 + 1} y={40 - h} width="8" height={h} fill="currentColor" />
+              <rect class="bar" tabindex="0" x={hour * 10} y="0" width="10" height="40" fill="transparent" data-label={label} data-utc-count={n}>
                 <title>{label}</title>
               </rect>
             </>
