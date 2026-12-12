@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, type Page, test } from "./test";
+import { expect, type Browser, type Page, test } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -41,7 +41,16 @@ async function swipeLeft(page: Page) {
   await cdp.detach();
 }
 
-test("pinching zooms a photo, loads the full size, stops swiping and resets on the next photo", async ({ browser, page }) => {
+async function doubleTap(page: Page, x: number, y: number) {
+  const cdp = await page.context().newCDPSession(page);
+  for (let i = 0; i < 2; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
+  await cdp.detach();
+}
+
+async function openFirstPhoto(browser: Browser, page: Page) {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'zoom-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -64,6 +73,25 @@ test("pinching zooms a photo, loads the full size, stops swiping and resets on t
   await expect(page.locator("button.open")).toHaveCount(2);
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
+}
+
+test("double-tapping zooms a photo to 2.5x, loads the full size, and double-tapping again resets", async ({ browser, page }) => {
+  await openFirstPhoto(browser, page);
+  const box = (await page.locator("#stage").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await doubleTap(page, x, y);
+  await expect(page.locator("#full")).toHaveCSS("transform", /^matrix\(2\.5,/);
+  await expect(page.locator("#full")).toHaveAttribute("src", /\/original$/);
+
+  await doubleTap(page, x, y);
+  await expect(page.locator("#full")).toHaveCSS("transform", "none");
+  await expect(page.locator("#stage")).toHaveAttribute("data-zoom", "1");
+});
+
+test("pinching zooms a photo, loads the full size, stops swiping and resets on the next photo", async ({ browser, page }) => {
+  await openFirstPhoto(browser, page);
   const first = await page.locator("#full").getAttribute("src");
   const position = await page.locator("#position").textContent();
 
