@@ -908,12 +908,17 @@ function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "") {
 const NEW_PHOTOS_CHECK_MS = 15000;
 const newPhotosButton = document.getElementById("new-photos");
 let waitingPhotos = [];
+let newestChecked = "";
 async function checkNewPhotos() {
   if (document.hidden || MINE) return;
-  const res = await fetch("/e/${event.share_token}/slideshow/photos").catch(() => null);
+  const query = newestChecked === "" ? "" : "?after=" + encodeURIComponent(newestChecked);
+  const res = await fetch("/e/${event.share_token}/slideshow/photos" + query).catch(() => null);
   if (!res || !res.ok) return;
   const known = new Set([...grid.querySelectorAll("button.open")].map((b) => b.dataset.id));
-  waitingPhotos = (await res.json()).photos.filter((p) => !known.has(p.id) && (BY === "" || p.name === BY));
+  const listed = (await res.json()).photos;
+  if (listed.length > 0) newestChecked = listed[listed.length - 1].id;
+  const fresh = listed.filter((p) => !known.has(p.id) && (BY === "" || p.name === BY));
+  waitingPhotos = query === "" ? fresh : [...waitingPhotos, ...fresh];
   showWaiting();
 }
 function showWaiting() {

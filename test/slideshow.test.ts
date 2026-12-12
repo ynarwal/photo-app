@@ -24,6 +24,24 @@ async function photoIds(token: string): Promise<string[]> {
   return ((await response.json()) as { ids: string[] }).ids;
 }
 
+describe("slideshow photos after a given photo", () => {
+  it("lists only newer photos, all of them for an unknown id, and still hides unapproved ones", async () => {
+    const token = "d4".repeat(16);
+    await addEvent(token, "After");
+    await upload(token);
+    await upload(token);
+    await upload(token);
+    const all = await photoIds(token);
+    expect(all).toHaveLength(3);
+    const after = async (id: string) => ((await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos?after=${id}`)).json()) as { ids: string[] }).ids;
+    expect(await after(all[0]!)).toEqual([all[1], all[2]]);
+    expect(await after(all[2]!)).toEqual([]);
+    expect(await after("missing")).toEqual(all);
+    await env.DB.prepare("UPDATE photos SET approved = 0 WHERE id = ?").bind(all[2]).run();
+    expect(await after(all[0]!)).toEqual([all[1]]);
+  });
+});
+
 describe("slideshow", () => {
   it("serves the page without asking for a name", async () => {
     const token = "c3".repeat(16);
