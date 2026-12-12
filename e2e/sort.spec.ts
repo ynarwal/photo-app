@@ -60,4 +60,14 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
   await page.goto(path);
   await expect(page.getByRole("button", { name: "Remove sort: Most liked" })).toBeVisible();
   await expect(page).toHaveURL(/sort=liked/);
+
+  await host.goto(path);
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.getByRole("button", { name: "New album" }).click();
+  await host.getByLabel("Album name").fill("Ceremony");
+  await host.getByRole("button", { name: "Save" }).click();
+  await expect(host).toHaveURL(/#album-\d+/);
+  const albumHash = new URL(host.url()).hash;
+  await page.goto(path + albumHash);
+  await expect(page.getByRole("button", { name: "Ceremony" })).toHaveAttribute("aria-pressed", "true");
 });

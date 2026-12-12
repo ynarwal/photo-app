@@ -862,7 +862,8 @@ async function setView(changes) {
 }
 const savedView = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
 const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
-if (!urlHasView && (savedView.sort || savedView.by)) setView({ sort: savedView.sort === "newest" ? "" : savedView.sort, by: savedView.by });
+const opensAlbum = location.hash.startsWith("#album-");
+if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) setView({ sort: savedView.sort === "newest" ? "" : savedView.sort, by: savedView.by });
 const PAGE_SIZE = ${PAGE_SIZE};
 let serverLoaded = grid.children.length;
 const gridEnd = document.getElementById("grid-end");
