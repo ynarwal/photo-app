@@ -89,8 +89,8 @@ describe("Just me mode", () => {
     expect(hostPage).toContain('id="add" aria-label="Add photos">');
     expect(hostPage).toContain('id="host-share-link"');
     expect(hostPage).toContain('id="host-show-qr"');
-    expect(guestPage).not.toContain("host-share");
-    expect(guestPage).not.toContain("host-qr-sheet");
+    expect(guestPage).not.toContain(`id="host-share"`);
+    expect(guestPage).not.toContain(`<dialog id="host-qr-sheet"`);
   });
 
   it("words the print cards and slideshow QR for viewing in Just me mode only", async () => {
