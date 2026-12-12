@@ -187,4 +187,19 @@ describe("host events", () => {
     expect(body).toContain("<h1>New event</h1>");
     expect(body).not.toContain("Existing");
   });
+
+  it("counts only approved photos in the event list", async () => {
+    const cookie = await signIn("count@example.com");
+    await create(cookie, { name: "Counted", date: "2026-06-01" });
+    const event = await env.DB.prepare("SELECT id FROM events WHERE name = ?").bind("Counted").first<{ id: number }>();
+    for (const [id, approved] of [["count-ok", 1], ["count-pending", 0]] as const) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?)")
+        .bind(id, event!.id, Date.now(), approved)
+        .run();
+    }
+
+    const body = await list(cookie);
+    expect(body).toContain("1 photo");
+    expect(body).not.toContain("2 photos");
+  });
 });
