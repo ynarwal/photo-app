@@ -1748,12 +1748,49 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
     sheet.prepend(x);
   }
   sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
-  sheet.addEventListener("pointerdown", (e) => { startY = e.clientY; });
-  sheet.addEventListener("pointerup", (e) => {
-    if (startY !== null && e.clientY - startY > SWIPE_CLOSE) sheet.close();
+  const isScrolledInside = (target) => {
+    for (let el = target; el && el !== sheet.parentNode; el = el.parentElement) {
+      if (el.scrollTop > 0) return true;
+    }
+    return false;
+  };
+  const beginDrag = (y, target) => {
+    sheet.classList.remove("springing");
+    startY = isScrolledInside(target) ? null : y;
+  };
+  const moveDrag = (y) => {
+    if (startY === null) return false;
+    const dy = y - startY;
+    sheet.style.transform = dy > 0 ? "translateY(" + dy + "px)" : "";
+    return dy > 0;
+  };
+  const endDrag = (y, isCancelled) => {
+    if (startY === null) return;
+    const dy = y - startY;
     startY = null;
-  });
-  sheet.addEventListener("pointercancel", () => { startY = null; });
+    if (!isCancelled && dy > SWIPE_CLOSE) {
+      sheet.style.transform = "";
+      sheet.close();
+      return;
+    }
+    sheet.classList.add("springing");
+    sheet.style.transform = "";
+    setTimeout(() => sheet.classList.remove("springing"), 200);
+  };
+  // Touch has its own handlers so a drag can stop the sheet from scrolling.
+  sheet.addEventListener("pointerdown", (e) => { if (e.pointerType !== "touch") beginDrag(e.clientY, e.target); });
+  sheet.addEventListener("pointermove", (e) => { if (e.pointerType !== "touch") moveDrag(e.clientY); });
+  sheet.addEventListener("pointerup", (e) => { if (e.pointerType !== "touch") endDrag(e.clientY, false); });
+  sheet.addEventListener("pointercancel", (e) => { if (e.pointerType !== "touch") endDrag(e.clientY, true); });
+  let lastTouchY = 0;
+  sheet.addEventListener("touchstart", (e) => { lastTouchY = e.touches[0].clientY; beginDrag(lastTouchY, e.target); }, { passive: true });
+  sheet.addEventListener("touchmove", (e) => {
+    lastTouchY = e.touches[0].clientY;
+    const isDragging = moveDrag(lastTouchY);
+    if (isDragging && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  sheet.addEventListener("touchend", () => endDrag(lastTouchY, false));
+  sheet.addEventListener("touchcancel", () => endDrag(lastTouchY, true));
   sheet.addEventListener("keydown", (e) => {
     if (e.key !== "Tab") return;
     const stops = [...sheet.querySelectorAll("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);

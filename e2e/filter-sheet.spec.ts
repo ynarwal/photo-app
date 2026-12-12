@@ -84,3 +84,36 @@ test("the back button closes the filter sheet and stays on the event page", asyn
   await host.goBack();
   await expect.poll(() => new URL(host.url()).pathname).not.toBe(path);
 });
+
+test("the filter sheet follows a downward drag, springs back, then closes", async ({ browser }) => {
+  const host = await signedInHost(browser, "sheetdrag");
+  await host.setViewportSize({ width: 390, height: 710 });
+  await host.emulateMedia({ reducedMotion: "reduce" });
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Sheet drag ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-17");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await host.goto(new URL(link, BASE_URL).pathname);
+
+  await host.locator("#filter-btn").click();
+  const sheet = host.locator("#filter-sheet");
+  await expect(sheet).toBeVisible();
+  const box = (await sheet.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + 12;
+
+  await host.mouse.move(x, y);
+  await host.mouse.down();
+  await host.mouse.move(x, y + 30, { steps: 5 });
+  await expect(sheet).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 30)");
+  await host.mouse.up();
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveCSS("transform", "none");
+
+  await host.mouse.move(x, y);
+  await host.mouse.down();
+  await host.mouse.move(x, y + 120, { steps: 5 });
+  await host.mouse.up();
+  await expect(sheet).toBeHidden();
+});

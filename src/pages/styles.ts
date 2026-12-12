@@ -251,6 +251,8 @@ dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset
 #status button { width: auto; min-height: 0; margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; }
 figure.arrived { animation: arrive 200ms ease-out; }
 @keyframes arrive { from { opacity: 0.5; } }
+dialog.sheet.springing { transition: transform 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) { dialog.sheet.springing { transition: none; } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, figure.arrived { animation: none; } }
 #add { width: 56px; height: 56px; min-height: 56px; padding: 0; margin: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 #add svg { width: 28px; height: 28px; }
