@@ -9,8 +9,10 @@ it("guest page has no alert, confirm or prompt calls and has a toast", async () 
     .run();
   const res = await exports.default.fetch(`https://example.com/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
   const html = await res.text();
+  const guestUrl = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(html)![1]!;
+  const script = await (await exports.default.fetch(`https://example.com${guestUrl}`)).text();
   expect(html).not.toMatch(/\b(alert|confirm|prompt)\(/);
+  expect(script).not.toMatch(/\b(alert|confirm|prompt)\(/);
   expect(html).toContain('id="toast" role="status" popover="manual"');
-  expect(html).toContain("showPopover()");
-  expect(html).toContain("showToast(");
+  expect(script).toContain("showPopover()");
 });

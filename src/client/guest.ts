@@ -1,0 +1,949 @@
+// The guest page's own behaviour: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and the challenge strip.
+// The server puts its settings in #page-config's data-config (JSON) and the markup it needs to build tiles in <template> elements.
+// It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
+// This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
+
+type PageConfig = {
+  token: string;
+  isHost: boolean;
+  guest: string;
+  sort: string;
+  by: string;
+  mine: boolean;
+  welcomeNote: string;
+  pageSize: number;
+  selectionMax: number;
+  nameMax: number;
+  guestCookie: string;
+  guestCookieTtlS: number;
+};
+type WaitingPhoto = { id: string; name: string; album: string; at: number };
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function templateHtml(id: string): string {
+  return byId<HTMLTemplateElement>(id).innerHTML;
+}
+
+function targetOf(e: Event): Element {
+  return e.target as Element;
+}
+
+const config: PageConfig = JSON.parse(byId("page-config").dataset.config!);
+const TOKEN = config.token;
+const IS_HOST = config.isHost;
+const PAGE_SIZE = config.pageSize;
+const SELECTION_MAX = config.selectionMax;
+let GUEST = config.guest;
+let SORT = config.sort;
+let BY = config.by;
+let MINE = config.mine;
+
+const expirySheet = document.getElementById("expiry-sheet") as HTMLDialogElement | null;
+if (expirySheet) {
+  byId("days-left").addEventListener("click", () => expirySheet.showModal());
+  byId("expiry-close").addEventListener("click", () => expirySheet.close());
+  byId("expiry-download").addEventListener("click", () => expirySheet.close());
+}
+
+const welcomeCard = document.getElementById("welcome");
+if (welcomeCard) {
+  const key = "welcome-dismissed-" + TOKEN;
+  welcomeCard.hidden = localStorage.getItem(key) === config.welcomeNote;
+  byId("welcome-dismiss").addEventListener("click", () => {
+    localStorage.setItem(key, config.welcomeNote);
+    welcomeCard.hidden = true;
+  });
+}
+
+const nameFormTemplate = document.createElement("template");
+nameFormTemplate.innerHTML = templateHtml("name-form-template");
+const meSheet = byId<HTMLDialogElement>("me-sheet");
+const meButton = byId("me");
+const topBand = byId("top");
+function syncBand(): void {
+  const collapsed = topBand.classList.contains("compact");
+  if (!collapsed && scrollY > 80) topBand.classList.add("compact");
+  else if (collapsed && scrollY < 8) topBand.classList.remove("compact");
+}
+addEventListener("scroll", syncBand, { passive: true });
+syncBand();
+meButton.addEventListener("click", () => {
+  if (!GUEST) {
+    askName("What's your name?", null, meButton);
+    return;
+  }
+  if (!meSheet.querySelector("form")) {
+    const form = (nameFormTemplate.content.cloneNode(true) as DocumentFragment).children;
+    meSheet.querySelector(".hint")!.after(...form);
+  }
+  meSheet.querySelector<HTMLInputElement>("input[name=name]")!.value = GUEST;
+  meSheet.showModal();
+});
+byId("me-close").addEventListener("click", () => meSheet.close());
+
+const grid = byId("grid");
+const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
+const filterSheet = byId<HTMLDialogElement>("filter-sheet");
+let activeAlbum = "";
+let uploadAlbum = "";
+function setUploadAlbum(id: string): void {
+  uploadAlbum = id;
+  document.body.dataset.uploadAlbum = id;
+}
+function isPressed(t: HTMLElement): boolean {
+  if (t.dataset.album === "mine") return activeAlbum === "" && MINE;
+  if (t.dataset.album === "") return activeAlbum === "" && !MINE;
+  return t.dataset.album === activeAlbum;
+}
+function revealPressedTab(): void {
+  const tab = tabs.find(isPressed);
+  if (!tab) return;
+  const bar = tab.parentElement!;
+  const barBox = bar.getBoundingClientRect();
+  const box = tab.getBoundingClientRect();
+  if (box.left < barBox.left) bar.scrollLeft -= barBox.left - box.left;
+  else if (box.right > barBox.right) bar.scrollLeft += box.right - barBox.right;
+}
+function selectAlbum(id: string): void {
+  activeAlbum = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
+  for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
+  for (const f of grid.children as HTMLCollectionOf<HTMLElement>) {
+    f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
+  }
+  byId("highlights-note").hidden = activeAlbum !== "starred";
+  welcomeCard?.classList.toggle("filtered", activeAlbum !== "" || MINE || BY !== "");
+  setUploadAlbum(/^[0-9]+$/.test(activeAlbum) ? activeAlbum : "");
+  for (const b of document.querySelectorAll<HTMLElement>("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
+  history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
+  revealPressedTab();
+  updateCount();
+  showWaiting();
+  if (activeAlbum === "" || unloaded === 0) return;
+  loadRest().then(() => {
+    if (activeAlbum === id && unloaded === 0) selectAlbum(id);
+  });
+}
+
+let viewRequest = 0;
+let viewAbort: AbortController | null = null;
+const VIEW_KEY = "view-" + TOKEN;
+async function setView(changes: Record<string, string>): Promise<void> {
+  const url = new URL(location.href);
+  for (const [key, value] of Object.entries(changes)) {
+    if (value) url.searchParams.set(key, value);
+    else url.searchParams.delete(key);
+  }
+  url.hash = "";
+  const fragmentUrl = new URL(url);
+  fragmentUrl.searchParams.set("fragment", "1");
+  const request = ++viewRequest;
+  viewAbort?.abort();
+  viewAbort = new AbortController();
+  document.body.classList.add("switching");
+  const res = await fetch(fragmentUrl, { signal: viewAbort.signal }).catch(() => null);
+  if (request !== viewRequest) return;
+  document.body.classList.remove("switching");
+  if (!res || !res.ok) {
+    location.href = url.href;
+    return;
+  }
+  const view = document.createElement("template");
+  view.innerHTML = await res.text();
+  SORT = url.searchParams.get("sort") || "newest";
+  BY = url.searchParams.get("by") || "";
+  MINE = url.searchParams.get("mine") === "1";
+  history.replaceState(null, "", url);
+  localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
+  const uploading = [...grid.querySelectorAll(".uploading")];
+  const newGrid = view.content.getElementById("grid")!;
+  serverLoaded = newGrid.children.length;
+  const newEnd = view.content.getElementById("grid-end")!;
+  unloaded = Number(newEnd.dataset.total) - serverLoaded;
+  gridEnd.dataset.highlights = newEnd.dataset.highlights;
+  grid.replaceChildren(...uploading, ...newGrid.children);
+  byId("chips").replaceWith(view.content.getElementById("chips")!);
+  for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
+    input.checked = input.value === (input.name === "sort" ? SORT : BY);
+  }
+  if (document.body.classList.contains("selecting")) {
+    for (const b of grid.querySelectorAll("button.open")) b.setAttribute("aria-pressed", "false");
+    syncSelection();
+  }
+  syncStarTab();
+  selectAlbum("");
+}
+
+const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
+const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
+const opensAlbum = location.hash.startsWith("#album-");
+if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) {
+  setView({ sort: savedView.sort === "newest" ? "" : (savedView.sort ?? ""), by: savedView.by ?? "" });
+}
+
+let serverLoaded = grid.children.length;
+const gridEnd = byId("grid-end");
+let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
+let loadingPage: Promise<void> | null = null;
+function loadMore(): Promise<void> {
+  if (unloaded <= 0) return Promise.resolve();
+  if (loadingPage) return loadingPage;
+  const request = viewRequest;
+  const url = new URL(location.href);
+  url.hash = "";
+  url.searchParams.set("fragment", "1");
+  url.searchParams.set("offset", String(serverLoaded));
+  loadingPage = (async () => {
+    const res = await fetch(url).catch(() => null);
+    if (!res || !res.ok || request !== viewRequest) return;
+    const page = document.createElement("template");
+    page.innerHTML = await res.text();
+    const tiles = [...page.content.getElementById("grid")!.children] as HTMLElement[];
+    const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
+    const fresh = tiles.filter((f) => !known.has(f.querySelector<HTMLElement>("button.open")!.dataset.id));
+    const isSelecting = document.body.classList.contains("selecting");
+    if (isSelecting) for (const f of fresh) f.querySelector("button.open")!.setAttribute("aria-pressed", "false");
+    serverLoaded += tiles.length;
+    unloaded = tiles.length < PAGE_SIZE ? 0 : Math.max(0, unloaded - tiles.length);
+    grid.append(...fresh);
+    updateCount();
+  })().finally(() => {
+    loadingPage = null;
+  });
+  return loadingPage;
+}
+async function loadRest(): Promise<void> {
+  while (unloaded > 0) {
+    const before = serverLoaded;
+    await loadMore();
+    if (serverLoaded === before) return;
+  }
+}
+const gridEndWatcher = new IntersectionObserver(
+  async (entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    const before = serverLoaded;
+    await loadMore();
+    if (serverLoaded === before) return;
+    gridEndWatcher.unobserve(gridEnd);
+    gridEndWatcher.observe(gridEnd);
+  },
+  { rootMargin: "800px 0px" },
+);
+gridEndWatcher.observe(gridEnd);
+
+const SCROLL_KEY = "scroll-" + TOKEN;
+const SCROLL_SAVE_MS = 200;
+let scrollTimer = 0;
+history.scrollRestoration = "manual";
+function saveScroll(): void {
+  sessionStorage.setItem(SCROLL_KEY, String(Math.round(scrollY)));
+}
+addEventListener("pagehide", saveScroll);
+addEventListener(
+  "scroll",
+  () => {
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(saveScroll, SCROLL_SAVE_MS);
+  },
+  { passive: true },
+);
+async function restoreScroll(): Promise<void> {
+  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+  const isBack = navigation?.type === "back_forward";
+  const saved = Number(sessionStorage.getItem(SCROLL_KEY));
+  if (!isBack || !(saved > 0)) return;
+  while (unloaded > 0 && document.documentElement.scrollHeight < saved + innerHeight) {
+    const before = serverLoaded;
+    await loadMore();
+    if (serverLoaded === before) break;
+  }
+  scrollTo(0, saved);
+}
+restoreScroll();
+
+for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
+  input.addEventListener("change", () => {
+    filterSheet.close();
+    setView({ [input.name]: input.value });
+  });
+}
+document.body.addEventListener("click", (e) => {
+  const chip = targetOf(e).closest<HTMLElement>("#chips .chip");
+  if (chip) setView({ [chip.dataset.clear!]: "" });
+});
+byId("filter-btn").addEventListener("click", () => filterSheet.showModal());
+byId("filter-close").addEventListener("click", () => filterSheet.close());
+
+function onTab(t: HTMLElement): void {
+  const wantsMine = t.dataset.album === "mine";
+  const isAll = t.dataset.album === "";
+  if (wantsMine && !MINE) {
+    setView({ mine: "1" });
+    return;
+  }
+  if (isAll && MINE) {
+    setView({ mine: "" });
+    return;
+  }
+  selectAlbum(wantsMine ? "" : t.dataset.album!);
+}
+for (const t of tabs) t.addEventListener("click", () => onTab(t));
+
+function syncStarTab(): void {
+  const has = grid.querySelector("figure[data-starred]") !== null || (unloaded > 0 && gridEnd.dataset.highlights === "1");
+  const tab = tabs.find((t) => t.dataset.album === "starred");
+  if (has && !tab) {
+    const added = document.createElement("button");
+    added.type = "button";
+    added.className = "tab";
+    added.dataset.album = "starred";
+    added.setAttribute("aria-pressed", "false");
+    added.textContent = "Highlights";
+    added.addEventListener("click", () => onTab(added));
+    tabs[1]!.after(added);
+    tabs.splice(2, 0, added);
+  } else if (!has && tab) {
+    if (activeAlbum === "starred") selectAlbum("");
+    tab.remove();
+    tabs.splice(tabs.indexOf(tab), 1);
+  }
+}
+
+// Albums
+const albumNameSheet = document.getElementById("album-name-sheet") as HTMLDialogElement | null;
+const albumNameInput = document.getElementById("album-name-input") as HTMLInputElement | null;
+const albumNameError = document.getElementById("album-name-error") as HTMLElement | null;
+const albumDeleteSheet = document.getElementById("album-delete-sheet") as HTMLDialogElement | null;
+const albumDeleteError = document.getElementById("album-delete-error") as HTMLElement | null;
+const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
+let albumNameMode: "new" | "rename" = "new";
+
+function showError(el: HTMLElement, message: string): void {
+  el.textContent = message;
+  el.hidden = false;
+}
+async function albumRequest(path: string, name: string): Promise<Response | null> {
+  const res = await fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+  if (res.ok) return res;
+  showError(albumNameError!, (await res.text()) || "Couldn't save the album.");
+  return null;
+}
+function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
+  albumNameMode = mode;
+  byId("album-name-title").textContent = mode === "new" ? "New album" : "Rename album";
+  albumNameInput!.value = current;
+  albumNameError!.hidden = true;
+  albumNameSheet!.showModal();
+  albumNameInput!.select();
+}
+function addAlbumTab(id: string, name: string): void {
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.className = "tab";
+  tab.dataset.album = id;
+  tab.setAttribute("aria-pressed", "false");
+  tab.textContent = name;
+  tab.addEventListener("click", () => onTab(tab));
+  tabs.push(tab);
+  byId("tabs").insertBefore(tab, document.getElementById("guestbook-tab"));
+  const choice = document.createElement("label");
+  choice.className = "choice";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "upload-album";
+  radio.value = id;
+  choice.append(radio, " " + name);
+  albumSheet!.querySelector("#album-go")!.before(choice);
+  selectAlbum(id);
+}
+function activeTab(): HTMLElement {
+  return tabs.find((t) => t.dataset.album === activeAlbum)!;
+}
+function albumChoice(id: string): HTMLElement {
+  return albumSheet!.querySelector(`input[value="${id}"]`)!.parentElement!;
+}
+
+document.getElementById("album-new")?.addEventListener("click", () => openAlbumNameSheet("new", ""));
+document.getElementById("album-rename")?.addEventListener("click", () => openAlbumNameSheet("rename", activeTab().textContent ?? ""));
+document.getElementById("album-name-close")?.addEventListener("click", () => albumNameSheet!.close());
+document.getElementById("album-name-form")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = albumNameInput!.value.trim();
+  if (!name) {
+    showError(albumNameError!, "Enter an album name.");
+    return;
+  }
+  if (albumNameMode === "rename") {
+    if (!(await albumRequest("/" + activeAlbum + "/rename", name))) return;
+    activeTab().textContent = name;
+    albumChoice(activeAlbum).lastChild!.textContent = " " + name;
+    albumNameSheet!.close();
+    return;
+  }
+  const res = await albumRequest("", name);
+  if (!res) return;
+  albumNameSheet!.close();
+  filterSheet.close();
+  const created: { id: number } = await res.json();
+  addAlbumTab(String(created.id), name);
+});
+document.getElementById("album-delete")?.addEventListener("click", () => {
+  albumDeleteError!.hidden = true;
+  albumDeleteSheet!.showModal();
+});
+document.getElementById("album-delete-cancel")?.addEventListener("click", () => albumDeleteSheet!.close());
+document.getElementById("album-delete-confirm")?.addEventListener("click", async () => {
+  const res = await fetch(`/e/${TOKEN}/albums/${activeAlbum}/delete`, { method: "POST" });
+  if (!res.ok) {
+    showError(albumDeleteError!, "Couldn't delete the album.");
+    return;
+  }
+  const id = activeAlbum;
+  tabs.splice(tabs.findIndex((t) => t.dataset.album === id), 1)[0]!.remove();
+  albumChoice(id).remove();
+  albumDeleteSheet!.close();
+  await setView({});
+});
+
+// Photo counter
+const counter = byId("counter");
+const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
+const COUNTER_STEP_MS = 180;
+const COUNTER_MAX_STEPS = 5;
+let shown = Number(counter.textContent);
+let rolling = 0;
+function showCounter(n: number): void {
+  shown = n;
+  counter.textContent = String(n).padStart(3, "0");
+  counter.setAttribute("aria-label", n + (n === 1 ? " photo" : " photos"));
+}
+function setCounter(n: number): void {
+  clearInterval(rolling);
+  if (REDUCED_MOTION.matches || n <= shown || n - shown > COUNTER_MAX_STEPS) {
+    showCounter(n);
+    return;
+  }
+  rolling = setInterval(() => {
+    showCounter(shown + 1);
+    if (shown >= n) clearInterval(rolling);
+  }, COUNTER_STEP_MS);
+}
+function updateCount(): void {
+  const tiles = [...grid.children] as HTMLElement[];
+  const n = tiles.filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
+  setCounter(activeAlbum === "" ? n + unloaded : n);
+  byId("empty").hidden = n > 0;
+  const any = tiles.some((f) => !f.classList.contains("uploading")) || MINE || BY !== "";
+  for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !any;
+  byId("filter-btn").hidden = !any && !IS_HOST;
+  const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
+  const hasGuestbookTab = !!document.getElementById("guestbook-tab");
+  byId("tabs").hidden = !any && !hasAlbumTab && !hasGuestbookTab;
+}
+
+// Tiles
+function setLikeLabel(figure: HTMLElement): void {
+  const like = figure.querySelector("button.like")!;
+  const name = figure.querySelector<HTMLElement>("button.open")!.dataset.name;
+  const count = Number(like.querySelector(".n")!.textContent);
+  like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
+}
+const CHECK_BADGE_HTML = templateHtml("check-badge-template");
+const PENDING_LABEL_HTML = templateHtml("pending-label-template");
+const LIKE_BUTTON_HTML = templateHtml("like-button-template");
+const STAR_BUTTON_HTML = IS_HOST ? templateHtml("star-button-template") : "";
+function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now()): void {
+  const figure = document.createElement("figure");
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "open";
+  button.dataset.id = id;
+  const img = document.createElement("img");
+  img.src = `/e/${TOKEN}/photos/${id}/thumb`;
+  img.alt = "Photo by " + name;
+  button.append(img);
+  button.insertAdjacentHTML("beforeend", CHECK_BADGE_HTML);
+  if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
+  button.dataset.name = name;
+  button.dataset.at = String(at);
+  figure.dataset.album = mine ? uploadAlbum : album;
+  if (mine) figure.dataset.mine = "1";
+  figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
+  figure.append(button);
+  if (pending) figure.insertAdjacentHTML("beforeend", PENDING_LABEL_HTML);
+  figure.insertAdjacentHTML("beforeend", LIKE_BUTTON_HTML);
+  setLikeLabel(figure);
+  if (IS_HOST) figure.insertAdjacentHTML("beforeend", STAR_BUTTON_HTML);
+  if (tile) tile.replaceWith(figure);
+  else if (SORT === "newest") grid.prepend(figure);
+  else grid.append(figure);
+  figure.classList.add("arrived");
+  updateCount();
+}
+
+// New photos from other guests
+const NEW_PHOTOS_CHECK_MS = 15000;
+const newPhotosButton = byId("new-photos");
+let waitingPhotos: WaitingPhoto[] = [];
+let newestChecked = "";
+async function checkNewPhotos(): Promise<void> {
+  if (document.hidden || MINE) return;
+  const query = newestChecked === "" ? "" : "?after=" + encodeURIComponent(newestChecked);
+  const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
+  if (!res || !res.ok) return;
+  const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
+  const listed: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
+  if (listed.length > 0) newestChecked = listed[listed.length - 1]!.id;
+  const waitingIds = new Set(query === "" ? [] : waitingPhotos.map((p) => p.id));
+  const isFirstListing = query === "";
+  const hasUnloaded = unloaded > 0;
+  const fresh = isFirstListing && hasUnloaded ? [] : listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
+  waitingPhotos = isFirstListing ? fresh : [...waitingPhotos, ...fresh];
+  showWaiting();
+}
+function showWaiting(): void {
+  const inTab = waitingPhotos.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
+  newPhotosButton.hidden = inTab === 0;
+  newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
+}
+newPhotosButton.addEventListener("click", () => {
+  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album, p.at);
+  waitingPhotos = [];
+  newPhotosButton.hidden = true;
+});
+setInterval(checkNewPhotos, NEW_PHOTOS_CHECK_MS);
+document.addEventListener("visibilitychange", checkNewPhotos);
+
+// Toast
+const TOAST_MS = 4000;
+const toastEl = byId("toast");
+let toastTimer = 0;
+function showToast(message: string): void {
+  toastEl.textContent = message;
+  if (toastEl.matches(":popover-open")) toastEl.hidePopover();
+  toastEl.showPopover();
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.hidePopover(), TOAST_MS);
+}
+
+// Select mode
+const SHARE_MAX = 10;
+const selectBar = byId("selectbar");
+const selectToggle = byId("select-toggle");
+const shareButton = byId<HTMLButtonElement>("selected-share");
+const canShareFiles = !!(navigator.canShare && typeof navigator.share === "function" && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
+function selectedIds(): string[] {
+  return [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")].map((b) => b.dataset.id!);
+}
+function visibleFigures(): HTMLElement[] {
+  return [...grid.querySelectorAll<HTMLElement>("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open"));
+}
+function allVisibleSelected(): boolean {
+  const figures = visibleFigures();
+  return unloaded === 0 && figures.length > 0 && figures.every((f) => f.classList.contains("selected"));
+}
+function syncSelection(): void {
+  const n = selectedIds().length;
+  byId("select-all").textContent = allVisibleSelected() ? "Deselect all" : "Select all";
+  byId("selected-count").textContent = n + " selected";
+  const downloadButton = byId<HTMLButtonElement>("selected-download");
+  const downloadLabel = n === 0 ? "Download" : "Download " + n;
+  downloadButton.disabled = n === 0;
+  downloadButton.textContent = downloadLabel;
+  downloadButton.setAttribute("aria-label", downloadLabel);
+  shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
+}
+function setSelecting(on: boolean): void {
+  document.body.classList.toggle("selecting", on);
+  selectBar.hidden = !on;
+  for (const b of grid.querySelectorAll("button.open")) {
+    if (on) b.setAttribute("aria-pressed", "false");
+    else b.removeAttribute("aria-pressed");
+  }
+  if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
+  syncSelection();
+}
+function tooManySelected(): void {
+  showToast("You can select up to " + SELECTION_MAX + " photos at a time.");
+}
+selectToggle.addEventListener("click", () => setSelecting(!document.body.classList.contains("selecting")));
+byId("select-cancel").addEventListener("click", () => setSelecting(false));
+document.addEventListener("keydown", (e) => {
+  const isEscape = e.key === "Escape";
+  const isSelecting = document.body.classList.contains("selecting");
+  const isOverlayOpen = document.querySelector("dialog[open]") !== null;
+  if (isEscape && isSelecting && !isOverlayOpen) setSelecting(false);
+});
+byId("select-all").addEventListener("click", async () => {
+  await loadRest();
+  const figures = visibleFigures();
+  const chosen = allVisibleSelected() ? [] : figures.slice(0, SELECTION_MAX);
+  if (chosen.length < figures.length && chosen.length > 0) tooManySelected();
+  for (const f of figures) {
+    const isSelected = chosen.includes(f);
+    f.classList.toggle("selected", isSelected);
+    f.querySelector("button.open")!.setAttribute("aria-pressed", String(isSelected));
+  }
+  syncSelection();
+});
+byId("selected-download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = `/e/${TOKEN}/photos.zip?ids=${selectedIds().join(",")}`;
+  a.download = "";
+  document.body.append(a);
+  a.click();
+  a.remove();
+});
+shareButton.addEventListener("click", async () => {
+  if (shareButton.disabled) return;
+  shareButton.disabled = true;
+  shareButton.classList.add("busy");
+  shareButton.setAttribute("aria-busy", "true");
+  try {
+    const files = await Promise.all(
+      selectedIds().map(async (id) => {
+        const response = await fetch(`/e/${TOKEN}/photos/${id}/original`);
+        if (!response.ok) throw new Error("fetch failed");
+        const blob = await response.blob();
+        return new File([blob], id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+      }),
+    );
+    await navigator.share({ files });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") return;
+    showToast("Couldn't share the photos. Try again.");
+  } finally {
+    shareButton.disabled = false;
+    shareButton.classList.remove("busy");
+    shareButton.removeAttribute("aria-busy");
+  }
+});
+
+// Long-press starts select mode; taps open, like or star a tile.
+const LONG_PRESS_MS = 500;
+let pressTimer = 0;
+let isLongPressed = false;
+function cancelPress(): void {
+  clearTimeout(pressTimer);
+}
+grid.addEventListener(
+  "touchstart",
+  (e) => {
+    cancelPress();
+    const figure = targetOf(e).closest("figure");
+    const isTile = figure !== null && figure.querySelector("button.open") !== null;
+    const isFirstFinger = e.touches.length === 1;
+    if (!figure || !isTile || !isFirstFinger || document.body.classList.contains("selecting")) return;
+    pressTimer = setTimeout(() => {
+      isLongPressed = true;
+      setSelecting(true);
+      figure.classList.add("selected");
+      figure.querySelector("button.open")!.setAttribute("aria-pressed", "true");
+      syncSelection();
+    }, LONG_PRESS_MS);
+  },
+  { passive: true },
+);
+grid.addEventListener("touchmove", cancelPress, { passive: true });
+grid.addEventListener("touchend", () => {
+  cancelPress();
+  setTimeout(() => {
+    isLongPressed = false;
+  }, 400);
+});
+grid.addEventListener("touchcancel", cancelPress);
+grid.addEventListener("contextmenu", (e) => {
+  if (targetOf(e).closest("button.open")) e.preventDefault();
+});
+grid.addEventListener("click", (e) => {
+  if (isLongPressed) {
+    isLongPressed = false;
+    e.preventDefault();
+    return;
+  }
+  const target = targetOf(e);
+  if (document.body.classList.contains("selecting")) {
+    const figure = target.closest("figure");
+    if (!figure) return;
+    if (!figure.classList.contains("selected") && selectedIds().length >= SELECTION_MAX) {
+      tooManySelected();
+      return;
+    }
+    const isSelected = figure.classList.toggle("selected");
+    figure.querySelector("button.open")!.setAttribute("aria-pressed", String(isSelected));
+    syncSelection();
+    return;
+  }
+  const star = target.closest("button.star");
+  if (star) {
+    document.dispatchEvent(new CustomEvent("star-photo", { detail: star.closest("figure") }));
+    return;
+  }
+  const like = target.closest("button.like");
+  if (like) {
+    document.dispatchEvent(new CustomEvent("like-photo", { detail: like.closest("figure") }));
+    return;
+  }
+  const button = target.closest("button.open");
+  if (!button) return;
+  document.dispatchEvent(new CustomEvent("open-photo", { detail: button }));
+});
+
+window.viewerHost = {
+  isHost: IS_HOST,
+  token: TOKEN,
+  guest: () => GUEST,
+  askName,
+  showToast,
+  unloaded: () => unloaded,
+  activeAlbum: () => activeAlbum,
+  loadMore,
+  setLikeLabel,
+  photoDeleted: () => {
+    serverLoaded--;
+    updateCount();
+  },
+  starChanged: () => {
+    syncStarTab();
+    updateCount();
+  },
+};
+selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".length) : "");
+document.getElementById("pre-album")?.remove();
+
+// Face opt-in, present only when the host turned faces on and the guest has a name
+const optinSwitch = document.getElementById("optin-switch") as HTMLInputElement | null;
+optinSwitch?.addEventListener("change", async () => {
+  const want = optinSwitch.checked;
+  const status = byId("optin-status");
+  status.textContent = "";
+  const res = await fetch(`/e/${TOKEN}/faces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin: want }) }).catch(() => null);
+  if (res && res.ok) return;
+  optinSwitch.checked = !want;
+  status.textContent = "Couldn't save your choice. Try again.";
+});
+
+// Email digest
+let digestDone = false;
+const digestForm = byId("digest");
+digestForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const note = byId("digest-status");
+  const email = byId<HTMLInputElement>("digest-email").value;
+  const res = await fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) });
+  if (!res.ok) {
+    note.textContent = "Please check the email address and try again.";
+    return;
+  }
+  digestDone = true;
+  digestForm.innerHTML = "<p role='status'>Thanks! We'll email you at most once a day.</p>";
+});
+
+// Uploads
+document.addEventListener("photo-uploaded", (e) => {
+  const { id, pending, tile, album } = (e as CustomEvent<{ id: string; pending: boolean; tile: HTMLElement | null; album: string }>).detail;
+  addPhoto(id, pending, tile);
+  markChallengeDone(album);
+  if (!digestDone) byId("digest").hidden = false;
+});
+document.addEventListener("unsent-removed", updateCount);
+const pick = byId<HTMLInputElement>("pick");
+const shutter = byId("add");
+albumSheet?.querySelector("#album-go")!.addEventListener("click", () => {
+  setUploadAlbum(albumSheet.querySelector<HTMLInputElement>("input:checked")!.value);
+  albumSheet.close();
+  pick.click();
+});
+albumSheet?.querySelector("#album-cancel")!.addEventListener("click", () => albumSheet.close());
+
+const nameSheet = byId<HTMLDialogElement>("name-sheet");
+const nameForm = byId<HTMLFormElement>("name-form");
+const nameInput = byId<HTMLInputElement>("name-input");
+const nameError = byId("name-error");
+const hostShare = document.getElementById("host-share-link");
+if (hostShare) {
+  hostShare.addEventListener("click", async () => {
+    const { link, name } = hostShare.dataset;
+    if (typeof navigator.share === "function") {
+      navigator.share({ title: name, text: name, url: link }).catch(() => {});
+      return;
+    }
+    await navigator.clipboard.writeText(link!).catch(() => {});
+    showToast("Link copied");
+  });
+  byId("host-show-qr").addEventListener("click", () => byId<HTMLDialogElement>("host-qr-sheet").showModal());
+}
+
+// Sheets: swipe down to close, Escape and back button close, focus stays inside
+const SWIPE_CLOSE = 60;
+for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
+  let startY: number | null = null;
+  if (!sheet.querySelector(".sheet-header")) {
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "sheet-x";
+    x.setAttribute("aria-label", "Close");
+    x.textContent = "×";
+    x.addEventListener("click", () => sheet.close());
+    sheet.prepend(x);
+  }
+  sheet.addEventListener("click", (e) => {
+    if (e.target === sheet) sheet.close();
+  });
+  const isScrolledInside = (target: Element): boolean => {
+    for (let el: Element | null = target; el && el !== sheet.parentNode; el = el.parentElement) {
+      if (el.scrollTop > 0) return true;
+    }
+    return false;
+  };
+  const beginDrag = (y: number, target: Element): void => {
+    sheet.classList.remove("springing");
+    startY = isScrolledInside(target) ? null : y;
+  };
+  const moveDrag = (y: number): boolean => {
+    if (startY === null) return false;
+    const dy = y - startY;
+    sheet.style.transform = dy > 0 ? "translateY(" + dy + "px)" : "";
+    return dy > 0;
+  };
+  const endDrag = (y: number, isCancelled: boolean): void => {
+    if (startY === null) return;
+    const dy = y - startY;
+    startY = null;
+    if (!isCancelled && dy > SWIPE_CLOSE) {
+      sheet.style.transform = "";
+      sheet.close();
+      return;
+    }
+    sheet.classList.add("springing");
+    sheet.style.transform = "";
+    setTimeout(() => sheet.classList.remove("springing"), 200);
+  };
+  // Touch has its own handlers so a drag can stop the sheet from scrolling.
+  sheet.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "touch") beginDrag(e.clientY, targetOf(e));
+  });
+  sheet.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "touch") moveDrag(e.clientY);
+  });
+  sheet.addEventListener("pointerup", (e) => {
+    if (e.pointerType !== "touch") endDrag(e.clientY, false);
+  });
+  sheet.addEventListener("pointercancel", (e) => {
+    if (e.pointerType !== "touch") endDrag(e.clientY, true);
+  });
+  let lastTouchY = 0;
+  sheet.addEventListener(
+    "touchstart",
+    (e) => {
+      lastTouchY = e.touches[0]!.clientY;
+      beginDrag(lastTouchY, targetOf(e));
+    },
+    { passive: true },
+  );
+  sheet.addEventListener(
+    "touchmove",
+    (e) => {
+      lastTouchY = e.touches[0]!.clientY;
+      const isDragging = moveDrag(lastTouchY);
+      if (isDragging && e.cancelable) e.preventDefault();
+    },
+    { passive: false },
+  );
+  sheet.addEventListener("touchend", () => endDrag(lastTouchY, false));
+  sheet.addEventListener("touchcancel", () => endDrag(lastTouchY, true));
+  sheet.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (document.activeElement !== edge) return;
+    e.preventDefault();
+    (e.shiftKey ? stops[stops.length - 1] : stops[0])!.focus();
+  });
+  const showSheet = sheet.showModal.bind(sheet);
+  sheet.showModal = () => {
+    if (!history.state?.sheet) history.pushState({ sheet: true }, "");
+    showSheet();
+  };
+  sheet.addEventListener("close", () => {
+    const opener = sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter;
+    opener.focus();
+    // Wait a tick: another sheet may open right after this one closes.
+    setTimeout(() => {
+      const isAnySheetOpen = document.querySelector("dialog.sheet[open]") !== null;
+      if (!isAnySheetOpen && history.state?.sheet) history.back();
+    });
+  });
+}
+window.addEventListener("popstate", () => {
+  for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]")) sheet.close();
+});
+
+// Asking for the guest's name
+let afterName: (() => void) | null = null;
+let nameOpener: HTMLElement = shutter;
+function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter): void {
+  afterName = then;
+  nameOpener = opener;
+  byId("name-title").textContent = title;
+  nameError.hidden = true;
+  nameSheet.showModal();
+}
+byId("name-close").addEventListener("click", () => nameSheet.close());
+document.addEventListener("guestbook-need-name", (e) => {
+  const then = (e as CustomEvent<() => void>).detail;
+  if (GUEST) then();
+  else askName("Who's writing?", then);
+});
+function startUpload(): void {
+  if (GUEST) {
+    pick.click();
+    return;
+  }
+  askName("Who's taking these?", () => pick.click());
+}
+shutter.addEventListener("click", () => {
+  const albumChoices = albumSheet ? [...albumSheet.querySelectorAll("input")] : [];
+  if (GUEST && albumSheet && albumChoices.length > 1) {
+    for (const r of albumChoices) r.checked = r.value === uploadAlbum;
+    albumSheet.showModal();
+    return;
+  }
+  startUpload();
+});
+nameForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const value = nameInput.value.trim();
+  const problem = !value ? "Please enter your name." : value.length > config.nameMax ? `Your name must be ${config.nameMax} characters or fewer.` : "";
+  nameError.hidden = !problem;
+  nameError.textContent = problem;
+  if (problem) return;
+  document.cookie = `${config.guestCookie}=${encodeURIComponent(value)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
+  GUEST = value;
+  meButton.setAttribute("aria-label", "Change your name, now " + value);
+  byId("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
+  byId("me-name").textContent = value;
+  nameSheet.close();
+  const next = afterName;
+  afterName = null;
+  next?.();
+});
+
+// Challenge strip
+for (const button of document.querySelectorAll<HTMLElement>("#challenges .challenge")) {
+  button.addEventListener("click", () => {
+    selectAlbum(button.dataset.album!);
+    startUpload();
+  });
+}
+function markChallengeDone(album: string): void {
+  const button = document.querySelector(`#challenges .challenge[data-album="${album}"]`);
+  if (!button || button.classList.contains("done")) return;
+  button.classList.add("done");
+  byId("challenge-state-" + album).textContent = "Done. Tap to add another photo.";
+  const tally = byId("challenges-tally");
+  tally.textContent = document.querySelectorAll("#challenges .challenge.done").length + " of " + tally.dataset.total + " done";
+}
