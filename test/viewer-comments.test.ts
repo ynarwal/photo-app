@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { commentInitials, keyboardOffset, recentTime } from "../src/comment-format";
+import { commentInitials, keyboardOffset, photoAlt, recentTime } from "../src/comment-format";
 
 const ORIGIN = "https://example.com";
 const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
@@ -89,5 +89,13 @@ describe("viewer actions", () => {
     const script = await viewerScript(html);
     const warning = /\.maxLength-(\w+)/.exec(script)![1]!;
     expect(script).toMatch(new RegExp(`[,;]${warning}=50[,;]`));
+  });
+});
+
+describe("photoAlt", () => {
+  it("names the guest and adds the time taken when known", () => {
+    const at = new Date(2026, 5, 10, 21, 41).getTime();
+    expect(photoAlt("Priya", at)).toMatch(/^Photo by Priya, 9:41\s?pm$/);
+    expect(photoAlt("Priya", 0)).toBe("Photo by Priya");
   });
 });

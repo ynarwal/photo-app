@@ -3,6 +3,8 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
+import { photoAlt } from "../comment-format";
+
 type PageConfig = {
   token: string;
   isHost: boolean;
@@ -105,6 +107,11 @@ meButton.addEventListener("click", () => {
 byId("me-close").addEventListener("click", () => meSheet.close());
 
 const grid = byId("grid");
+// The server doesn't know the guest's time zone, so the time joins the alt text here.
+for (const button of grid.querySelectorAll<HTMLElement>("button.open")) {
+  const img = button.querySelector("img");
+  if (img) img.alt = photoAlt(button.dataset.name ?? "", Number(button.dataset.at));
+}
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
 const filterSheet = byId<HTMLDialogElement>("filter-sheet");
 let activeAlbum = "";
@@ -484,7 +491,7 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   button.dataset.id = id;
   const img = document.createElement("img");
   img.src = `/e/${TOKEN}/photos/${id}/thumb`;
-  img.alt = "Photo by " + name;
+  img.alt = photoAlt(name, at);
   button.append(img);
   button.insertAdjacentHTML("beforeend", CHECK_BADGE_HTML);
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");

@@ -12,6 +12,12 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+export function photoAlt(name: string, createdAt: number): string {
+  if (!createdAt) return "Photo by " + name;
+  const time = new Date(createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  return `Photo by ${name}, ${time}`;
+}
+
 // Just now, "12 min ago", "9:41 pm", "Yesterday", a weekday within a week, then the short date.
 export function recentTime(createdAt: number, now: number): string {
   const minutes = Math.floor((now - createdAt) / 60000);
