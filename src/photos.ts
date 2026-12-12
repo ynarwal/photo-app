@@ -9,6 +9,8 @@ import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 
 const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;
+const BULK_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/delete$/;
+const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
 const ALBUM_NAME_MAX = 50;
 const ALBUMS_PATH_PATTERN = /^\/e\/([^/]+)\/albums(?:\/(\d+)\/(rename|delete))?$/;
 const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$/;
@@ -30,6 +32,8 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
   const path = url.pathname;
   const isWrite = request.method === "POST" || request.method === "DELETE";
 
+  const bulkDeleteMatch = BULK_DELETE_PATH_PATTERN.exec(path);
+  if (bulkDeleteMatch) return request.method === "POST" ? deleteSelectedPhotos(request, env, bulkDeleteMatch[1]!) : notFound();
   const deleteMatch = PHOTO_DELETE_PATH_PATTERN.exec(path);
   if (deleteMatch) {
     return request.method === "POST" ? deletePhoto(request, env, deleteMatch[1]!, deleteMatch[2]!) : notFound();
@@ -308,13 +312,34 @@ async function deleteComment(request: Request, env: Env, token: string, id: stri
   return new Response(null, { status: 204 });
 }
 
+async function deleteSelectedPhotos(request: Request, env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const body = await request.json().catch(() => null);
+  const ids: unknown = body && typeof body === "object" ? (body as { ids?: unknown }).ids : null;
+  const isValid = Array.isArray(ids) && ids.length > 0 && ids.length <= SELECTION_MAX && ids.every((id) => typeof id === "string" && PHOTO_ID_PATTERN.test(id));
+  if (!isValid) return badRequest(`Select between 1 and ${SELECTION_MAX} photos.`);
+  const email = await sessionEmail(request, env);
+  const gid = guestId(request, token);
+
+  const deleted: string[] = [];
+  for (const id of new Set(ids as string[])) {
+    const res = await deleteAllowed(env, event, email, gid, id);
+    if (res.status === 204) deleted.push(id);
+  }
+  return Response.json({ deleted });
+}
+
 async function deletePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const email = await sessionEmail(request, env);
+  return deleteAllowed(env, event, email, guestId(request, token), id);
+}
+
+async function deleteAllowed(env: Env, event: EventRow, email: string | null, gid: string | null, id: string): Promise<Response> {
   if (email === event.host_email) return removePhoto(env, event, id);
 
-  const gid = guestId(request, token);
   const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
   if (!gid) return denied();
   const isFirstUploader = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND guest_id = ?")
