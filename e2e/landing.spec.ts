@@ -110,7 +110,28 @@ for (const [scheme, token] of [["dark", "--body-black"], ["light", "--print-whit
   });
 }
 
-test("the headline stays whole at 320px", async ({ page }) => {
+async function servedSampleCount(page: { request: { get(url: string): Promise<{ text(): Promise<string> }> } }): Promise<string> {
+  const html = await (await page.request.get("/")).text();
+  return html.match(/class="mockcount">(\d{3})</)![1]!;
+}
+
+test("the landing frame counter rolls up and ends on the sample count", async ({ page }) => {
+  const count = await servedSampleCount(page);
+  await page.goto("/");
+  await expect(page.locator(".mockcount")).toHaveText(count);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the landing frame counter shows the sample count at once", async ({ page }) => {
+    const count = await servedSampleCount(page);
+    await page.goto("/");
+    await expect(page.locator(".mockcount")).toHaveText(count, { timeout: 100 });
+  });
+});
+
+test("the headline stays whole at 320px",async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
   const h1 = page.locator("header.band h1");

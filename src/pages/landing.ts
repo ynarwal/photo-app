@@ -1,12 +1,29 @@
 import { SAMPLE_PHOTOS } from "../demo";
-import { previewTags } from "../html";
+import { previewTags, trusted } from "../html";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
 const PREVIEW_TILE_COUNT = 12;
 
-const PROMISES = ["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
+// Same steps as the real counter: 180ms each, at most 5, after a jump.
+const COUNTER_SCRIPT = `<script>${trusted(`
+(() => {
+const counter = document.querySelector(".mockcount");
+const target = Number(counter.textContent);
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+let shown = Math.max(0, target - 5);
+const show = () => { counter.textContent = String(shown).padStart(3, "0"); };
+show();
+const timer = setInterval(() => {
+  shown += 1;
+  show();
+  if (shown >= target) clearInterval(timer);
+}, 180);
+})();
+`)}</script>`;
+
+const PROMISES =["Free", "No cap on photos or guests", "No app to install", "No guest sign-up"];
 
 const STEPS = [
   ["Make an event", "Give it a name and a date. You sign in with a link sent to your email, so there's no password."],
@@ -104,6 +121,7 @@ ${questions}
 </section>
 </main>
 <footer><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+${COUNTER_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;
