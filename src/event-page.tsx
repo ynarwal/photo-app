@@ -305,6 +305,7 @@ function Viewer({ isHost }: { isHost: boolean }) {
             <img id="prev-img" alt="" draggable="false" />
           </div>
           <div class="slide" id="slide-full">
+            <img id="placeholder" alt="" draggable="false" />
             <img id="full" alt="" draggable="false" />
           </div>
           <div class="slide" id="slide-next" hidden>
@@ -1153,7 +1154,11 @@ function show(button) {
   current = button;
   const base = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
   const shown = "/e/${event.share_token}/photos/" + button.dataset.id + "/display";
+  const fullSlide = document.getElementById("slide-full");
+  document.getElementById("placeholder").src = button.querySelector("img").src;
+  fullSlide.classList.add("loading");
   full.src = shown;
+  if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
   document.getElementById("when").textContent = photoTime(Number(button.dataset.at), Date.now());
@@ -1187,6 +1192,8 @@ function show(button) {
   if (commentsOpen() || WIDE.matches) loadComments();
 }
 const stage = document.getElementById("stage");
+full.addEventListener("load", () => document.getElementById("slide-full").classList.remove("loading"));
+full.addEventListener("error", () => document.getElementById("slide-full").classList.remove("loading"));
 function fillSlide(side, button) {
   const slide = document.getElementById("slide-" + side);
   const img = document.getElementById(side + "-img");

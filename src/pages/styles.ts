@@ -209,6 +209,12 @@ button.open:active img { filter: brightness(0.8); }
 #stage .slide[hidden] { display: none; }
 #stage img { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
 #stage img:not([src]) { visibility: hidden; }
+#stage #slide-full { position: relative; }
+#stage #full { position: relative; }
+#stage #placeholder { position: absolute; inset: 0; height: 100%; filter: blur(8px); }
+#stage #slide-full:not(.loading) #placeholder { display: none; }
+#stage #full { opacity: 1; }
+#stage .loading #full { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { #stage.springing { transition: none; } }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .appbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -16px -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }

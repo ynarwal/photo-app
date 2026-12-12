@@ -352,3 +352,39 @@ test("the back button closes the photo viewer and stays on the event page", asyn
   await page.goBack();
   expect(new URL(page.url()).pathname).not.toBe(path);
 });
+
+test("the viewer shows the blurred thumbnail until the display copy has loaded", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'placeholder-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Placeholder party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-18");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/photos\/[^/]+\/display$/, async (route) => {
+    await gate;
+    await route.continue();
+  });
+
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await expect(page.locator("#slide-full")).toHaveClass(/loading/);
+  await expect(page.locator("#placeholder")).toBeVisible();
+  await expect(page.locator("#placeholder")).toHaveAttribute("src", /\/thumb$/);
+
+  release();
+  await expect(page.locator("#slide-full")).not.toHaveClass(/loading/);
+  await expect(page.locator("#placeholder")).toBeHidden();
+});
