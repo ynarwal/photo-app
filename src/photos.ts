@@ -136,9 +136,9 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     try {
       await Promise.all(puts);
       const inserted = await env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
-        .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash)
+        .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size)
         .run();
       if (inserted.meta.changes === 0) {
         // A concurrent upload of the same file won the race.

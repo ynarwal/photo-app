@@ -1,0 +1,38 @@
+import { randomBytes } from "node:crypto";
+import { expect, test } from "./test";
+import { BASE_URL, runSql } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+const MB = 1024 * 1024;
+
+function eventWithSizes(label: string, sizes: number[]): string {
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('size-${label}-${RUN}@example.com', 'Size ${label} ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+  );
+  const found = JSON.parse(runSql(`SELECT id FROM events WHERE share_token = '${token}'`));
+  const eventId = found[0].results[0].id as number;
+  sizes.forEach((bytes, i) => {
+    runSql(
+      `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, original_bytes) VALUES ('sz${label}${RUN}-${i}', ${eventId}, 'Cleo', 'image/jpeg', ${1000 + i}, ${bytes})`,
+    );
+  });
+  return `/e/${token}`;
+}
+
+test("Download all says how many photos and how big, and suggests wifi for a big zip", async ({ page }) => {
+  await page.context().addCookies([{ name: "guest_name", value: "Cleo", url: BASE_URL }]);
+
+  await page.goto(eventWithSizes("big", [400 * MB, 400 * MB]));
+  await page.locator("#download-all").click();
+  const sheet = page.locator("#download-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("#download-summary")).toHaveText("2 photos, about 800 MB");
+  await expect(sheet.locator("#download-wifi")).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Download" })).toHaveAttribute("href", /\/photos\.zip$/);
+
+  await page.goto(eventWithSizes("small", [2 * MB, 3 * MB]));
+  await page.locator("#download-all").click();
+  await expect(page.locator("#download-summary")).toHaveText("2 photos, about 5 MB");
+  await expect(page.locator("#download-wifi")).toBeHidden();
+});

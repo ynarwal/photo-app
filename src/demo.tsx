@@ -1,4 +1,5 @@
 import { sessionEmail } from "./auth";
+import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { EventDocument, type PageProps, type PhotoRow } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
 import { SORTS } from "./event-sheets";
@@ -259,6 +260,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     challenges: [],
     reveal: null,
     hasPendingOthers: false,
+    download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },
     total: photoRowsList.length,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
   };
