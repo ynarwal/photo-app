@@ -233,6 +233,31 @@ They slide up from the bottom in 220ms (ease-out) and close by swiping down, tap
 ### Stamped states
 Access wins over this section: a guest must not be able to tell a revoked link or an expired event from a link that never existed. So guests see one designed not-found page for all of them: the band with the app name, a Void Red "Link not working" label in Label type, and a body-type line telling them to ask the host for the current link or QR code. It shows nothing about any event. Hosts, on their own pages, see an expired event marked with a Void Red "Expired" label instead of it just disappearing.
 
+## Landing and information pages
+
+The landing page, the privacy and terms pages and the footer are the first thing a host judges the app by. Today the landing reads like a page generator's default: a white page under a thin blue bar, numbered "How it works" boxes, two bullet columns of features, a row of check-mark chips and an FAQ. That is the look this section replaces.
+
+**Show, don't list.** Every section shows a real piece of the app, rendered from the same components and styles the app uses, at a small scale: the grid with its band and counter, the join sheet, a slideshow frame, a printed table tent, a guestbook note. A sentence of body text sits next to it, and nothing more. A feature that can't be shown in a frame gets one plain sentence, not a bullet.
+
+**The wrapper owns this page too.** The top of the landing is a full-bleed Wrapper Cobalt band holding the headline in the Wrapper face (large, uppercase, the one Wrapper line on the screen), one line of body text and the two calls to action. The body below it is Body Black in dark mode and Print White in light mode, exactly like event screens. The frame counter appears on the phone frame and ticks up once on load (no motion with reduced motion).
+
+**Plain headings with something to say.** Section headings are short sentences in the body face that make a claim, such as "Guests don't install anything", never stock labels such as "How it works", "Features", "What you get" or "Questions".
+
+**Only true things.** No ratings, testimonials, press logos, usage counts or "#1" badges. A comparison may only state facts about this app, or facts about the alternative that a visitor can check for themselves.
+
+**No stand-ins for photos.** Generated illustrations, gradients and stock-looking scenes never stand in for guest photos. Where real photos aren't available, show fewer frames rather than fake ones.
+
+**Information pages.** Privacy, terms and similar pages use the same band with a page title, then one 40rem column of body text with short sentence-case headings and a "Last updated" date. No legal boilerplate copied from elsewhere: say what this app actually does.
+
+**Footer.** One quiet row on every landing and information page: the app name, links to the sample event, privacy and terms, and the line for lost guests. Muted text, no icons, no columns of links.
+
+### Craft details
+These small things separate a finished product from a generated one, and they apply on every page:
+- Curly apostrophes and quotes (’ “ ”) in copy, and an en dash in ranges such as 60–80 days.
+- Counts use tabular figures and thousands separators (1,204 photos).
+- Dates and times are written the way people say them: "yesterday", "Sat 14 Jun", "9:41 pm".
+- Every button label is a verb that says what happens ("Download 12 photos", not "Submit" or "OK").
+
 ## Do's and Don'ts
 
 ### Do:
