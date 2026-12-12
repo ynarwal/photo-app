@@ -40,3 +40,24 @@ it("answers a repeat thumbnail request with 304 and hides it from strangers", as
   });
   expect(stranger.status).toBe(404);
 });
+
+it("sends a noindex header with photo, thumbnail, display and zip responses", async () => {
+  const token = "d".repeat(32);
+  const eventId = await makeEvent(token);
+  const id = "33333333-3333-3333-3333-333333333333";
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, eventId, "Zoe", "image/png", Date.now())
+    .run();
+  for (const kind of ["original", "thumb", "display"]) await env.PHOTOS.put(`events/${eventId}/${id}/${kind}`, kind);
+
+  for (const kind of ["original", "thumb", "display"]) {
+    const res = await exports.default.fetch(`https://example.com/e/${token}/photos/${id}/${kind}`);
+    expect(res.status, kind).toBe(200);
+    expect(res.headers.get("x-robots-tag")).toBe("noindex, noimageindex");
+    await res.arrayBuffer();
+  }
+  const zip = await exports.default.fetch(`https://example.com/e/${token}/photos.zip`);
+  expect(zip.status).toBe(200);
+  expect(zip.headers.get("x-robots-tag")).toBe("noindex, noimageindex");
+  await zip.arrayBuffer();
+});

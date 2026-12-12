@@ -29,6 +29,8 @@ const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
 
+const NOINDEX = "noindex, noimageindex";
+
 export async function photoRoute(request: Request, env: Env, url: URL): Promise<Response | null> {
   const path = url.pathname;
   const isWrite = request.method === "POST" || request.method === "DELETE";
@@ -421,6 +423,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
       "content-disposition": attachmentHeader(`${slug(event.name, "event")}.zip`),
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
+      "x-robots-tag": NOINDEX,
     },
   });
 }
@@ -447,6 +450,7 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
     etag: object.httpEtag,
     "cache-control": "private, max-age=31536000, immutable",
     "x-content-type-options": "nosniff",
+    "x-robots-tag": NOINDEX,
   };
   const sentEtags = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
   const isUnchanged = sentEtags.includes(object.httpEtag) || sentEtags.includes("*");
