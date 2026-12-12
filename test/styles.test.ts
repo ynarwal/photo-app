@@ -7,6 +7,13 @@ it("crossfades page navigations, honours reduced motion, and gives grid tiles a 
   expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); }");
 });
 
+it("uses dvh after a vh fallback for the viewer, auth pages and comments panel", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("max-height: 70vh; max-height: 70dvh;");
+  expect(page).toContain("min-height: 100vh; min-height: 100dvh;");
+  expect(page).toContain("max-height: 100vh; max-height: 100dvh;");
+});
+
 it("makes the open button a block so no strip shows under grid photos", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("button.open { display: block; width: 100%;");
