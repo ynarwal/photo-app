@@ -19,7 +19,7 @@ import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { loginPage, logout, sendLoginEmail, sessionEmail, verifyCode, verifyLogin } from "./auth";
 import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./client-scripts";
 import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
-import { ERROR_PAGE } from "./pages/not-found";
+import { errorPage } from "./pages/not-found";
 import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId } from "./access";
@@ -145,7 +145,7 @@ app.onError((error, c) => {
   const route = `${c.req.method} ${pathPattern(new URL(c.req.url).pathname)}`;
   const message = error instanceof Error ? error.message : "unknown error";
   console.error(`500 ${route}: ${message}`);
-  return new Response(ERROR_PAGE, { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(errorPage(), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 
 app.get("/health", () => Response.json({ status: "ok" }));
