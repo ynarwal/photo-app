@@ -1,6 +1,12 @@
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 
+it("scales down and darkens the shutter when pressed, without scaling for reduced motion", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }");
+  expect(page).toContain("body.event #add:active { transform: none; }");
+});
+
 it("crossfades page navigations, honours reduced motion, and gives grid tiles a background", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("prefers-reduced-motion: reduce) { ::view-transition-group");
