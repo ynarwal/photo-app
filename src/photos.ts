@@ -1,6 +1,7 @@
 import { zipStream } from "./zip";
 import { removePhoto } from "./host";
-import { COMMENT_MAX, EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from "./event-page";
+import { EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from "./event-page";
+import { COMMENT_MAX } from "./event-viewer";
 import { sessionEmail } from "./auth";
 import { badRequest, notFound } from "./html";
 import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
