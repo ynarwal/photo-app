@@ -165,8 +165,20 @@ async function loadSlide(): Promise<HTMLImageElement[]> {
   return photos;
 }
 
+const CARD_MS = 8000;
+const cardEvery = Number(new URLSearchParams(location.search).get("card-every")) || 20;
+const card = document.getElementById("card")!;
+let shownSinceCard = 0;
+
 async function advance() {
   clearTimeout(timer);
+  if (!card.hidden) card.hidden = true;
+  else if (shownSinceCard >= cardEvery) {
+    shownSinceCard = 0;
+    card.hidden = false;
+    if (!paused) timer = setTimeout(advance, CARD_MS);
+    return;
+  }
   const mine = ++generation;
   const photos = await loadSlide();
   if (mine !== generation) return;
@@ -174,6 +186,7 @@ async function advance() {
     const back = slides[1 - front]!;
     back.replaceChildren(...photos);
     onScreen = new Set(photos.map((img) => img.dataset.id!));
+    shownSinceCard += photos.length;
     updateCredit();
     back.classList.remove("zoom");
     back.offsetWidth;
