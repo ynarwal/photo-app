@@ -51,7 +51,10 @@ jobs:
             echo "A factory pull request is already open, waiting for it."
             exit 0
           fi
-          issue=$(gh issue list --repo "$REPO" --label ready --state open --json number,createdAt --jq 'sort_by(.createdAt) | .[0].number // empty')
+          issue=$(gh issue list --repo "$REPO" --label ready --label e2e-failure --state open --json number,createdAt --jq 'sort_by(.createdAt) | .[0].number // empty')
+          if [ -z "$issue" ]; then
+            issue=$(gh issue list --repo "$REPO" --label ready --state open --limit 500 --json number,createdAt --jq 'sort_by(.createdAt) | .[0].number // empty')
+          fi
           if [ -z "$issue" ]; then
             echo "No ready issues."
             exit 0
