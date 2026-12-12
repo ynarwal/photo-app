@@ -262,6 +262,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     hasPendingOthers: false,
     download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },
     total: photoRowsList.length,
+    ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
   };
   const isSignedIn = (await sessionEmail(request, env)) !== null;

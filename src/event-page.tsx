@@ -127,6 +127,7 @@ export type PageProps = {
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
   total: number;
+  ownCount: number;
   hasHighlights: boolean;
 };
 
@@ -144,7 +145,7 @@ function AdminBar({ event }: { event: EventRow }) {
 
 const LONG_NAME_LENGTH = 60;
 
-function Band({ event, eventDate, count, isHost, name, hasPhotos }: { event: EventRow; eventDate: string; count: number; isHost: boolean; name: string; hasPhotos: boolean }) {
+function Band({ event, eventDate, count, ownCount, isHost, name, hasPhotos }: { event: EventRow; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean }) {
   const left = daysLeft(event.expires_at);
   return (
     <header id="top">
@@ -169,9 +170,10 @@ function Band({ event, eventDate, count, isHost, name, hasPhotos }: { event: Eve
         ) : null}
       </p>
       <div class="actions">
-        <button type="button" id="me" aria-haspopup="dialog" aria-label={name ? `Change your name, now ${name}` : undefined}>
+        <button type="button" id="me" aria-haspopup="dialog" aria-label={name ? meLabel(name, ownCount) : undefined}>
           <span class="action-icon" id="me-initial" aria-hidden="true">{name ? initial(name) : raw(PLUS_ICON)}</span>
           <span class="action-label" id="me-name">{name || "Add name"}</span>
+          <span id="me-count" hidden={!name || ownCount === 0}>{ownCount}</span>
         </button>
         <a id="download-all" class="needs-photos" hidden={!hasPhotos} href={`/e/${event.share_token}/photos.zip`} download>
           <span class="action-icon">{raw(DOWNLOAD_ICON)}</span>
@@ -180,6 +182,11 @@ function Band({ event, eventDate, count, isHost, name, hasPhotos }: { event: Eve
       </div>
     </header>
   );
+}
+
+function meLabel(name: string, ownCount: number): string {
+  const added = ownCount === 0 ? "" : `, ${ownCount} ${ownCount === 1 ? "photo" : "photos"} added`;
+  return `Change your name, now ${name}${added}`;
 }
 
 function initial(name: string): string {
@@ -319,7 +326,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       {raw(ICON_SPRITE)}
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
-      <Band event={event} eventDate={p.eventDate} count={p.total} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
+      <Band event={event} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
@@ -450,7 +457,7 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
-  const [, faces, uploaders, photos, albums, welcome, challenges, others, pending, zipSize] = await env.DB.batch([
+  const [, faces, uploaders, photos, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([
     // Records that a guest opened the page in the same round trip; hosts don't count.
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isHost ? 1 : 0),
     env.DB.prepare(
@@ -470,6 +477,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     env.DB.prepare(
       "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND approved = 1 AND (?2 = 1 OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
   ]);
   const pageRows = photos.results as PageRow[];
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
@@ -485,6 +493,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     mine,
     photos: pageRows,
     total: pageRows[0]?.total ?? 0,
+    ownCount: (own!.results[0] as { n: number }).n,
     hasHighlights: pageRows[0]?.highlights === 1,
     albums: albums.results as AlbumRow[],
     challenges: challenges.results as Challenge[],
@@ -506,6 +515,7 @@ function pageConfig(p: PageProps) {
     token: p.event.share_token,
     isHost: p.isHost,
     guest: p.name,
+    ownCount: p.ownCount,
     sort: p.sort,
     by: p.by,
     mine: p.mine,
