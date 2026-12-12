@@ -246,6 +246,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     event,
     name: DEMO_GUEST,
     isHost: false,
+    isPreview: false,
     sort,
     by,
     mine,

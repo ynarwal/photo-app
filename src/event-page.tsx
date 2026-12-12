@@ -111,6 +111,7 @@ export type PageProps = {
   event: EventRow;
   name: string;
   isHost: boolean;
+  isPreview: boolean;
   sort: Sort;
   by: string;
   mine: boolean;
@@ -132,6 +133,15 @@ export type PageProps = {
 };
 
 export const PAGE_SIZE = 120;
+
+function PreviewBar({ event }: { event: EventRow }) {
+  return (
+    <nav id="admin-bar" aria-label="Guest preview">
+      <a href={`/host/events/${event.id}`}>← Back to event</a>
+      <span>Guest preview</span>
+    </nav>
+  );
+}
 
 function AdminBar({ event }: { event: EventRow }) {
   return (
@@ -326,6 +336,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       {raw(ICON_SPRITE)}
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
+      {p.isPreview ? <PreviewBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
@@ -392,7 +403,7 @@ export function EventDocument({ p }: { p: PageProps }) {
         </div>
         <p id="shutter-hint" role="status"></p>
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} />
-        <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly}>
+        <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly || p.isPreview}>
           {raw(CAMERA_PLUS_ICON)}
         </button>
       </div>
@@ -454,12 +465,12 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
   );
 }
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+async function eventPage(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
   const [, faces, uploaders, photos, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([
-    // Records that a guest opened the page in the same round trip; hosts don't count.
-    env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isHost ? 1 : 0),
+    // Records that a guest opened the page in the same round trip; hosts and previews don't count.
+    env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isHost || isPreview ? 1 : 0),
     env.DB.prepare(
       "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
     ).bind(gid, event.id),
@@ -488,6 +499,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     event,
     name,
     isHost,
+    isPreview,
     sort,
     by,
     mine,
@@ -539,13 +551,15 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
     const by = params.get("by") ?? "";
     const existing = guestId(request, token);
     const gid = existing ?? crypto.randomUUID();
-    const isHost = (await sessionEmail(request, env)) === event.host_email;
+    const isEventHost = (await sessionEmail(request, env)) === event.host_email;
+    const isPreview = isEventHost && params.get("preview") === "1";
+    const isHost = isEventHost && !isPreview;
     const mine = params.get("mine") === "1";
     const offset = Math.max(0, Math.floor(Number(params.get("offset"))) || 0);
     const reveal = parseReveal(event);
     if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, offset);
-    const page = await eventPage(event, name, isHost, env, gid, reveal, sort, by, mine);
-    if (!existing) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
+    const page = await eventPage(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
+    if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;
   }
   const name = String((await request.formData()).get("name") ?? "").trim();
