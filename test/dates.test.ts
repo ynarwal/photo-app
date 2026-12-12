@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daysLeft } from "../src/expiry";
 import { formatEventDate, formatExpiry } from "../src/index";
+import { untilEvent } from "../src/html";
 
 const NOW = Date.UTC(2026, 11, 9, 15, 0);
 const DAY = 24 * 60 * 60 * 1000;
@@ -11,6 +12,17 @@ describe("formatEventDate", () => {
   });
   it("adds the year for other years", () => {
     expect(formatEventDate("2027-02-14", NOW)).toBe("Sun 14 Feb 2027");
+  });
+});
+
+describe("untilEvent", () => {
+  it("says today, tomorrow, or the number of days", () => {
+    expect(untilEvent("2026-12-09", NOW)).toBe("today");
+    expect(untilEvent("2026-12-10", NOW)).toBe("tomorrow");
+    expect(untilEvent("2026-12-21", NOW)).toBe("in 12 days");
+  });
+  it("is null for past events", () => {
+    expect(untilEvent("2026-12-08", NOW)).toBeNull();
   });
 });
 

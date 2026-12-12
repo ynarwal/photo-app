@@ -134,6 +134,19 @@ export function formatEventDate(isoDate: string, now = Date.now()): string {
   return format.format(date).replace(",", "");
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "today", "tomorrow" or "in 12 days"; null once the event day has passed.
+export function untilEvent(isoDate: string, now = Date.now()): string | null {
+  const eventDay = Date.parse(`${isoDate}T00:00:00Z`);
+  const today = Math.floor(now / DAY_MS) * DAY_MS;
+  const days = Math.round((eventDay - today) / DAY_MS);
+  if (days < 0) return null;
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return `in ${days} days`;
+}
+
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f4fd8"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
 const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {

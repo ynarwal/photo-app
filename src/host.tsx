@@ -2,7 +2,7 @@ import { raw } from "hono/html";
 import { BACK_ICON, CAMERA_ICON, CARDS_ICON, CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, COPY_ICON, EXTEND_ICON, EYE_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, TARGET_ICON, UNLINK_ICON, ZIP_ICON } from "./icons";
 import type { Child } from "hono/jsx";
 import { FROM_ADDRESS, sessionEmail, randomToken } from "./auth";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, notFound, photoCount, qrSvg } from "./html";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventDate, installHead, notFound, photoCount, qrSvg, untilEvent } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
@@ -82,6 +82,7 @@ type EventCard = EventRow & { photo_count: number; cover_id: string | null; crea
 function EventRow({ event }: { event: EventCard }) {
   const photos = photoCount(event.photo_count);
   const isExpired = event.expires_at <= Date.now();
+  const until = untilEvent(event.event_date);
   return (
     <a class="row" href={`/host/events/${event.id}`}>
       {event.cover_id ? (
@@ -94,7 +95,8 @@ function EventRow({ event }: { event: EventCard }) {
       <span class="text">
         <strong>{event.name}</strong>
         <small>
-          {formatEventDate(event.event_date)} · {photos}
+          {formatEventDate(event.event_date)} · {until ? `${until} · ` : ""}
+          {photos}
         </small>
         {isExpired ? <small class="stamp">Expired</small> : <small class="left">{daysLeft(event.expires_at).text}</small>}
       </span>
