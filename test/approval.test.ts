@@ -70,6 +70,8 @@ describe("approval mode", () => {
 
     const queue = await (await call("GET", `/host/events/${eventId}`, HOST)).text();
     expect(queue).toContain("To review (1)");
+    expect(queue).toContain(`class="view-pending" data-id="${photo.id}"`);
+    expect(queue).toContain(`id="review-sheet"`);
 
     expect((await call("POST", `/host/events/${eventId}/review/${photo.id}/approve`, STRANGER)).status).toBe(302);
     expect((await call("GET", `/e/${TOKEN}/photos/${photo.id}/thumb`, STRANGER)).status).toBe(404);
