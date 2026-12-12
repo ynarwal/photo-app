@@ -29,7 +29,8 @@ test("guest name prompt focuses the name field and shows the button without scro
 });
 
 test("the sign-in pop-up offers Send again after a 30 second countdown", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: 0 });
+  await page.clock.pauseAt(1000);
   let sent = 0;
   await page.route("**/login", (route) => {
     if (route.request().method() !== "POST") return route.continue();
@@ -45,9 +46,9 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
   const resend = sheet.locator("#signin-resend");
   await expect(resend).toBeDisabled();
   await expect(resend).toHaveText("Send again in 30s");
-  await page.clock.fastForward(10_000);
+  await page.clock.runFor(10_000);
   await expect(resend).toHaveText("Send again in 20s");
-  await page.clock.fastForward(20_000);
+  await page.clock.runFor(20_000);
   await expect(resend).toBeEnabled();
   await expect(resend).toHaveText("Send again");
 
