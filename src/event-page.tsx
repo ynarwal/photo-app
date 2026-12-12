@@ -1149,8 +1149,18 @@ const viewer = document.getElementById("viewer");
 let opener = null;
 const full = document.getElementById("full");
 let current = null;
+let warmed = null;
+function warmAhead(figure, key) {
+  const next = neighbour(figure, key);
+  const target = next && neighbour(next.closest("figure"), key);
+  if (!target) return;
+  warmed = new Image();
+  warmed.fetchPriority = "low";
+  warmed.src = "/e/${event.share_token}/photos/" + target.dataset.id + "/display";
+}
 function show(button) {
   if (!button) return;
+  const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
   current = button;
   const base = "/e/${event.share_token}/photos/" + button.dataset.id + "/original";
   const shown = "/e/${event.share_token}/photos/" + button.dataset.id + "/display";
@@ -1175,6 +1185,7 @@ function show(button) {
   document.getElementById("next").hidden = !after;
   fillSlide("prev", before);
   fillSlide("next", after);
+  warmAhead(figure, isGoingBack ? "previousElementSibling" : "nextElementSibling");
   const isNearEnd = !after || !neighbour(after.closest("figure"), "nextElementSibling");
   if (isNearEnd && unloaded > 0) {
     loadMore().then(() => {
