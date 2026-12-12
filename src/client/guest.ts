@@ -448,7 +448,7 @@ function updateCount(): void {
 function setLikeLabel(figure: HTMLElement): void {
   const like = figure.querySelector("button.like")!;
   const name = figure.querySelector<HTMLElement>("button.open")!.dataset.name;
-  const count = Number(like.querySelector(".n")!.textContent);
+  const count = Number(like.querySelector(".n")!.textContent!.replace(/,/g, ""));
   like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
 }
 const CHECK_BADGE_HTML = templateHtml("check-badge-template");
