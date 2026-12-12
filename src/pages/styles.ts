@@ -155,10 +155,10 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; color: var(--print-white); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
-#viewer .step { display: none; position: absolute; top: 50%; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--counter-black); color: var(--print-white); font-size: 32px; line-height: 1; transition: opacity 180ms ease-out; }
-@media (pointer: fine) {
-  #viewer .step { display: flex; align-items: center; justify-content: center; }
-  #viewer .step[hidden], #viewer.bar-away .step { display: none; }
+#viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--counter-black); color: var(--print-white); font-size: 32px; line-height: 1; transition: opacity 180ms ease-out; }
+#viewer .step[hidden], #viewer.bar-away .step { display: none; }
+@media (pointer: coarse) {
+  #viewer .step { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; opacity: 0; }
 }
 #prev { left: 4px; }
 #next { right: 4px; }
