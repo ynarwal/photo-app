@@ -13,8 +13,9 @@ export const NOT_FOUND_PAGE = `<!DOCTYPE html>
 <meta name="robots" content="noindex">
 ${STYLES}
 <style>
-body.not-found { padding-top: 0; }
-.not-found .band { margin: 0 -16px; padding: calc(16px + env(safe-area-inset-top)) 16px 16px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 2px solid var(--wrapper-cobalt-deep); font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; }
+body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 16px; }
+.not-found .band { margin: 0; padding: calc(16px + env(safe-area-inset-top)) var(--pad) 16px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
+.not-found main { margin-inline: var(--pad); }
 .not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--void-red); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .not-found p { margin: 0; }
 </style>
