@@ -14,6 +14,7 @@ const known = new Set<string>();
 let loop: string[] = [];
 let fresh: string[] = [];
 let leftover: string | undefined;
+let onScreen = new Set<string>();
 let pos = 0;
 let front = 0;
 let generation = 0;
@@ -28,6 +29,16 @@ async function poll() {
     if (!res.ok) return;
     const { ids, revealed } = (await res.json()) as { ids: string[]; revealed: boolean };
     if (!revealed) return location.reload();
+    const current = new Set(ids);
+    const removed = [...known].filter((id) => !current.has(id));
+    if (removed.length) {
+      const isOnScreen = removed.some((id) => onScreen.has(id));
+      for (const id of removed) known.delete(id);
+      loop = loop.filter((id) => current.has(id));
+      fresh = fresh.filter((id) => current.has(id));
+      if (leftover && !current.has(leftover)) leftover = undefined;
+      if (isOnScreen && started) advance();
+    }
     for (const id of ids) {
       if (known.has(id)) continue;
       known.add(id);
@@ -50,6 +61,7 @@ function loadPhoto(id: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = document.createElement("img");
     img.alt = "";
+    img.dataset.id = id;
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
     img.src = BASE + "/photos/" + id + "/display";
@@ -101,6 +113,7 @@ async function advance() {
   if (photos.length) {
     const back = slides[1 - front]!;
     back.replaceChildren(...photos);
+    onScreen = new Set(photos.map((img) => img.dataset.id!));
     back.offsetWidth;
     for (const img of slides[front]!.children) img.classList.remove("on");
     for (const img of photos) img.classList.add("on");
