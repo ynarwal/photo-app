@@ -1792,10 +1792,13 @@ const uploadAnnounce = document.getElementById("upload-announce");
 let announcedQuarter = -1;
 function announcePoint(done, count) { return Math.floor((done * 4) / count); }
 function announce(text) { announcedQuarter = -1; uploadAnnounce.textContent = text; }
+function warnBeforeLeaving(event) { event.preventDefault(); event.returnValue = ""; }
 function showStatus() {
   clearTimeout(hideStatusTimer);
   status.hidden = total === 0;
-  if (finished + failed + blocked < total) {
+  const isUploading = finished + failed + blocked < total;
+  globalThis.onbeforeunload = isUploading ? warnBeforeLeaving : null;
+  if (isUploading) {
     status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed - blocked);
     const point = announcePoint(finished, total);
     if (point === announcedQuarter) return;
