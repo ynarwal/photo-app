@@ -276,6 +276,9 @@ dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset
 #status button { width: auto; min-height: 0; margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; }
 figure.arrived { animation: arrive 200ms ease-out; }
 @keyframes arrive { from { opacity: 0.5; } }
+figure.revealing { animation: reveal-in 400ms ease-out backwards; animation-delay: var(--reveal-delay, 0ms); }
+@keyframes reveal-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { figure.revealing { animation: none; } }
 dialog.sheet.springing { transition: transform 200ms ease-out; }
 @media (prefers-reduced-motion: reduce) { dialog.sheet.springing { transition: none; } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, figure.arrived { animation: none; } }
