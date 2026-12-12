@@ -147,6 +147,7 @@ function photoRows(sort: string, by: string, mine: boolean): PhotoRow[] {
     pending: 0,
     id: p.id,
     guest_name: p.guest,
+    created_at: Date.now() - 3 * 3600_000,
     album_id: p.album,
     likes: p.likes,
     comments: p.comments.length,

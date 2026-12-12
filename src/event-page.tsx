@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { commentInitials, commentTime } from "./comment-format";
+import { commentInitials, commentTime, photoTime } from "./comment-format";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { badRequest, formatEventDate, manifestResponse, notFound, photoCount } from "./html";
@@ -43,7 +43,7 @@ async function namePrompt(request: Request, env: Env, event: EventRow, value = "
   return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
-export type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number };
+export type PhotoRow = { pending: number; id: string; guest_name: string; created_at: number; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number };
 export type AlbumRow = { id: number; name: string };
 
 const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
@@ -101,7 +101,7 @@ function CheckBadge() {
 function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
-      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name}>
+      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at}>
         <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} />
         <CheckBadge />
       </button>
@@ -333,6 +333,7 @@ function Viewer({ isHost }: { isHost: boolean }) {
           <div class="info">
             <div class="who-box">
               <span id="who"></span>
+              <span id="when"></span>
               <span id="position"></span>
             </div>
             <div class="actions">
@@ -628,7 +629,7 @@ type PageRow = PhotoRow & { total: number; highlights: number };
 function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, offset: number): D1PreparedStatement {
   const isOwn = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
   return env.DB.prepare(
-    `SELECT id, guest_name, album_id, starred_at IS NOT NULL AS starred,
+    `SELECT id, guest_name, created_at, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
@@ -1025,7 +1026,7 @@ function setLikeLabel(figure) {
   const count = Number(like.querySelector(".n").textContent);
   like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
 }
-function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "") {
+function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "", at = Date.now()) {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -1038,6 +1039,7 @@ function addPhoto(id, pending, tile, name = GUEST, mine = true, album = "") {
   button.insertAdjacentHTML("beforeend", ${JSON.stringify(markup(<CheckBadge />))});
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   button.dataset.name = name;
+  button.dataset.at = String(at);
   figure.dataset.album = mine ? uploadAlbum : album;
   if (mine) figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
@@ -1076,7 +1078,7 @@ function showWaiting() {
   newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
 }
 newPhotosButton.addEventListener("click", () => {
-  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album);
+  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album, p.at);
   waitingPhotos = [];
   newPhotosButton.hidden = true;
 });
@@ -1095,6 +1097,7 @@ function show(button) {
   full.src = shown;
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
+  document.getElementById("when").textContent = photoTime(Number(button.dataset.at), Date.now());
   const shownFigures = [...grid.children].filter((f) => f.tagName === "FIGURE" && !f.hidden && f.querySelector("button.open"));
   const place = shownFigures.indexOf(button.closest("figure")) + 1;
   const totalShown = shownFigures.length + (activeAlbum === "" ? unloaded : 0);
@@ -1233,6 +1236,7 @@ WIDE.addEventListener("change", () => {
 function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
 ${commentInitials.toString()}
 ${commentTime.toString()}
+${photoTime.toString()}
 function commentRow(photoId, c) {
   const row = document.createElement("div");
   row.className = "comment";
