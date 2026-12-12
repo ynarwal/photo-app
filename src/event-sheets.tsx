@@ -48,7 +48,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           </button>
         </div>
         <p class="hint">Your name shows next to the photos you add.</p>
-        {name ? <NameForm event={event} value={name} error="" button="Save" /> : null}
+        {name ? <NameForm event={event} value={name} error="" button="Save name" /> : null}
         {name && p.faces.enabled ? (
           <>
             <label class="switch-row" id="optin-row">
@@ -125,7 +125,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
                 Album name <input type="text" id="album-name-input" name="name" maxlength={50} required autocomplete="off" />
               </label>
               <button type="submit" id="album-name-save">
-                Save
+                Create album
               </button>
             </form>
           </dialog>
@@ -134,7 +134,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
             <p class="hint">Its photos stay in All photos.</p>
             <p id="album-delete-error" class="error" role="alert" hidden></p>
             <button type="button" id="album-delete-confirm" class="danger">
-              Delete
+              Delete album
             </button>
             <button type="button" id="album-delete-cancel" class="secondary">
               Cancel

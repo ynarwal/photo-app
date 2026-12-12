@@ -428,7 +428,7 @@ function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
       <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
       <CoverPicker event={event} hasPhotos={hasPhotos} />
       <button type="submit">
-        Save
+        Save note
       </button>
     </form>
   );
@@ -674,7 +674,7 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
         <p class="hint">The old link and QR code will stop working for everyone who has them. Photos stay.</p>
         <form method="post" action={`/host/events/${event.id}/revoke`} class="revoke">
           <button type="submit" id="revoke-confirm" class="danger">
-            Yes, revoke it
+            Revoke link
           </button>
         </form>
         <button type="button" class="secondary cancel">
