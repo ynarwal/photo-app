@@ -1,13 +1,25 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { commentInitials, commentTime } from "../src/comment-format";
+import { commentInitials, commentTime, keyboardOffset } from "../src/comment-format";
 
 const ORIGIN = "https://example.com";
 const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+
+describe("keyboard offset", () => {
+  it("is the space the keyboard takes below the visual viewport", () => {
+    expect(keyboardOffset(800, { height: 500, offsetTop: 0 })).toBe(300);
+    expect(keyboardOffset(800, { height: 500, offsetTop: 40 })).toBe(260);
+  });
+
+  it("is zero with no keyboard and never negative", () => {
+    expect(keyboardOffset(800, { height: 800, offsetTop: 0 })).toBe(0);
+    expect(keyboardOffset(800, { height: 810, offsetTop: 0 })).toBe(0);
+  });
+});
 
 describe("comment initials", () => {
   it("uses the first letters of up to two words, in capitals", () => {

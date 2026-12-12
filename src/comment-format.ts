@@ -6,6 +6,10 @@ export function commentInitials(name: string): string {
   return letters.join("").toUpperCase() || "?";
 }
 
+export function keyboardOffset(layoutHeight: number, viewport: { height: number; offsetTop: number }): number {
+  return Math.max(0, Math.round(layoutHeight - viewport.height - viewport.offsetTop));
+}
+
 export function commentTime(createdAt: number, now: number): string {
   const minutes = Math.floor((now - createdAt) / 60000);
   if (minutes < 1) return "now";
