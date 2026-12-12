@@ -4,6 +4,7 @@
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
 import { dayLabel, photoAlt } from "../comment-format";
+import { showToast } from "./_toast";
 
 type PageConfig = {
   token: string;
@@ -691,18 +692,6 @@ function watchForReveal(): void {
   setTimeout(fillGridAtReveal, wait);
 }
 watchForReveal();
-
-// Toast
-const TOAST_MS = 4000;
-const toastEl = byId("toast");
-let toastTimer = 0;
-function showToast(message: string, ms = TOAST_MS): void {
-  toastEl.textContent = message;
-  if (toastEl.matches(":popover-open")) toastEl.hidePopover();
-  toastEl.showPopover();
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.hidePopover(), ms);
-}
 
 const LINK_COPIED_MS = 2000;
 document.getElementById("invite-someone")?.addEventListener("click", async (e) => {

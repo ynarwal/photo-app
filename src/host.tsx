@@ -14,6 +14,7 @@ import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATT
 import { REVEAL_CSS, RevealForm, RevealTime, parseReveal } from "./reveal";
 import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
 import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsPage, qrFile, setKitLine } from "./print-kit";
+import { Toast } from "./toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
@@ -225,8 +226,6 @@ button.view-pending img { display: block; width: 56px; height: 56px; border-radi
 @media (min-width: 600px) {
   section.event a.pill, section.event a.outline, section.event form > button:not(.action) { width: auto; padding-left: 20px; padding-right: 20px; }
 }
-#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
-#toast.show { opacity: 1; }
 div.card h2:not(.section-label) { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
 .note { color: var(--muted); font-size: 0.875rem; margin: 0 0 8px; }
@@ -359,7 +358,7 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           </p>
         ) : null}
       </div>
-      <div id="toast" role="status" aria-live="polite"></div>
+      <Toast />
     </div>
   );
 }
@@ -1183,8 +1182,6 @@ a.new-event { display: none; }
 body.host .row-wrap { position: relative; }
 body.host .has-copy a.row { padding-right: 96px; }
 body.host .copy-row { position: absolute; right: 28px; top: 50%; transform: translateY(-50%); min-width: 44px; min-height: 44px; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg); color: var(--link); font-weight: 700; }
-#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
-#toast.show { opacity: 1; }
 body.host a.row .cover.letter { color: var(--print-white); }
 body.host a.row .text small:not(.stamp) { font-size: 1rem; line-height: 1.5; }
 body.host a.row .text small.waiting { align-self: flex-start; padding: 0 var(--space-sm); border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); font-weight: 700; }
@@ -1307,7 +1304,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
         </svg>
       </a>
       <NewEventSheet />
-      <div id="toast" role="status" aria-live="polite"></div>
+      <Toast />
       <script type="module" src={clientScriptUrl("host-home")} />
     </Layout>
   );

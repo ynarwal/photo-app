@@ -1,27 +1,16 @@
 import { openSheet, setUpSheet } from "./_sheets";
 import "./_reveal";
 import { shiftHours } from "./_hours";
+import { TOAST_MS, showToast } from "./_toast";
 
 const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
 const EVENT_ID = coverSheet.dataset.eventId!;
 const SHARE_TOKEN = coverSheet.dataset.shareToken!;
-const TOAST_MS = 1500;
-const CREATED_TOAST_MS = 4000;
 const NEAR_END_PX = 200;
-
-const toast = document.getElementById("toast")!;
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-
-function showToast(text: string, ms = TOAST_MS) {
-  toast.textContent = text;
-  toast.classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("show"), ms);
-}
 
 if (document.cookie.split("; ").includes("event_created=1")) {
   document.cookie = `event_created=; Path=${location.pathname}; Max-Age=0`;
-  showToast("Event created. Share the link or print the kit.", CREATED_TOAST_MS);
+  showToast("Event created. Share the link or print the kit.");
 }
 
 const welcomeForm = () => document.querySelector<HTMLFormElement>(".welcome-form")!;

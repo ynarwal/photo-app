@@ -130,9 +130,9 @@ test("a new event shows a confirmation toast that goes away", async ({ browser }
   await host.getByRole("button", { name: "Create event" }).click();
   const toast = host.locator("#toast");
   await expect(toast).toHaveText("Event created. Share the link or print the kit.");
-  await expect(toast).toHaveAttribute("aria-live", "polite");
-  await expect(toast).not.toHaveClass(/show/, { timeout: 8000 });
+  await expect(toast).toHaveAttribute("role", "status");
+  await expect(toast).toBeHidden({ timeout: 8000 });
   await host.reload();
-  await expect(toast).not.toHaveClass(/show/);
+  await expect(toast).toBeHidden();
   await context.close();
 });

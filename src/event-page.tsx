@@ -8,6 +8,7 @@ import { SHARE_ORIGIN, trusted, badRequest, formatCount, formatEventDate, manife
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
+import { Toast } from "./toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookTab } from "./guestbook-view";
@@ -415,7 +416,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       </dialog>
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
-      <p id="toast" role="status" popover="manual"></p>
+      <Toast />
       <div id="bar">
         <div id="progress">
           <p id="status" hidden></p>
