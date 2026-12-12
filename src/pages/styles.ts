@@ -2,8 +2,8 @@ import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../fonts";
 
 export const STYLES = `<style>
 ${WRAPPER_FONT_FACE}
-:root { color-scheme: dark; --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --raised: var(--body-raised); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); --link: var(--print-white); }
-@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: var(--print-white); --fg: var(--ink); --muted: var(--muted-light); --line: var(--line-light); --raised: #ffffff; --link: var(--wrapper-cobalt); } }
+:root { color-scheme: dark; --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --raised: var(--body-raised); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); --link: var(--print-white); --danger-text: var(--void-red); }
+@media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: var(--print-white); --fg: var(--ink); --muted: var(--muted-light); --line: var(--line-light); --raised: #ffffff; --link: var(--wrapper-cobalt); --danger-text: var(--ink); } }
 :root { --wrapper-cobalt: #1f4fd8; --wrapper-cobalt-deep: #163a9e; --flash-yellow: #ffd23f; --body-black: #111214; --body-raised: #1c1d21; --counter-black: #000000; --print-white: #f4f5f7; --ink: #0f1115; --muted-dark: #8b8f98; --muted-light: #5b606b; --line-dark: #2a2c31; --line-light: #d5d8de; --void-red: #e5484d; --font-wrapper: ${WRAPPER_FONT_STACK}; --font-counter: ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; --space-xs: 4px; --space-sm: 8px; --space-md: 16px; --space-lg: 24px; --space-xl: 32px; --radius-counter: 6px; --radius-control: 12px; --radius-sheet: 20px; --radius-pill: 999px; --column: 40rem; --photos: 75rem; }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -19,7 +19,7 @@ a.row small { color: var(--muted); font-size: 13px; }
 a.row .chev { flex: none; color: var(--muted); }
 .warn { color: var(--fg); font-weight: 700; }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
-button.danger { background: transparent; color: var(--void-red); border-color: var(--void-red); }
+button.danger { background: transparent; color: var(--danger-text); border-color: var(--danger-text); }
 label { display: block; margin: 12px 0; }
 input, button { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
 input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
@@ -132,7 +132,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comment-form #comment-chars { flex: none; align-self: center; font-size: 13px; color: var(--muted-dark); }
 #comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 #viewer a.pill { text-decoration: none; }
-#viewer #delete { color: var(--void-red); border-color: var(--void-red); }
+#viewer #delete { color: var(--danger-text); border-color: var(--danger-text); }
 img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -184,7 +184,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); animation: sheet-up 220ms ease-out; }
 #delete-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 #delete-sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; border-radius: var(--radius-pill); }
-#delete-sheet .danger { background: transparent; color: var(--void-red); border: 1px solid var(--void-red); }
+#delete-sheet .danger { background: transparent; color: var(--danger-text); border: 1px solid var(--void-red); }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } #viewer-bar { transition: none; } }
 #viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: var(--print-white); font-size: 28px; line-height: 1; }
@@ -233,7 +233,7 @@ dialog.sheet .sheet-header h2 { margin: 0; }
 dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
 dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); font-size: 1.5rem; line-height: 1; }
 dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
-dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--void-red); }
+dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--danger-text); }
 dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
 dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
 dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
@@ -241,7 +241,7 @@ dialog.sheet button.secondary { background: transparent; color: var(--fg); borde
 dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 #unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }
 #unsent-reason { margin: var(--space-sm) 0 0; color: var(--fg); }
-#unsent-reason.failed { color: var(--void-red); }
+#unsent-reason.failed { color: var(--danger-text); }
 .uploading { position: relative; min-width: 0; }
 .uploading button.local { display: block; width: 100%; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; }
 .uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
@@ -344,7 +344,7 @@ body.event #grid { display: contents; }
 .welcome { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); min-width: 0; margin: 0; padding: var(--space-md); background: var(--wrapper-cobalt); color: var(--print-white); overflow-wrap: anywhere; }
 .welcome.long { grid-column: 1 / -1; grid-row: auto; }
 .welcome.filtered { display: none; }
-.welcome h2 { margin: 0; color: rgb(244 245 247 / 0.8); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.welcome h2 { margin: 0; color: rgb(244 245 247 / 0.9); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .welcome p { margin: 0; max-width: 40ch; font-size: 0.9375rem; font-weight: 500; line-height: 1.35; }
 .welcome button { width: auto; min-height: 44px; margin: auto 0 0; padding: 0 var(--space-md); border: 1px solid rgb(244 245 247 / 0.7); border-radius: var(--radius-pill); background: transparent; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .welcome button:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
@@ -459,20 +459,20 @@ body.host .appbar button.secondary { color: var(--print-white); border: 0; }
 body.host a.pill { color: var(--print-white); }
 body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
 body.host .linkrow button.icon { color: var(--link); border: 0; }
-body.host button.danger { color: var(--void-red); border-color: var(--void-red); background: transparent; }
+body.host button.danger { color: var(--danger-text); border-color: var(--danger-text); background: transparent; }
 body.host div.card, body.host form.card { background: var(--raised); border-color: var(--line); border-radius: var(--radius-control); }
 body.host .events { display: flex; flex-direction: column; gap: var(--space-sm); }
 body.host a.row { gap: var(--space-md); min-height: 72px; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); background: var(--raised); border-radius: var(--radius-control); color: var(--fg); }
 body.host a.row .cover { border-radius: 0; }
 body.host a.row strong { font-weight: 600; line-height: 1.3; }
-body.host a.row .stamp { align-self: flex-start; margin-top: 2px; padding: 0 var(--space-sm); border: 1px solid var(--void-red); border-radius: var(--radius-counter); color: var(--void-red); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+body.host a.row .stamp { align-self: flex-start; margin-top: 2px; padding: 0 var(--space-sm); border: 1px solid var(--void-red); border-radius: var(--radius-counter); color: var(--danger-text); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
 body.host a.fab { background: var(--wrapper-cobalt); color: var(--print-white); }
 body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--space-lg); text-align: left; }
 body.host.auth > main { max-width: 24rem; margin: var(--space-lg) auto; padding-inline: var(--space-md); }
 body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-md) 0; }
-dialog.sheet button.danger { background: transparent; color: var(--void-red); border-color: var(--void-red); }
-dialog.sheet .error { margin: var(--space-sm) 0; color: var(--void-red); }
+dialog.sheet button.danger { background: transparent; color: var(--danger-text); border-color: var(--danger-text); }
+dialog.sheet .error { margin: var(--space-sm) 0; color: var(--danger-text); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }
 dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--radius-pill); background: var(--muted); opacity: 0.6; pointer-events: none; }
