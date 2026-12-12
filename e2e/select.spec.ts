@@ -129,3 +129,36 @@ test("guests select two photos and download them as a zip",async ({ browser, pag
   const buf = readFileSync(await zip.path());
   expect(buf.readUInt16LE(buf.length - 22 + 10)).toBe(2);
 });
+
+test("the host selects three photos and deletes them after one confirmation", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'bulkdel-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const page = await context.newPage();
+  await page.goto("/host/new");
+  await page.getByLabel("Event name").fill(`Bulk delete ${RUN}`);
+  await page.getByLabel("Date").fill("2027-01-15");
+  await page.getByRole("button", { name: "Create event" }).click();
+  const link = await page.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  const files = [1, 2, 3, 4].map((n) => ({ name: `d${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("button.open")).toHaveCount(4);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await expect(page.locator("#selected-delete")).toBeHidden();
+  for (const n of [0, 1, 2]) await page.locator("button.open").nth(n).click();
+  await expect(page.locator("#selected-delete")).toBeVisible();
+  await page.locator("#selected-delete").click();
+  await expect(page.locator("#bulk-delete-title")).toHaveText("Delete 3 photos? This can’t be undone.");
+  await page.locator("#bulk-delete-confirm").click();
+
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await page.reload();
+  await expect(page.locator("button.open")).toHaveCount(1);
+});

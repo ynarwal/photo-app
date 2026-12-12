@@ -392,7 +392,22 @@ export function EventDocument({ p }: { p: PageProps }) {
         <button type="button" id="selected-download" aria-label="Download" disabled>
           Download
         </button>
+        <button type="button" id="selected-delete" class="secondary" hidden>
+          Delete
+        </button>
       </div>
+      <dialog id="bulk-delete-sheet" class="sheet" aria-labelledby="bulk-delete-title">
+        <button type="button" id="bulk-delete-x" class="sheet-x" aria-label="Close">
+          ×
+        </button>
+        <p id="bulk-delete-title"></p>
+        <button type="button" id="bulk-delete-confirm" class="danger">
+          Delete
+        </button>
+        <button type="button" id="bulk-delete-cancel" class="secondary">
+          Cancel
+        </button>
+      </dialog>
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
       <p id="toast" role="status" popover="manual"></p>

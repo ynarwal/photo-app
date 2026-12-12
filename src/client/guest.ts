@@ -623,6 +623,11 @@ const selectBar = byId("selectbar");
 const selectToggle = byId("select-toggle");
 const shareButton = byId<HTMLButtonElement>("selected-share");
 const canShareFiles = !!(navigator.canShare && typeof navigator.share === "function" && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
+const deleteButton = byId<HTMLButtonElement>("selected-delete");
+const bulkDeleteSheet = byId<HTMLDialogElement>("bulk-delete-sheet");
+function selectedFigures(): HTMLElement[] {
+  return [...grid.querySelectorAll<HTMLElement>("figure.selected")];
+}
 function selectedIds(): string[] {
   return [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")].map((b) => b.dataset.id!);
 }
@@ -643,6 +648,8 @@ function syncSelection(): void {
   downloadButton.textContent = downloadLabel;
   downloadButton.setAttribute("aria-label", downloadLabel);
   shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
+  const areAllMine = selectedFigures().every((f) => f.dataset.mine === "1");
+  deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
 }
 function setSelecting(on: boolean): void {
   document.body.classList.toggle("selecting", on);
@@ -684,6 +691,38 @@ byId("selected-download").addEventListener("click", () => {
   document.body.append(a);
   a.click();
   a.remove();
+});
+deleteButton.addEventListener("click", () => {
+  const n = selectedIds().length;
+  byId("bulk-delete-title").textContent = `Delete ${n} ${n === 1 ? "photo" : "photos"}? This can’t be undone.`;
+  bulkDeleteSheet.showModal();
+});
+byId("bulk-delete-cancel").addEventListener("click", () => bulkDeleteSheet.close());
+byId("bulk-delete-x").addEventListener("click", () => bulkDeleteSheet.close());
+bulkDeleteSheet.addEventListener("click", (e) => {
+  if (e.target === bulkDeleteSheet) bulkDeleteSheet.close();
+});
+byId("bulk-delete-confirm").addEventListener("click", async () => {
+  const ids = selectedIds();
+  const res = await fetch(`/e/${TOKEN}/photos/delete`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ids }),
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    showToast("Couldn’t delete the photos. Try again.");
+    return;
+  }
+  const { deleted } = (await res.json()) as { deleted: string[] };
+  for (const f of selectedFigures()) {
+    if (deleted.includes(f.querySelector<HTMLElement>("button.open")!.dataset.id!)) f.remove();
+  }
+  serverLoaded -= deleted.length;
+  bulkDeleteSheet.close();
+  setSelecting(false);
+  renderDays();
+  updateCount();
+  if (deleted.length < ids.length) showToast("Some photos couldn’t be deleted.");
 });
 shareButton.addEventListener("click", async () => {
   if (shareButton.disabled) return;

@@ -120,3 +120,62 @@ describe("guest deletes their own photo", () => {
     expect(first.headers.get("set-cookie")).toContain(`guest_id_${token}=`);
   });
 });
+
+describe("deleting several selected photos at once", () => {
+  const upload = async (token: string, cookie: string) => {
+    const body = new FormData();
+    body.append("original", jpeg(7 + ++uploadCount));
+    body.append("thumb", jpeg(3));
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
+    return ((await res.json()) as { id: string }).id;
+  };
+  const guestA = (token: string) => `guest_name=Ann; guest_id_${token}=11111111-1111-1111-1111-111111111111`;
+  const guestB = (token: string) => `guest_name=Bob; guest_id_${token}=22222222-2222-2222-2222-222222222222`;
+  const bulk = (token: string, ids: string[], cookie: string) =>
+    exports.default.fetch(`${ORIGIN}/e/${token}/photos/delete`, {
+      method: "POST",
+      headers: { cookie, "content-type": "application/json" },
+      body: JSON.stringify({ ids }),
+    });
+  const deletedIds = async (res: Response) => ((await res.json()) as { deleted: string[] }).deleted;
+  const remaining = async (ids: string[]) =>
+    (await Promise.all(ids.map((id) => env.DB.prepare("SELECT id FROM photos WHERE id = ?").bind(id).first()))).filter(Boolean).length;
+
+  it("lets the host remove every selected photo", async () => {
+    const token = "f".repeat(32);
+    await setup(token, "bulk-owner@example.com");
+    const ids = [await upload(token, guestA(token)), await upload(token, guestB(token))];
+    const owner = await signIn("bulk-owner@example.com", "tok-bulk-owner");
+    expect((await deletedIds(await bulk(token, ids, owner))).sort()).toEqual([...ids].sort());
+    expect(await remaining(ids)).toBe(0);
+  });
+
+  it("lets a guest remove only their own photos from the selection", async () => {
+    const token = "9".repeat(32);
+    await setup(token, "bulk-owner2@example.com");
+    const mine = await upload(token, guestA(token));
+    const theirs = await upload(token, guestB(token));
+    expect(await deletedIds(await bulk(token, [mine, theirs], guestA(token)))).toEqual([mine]);
+    expect(await remaining([mine])).toBe(0);
+    expect(await remaining([theirs])).toBe(1);
+  });
+
+  it("ignores photos that belong to another event", async () => {
+    const token = "8".repeat(32);
+    const otherToken = "7".repeat(32);
+    await setup(token, "bulk-owner3@example.com");
+    await setup(otherToken, "bulk-owner4@example.com");
+    const elsewhere = await upload(otherToken, guestA(otherToken));
+    const owner = await signIn("bulk-owner3@example.com", "tok-bulk-owner3");
+    expect(await deletedIds(await bulk(token, [elsewhere], owner))).toEqual([]);
+    expect(await deletedIds(await bulk(token, [elsewhere], "guest_name=Cy"))).toEqual([]);
+    expect(await remaining([elsewhere])).toBe(1);
+  });
+
+  it("refuses an empty or malformed selection", async () => {
+    const token = "6".repeat(32);
+    await setup(token, "bulk-owner5@example.com");
+    expect((await bulk(token, [], "guest_name=Ann")).status).toBe(400);
+    expect((await bulk(token, ["nope"], "guest_name=Ann")).status).toBe(400);
+  });
+});
