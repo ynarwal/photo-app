@@ -290,6 +290,8 @@ body.event a { color: var(--fg); }
 #counter { justify-self: end; min-width: 4ch; box-sizing: content-box; text-align: right; padding: 6px 10px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--flash-yellow); font: 700 1.125rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #dateline { grid-column: 1 / -1; margin: var(--space-xs) 0 0; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 #days-left.soon { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--flash-yellow); font: inherit; letter-spacing: inherit; text-transform: inherit; text-decoration: underline; }
+#download-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
+#download-sheet .hint + .hint { margin-top: var(--space-sm); }
 #expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 .phone #top h1, body.event #top h1 { display: block; overflow: visible; }
 body.event #top h1.long { font-size: 1.125rem; }

@@ -2,6 +2,7 @@ import { raw } from "hono/html";
 import { GUEST_NAME_MAX } from "./access";
 import { expirySheet, type EventRow } from "./expiry";
 import type { PageProps } from "./event-page";
+import { WIFI_SUGGESTED_BYTES, downloadSummary } from "./zip";
 
 export const SORTS = ["newest", "oldest", "liked"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -62,6 +63,21 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         ) : null}
       </dialog>
       {raw(expirySheet(event))}
+      <dialog id="download-sheet" class="sheet" aria-labelledby="download-title" data-count={p.download.n}>
+        <h2 id="download-title">Download all photos</h2>
+        <p class="hint" id="download-summary">
+          {downloadSummary(p.download.n, p.download.bytes)}
+        </p>
+        <p class="hint" id="download-wifi" hidden={p.download.bytes <= WIFI_SUGGESTED_BYTES}>
+          That’s a big download. Wi-Fi is best, so it doesn’t use up your mobile data.
+        </p>
+        <a id="download-start" class="button" href={`/e/${event.share_token}/photos.zip`} download>
+          Download
+        </a>
+        <button type="button" id="download-close" class="secondary">
+          Not now
+        </button>
+      </dialog>
       {p.isHost || p.viewOnly ? null : (
         <dialog id="install-sheet" class="sheet" aria-labelledby="install-title">
           <h2 id="install-title">Keep this event on your phone</h2>

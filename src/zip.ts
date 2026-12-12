@@ -106,3 +106,17 @@ export function zipStream(entries: ZipEntry[]): ReadableStream<Uint8Array> {
     },
   });
 }
+
+export const WIFI_SUGGESTED_BYTES = 500 * 1024 * 1024;
+// Photos uploaded before sizes were stored count as this much.
+export const UNKNOWN_PHOTO_BYTES = 3 * 1024 * 1024;
+
+export function formatBytes(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1000) return `${Math.max(1, Math.round(mb))} MB`;
+  return `${(mb / 1024).toFixed(1)} GB`;
+}
+
+export function downloadSummary(count: number, bytes: number): string {
+  return `${count.toLocaleString("en-US")} ${count === 1 ? "photo" : "photos"}, about ${formatBytes(bytes)}`;
+}

@@ -51,7 +51,19 @@ if (expirySheet) {
   byId("expiry-download").addEventListener("click", () => expirySheet.close());
 }
 
-const welcomeCard = document.getElementById("welcome");
+const downloadSheet = document.getElementById("download-sheet") as HTMLDialogElement | null;
+if (downloadSheet) {
+  byId("download-all").addEventListener("click", (e) => {
+    // Photos that arrived after the page loaded aren't in the summary; download directly.
+    if (downloadSheet.dataset.count === "0") return;
+    e.preventDefault();
+    downloadSheet.showModal();
+  });
+  byId("download-close").addEventListener("click", () => downloadSheet.close());
+  byId("download-start").addEventListener("click", () => downloadSheet.close());
+}
+
+const welcomeCard =document.getElementById("welcome");
 if (welcomeCard) {
   const key = "welcome-dismissed-" + TOKEN;
   welcomeCard.hidden = localStorage.getItem(key) === config.welcomeNote;

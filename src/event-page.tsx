@@ -12,6 +12,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip, challengesStatement, type Challenge } from "./challenges";
+import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { REVEAL_CSS, RevealBand, isRevealed, parseReveal, type Reveal } from "./reveal";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
@@ -124,6 +125,7 @@ export type PageProps = {
   guestbook: boolean;
   reveal: { reveal: Reveal; othersCount: number } | null;
   hasPendingOthers: boolean;
+  download: { n: number; bytes: number };
   total: number;
   hasHighlights: boolean;
 };
@@ -448,7 +450,7 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
 async function eventPage(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
-  const [, faces, uploaders, photos, albums, welcome, challenges, others, pending] = await env.DB.batch([
+  const [, faces, uploaders, photos, albums, welcome, challenges, others, pending, zipSize] = await env.DB.batch([
     // Records that a guest opened the page in the same round trip; hosts don't count.
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isHost ? 1 : 0),
     env.DB.prepare(
@@ -465,6 +467,9 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     challengesStatement(env, event.id, gid),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
+    env.DB.prepare(
+      "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND approved = 1 AND (?2 = 1 OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
+    ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
   ]);
   const pageRows = photos.results as PageRow[];
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
@@ -491,6 +496,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, env: En
     guestbook: welcomeRow?.just_me !== 1,
     reveal: revealed ? null : { reveal, othersCount },
     hasPendingOthers,
+    download: zipSize!.results[0] as { n: number; bytes: number },
   };
   return renderPage(<EventDocument p={props} />);
 }
