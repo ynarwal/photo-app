@@ -65,7 +65,7 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   await expect(host.locator("#challenges li .name")).toHaveText(["Someone laughing"]);
   await host.getByRole("button", { name: /^Just me/ }).click();
   await host.getByRole("switch", { name: "Just me" }).check();
-  await expect(host.getByRole("switch", { name: "Just me" })).toBeChecked();
+  await expect(host.locator("#toast")).toHaveText("Saved");
   await host.keyboard.press("Escape");
   await expect(host.locator("#challenges")).toHaveCount(0);
 
