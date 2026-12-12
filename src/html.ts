@@ -14,8 +14,12 @@ export const APP_NAME = "Photos";
 export const THEME_DARK = "#111214";
 const THEME_LIGHT = "#f4f5f7";
 
-export function installHead(manifestHref: string): string {
-  return `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)"><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+// `wrapperColour` is an event's own colour (null for cobalt, which keeps the app's theme).
+export function installHead(manifestHref: string, wrapperColour: string | null = null): string {
+  const themes = wrapperColour
+    ? `<meta name="theme-color" content="${wrapperColour}">`
+    : `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)">`;
+  return `${themes}<link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
 
 export function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
@@ -78,14 +82,14 @@ function base64Bytes(text: string): Uint8Array {
   return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
-export function manifestResponse(name: string, startUrl: string, scope: string): Response {
+export function manifestResponse(name: string, startUrl: string, scope: string, wrapperColour: string | null = null): Response {
   const manifest = {
     name,
     short_name: name,
     display: "standalone",
     start_url: startUrl,
     scope,
-    theme_color: THEME_DARK,
+    theme_color: wrapperColour ?? THEME_DARK,
     background_color: THEME_DARK,
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },

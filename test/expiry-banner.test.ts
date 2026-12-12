@@ -40,7 +40,7 @@ describe("expiry sheet", () => {
   });
 
   it("formats the deletion date like event dates", () => {
-    const event = { id: 1, host_email: "", name: "", event_date: "", share_token: "t", expires_at: Date.UTC(2026, 11, 20) };
+    const event = { id: 1, host_email: "", name: "", event_date: "", share_token: "t", wrapper: "cobalt", expires_at: Date.UTC(2026, 11, 20) };
     expect(expirySheet(event, Date.UTC(2026, 11, 9))).toContain("deleted on Sun 20 Dec.");
     expect(expirySheet(event, Date.UTC(2026, 10, 30))).toBe("");
   });

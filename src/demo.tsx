@@ -60,6 +60,7 @@ export function sampleEvent(now = Date.now()): EventRow {
     name: "Maya & Theo's wedding",
     event_date: new Date(now - DEMO_DAYS_AGO * DAY_MS).toISOString().slice(0, 10),
     share_token: DEMO_TOKEN,
+    wrapper: "cobalt",
     expires_at: now + DEMO_DAYS_LEFT * DAY_MS,
   };
 }

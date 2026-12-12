@@ -118,7 +118,23 @@ settingsCard.addEventListener("change", (e) => {
   field.focus();
 });
 
-const welcomeFormEl = document.querySelector<HTMLFormElement>(".welcome-form")!;
+const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement;
+const wrapperForm = wrapperSheet.querySelector("form")!;
+document.getElementById("wrapper-row")!.addEventListener("click", (e) => {
+  if ((e.target as Element).closest("#wrapper-change")) openSheet(wrapperSheet);
+});
+wrapperForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const picked = (e.submitter as HTMLButtonElement).dataset.wrapper!;
+  (wrapperForm.elements.namedItem("wrapper") as HTMLInputElement).value = picked;
+  void saveInPlace(wrapperForm, (page) => {
+    document.getElementById("wrapper-row")!.innerHTML = page.getElementById("wrapper-row")!.innerHTML;
+    wrapperForm.innerHTML = page.querySelector("#wrapper-sheet form")!.innerHTML;
+    wrapperSheet.close();
+  });
+});
+
+const welcomeFormEl =document.querySelector<HTMLFormElement>(".welcome-form")!;
 welcomeFormEl.addEventListener("submit", (e) => {
   e.preventDefault();
   void saveInPlace(welcomeFormEl, (page) => {
