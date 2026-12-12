@@ -43,6 +43,15 @@ it("announces only at the start, every quarter and the end of a 20 photo upload"
   expect(spoken).toEqual(["Uploading 1 of 20", "Uploading 6 of 20", "Uploading 11 of 20", "Uploading 16 of 20", "All 20 uploaded"]);
 });
 
+it("warns before leaving while photos are uploading and stops when done", async () => {
+  const { step } = await loadStatus();
+  const target = globalThis as { onbeforeunload?: unknown };
+  step(0, 2);
+  expect(typeof target.onbeforeunload).toBe("function");
+  step(2, 2);
+  expect(target.onbeforeunload).toBeNull();
+});
+
 it("announces a single photo at the start and the end", async () => {
   const { spoken, step } = await loadStatus();
   step(0, 1);

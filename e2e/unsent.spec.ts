@@ -202,6 +202,28 @@ test("uploads run two at a time, never three", async ({ browser, page }) => {
   expect(mostInFlight).toBe(2);
 });
 
+test("leaving the page is warned about while uploads are pending and not after", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent leave ${RUN}`]);
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await gate;
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("#status")).toContainText("Uploading 1 of 1");
+  expect(await page.evaluate(() => typeof window.onbeforeunload)).toBe("function");
+
+  release();
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  expect(await page.evaluate(() => window.onbeforeunload)).toBeNull();
+});
+
 test("a network failure retries by itself without giving up", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent retry ${RUN}`]);
   let failures = 1;
