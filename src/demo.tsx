@@ -3,8 +3,9 @@ import { EventDocument, type PageProps, type PhotoRow } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
 import { SORTS } from "./event-sheets";
 import { DAY_MS, type EventRow } from "./expiry";
-import { formatEventDate, notFound, trusted } from "./html";
+import { SHARE_ORIGIN, formatEventDate, notFound, trusted } from "./html";
 import { renderPage } from "./layout";
+import { slideshowDocument } from "./slideshow";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
 import { zipStream } from "./zip";
 
@@ -269,11 +270,23 @@ async function postedComment(request: Request): Promise<string | null> {
 
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
 
+function sampleSlideshow(): Promise<Response> {
+  return slideshowDocument({
+    name: sampleEvent().name,
+    base: "/e/demo",
+    joinUrl: `${SHARE_ORIGIN}/demo`,
+    hint: "Scan to add your photos",
+    wrapper: "cobalt",
+    samplePhotoIds: SAMPLE_PHOTOS.map((p) => p.id),
+  });
+}
+
 export async function demoRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
   const rest = match[1] ?? "";
   const method = request.method;
   const url = new URL(request.url);
   if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: "/demo" } });
+  if (rest === "/slideshow" && method === "GET") return sampleSlideshow();
   if (rest === "/photos.zip" && method === "GET") return zipResponse(url.searchParams.get("ids"));
   const action = PHOTO_ACTION_PATTERN.exec(rest);
   const photo = SAMPLE_PHOTOS.find((p) => p.id === action?.[1]);

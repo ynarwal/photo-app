@@ -5,7 +5,7 @@ import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./f
 import { raw } from "hono/html";
 import { SHARE_ORIGIN, notFound, qrSvg } from "./html";
 import { renderPage } from "./layout";
-import { WRAPPERS, parseWrapper } from "./wrapper";
+import { WRAPPERS, parseWrapper, type Wrapper } from "./wrapper";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 
@@ -57,16 +57,32 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   const hint = mode?.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   const reveal = await loadReveal(env, event.id);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
-  const styles = `${SLIDESHOW_STYLES}\n#join { border-left: 8px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }`;
+  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null });
+}
+
+type SlideshowDocumentProps = {
+  name: string;
+  base: string;
+  joinUrl: string;
+  hint: string;
+  wrapper: Wrapper;
+  samplePhotoIds: string[] | null;
+};
+
+// With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
+export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
+  const styles = `${SLIDESHOW_STYLES}\n#join { border-left: 8px solid ${WRAPPERS[p.wrapper].fill}; }`;
+  const isSample = p.samplePhotoIds !== null;
   return renderPage(
     <>
       {raw("<!DOCTYPE html>")}
-      <html lang="en" data-base={base}>
+      <html lang="en" data-base={p.base} data-sample-ids={p.samplePhotoIds?.join(",")}>
         <head>
           <meta charset="utf-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1" />
           <meta name="referrer" content="no-referrer" />
-          <title>{event.name}</title>
+          {isSample ? <meta name="robots" content="noindex" /> : null}
+          <title>{p.name}</title>
           {raw(WRAPPER_FONT_PRELOAD)}
           <style>{raw(styles)}</style>
         </head>
@@ -77,10 +93,10 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
           </div>
           <p id="empty">Waiting for photos…</p>
           <div id="join">
-            <div class="qr">{raw(qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`))}</div>
+            <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
             <div>
-              <p class="name">{event.name}</p>
-              <p class="hint">{hint}</p>
+              <p class="name">{p.name}</p>
+              <p class="hint">{p.hint}</p>
             </div>
           </div>
           <div id="controls" hidden>
@@ -90,7 +106,7 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
             <button type="button" id="next">
               Next
             </button>
-            <a id="exit" href={base}>
+            <a id="exit" href={isSample ? "/demo" : p.base}>
               Exit
             </a>
           </div>
