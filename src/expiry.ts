@@ -1,6 +1,7 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
-import { SHARE_ORIGIN, authPage, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
+import { emailHtml } from "./email";
+import { SHARE_ORIGIN, authPage, badRequest, formatEventDate, html, notFound, photoCount } from "./html";
 import { REVEALED_SQL } from "./reveal";
 
 export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string };
@@ -87,6 +88,13 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
       to: event.host_email,
       subject: `${event.name} will be deleted on ${expiryDate(event)}`,
       text: `Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.\n\nYou can extend it once by another 90 days here:\n\n${SHARE_ORIGIN}/host\n\nOr download every photo as a zip first:\n\n${zip}`,
+      html: emailHtml({
+        eventName: event.name,
+        wrapper: event.wrapper,
+        paragraphs: [`Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.`, "You can extend it once by another 90 days."],
+        button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host` },
+        secondary: { intro: "Or download every photo first:", label: "Download a zip", url: zip },
+      }),
     }),
   });
   return sent.ok;
@@ -117,11 +125,11 @@ export async function unsubscribeDigest(request: Request, env: Env, token: strin
   return authPage("Unsubscribed", "You're unsubscribed", "You won't get any more photo emails for this event.", "");
 }
 
-type Subscriber = { id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+type Subscriber = { wrapper: string; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
 
 export async function runDigests(env: Env, now = Date.now()): Promise<void> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.wrapper, e.share_token, e.password_hash IS NOT NULL AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
   )
     .bind(now - DIGEST_MIN_GAP_MS, now)
@@ -139,7 +147,7 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
     const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
     const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
     const verb = n === 1 ? "was" : "were";
-    const thumbs = sub.protected ? "" : fresh.results.slice(0, DIGEST_THUMBS).map((p) => `<img src="${link}/photos/${p.id}/thumb" width="120" alt="">`).join(" ");
+    const thumbUrls = sub.protected ? [] : fresh.results.slice(0, DIGEST_THUMBS).map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
@@ -148,7 +156,14 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
         to: sub.email,
         subject: `${photoCount(n)} added to ${sub.name}`,
         text: `${photoCount(n)} ${verb} added to "${sub.name}".\n\nSee them here:\n${link}\n\nUnsubscribe:\n${unsubscribe}`,
-        html: `<p>${photoCount(n)} ${verb} added to "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See them all</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
+        html: emailHtml({
+          eventName: sub.name,
+          wrapper: sub.wrapper,
+          paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
+          thumbUrls,
+          button: { label: "See them all", url: link },
+          unsubscribeUrl: unsubscribe,
+        }),
         headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
@@ -157,11 +172,11 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
   }
 }
 
-type RecapSubscriber = { id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+type RecapSubscriber = { wrapper: string; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
 
 export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, e.password_hash IS NOT NULL AS protected
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.wrapper, e.share_token, e.password_hash IS NOT NULL AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
@@ -178,7 +193,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
     const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
     const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
     const ownEvent = `${SHARE_ORIGIN}/login`;
-    const thumbs = sub.protected ? "" : starred.results.map((p) => `<img src="${link}/photos/${p.id}/thumb" width="120" alt="">`).join(" ");
+    const thumbUrls = sub.protected ? [] : starred.results.map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
@@ -187,7 +202,15 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
         to: sub.email,
         subject: `Highlights from ${sub.name}`,
         text: `The host picked the highlights from "${sub.name}".\n\nSee them here:\n${link}\n\nWant photos from your own event? Make one here:\n${ownEvent}\n\nUnsubscribe:\n${unsubscribe}`,
-        html: `<p>The host picked the highlights from "${escapeHtml(sub.name)}".</p><p>${thumbs}</p><p><a href="${link}">See the event</a></p><p>Want photos from your own event? <a href="${ownEvent}">Make your own event</a></p><p><a href="${unsubscribe}">Unsubscribe</a></p>`,
+        html: emailHtml({
+          eventName: sub.name,
+          wrapper: sub.wrapper,
+          paragraphs: [`The host picked the highlights from "${sub.name}".`],
+          thumbUrls,
+          button: { label: "See the event", url: link },
+          secondary: { intro: "Want photos from your own event?", label: "Make your own event", url: ownEvent },
+          unsubscribeUrl: unsubscribe,
+        }),
         headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
@@ -201,7 +224,7 @@ type SummaryEvent = EventRow & { photos: number; guests: number; waiting: number
 // Sent once, the morning after the event date, unless the event was created after that morning.
 export async function runHostSummaries(env: Env, now = Date.now()): Promise<void> {
   const due = await env.DB.prepare(
-    `SELECT e.id, e.host_email, e.name, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
+    `SELECT e.id, e.host_email, e.name, e.wrapper, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
       COUNT(p.id) AS photos, COUNT(DISTINCT COALESCE(p.guest_id, p.guest_name)) AS guests,
       COALESCE(SUM(p.approved = 0), 0) AS waiting
     FROM events e JOIN photos p ON p.event_id = e.id
@@ -225,6 +248,13 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
         to: event.host_email,
         subject: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
         text: `${photoCount(event.photos)} came in from ${guests} at "${event.name}".${waiting}\n\nSee the event:\n${SHARE_ORIGIN}/host/events/${event.id}\n\nDownload every photo as a zip:\n${zip}`,
+        html: emailHtml({
+          eventName: event.name,
+          wrapper: event.wrapper,
+          paragraphs: [`${photoCount(event.photos)} came in from ${guests} at "${event.name}".`, ...(event.waiting > 0 ? [waiting.trim()] : [])],
+          button: { label: "See the event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
+          secondary: { intro: "Or download every photo:", label: "Download a zip", url: zip },
+        }),
       }),
     });
     if (!sent.ok) continue;

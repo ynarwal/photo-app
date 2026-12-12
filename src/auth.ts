@@ -1,3 +1,4 @@
+import { emailHtml } from "./email";
 import { escapeHtml, html } from "./html";
 import { STYLES } from "./pages/styles";
 
@@ -83,6 +84,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
       to: email,
       subject: "Your sign-in link",
       text: `Open this link to sign in. It works once and expires in 15 minutes.\n\n${link}`,
+      html: emailHtml({ paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes."], button: { label: "Sign in", url: link } }),
     }),
   });
   if (!sent.ok) {
