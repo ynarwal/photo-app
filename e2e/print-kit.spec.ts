@@ -60,7 +60,7 @@ test("host prints a table tent with an upside-down back and a Letter welcome sig
 
 test("host opens the Messages sheet, copies the invite and shares the reminder", async ({ browser }) => {
   const { host, name, link } = await hostWithEvent(browser, "msg", "stub");
-  await host.getByRole("button", { name: "Ready-made messages" }).click();
+  await host.getByRole("button", { name: "Messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".msg p")).toHaveCount(3);
@@ -84,7 +84,7 @@ test("host opens the Messages sheet, copies the invite and shares the reminder",
 
 test("Messages sheet hides Share when the browser can't share", async ({ browser }) => {
   const { host } = await hostWithEvent(browser, "noshare", "none");
-  await host.getByRole("button", { name: "Ready-made messages" }).click();
+  await host.getByRole("button", { name: "Messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet.getByRole("button", { name: "Copy reminder" })).toBeVisible();
   await expect(sheet.locator(".msg-share")).toHaveCount(3);
@@ -98,7 +98,7 @@ test("Messages pick up a password the host just saved, without a reload", async 
   await host.getByRole("button", { name: "Save password" }).click();
   await expect(host.getByText("Guests will also need the password")).toBeVisible();
 
-  await host.getByRole("button", { name: "Ready-made messages" }).click();
+  await host.getByRole("button", { name: "Messages" }).click();
   const sheet = host.locator("#messages-sheet");
   await expect(sheet.locator("#msg-invite")).toContainText("Ask me for the password too.");
   await expect(sheet.locator("#msg-last-call")).toContainText("Ask us for the password.");

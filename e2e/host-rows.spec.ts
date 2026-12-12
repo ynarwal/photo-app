@@ -22,7 +22,10 @@ test("host page has no sideways scroll and tapping an event row opens the event"
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.locator(".link")).toHaveAttribute("data-link", /\/e\/[0-9a-f]+$/);
+  await expect(host.locator(".qr svg")).toBeHidden();
+  await host.getByRole("button", { name: "Show QR code" }).click();
   await expect(host.locator(".qr svg")).toBeVisible();
+  await host.getByRole("button", { name: "Close" }).click();
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const revoke = host.getByRole("button", { name: "Revoke link" });
   await expect(revoke).toHaveCSS("border-top-width", "1px");

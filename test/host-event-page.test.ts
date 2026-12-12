@@ -55,8 +55,8 @@ describe("host event page", () => {
       .bind("page-cards@example.com", "c".repeat(32), Date.now())
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
-    const at = ["Share with guests", "Open event", "0 guests", "Guest page", "Settings", "Extend by 90 days", "You can only do this once.", "Stats", "Danger zone", "Revoke link", "Old link and QR code stop working. Photos stay."].map(
-      (text) => body.indexOf(text, body.indexOf("<h2>Share with guests")),
+    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Extend by 90 days", "You can only do this once.", "Stats", "Danger zone", "Revoke link", "Old link and QR code stop working. Photos stay."].map(
+      (text) => body.indexOf(text, body.indexOf("<section class=\"event\">")),
     );
     expect(at.every((i) => i >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -113,5 +113,47 @@ describe("host event page", () => {
       expect(response.status).toBe(404);
       expect(await response.text()).toBe(await unknown.clone().text());
     }
+  });
+});
+
+describe("host event header", () => {
+  async function eventWithCover(email: string, token: string, withCover: boolean) {
+    const cookie = await signIn(email, token);
+    const shareToken = token.padEnd(32, "h");
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Header', '2026-06-01', ?, ?) RETURNING id")
+      .bind(email, shareToken, Date.now())
+      .first<{ id: number }>();
+    if (withCover) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('cover-1', ?, 'Ann', 'image/jpeg', ?)").bind(row!.id, Date.now()).run();
+      await env.DB.prepare("UPDATE events SET cover_photo_id = 'cover-1' WHERE id = ?").bind(row!.id).run();
+    }
+    return { id: row!.id, shareToken, cookie };
+  }
+
+  it("leads with the band, counter, days left and an Open event link, and keeps the QR in a sheet", async () => {
+    const { id, shareToken, cookie } = await eventWithCover("hdr1@example.com", "tok-hdr-1", false);
+    const body = await (await page(id, cookie)).text();
+    const order = ['class="counter"', "90 days left", 'class="event-header"', `href="/e/${shareToken}">Open event`, "Share with guests", "Show QR code"].map((text) => body.indexOf(text));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(body).toContain('aria-label="0 photos">000<');
+    const qrAt = body.indexOf('<div class="qr">');
+    expect(qrAt).toBeGreaterThan(body.indexOf('id="qr-sheet"'));
+    expect(qrAt).toBe(body.lastIndexOf('<div class="qr">'));
+  });
+
+  it("shows the Add a cover photo placeholder with no cover", async () => {
+    const { id, cookie } = await eventWithCover("hdr2@example.com", "tok-hdr-2", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toContain("Add a cover photo");
+    expect(body).not.toContain("Change cover");
+  });
+
+  it("shows the cover with a Change cover button when there is one", async () => {
+    const { id, shareToken, cookie } = await eventWithCover("hdr3@example.com", "tok-hdr-3", true);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toContain(`src="/e/${shareToken}/photos/cover-1/display"`);
+    expect(body).toContain("Change cover");
+    expect(body).not.toContain("Add a cover photo");
   });
 });

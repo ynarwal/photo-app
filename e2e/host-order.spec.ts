@@ -20,18 +20,20 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
+  const open = await host.getByRole("link", { name: "Open event" }).boundingBox();
   const share = await host.getByRole("heading", { name: "Share with guests" }).boundingBox();
   const stats = await host.getByRole("heading", { name: "Stats", exact: true }).boundingBox();
+  expect(open!.y).toBeLessThan(share!.y);
   expect(share!.y).toBeLessThan(stats!.y);
+  await expect(host.getByText("Add a cover photo")).toBeVisible();
+  await expect(host.locator(".qr svg")).toBeHidden();
 
   const buttons = host.locator("button:visible");
   await expect(buttons.last()).toHaveText("Revoke link");
 
-  const open = await host.getByRole("link", { name: "Open event" }).boundingBox();
-  const print = await host.getByRole("button", { name: "Print QR code" }).boundingBox();
   const extend = await host.getByRole("button", { name: "Extend by 90 days" }).boundingBox();
-  expect(Math.round(print!.width)).toBe(Math.round(open!.width));
-  expect(Math.round(extend!.width)).toBe(Math.round(open!.width));
+  const revoke = await host.getByRole("button", { name: "Revoke link" }).boundingBox();
+  expect(Math.round(extend!.width)).toBe(Math.round(revoke!.width));
   await expect(host.getByText("You can only do this once.")).toBeVisible();
 
   await host.locator(".hours .bar").nth(5).focus();
