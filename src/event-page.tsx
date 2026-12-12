@@ -99,11 +99,15 @@ function CheckBadge() {
   );
 }
 
+// Fade in only thumbnails that took a while to arrive; cached ones show at once.
+const THUMB_LOADED =
+  "var e=performance.getEntriesByName(this.currentSrc)[0];if(e&&e.duration>50)this.classList.add('fade');this.classList.add('loaded')";
+
 function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
       <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at}>
-        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} />
+        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} onload={THUMB_LOADED} onerror={THUMB_LOADED} />
         <CheckBadge />
       </button>
       {photo.pending === 1 ? <PendingLabel /> : null}

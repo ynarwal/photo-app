@@ -19,6 +19,13 @@ it("makes the open button a block so no strip shows under grid photos", async ()
   expect(page).toContain("button.open { display: block; width: 100%;");
 });
 
+it("fades thumbnails in over 150ms and turns the fade off for reduced motion", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("button.open img.thumb:not(.loaded) { opacity: 0; }");
+  expect(page).toContain("button.open img.thumb.fade { transition: transform 0.1s, opacity 150ms ease-out; }");
+  expect(page).toContain("@media (prefers-reduced-motion: reduce) { button.open img, button.open img.thumb.fade { transition: none; } }");
+});
+
 it("serves the shared stylesheet on the login page", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("<style>");
