@@ -82,7 +82,7 @@ describe("host settings rows", () => {
     after("Guests see it at the top of the event page", "welcome-sheet");
     after("Prompts guests see at the top of the event page", "challenges-sheet");
     after("You can only do this once.", "extend-sheet");
-    after("The old link and QR code will stop working", "revoke-sheet");
+    after("Printed QR codes and shared links will stop working", "revoke-sheet");
   });
 
   it("puts colour, welcome note and challenges under Guest page, and Extend and Revoke under Danger", async () => {
