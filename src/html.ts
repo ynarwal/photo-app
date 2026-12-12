@@ -22,6 +22,14 @@ export function installHead(manifestHref: string, wrapperColour: string | null =
   return `${themes}<link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
 
+// Link-preview tags. The image is always the static app icon, never an event photo.
+export function previewTags(title: string, description: string): string {
+  const t = escapeHtml(title);
+  const d = escapeHtml(description);
+  const image = `${SHARE_ORIGIN}/icon-180.png`;
+  return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
+}
+
 export function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
