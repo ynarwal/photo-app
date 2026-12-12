@@ -296,7 +296,8 @@ body.event #filter-btn[hidden], .needs-photos[hidden] { display: none; }
 #chips:has(.chip) { padding-top: var(--space-sm); }
 body.event .chip { width: auto; min-height: 36px; margin: 0; padding: 0 var(--space-md); background: var(--print-white); color: var(--ink); border-color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 dialog.sheet fieldset { margin: 0 0 var(--space-md); padding: 0; border: 0; }
-dialog.sheet legend { padding: 0; margin-bottom: var(--space-xs); color: var(--muted-dark); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+dialog.sheet legend { padding: 0; margin-bottom: var(--space-xs); color: var(--fg); font: inherit; }
+dialog.sheet legend.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; margin: 0; }
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
 dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--wrapper-cobalt); }
