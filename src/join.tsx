@@ -28,6 +28,7 @@ body.event.join > .event-cover { aspect-ratio: 16 / 9; }
 body.join .join-note { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)) 0; font-size: 0.8125rem; line-height: 1.3; overflow-wrap: anywhere; }
 body.join main { max-width: 24rem; margin: 0 auto; padding: var(--space-sm) var(--space-md); }
 body.join main > p { margin: var(--space-sm) 0 0; }
+body.join .join-privacy { margin: 0.25rem 0 0; font-size: 0.8125rem; line-height: 1.3; opacity: 0.7; }
 body.join main form { border: 0; padding: 0; margin: var(--space-sm) 0 0; text-align: left; }
 `;
 
