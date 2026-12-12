@@ -31,19 +31,6 @@ export function previewTags(title: string, description: string): string {
   return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
 }
 
-export function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
-  return html(`<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(title)}</title>${extraHead}${STYLES}</head>
-<body class="auth">
-<p class="wordmark">${APP_NAME}</p>
-<h1>${heading}</h1>
-<p>${lead}</p>
-${content}
-</body>
-</html>`, status);
-}
-
 export function html(body: string, status = 200): Response {
   return new Response(body, {
     status,

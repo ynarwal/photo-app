@@ -50,3 +50,31 @@ export async function renderPage(page: Child, status = 200): Promise<Response> {
   const body = await (<>{page}</>).toString();
   return new Response(pageSyntax(body), { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }
+
+// `lead` and `content` are trusted markup, as the callers have always passed.
+export function renderAuthPage(title: string, heading: string, lead: string, content: string, status = 200): Promise<Response> {
+  return renderPage(
+    <Layout title={title} bodyClass="auth">
+      <p class="wordmark">Photos</p>
+      <h1>{heading}</h1>
+      <p>{raw(lead)}</p>
+      {raw(content)}
+    </Layout>,
+    status,
+  );
+}
+
+export function renderHostAuthPage(title: string, lead: string, content: string, status = 200): Promise<Response> {
+  return renderPage(
+    <Layout title={title} bodyClass="host auth">
+      <header class="appbar">
+        <h1>{title}</h1>
+      </header>
+      <main>
+        <p>{raw(lead)}</p>
+        {raw(content)}
+      </main>
+    </Layout>,
+    status,
+  );
+}
