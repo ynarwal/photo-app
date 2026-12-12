@@ -139,3 +139,39 @@ describe("failed uploads", () => {
     expect(unknown.status).toBe(404);
   });
 });
+
+describe("stat tiles", () => {
+  const TILE_TOKEN = "c9".repeat(16);
+
+  function tile(html: string, id: string) {
+    const match = html.match(new RegExp(`<span class="tile-number"><span id="${id}">([^<]*)</span></span><span class="tile-label">([^<]*)</span>`));
+    return match ? { number: match[1], label: match[2] } : null;
+  }
+
+  async function hostHtml(id: number, session: string) {
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: `session=${session}` } });
+    return res.text();
+  }
+
+  it("shows a dash for the typical first upload before anyone has uploaded", async () => {
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind("stats@example.com", "Tiles party", "2026-08-01", TILE_TOKEN, Date.now())
+      .first<{ id: number }>();
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await hash("s-tiles"), "stats@example.com", Date.now() + HOUR)
+      .run();
+    const html = await hostHtml(row!.id, "s-tiles");
+    expect(tile(html, "stat-first-upload")).toEqual({ number: "–", label: "Typical first upload" });
+    expect(tile(html, "stat-failed-uploads")).toEqual({ number: "0", label: "Failed uploads" });
+    expect(html).toContain("Charts fill in as guests upload.");
+  });
+
+  it("shows each known count as a number with its label", async () => {
+    const row = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(TOKEN).first<{ id: number }>();
+    const html = await hostHtml(row!.id, "s-stats");
+    expect(tile(html, "stat-guests")).toEqual({ number: "2", label: "Guests" });
+    expect(tile(html, "stat-photos")).toEqual({ number: "3", label: "Photos" });
+    expect(tile(html, "stat-likes")).toEqual({ number: "2", label: "Likes" });
+    expect(tile(html, "stat-comments")).toEqual({ number: "1", label: "Comments" });
+  });
+});
