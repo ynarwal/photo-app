@@ -82,6 +82,7 @@ const COVERED_ROUTES = [
   "INVITE_REMOVE_PATH_PATTERN",
   "GUESTBOOK_PATH_PATTERN",
   "GUESTBOOK_VOICE_PATH_PATTERN",
+  "GUESTBOOK_ZIP_PATH_PATTERN",
   "GUESTBOOK_AUDIO_PATH_PATTERN",
   "GUESTBOOK_DELETE_PATH_PATTERN",
   "DEMO_PATH_PATTERN",
@@ -223,6 +224,7 @@ function eventPaths(token: string, photo: string) {
     ["POST", `/e/${token}/albums/${aAlbum}/delete`],
     ["GET", `/e/${token}/guestbook`],
     ["POST", `/e/${token}/guestbook`],
+    ["GET", `/e/${token}/guestbook.zip`],
     ["POST", `/e/${token}/guestbook/voice?duration=5`],
     ["GET", `/e/${token}/guestbook/${A_MESSAGE}/audio`],
     ["POST", `/e/${token}/guestbook/${A_MESSAGE}/delete`],
@@ -334,6 +336,7 @@ describe("a guest of event B", () => {
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/rename`],
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/delete`],
       ["POST", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/delete`],
+      ["GET", `/e/${A_TOKEN}/guestbook.zip`],
     ];
     for (const [method, path] of hostOnly) {
       expect((await call(method!, path!, "guest_name=Bob")).status, `${method} ${path}`).toBe(403);
@@ -396,6 +399,7 @@ describe("host B", () => {
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/guestbook/${A_MESSAGE}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/delete`, hostB)).status).toBe(403);
+    expect((await call("GET", `/e/${A_TOKEN}/guestbook.zip`, hostB)).status).toBe(403);
     await eventAUnchanged();
   });
 

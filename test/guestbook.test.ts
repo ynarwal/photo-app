@@ -173,6 +173,28 @@ describe("the event page", () => {
   });
 });
 
+describe("guestbook zip", () => {
+  const get = (token: string, cookie: string) => exports.default.fetch(`${ORIGIN}/e/${token}/guestbook.zip`, { headers: { cookie } });
+
+  it("holds the notes and voice files for the host only", async () => {
+    const { token } = await makeEvent();
+    await postNote(token, "Congratulations!", "guest_name=Ann");
+    await postVoice(token, WEBM, "audio/webm", "5", "guest_name=Bo");
+
+    const res = await get(token, await hostCookie());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/zip");
+    const zip = new TextDecoder("latin1").decode(await res.arrayBuffer());
+    expect(zip).toContain("guestbook.txt");
+    expect(zip).toContain("Ann (");
+    expect(zip).toContain("Congratulations!");
+    expect(zip).toMatch(/bo-[0-9a-f]{8}\.webm/);
+
+    expect((await get(token, "guest_name=Ann")).status).toBe(403);
+    expect((await get(token, "")).status).toBe(403);
+  });
+});
+
 describe("expiry", () => {
   it("deletes the guestbook rows and recordings with the event", async () => {
     const { id, token } = await makeEvent();
