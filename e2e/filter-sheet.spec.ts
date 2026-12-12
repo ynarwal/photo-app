@@ -55,3 +55,31 @@ test("the tab row, filter button and shutter fit a 390px phone for a host", asyn
   await host.getByRole("button", { name: "Choose photos" }).click();
   expect(await chooser).not.toBeNull();
 });
+
+test("the back button closes the filter sheet and stays on the event page", async ({ browser }) => {
+  const host = await signedInHost(browser, "sheetback");
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Sheet back ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-16");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link, BASE_URL).pathname;
+
+  await host.goto(path);
+  await host.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(host.locator("#grid figure")).toHaveCount(1);
+
+  await host.locator("#filter-btn").click();
+  await expect(host.locator("#filter-sheet")).toBeVisible();
+  await host.goBack();
+  await expect(host.locator("#filter-sheet")).toBeHidden();
+  expect(new URL(host.url()).pathname).toBe(path);
+
+  await host.locator("#filter-btn").click();
+  await expect(host.locator("#filter-sheet")).toBeVisible();
+  await host.locator("#filter-close").click();
+  await expect(host.locator("#filter-sheet")).toBeHidden();
+  expect(new URL(host.url()).pathname).toBe(path);
+  await host.goBack();
+  expect(new URL(host.url()).pathname).not.toBe(path);
+});

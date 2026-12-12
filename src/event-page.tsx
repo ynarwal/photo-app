@@ -992,7 +992,7 @@ function openViewer(button) {
   transition(tileImage(button), true, () => { viewer.showModal(); centerStage(); });
   revealBar();
 }
-window.addEventListener("popstate", () => closeViewer());
+window.addEventListener("popstate", () => { if (!history.state?.viewer) closeViewer(); });
 viewer.addEventListener("close", () => {
   if (history.state?.viewer) history.back();
 });
@@ -1408,8 +1408,23 @@ for (const sheet of document.querySelectorAll("dialog.sheet")) {
     e.preventDefault();
     (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
   });
-  sheet.addEventListener("close", () => (sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter).focus());
+  const showSheet = sheet.showModal.bind(sheet);
+  sheet.showModal = () => {
+    if (!history.state?.sheet) history.pushState({ sheet: true }, "");
+    showSheet();
+  };
+  sheet.addEventListener("close", () => {
+    (sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter).focus();
+    // Wait a tick: another sheet may open right after this one closes.
+    setTimeout(() => {
+      const isAnySheetOpen = document.querySelector("dialog.sheet[open]") !== null;
+      if (!isAnySheetOpen && history.state?.sheet) history.back();
+    });
+  });
 }
+window.addEventListener("popstate", () => {
+  for (const sheet of document.querySelectorAll("dialog.sheet[open]")) sheet.close();
+});
 document.getElementById("name-close").addEventListener("click", () => nameSheet.close());
 document.addEventListener("guestbook-need-name", (e) => { if (GUEST) e.detail(); else askName("Who's writing?", e.detail); });
 let afterName = null;
