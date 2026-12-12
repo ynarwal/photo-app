@@ -75,6 +75,21 @@ async function openFirstPhoto(browser: Browser, page: Page) {
   await expect(page.locator("#viewer")).toBeVisible();
 }
 
+test("double-tapping zooms a photo to 2.5x, loads the full size, and double-tapping again resets", async ({ browser, page }) => {
+  await openFirstPhoto(browser, page);
+  const box = (await page.locator("#stage").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await doubleTap(page, x, y);
+  await expect(page.locator("#full")).toHaveCSS("transform", /^matrix\(2\.5,/);
+  await expect(page.locator("#full")).toHaveAttribute("src", /\/original$/);
+
+  await doubleTap(page, x, y);
+  await expect(page.locator("#full")).toHaveCSS("transform", "none");
+  await expect(page.locator("#stage")).toHaveAttribute("data-zoom", "1");
+});
+
 test("pinching zooms a photo, loads the full size, stops swiping and resets on the next photo", async ({ browser, page }) => {
   await openFirstPhoto(browser, page);
   const first = await page.locator("#full").getAttribute("src");
