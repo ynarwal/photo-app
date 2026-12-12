@@ -1,4 +1,5 @@
 import { SAMPLE_PHOTOS } from "../demo";
+import { previewTags } from "../html";
 import { STYLES } from "./styles";
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
@@ -61,6 +62,7 @@ export function landingPage(isHost: boolean): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Photos: one link for everyone's photos</title>
 <meta name="description" content="${LANDING_SUBHEAD}">
+${previewTags("Photos: one link for everyone's photos", LANDING_SUBHEAD)}
 ${STYLES}
 </head>
 <body class="landing">

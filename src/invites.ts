@@ -3,7 +3,7 @@ import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
 import { emailHtml } from "./email";
 import { EVENT_LIVE } from "./expiry";
 import { joinScreen } from "./join";
-import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./html";
+import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags } from "./html";
 import { STYLES } from "./pages/styles";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;
@@ -114,7 +114,7 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 <label>Email <input type="email" name="email" required autocomplete="email" autofocus></label>
 <button type="submit">Email me my link</button>
 </form>`;
-  return joinScreen({ title: APP_NAME, head: '<meta name="robots" content="noindex">' }, "This event is invite-only. Enter your email and we'll send your personal link if you're invited.", form, null);
+  return joinScreen({ title: APP_NAME, head: `<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we'll send your personal link if you're invited.", form, null);
 }
 
 function emailPage(title: string, lead: string): Response {

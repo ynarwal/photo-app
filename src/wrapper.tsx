@@ -1,6 +1,6 @@
 import { sessionEmail } from "./auth";
 import type { EventRow } from "./expiry";
-import { badRequest, installHead, notFound } from "./html";
+import { badRequest, installHead, notFound, previewTags } from "./html";
 
 export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
 
@@ -50,7 +50,8 @@ export function themeColor(wrapper: Wrapper): string | null {
 // Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles.
 export function guestHead(event: EventRow): string {
   const wrapper = parseWrapper(event.wrapper);
-  return installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + wrapperStyle(wrapper);
+  const preview = previewTags(event.name, `Add your photos to ${event.name}`);
+  return installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + preview + wrapperStyle(wrapper);
 }
 
 export const WRAPPER_CSS = `
