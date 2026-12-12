@@ -30,6 +30,12 @@ describe("content security policy", () => {
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   });
 
+  it("allows a registered handler even when the page has no element using it yet", async () => {
+    const handler = trusted("this.classList.add('later')");
+    const csp = await contentSecurityPolicy("<p>no tiles yet</p>");
+    expect(csp).toContain(await hashOf(handler));
+  });
+
   it("gives a hash to the skip link's inline handler on the event page", async () => {
     const res = await exports.default.fetch("https://example.com/demo");
     const page = await res.text();
