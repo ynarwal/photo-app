@@ -366,6 +366,7 @@ body.event #empty { position: fixed; left: 0; right: 0; bottom: calc(112px + env
 body.event div#empty { top: 55%; bottom: auto; transform: translateY(-50%); padding: 0 var(--space-lg); }
 body.event #empty h2 { margin: 0 0 var(--space-xs); color: var(--fg); font-size: 1.5rem; }
 body.event #empty p { margin: 0; }
+body.event #empty button { pointer-events: auto; }
 body.event #roll:has(.uploading) ~ #empty { display: none; }
 body.event #empty.to-shutter::after { content: "↓"; display: block; font-size: 1.5rem; line-height: 1; margin-top: var(--space-xs); }
 body.event #empty[hidden] { display: none; }
