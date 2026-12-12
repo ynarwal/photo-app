@@ -22,5 +22,5 @@ export async function signedInHost(browser: Browser, label: string) {
 export function runSqlForEvent(name: string, statements: (id: string) => string[]) {
   const out = runSql(`SELECT id FROM events WHERE name = '${name}'`);
   const id = /"id":\s*(\d+)/.exec(out)![1]!;
-  for (const sql of statements(id)) runSql(sql);
+  runSql(statements(id).join("; "));
 }
