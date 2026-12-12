@@ -1,5 +1,5 @@
 import qrcode from "qrcode-generator";
-import { ICON_180_BASE64, ICON_512_BASE64 } from "./icons";
+import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import { NOT_FOUND_PAGE } from "./pages/not-found";
 import { STYLES } from "./pages/styles";
 
@@ -22,12 +22,12 @@ export function installHead(manifestHref: string, wrapperColour: string | null =
   return `${themes}<link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
 
-// Link-preview tags. The image is always the static app icon, never an event photo.
+// Link-preview tags. The image is always the static app image, never an event photo.
 export function previewTags(title: string, description: string): string {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
-  const image = `${SHARE_ORIGIN}/icon-180.png`;
-  return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
+  const image = `${SHARE_ORIGIN}/preview.png`;
+  return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
 }
 
 export function authPage(title: string, heading: string, lead: string, content: string, status = 200, extraHead = ""): Response {
@@ -84,6 +84,7 @@ const ICON_PATHS: Record<string, { type: string; body: () => BodyInit }> = {
   "/icon.svg": { type: "image/svg+xml", body: () => ICON_SVG },
   "/icon-180.png": { type: "image/png", body: () => base64Bytes(ICON_180_BASE64) },
   "/icon-512.png": { type: "image/png", body: () => base64Bytes(ICON_512_BASE64) },
+  "/preview.png": { type: "image/png", body: () => base64Bytes(PREVIEW_PNG_BASE64) },
 };
 
 function base64Bytes(text: string): Uint8Array {

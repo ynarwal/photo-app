@@ -27,7 +27,8 @@ describe("link previews", () => {
     const found = tags(await getPage(OPEN));
     expect(found["og:title"]).toBe("Sam &#38; Jo");
     expect(found["og:description"]).toBe("Add your photos to Sam &#38; Jo");
-    expect(found["og:image"]).toMatch(/\/icon-180\.png$/);
+    expect(found["og:image"]).toMatch(/\/preview\.png$/);
+    expect(found["twitter:card"]).toBe("summary_large_image");
     expect(found["twitter:title"]).toBe(found["og:title"]);
   });
 
@@ -37,6 +38,7 @@ describe("link previews", () => {
     const found = tags(await getPage(LOCKED));
     expect(found["og:title"]).toBe("Locked Party");
     expect(found["og:description"]).toBe("Add your photos to Locked Party");
+    expect(found["og:image"]).toMatch(/\/preview\.png$/);
   });
 
   it("keeps an invite-only event's name out of the preview", async () => {
@@ -44,6 +46,7 @@ describe("link previews", () => {
     const page = await getPage(INVITE);
     expect(page).not.toContain("Secret Party");
     expect(tags(page)["og:title"]).toBe("Photos");
+    expect(tags(page)["og:image"]).toMatch(/\/preview\.png$/);
   });
 
   it("never puts a photo URL in a preview tag", async () => {
@@ -55,7 +58,16 @@ describe("link previews", () => {
   it("gives the landing page its own preview", async () => {
     const found = tags(await (await exports.default.fetch(`${ORIGIN}/`)).text());
     expect(found["og:title"]).toContain("Photos");
-    expect(found["og:image"]).toMatch(/\/icon-180\.png$/);
+    expect(found["og:image"]).toMatch(/\/preview\.png$/);
+  });
+
+  it("serves the preview image as a 1200x630 PNG from our own origin", async () => {
+    const res = await exports.default.fetch(`${ORIGIN}/preview.png`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("image/png");
+    const bytes = new DataView(await res.arrayBuffer());
+    expect(bytes.getUint32(16)).toBe(1200);
+    expect(bytes.getUint32(20)).toBe(630);
   });
 
   it("shows no event name for an unknown link", async () => {
