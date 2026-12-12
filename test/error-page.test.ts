@@ -21,7 +21,13 @@ describe("unhandled errors", () => {
 
     expect(response.status).toBe(500);
     expect(response.headers.get("content-type")).toContain("text/html");
-    expect(await response.text()).toContain("Something went wrong");
+    const page = await response.text();
+    expect(page).toContain("Something went wrong");
+    expect(page).toContain("Try again in a moment");
+    expect(page).toContain("Reload</button>");
+    expect(page).toContain('<header class="band">Photos</header>');
+    expect(page).not.toContain("database is down");
+    expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");
     expect(log).toHaveBeenCalledTimes(1);
     const line = String(log.mock.calls[0]![0]);
     expect(line).toBe("500 GET /e/:token: database is down");

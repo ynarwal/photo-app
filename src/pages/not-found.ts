@@ -1,10 +1,11 @@
+import { trusted } from "../html";
 import { STYLES } from "./styles";
 
 export const NOT_FOUND_LABEL = "Link not working";
 
 const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
 
-function messagePage(title: string, label: string, explanation: string): string {
+function messagePage(title: string, label: string, explanation: string, action = `<a class="home" href="/">Go to the home page</a>`): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -19,7 +20,7 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 .not-found main { margin-inline: var(--pad); }
 .not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--void-red); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .not-found p { margin: 0; }
-.not-found a.home { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-lg); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
+.not-found .home { display: flex; width: 100%; border: 0; font: 700 1rem/1 var(--font-wrapper); cursor: pointer; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-lg); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 </style>
 </head>
 <body class="not-found">
@@ -27,7 +28,7 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 <main>
 <p class="label">${label}</p>
 <p>${explanation}</p>
-<a class="home" href="/">Go to the home page</a>
+${action}
 </main>
 </body>
 </html>`;
@@ -35,6 +36,10 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 
 export const NOT_FOUND_PAGE = messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
 
-export const ERROR_PAGE = messagePage("Something went wrong", "Something went wrong", "That did not work on our side. Please try again in a moment.");
+// Built per call: `trusted` lives in html.ts, which imports this file.
+export function errorPage(): string {
+  const reload = `<button class="home" type="button" onclick="${trusted("location.reload()")}">Reload</button>`;
+  return messagePage("Something went wrong", "Something went wrong", "Try again in a moment.", reload);
+}
 
 export const OFFLINE_PAGE = messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online.");
