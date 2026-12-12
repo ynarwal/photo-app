@@ -76,7 +76,7 @@ describe("pending photo access", () => {
 describe("photo files", () => {
   it("sends the right type, caching and download name", async () => {
     const t = "a2".repeat(16);
-    const id = await makeEvent(t, "Ana & Bo’s Party");
+    const id = await makeEvent(t, "Ana & Bo's Party");
     const photo = "aaaaaaaa-3333-3333-3333-333333333333";
     await addPhoto(id, photo, { type: "image/png" });
 
