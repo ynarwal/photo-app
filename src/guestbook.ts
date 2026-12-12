@@ -200,10 +200,8 @@ async function serveAudio(request: Request, env: Env, token: string, id: string)
 
 const AUDIO_EXTENSIONS: Record<AudioType, string> = { "audio/webm": "webm", "audio/mp4": "m4a", "audio/ogg": "ogg" };
 
-async function downloadGuestbook(request: Request, env: Env, token: string): Promise<Response> {
-  const event = await findEvent(token, env);
-  if (!event) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can download the guestbook.", 403);
+// The notes text file and the voice notes, oldest first, under a folder prefix like "guestbook/" or "".
+export async function guestbookEntries(env: Env, event: EventRow, folder: string): Promise<ZipEntry[]> {
   const messages = (await loadMessages(env, event.id)).reverse();
   const audioName = (m: Message) => `${slug(m.guest_name, "guest")}-${m.id.slice(0, 8)}.${m.kind === "voice" ? AUDIO_EXTENSIONS[m.audio_type] : "txt"}`;
   const lines = messages.map((m) => {
@@ -211,12 +209,19 @@ async function downloadGuestbook(request: Request, env: Env, token: string): Pro
     return m.kind === "note" ? `${m.guest_name} (${when})\n${m.body}` : `${m.guest_name} (${when})\nVoice note: ${audioName(m)}`;
   });
   const text = new Blob([lines.join("\n\n")]);
-  const entries: ZipEntry[] = [{ name: "guestbook.txt", time: Date.now(), open: async () => text.stream() }];
+  const entries: ZipEntry[] = [{ name: `${folder}guestbook.txt`, time: Date.now(), open: async () => text.stream() }];
   for (const m of messages) {
     if (m.kind !== "voice") continue;
-    entries.push({ name: audioName(m), time: m.created_at, open: async () => (await env.PHOTOS.get(audioKey(event.id, m.id)))?.body ?? null });
+    entries.push({ name: `${folder}${audioName(m)}`, time: m.created_at, open: async () => (await env.PHOTOS.get(audioKey(event.id, m.id)))?.body ?? null });
   }
-  return new Response(zipStream(entries), {
+  return entries;
+}
+
+async function downloadGuestbook(request: Request, env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can download the guestbook.", 403);
+  return new Response(zipStream(await guestbookEntries(env, event, "")), {
     headers: {
       "content-type": "application/zip",
       "content-disposition": attachmentHeader(`${slug(event.name, "event")}-guestbook.zip`),

@@ -1,4 +1,5 @@
-import { zipStream } from "./zip";
+import { guestbookEntries } from "./guestbook";
+import { zipStream, type ZipEntry } from "./zip";
 import { removePhoto } from "./host";
 import { EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
@@ -399,10 +400,12 @@ async function downloadAll(request: Request, env: Env, token: string, ids: strin
   if (!event) return notFound();
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
   const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, token) };
-  return zipResponse(env, event, selected, viewer);
+  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  const extras = isHost && selected === null ? await guestbookEntries(env, event, "guestbook/") : [];
+  return zipResponse(env, event, selected, viewer, extras);
 }
 
-async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: { everyone: boolean; guestId: string | null }): Promise<Response> {
+async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: { everyone: boolean; guestId: string | null }, extras: ZipEntry[] = []): Promise<Response> {
   if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
   }
@@ -417,7 +420,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
     time: p.created_at,
     open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
   }));
-  return new Response(zipStream(entries), {
+  return new Response(zipStream([...entries, ...extras]), {
     headers: {
       "content-type": "application/zip",
       "content-disposition": attachmentHeader(`${slug(event.name, "event")}.zip`),
