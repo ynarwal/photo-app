@@ -108,3 +108,8 @@ it("hides the empty-state prompt while the first photo uploads and rings focused
   expect(page).toContain("body.event #roll:has(.uploading) ~ #empty { display: none; }");
   expect(page).toContain("body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
 });
+
+it("fades the end of the event tab row so a tab cut off by the filter and Select buttons reads as scrollable", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain("padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent);");
+});
