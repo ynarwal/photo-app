@@ -101,7 +101,7 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
     <form method="post" action={`/host/events/${eventId}/reveal`} class="reveal">
       <fieldset class="mode">
         <legend class="visually-hidden">When guests see photos</legend>
-        <RevealChoice value="now" checked={reveal.mode === "now"} label="Right away" note="Everyone sees each photo as soon as it's added." />
+        <RevealChoice value="now" checked={reveal.mode === "now"} label="Right away" note="Everyone sees each photo as soon as it’s added." />
         <RevealChoice value="at" checked={reveal.mode === "at"} label="At a time I pick" note="A surprise: until then each guest sees only their own photos." />
         <div class="reveal-time" hidden={reveal.mode !== "at"}>
           <label>
@@ -116,7 +116,7 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
       </fieldset>
       {at !== null ? (
         <p class="note reveal-status">
-          {isRevealed(reveal) ? "Guests have seen everyone's photos since " : "Guests see everyone's photos "}
+          {isRevealed(reveal) ? "Guests have seen everyone’s photos since " : "Guests see everyone’s photos "}
           <RevealTime at={at} />.
         </p>
       ) : null}
@@ -137,22 +137,22 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
   const othersFromGuests = othersCount === 1 ? "1 photo from other guests so far." : `${othersCount} photos from other guests so far.`;
   const lead = isHost
     ? isTimed
-      ? <>Guests see each other's photos <RevealTime at={reveal.at} />.</>
-      : <>Only you see everyone's photos.</>
+      ? <>Guests see each other’s photos <RevealTime at={reveal.at} />.</>
+      : <>Only you see everyone’s photos.</>
     : isTimed
-      ? <>Everyone's photos appear <RevealTime at={reveal.at} />.</>
+      ? <>Everyone’s photos appear <RevealTime at={reveal.at} />.</>
       : viewOnly
         ? <>The host is keeping these photos private.</>
-        : <>The hosts are collecting everyone's photos.</>;
+        : <>The hosts are collecting everyone’s photos.</>;
   const detail = isHost
     ? "Until then each guest sees only their own."
     : viewOnly
       ? isTimed && othersCount > 0 ? others : ""
       : isTimed && othersCount > 0
-        ? `You'll see your own here until then. ${othersFromGuests}`
+        ? `You’ll see your own here until then. ${othersFromGuests}`
         : isTimed
-          ? "You'll see your own here until then."
-          : "You'll see your own here.";
+          ? "You’ll see your own here until then."
+          : "You’ll see your own here.";
   return (
     <section id="reveal" aria-label="When photos appear">
       <p class="lead">{lead}</p>
@@ -175,7 +175,7 @@ main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
 export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string): Response {
   const base = `/e/${event.share_token}`;
-  const when = reveal.mode === "at" ? `Everyone's photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone's photos";
+  const when = reveal.mode === "at" ? `Everyone’s photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone’s photos";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">

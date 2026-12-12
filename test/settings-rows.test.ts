@@ -33,19 +33,19 @@ function rowText(body: string, sheet: string): string | null {
 }
 
 describe("host settings rows", () => {
-  it("shows each setting's current value on its row", async () => {
+  it("shows each setting’s current value on its row", async () => {
     const id = await makeEvent("a1".repeat(16));
     let body = await page(id);
     expect(rowText(body, "join-sheet")).toBe("Who can join Link");
     expect(rowText(body, "reveal-sheet")).toBe("When guests see photos Right away");
     expect(rowText(body, "approval-sheet")).toBe("Approve photos first Off");
-    expect(rowText(body, "faces-sheet")).toBe("Let guests find photos they're in Off");
+    expect(rowText(body, "faces-sheet")).toBe("Let guests find photos they’re in Off");
     expect(rowText(body, "just-me-sheet")).toBe("Just me Off");
 
     await env.DB.prepare("UPDATE events SET approval_required = 1, faces_enabled = 1, reveal_mode = 'never' WHERE id = ?").bind(id).run();
     body = await page(id);
     expect(rowText(body, "approval-sheet")).toBe("Approve photos first On");
-    expect(rowText(body, "faces-sheet")).toBe("Let guests find photos they're in On");
+    expect(rowText(body, "faces-sheet")).toBe("Let guests find photos they’re in On");
     expect(rowText(body, "reveal-sheet")).toBe("When guests see photos Only me");
   });
 

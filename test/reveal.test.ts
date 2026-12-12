@@ -80,7 +80,7 @@ async function expectSees(token: string, cookie: string, photo: string, sees: bo
 }
 
 describe("surprise reveal", () => {
-  it("shows everyone's photos right away by default", async () => {
+  it("shows everyone’s photos right away by default", async () => {
     const token = "e1".repeat(16);
     const { bob, annPhoto } = await setup(token);
     await expectSees(token, bob, annPhoto, true);
@@ -111,16 +111,16 @@ describe("surprise reveal", () => {
     expect(comment.status).toBe(404);
 
     const bobPage = await text(`/e/${token}`, bob);
-    expect(bobPage).toContain("Everyone's photos appear");
+    expect(bobPage).toContain("Everyone’s photos appear");
     expect(bobPage).toContain(`<time datetime="${new Date(at).toISOString()}"`);
     expect(bobPage).toContain("1 photo from other guests so far.");
     expect(bobPage).not.toContain('value="Ann"');
-    expect(await text(`/e/${token}`, host)).toContain("Guests see each other's photos");
+    expect(await text(`/e/${token}`, host)).toContain("Guests see each other’s photos");
 
     for (const cookie of [host, bob]) {
       const slideshow = await text(`/e/${token}/slideshow`, cookie);
       expect(slideshow).toContain(`data-reveal-at="${at}"`);
-      expect(slideshow).toContain("Everyone's photos appear");
+      expect(slideshow).toContain("Everyone’s photos appear");
       expect(slideshow).not.toContain('id="stage"');
     }
 
@@ -141,8 +141,8 @@ describe("surprise reveal", () => {
     await expectSees(token, bob, annPhoto, false);
     await expectSees(token, bob, bobPhoto, true);
     await expectSees(token, host, annPhoto, true);
-    expect(await text(`/e/${token}`, bob)).toContain("The hosts are collecting everyone's photos.");
-    expect(await text(`/e/${token}/slideshow`, host)).toContain("The hosts are collecting everyone's photos");
+    expect(await text(`/e/${token}`, bob)).toContain("The hosts are collecting everyone’s photos.");
+    expect(await text(`/e/${token}/slideshow`, host)).toContain("The hosts are collecting everyone’s photos");
 
     expect((await setReveal("reveal=now")).status).toBe(303);
     await expectSees(token, bob, annPhoto, true);
@@ -176,7 +176,7 @@ describe("surprise reveal", () => {
     expect((await feed(cleo)).ids).toEqual([annPhoto, bobPhoto]);
   });
 
-  it("keeps the host's cover photo and highlights from guests who didn't take them until the reveal", async () => {
+  it("keeps the host’s cover photo and highlights from guests who didn’t take them until the reveal", async () => {
     const token = "e6".repeat(16);
     const { eventId, host, ann, bob, annPhoto, setReveal } = await setup(token);
     await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ?").bind(annPhoto, eventId).run();
@@ -207,7 +207,7 @@ describe("surprise reveal", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 
-  it("doesn't promise view-only guests of a Just me event their own photos", async () => {
+  it("doesn’t promise view-only guests of a Just me event their own photos", async () => {
     const token = "e8".repeat(16);
     const { eventId, setReveal } = await setup(token);
     await env.DB.prepare("UPDATE events SET just_me = 1 WHERE id = ?").bind(eventId).run();
@@ -217,7 +217,7 @@ describe("surprise reveal", () => {
     expect(page).not.toContain("your own");
   });
 
-  it("rejects a reveal choice it can't read and keeps the old one", async () => {
+  it("rejects a reveal choice it can’t read and keeps the old one", async () => {
     const token = "e4".repeat(16);
     const { eventId, setReveal } = await setup(token);
     for (const body of ["", "reveal=later", "reveal=at", "reveal=at&reveal_at=", "reveal=at&reveal_at=soon", "reveal=at&reveal_at=1.5", "reveal=at&reveal_at=-5"]) {

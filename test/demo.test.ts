@@ -20,11 +20,11 @@ describe("the sample event", () => {
     const end = page.indexOf('id="demo-end"');
     expect(end).toBeGreaterThan(page.indexOf('id="grid"'));
     expect(end).toBeLessThan(page.indexOf('id="grid-end"'));
-    expect(page).toContain("That's the sample. Your event looks like this.");
+    expect(page).toContain("That’s the sample. Your event looks like this.");
     expect(page).toContain('<a class="button" href="/login">Create an event</a>');
   });
 
-  it("shows Sample event in the band's date line instead of a date", async () => {
+  it("shows Sample event in the band’s date line instead of a date", async () => {
     const page = await (await get("/demo")).text();
     expect(page).toMatch(/<p id="dateline">\s*Sample event/);
   });
@@ -33,7 +33,7 @@ describe("the sample event", () => {
     const res = await get("/demo");
     expect(res.status).toBe(200);
     const page = await res.text();
-    expect(page).toContain("<h1>Maya &#38; Theo's wedding</h1>");
+    expect(page).toContain("<h1>Maya &#38; Theo’s wedding</h1>");
     expect(page).toContain(`aria-label="${SAMPLE_PHOTOS.length} photos"`);
     for (const photo of SAMPLE_PHOTOS) expect(page).toContain(`/e/demo/photos/${photo.id}/thumb`);
     expect(page).toContain('id="add" aria-label="Add photos"');
@@ -134,7 +134,7 @@ describe("the landing page", () => {
 
   it("makes only the claims that are true today", async () => {
     const page = await (await get("/")).text();
-    expect(page).toContain(`<p class="promise">Free, with no cap on photos or guests. Guests don't install or sign up for anything.</p>`);
+    expect(page).toContain(`<p class="promise">Free, with no cap on photos or guests. Guests don’t install or sign up for anything.</p>`);
     expect(page).not.toContain('class="promises"');
     expect(page).toContain("Each photo can be up to 25 MB.");
     expect(page).toContain("Nothing is sent to analytics or ad services.");

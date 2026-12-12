@@ -3,7 +3,7 @@ import { expect, test } from "./test";
 test.use({ viewport: { width: 360, height: 740 } });
 
 test("the sign-in pop-up shows an error, then Check your email, on the same URL", async ({ page }) => {
-  let reply = { status: 502, json: { ok: false, message: "We couldn't send the email. Please try again." } };
+  let reply = { status: 502, json: { ok: false, message: "We couldn’t send the email. Please try again." } };
   await page.route("**/login", (route) => (route.request().method() === "POST" ? route.fulfill(reply) : route.continue()));
   await page.goto("/");
   const url = page.url();
@@ -11,7 +11,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await sheet.getByLabel("Email").fill("host@example.com");
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
-  await expect(sheet.getByRole("alert")).toContainText("couldn't send");
+  await expect(sheet.getByRole("alert")).toContainText("couldn’t send");
   reply = { status: 200, json: { ok: true, message: "We sent you a sign-in link." } };
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(sheet.getByRole("heading", { name: "Check your email" })).toBeVisible();
@@ -20,7 +20,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
 
 test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "One link for everyone's photos." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "One link for everyone’s photos." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
@@ -169,7 +169,7 @@ for (const width of [360, 1280]) {
     const box = await band.boundingBox();
     expect(box!.x).toBe(0);
     expect(box!.width).toBe(width);
-    await expect(band.getByRole("heading", { name: "One link for everyone's photos." })).toBeVisible();
+    await expect(band.getByRole("heading", { name: "One link for everyone’s photos." })).toBeVisible();
     await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();

@@ -55,7 +55,7 @@ async function findSessionEmail(request: Request, env: Env): Promise<string | nu
 }
 
 export function loginPage(): Promise<Response> {
-  return renderHostAuthPage("Sign in", "We'll email you a link to manage your events.", `<form method="post" action="/login">
+  return renderHostAuthPage("Sign in", "We’ll email you a link to manage your events.", `<form method="post" action="/login">
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
@@ -106,8 +106,8 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
     }),
   });
   if (!sent.ok) {
-    if (isPopup) return popupReply(502, "We couldn't send the email. Please try again.");
-    return renderHostAuthPage("Sign in", "We couldn't send the email. Please try again.", `<p><a href="/login">Try again</a></p>`, 502);
+    if (isPopup) return popupReply(502, "We couldn’t send the email. Please try again.");
+    return renderHostAuthPage("Sign in", "We couldn’t send the email. Please try again.", `<p><a href="/login">Try again</a></p>`, 502);
   }
   if (isPopup) return popupReply(200, "We sent you a sign-in link.");
   return renderHostAuthPage("Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);

@@ -61,7 +61,7 @@ describe("pending photo access", () => {
     expect((await get(path)).status).toBe(404);
   });
 
-  it("does not serve a photo through another event's link", async () => {
+  it("does not serve a photo through another event’s link", async () => {
     const a = "a1".repeat(16);
     const b = "b1".repeat(16);
     const idA = await makeEvent(a);
@@ -297,7 +297,7 @@ describe("login", () => {
     const res = await post("fail@example.com");
     expect(res.status).toBe(502);
     const page = await res.text();
-    expect(page).toContain("We couldn't send the email. Please try again.");
+    expect(page).toContain("We couldn’t send the email. Please try again.");
     expect(page).toContain('<meta name="viewport"');
     const [url, init] = spy.mock.calls[0]!;
     expect(url).toBe("https://api.resend.com/emails");
@@ -313,7 +313,7 @@ describe("login", () => {
 
   it("shows the sign-in form text", async () => {
     const page = await (await get("/login")).text();
-    expect(page).toContain("We'll email you a link to manage your events.");
+    expect(page).toContain("We’ll email you a link to manage your events.");
     expect(page).toContain('action="/login"');
     expect(page).toContain('name="email"');
     expect(page).toContain("Email me a sign-in link");

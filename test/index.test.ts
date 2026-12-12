@@ -29,9 +29,9 @@ describe("home page", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     const page = await response.text();
-    expect(page).toContain("<h1>One link for everyone's photos.</h1>");
+    expect(page).toContain("<h1>One link for everyone’s photos.</h1>");
     expect(page).toContain('<a class="cta" href="/login">Create an event</a>');
-    expect(page).toContain("<title>Photos: one link for everyone's photos</title>");
+    expect(page).toContain("<title>Photos: one link for everyone’s photos</title>");
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");

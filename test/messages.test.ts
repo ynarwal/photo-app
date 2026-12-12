@@ -20,7 +20,7 @@ async function hash(token: string) {
 describe("ready-made messages", () => {
   it("fills the invite and reminder with the event name, date and link, and keeps each short", () => {
     const m = texts(OPEN);
-    expect(m.invite).toBe(`You're invited to share photos from Anna & Ben's wedding on Saturday 13 June! Add yours here, no app needed: ${LINK}`);
+    expect(m.invite).toBe(`You’re invited to share photos from Anna & Ben's wedding on Saturday 13 June! Add yours here, no app needed: ${LINK}`);
     expect(m.reminder).toContain("Anna & Ben's wedding");
     expect(m.reminder).toContain(LINK);
     expect(m["last-call"]).toContain("Scan the QR code on your table");
@@ -39,7 +39,7 @@ describe("ready-made messages", () => {
     expect(texts(OPEN).invite).not.toContain("password");
   });
 
-  it("still asks invite-only guests for the password, since their link doesn't skip it", () => {
+  it("still asks invite-only guests for the password, since their link doesn’t skip it", () => {
     const m = texts({ ...OPEN, inviteOnly: true, passwordNeeded: true });
     expect(m.invite).toMatch(/Ask me for the password too\.$/);
     expect(m.reminder).toMatch(/Ask me for the password too\.$/);
@@ -56,7 +56,7 @@ describe("ready-made messages", () => {
 
   it("asks Just me guests to see the photos rather than add them", () => {
     const m = texts({ ...OPEN, justMe: true });
-    expect(m.invite).toBe(`I'll be sharing photos from Anna & Ben's wedding on Saturday 13 June. See them here, no app needed: ${LINK}`);
+    expect(m.invite).toBe(`I’ll be sharing photos from Anna & Ben's wedding on Saturday 13 June. See them here, no app needed: ${LINK}`);
     expect(Object.values(m).join(" ")).not.toMatch(/add your/i);
   });
 

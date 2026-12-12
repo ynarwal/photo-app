@@ -80,7 +80,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?")
       .bind(event.id, recentGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS)
       .first<{ n: number }>();
-    if (recent!.n >= UPLOAD_LIMIT) return badRequest(`You've added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
+    if (recent!.n >= UPLOAD_LIMIT) return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
   }
 
   const form = await request.formData();

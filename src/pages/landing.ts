@@ -86,7 +86,7 @@ tabs.addEventListener("click", (event) => {
 })();
 `)}</script>`;
 
-const PROMISE = "Free, with no cap on photos or guests. Guests don't install or sign up for anything.";
+const PROMISE = "Free, with no cap on photos or guests. Guests don’t install or sign up for anything.";
 
 const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
@@ -100,7 +100,7 @@ const PRINT_TEXT = "Print this table tent from your event, fold it, and every ta
 
 const CHAT_POINTS = [
   "Group chats usually shrink photos when they send them. Here, a download is the file the guest added.",
-  "Guests don't join a group or share their phone number. They open the link and type their name.",
+  "Guests don’t join a group or share their phone number. They open the link and type their name.",
   "Every photo is in one grid, and you can download them all as a zip.",
 ];
 
@@ -110,20 +110,20 @@ const FEATURE_TEXTS = [
   "A live slideshow for a screen at the venue, with the QR code in the corner so the room can join.",
   "Print QR cards, a table tent and a welcome sign, each with the link typed out.",
   "Guests leave the hosts a written note or a voice message, and the host can tidy them.",
-  "Choose when guests see each other's photos: right away, from a time you pick, or never.",
+  "Choose when guests see each other’s photos: right away, from a time you pick, or never.",
 ];
 
 const MORE_FEATURES =
-  "Guests can add lots of photos at once, and if the signal drops, uploads try again. iPhone photos open on every phone and laptop. They can like and comment, see just their own photos, and download any photo at full quality or a zip of the lot. Hosts can use albums and a Highlights row, approve photos before anyone else sees them, and add a password or make the event invite-only by email. Photo challenges file each photo in its album, and ready-made messages invite guests. The host can turn on finding the photos you're in.";
+  "Guests can add lots of photos at once, and if the signal drops, uploads try again. iPhone photos open on every phone and laptop. They can like and comment, see just their own photos, and download any photo at full quality or a zip of the lot. Hosts can use albums and a Highlights row, approve photos before anyone else sees them, and add a password or make the event invite-only by email. Photo challenges file each photo in its album, and ready-made messages invite guests. The host can turn on finding the photos you’re in.";
 
 const QUESTIONS = [
-  ["Is it really free?", "Yes. There's nothing to pay and no cap on photos or guests. Each photo can be up to 25 MB."],
-  ["Do guests need an app or an account?", "No. They open the link in their phone's browser and type their name once."],
-  ["Who can see the photos?", "Only people with the event's link. You can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
+  ["Is it really free?", "Yes. There’s nothing to pay and no cap on photos or guests. Each photo can be up to 25 MB."],
+  ["Do guests need an app or an account?", "No. They open the link in their phone’s browser and type their name once."],
+  ["Who can see the photos?", "Only people with the event’s link. You can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
   ["Do I get the original files?", "Yes. Downloads are the file the guest added. iPhone HEIC photos are saved as full-size JPEGs so they open everywhere."],
   ["How long are photos kept?", "Events and their photos are deleted after 90 days. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
   ["Does it take videos?", "No, photos only."],
-  ["What if the wifi is bad at the venue?", "Photos wait on the guest's phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
+  ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
   ["Is there a limit on uploads?", "One guest can add up to 500 photos an hour to an event. Real guests never reach it. It only stops a script or a stuck phone."],
   ["Can a guest take a photo back?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
 ];
@@ -177,17 +177,17 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photos: one link for everyone's photos</title>
+<title>Photos: one link for everyone’s photos</title>
 <meta name="description" content="${LANDING_DESCRIPTION}">
 <link rel="canonical" href="${escapeHtml(origin)}/">
-${previewTags("Photos: one link for everyone's photos", LANDING_SUBHEAD)}
+${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
 ${STYLES}
 </head>
 <body class="landing">
 <header class="band">
 <div class="brand"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></div>
 <div class="hero">
-<h1>One link for everyone's photos.</h1>
+<h1>One link for everyone’s photos.</h1>
 <p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone. You get every photo as the original file, with iPhone HEIC photos saved as JPEGs.</p>
 <div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
 <p class="promise">${PROMISE}</p>
@@ -212,7 +212,7 @@ ${STYLES}
 <div class="hero-tabs" role="group" aria-label="Sample event" hidden>${heroTabs}</div>
 </div>
 <section class="how" aria-labelledby="how-title">
-<h2 id="how-title">Guests don't install anything</h2>
+<h2 id="how-title">Guests don’t install anything</h2>
 <ol class="steps">${steps}</ol>
 </section>
 <section class="features" aria-labelledby="features-title">

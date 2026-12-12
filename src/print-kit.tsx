@@ -104,7 +104,7 @@ function CardFace({ event, link, layout, flip }: { event: KitEvent; link: string
       <p class="when">{formatEventDate(event.event_date)}</p>
       {isTent ? null : <div class="qr">{raw(qrSvg(link))}</div>}
       <p class="how">{howLine(event)}</p>
-      {event.protected === 1 ? <p class="pw">You'll also need the password. Ask your host.</p> : null}
+      {event.protected === 1 ? <p class="pw">You’ll also need the password. Ask your host.</p> : null}
       {isFullLink ? (
         <p class="url full">
           <span>Or type</span>
@@ -150,7 +150,7 @@ function CardsPage({ event, layout, paper }: { event: KitEvent; layout: CardLayo
         </nav>
       )}
       <div class="kit-bar noprint">
-        <p class="note">Use your browser's Print, or Save as PDF.{fold}</p>
+        <p class="note">Use your browser’s Print, or Save as PDF.{fold}</p>
         <button type="button" class="print">
           Print
         </button>

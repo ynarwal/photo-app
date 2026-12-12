@@ -46,7 +46,7 @@ describe("upload limit", () => {
     await fillHistory(eventId, GUEST, Date.now() - 60_000);
     const response = await upload(TOKEN, GUEST);
     expect(response.status).toBe(429);
-    expect(await response.text()).toBe("You've added 500 photos in the last hour. Please wait a little and try again.");
+    expect(await response.text()).toBe("You’ve added 500 photos in the last hour. Please wait a little and try again.");
     expect((await count(eventId))!.n).toBe(LIMIT);
   });
 

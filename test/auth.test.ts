@@ -70,7 +70,7 @@ describe("login", () => {
     it("answers JSON when the send fails", async () => {
       const { response } = await popupSubmit("pop@example.com", 500);
       expect(response.status).toBe(502);
-      expect(await response.json()).toEqual({ ok: false, message: "We couldn't send the email. Please try again." });
+      expect(await response.json()).toEqual({ ok: false, message: "We couldn’t send the email. Please try again." });
     });
   });
 
