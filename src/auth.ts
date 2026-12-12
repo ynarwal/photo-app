@@ -66,7 +66,10 @@ export function loginPage(): Response {
 export async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   const form = await request.formData();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
+  const isPopup = request.headers.get("accept")?.includes("application/json") ?? false;
+  const popupReply = (status: number, message: string) => Response.json({ ok: status === 200, message }, { status });
   if (!EMAIL_PATTERN.test(email)) {
+    if (isPopup) return popupReply(400, "Please enter a valid email address.");
     return hostAuthPage("Sign in", "Please enter a valid email address.", `<p><a href="/login">Try again</a></p>`, 400);
   }
 
@@ -88,8 +91,10 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
     }),
   });
   if (!sent.ok) {
+    if (isPopup) return popupReply(502, "We couldn't send the email. Please try again.");
     return hostAuthPage("Sign in", "We couldn't send the email. Please try again.", `<p><a href="/login">Try again</a></p>`, 502);
   }
+  if (isPopup) return popupReply(200, "We sent you a sign-in link.");
   return hostAuthPage("Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
 }
 

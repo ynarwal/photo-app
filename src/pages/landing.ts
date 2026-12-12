@@ -1,5 +1,6 @@
 import { SAMPLE_PHOTOS } from "../demo";
 import { previewTags } from "../html";
+import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
 
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
@@ -101,6 +102,7 @@ ${questions}
 </section>
 </main>
 <footer><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;
 }

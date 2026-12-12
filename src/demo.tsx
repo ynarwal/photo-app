@@ -3,6 +3,7 @@ import { COMMENT_MAX, EventDocument, SORTS, type PageProps, type PhotoRow } from
 import { DAY_MS, type EventRow } from "./expiry";
 import { formatEventDate, notFound } from "./html";
 import { renderPage } from "./layout";
+import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
 import { zipStream } from "./zip";
 
 export const DEMO_PATH_PATTERN = /^\/e\/demo(\/.*)?$/;
@@ -210,7 +211,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
   const withDemo = page
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)
     .replace('<body class="event">', `<body class="event">${demoSheet(isSignedIn ? "/host/new" : "/login")}`)
-    .replace(/<\/body>(?![\s\S]*<\/body>)/, `${DEMO_SCRIPT}</body>`);
+    .replace(/<\/body>(?![\s\S]*<\/body>)/, `${DEMO_SCRIPT}${isSignedIn ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}</body>`);
   return new Response(withDemo, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
 }
 
