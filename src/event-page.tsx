@@ -904,6 +904,23 @@ const gridEndWatcher = new IntersectionObserver(async (entries) => {
   gridEndWatcher.observe(gridEnd);
 }, { rootMargin: "800px 0px" });
 gridEndWatcher.observe(gridEnd);
+const SCROLL_KEY = "scroll-${event.share_token}";
+history.scrollRestoration = "manual";
+function saveScroll() { sessionStorage.setItem(SCROLL_KEY, String(Math.round(scrollY))); }
+addEventListener("pagehide", saveScroll);
+addEventListener("scroll", () => { clearTimeout(saveScroll.timer); saveScroll.timer = setTimeout(saveScroll, 200); }, { passive: true });
+async function restoreScroll() {
+  const isBack = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  const saved = Number(sessionStorage.getItem(SCROLL_KEY));
+  if (!isBack || !(saved > 0)) return;
+  while (unloaded > 0 && document.documentElement.scrollHeight < saved + innerHeight) {
+    const before = serverLoaded;
+    await loadMore();
+    if (serverLoaded === before) break;
+  }
+  scrollTo(0, saved);
+}
+restoreScroll();
 for (const input of document.querySelectorAll("#view input")) input.addEventListener("change", () => { filterSheet.close(); setView({ [input.name]: input.value }); });
 document.body.addEventListener("click", (e) => {
   const chip = e.target.closest("#chips .chip");
