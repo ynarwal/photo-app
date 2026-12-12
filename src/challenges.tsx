@@ -30,15 +30,13 @@ const UP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const DOWN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const REMOVE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
-export async function loadChallenges(env: Env, eventId: number, gid: string): Promise<Challenge[]> {
-  const result = await env.DB.prepare(
+export function challengesStatement(env: Env, eventId: number, gid: string): D1PreparedStatement {
+  return env.DB.prepare(
     `SELECT id, name, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND (guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS done
     FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL ORDER BY challenge_position`,
-  )
-    .bind(gid, eventId)
-    .all<Challenge>();
-  return result.results;
+  ).bind(gid, eventId);
 }
+
 
 export const CHALLENGE_STRIP_CSS = `
 body.event > #challenges { margin: var(--space-sm) 0 0; }
