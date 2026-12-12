@@ -22,7 +22,7 @@ test("a host picks Rose and the guest band follows, while the unknown link stays
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
   await expect(host.locator("#wrapper-name")).toHaveText("Cobalt");
-  await host.getByRole("button", { name: "Change" }).click();
+  await host.locator("#wrapper-change").click();
   await host.getByRole("button", { name: "Rose" }).click();
   await expect(host.locator("#wrapper-name")).toHaveText("Rose");
   await expect(host.locator("#wrapper-sheet")).not.toBeVisible();
