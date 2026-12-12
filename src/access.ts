@@ -1,6 +1,7 @@
 import { getCookie, sessionEmail, toHex } from "./auth";
 import { EVENT_COLUMNS, EVENT_LIVE, ATTEMPT_WINDOW_MS, type EventRow } from "./expiry";
-import { authPage, badRequest, escapeHtml, installHead, notFound } from "./html";
+import { authPage, badRequest, escapeHtml, notFound } from "./html";
+import { guestHead } from "./wrapper";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -91,7 +92,7 @@ ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
 <button type="submit">Continue</button>
 </form>`;
-  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
+  return authPage(event.name, escapeHtml(event.name), "This event is password protected", form, status, guestHead(event));
 }
 
 async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {

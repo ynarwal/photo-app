@@ -1,0 +1,1 @@
+ALTER TABLE events ADD COLUMN wrapper TEXT NOT NULL DEFAULT 'cobalt';

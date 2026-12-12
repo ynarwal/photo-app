@@ -10,6 +10,7 @@ import { MESSAGES_CSS, MESSAGES_ICON, MessagesSheet, type MessageEvent } from ".
 import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_CSS, RevealForm } from "./reveal";
+import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperRow, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
 
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , , deleted] = await env.DB.batch([
@@ -116,7 +117,7 @@ function isPaper(value: string | null): value is Paper {
   return value !== null && Object.hasOwn(PAPERS, value);
 }
 
-function cardsCss(layout: CardLayout, paper: Paper): string {
+function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
   return `
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-sm); }
 .tabs a { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
@@ -144,6 +145,7 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 .face .url.full { font: 700 3.2cqw/1.3 var(--font-counter); white-space: normal; }
 .face .url.full span { display: block; font: 400 2.6cqw/1.3 system-ui, sans-serif; }
 .sheet.tent .face + .face { border-top: 1px dashed #000; }
+.sheet.a6 .face h2, .sheet.tent .face h2 { color: ${fill}; }
 .sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }
 .sheet.tent .face .qr { flex: none; width: 26cqw; margin: 0; }
 .sheet.tent .face .text { flex: 1; min-width: 0; }
@@ -153,7 +155,7 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 .sheet.tent .face .pw { font-size: 1.8cqw; }
 .sheet.tent .face .url.full { font-size: 2cqw; margin-top: 1.5cqw; }
 .sheet.tent .face .url.full span { font-size: 1.5cqw; }
-.sheet.a4 .band { flex: none; padding: 4cqw 6cqw; background: #1f4fd8; color: #fff; font: 800 5cqw/1 var(--font-wrapper); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+.sheet.a4 .band { flex: none; padding: 4cqw 6cqw; background: ${fill}; color: #fff; font: 800 5cqw/1 var(--font-wrapper); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
 .sheet.a4 .face h2 { font-size: 10cqw; }
 .sheet.a4 .face h2.long { font-size: 7cqw; }
@@ -216,7 +218,7 @@ function CardsPage({ event, layout, paper }: { event: KitEvent; layout: CardLayo
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
   return (
-    <Layout title={`Print kit · ${event.name}`} css={cardsCss(layout, paper)} bodyClass="host">
+    <Layout title={`Print kit · ${event.name}`} css={cardsCss(layout, paper, WRAPPERS[parseWrapper(event.wrapper)].fill)} bodyClass="host">
       <AppBar title="Print kit" />
       <nav class="tabs noprint" aria-label="What to print">
         {(Object.keys(CARD_LAYOUTS) as CardLayout[]).map((key) => (
@@ -573,6 +575,7 @@ function GuestPageCard({ event, hasPhotos, challenges }: { event: HostEvent; has
   return (
     <div class="card">
       <h2>Guest page</h2>
+      <WrapperRow wrapper={parseWrapper(event.wrapper)} />
       <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
         <label>
           Welcome note{" "}
@@ -729,7 +732,7 @@ function SettingsCard({ event, invited }: { event: HostEvent; invited: string[] 
 
 function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent, challenges }: HostEventProps) {
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
       <AppBar title={event.name} />
       <section class="event">
         <ShareCard event={event} downloadSent={downloadSent} />
@@ -772,6 +775,7 @@ function HostEventPage({ event, stats, pending, invited, hasPhotos, downloadSent
           Cancel
         </button>
       </dialog>
+      <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />
       <MessagesSheet event={messageEvent(event)} />
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>
@@ -1140,6 +1144,8 @@ export async function hostRoute(request: Request, env: Env): Promise<Response | 
   if (revokeMatch && isPost) return revokeLink(request, env, revokeMatch[1]!);
   const facesMatch = FACES_PATH_PATTERN.exec(path);
   if (facesMatch && isPost) return setFaces(request, env, facesMatch[1]!);
+  const wrapperMatch = WRAPPER_PATH_PATTERN.exec(path);
+  if (wrapperMatch && isPost) return setWrapper(request, env, wrapperMatch[1]!);
   const justMeMatch = JUST_ME_PATH_PATTERN.exec(path);
   if (justMeMatch && isPost) return setJustMe(request, env, justMeMatch[1]!);
   const approvalMatch = APPROVAL_PATH_PATTERN.exec(path);

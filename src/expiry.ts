@@ -3,7 +3,7 @@ import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
 import { SHARE_ORIGIN, authPage, badRequest, escapeHtml, formatEventDate, html, notFound, photoCount } from "./html";
 import { REVEALED_SQL } from "./reveal";
 
-export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number };
+export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string };
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const EVENT_LIFETIME_MS = 90 * DAY_MS;
@@ -12,7 +12,7 @@ export const EXPIRY_WARNING_DAYS = 14;
 export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
 
 // Rows created by code from before the expiry migration have no expires_at.
-export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
+export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, wrapper, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
 
 export const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
 export const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;

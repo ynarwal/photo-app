@@ -2,6 +2,7 @@ import { findEvent, guestId } from "./access";
 import { isRevealed, loadReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, escapeHtml, html, notFound, qrSvg } from "./html";
+import { WRAPPERS, parseWrapper } from "./wrapper";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 
@@ -51,7 +52,8 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   return html(`<!DOCTYPE html>
 <html lang="en" data-base="${base}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
-<style>${SLIDESHOW_STYLES}</style></head>
+<style>${SLIDESHOW_STYLES}
+#join { border-left: 8px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }</style></head>
 <body>
 <div id="stage"><div class="slide"></div><div class="slide"></div></div>
 <p id="empty">Waiting for photos…</p>

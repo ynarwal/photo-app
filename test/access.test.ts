@@ -71,6 +71,7 @@ const COVERED_ROUTES = [
   "CHALLENGES_PATH_PATTERN",
   "CHALLENGE_PATH_PATTERN",
   "REVEAL_PATH_PATTERN",
+  "WRAPPER_PATH_PATTERN",
 ];
 
 let aId = 0;
@@ -301,6 +302,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
       ["POST", `/host/events/${aId}/reveal`],
+      ["POST", `/host/events/${aId}/wrapper`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -397,6 +399,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
       ["POST", `/host/events/${aId}/reveal`],
+      ["POST", `/host/events/${aId}/wrapper`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);

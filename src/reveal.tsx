@@ -2,6 +2,7 @@ import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import type { EventRow } from "./expiry";
 import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, qrSvg } from "./html";
+import { WRAPPERS, parseWrapper } from "./wrapper";
 
 export type Reveal = { mode: "now" } | { mode: "at"; at: number } | { mode: "never" };
 export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
@@ -162,7 +163,7 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
 
 const WAITING_STYLES = `html, body { margin: 0; height: 100%; background: #111214; color: #f4f5f7; font-family: system-ui, sans-serif; }
 main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 48px 24px; text-align: center; }
-.name { margin: 0; padding: 12px 24px; background: #1f4fd8; font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: clamp(1.5rem, 4vw, 3rem); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.name { margin: 0; padding: 12px 24px; background: var(--wrapper); font-family: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-weight: 800; font-size: clamp(1.5rem, 4vw, 3rem); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .when { margin: 0; max-width: 24ch; font-size: clamp(1.75rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.15; }
 .qr { width: min(240px, 40vh); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 12px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: 100%; }
@@ -177,7 +178,8 @@ export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string)
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>${escapeHtml(event.name)}</title>
-<style>${WAITING_STYLES}</style></head>
+<style>:root { --wrapper: ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }
+${WAITING_STYLES}</style></head>
 <body>
 <main>
 <h1 class="name">${escapeHtml(event.name)}</h1>

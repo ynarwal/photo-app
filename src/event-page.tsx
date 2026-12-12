@@ -1,7 +1,8 @@
 import { raw } from "hono/html";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
-import { authPage, badRequest, formatEventDate, installHead, manifestResponse, notFound, photoCount } from "./html";
+import { authPage, badRequest, formatEventDate, manifestResponse, notFound, photoCount } from "./html";
+import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import { Layout, renderPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
@@ -37,7 +38,7 @@ function NameForm({ event, value, error, button, autofocus }: { event: EventRow;
 function namePrompt(event: EventRow, value = "", error = "", status = 200): Response {
   const heading = markup(<>You're joining {event.name}</>);
   const form = markup(<NameForm event={event} value={value} error={error} button="Continue" autofocus />);
-  return authPage(event.name, heading, "Your name shows next to the photos you add", form, status, installHead(`/e/${event.share_token}/manifest.webmanifest`));
+  return authPage(event.name, heading, "Your name shows next to the photos you add", form, status, guestHead(event));
 }
 
 export type PhotoRow = { pending: number; id: string; guest_name: string; album_id: number | null; likes: number; liked: number; mine: number; starred: number };
@@ -479,7 +480,7 @@ export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   return (
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(installHead(`/e/${event.share_token}/manifest.webmanifest`))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
       <Band event={event} eventDate={p.eventDate} count={photos.length} />
       <Welcome event={event} note={p.welcome.note} cover={p.welcome.cover} />
@@ -1669,7 +1670,7 @@ export async function eventManifest(env: Env, token: string): Promise<Response> 
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const path = `/e/${event.share_token}`;
-  return manifestResponse(event.name, path, path);
+  return manifestResponse(event.name, path, path, themeColor(parseWrapper(event.wrapper)));
 }
 
 export async function reportUploadFailure(request: Request, env: Env, token: string): Promise<Response> {
