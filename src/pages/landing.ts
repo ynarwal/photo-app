@@ -186,7 +186,7 @@ ${STYLES}
 <div class="brand"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></div>
 <div class="hero">
 <h1>One link for everyone's photos.</h1>
-<p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone.</p>
+<p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone. You get every photo as the original file, with iPhone HEIC photos saved as JPEGs.</p>
 <div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
 <p class="promise">${PROMISE}</p>
 </div>

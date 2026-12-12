@@ -134,6 +134,11 @@ test("the Create an event pill is visible without scrolling on a phone", async (
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
 });
 
+test("the hero says photos download as the original file, with HEIC saved as JPEG", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".hero .lead")).toContainText("original file, with iPhone HEIC photos saved as JPEGs");
+});
+
 test("the cobalt band is at the top and the mock-up comes before the steps", async ({ page }) => {
   await page.goto("/");
   const band = await page.locator("header.band").boundingBox();
