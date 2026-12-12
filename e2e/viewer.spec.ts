@@ -163,8 +163,17 @@ test("host deletes a photo after confirming; guests have no delete button", asyn
   await host.locator("button.open").click();
   await host.locator("#delete").click();
   await expect(host.locator("#delete-sheet")).toBeVisible();
+  const sheetButtons = host.locator("#delete-sheet button");
+  const inSheet = () => host.evaluate(() => !!document.activeElement?.closest("#delete-sheet"));
+  for (let i = 0; i < 2 * (await sheetButtons.count()) + 1; i++) {
+    await host.keyboard.press("Tab");
+    expect(await inSheet()).toBe(true);
+  }
+  await host.keyboard.press("Shift+Tab");
+  expect(await inSheet()).toBe(true);
   await host.locator("#delete-cancel").click();
   await expect(host.locator("#delete-sheet")).toBeHidden();
+  await expect(host.locator("#delete")).toBeFocused();
   await expect(host.locator("button.open")).toHaveCount(1);
   await host.locator("#delete").click();
   await host.locator("#delete-confirm").click();

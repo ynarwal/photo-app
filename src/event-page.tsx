@@ -1555,6 +1555,15 @@ document.getElementById("delete").addEventListener("click", () => {
 document.getElementById("delete-cancel").addEventListener("click", () => deleteSheet.close());
 document.getElementById("delete-x").addEventListener("click", () => deleteSheet.close());
 deleteSheet.addEventListener("click", (e) => { if (e.target === deleteSheet) deleteSheet.close(); });
+deleteSheet.addEventListener("close", () => document.getElementById("delete").focus());
+deleteSheet.addEventListener("keydown", (e) => {
+  if (e.key !== "Tab") return;
+  const stops = [...deleteSheet.querySelectorAll("button")];
+  const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+  if (document.activeElement !== edge) return;
+  e.preventDefault();
+  (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+});
 let sheetStartY = null;
 deleteSheet.addEventListener("pointerdown", (e) => { sheetStartY = e.clientY; });
 deleteSheet.addEventListener("pointerup", (e) => {
