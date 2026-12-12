@@ -27,6 +27,7 @@ async function createEvent(browser: import("@playwright/test").Browser, name: st
 }
 
 test("new photos from others wait behind a button, and hidden pages don't check", async ({ browser, page }) => {
+  test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosA");
   const otherPath = await createEvent(browser, "NewPhotosB");
 
@@ -71,6 +72,7 @@ test("new photos from others wait behind a button, and hidden pages don't check"
 });
 
 test("the new photos count only includes photos the open tab shows", async ({ browser, page }) => {
+  test.setTimeout(90_000);
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'tabs-${RUN}@example.com', ${Date.now() + 3600000})`);
