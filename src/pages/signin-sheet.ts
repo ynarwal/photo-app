@@ -29,6 +29,7 @@ export const SIGNIN_SCRIPT = `<script>${trusted(`
 const sheet = document.getElementById("signin-sheet");
 const form = document.getElementById("signin-form");
 const error = document.getElementById("signin-error");
+const emailInput = form.querySelector("input");
 const formView = document.getElementById("signin-form-view");
 const sentView = document.getElementById("signin-sent-view");
 const resend = document.getElementById("signin-resend");
@@ -82,10 +83,14 @@ document.getElementById("signin-again").addEventListener("click", () => {
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   error.hidden = true;
+  emailInput.removeAttribute("aria-invalid");
   const reply = await requestLink();
   if (!reply.ok) {
     error.textContent = reply.message;
     error.hidden = false;
+    emailInput.setAttribute("aria-invalid", "true");
+    emailInput.setAttribute("aria-describedby", "signin-error");
+    emailInput.focus();
     return;
   }
   formView.hidden = true;
@@ -94,9 +99,11 @@ form.addEventListener("submit", async (e) => {
 });
 const codeForm = document.getElementById("signin-code-form");
 const codeError = document.getElementById("signin-code-error");
+const codeInput = codeForm.querySelector("input");
 codeForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   codeError.hidden = true;
+  codeInput.removeAttribute("aria-invalid");
   const body = new FormData(codeForm);
   body.set("email", new FormData(form).get("email"));
   let reply;
@@ -111,6 +118,9 @@ codeForm.addEventListener("submit", async (e) => {
   }
   codeError.textContent = reply.message;
   codeError.hidden = false;
+  codeInput.setAttribute("aria-invalid", "true");
+  codeInput.setAttribute("aria-describedby", "signin-code-error");
+  codeInput.focus();
 });
 resend.addEventListener("click", async () => {
   resend.disabled = true;

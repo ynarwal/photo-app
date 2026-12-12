@@ -576,6 +576,8 @@ body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-md) 0;
 dialog.sheet button.danger { background: transparent; color: var(--danger-text); border-color: var(--void-red); }
 dialog.sheet button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent) }
 dialog.sheet .error { margin: var(--space-sm) 0; color: var(--danger-text); }
+.field-error { margin: var(--space-xs, 4px) 0 0; font-size: 1rem; color: var(--danger-text); }
+html body input[aria-invalid="true"][name], html body input[aria-invalid="true"][name]:focus { border-color: var(--void-red); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }
 dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--radius-pill); background: var(--muted); opacity: 0.6; pointer-events: none; }

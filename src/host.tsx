@@ -1129,8 +1129,8 @@ export async function createEvent(request: Request, env: Env): Promise<Response>
   if (name.length > EVENT_NAME_MAX) {
     return newEventPage(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`, values, 400);
   }
-  if (!date) return newEventPage("Please choose the event date.", values, 400);
-  if (!isRealDate(date)) return newEventPage("Please enter a valid event date.", values, 400);
+  if (!date) return newEventPage("Please choose the event date.", values, 400, "date");
+  if (!isRealDate(date)) return newEventPage("Please enter a valid event date.", values, 400, "date");
 
   const justMe = form.get("mode") === "just-me" ? 1 : 0;
   const now = Date.now();
@@ -1143,18 +1143,51 @@ export async function createEvent(request: Request, env: Env): Promise<Response>
   return new Response(null, { status: 303, headers: { location: `/host/events/${created!.id}`, "set-cookie": flash } });
 }
 
-function NewEventPage({ error, values }: { error: string; values: { name: string; date: string } }) {
+function NewEventPage({ error, field, values }: { error: string; field: "name" | "date"; values: { name: string; date: string } }) {
+  const nameError = error && field === "name" ? error : "";
+  const dateError = error && field === "date" ? error : "";
   return (
     <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH))} bodyClass="host">
       <AppBar title="New event" />
       <form method="post" action="/host" class="card">
-        {error ? <p role="alert">{error}</p> : null}
         <label>
-          Event name <input type="text" name="name" autofocus enterkeyhint="next" autocapitalize="words" value={values.name} maxlength={EVENT_NAME_MAX} required />
+          Event name{" "}
+          <input
+            type="text"
+            name="name"
+            autofocus={!error || field === "name"}
+            enterkeyhint="next"
+            autocapitalize="words"
+            value={values.name}
+            maxlength={EVENT_NAME_MAX}
+            required
+            aria-invalid={nameError ? "true" : undefined}
+            aria-describedby={nameError ? "name-error" : undefined}
+          />
         </label>
+        {nameError ? (
+          <p id="name-error" class="field-error" role="alert">
+            {nameError}
+          </p>
+        ) : null}
         <label>
-          Date <input type="date" name="date" value={values.date} data-default-today={error ? undefined : ""} required />
+          Date{" "}
+          <input
+            type="date"
+            name="date"
+            value={values.date}
+            data-default-today={error ? undefined : ""}
+            autofocus={field === "date" && !!error}
+            required
+            aria-invalid={dateError ? "true" : undefined}
+            aria-describedby={dateError ? "date-error" : undefined}
+          />
         </label>
+        {dateError ? (
+          <p id="date-error" class="field-error" role="alert">
+            {dateError}
+          </p>
+        ) : null}
         <ModeChoice />
         <button type="submit">Create event</button>
       </form>
@@ -1163,8 +1196,8 @@ function NewEventPage({ error, values }: { error: string; values: { name: string
   );
 }
 
-function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200): Promise<Response> {
-  return renderPage(<NewEventPage error={error} values={values} />, status);
+function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200, field: "name" | "date" = "name"): Promise<Response> {
+  return renderPage(<NewEventPage error={error} field={field} values={values} />, status);
 }
 
 const HOST_HOME_CSS = `
