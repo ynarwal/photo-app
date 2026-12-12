@@ -4,7 +4,7 @@
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
-import { commentInitials, commentTime, keyboardOffset, photoTime } from "../comment-format";
+import { commentInitials, keyboardOffset, recentTime } from "../comment-format";
 
 type ViewerHost = {
   isHost: boolean;
@@ -112,7 +112,7 @@ function show(button: HTMLElement | null) {
   if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
   full.alt = thumb.alt;
   byId("who").textContent = button.dataset.name!;
-  byId("when").textContent = photoTime(Number(button.dataset.at), Date.now());
+  byId("when").textContent = recentTime(Number(button.dataset.at), Date.now());
   const figure = figureOf(button);
   const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
   const place = shownFigures.indexOf(figure) + 1;
@@ -365,7 +365,7 @@ function commentRow(photoId: string, c: Comment): HTMLElement {
   if (c.created_at) {
     const when = document.createElement("time");
     when.dateTime = new Date(c.created_at).toISOString();
-    when.textContent = commentTime(c.created_at, Date.now());
+    when.textContent = recentTime(c.created_at, Date.now());
     row.append(when);
   }
   if (host.isHost) {
