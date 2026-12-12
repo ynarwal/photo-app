@@ -93,7 +93,7 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
 const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
 const settingsSheets = document.getElementById("settings-sheets")!;
 document.addEventListener("click", (e) => {
-  const row = (e.target as Element).closest<HTMLElement>(".setting-row");
+  const row = (e.target as Element).closest<HTMLElement>("[data-sheet]");
   if (row) openSheet(document.getElementById(row.dataset.sheet!) as HTMLDialogElement);
 });
 

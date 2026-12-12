@@ -144,6 +144,22 @@ describe("host event header", () => {
     expect(qrAt).toBe(body.lastIndexOf('<div class="qr">'));
   });
 
+  it("shows the days left once, and offers Extend under the cover only near expiry", async () => {
+    const { id, cookie } = await eventWithCover("hdr-once@example.com", "tok-hdr-once", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body.split("90 days left").length - 1).toBe(1);
+    expect(body).not.toContain("Expires in");
+    expect(body).not.toContain('class="extend-soon"');
+
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?")
+      .bind(Date.now() + 5 * 24 * 60 * 60 * 1000, id)
+      .run();
+    const soon = await (await page(id, cookie)).text();
+    expect(soon.split("days left").length - 1).toBe(1);
+    expect(soon).not.toContain("Expires");
+    expect(soon).toContain('class="extend-soon" data-sheet="extend-sheet"');
+  });
+
   it("keeps the cover box inside the column and makes Open event 48px tall", async () => {
     const { id, cookie } = await eventWithCover("hdr-fit@example.com", "tok-hdr-fit", false);
     const body = await (await page(id, cookie)).text();
