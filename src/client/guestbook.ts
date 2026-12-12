@@ -21,7 +21,7 @@ const isHost = section.dataset.host === "1";
 const voiceMax = Number(section.dataset.voiceMax);
 const tab = byId<HTMLButtonElement>("guestbook-tab");
 const tabCount = byId<HTMLElement>("guestbook-tab-count");
-const tabsNav =byId<HTMLElement>("tabs");
+const tabsNav = byId<HTMLElement>("tabs");
 const list = byId<HTMLOListElement>("gb-list");
 const empty = byId<HTMLElement>("gb-empty");
 const statusLine = byId<HTMLElement>("gb-status");
@@ -109,6 +109,13 @@ async function loadList(isQuiet = false) {
   }
   const data = (await res.json()) as { messages: Message[] };
   statusLine.textContent = "";
+  const isPlaying = [...list.querySelectorAll("audio")].some((a) => !a.paused);
+  if (isQuiet && isPlaying) {
+    // Rebuilding rows would cut off the voice message being played.
+    tabCount.textContent = String(data.messages.length);
+    tabCount.hidden = data.messages.length === 0;
+    return;
+  }
   list.replaceChildren(...data.messages.map(row));
   syncEmpty();
 }
