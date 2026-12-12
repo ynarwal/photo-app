@@ -174,12 +174,24 @@ settingsSheets.addEventListener("change", (e) => {
   field.focus();
 });
 
+function updateNoteCount(note: HTMLTextAreaElement) {
+  const count = note.form!.querySelector<HTMLElement>(".char-count")!;
+  count.textContent = `${note.value.length} / ${count.dataset.max}`;
+  count.classList.toggle("near-limit", note.value.length >= Number(count.dataset.near));
+}
+settingsSheets.addEventListener("input", (e) => {
+  const note = e.target as HTMLTextAreaElement;
+  if (!note.matches(".welcome-form textarea")) return;
+  updateNoteCount(note);
+});
+
 settingsSheets.addEventListener("beforeclose", (e) => {
   const note = (e.target as HTMLElement).querySelector<HTMLTextAreaElement>(".welcome-form textarea");
   const hasUnsavedNote = note !== null && note.value !== note.defaultValue;
   if (!hasUnsavedNote) return;
   if (!confirm("Discard changes?")) return e.preventDefault();
   note.value = note.defaultValue;
+  updateNoteCount(note);
 });
 
 const wrapperSheet =document.getElementById("wrapper-sheet") as HTMLDialogElement;

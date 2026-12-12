@@ -64,6 +64,7 @@ function shortLink(link: string): string {
 }
 const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
 const WELCOME_NOTE_MAX = 280;
+const WELCOME_NOTE_NEAR = 250;
 const COVER_PHOTOS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cover-photos$/;
 const COVER_PAGE_SIZE = 30;
 const JUST_ME_PATH_PATTERN = /^\/host\/events\/(\d+)\/just-me$/;
@@ -512,6 +513,8 @@ dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent)
 textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 textarea:focus { outline: none; border-color: var(--accent); }
 .welcome-form .note { margin-top: 0; }
+.welcome-form .char-count { margin-top: 4px; text-align: right; }
+.welcome-form .char-count.near-limit { color: var(--void-red); }
 a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
@@ -731,6 +734,9 @@ function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
           {event.welcome_note ?? ""}
         </textarea>
       </label>
+      <p class="note char-count" data-max={WELCOME_NOTE_MAX} data-near={WELCOME_NOTE_NEAR}>
+        {(event.welcome_note ?? "").length} / {WELCOME_NOTE_MAX}
+      </p>
       <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
       <CoverPicker event={event} hasPhotos={hasPhotos} />
       <button type="submit">
