@@ -1,4 +1,5 @@
 import { raw } from "hono/html";
+import { CAMERA_PLUS_ICON, CHECK_ICON, CLOCK_ICON, CLOSE_ICON, COMMENT_ICON, DELETE_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
 import { commentInitials, commentTime, keyboardOffset, photoTime } from "./comment-format";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
@@ -47,7 +48,6 @@ async function namePrompt(request: Request, env: Env, event: EventRow, value = "
 export type PhotoRow = { pending: number; id: string; guest_name: string; created_at: number; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number };
 export type AlbumRow = { id: number; name: string };
 
-const DELETE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 const SYMBOL_ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"';
 // The paths live once in ICON_SPRITE; every tile and button just points at them.
 const HEART = `<svg ${SYMBOL_ATTRS}><use href="#icon-heart"/></svg>`;
@@ -57,14 +57,6 @@ const ICON_SPRITE =
   '<symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol>' +
   '<symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>' +
   "</svg>";
-const COMMENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>';
-const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
-const PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/></svg>';
-const FILTER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>';
-const CLOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>';
-const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
 function likeLabel(name: string, count: number): string {
   return `Like photo by ${name}, ${count} ${count === 1 ? "like" : "likes"}`;
@@ -647,7 +639,7 @@ export function EventDocument({ p }: { p: PageProps }) {
         </div>
         <input type="file" id="pick" accept="image/*" multiple hidden />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly}>
-          {raw(CAMERA_ICON)}
+          {raw(CAMERA_PLUS_ICON)}
         </button>
       </div>
       <script dangerouslySetInnerHTML={{ __html: clientScript(p) }} />

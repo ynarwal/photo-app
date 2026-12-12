@@ -1,9 +1,8 @@
 import { raw } from "hono/html";
+import { DELETE_ICON, MIC_ICON, PEN_ICON } from "./icons";
 import { clientScriptUrl } from "./client-scripts";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./guestbook";
 
-const PEN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
-const MIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
 
 const GUESTBOOK_CSS = `
 #guestbook { display: none; }
@@ -71,6 +70,7 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
         <p class="hint">Notes and voice messages for the hosts. Everyone in the event can read them.</p>
         <p id="gb-status" class="hint" role="status"></p>
         <ol id="gb-list"></ol>
+        <template id="gb-delete-icon">{raw(DELETE_ICON)}</template>
         <p id="gb-empty" hidden>
           No notes yet. Be the first to leave one.
         </p>

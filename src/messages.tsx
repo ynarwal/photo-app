@@ -50,7 +50,6 @@ export function readyMessages(event: MessageEvent): ReadyMessage[] {
   ];
 }
 
-export const MESSAGES_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>';
 
 export const MESSAGES_CSS = `
 #messages-sheet .sheet-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
