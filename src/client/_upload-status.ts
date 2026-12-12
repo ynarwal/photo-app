@@ -8,6 +8,7 @@ export type Elements = {
   announcer: Line;
   makeRetryButton(): Line & { type: string; addEventListener(name: "click", onClick: () => void): void };
   retryAll(): void;
+  onAllUploaded?(): void;
 };
 
 const SUCCESS_STATUS_MS = 4000;
@@ -18,7 +19,7 @@ function warnBeforeLeaving(event: { preventDefault(): void; returnValue: unknown
   event.returnValue = "";
 }
 
-export function createUploadStatus({ status, announcer, makeRetryButton, retryAll }: Elements): (counts: Counts) => void {
+export function createUploadStatus({ status, announcer, makeRetryButton, retryAll, onAllUploaded }: Elements): (counts: Counts) => void {
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   let announcedStep = -1;
 
@@ -43,6 +44,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
     if (!failed && !blocked) {
       status.textContent = "All " + total + " uploaded";
       announce(status.textContent);
+      onAllUploaded?.();
       hideTimer = setTimeout(() => {
         status.hidden = true;
       }, SUCCESS_STATUS_MS);

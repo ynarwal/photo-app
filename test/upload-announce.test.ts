@@ -46,3 +46,22 @@ it("announces a single photo at the start and the end", async () => {
   step(1, 1);
   expect(spoken).toEqual(["Uploading 1 of 1", "All 1 uploaded"]);
 });
+
+it("calls onAllUploaded once when a batch finishes, not while uploading or after failures", () => {
+  let buzzes = 0;
+  const element = () => ({ hidden: true, textContent: "", replaceChildren() {} });
+  const show = createUploadStatus({
+    status: element(),
+    announcer: element(),
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener() {} }),
+    retryAll: () => {},
+    onAllUploaded: () => buzzes++,
+  });
+  show({ total: 2, finished: 0, failed: 0, blocked: 0, waitingOnLimit: false });
+  show({ total: 2, finished: 1, failed: 0, blocked: 0, waitingOnLimit: false });
+  expect(buzzes).toBe(0);
+  show({ total: 2, finished: 1, failed: 1, blocked: 0, waitingOnLimit: false });
+  expect(buzzes).toBe(0);
+  show({ total: 2, finished: 2, failed: 0, blocked: 0, waitingOnLimit: false });
+  expect(buzzes).toBe(1);
+});
