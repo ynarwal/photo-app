@@ -142,6 +142,12 @@ it("sets sheet legends in the body face and hides the reveal sheet legend visual
   expect(html).toContain('<legend class="visually-hidden">When guests see photos</legend>');
 });
 
+it("shows a grabber bar on phone bottom sheets and hides it on wide screens", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  expect(page).toContain('dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm);');
+  expect(page).toContain("@media (min-width: 600px) {\n  dialog.sheet::before, #delete-sheet::before { display: none; }");
+});
+
 it("fades the end of the event tab row so a tab cut off by the filter and Select buttons reads as scrollable", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent);");
