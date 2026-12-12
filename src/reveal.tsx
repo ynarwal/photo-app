@@ -100,7 +100,7 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
   return (
     <form method="post" action={`/host/events/${eventId}/reveal`} class="reveal">
       <fieldset class="mode">
-        <legend>When guests see photos</legend>
+        <legend class="visually-hidden">When guests see photos</legend>
         <RevealChoice value="now" checked={reveal.mode === "now"} label="Right away" note="Everyone sees each photo as soon as it's added." />
         <RevealChoice value="at" checked={reveal.mode === "at"} label="At a time I pick" note="A surprise: until then each guest sees only their own photos." />
         <div class="reveal-time" hidden={reveal.mode !== "at"}>

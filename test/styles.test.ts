@@ -109,6 +109,19 @@ it("hides the empty-state prompt while the first photo uploads and rings focused
   expect(page).toContain("body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
 });
 
+it("sets sheet legends in the body face and hides the reveal sheet legend visually", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const rule = page.split("\n").find((line) => line.startsWith("dialog.sheet legend {"));
+  expect(rule).toBeDefined();
+  expect(rule).not.toContain("--muted-dark");
+  expect(rule).not.toContain("--font-wrapper");
+  expect(rule).not.toContain("uppercase");
+  expect(page).toContain("dialog.sheet legend.visually-hidden { position: absolute;");
+  const { RevealForm } = await import("../src/reveal");
+  const html = String(RevealForm({ eventId: 1, columns: { reveal_mode: "now", reveal_at: null } }));
+  expect(html).toContain('<legend class="visually-hidden">When guests see photos</legend>');
+});
+
 it("fades the end of the event tab row so a tab cut off by the filter and Select buttons reads as scrollable", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   expect(page).toContain("padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent);");
