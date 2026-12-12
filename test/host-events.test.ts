@@ -126,6 +126,7 @@ describe("host events", () => {
     await addPhoto("Cover party", newer, 2000);
     const page = await list(cookie);
     expect(page).toContain(`<img class="cover" src="/e/${event!.share_token}/photos/${newer}/thumb"`);
+    expect(page).toContain('style="border-left: 4px solid #1f4fd8"');
     expect(page).not.toContain(older);
     expect(page).toContain("· 2 photos</small>");
     expect(page).not.toContain('class="cover" aria-hidden');
