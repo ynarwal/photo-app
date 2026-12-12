@@ -24,6 +24,50 @@ async function photoIds(token: string): Promise<string[]> {
   return ((await response.json()) as { ids: string[] }).ids;
 }
 
+describe("slideshow photos after a given photo", () => {
+  it("lists only newer photos, all of them for an unknown id, and still hides unapproved ones", async () => {
+    const token = "d4".repeat(16);
+    await addEvent(token, "After");
+    await upload(token);
+    await upload(token);
+    await upload(token);
+    const all = await photoIds(token);
+    expect(all).toHaveLength(3);
+    const after = async (id: string) => ((await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos?after=${id}`)).json()) as { ids: string[] }).ids;
+    expect(await after(all[0]!)).toEqual([all[1], all[2]]);
+    expect(await after(all[2]!)).toEqual([]);
+    expect(await after("missing")).toEqual(all);
+    await env.DB.prepare("UPDATE photos SET approved = 0 WHERE id = ?").bind(all[2]).run();
+    expect(await after(all[0]!)).toEqual([all[1]]);
+  });
+});
+
+describe("slideshow photos after a given photo before the reveal", () => {
+  it("shows a guest without access only their own photos", async () => {
+    const token = "d5".repeat(16);
+    await addEvent(token, "Surprise");
+    await env.DB.prepare("UPDATE events SET reveal_mode = 'at', reveal_at = ? WHERE share_token = ?").bind(Date.now() + 3600_000, token).run();
+    const annCookie = `guest_name=Ann; guest_id_${token}=aaaaaaaa-1111-1111-1111-111111111111`;
+    const bobCookie = `guest_name=Bob; guest_id_${token}=bbbbbbbb-2222-2222-2222-222222222222`;
+    const send = async (cookie: string, byte: number) => {
+      const body = new FormData();
+      body.append("original", new File([new Uint8Array([byte])], "a.jpg", { type: "image/jpeg" }));
+      body.append("thumb", new File([new Uint8Array([1])], "t.jpg", { type: "image/jpeg" }));
+      const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
+      return ((await res.json()) as { id: string }).id;
+    };
+    const annFirst = await send(annCookie, 71);
+    const annSecond = await send(annCookie, 72);
+    const bobPhoto = await send(bobCookie, 73);
+    const after = async (cookie: string) => {
+      const res = await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos?after=${annFirst}`, { headers: { cookie } });
+      return ((await res.json()) as { ids: string[] }).ids;
+    };
+    expect(await after(bobCookie)).toEqual([bobPhoto]);
+    expect(await after(annCookie)).toEqual([annSecond]);
+  });
+});
+
 describe("slideshow", () => {
   it("serves the page without asking for a name", async () => {
     const token = "c3".repeat(16);
