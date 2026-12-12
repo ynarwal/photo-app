@@ -174,7 +174,15 @@ settingsSheets.addEventListener("change", (e) => {
   field.focus();
 });
 
-const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement;
+settingsSheets.addEventListener("beforeclose", (e) => {
+  const note = (e.target as HTMLElement).querySelector<HTMLTextAreaElement>(".welcome-form textarea");
+  const hasUnsavedNote = note !== null && note.value !== note.defaultValue;
+  if (!hasUnsavedNote) return;
+  if (!confirm("Discard changes?")) return e.preventDefault();
+  note.value = note.defaultValue;
+});
+
+const wrapperSheet =document.getElementById("wrapper-sheet") as HTMLDialogElement;
 const wrapperForm = wrapperSheet.querySelector("form")!;
 wrapperForm.addEventListener("submit", (e) => {
   e.preventDefault();
