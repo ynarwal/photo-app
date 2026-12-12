@@ -642,13 +642,27 @@ document.addEventListener("visibilitychange", checkNewPhotos);
 const TOAST_MS = 4000;
 const toastEl = byId("toast");
 let toastTimer = 0;
-function showToast(message: string): void {
+function showToast(message: string, ms = TOAST_MS): void {
   toastEl.textContent = message;
   if (toastEl.matches(":popover-open")) toastEl.hidePopover();
   toastEl.showPopover();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.hidePopover(), TOAST_MS);
+  toastTimer = setTimeout(() => toastEl.hidePopover(), ms);
 }
+
+const LINK_COPIED_MS = 2000;
+document.getElementById("invite-someone")?.addEventListener("click", async (e) => {
+  const { link, name } = (e.currentTarget as HTMLElement).dataset;
+  if (!link) return;
+  if (navigator.share) {
+    await navigator.share({ title: name, text: name, url: link }).catch(() => {});
+    return;
+  }
+  const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
+  if (!isCopied) return;
+  meSheet.close();
+  showToast("Link copied", LINK_COPIED_MS);
+});
 
 // Select mode
 const SHARE_MAX = 10;
