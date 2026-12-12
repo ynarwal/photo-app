@@ -1,4 +1,5 @@
 import { raw } from "hono/html";
+import { commentInitials, commentTime } from "./comment-format";
 import { sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { badRequest, formatEventDate, manifestResponse, notFound, photoCount } from "./html";
@@ -297,16 +298,21 @@ function Viewer({ isHost }: { isHost: boolean }) {
         <p id="highlight-note" role="status"></p>
         <div id="viewer-bar">
           <div class="info">
-            <span id="who"></span>
+            <div class="who-box">
+              <span id="who"></span>
+              <span id="position"></span>
+            </div>
             <div class="actions">
               <button type="button" id="comments-btn" class="pill" aria-label="Comments">
                 {raw(COMMENT_ICON)}
+                <span class="label">Comment</span>
                 <span class="n" id="comments-btn-count">
                   0
                 </span>
               </button>
               <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
                 {raw(HEART)}
+                <span class="label">Like</span>
                 <span class="n">0</span>
               </button>
               {isHost ? (
@@ -316,9 +322,11 @@ function Viewer({ isHost }: { isHost: boolean }) {
               ) : null}
               <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>
                 {raw(DELETE_ICON)}
+                <span class="label">Delete</span>
               </button>
               <a id="download" class="pill" href="#" download aria-label="Download">
                 {raw(DOWNLOAD_ICON)}
+                <span class="label">Download</span>
               </a>
             </div>
           </div>
@@ -930,6 +938,9 @@ function show(button) {
   full.src = shown;
   full.alt = button.querySelector("img").alt;
   document.getElementById("who").textContent = button.dataset.name;
+  const shownFigures = [...grid.children].filter((f) => f.tagName === "FIGURE" && !f.hidden && f.querySelector("button.open"));
+  const place = shownFigures.indexOf(button.closest("figure")) + 1;
+  document.getElementById("position").textContent = place > 0 ? place + " of " + shownFigures.length : "";
   document.getElementById("delete").hidden = !IS_HOST && button.closest("figure").dataset.mine !== "1";
   document.getElementById("download").href = base + "?download=1";
   const figure = button.closest("figure");
@@ -1032,12 +1043,27 @@ viewer.addEventListener("cancel", (e) => {
 });
 WIDE.addEventListener("change", () => { if (WIDE.matches) { commentsPanel.classList.remove("open"); commentsScrim.hidden = true; } });
 function commentsUrl(id) { return "/e/${event.share_token}/photos/" + id + "/comments"; }
+${commentInitials.toString()}
+${commentTime.toString()}
 function commentRow(photoId, c) {
-  const row = document.createElement("p");
+  const row = document.createElement("div");
+  row.className = "comment";
+  const avatar = document.createElement("span");
+  avatar.className = "avatar";
+  avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = commentInitials(c.guest_name);
+  const text = document.createElement("p");
   const by = document.createElement("span");
   by.className = "by";
   by.textContent = c.guest_name;
-  row.append(by, document.createTextNode(c.body));
+  text.append(by, document.createTextNode(c.body));
+  row.append(avatar, text);
+  if (c.created_at) {
+    const when = document.createElement("time");
+    when.dateTime = new Date(c.created_at).toISOString();
+    when.textContent = commentTime(c.created_at, Date.now());
+    row.append(when);
+  }
   if (IS_HOST) {
     const del = document.createElement("button");
     del.type = "button";

@@ -233,7 +233,7 @@ async function photoInEvent(request: Request, env: Env, token: string, id: strin
 
 async function listComments(request: Request, env: Env, token: string, id: string): Promise<Response> {
   if (!(await photoInEvent(request, env, token, id))) return notFound();
-  const rows = await env.DB.prepare("SELECT id, guest_name, body FROM comments WHERE photo_id = ? ORDER BY id").bind(id).all();
+  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at FROM comments WHERE photo_id = ? ORDER BY id").bind(id).all();
   return Response.json({ comments: rows.results });
 }
 
@@ -247,10 +247,11 @@ async function addComment(request: Request, env: Env, token: string, id: string)
   const body = typeof raw === "string" ? raw.trim() : "";
   if (!body) return badRequest("Write a comment first.");
   if (body.length > COMMENT_MAX) return badRequest(`Comments must be ${COMMENT_MAX} characters or fewer.`);
+  const createdAt = Date.now();
   const row = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
-    .bind(id, name, body, Date.now())
+    .bind(id, name, body, createdAt)
     .first<{ id: number }>();
-  return Response.json({ id: row!.id, guest_name: name, body }, { status: 201 });
+  return Response.json({ id: row!.id, guest_name: name, body, created_at: createdAt }, { status: 201 });
 }
 
 async function deleteComment(request: Request, env: Env, token: string, id: string, commentId: string): Promise<Response> {

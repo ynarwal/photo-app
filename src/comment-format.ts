@@ -1,0 +1,19 @@
+// Both functions are copied into the page script with toString(), so they must not use anything outside themselves.
+
+export function commentInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.slice(0, 2).map((word) => Array.from(word)[0]);
+  return letters.join("").toUpperCase() || "?";
+}
+
+export function commentTime(createdAt: number, now: number): string {
+  const minutes = Math.floor((now - createdAt) / 60000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return minutes + "m";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return hours + "h";
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "yesterday";
+  if (days < 30) return days + "d";
+  return new Date(createdAt).toLocaleDateString();
+}
