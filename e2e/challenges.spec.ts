@@ -32,6 +32,7 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   const challenge = page.locator("#challenges .challenge", { hasText: "The cake" });
   await expect(challenge).toBeVisible();
   await expect(page.locator("#challenges-tally")).toHaveText("0 of 1 done");
+  await expect(challenge.locator(".count")).toHaveText("Be the first");
 
   const chooser = page.waitForEvent("filechooser");
   await challenge.click();
@@ -41,12 +42,14 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   await (await chooser).setFiles([{ name: "cake.png", mimeType: "image/png", buffer: PNG }]);
 
   await expect(challenge).toHaveClass(/done/);
+  await expect(challenge.locator(".count")).toHaveText("1 photo");
   await expect(page.locator("#challenges-tally")).toHaveText("1 of 1 done");
   await expect(page.getByRole("button", { name: "The cake", pressed: true })).toBeVisible();
   await expect(page.locator("#grid figure:visible")).toHaveCount(1);
 
   await page.reload();
   await expect(page.locator("#challenges .challenge.done")).toContainText("The cake");
+  await expect(page.locator("#challenges .challenge.done .count")).toHaveText("1 photo");
   await page.locator("#tabs").getByRole("button", { name: "The cake" }).click();
   await expect(page.locator("#grid figure:visible")).toHaveCount(1);
 });

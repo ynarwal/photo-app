@@ -20,16 +20,16 @@ export const CHALLENGE_SUGGESTIONS = [
   "The moment you’ll remember",
 ];
 
-export type Challenge = { id: number; name: string; done: number };
+export type Challenge = { id: number; name: string; done: number; photos: number };
 type ChallengeAction = "up" | "down" | "remove";
 type HostChallenge = { id: number; name: string };
 
 
-export function challengesStatement(env: Env, eventId: number, gid: string): D1PreparedStatement {
+export function challengesStatement(env: Env, eventId: number, gid: string, everyone: boolean): D1PreparedStatement {
   return env.DB.prepare(
-    `SELECT id, name, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND (guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS done
+    `SELECT id, name, (SELECT COUNT(*) FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND ((approved = 1 AND ?3 = 1) OR guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS photos, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND (guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS done
     FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL ORDER BY challenge_position`,
-  ).bind(gid, eventId);
+  ).bind(gid, eventId, everyone ? 1 : 0);
 }
 
 
@@ -50,10 +50,17 @@ body.event > #challenges { margin: var(--space-sm) 0 0; }
 #challenges .done .mark { background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 #challenges .done .mark .tick { display: inline-flex; }
 #challenges .mark .add-icon { display: inline-flex; }
-#challenges .prompt { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#challenges .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#challenges .count { color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+#challenges .prompt { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 900px) { #challenges ul { flex-wrap: wrap; overflow: visible; } }
 @media (prefers-reduced-motion: reduce) { #challenges .challenge { transition: none; } }
 `;
+
+function challengeCount(photos: number): string {
+  if (photos === 0) return "Be the first";
+  return photos === 1 ? "1 photo" : `${photos} photos`;
+}
 
 export function ChallengeStrip({ challenges }: { challenges: Challenge[] }) {
   const done = challenges.filter((c) => c.done === 1).length;
@@ -73,7 +80,10 @@ export function ChallengeStrip({ challenges }: { challenges: Challenge[] }) {
                 <span class="add-icon">{raw(CAMERA_PLUS_ICON)}</span>
                 <span class="tick">{raw(CHECK_ICON)}</span>
               </span>
-              <span class="prompt">{c.name}</span>
+              <span class="text">
+                <span class="prompt">{c.name}</span>
+                <span class="count" data-count={c.photos}>{challengeCount(c.photos)}</span>
+              </span>
               <span id={`challenge-state-${c.id}`} hidden>
                 {c.done === 1 ? "Done. Tap to add another photo." : "Tap to add a photo."}
               </span>
