@@ -1160,7 +1160,6 @@ function syncSelection() {
 function setSelecting(on) {
   document.body.classList.toggle("selecting", on);
   selectBar.hidden = !on;
-  menuSheet.close();
   for (const b of grid.querySelectorAll("button.open")) {
     if (on) b.setAttribute("aria-pressed", "false"); else b.removeAttribute("aria-pressed");
   }
