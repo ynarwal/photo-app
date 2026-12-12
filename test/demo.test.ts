@@ -33,8 +33,9 @@ describe("the sample event", () => {
     const page = await (await get("/demo")).text();
     expect(page).toContain("This is a sample. Make your own event to add photos.");
     expect(page).toContain('<a id="demo-make" class="button" href="/login">Make your own event</a>');
-    expect(page.indexOf('id="demo-sheet"')).toBeLessThan(page.indexOf("const IS_HOST"));
-    expect(page.lastIndexOf("demoSheet.showModal()")).toBeGreaterThan(page.indexOf("const IS_HOST"));
+    const guestScript = page.indexOf('src="/assets/guest.');
+    expect(page.indexOf('id="demo-sheet"')).toBeLessThan(guestScript);
+    expect(page.lastIndexOf("demoSheet.showModal()")).toBeGreaterThan(guestScript);
   });
 
   it("sends a signed-in host from the sample straight to a new event", async () => {

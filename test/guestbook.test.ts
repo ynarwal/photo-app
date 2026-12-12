@@ -151,7 +151,8 @@ describe("the event page", () => {
     expect(page).toContain('id="guestbook-tab"');
     expect(page).toContain('id="gb-sheet"');
     expect(page).not.toContain('id="gb-delete-sheet"');
-    expect(page).toContain('sheet.querySelectorAll("input, textarea, button")');
+    const guestUrl = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(page)![1]!;
+    expect(await (await exports.default.fetch(`${ORIGIN}${guestUrl}`)).text()).toContain('querySelectorAll("input, textarea, button")');
     const justMe = await makeEvent({ justMe: true });
     const viewOnly = await (await exports.default.fetch(`${ORIGIN}/e/${justMe.token}`, { headers: { cookie: "guest_name=Ann" } })).text();
     expect(viewOnly).not.toContain('id="guestbook-tab"');

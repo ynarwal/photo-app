@@ -85,25 +85,6 @@ export function ChallengeStrip({ challenges }: { challenges: Challenge[] }) {
   );
 }
 
-// Runs inside the event page's inline script, so it can use selectAlbum, askName, pick and GUEST.
-export const CHALLENGE_STRIP_SCRIPT = `
-for (const button of document.querySelectorAll("#challenges .challenge")) {
-  button.addEventListener("click", () => {
-    selectAlbum(button.dataset.album);
-    if (GUEST) { pick.click(); return; }
-    askName("Who's taking these?", () => pick.click());
-  });
-}
-function markChallengeDone(album) {
-  const button = document.querySelector('#challenges .challenge[data-album="' + album + '"]');
-  if (!button || button.classList.contains("done")) return;
-  button.classList.add("done");
-  document.getElementById("challenge-state-" + album).textContent = "Done. Tap to add another photo.";
-  const tally = document.getElementById("challenges-tally");
-  tally.textContent = document.querySelectorAll("#challenges .challenge.done").length + " of " + tally.dataset.total + " done";
-}
-`;
-
 export const CHALLENGE_SECTION_CSS = `
 #challenges ol { margin: var(--space-sm) 0 0; padding: 0; list-style: none; }
 #challenges li { display: flex; align-items: center; gap: var(--space-xs); min-height: 52px; border-top: 1px solid var(--line); }
