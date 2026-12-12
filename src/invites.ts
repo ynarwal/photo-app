@@ -1,5 +1,6 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
+import { emailHtml } from "./email";
 import { EVENT_LIVE } from "./expiry";
 import { joinScreen } from "./join";
 import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./html";
@@ -29,8 +30,10 @@ export async function setInviteOnly(request: Request, env: Env, id: string): Pro
   return updated.meta.changes === 0 ? notFound() : redirect(`/host/events/${id}`);
 }
 
-function sendInviteEmail(env: Env, eventName: string, guestEmail: string, inviteToken: string): Promise<Response> {
+function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, guestEmail: string, inviteToken: string): Promise<Response> {
+  const eventName = event.name;
   const link = `${SHARE_ORIGIN}/i/${inviteToken}`;
+  const intro = `You're invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
   return fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
@@ -39,6 +42,12 @@ function sendInviteEmail(env: Env, eventName: string, guestEmail: string, invite
       to: guestEmail,
       subject: `You're invited to ${eventName}`,
       text: `You're invited to the photo event "${eventName}". Open your personal link to view and add photos:\n\n${link}\n\nThis link is only for you. Please don't share it.`,
+      html: emailHtml({
+        eventName,
+        wrapper: event.wrapper,
+        paragraphs: [intro, "This link is only for you. Please don't share it."],
+        button: { label: "Open the event", url: link },
+      }),
     }),
   });
 }
@@ -46,7 +55,7 @@ function sendInviteEmail(env: Env, eventName: string, guestEmail: string, invite
 export async function addInvite(request: Request, env: Env, id: string): Promise<Response> {
   const hostEmail = await sessionEmail(request, env);
   if (!hostEmail) return Response.redirect(new URL("/login", request.url).href, 302);
-  const event = await env.DB.prepare("SELECT id, name FROM events WHERE id = ? AND host_email = ?").bind(id, hostEmail).first<{ id: number; name: string }>();
+  const event = await env.DB.prepare("SELECT id, name, wrapper FROM events WHERE id = ? AND host_email = ?").bind(id, hostEmail).first<{ id: number; name: string; wrapper: string }>();
   if (!event) return notFound();
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
@@ -56,7 +65,7 @@ export async function addInvite(request: Request, env: Env, id: string): Promise
     .bind(event.id, guestEmail, newShareToken(), Date.now())
     .run();
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
-  const sent = await sendInviteEmail(env, event.name, guestEmail, invite!.token);
+  const sent = await sendInviteEmail(env, event, guestEmail, invite!.token);
   if (!sent.ok) return badRequest("We couldn't send the invitation. Please try again.", 502);
   return redirect(`/host/events/${id}`);
 }
@@ -123,13 +132,13 @@ function emailPage(title: string, lead: string): Response {
 
 // Answers the same for every address, so the page never reveals who is invited.
 async function requestInviteLink(request: Request, env: Env, shareToken: string): Promise<Response> {
-  const event = await env.DB.prepare(`SELECT id, name FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`)
+  const event = await env.DB.prepare(`SELECT id, name, wrapper FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`)
     .bind(shareToken, Date.now())
-    .first<{ id: number; name: string }>();
+    .first<{ id: number; name: string; wrapper: string }>();
   if (!event) return notFound();
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
-  if (invite) await sendInviteEmail(env, event.name, guestEmail, invite.token).catch(() => null);
+  if (invite) await sendInviteEmail(env, event, guestEmail, invite.token).catch(() => null);
   return emailPage("Check your email", "If that address is invited, we've sent it a personal link.");
 }

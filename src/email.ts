@@ -1,0 +1,58 @@
+import { APP_NAME, escapeHtml } from "./html";
+import { WRAPPERS, parseWrapper } from "./wrapper";
+
+const THUMB_SIZE = 130;
+const MAX_THUMBS = 4;
+const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const BAND_FONT = "'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif";
+
+export type EmailContent = {
+  // The event's name, shown in the band. Sign-in has no event and shows the app name.
+  eventName?: string;
+  // The event's wrapper colour name; unknown or missing means cobalt.
+  wrapper?: string | null;
+  paragraphs: string[];
+  thumbUrls?: string[];
+  button: { label: string; url: string };
+  // A quieter link under the button, such as "Download every photo".
+  secondary?: { intro: string; label: string; url: string };
+  unsubscribeUrl?: string;
+};
+
+function paragraph(text: string): string {
+  return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#0f1115;">${escapeHtml(text)}</td></tr>`;
+}
+
+function thumbRow(urls: string[]): string {
+  const cells = urls
+    .slice(0, MAX_THUMBS)
+    .map((url, i) => {
+      const gap = i === 0 ? "" : "padding-left:2px;";
+      return `<td style="${gap}font-size:0;line-height:0;"><img src="${escapeHtml(url)}" width="${THUMB_SIZE}" height="${THUMB_SIZE}" alt="" style="display:block;width:${THUMB_SIZE}px;height:${THUMB_SIZE}px;object-fit:cover;border:0;"></td>`;
+    })
+    .join("");
+  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr>`;
+}
+
+function buttonRow(label: string, url: string, fill: string): string {
+  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:8px;background:${fill};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:700;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
+  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${fill}" style="border-radius:8px;">${link}</td></tr></table></td></tr>`;
+}
+
+export function emailHtml(content: EmailContent): string {
+  const wrapper = WRAPPERS[parseWrapper(content.wrapper)];
+  const name = escapeHtml(content.eventName ?? APP_NAME);
+  const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${BAND_FONT};font-size:22px;line-height:28px;font-weight:800;text-transform:uppercase;color:#ffffff;">${name}</td></tr>`;
+  const rows = content.paragraphs.map(paragraph).join("");
+  const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls) : "";
+  const secondary = content.secondary
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#0f1115;">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${wrapper.fill};">${escapeHtml(content.secondary.label)}</a></td></tr>`
+    : "";
+  const unsubscribe = content.unsubscribeUrl
+    ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:#5b606b;">Unsubscribe</a>`
+    : "";
+  const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:#5b606b;">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
+  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url, wrapper.fill)}${secondary}${footer}</table>`;
+  const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f4f5f7;">${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
+}
