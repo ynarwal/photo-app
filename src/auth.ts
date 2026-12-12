@@ -47,7 +47,17 @@ function sessionCookie(value: string, maxAge: number): string {
   return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
 }
 
-export async function sessionEmail(request: Request, env: Env): Promise<string | null> {
+const SESSION_LOOKUPS = new WeakMap<Request, Promise<string | null>>();
+
+export function sessionEmail(request: Request, env: Env): Promise<string | null> {
+  const cached = SESSION_LOOKUPS.get(request);
+  if (cached) return cached;
+  const lookup = findSessionEmail(request, env);
+  SESSION_LOOKUPS.set(request, lookup);
+  return lookup;
+}
+
+async function findSessionEmail(request: Request, env: Env): Promise<string | null> {
   const token = getCookie(request, SESSION_COOKIE);
   if (!token) return null;
   const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?")
