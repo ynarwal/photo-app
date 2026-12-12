@@ -195,6 +195,29 @@ describe("guestbook zip", () => {
   });
 });
 
+describe("photos zip", () => {
+  const get = async (token: string, cookie: string) => {
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip`, { headers: { cookie } });
+    expect(res.status).toBe(200);
+    return new TextDecoder("latin1").decode(await res.arrayBuffer());
+  };
+
+  it("adds a guestbook folder for the host and not for guests", async () => {
+    const { token } = await makeEvent();
+    await postNote(token, "Congratulations!", "guest_name=Ann");
+    await postVoice(token, WEBM, "audio/webm", "5", "guest_name=Bo");
+
+    const hostZip = await get(token, await hostCookie());
+    expect(hostZip).toContain("guestbook/guestbook.txt");
+    expect(hostZip).toContain("Congratulations!");
+    expect(hostZip).toMatch(/guestbook\/bo-[0-9a-f]{8}\.webm/);
+
+    const guestZip = await get(token, "guest_name=Ann");
+    expect(guestZip).not.toContain("guestbook/");
+    expect(guestZip).not.toContain("Congratulations!");
+  });
+});
+
 describe("expiry", () => {
   it("deletes the guestbook rows and recordings with the event", async () => {
     const { id, token } = await makeEvent();
