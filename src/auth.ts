@@ -105,7 +105,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
       subject: "Your sign-in link",
       ...emailBody({
         preheader: "Your sign-in link, valid for 15 minutes",
-        paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes."],
+        paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
         button: { label: "Sign in", url: link },
         code: { intro: "Or type this code where you asked for the link:", digits: code },
       }),
