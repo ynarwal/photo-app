@@ -42,10 +42,38 @@ test("the Create an event pill is visible without scrolling on a phone", async (
 
 test("the cobalt band is at the top and the mock-up comes before How it works", async ({ page }) => {
   await page.goto("/");
-  const band = await page.locator("header.appbar").boundingBox();
+  const band = await page.locator("header.band").boundingBox();
   expect(band!.y).toBe(0);
   expect(band!.y + band!.height).toBeLessThanOrEqual(740);
   const phone = await page.locator(".phone").boundingBox();
   const how = await page.getByRole("heading", { name: "How it works" }).boundingBox();
   expect(phone!.y).toBeLessThan(how!.y);
 });
+
+for (const width of [360, 1280]) {
+  test(`the hero band is full-bleed cobalt with the headline and sign-in inside at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const band = page.locator("header.band");
+    const style = await band.evaluate((el) => {
+      const css = getComputedStyle(el);
+      const token = getComputedStyle(document.documentElement).getPropertyValue("--wrapper-cobalt").trim();
+      const probe = document.createElement("i");
+      probe.style.color = token;
+      document.body.append(probe);
+      const cobalt = getComputedStyle(probe).color;
+      probe.remove();
+      return { background: css.backgroundColor, cobalt, border: css.borderBottomWidth };
+    });
+    expect(style.background).toBe(style.cobalt);
+    expect(style.border).toBe("3px");
+    const box = await band.boundingBox();
+    expect(box!.x).toBe(0);
+    expect(box!.width).toBe(width);
+    await expect(band.getByRole("heading", { name: "One link for everyone's photos." })).toBeVisible();
+    await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
+    await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
+    await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(page.locator(".appbar")).toHaveCount(0);
+  });
+}

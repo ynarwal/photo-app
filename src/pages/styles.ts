@@ -386,10 +386,17 @@ body.event #progress > * { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }
 body.landing { --pad: max(var(--space-md), calc((100% - 60rem) / 2 + var(--space-md))); max-width: none; padding: 0; }
 body.landing > footer, .landing main > :not(.closing) { margin-inline: var(--pad); }
-.landing .appbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); margin-inline: 0; padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--pad) var(--space-md); background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); }
-.landing .appbar strong { font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
-.landing .appbar a { min-height: 44px; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
-.landing .appbar a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+.landing .band { padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--pad) var(--space-xl); background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); }
+.landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.landing .brand strong { font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
+.landing .brand a { display: inline-flex; align-items: center; min-height: 44px; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; text-decoration: none; }
+.landing .brand a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+.landing .band h1 { font: 800 2.25rem/1.05 var(--font-wrapper); letter-spacing: 0.01em; text-transform: uppercase; }
+.landing .band a.cta { background: var(--print-white); border-color: var(--print-white); color: var(--ink); }
+.landing .band a.cta.ghost { background: transparent; color: var(--print-white); }
+.landing .band a.cta:hover { background: color-mix(in srgb, var(--print-white) 85%, var(--wrapper-cobalt)); }
+.landing .band a.cta.ghost:hover { background: color-mix(in srgb, var(--print-white) 15%, transparent); }
+.landing .band a.cta:focus-visible { outline-color: var(--print-white); }
 .landing ::selection { background: var(--wrapper-cobalt); color: var(--print-white); }
 .landing h1 { font-size: 2.25rem; line-height: 1.08; letter-spacing: -0.02em; margin: var(--space-lg) 0 var(--space-md); text-wrap: balance; }
 .landing h2 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 var(--space-md); text-wrap: balance; }
@@ -437,8 +444,8 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing footer { padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .phone, a.cta { transition: none; } .phone:hover { transform: none; } }
 @media (min-width: 48rem) {
-  .landing .top { display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: center; padding-block: 48px 8px; }
   .landing h1 { font-size: 3.25rem; margin-top: 0; }
+  .landing .band h1 { font-size: 3.25rem; }
   .phone { width: 18rem; margin: 0; }
   .landing section { margin-top: 88px; }
   .landing .steps { grid-template-columns: repeat(3, 1fr); gap: var(--space-xl); }
