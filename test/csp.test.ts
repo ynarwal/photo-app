@@ -1,6 +1,11 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy } from "../src/html";
+import { contentSecurityPolicy, trusted } from "../src/html";
+
+async function hashOf(code: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  return `'sha256-${btoa(String.fromCharCode(...new Uint8Array(digest)))}'`;
+}
 
 describe("content security policy", () => {
   it("is sent on the landing, login and not-found pages", async () => {
@@ -14,12 +19,25 @@ describe("content security policy", () => {
     }
   });
 
-  it("allows inline snippets only by hash", async () => {
-    const page = `<style>a{}</style><script>alert(1)</script><script src="/x.js"></script><img onload="go('a')">`;
+  it("gives a hash to the app's own inline code and none to injected code", async () => {
+    const own = trusted("document.title = 'ours'");
+    const handler = trusted("this.classList.add('ours')");
+    const page = `<script>${own}</script><script>steal()</script><img onerror="steal()"><img onload="${handler}">`;
     const csp = await contentSecurityPolicy(page);
-    expect(csp.match(/script-src 'self'[^;]*/)?.[0].match(/sha256-/g)).toHaveLength(1);
-    expect(csp.match(/style-src 'self'[^;]*/)?.[0]).toContain("sha256-");
-    expect(csp.match(/script-src-attr[^;]*/)?.[0]).toContain("sha256-");
+    expect(csp).toContain(await hashOf(own));
+    expect(csp).toContain(await hashOf(handler));
+    expect(csp).not.toContain(await hashOf("steal()"));
     expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
+  });
+
+  it("lists every inline script on the landing and demo pages", async () => {
+    for (const path of ["/", "/demo"]) {
+      const res = await exports.default.fetch(`https://example.com${path}`);
+      const page = await res.text();
+      const csp = res.headers.get("content-security-policy") ?? "";
+      const scripts = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      expect(scripts.length, path).toBeGreaterThan(0);
+      for (const code of scripts) expect(csp, path).toContain(await hashOf(code));
+    }
   });
 });

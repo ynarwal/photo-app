@@ -1,4 +1,5 @@
 import { raw } from "hono/html";
+import { trusted } from "./html";
 import { DELETE_ICON, MIC_ICON, PEN_ICON } from "./icons";
 import { clientScriptUrl } from "./client-scripts";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./guestbook";
@@ -52,7 +53,7 @@ export function GuestbookTab() {
   );
 }
 
-const OPEN_FROM_HASH = 'if (location.hash === "#guestbook") document.body.classList.add("guestbook-open");';
+const OPEN_FROM_HASH = trusted('if (location.hash === "#guestbook") document.body.classList.add("guestbook-open");');
 
 export function Guestbook({ token, isHost }: { token: string; isHost: boolean }) {
   return (

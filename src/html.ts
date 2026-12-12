@@ -44,8 +44,15 @@ const HTML_SECURITY_HEADERS: Record<string, string> = {
   "permissions-policy": "camera=(self), microphone=(self)",
 };
 
+// Inline code the app wrote itself. Only these snippets get a hash, so injected markup stays blocked.
+const TRUSTED_CODE = new Set<string>();
+
+export function trusted(code: string): string {
+  TRUSTED_CODE.add(code);
+  return code;
+}
+
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
-const INLINE_STYLE = /<style[^>]*>([\s\S]*?)<\/style>/g;
 const INLINE_HANDLER = /\son[a-z]+="([^"]*)"/g;
 
 function unescapeAttribute(value: string): string {
@@ -65,16 +72,15 @@ async function hashSources(texts: string[]): Promise<string> {
   return (await Promise.all(sources)).join(" ");
 }
 
-// Inline scripts, styles and handlers run only if their hash is listed; style attributes stay open.
+// Inline scripts and handlers run only if the app registered them with `trusted`. Styles stay open.
 export async function contentSecurityPolicy(page: string): Promise<string> {
-  const scripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1]);
-  const styles = [...page.matchAll(INLINE_STYLE)].map((m) => m[1]);
-  const handlers = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1]));
+  const scripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1]).filter((code) => TRUSTED_CODE.has(code));
+  const handlers = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1])).filter((code) => TRUSTED_CODE.has(code));
   return [
     "default-src 'self'",
     `script-src 'self' 'wasm-unsafe-eval' ${await hashSources(scripts)}`.trim(),
     `script-src-attr 'unsafe-hashes' ${await hashSources(handlers)}`.trim(),
-    `style-src 'self' ${await hashSources(styles)}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "media-src 'self' blob:",
