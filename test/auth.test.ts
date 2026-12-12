@@ -41,6 +41,47 @@ describe("login", () => {
     expect(sent.from).toBe("photos@ynarwal.com");
   });
 
+  describe("pop-up submit", () => {
+    async function popupSubmit(email: string, sendStatus: number) {
+      const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: sendStatus }));
+      const response = await exports.default.fetch(`${ORIGIN}/login`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+        body: new URLSearchParams({ email }),
+      });
+      return { response, spy };
+    }
+
+    it("answers JSON when the link is sent", async () => {
+      const { response, spy } = await popupSubmit("pop@example.com", 200);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true, message: "We sent you a sign-in link." });
+      expect(spy).toHaveBeenCalledOnce();
+    });
+
+    it("answers JSON for an invalid email and sends nothing", async () => {
+      const { response, spy } = await popupSubmit("nope", 200);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ ok: false, message: "Please enter a valid email address." });
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("answers JSON when the send fails", async () => {
+      const { response } = await popupSubmit("pop@example.com", 500);
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({ ok: false, message: "We couldn't send the email. Please try again." });
+    });
+  });
+
+  it("puts the sign-in pop-up on the landing page and the demo, keeping the /login links", async () => {
+    const landing = await (await exports.default.fetch(`${ORIGIN}/`)).text();
+    expect(landing).toContain('id="signin-sheet"');
+    expect(landing).toContain('<a class="cta" href="/login">Create an event</a>');
+    const demo = await (await exports.default.fetch(`${ORIGIN}/demo`)).text();
+    expect(demo).toContain('id="signin-sheet"');
+    expect(demo).toContain('href="/login"');
+  });
+
   it("styles the check-email page and links back to sign-in", async () => {
     const { response } = await requestLink("styled@example.com");
     const page = await response.text();
