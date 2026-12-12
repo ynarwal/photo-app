@@ -149,6 +149,9 @@ describe("host events", () => {
   it("shows the empty state and a floating New event button when the host has no events", async () => {
     const page = await list(await signIn("empty@example.com"));
     expect(page).toContain("No events yet");
+    expect(page).toContain("Create an event.");
+    expect(page).toContain("Print the QR code.");
+    expect(page).toContain("Watch photos arrive.");
     expect(page).toContain('<a class="fab" href="/host/new" aria-label="New event">');
   });
 
@@ -158,6 +161,7 @@ describe("host events", () => {
     const page = await list(cookie);
     expect(page).toContain('<a class="fab" href="/host/new"');
     expect(page).not.toContain("No events yet");
+    expect(page).not.toContain("Watch photos arrive.");
   });
 
   it("serves the new-event form with today's date and requires sign-in", async () => {

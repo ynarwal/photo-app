@@ -55,6 +55,7 @@ describe("event stats", () => {
     const body = await page.text();
     expect(body).toContain('<span id="stat-photos">3</span>');
     expect(body).toContain("<svg");
+    expect(body).not.toContain("Charts fill in as guests upload.");
 
     const guest = await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`, { headers: { cookie: "guest_name=Ann" } });
     expect(await guest.text()).not.toContain('id="stats"');

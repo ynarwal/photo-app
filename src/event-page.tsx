@@ -480,6 +480,8 @@ const PRE_ALBUM_SCRIPT = `{
 export function EventDocument({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
+  const hasHiddenPhotos = p.reveal !== null && p.reveal.othersCount > 0;
+  const isWaiting = !isHost && !p.viewOnly && hasHiddenPhotos;
   return (
     <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
       {isHost ? <AdminBar event={event} /> : null}
@@ -498,9 +500,16 @@ export function EventDocument({ p }: { p: PageProps }) {
           <Tile event={event} photo={photo} isHost={isHost} />
         ))}
       </div>
-      <p id="empty" class={p.viewOnly ? undefined : "to-shutter"} hidden={photos.length > 0}>
-        {p.viewOnly ? "No photos yet" : p.reveal && !isHost ? "Add your first photo" : "Add the first photo"}
-      </p>
+      {isWaiting ? (
+        <p id="empty" class="to-shutter" hidden={photos.length > 0}>
+          Add your first photo
+        </p>
+      ) : (
+        <div id="empty" hidden={photos.length > 0}>
+          <h2>No photos yet</h2>
+          <p>{p.viewOnly ? "Photos will appear here." : "Tap the yellow button to add the first one."}</p>
+        </div>
+      )}
       {p.guestbook ? <Guestbook token={event.share_token} isHost={isHost} /> : null}
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>

@@ -27,7 +27,9 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await expect(page.locator("#empty")).toBeVisible();
   const box = await page.locator("#empty").boundingBox();
   const viewport = page.viewportSize()!;
-  expect(box!.y).toBeGreaterThan(viewport.height / 2);
+  expect(box!.y).toBeGreaterThan(viewport.height / 3);
+  expect(box!.y + box!.height).toBeLessThan(viewport.height);
+  await expect(page.locator("#empty h2")).toHaveText("No photos yet");
   await expect(page.locator("#tabs")).toBeHidden();
   await expect(page.locator("#filter-btn")).toBeHidden();
   await page.locator("#menu-btn").click();

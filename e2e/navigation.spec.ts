@@ -15,6 +15,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   await page.goto("/host");
   await expect(page.getByRole("heading", { name: "Your events" })).toBeVisible();
   await expect(page.getByText("No events yet")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Create an event" })).toBeVisible();
   await page.getByRole("link", { name: "New event" }).click();
   await expect(page.locator("#new-sheet")).toBeVisible();
   await page.getByLabel("Event name").fill(`Nav ${RUN}`);
