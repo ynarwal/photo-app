@@ -1369,13 +1369,26 @@ document.getElementById("selected-download").addEventListener("click", () => {
   a.remove();
 });
 shareButton.addEventListener("click", async () => {
+  if (shareButton.disabled) return;
+  shareButton.disabled = true;
+  shareButton.classList.add("busy");
+  shareButton.setAttribute("aria-busy", "true");
   try {
     const files = await Promise.all(selectedIds().map(async (id) => {
-      const blob = await (await fetch("/e/${event.share_token}/photos/" + id + "/original")).blob();
+      const response = await fetch("/e/${event.share_token}/photos/" + id + "/original");
+      if (!response.ok) throw new Error("fetch failed");
+      const blob = await response.blob();
       return new File([blob], id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
     }));
     await navigator.share({ files });
-  } catch {}
+  } catch (error) {
+    if (error && error.name === "AbortError") return;
+    alert("Couldn't share the photos. Try again.");
+  } finally {
+    shareButton.disabled = false;
+    shareButton.classList.remove("busy");
+    shareButton.removeAttribute("aria-busy");
+  }
 });
 grid.addEventListener("click", (e) => {
   if (document.body.classList.contains("selecting")) {

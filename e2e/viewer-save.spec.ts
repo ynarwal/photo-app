@@ -64,3 +64,35 @@ test("on desktop without file sharing, Download still downloads the original", a
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
   expect(download.url()).toContain("/original?download=1");
 });
+
+test("Share in select mode is disabled while the originals load, then opens the share sheet", async ({ browser, page }) => {
+  const path = await createEvent(browser);
+  await page.addInitScript(() => {
+    const shared: number[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      shared.push(data?.files?.length ?? 0);
+    };
+  });
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/photos/*/original", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await uploadOne(page, path);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("button.open").first().click();
+  const share = page.locator("#selected-share");
+  await share.click();
+  await expect(share).toBeDisabled();
+  await expect(share).toHaveAttribute("aria-busy", "true");
+  release();
+  await expect(share).toBeEnabled();
+  await expect(share).not.toHaveAttribute("aria-busy", "true");
+  const shared = await page.evaluate(() => (window as unknown as { shared: number[] }).shared);
+  expect(shared).toEqual([1]);
+});
