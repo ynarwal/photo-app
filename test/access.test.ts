@@ -32,6 +32,8 @@ const COVERED_ROUTES = [
   "POST /host",
   "POST /logout",
   "GET ${HOST_MANIFEST_PATH}",
+  "GET ${WORKER_PATH}",
+  "GET ${OFFLINE_PATH}",
   "GET /fonts/wrapper-800.woff2",
   "CLIENT_SCRIPT_PATH_PATTERN",
   "STYLESHEET_PATH_PATTERN",

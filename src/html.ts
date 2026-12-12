@@ -1,7 +1,8 @@
 import qrcode from "qrcode-generator";
 import { WRAPPER_FONT_BASE64 } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
-import { NOT_FOUND_PAGE } from "./pages/not-found";
+import { clientScriptUrl } from "./client-scripts";
+import { NOT_FOUND_PAGE, OFFLINE_PAGE } from "./pages/not-found";
 
 export function qrSvg(text: string): string {
   const qr = qrcode(0, "M");
@@ -14,12 +15,26 @@ export const APP_NAME = "Photos";
 export const THEME_DARK = "#111214";
 const THEME_LIGHT = "#f4f5f7";
 
+export const OFFLINE_PATH = "/offline";
+export const WORKER_PATH = "/sw.js";
+
+// Caches only the offline page, so the worker never stores event data.
+export const WORKER_SCRIPT = `const CACHE = "offline-v1";
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.add("${OFFLINE_PATH}")));
+});
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(fetch(event.request).catch(() => caches.match("${OFFLINE_PATH}")));
+});
+`;
+
 // `wrapperColour` is an event's own colour (null for cobalt, which keeps the app's theme).
 export function installHead(manifestHref: string, wrapperColour: string | null = null): string {
   const themes = wrapperColour
     ? `<meta name="theme-color" content="${wrapperColour}">`
     : `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)">`;
-  return `${themes}<link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+  return `${themes}<script type="module" src="${clientScriptUrl("offline")}"></script><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
 
 // Link-preview tags. The image is always the static app image, never an event photo.
@@ -186,6 +201,12 @@ export function installAssetRoute(request: Request): Response | null {
   const path = new URL(request.url).pathname;
   const route = `GET ${path}`;
   if (route === `GET ${HOST_MANIFEST_PATH}`) return manifestResponse(APP_NAME, "/host", "/");
+  if (route === `GET ${WORKER_PATH}`) {
+    return new Response(WORKER_SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } });
+  }
+  if (route === `GET ${OFFLINE_PATH}`) {
+    return new Response(OFFLINE_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } });
+  }
   if (route === "GET /fonts/wrapper-800.woff2") {
     return new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable" } });
   }

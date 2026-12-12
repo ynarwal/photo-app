@@ -36,3 +36,5 @@ body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + v
 export const NOT_FOUND_PAGE = messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
 
 export const ERROR_PAGE = messagePage("Something went wrong", "Something went wrong", "That did not work on our side. Please try again in a moment.");
+
+export const OFFLINE_PAGE = messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online.");
