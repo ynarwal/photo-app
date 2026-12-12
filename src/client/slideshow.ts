@@ -1,4 +1,20 @@
-const SLIDE_MS = 6000;
+const SPEED_KEY = "slideshow-seconds";
+const SPEED_CHOICES = ["5", "6", "8", "12"];
+const speedSelect = document.getElementById("speed") as HTMLSelectElement;
+const savedSpeed = localStorage.getItem(SPEED_KEY) ?? "";
+let slideMs = (SPEED_CHOICES.includes(savedSpeed) ? Number(savedSpeed) : 6) * 1000;
+speedSelect.value = String(slideMs / 1000);
+document.documentElement.style.setProperty("--slide-s", slideMs / 1000 + "s");
+speedSelect.onchange = () => {
+  slideMs = Number(speedSelect.value) * 1000;
+  localStorage.setItem(SPEED_KEY, speedSelect.value);
+  document.documentElement.style.setProperty("--slide-s", slideMs / 1000 + "s");
+  if (started && !paused) {
+    clearTimeout(timer);
+    timer = setTimeout(advance, slideMs);
+  }
+  showControls();
+};
 const POLL_MS = 20000;
 const HIDE_MS = 4000;
 const RETRY_MS = 2000;
@@ -128,7 +144,7 @@ async function advance() {
     for (const img of photos) img.classList.add("on");
     front = 1 - front;
   }
-  if (!paused) timer = setTimeout(advance, photos.length ? SLIDE_MS : RETRY_MS);
+  if (!paused) timer = setTimeout(advance, photos.length ? slideMs : RETRY_MS);
 }
 
 function updateCredit() {
@@ -161,7 +177,7 @@ function togglePause() {
   paused = !paused;
   pauseButton.textContent = paused ? "Play" : "Pause";
   if (paused) clearTimeout(timer);
-  else if (started) timer = setTimeout(advance, SLIDE_MS);
+  else if (started) timer = setTimeout(advance, slideMs);
 }
 
 function showControlsUnlessOnThem(e: Event) {
