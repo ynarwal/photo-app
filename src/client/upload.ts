@@ -113,9 +113,11 @@ function readImageSize(file: Blob): Promise<{ width: number; height: number } | 
 
 const browserTools: Tools = {
   createBitmap: (source, resize) =>
-    resize
-      ? createImageBitmap(source as ImageBitmapSource, { ...resize, resizeQuality: "high" })
-      : createImageBitmap(source as ImageBitmapSource),
+    createImageBitmap(source as ImageBitmapSource, {
+      ...resize,
+      imageOrientation: "from-image",
+      ...(resize ? { resizeQuality: "high" } : {}),
+    }),
   readSize: readImageSize,
   createCanvas: () => document.createElement("canvas"),
   decodeHeic: async (file) => {
