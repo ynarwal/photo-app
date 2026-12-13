@@ -20,8 +20,10 @@ type Item = {
   attempts: number;
   reason: string;
   timer: number;
-  previewUrl: string;
+  thumbUrl: string;
+  sheetUrl: string;
   prepared: Prepared | null;
+  preparing: Promise<void>;
   final?: boolean;
   limited?: boolean;
 };
@@ -164,25 +166,32 @@ function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item
   img.addEventListener("load", () => tile.classList.remove("no-preview"));
   open.append(img, filename);
   tile.append(open, badge);
-  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, previewUrl: URL.createObjectURL(file), prepared: null };
-  img.src = item.previewUrl;
+  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", sheetUrl: "", prepared: null, preparing: Promise.resolve() };
   open.addEventListener("click", () => openUnsent(item));
   unsent.push(item);
   setState(item, "saving");
   grid.prepend(tile);
-  if (isHeic(file)) void previewHeic(item);
+  item.preparing = preparingQueue = preparingQueue.then(() => showThumb(item));
   return item;
 }
 
-async function previewHeic(item: Item): Promise<void> {
+let preparingQueue: Promise<void> = Promise.resolve();
+
+// One photo at a time, so 40 picks never decode 40 full-size images together.
+async function showThumb(item: Item): Promise<void> {
   try {
     item.prepared = await prepare(item.file);
   } catch {
+    item.tile.classList.add("no-preview");
     return;
   }
-  URL.revokeObjectURL(item.previewUrl);
-  item.previewUrl = URL.createObjectURL(item.prepared.original);
-  item.img.src = item.previewUrl;
+  item.thumbUrl = URL.createObjectURL(item.prepared.thumb);
+  item.img.src = item.thumbUrl;
+}
+
+function revokeSheetUrl(item: Item): void {
+  if (item.sheetUrl) URL.revokeObjectURL(item.sheetUrl);
+  item.sheetUrl = "";
 }
 
 function setState(item: Item, state: State): void {
@@ -255,6 +264,7 @@ async function upload(item: Item): Promise<void> {
     if (isOtherFile) throw permanent(file.name + " isn’t a photo, so it can’t be shared.", true);
     if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
+    await item.preparing;
     if (!item.prepared) {
       item.prepared = await prepare(file).catch(() => {
         throw permanent(cantOpen, true);
@@ -307,7 +317,8 @@ function dropUnsent(item: Item): void {
   clearTimeout(item.timer);
   unsent.splice(unsent.indexOf(item), 1);
   forgetUnsent(item.id);
-  URL.revokeObjectURL(item.previewUrl);
+  if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
+  revokeSheetUrl(item);
   if (currentUnsent === item) uploadSheet.close();
 }
 
@@ -339,7 +350,9 @@ function showUnsentReason(item: Item): void {
 function openUnsent(item: Item): void {
   currentUnsent = item;
   unsentImg.hidden = item.tile.classList.contains("no-preview");
-  unsentImg.src = item.previewUrl;
+  revokeSheetUrl(item);
+  item.sheetUrl = URL.createObjectURL(item.prepared?.original ?? item.file);
+  unsentImg.src = item.sheetUrl;
   showUnsentReason(item);
   uploadSheet.showModal();
 }
