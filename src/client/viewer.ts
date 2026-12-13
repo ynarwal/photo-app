@@ -174,7 +174,9 @@ function show(button: HTMLElement | null) {
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
   showReport(figure);
-  byId<HTMLAnchorElement>("download").href = `${photoUrl(id)}/original?download=1`;
+  const saveLink = byId<HTMLAnchorElement>("download");
+  saveLink.href = `${photoUrl(id)}/original`;
+  saveLink.download = button.dataset.saveName ?? "";
   const before = neighbour(figure, "previousElementSibling");
   const after = neighbour(figure, "nextElementSibling");
   byId("prev").hidden = !before;
@@ -856,13 +858,12 @@ downloadLink.addEventListener("click", async (e) => {
     const response = await fetchOriginal(url);
     if (!response.ok) throw new Error("fetch failed");
     const blob = await response.blob();
-    const savedName = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") || "");
     const fallbackName = `${current!.dataset.id!.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;
-    const file = new File([blob], savedName ? savedName[1]! : fallbackName, { type: blob.type });
+    const file = new File([blob], downloadLink.download || fallbackName, { type: blob.type });
     await navigator.share({ files: [file] });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return;
-    window.location.href = url;
+    window.location.href = `${url}?download=1`;
   } finally {
     startedFetch = null;
     isSavingPhoto = false;

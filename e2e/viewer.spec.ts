@@ -127,7 +127,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await expect(page.locator("#viewer-bar")).toBeVisible();
 
   await expect(page.locator("#who")).toHaveText("Cleo");
-  await expect(page.locator("#download")).toHaveAttribute("href", /\/original\?download=1$/);
+  await expect(page.locator("#download")).toHaveAttribute("href", /\/original$/);
   const download = page.waitForEvent("download");
   await page.locator("#download").click();
   expect((await download).suggestedFilename()).toMatch(/\.png$/);
