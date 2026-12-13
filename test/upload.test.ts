@@ -113,6 +113,17 @@ describe("photo upload", () => {
     expect((await post("e".repeat(32), svg, jpeg())).status).toBe(415);
   });
 
+  it("refuses a huge content-length with 413 before reading the body", async () => {
+    await addEvent("a".repeat(32));
+    const res = await exports.default.fetch(`${ORIGIN}/e/${"a".repeat(32)}/photos`, {
+      method: "POST",
+      body: "x",
+      headers: { cookie: "guest_name=Zoe", "content-type": "multipart/form-data; boundary=zzz", "content-length": String(60 * 1024 * 1024) },
+    });
+    expect(res.status).toBe(413);
+    expect(await res.text()).toContain("Photos must be under 25 MB.");
+  });
+
   it("rejects files over 25 MB", async () => {
     await addEvent("f".repeat(32));
     const big = new File([new Uint8Array(25 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" });
