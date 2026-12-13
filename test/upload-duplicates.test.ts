@@ -76,4 +76,16 @@ describe("duplicate uploads", () => {
     await upload(token, [2]);
     expect(await photoCount(eventId)).toBe(2);
   });
+
+  it("has R2 store the original's SHA-256", async () => {
+    const token = "c".repeat(32);
+    const eventId = await addEvent(token);
+    const bytes = new Uint8Array([9, 8, 7, 6]);
+    await upload(token, [...bytes]);
+    const key = (await env.PHOTOS.list({ prefix: `events/${eventId}/` })).objects.find((o) => o.key.endsWith("/original"))!.key;
+    const head = await env.PHOTOS.head(key);
+    const hex = (buffer: ArrayBuffer) =>
+      [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    expect(hex(head!.checksums.sha256!)).toBe(hex(await crypto.subtle.digest("SHA-256", bytes)));
+  });
 });
