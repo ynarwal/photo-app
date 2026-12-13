@@ -9,7 +9,7 @@ const PHOTO_ID = "11111111-1111-1111-1111-111111111111";
 afterEach(() => vi.restoreAllMocks());
 
 describe("thumbnail queries", () => {
-  it("serves a public thumbnail with one event lookup and one photo lookup", async () => {
+  it("serves a public thumbnail with one query in total", async () => {
     const event = await env.DB.prepare(
       "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id",
     )
@@ -27,8 +27,8 @@ describe("thumbnail queries", () => {
 
     expect(response.status).toBe(200);
     const queries = prepare.mock.calls.map(([sql]) => sql);
-    expect(queries.filter((sql) => /FROM events/.test(sql))).toHaveLength(1);
-    expect(queries.filter((sql) => !/FROM events/.test(sql))).toHaveLength(1);
+    expect(queries).toHaveLength(1);
+    expect(queries[0]).toMatch(/photos/);
     expect(queries.some((sql) => /sessions|photo_uploaders/.test(sql))).toBe(false);
   });
 });
