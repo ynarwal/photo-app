@@ -45,7 +45,7 @@ test("copies are made in a worker and the main thread has no long task meanwhile
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('worker-${RUN}@example.com', 'Worker ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
   );
   await page.addInitScript(() => {
-    const state = { workers: [] as string[], longTasks: [] as number[] };
+    const state = { workers: [] as string[], longTasks: [] as { start: number; duration: number }[], pickedAt: 0 };
     (window as unknown as { prepareState: typeof state }).prepareState = state;
     const RealWorker = window.Worker;
     window.Worker = class extends RealWorker {
@@ -55,19 +55,25 @@ test("copies are made in a worker and the main thread has no long task meanwhile
       }
     };
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) state.longTasks.push(entry.duration);
+      for (const entry of list.getEntries()) state.longTasks.push({ start: entry.startTime, duration: entry.duration });
     }).observe({ type: "longtask", buffered: true });
   });
 
   await page.goto(`/e/${token}`);
   await joinAs(page, `Wes ${RUN}`);
+  // Long tasks from loading and joining can be reported late, so count only those that start after the pick.
   await page.evaluate(() => {
-    (window as unknown as { prepareState: { longTasks: number[] } }).prepareState.longTasks.length = 0;
+    (window as unknown as { prepareState: { pickedAt: number } }).prepareState.pickedAt = performance.now();
   });
   await page.locator("#pick").setInputFiles([{ name: "big.png", mimeType: "image/png", buffer: grayPng(6000, 1000) }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
 
-  const state = await page.evaluate(() => (window as unknown as { prepareState: { workers: string[]; longTasks: number[] } }).prepareState);
+  const state = await page.evaluate(
+    () =>
+      (window as unknown as { prepareState: { workers: string[]; longTasks: { start: number; duration: number }[]; pickedAt: number } })
+        .prepareState,
+  );
+  const durationsAfterPick = state.longTasks.filter((task) => task.start >= state.pickedAt).map((task) => task.duration);
   expect(state.workers.some((url) => /\/assets\/prepare-worker\.[0-9a-f]+\.js$/.test(url))).toBe(true);
-  expect(Math.max(0, ...state.longTasks)).toBeLessThan(50);
+  expect(Math.max(0, ...durationsAfterPick)).toBeLessThan(50);
 });
