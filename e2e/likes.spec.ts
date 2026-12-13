@@ -134,6 +134,9 @@ test("tapping the like count lists who liked, newest first", async ({ browser, p
   await expect(page.locator("#like-full .n")).toHaveText("2");
 });
 
+// Chromium lays out in 1/64 px steps, so a CSS 2px gap can measure 2.015625.
+const LAYOUT_EPSILON = 1 / 32;
+
 test("grid tiles sit edge to edge with 2px gaps and nothing under them", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -159,7 +162,7 @@ test("grid tiles sit edge to edge with 2px gaps and nothing under them", async (
   const sideGap = boxes[1].left - boxes[0].right;
   const rowGap = boxes[3].top - boxes[0].bottom;
   expect(sideGap).toBeGreaterThanOrEqual(0);
-  expect(sideGap).toBeLessThanOrEqual(2);
+  expect(sideGap).toBeLessThanOrEqual(2 + LAYOUT_EPSILON);
   expect(rowGap).toBeGreaterThanOrEqual(0);
-  expect(rowGap).toBeLessThanOrEqual(2);
+  expect(rowGap).toBeLessThanOrEqual(2 + LAYOUT_EPSILON);
 });
