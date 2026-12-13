@@ -58,6 +58,17 @@ describe("duplicate uploads", () => {
     expect(await photoCount(two)).toBe(1);
   });
 
+  it("stores the SHA-256 of the uploaded bytes", async () => {
+    const token = "2".repeat(32);
+    const eventId = await addEvent(token);
+    const bytes = [9, 8, 7, 6];
+    await upload(token, bytes);
+    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+    const expected = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const row = await env.DB.prepare("SELECT content_hash FROM photos WHERE event_id = ?").bind(eventId).first<{ content_hash: string }>();
+    expect(row!.content_hash).toBe(expected);
+  });
+
   it("keeps different files apart", async () => {
     const token = "1".repeat(32);
     const eventId = await addEvent(token);
