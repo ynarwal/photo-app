@@ -5,6 +5,7 @@
 
 import { dayLabel, photoAlt } from "../comment-format";
 import { whileBusy } from "./_busy";
+import { checkDelayMs } from "./_check-delay";
 import { showToast } from "./_toast";
 
 type PageConfig = {
@@ -638,7 +639,8 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
 }
 
 // New photos from other guests
-const NEW_PHOTOS_CHECK_MS = 15000;
+let emptyChecks = 0;
+let checkTimer: ReturnType<typeof setTimeout> | undefined;
 const newPhotosButton = byId("new-photos");
 let waitingPhotos: WaitingPhoto[] = [];
 let newestChecked = "";
@@ -654,10 +656,13 @@ function onVisibilityChange(): void {
   clearTimeout(hiddenTimer);
   showTitleCount();
   if (document.hidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
-  else checkNewPhotos();
+  else {
+    resetCheckDelay();
+    checkNewPhotos();
+  }
 }
 async function checkNewPhotos(whileHidden = false): Promise<void> {
-  if (MINE || (document.hidden && !whileHidden)) return;
+  if (MINE || !navigator.onLine || (document.hidden && !whileHidden)) return;
   if (whileHidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
   const isFirstListing = !hasChecked;
   const newestShown = SORT === "newest" ? grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id ?? "" : "";
@@ -674,6 +679,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   const hasUnloaded = unloaded > 0;
   const fresh = isFullListing && hasUnloaded ? [] : listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
   waitingPhotos = isFirstListing ? fresh : [...waitingPhotos, ...fresh];
+  emptyChecks = fresh.length > 0 ? 0 : emptyChecks + 1;
   showWaiting();
   showTitleCount();
 }
@@ -687,7 +693,19 @@ newPhotosButton.addEventListener("click", () => {
   waitingPhotos = [];
   newPhotosButton.hidden = true;
 });
-setInterval(() => checkNewPhotos(), NEW_PHOTOS_CHECK_MS);
+function scheduleCheck(): void {
+  clearTimeout(checkTimer);
+  checkTimer = setTimeout(async () => {
+    await checkNewPhotos();
+    scheduleCheck();
+  }, checkDelayMs(emptyChecks));
+}
+function resetCheckDelay(): void {
+  emptyChecks = 0;
+  scheduleCheck();
+}
+scheduleCheck();
+document.addEventListener("pointerdown", resetCheckDelay, { passive: true });
 document.addEventListener("visibilitychange", onVisibilityChange);
 
 // When the reveal time passes with the page open, other guests' photos fade in tile by tile
