@@ -144,7 +144,17 @@ function swapFullWhenDecoded(id: string, src: string, retriesLeft = 1) {
   loader.decode().then(swap, retry);
 }
 
-function show(button: HTMLElement | null) {
+// Counted once when the viewer opens; each step then moves `place` by one.
+let place = 0;
+let totalShown = 0;
+
+function countPosition(figure: HTMLElement) {
+  const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
+  place = shownFigures.indexOf(figure) + 1;
+  totalShown = shownFigures.length + (host.activeAlbum() === "" ? host.unloaded() : 0);
+}
+
+function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (!button) return;
   const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
   current = button;
@@ -168,9 +178,8 @@ function show(button: HTMLElement | null) {
   byId("who").textContent = button.dataset.name!;
   byId("when").textContent = recentTime(Number(button.dataset.taken ?? button.dataset.at), Date.now());
   const figure = figureOf(button);
-  const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
-  const place = shownFigures.indexOf(figure) + 1;
-  const totalShown = shownFigures.length + (host.activeAlbum() === "" ? host.unloaded() : 0);
+  if (step === 0) countPosition(figure);
+  else place += step;
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
   showReport(figure);
@@ -273,8 +282,8 @@ viewer.addEventListener("cancel", (e) => {
 });
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
-byId("prev").addEventListener("click", () => show(neighbour(figureOf(current!), "previousElementSibling")));
-byId("next").addEventListener("click", () => show(neighbour(figureOf(current!), "nextElementSibling")));
+byId("prev").addEventListener("click", () => show(neighbour(figureOf(current!), "previousElementSibling"), -1));
+byId("next").addEventListener("click", () => show(neighbour(figureOf(current!), "nextElementSibling"), 1));
 byId("close").addEventListener("click", closeViewer);
 stage.addEventListener("click", revealBar);
 
@@ -286,7 +295,7 @@ function centerStage() {
 
 function stepTo(delta: -1 | 1) {
   const target = neighbour(figureOf(current!), delta < 0 ? "previousElementSibling" : "nextElementSibling");
-  if (target) show(target);
+  if (target) show(target, delta);
   else centerStage();
   revealBar();
 }
