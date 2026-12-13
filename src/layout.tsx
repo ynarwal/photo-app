@@ -51,6 +51,31 @@ export async function renderPage(page: Child, status = 200): Promise<Response> {
   return new Response(pageSyntax(body), { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
+const BODY_MARKER = "<!--page-body-->";
+
+// Sends everything up to the body at once so the browser can fetch styles and scripts while `body` is still being built.
+export async function streamPage(layout: (children: Child) => { toString(): string | Promise<string> }, body: Promise<Child>): Promise<Response> {
+  const shell = pageSyntax(await layout(raw(BODY_MARKER)).toString());
+  const [before, after] = shell.split(BODY_MARKER) as [string, string];
+  const encoder = new TextEncoder();
+  const rest = body.then(async (children) => encoder.encode(pageSyntax(await (<>{children}</>).toString()) + after));
+  rest.catch(() => {});
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode(before));
+    },
+    async pull(controller) {
+      try {
+        controller.enqueue(await rest);
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+  });
+  return new Response(stream, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
 // `lead` and `content` are trusted markup, as the callers have always passed.
 export function renderAuthPage(title: string, heading: string, lead: string, content: string, status = 200): Promise<Response> {
   return renderPage(

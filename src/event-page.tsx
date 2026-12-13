@@ -7,7 +7,8 @@ import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, trusted, badRequest, formatCount, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
-import { Layout, renderPage } from "./layout";
+import type { Child } from "hono/jsx";
+import { Layout, renderPage, streamPage } from "./layout";
 import { Toast } from "./toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
@@ -330,13 +331,30 @@ function HostQrSheet({ link }: { link: string }) {
   );
 }
 
+// Everything in the head depends on the event alone, so it can be sent before the photo query returns.
+function EventShell({ event, children }: { event: EventRow; children?: Child }) {
+  return (
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
+      {children}
+    </Layout>
+  );
+}
+
 export function EventDocument({ p }: { p: PageProps }) {
+  return (
+    <EventShell event={p.event}>
+      <EventBody p={p} />
+    </EventShell>
+  );
+}
+
+function EventBody({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   const hasHiddenPhotos = p.reveal !== null && p.reveal.othersCount > 0;
   const isWaiting = !isHost && !p.viewOnly && (hasHiddenPhotos || p.hasPendingOthers);
   return (
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
+    <>
       {raw(ICON_SPRITE)}
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
@@ -450,7 +468,7 @@ export function EventDocument({ p }: { p: PageProps }) {
       <script type="module" src={clientScriptUrl("guest")} />
       <script type="module" src={clientScriptUrl("viewer")} />
       <script type="module" src={clientScriptUrl("upload")} />
-    </Layout>
+    </>
   );
 }
 
@@ -530,7 +548,12 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
   );
 }
 
-async function eventPage(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+function eventPage(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+  const body = eventBody(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
+  return streamPage((children) => <EventShell event={event}>{children}</EventShell>, body);
+}
+
+async function eventBody(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
   const [, faces, uploaders, photos, photoMeta, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([
@@ -589,7 +612,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     hasPendingOthers,
     download: zipSize!.results[0] as { n: number; bytes: number },
   };
-  return renderPage(<EventDocument p={props} />);
+  return <EventBody p={props} />;
 }
 
 function pageConfig(p: PageProps) {
