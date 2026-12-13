@@ -85,11 +85,16 @@ const SKIP_TO_PHOTOS = trusted(
   "var t=document.querySelector('#grid button.open');if(t){event.preventDefault();t.focus();}",
 );
 
-function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
+const EAGER_TILES = 12;
+const HIGH_PRIORITY_TILES = 6;
+
+function Tile({ event, photo, isHost, index, hasCover }: { event: EventRow; photo: PhotoRow; isHost: boolean; index: number; hasCover: boolean }) {
+  const loading = index < EAGER_TILES ? "eager" : "lazy";
+  const fetchPriority = index < HIGH_PRIORITY_TILES ? (hasCover ? "auto" : "high") : undefined;
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
       <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined}data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
-        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} onload={THUMB_LOADED} onerror={THUMB_LOADED} />
+        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading={loading} fetchpriority={fetchPriority} decoding="async" alt={`Photo by ${photo.guest_name}`} onload={THUMB_LOADED} onerror={THUMB_LOADED} />
         <CheckBadge />
       </button>
       {photo.pending === 1 ? <PendingLabel /> : null}
@@ -372,8 +377,8 @@ function EventBody({ p }: { p: PageProps }) {
       <div id="roll">
         {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
         <div id="grid">
-          {photos.map((photo) => (
-            <Tile event={event} photo={photo} isHost={isHost} />
+          {photos.map((photo, index) => (
+            <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={p.welcome.cover !== null} />
           ))}
         </div>
         <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
@@ -539,8 +544,8 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
     <>
       <Chips sort={sort} by={by} />
       <div id="grid">
-        {photos.map((photo) => (
-          <Tile event={event} photo={photo} isHost={isHost} />
+        {photos.map((photo, index) => (
+          <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={false} />
         ))}
       </div>
       <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(sort, photos)}></div>

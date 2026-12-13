@@ -51,7 +51,7 @@ describe("photo grid", () => {
     expect(page).toContain("--wrapper-cobalt: #1f4fd8");
   });
 
-  it("lists thumbnails lazily, newest first, with uploader names", async () => {
+  it("lists thumbnails newest first, with uploader names", async () => {
     const token = "3".repeat(32);
     await addEvent(token);
     const first = await upload(token, "Ann");
@@ -63,7 +63,7 @@ describe("photo grid", () => {
     const b = page.indexOf(`${second}/thumb`);
     expect(b).toBeGreaterThan(-1);
     expect(a).toBeGreaterThan(b);
-    expect(page).toContain('loading="lazy"');
+    expect(page).toContain('loading="eager"');
     expect(page).toContain('data-name="Bob"');
     expect(page).not.toContain("<figcaption");
     expect(page).toContain("aspect-ratio: 1; object-fit: cover");
