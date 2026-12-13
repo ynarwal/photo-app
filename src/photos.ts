@@ -91,10 +91,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const isHost = (await sessionEmail(request, env)) === event.host_email;
-  const settings = await env.DB.prepare("SELECT just_me, approval_required FROM events WHERE id = ?")
-    .bind(event.id)
-    .first<{ just_me: number; approval_required: number }>();
-  if (settings?.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
+  if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
 
@@ -128,7 +125,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     albumId = album.id;
   }
 
-  const pending = settings?.approval_required === 1 && !isHost;
+  const pending = event.approval_required === 1 && !isHost;
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
   const digest = await crypto.subtle.digest("SHA-256", await original.arrayBuffer());

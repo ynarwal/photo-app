@@ -69,8 +69,7 @@ type Author = { event: EventRow; name: string };
 async function findAuthor(request: Request, env: Env, token: string): Promise<Author | Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const mode = await env.DB.prepare("SELECT just_me FROM events WHERE id = ?").bind(event.id).first<{ just_me: number }>();
-  if (mode?.just_me === 1) return badRequest("This event has no guestbook.", 403);
+  if (event.just_me === 1) return badRequest("This event has no guestbook.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   return { event, name };
