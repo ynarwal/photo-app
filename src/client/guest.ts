@@ -330,17 +330,38 @@ async function loadRest(): Promise<void> {
     if (serverLoaded === before) return;
   }
 }
-const gridEndWatcher = new IntersectionObserver(
-  async (entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return;
-    const before = serverLoaded;
-    await loadMore();
-    if (serverLoaded === before) return;
+const PAGE_RETRY_MS = [2000, 4000, 8000];
+let pageRetries = 0;
+let pageRetryTimer = 0;
+async function fillFromGridEnd(): Promise<void> {
+  const before = serverLoaded;
+  await loadMore();
+  if (serverLoaded !== before) {
+    pageRetries = 0;
     gridEndWatcher.unobserve(gridEnd);
     gridEndWatcher.observe(gridEnd);
+    return;
+  }
+  const canRetry = unloaded > 0 && pageRetries < PAGE_RETRY_MS.length;
+  if (!canRetry) return;
+  clearTimeout(pageRetryTimer);
+  pageRetryTimer = setTimeout(fillFromGridEnd, PAGE_RETRY_MS[pageRetries++]);
+}
+const gridEndWatcher = new IntersectionObserver(
+  (entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return;
+    clearTimeout(pageRetryTimer);
+    pageRetries = 0;
+    fillFromGridEnd();
   },
   { rootMargin: "200% 0px" },
 );
+addEventListener("online", () => {
+  if (unloaded <= 0) return;
+  clearTimeout(pageRetryTimer);
+  pageRetries = 0;
+  fillFromGridEnd();
+});
 gridEndWatcher.observe(gridEnd);
 
 const SCROLL_KEY = "scroll-" + TOKEN;
