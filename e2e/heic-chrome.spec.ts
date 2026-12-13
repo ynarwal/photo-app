@@ -36,7 +36,9 @@ test("picking several HEIC files decodes them one at a time", async ({ browser, 
         await fetch("/__decode/start");
         await new Promise((resolve) => setTimeout(resolve, 300));
         await fetch("/__decode/end");
-        const pixels = new Uint8ClampedArray(8 * 8 * 4).fill(200);
+        // Each file gets different pixels, or the app stores the three as one duplicate photo.
+        window.__decoded = (window.__decoded || 0) + 1;
+        const pixels = new Uint8ClampedArray(8 * 8 * 4).fill(40 * window.__decoded);
         return new ImageData(pixels, 8, 8);
       }`,
     }),
