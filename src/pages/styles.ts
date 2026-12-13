@@ -232,6 +232,8 @@ button.open:active img { filter: brightness(0.8); }
 #stage #slide-full { position: relative; }
 #stage #full { position: relative; transform-origin: center; }
 #stage #placeholder { position: absolute; inset: 0; height: 100%; filter: blur(8px); }
+#stage #slide-full { container-type: size; }
+#stage #placeholder.sized { inset: 0; margin: auto; flex: none; height: auto; width: min(100cqw, calc(100cqh * var(--ar-num))); aspect-ratio: var(--ar); object-fit: fill; }
 #stage #slide-full:not(.loading) #placeholder { display: none; }
 #stage #full { opacity: 1; }
 #stage .loading #full { opacity: 0; }
