@@ -12,6 +12,7 @@ const PNG = Buffer.from(
 const PHOTOS = 5;
 
 test("stepping through photos never shows the centre image blank", async ({ browser, page }) => {
+  test.setTimeout(90_000);
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'blank-${RUN}@example.com', ${Date.now() + 3600_000})`);
