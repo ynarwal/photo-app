@@ -67,3 +67,22 @@ it("sends a noindex header with photo, thumbnail, display and zip responses", as
   expect(zip.headers.get("x-robots-tag")).toBe("noindex, noimageindex");
   await zip.arrayBuffer();
 });
+
+it("sends content-length equal to the stored size for a thumbnail and an original", async () => {
+  const token = "c".repeat(32);
+  const eventId = await makeEvent(token);
+  const id = "44444444-4444-4444-4444-444444444444";
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, eventId, "Zoe", "image/png", Date.now())
+    .run();
+  await env.PHOTOS.put(`events/${eventId}/${id}/original`, "o".repeat(1234));
+  await env.PHOTOS.put(`events/${eventId}/${id}/thumb`, "t".repeat(56));
+
+  const sizes = { original: 1234, thumb: 56 };
+  for (const kind of ["original", "thumb"] as const) {
+    const res = await exports.default.fetch(`https://example.com/e/${token}/photos/${id}/${kind}`);
+    expect(res.status, kind).toBe(200);
+    expect(res.headers.get("content-length"), kind).toBe(String(sizes[kind]));
+    expect((await res.arrayBuffer()).byteLength, kind).toBe(sizes[kind]);
+  }
+});

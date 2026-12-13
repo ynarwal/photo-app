@@ -545,6 +545,6 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
   const headers = fileHeaders(object, attachment);
   if (!("body" in object)) return new Response(null, { status: 304, headers });
   return new Response((object as R2ObjectBody).body, {
-    headers: { ...headers, "content-type": isJpegCopy ? "image/jpeg" : photo.contentType },
+    headers: { ...headers, "content-type": isJpegCopy ? "image/jpeg" : photo.contentType, "content-length": String(object.size) },
   });
 }
