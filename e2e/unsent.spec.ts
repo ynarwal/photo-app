@@ -312,7 +312,6 @@ test("after a reload, restored HEIC photos upload without the HEIC decoder", asy
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "IMG_0010.HEIC", mimeType: "", buffer: Buffer.from("not really heic") }]);
   await expect(page.locator("#grid .uploading img")).toHaveJSProperty("complete", true);
-  expect(decoderRequests).toBe(1);
 
   await expect
     .poll(() =>
@@ -328,6 +327,7 @@ test("after a reload, restored HEIC photos upload without the HEIC decoder", asy
       ),
     )
     .toBe(true);
+  expect(decoderRequests).toBe(1);
 
   await page.unroute("**/photos");
   await page.reload();
