@@ -158,15 +158,17 @@ function isPortrait(img: HTMLImageElement) {
   return img.naturalHeight > img.naturalWidth;
 }
 
-function loadPhoto(id: string): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
-    const img = document.createElement("img");
-    img.alt = "";
-    img.dataset.id = id;
-    img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = BASE + "/photos/" + id + "/display";
-  });
+async function loadPhoto(id: string): Promise<HTMLImageElement | null> {
+  const img = document.createElement("img");
+  img.alt = "";
+  img.dataset.id = id;
+  img.src = BASE + "/photos/" + id + "/display";
+  try {
+    await img.decode();
+    return img;
+  } catch {
+    return null;
+  }
 }
 
 function nextId(): string | undefined {

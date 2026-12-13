@@ -354,3 +354,32 @@ test("the slideshow requests the next photo right after the current one appears"
   await expect.poll(() => requestedAt.size, { timeout: 1_000 }).toBe(2);
   expect(Math.max(...requestedAt.values()) - shownAt).toBeLessThan(1_000);
 });
+
+type AddedImage = { complete: boolean; naturalWidth: number };
+
+test("slideshow only adds photos that are fully decoded", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `show-dec-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Decode ${RUN}`);
+  await addPhoto(page, path, "Dana");
+
+  await host.addInitScript(() => {
+    const added: AddedImage[] = [];
+    (window as unknown as { added: AddedImage[] }).added = added;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLImageElement) {
+            added.push({ complete: node.complete, naturalWidth: node.naturalWidth });
+          }
+        }
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+
+  const added = await host.evaluate(() => (window as unknown as { added: AddedImage[] }).added);
+  expect(added.length).toBeGreaterThan(0);
+  expect(added.every((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+});
