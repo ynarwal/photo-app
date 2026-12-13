@@ -69,6 +69,7 @@ test("a returning guest goes straight to the picker", async ({ browser, page }) 
   await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
   await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
   await first;
+  await page.waitForFunction(() => !history.state?.sheet);
 
   await page.goto(link);
   const chooser = page.waitForEvent("filechooser");
@@ -123,7 +124,11 @@ test("a failed upload shows a red message on its tile and can be retried", async
   await page.locator(".uploading button.local").click();
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("#unsent-reason")).toContainText("boom");
+  await expect(sheet.locator("#unsent-reason")).toHaveClass(/failed/);
+  // Red text is for the dark theme; the light theme uses ink for contrast.
+  await page.emulateMedia({ colorScheme: "dark" });
   await expect(sheet.locator("#unsent-reason")).toHaveCSS("color", VOID_RED);
+  await page.emulateMedia({ colorScheme: "light" });
 
   await sheet.getByRole("button", { name: "Retry" }).click();
   await expect(sheet).toBeHidden();
