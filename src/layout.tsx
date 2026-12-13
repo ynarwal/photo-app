@@ -1,5 +1,6 @@
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
+import { contentSecurityPolicy } from "./html";
 import { STYLESHEET_URL } from "./pages/styles";
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
@@ -73,7 +74,8 @@ export async function streamPage(layout: (children: Child) => { toString(): stri
       }
     },
   });
-  return new Response(stream, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+  const policy = await contentSecurityPolicy(shell, true);
+  return new Response(stream, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": policy } });
 }
 
 // `lead` and `content` are trusted markup, as the callers have always passed.
