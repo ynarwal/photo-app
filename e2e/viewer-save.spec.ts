@@ -96,3 +96,31 @@ test("Share in select mode is disabled while the originals load, then opens the 
   const shared = await page.evaluate(() => (window as unknown as { shared: number[] }).shared);
   expect(shared).toEqual([1]);
 });
+
+test("a finger landing on Save starts the original request before the click", async ({ browser, page }) => {
+  const path = await createEvent(browser);
+  await page.addInitScript(() => {
+    const shared: number[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      shared.push(data?.files?.length ?? 0);
+    };
+  });
+  await uploadOne(page, path);
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#download")).toBeVisible();
+
+  let originalRequests = 0;
+  await page.route("**/photos/*/original?download=1", async (route) => {
+    originalRequests += 1;
+    await route.continue();
+  });
+  const box = (await page.locator("#download").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => originalRequests).toBe(1);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shared: number[] }).shared.length)).toBe(1);
+  expect(originalRequests).toBe(1);
+});
