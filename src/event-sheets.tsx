@@ -51,7 +51,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         </div>
         <p class="hint">Your name shows next to the photos you add.</p>
         {name ? <NameForm event={event} value={name} error="" button="Save name" /> : null}
-        {name && p.shareable ? (
+        {p.shareable ? (
           <button type="button" id="invite-someone" class="secondary" data-link={`${SHARE_ORIGIN}/e/${event.share_token}`} data-name={event.name}>
             Invite someone
           </button>

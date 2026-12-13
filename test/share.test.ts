@@ -89,6 +89,7 @@ describe("guest name", () => {
     const first = await (await exports.default.fetch(`${ORIGIN}/e/${token}`)).text();
     expect(first).toContain('<dialog id="name-sheet"');
     expect(first.match(/<dialog id="me-sheet"[\s\S]*?<\/dialog>/)![0]).not.toContain("<form");
+    expect(first.match(/<dialog id="me-sheet"[\s\S]*?<\/dialog>/)![0]).toContain('id="invite-someone"');
     expect(first).not.toContain('aria-label="Change your name, now');
     expect(first).toContain('<span class="action-label" id="me-name">Add name</span>');
 
