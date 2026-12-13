@@ -443,7 +443,12 @@ pick.addEventListener("change", () => {
     failed = 0;
     blocked = 0;
   }
-  const files = [...(pick.files ?? [])];
+  const files: File[] = [];
+  for (const file of pick.files ?? []) {
+    const isSame = (other: File) => other.name === file.name && other.size === file.size && other.lastModified === file.lastModified;
+    const isAlreadyQueued = unsent.some((i) => isSame(i.file)) || files.some(isSame);
+    if (!isAlreadyQueued) files.push(file);
+  }
   if (files.length && !reducedMotion.matches) {
     flash.classList.add("on");
     setTimeout(() => flash.classList.remove("on"), FLASH_MS);
