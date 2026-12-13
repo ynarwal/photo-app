@@ -251,6 +251,10 @@ ${STYLES}
 <h2 id="chat-title">Better than a group chat</h2>
 <ul class="chat-points">${items(CHAT_POINTS)}</ul>
 </section>
+<section class="trips" aria-labelledby="trips-title">
+<h2 id="trips-title">Not just weddings</h2>
+<p class="trips-note">A weekend away, a hike or a family get-together works the same way. Turn on Just me to share your own photos: only you can add them, and everyone with the link can view, download, like and comment.</p>
+</section>
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">Answers before you ask</h2>
 ${questions}
