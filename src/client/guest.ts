@@ -190,8 +190,9 @@ function selectAlbum(id: string): void {
   welcomeCard?.classList.toggle("filtered", activeAlbum !== "" || MINE || BY !== "");
   setUploadAlbum(/^[0-9]+$/.test(activeAlbum) ? activeAlbum : "");
   for (const b of document.querySelectorAll<HTMLElement>("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
-  const isGuestbookOpen = document.body.classList.contains("guestbook-open");
-  const allPhotosUrl = location.pathname + location.search + (isGuestbookOpen ? "#guestbook" : "");
+  // Other hashes (#guestbook, #photo-…) belong to other scripts, which clear them when done.
+  const keptHash = location.hash.startsWith("#album-") ? "" : location.hash;
+  const allPhotosUrl = location.pathname + location.search + keptHash;
   history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   revealPressedTab();
   updateCount();
