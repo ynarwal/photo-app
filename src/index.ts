@@ -72,7 +72,7 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const inviteOpenMatch =INVITE_OPEN_PATH_PATTERN.exec(path);
   if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
 
-  env = await preloadOpenEvent(rawEnv, path);
+  env = await preloadOpenEvent(rawEnv, request, path);
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 
