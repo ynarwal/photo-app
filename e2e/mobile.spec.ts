@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
 import { expectInsideContainer, saveScreenshot } from "./layout";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -113,8 +113,8 @@ test("guest taps a round floating Add photos button and uploaded photos appear",
     "base64",
   );
   await (await chooser).setFiles([
-    { name: "a.png", mimeType: "image/png", buffer: png },
-    { name: "b.png", mimeType: "image/png", buffer: png },
+    { name: "a.png", mimeType: "image/png", buffer: distinct(png) },
+    { name: "b.png", mimeType: "image/png", buffer: distinct(png) },
   ]);
   await expect(page.locator("#status")).toBeVisible();
   await expect(page.locator("#status")).toHaveText(/Uploading \d of 2|All 2 uploaded/);
