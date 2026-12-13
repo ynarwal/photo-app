@@ -8,27 +8,14 @@ const workerScope = self as unknown as {
   postMessage(message: WorkerReply): void;
 };
 
-// Wraps OffscreenCanvas so it looks like the canvas that prepare expects.
+// The OffscreenCanvas itself with toBlob added, so drawImage accepts it as a source.
 function createCanvas() {
   const canvas = new OffscreenCanvas(1, 1);
-  return {
-    get width() {
-      return canvas.width;
-    },
-    set width(value: number) {
-      canvas.width = value;
-    },
-    get height() {
-      return canvas.height;
-    },
-    set height(value: number) {
-      canvas.height = value;
-    },
-    getContext: (kind: "2d", options?: { colorSpace: "display-p3" }) => canvas.getContext(kind, options) as any,
+  return Object.assign(canvas, {
     toBlob: (done: (blob: Blob | null) => void, type: string, quality: number) => {
       canvas.convertToBlob({ type, quality }).then(done, () => done(null));
     },
-  };
+  });
 }
 
 function toolsFor(request: WorkerRequest): Tools {
