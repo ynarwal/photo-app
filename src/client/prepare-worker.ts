@@ -33,7 +33,12 @@ function createCanvas() {
 
 function toolsFor(request: WorkerRequest): Tools {
   return {
-    createBitmap: (source, resize) => (resize ? createImageBitmap(source as ImageBitmapSource, { ...resize, resizeQuality: "high" }) : createImageBitmap(source as ImageBitmapSource)),
+    createBitmap: (source, resize) => 
+      createImageBitmap(source as ImageBitmapSource, {
+        ...resize,
+        imageOrientation: "from-image",
+        ...(resize ? { resizeQuality: "high" } : {}),
+      }),
     readSize: async () => request.size,
     createCanvas,
     decodeHeic: async (file) => {
