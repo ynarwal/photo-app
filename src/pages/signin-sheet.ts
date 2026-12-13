@@ -12,7 +12,7 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 </div>
 <div id="signin-sent-view" hidden>
 <h2>Check your email</h2>
-<p class="hint">We sent you a sign-in link.</p>
+<p class="hint" style="overflow-wrap:anywhere">We sent a link to <strong id="signin-sent-email"></strong></p>
 <form id="signin-code-form">
 <label>Or type the 6-digit code from the email <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required></label>
 <p id="signin-code-error" class="error" role="alert" hidden></p>
@@ -93,6 +93,7 @@ form.addEventListener("submit", async (e) => {
     emailInput.focus();
     return;
   }
+  document.getElementById("signin-sent-email").textContent = emailInput.value;
   formView.hidden = true;
   sentView.hidden = false;
   startCountdown();
