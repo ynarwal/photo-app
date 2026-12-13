@@ -190,13 +190,29 @@ function selectAlbum(id: string): void {
   welcomeCard?.classList.toggle("filtered", activeAlbum !== "" || MINE || BY !== "");
   setUploadAlbum(/^[0-9]+$/.test(activeAlbum) ? activeAlbum : "");
   for (const b of document.querySelectorAll<HTMLElement>("#album-rename, #album-delete")) b.hidden = uploadAlbum === "";
-  history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : location.pathname + location.search);
+  const isGuestbookOpen = document.body.classList.contains("guestbook-open");
+  const allPhotosUrl = location.pathname + location.search + (isGuestbookOpen ? "#guestbook" : "");
+  history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   revealPressedTab();
   updateCount();
   showWaiting();
   if (activeAlbum === "" || unloaded === 0) return;
   loadRest().then(() => {
     if (activeAlbum === id && unloaded === 0) selectAlbum(id);
+  });
+}
+
+// Closing a sheet steps back off its history entry. Closing two in one tick must step back once, not leave the page.
+let isLeavingSheetEntry = false;
+let onStepBackDone: (() => void)[] = [];
+const STEP_BACK_WAIT_MS = 1000;
+// A URL written before the step back lands would be undone by it.
+function afterSheetStepBack(): Promise<void> {
+  const isStepBackDue = history.state?.sheet && document.querySelector("dialog.sheet[open]") === null;
+  if (!isLeavingSheetEntry && !isStepBackDue) return Promise.resolve();
+  return new Promise((resolve) => {
+    onStepBackDone.push(resolve);
+    setTimeout(resolve, STEP_BACK_WAIT_MS);
   });
 }
 
@@ -225,6 +241,8 @@ async function setView(changes: Record<string, string>): Promise<void> {
   }
   const view = document.createElement("template");
   view.innerHTML = await res.text();
+  await afterSheetStepBack();
+  if (request !== viewRequest) return;
   SORT = url.searchParams.get("sort") || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
@@ -1035,8 +1053,6 @@ if (hostShare) {
 
 // Sheets: swipe down to close, Escape and back button close, focus stays inside
 const SWIPE_CLOSE = 60;
-// Closing two sheets in one tick must step back once, not leave the page.
-let isLeavingSheetEntry = false;
 for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
   let startY: number | null = null;
   if (!sheet.querySelector(".sheet-header")) {
@@ -1144,8 +1160,17 @@ for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")
   });
 }
 window.addEventListener("popstate", () => {
+  const wasOwnStepBack = isLeavingSheetEntry;
   isLeavingSheetEntry = false;
-  for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]")) sheet.close();
+  for (const resolve of onStepBackDone) resolve();
+  onStepBackDone = [];
+  const openSheets = document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]");
+  // A sheet opened while our own step back was in flight stays open, with its own entry.
+  if (wasOwnStepBack && openSheets.length > 0) {
+    history.pushState({ sheet: true }, "");
+    return;
+  }
+  for (const sheet of openSheets) sheet.close();
 });
 
 // Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.

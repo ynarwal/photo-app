@@ -162,6 +162,7 @@ function openGuestbook() {
 function closeGuestbook() {
   document.body.classList.remove("guestbook-open");
   tab.setAttribute("aria-pressed", "false");
+  if (location.hash === "#guestbook") history.replaceState(null, "", location.pathname + location.search);
 }
 
 tab.addEventListener("click", openGuestbook);
