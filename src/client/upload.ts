@@ -4,6 +4,7 @@
 
 import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
+import { createWakeLock } from "./_wake-lock";
 import { showToast } from "./_toast";
 import { createUploadStatus } from "./_upload-status";
 
@@ -191,7 +192,10 @@ function setProgress(item: Item, pct: number): void {
   item.badge.querySelector(".ring")!.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
 }
 
+const holdScreenAwake = createWakeLock(navigator, document);
+
 function pump(): void {
+  holdScreenAwake(unsent.some((i) => i.state !== "failed"));
   if (inFlight >= MAX_AT_ONCE || !navigator.onLine) return;
   const item = unsent.find((i) => i.state === "waiting");
   if (!item) return;
