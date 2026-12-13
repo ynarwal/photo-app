@@ -395,7 +395,7 @@ function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhot
       {pending.map((p) => (
         <div class="pending-photo">
           <button type="button" class="view-pending" data-id={p.id} data-name={p.guest_name} aria-label={`View photo by ${p.guest_name}`}>
-            <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" />
+            <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" loading="lazy" decoding="async" />
           </button>
           <span>{p.guest_name}</span>
           <form method="post" action={`/host/events/${event.id}/review/${p.id}/approve`}>
@@ -418,7 +418,7 @@ function ReportedCard({ event, reported }: { event: HostEvent; reported: Reporte
       <h2>Reported by guests ({formatCount(reported.length)})</h2>
       {reported.map((p) => (
         <div class="pending-photo">
-          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" />
+          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
           <span>{p.guest_name}</span>
           <form method="post" action={`/host/events/${event.id}/reports/${p.id}/keep`}>
             <button type="submit" class="secondary" aria-label={`Keep photo by ${p.guest_name}`}>

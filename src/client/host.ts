@@ -49,6 +49,7 @@ if (coverChange) {
       img.src = photoBase + id + "/thumb";
       img.alt = "";
       img.loading = "lazy";
+      img.decoding = "async";
       tile.append(img);
       tile.addEventListener("click", () => chooseCover(id));
       coverGrid.append(tile);
