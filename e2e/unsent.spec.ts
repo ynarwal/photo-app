@@ -97,6 +97,19 @@ test("a photo the server rejects shows as failed on its tile with Retry and Remo
   await expect(page.locator(".uploading")).toHaveCount(0);
 });
 
+test("a photo waiting to retry uploads at once when the page becomes visible again", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent visible ${RUN}`]);
+  await page.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(page.locator('.uploading[data-state="retrying"]')).toHaveCount(1);
+
+  await page.unroute("**/photos");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 1500 });
+});
+
 test("a photo refused for the hourly limit shows the server's message and can be retried", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent limit ${RUN}`]);
   const message = "You've added 500 photos in the last hour. Please wait a little and try again.";
