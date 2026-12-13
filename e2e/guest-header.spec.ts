@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -67,7 +67,7 @@ test("the band shows a long name in full, collapses to one short row on scroll a
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
-  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(30);
 
@@ -107,7 +107,7 @@ test.describe("reduced motion", () => {
     const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
     await page.goto(new URL(link).pathname);
     await joinAs(page, "Cleo");
-    const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
+    const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
     await page.locator("#pick").setInputFiles(files);
     await expect(page.locator("button.open")).toHaveCount(30);
     await page.evaluate(() => window.scrollTo(0, 400));
