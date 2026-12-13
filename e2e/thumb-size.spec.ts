@@ -48,9 +48,10 @@ test("a 4000x3000 photo gets a 533x400 thumbnail", async ({ page }) => {
   await page.goto(`/e/${token}`);
   await joinAs(page, `Thea ${RUN}`);
   await page.locator("#pick").setInputFiles([{ name: "big.png", mimeType: "image/png", buffer: grayPng(4000, 3000) }]);
-  await expect(page.locator("#grid figure")).toHaveCount(1);
+  const thumb = page.locator("#grid figure:not(.uploading) button.open img");
+  await expect(thumb).toHaveAttribute("src", /\/photos\/[^/]+\/thumb$/);
 
-  const src = (await page.locator("#grid img.thumb").first().getAttribute("src"))!;
+  const src = (await thumb.getAttribute("src"))!;
   const bytes = await (await page.request.get(src)).body();
   const size = await page.evaluate(async (data) => {
     const bitmap = await createImageBitmap(new Blob([new Uint8Array(data)], { type: "image/jpeg" }));
