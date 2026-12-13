@@ -36,16 +36,17 @@ describe("grid page query cost", () => {
       inserts.push(env.DB.prepare("INSERT INTO likes (photo_id, guest_name, created_at) VALUES (?, 'Bob', 1)").bind(`9-${i}`));
     }
     await env.DB.batch(inserts);
-    const result = await photosStatement(env, event!, "Zoe", "gid", true, "newest", "", false, 0).all();
+    const result = await photosStatement(env, event!, "Zoe", "gid", true, "newest", "", false, null).all();
     expect(result.results.length).toBe(PAGE_SIZE);
     expect(result.meta.rows_read).toBeLessThan(1000);
   });
 });
 
 const tileCount =(html: string) => html.split("<figure").length - 1;
+const cursorOf = (html: string) => /data-cursor="([^"]*)"/.exec(html)![1]!;
 
 describe("grid pages", () => {
-  it("renders the first page, counts all photos, and serves the rest by offset", async () => {
+  it("renders the first page, counts all photos, and serves the rest after the last tile", async () => {
     await seed();
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`, { headers: { cookie: "guest_name=Zoe" } })).text();
     expect(tileCount(page)).toBe(PAGE_SIZE);
@@ -54,12 +55,35 @@ describe("grid pages", () => {
     expect(page).toContain("photos/8-130/thumb");
     expect(page).not.toContain("photos/8-10/thumb");
 
-    const rest = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}?fragment=1&offset=${PAGE_SIZE}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    const rest = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}?fragment=1&after=${cursorOf(page)}`, { headers: { cookie: "guest_name=Zoe" } })).text();
     expect(tileCount(rest)).toBe(PHOTO_COUNT - PAGE_SIZE);
     expect(rest).toContain("photos/8-10/thumb");
     expect(rest).not.toContain("photos/8-130/thumb");
     expect(rest).toContain('data-total="130"');
   });
+
+  for (const sort of ["newest", "oldest", "liked"]) {
+    it(`starts page 2 at the right photo when one is deleted after page 1 (${sort})`, async () => {
+      const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(TOKEN).first<{ id: number }>();
+      const likes = [];
+      for (let i = 5; i <= PHOTO_COUNT; i += 5) {
+        likes.push(env.DB.prepare("INSERT OR IGNORE INTO likes (photo_id, guest_name, created_at) VALUES (?, 'Bob', 1)").bind(`8-${i}`));
+      }
+      await env.DB.batch(likes);
+      const get = async (query: string) => (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}?sort=${sort}${query}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+      const idsOf = (html: string) => [...html.matchAll(/photos\/(8-\d+)\/thumb/g)].map((m) => m[1]!);
+
+      const page1 = await get("");
+      const before = idsOf(await get(`&fragment=1&after=${cursorOf(page1)}`));
+      const first = idsOf(page1);
+      expect(first.length).toBe(PAGE_SIZE);
+
+      await env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(first[PAGE_SIZE - 1]!, event!.id).run();
+      const after = idsOf(await get(`&fragment=1&after=${cursorOf(page1)}`));
+      expect(after).toEqual(before);
+      expect(after.some((id) => first.includes(id))).toBe(false);
+    });
+  }
 
   it("draws the heart once and points every tile at it", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`, { headers: { cookie: "guest_name=Zoe" } })).text();
