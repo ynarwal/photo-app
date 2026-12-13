@@ -373,6 +373,9 @@ dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
 dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--wrapper-cobalt); }
 dialog.sheet #album-tools { display: flex; flex-direction: column; }
+#album-pick-list { list-style: none; margin: 0; padding: 0; }
+#album-pick-list button { text-align: left; }
+#album-pick-list button[aria-pressed="true"] { border-color: var(--wrapper-cobalt); font-weight: 700; }
 .phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--print-white); color: var(--ink); }
 @media (prefers-color-scheme: light) { body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current], .phone .tab[aria-pressed="true"] { background: var(--ink); color: var(--print-white); } }
