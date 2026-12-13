@@ -6,7 +6,7 @@ type Bitmap = { width: number; height: number; close(): void };
 type Canvas = {
   width: number;
   height: number;
-  getContext(kind: "2d", options?: { colorSpace: "display-p3" }): { imageSmoothingQuality?: string; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
+  getContext(kind: "2d", options?: { colorSpace: "display-p3" }): { imageSmoothingQuality?: string; fillStyle?: any; fillRect(x: number, y: number, width: number, height: number): void; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
   toBlob(done: (blob: Blob | null) => void, type: string, quality: number): void;
 };
 export type Tools = {
