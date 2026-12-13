@@ -62,6 +62,17 @@ describe("grid pages", () => {
     expect(rest).toContain('data-total="130"');
   });
 
+  it("serves a fragment of the requested size, capped at 600", async () => {
+    const get = async (query: string) => (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}?fragment=1${query}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+    const small = await get("&limit=125");
+    expect(tileCount(small)).toBe(125);
+    expect(cursorOf(small)).not.toBe("");
+    const all = await get("&limit=100000");
+    expect(tileCount(all)).toBe(PHOTO_COUNT);
+    expect(cursorOf(all)).toBe("");
+    expect(tileCount(await get("&limit=abc"))).toBe(PAGE_SIZE);
+  });
+
   for (const sort of ["newest", "oldest", "liked"]) {
     it(`starts page 2 at the right photo when one is deleted after page 1 (${sort})`, async () => {
       const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(TOKEN).first<{ id: number }>();
