@@ -68,7 +68,13 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
     .all<{ id: string; guest_name: string; album_id: number | null; created_at: number; starred_at: number | null }>();
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
   const body = { ids: rows.results.map((r) => r.id), starred: rows.results.filter((r) => r.starred_at !== null).map((r) => r.id),photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at })), reveal, revealed: isRevealed(reveal) };
-  return Response.json(body, { headers: { "cache-control": "no-store" } });
+  const text = JSON.stringify(body);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const etag = `"${[...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;
+  const headers = { "cache-control": "no-cache", etag, vary: "cookie" };
+  const sentTags = (request.headers.get("if-none-match") ?? "").split(",").map((t) => t.trim());
+  if (sentTags.includes(etag)) return new Response(null, { status: 304, headers });
+  return new Response(text, { headers: { ...headers, "content-type": "application/json" } });
 }
 
 async function slideshowPage(env: Env, token: string): Promise<Response> {
