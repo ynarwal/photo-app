@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -154,7 +154,7 @@ test("grid tiles sit edge to edge with 2px gaps and nothing under them", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
-  const files = ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("#grid figure")).toHaveCount(4);
 
