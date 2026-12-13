@@ -119,7 +119,7 @@ export type PageProps = {
   photos: PhotoRow[];
   albums: AlbumRow[];
   challenges: Challenge[];
-  uploaders: string[];
+  uploaders: { name: string; count: number }[];
   eventDate: string;
   welcome: { note: string | null; signature: string | null; cover: string | null };
   faces: { enabled: boolean; opted: boolean };
@@ -496,7 +496,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
       "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
     ).bind(gid, event.id),
     env.DB.prepare(
-      "SELECT DISTINCT guest_name FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) ORDER BY guest_name",
+      "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
     ).bind(event.id, everyone ? 1 : 0, gid),
     photosStatement(env, event, name, gid, everyone, sort, by, mine, 0),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
@@ -530,7 +530,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     hasHighlights: pageRows[0]?.highlights === 1,
     albums: albums.results as AlbumRow[],
     challenges: challenges.results as Challenge[],
-    uploaders: (uploaders.results as { guest_name: string }[]).map((u) => u.guest_name),
+    uploaders: (uploaders.results as { guest_name: string; n: number }[]).map((u) => ({ name: u.guest_name, count: u.n })),
     eventDate: formatEventDate(event.event_date),
     welcome: { note: welcomeRow?.note ?? null, signature: welcomeRow?.signature ?? null, cover: welcomeRow?.cover ?? null },
     faces: { enabled: facesRow?.enabled === 1, opted: facesRow?.opted === 1 },
