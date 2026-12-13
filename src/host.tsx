@@ -188,7 +188,7 @@ const HOST_EVENT_CSS = `
 .appbar:has(.counter) .back { color: var(--print-white); }
 .sharecard .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; margin-bottom: 16px; }
 .sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 0; padding-left: 16px; }
-.sharecard .linkrow .link { flex: 1 1 auto; cursor: pointer; }
+.sharecard .linkrow .link { flex: 1 1 auto; cursor: pointer; box-sizing: border-box; min-height: 44px; padding-block: 10px; }
 .linkrow .link.open { white-space: normal; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
