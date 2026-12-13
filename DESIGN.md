@@ -192,14 +192,26 @@ Forms, the guest's name entry, settings and confirmations open as bottom sheets 
 
 The app is mostly flat. Depth comes from tone: Body Raised sits on Body Black. Only two things cast a shadow: bottom sheets, which also dim the page behind them to 60% black, and the shutter, which has a soft shadow so it reads as a physical button above the grid.
 
+Shadows are soft, wide and low, never a hard dark edge. On the dark body they are black. On a light ground they take a cool slate tint instead, so a lifted card looks like it is resting on the page rather than cut out of it:
+
+- **Lift** (`0 8px 24px rgba(0, 0, 0, 0.35)` dark, `0 8px 24px rgba(89, 102, 132, 0.12)` light): the shutter, and app frames shown on the landing page.
+- **Sheet** (`0 8px 32px rgba(0, 0, 0, 0.5)` dark, `0 12px 40px rgba(89, 102, 132, 0.16)` light): sheets and dialogs.
+
 ## Shapes
 
 Photos have square corners and are cropped square in the grid. The shutter and the buttons are fully round, like plastic camera controls. Inputs and list rows are softly rounded (12px). Sheets have 20px top corners. The counter window has small corners (6px), like a moulded plastic window.
 
 ## Components
 
+### Motion
+Everything moves on one house curve, a fast start that settles gently: `cubic-bezier(0.165, 0.84, 0.44, 1)`. Sheets, dialogs, tab pills, toasts and hover states all use it, at 150–220ms in the app and up to 400ms for reveals on the landing page. Motion confirms that something happened. It never decorates or delays a task.
+
+One spring curve, `cubic-bezier(0.23, 0.98, 0.62, 1.58)`, is kept for the few physical moments: the shutter springing back after a press and each step of the frame counter. Nothing else bounces.
+
+With `prefers-reduced-motion`, nothing moves or bounces. Things change state at once, and opacity fades of 100ms or less are the only transition left.
+
 ### Shutter
-The single most important control. It's a 72px yellow circle with a 4px Body Black ring and an Ink camera-plus icon in the centre. Pressing it opens the photo picker directly, with no step in between. On press it scales to 0.94, and when an upload starts, a white flash fills the screen at 40% opacity for 120ms. With `prefers-reduced-motion` there is no flash and no scaling. It needs an accessible name, for example "Add photos".
+The single most important control. It's a 72px yellow circle with a 4px Body Black ring and an Ink camera-plus icon in the centre. Pressing it opens the photo picker directly, with no step in between. On press it scales to 0.94 and springs back on release, and when an upload starts, a white flash fills the screen at 40% opacity for 120ms. With `prefers-reduced-motion` there is no flash and no scaling. It needs an accessible name, for example "Add photos".
 
 ### Frame counter
 A black window with yellow tabular digits showing the event's photo count. When new photos arrive, the digits roll up one step at a time (180ms each, at most 5 steps, then it jumps to the final number). With reduced motion the number just changes. It isn't interactive.
@@ -228,7 +240,7 @@ Uppercase Label type. The selected tab is a Print White pill with Ink text, and 
 Body Raised fill, a 1px Line border and 12px corners, 48px tall. On focus the border turns Wrapper Cobalt. Errors show the border in Void Red and a body-type message underneath.
 
 ### Sheets
-They slide up from the bottom in 220ms (ease-out) and close by swiping down, tapping the dimmed page or pressing Escape. Focus is trapped inside while a sheet is open and returns to the trigger when it closes. From 600px a sheet becomes a centred dialog, at most 28rem wide, with 20px corners all round and a close button in its header, so it doesn't stretch across a wide screen.
+They slide up from the bottom in 220ms on the house curve and close by swiping down, tapping the dimmed page or pressing Escape. Focus is trapped inside while a sheet is open and returns to the trigger when it closes. From 600px a sheet becomes a centred dialog, at most 28rem wide, with 20px corners all round and a close button in its header, so it doesn't stretch across a wide screen.
 
 ### Stamped states
 Access wins over this section: a guest must not be able to tell a revoked link or an expired event from a link that never existed. So guests see one designed not-found page for all of them: the band with the app name, a Void Red "Link not working" label in Label type, and a body-type line telling them to ask the host for the current link or QR code. It shows nothing about any event. Hosts, on their own pages, see an expired event marked with a Void Red "Expired" label instead of it just disappearing.
@@ -241,7 +253,13 @@ The landing page, the privacy and terms pages and the footer are the first thing
 
 **The wrapper owns this page too.** The top of the landing is a full-bleed Wrapper Cobalt band holding the headline in the Wrapper face (large, uppercase, the one Wrapper line on the screen), one line of body text and the two calls to action. The body below it is Body Black in dark mode and Print White in light mode, exactly like event screens. The frame counter appears on the phone frame and ticks up once on load (no motion with reduced motion).
 
-**Plain headings with something to say.** Section headings are short sentences in the body face that make a claim, such as "Guests don't install anything", never stock labels such as "How it works", "Features", "What you get" or "Questions".
+**Plain headings with something to say.** Section headings are short sentences in the body face that make a claim, such as "Guests don't install anything", never stock labels such as "How it works", "Features", "What you get" or "Questions". Set them large (about 2.5rem on phones and 3.5rem from 900px) in a regular or medium weight with tight leading (1.1), and break them by hand where the meaning breaks: "Guests don't / install anything", not wherever the line happens to run out. The size carries the emphasis, so they are never bold and never uppercase.
+
+**The product is the picture.** Each section below the band is a split: on one side the heading and one sentence, on the other a solid full-bleed block of Wrapper Cobalt or Body Raised with a small app frame floating on it, lifted by the Lift shadow. The frame is the real component at a small scale, never a mock drawn for the page. Sides alternate down the page, and on phones the frame stacks under the text. Two or three frames of the same kind (join sheets, table tents) may fan out behind one another to show there are several.
+
+**Quiet tiles for the small things.** Features that only need a sentence sit in a flush grid of square-cornered tiles with no gaps, alternating Body Black and Body Raised (Print White and a very light grey in light mode). Each tile holds a two-line heading broken by hand and a 40px round button with an arrow in its bottom-right corner when it leads somewhere. The whole tile is the link, and on hover the arrow nudges 4px right on the house curve.
+
+**Reveal once, on scroll.** As a section enters the viewport, its heading and frame rise 16px and fade in over 400ms on the house curve, once, and never again on the way back up. Text is always at full contrast once visible: no words held in grey for effect.
 
 **Only true things.** No ratings, testimonials, press logos, usage counts or "#1" badges. A comparison may only state facts about this app, or facts about the alternative that a visitor can check for themselves.
 
@@ -257,6 +275,7 @@ These small things separate a finished product from a generated one, and they ap
 - Counts use tabular figures and thousands separators (1,204 photos).
 - Dates and times are written the way people say them: "yesterday", "Sat 14 Jun", "9:41 pm".
 - Every button label is a verb that says what happens ("Download 12 photos", not "Submit" or "OK").
+- Copy sounds like a friend who has been to a lot of weddings: short, plain and a little dry. One light line per section is plenty ("Nobody has to download an app. Not even Uncle Dave."). Hints, errors and anything a guest needs to act on stay straight.
 
 ## Do's and Don'ts
 
@@ -272,3 +291,6 @@ These small things separate a finished product from a generated one, and they ap
 - **Don't** put overlays, captions or gradients on photos in the grid.
 - **Don't** open a new page for something a sheet can hold.
 - **Don't** go back to a grey header with a blue accent link. That's the look this replaces.
+- **Don't** add decorative blobs, arcs or colour shapes behind content. Colour comes in solid full-bleed blocks of cobalt or the body, and yellow stays on the shutter and counter.
+- **Don't** fade, grey out or animate words for effect. Text that is on screen is readable.
+- **Don't** add a second easing curve or let anything bounce except the shutter and the counter.
