@@ -29,7 +29,9 @@ const UPLOAD_LIMIT = 500;
 const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
+const FORM_OVERHEAD_BYTES = 64 * 1024;
+const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
+const IMAGE_TYPES =new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
 
 const NOINDEX = "noindex, noimageindex";
@@ -96,6 +98,9 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   if (!name) return badRequest("Enter your name first.", 403);
 
   const existingGuestId = guestId(request, token);
+  const declaredBytes = Number(request.headers.get("content-length"));
+  if (declaredBytes > UPLOAD_BODY_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
+
   const form = await request.formData();
   const original = form.get("original");
   const thumb = form.get("thumb");
