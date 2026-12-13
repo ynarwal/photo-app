@@ -450,6 +450,14 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing .promise { margin: var(--space-lg) 0 0; max-width: 34rem; font-size: 1rem; line-height: 1.5; }
 .landing .promise.keep { margin-top: var(--space-xs, 0.25rem); }
 .phone { display: block; width: 15rem; margin: var(--space-xl) auto 0; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); color: inherit; text-decoration: none; transition: transform 0.2s ease-out, border-color 0.2s; }
+.scan { display: none; }
+@media (min-width: 900px) {
+  .phone-row { display: flex; align-items: center; justify-content: center; gap: var(--space-xl); }
+  .phone-row .phone { margin-inline: 0; }
+  .scan { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); width: 9rem; color: var(--muted); text-align: center; text-decoration: none; font-size: 0.875rem; }
+  .scan-qr { width: 100%; line-height: 0; background: #fff; padding: 4px; }
+  .scan-qr svg { width: 100%; height: auto; }
+}
 .hero-tabs { display: flex; justify-content: center; gap: var(--space-xs, 0.25rem); margin-top: var(--space-md); }
 .hero-tabs[hidden] { display: none; }
 .hero-tabs button { min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }

@@ -328,6 +328,17 @@ test("the closing call to action is a full-width cobalt band with two buttons", 
   expect(box!.width).toBe(360);
 });
 
+test("a QR code to the sample event shows at 1280px and not at 390px", async ({ page }) => {
+  const scan = page.getByRole("link", { name: "Scan to try it on your phone" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  await expect(scan).toBeVisible();
+  await expect(scan.locator("svg")).toBeVisible();
+  await expect(scan).toHaveAttribute("href", "/demo");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(scan).toBeHidden();
+});
+
 test("the hero says photos are kept for 90 days with a zip download", async ({ page }) => {
   await page.goto("/");
   const line = page.locator(".landing .promise.keep");

@@ -198,6 +198,7 @@ ${STYLES}
 </header>
 <main>
 <div class="top">
+<div class="phone-row">
 <a class="phone" href="/demo" aria-label="Open the sample event">
 <div class="screen">
 <div class="frame">
@@ -212,6 +213,8 @@ ${STYLES}
 </div>
 </div>
 </a>
+<a class="scan" href="/demo"><span class="scan-qr">${qrSvg(`${SHARE_ORIGIN}/demo`)}</span><span>Scan to try it on your phone</span></a>
+</div>
 <div class="hero-tabs" role="group" aria-label="Sample event" hidden>${heroTabs}</div>
 </div>
 <section class="how" aria-labelledby="how-title">
