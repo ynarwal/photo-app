@@ -39,14 +39,15 @@ test("the host files a photo into an album from the viewer", async ({ browser, p
   await host.goto(path);
   await host.locator("#grid button.open").first().click();
   await host.getByRole("button", { name: "Add to album" }).click();
-  await host.getByRole("button", { name: "Ceremony" }).click();
+  await host.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Ceremony" }).click();
   await expect(host.getByText("Added to album")).toBeVisible();
 
+  await host.waitForFunction(() => !history.state?.sheet);
   await host.reload();
   await host.locator("#tabs .tab", { hasText: "Ceremony" }).click();
   await expect(host.locator("#grid figure:not([hidden])")).toHaveCount(1);
 
   await host.locator("#grid button.open").first().click();
   await host.getByRole("button", { name: "Add to album" }).click();
-  await expect(host.getByRole("button", { name: "✓ Ceremony" })).toBeVisible();
+  await expect(host.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "✓ Ceremony" })).toBeVisible();
 });
