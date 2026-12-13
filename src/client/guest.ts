@@ -658,14 +658,16 @@ function onVisibilityChange(): void {
 async function checkNewPhotos(whileHidden = false): Promise<void> {
   if (MINE || (document.hidden && !whileHidden)) return;
   if (whileHidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
-  const query = newestChecked === "" ? "" : "?after=" + encodeURIComponent(newestChecked);
+  const isFirstListing = newestChecked === "";
+  const newestShown = SORT === "newest" ? grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id ?? "" : "";
+  const anchor = isFirstListing ? newestShown : newestChecked;
+  const query = anchor === "" ? "" : "?after=" + encodeURIComponent(anchor);
   const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
   if (!res || !res.ok) return;
   const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
   const listed: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
   if (listed.length > 0) newestChecked = listed[listed.length - 1]!.id;
-  const waitingIds = new Set(query === "" ? [] : waitingPhotos.map((p) => p.id));
-  const isFirstListing = query === "";
+  const waitingIds = new Set(isFirstListing ? [] : waitingPhotos.map((p) => p.id));
   const hasUnloaded = unloaded > 0;
   const fresh = isFirstListing && hasUnloaded ? [] : listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
   waitingPhotos = isFirstListing ? fresh : [...waitingPhotos, ...fresh];

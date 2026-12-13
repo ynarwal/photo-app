@@ -145,6 +145,19 @@ test("under Most liked, new photos go to the end of the grid", async ({ browser,
   await expect(page.locator("button.open").first()).toHaveAttribute("data-id", firstId!);
 });
 
+test("the first new-photo check starts after the newest photo on screen", async ({ browser, page }) => {
+  const path = await createEvent(browser, "NewPhotosAfter");
+  await page.goto(path);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const newestId = await page.locator("button.open").first().getAttribute("data-id");
+
+  const request = page.waitForRequest((r) => r.url().includes("/slideshow/photos"), { timeout: 20000 });
+  await page.goto(path);
+  expect(new URL((await request).url()).searchParams.get("after")).toBe(newestId);
+});
+
 test("a hidden tab shows the number of new photos in its title and resets when visible", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosTitle");
