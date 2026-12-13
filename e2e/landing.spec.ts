@@ -327,3 +327,10 @@ test("the closing call to action is a full-width cobalt band with two buttons", 
   expect(box!.x).toBe(0);
   expect(box!.width).toBe(360);
 });
+
+test("the hero says photos are kept for 90 days with a zip download", async ({ page }) => {
+  await page.goto("/");
+  const line = page.locator(".landing .promise.keep");
+  await expect(line).toContainText("kept for 90 days");
+  await expect(line).toContainText("zip");
+});

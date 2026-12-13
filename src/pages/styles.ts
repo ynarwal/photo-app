@@ -448,6 +448,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing a.cta.ghost { background: transparent; color: var(--link); }
 .landing a.cta.ghost:hover { background: color-mix(in srgb, var(--wrapper-cobalt) 18%, transparent); }
 .landing .promise { margin: var(--space-lg) 0 0; max-width: 34rem; font-size: 1rem; line-height: 1.5; }
+.landing .promise.keep { margin-top: var(--space-xs, 0.25rem); }
 .phone { display: block; width: 15rem; margin: var(--space-xl) auto 0; border: 8px solid var(--line); border-radius: 36px; background: var(--bg); color: inherit; text-decoration: none; transition: transform 0.2s ease-out, border-color 0.2s; }
 .hero-tabs { display: flex; justify-content: center; gap: var(--space-xs, 0.25rem); margin-top: var(--space-md); }
 .hero-tabs[hidden] { display: none; }
