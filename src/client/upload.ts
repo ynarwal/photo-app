@@ -182,6 +182,7 @@ async function showThumb(item: Item): Promise<void> {
   try {
     item.prepared = await prepare(item.file);
   } catch {
+    item.tile.classList.add("no-preview");
     return;
   }
   item.thumbUrl = URL.createObjectURL(item.prepared.thumb);

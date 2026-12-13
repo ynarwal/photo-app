@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -10,7 +10,7 @@ const PNG = Buffer.from(
 );
 const MAX_TILE_BYTES = 200 * 1024;
 
-test("uploading tiles show the small thumbnail blob once it is made", async ({ browser, page }) => {
+async function openEventAsGuest(browser: Browser, page: Page): Promise<void> {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'tt-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -26,6 +26,10 @@ test("uploading tiles show the small thumbnail blob once it is made", async ({ b
   await page.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
+}
+
+test("uploading tiles show the small thumbnail blob once it is made", async ({ browser, page }) => {
+  await openEventAsGuest(browser, page);
   await page.locator("#pick").setInputFiles(
     ["a", "b", "c"].map((name) => ({ name: `${name}.png`, mimeType: "image/png", buffer: distinct(PNG) })),
   );
@@ -35,7 +39,19 @@ test("uploading tiles show the small thumbnail blob once it is made", async ({ b
   for (let i = 0; i < 3; i++) {
     const img = images.nth(i);
     await expect(img).toHaveAttribute("src", /^blob:/);
-    const size = await img.evaluate(async (el) => (await (await fetch((el as HTMLImageElement).src)).blob()).size);
-    expect(size).toBeLessThan(MAX_TILE_BYTES);
+    const blob = await img.evaluate(async (el) => {
+      const b = await (await fetch((el as HTMLImageElement).src)).blob();
+      return { size: b.size, type: b.type };
+    });
+    expect(blob.size).toBeLessThan(MAX_TILE_BYTES);
+    expect(blob.type).toBe("image/jpeg");
   }
+});
+
+test("a file that cannot be decoded shows its filename on the tile", async ({ browser, page }) => {
+  await openEventAsGuest(browser, page);
+  await page.locator("#pick").setInputFiles([{ name: "broken.png", mimeType: "image/png", buffer: Buffer.from("not an image " + RUN) }]);
+
+  await expect(page.locator("#grid .uploading.no-preview")).toHaveCount(1);
+  await expect(page.locator("#grid .uploading .filename")).toHaveText("broken.png");
 });
