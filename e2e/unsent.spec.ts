@@ -260,6 +260,26 @@ test("an upload with no progress for 15 seconds says the connection is slow, the
   await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
 });
 
+test("an upload that makes no progress is aborted and shows as retrying", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent stall ${RUN}`]);
+  await page.addInitScript(() => {
+    (window as unknown as { uploadStallMs: number }).uploadStallMs = 1500;
+  });
+  let hang = true;
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    if (hang) return new Promise<void>(() => {});
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator('.uploading[data-state="retrying"]')).toHaveCount(1, { timeout: 15_000 });
+
+  hang = false;
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+});
+
 test("a network failure retries by itself without giving up", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent retry ${RUN}`]);
   let failures = 1;
