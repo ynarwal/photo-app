@@ -37,5 +37,6 @@ test("thumbnails are drawn in Display P3 where the browser supports it", async (
   // Chromium embeds the canvas's colour profile in the JPEG it encodes.
   const src = (await thumb.getAttribute("src"))!;
   const bytes = await (await page.request.get(src)).body();
-  expect(bytes.toString("latin1")).toContain("Display P3");
+  // The profile name is UTF-16, so drop the zero bytes between its letters.
+  expect(bytes.toString("latin1").replaceAll("\0", "")).toContain("Display P3");
 });
