@@ -442,7 +442,7 @@ function EventBody({ p }: { p: PageProps }) {
           <p id="upload-announce" role="status"></p>
         </div>
         <p id="shutter-hint" role="status"></p>
-        <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} />
+        <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly || p.isPreview}>
           {raw(CAMERA_PLUS_ICON)}
         </button>

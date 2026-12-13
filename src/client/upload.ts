@@ -2,6 +2,7 @@
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from document.body.dataset.uploadAlbum.
 
+import { canPrepareInWorker, createWorkerPreparer } from "./_prepare-in-worker";
 import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
@@ -52,6 +53,7 @@ const pick = byId<HTMLInputElement>("pick");
 const token = pick.dataset.token!;
 const maxBytes = Number(pick.dataset.maxBytes);
 const heicUrl = pick.dataset.heicUrl!;
+const prepareWorkerUrl = pick.dataset.prepareWorkerUrl!;
 const grid = byId<HTMLElement>("grid");
 const status = byId<HTMLElement>("status");
 const uploadAnnounce = byId<HTMLElement>("upload-announce");
@@ -93,25 +95,28 @@ function showStatus(): void {
   renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled });
 }
 
+function readImageSize(file: Blob): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(null);
+    };
+    img.src = url;
+  });
+}
+
 const browserTools: Tools = {
   createBitmap: (source, resize) =>
     resize
       ? createImageBitmap(source as ImageBitmapSource, { ...resize, resizeQuality: "high" })
       : createImageBitmap(source as ImageBitmapSource),
-  readSize: (file) =>
-    new Promise((resolve) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve({ width: img.naturalWidth, height: img.naturalHeight });
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        resolve(null);
-      };
-      img.src = url;
-    }),
+  readSize: readImageSize,
   createCanvas: () => document.createElement("canvas"),
   decodeHeic: async (file) => {
     const heic = (await import(/* @vite-ignore */ heicUrl)) as typeof import("./heic");
@@ -119,7 +124,17 @@ const browserTools: Tools = {
   },
 };
 
-function prepare(file: File): Promise<Prepared> {
+const prepareInWorker = canPrepareInWorker() ? createWorkerPreparer(prepareWorkerUrl, heicUrl) : null;
+
+async function prepare(file: File): Promise<Prepared> {
+  if (prepareInWorker) {
+    const size = isHeic(file) ? null : await readImageSize(file);
+    try {
+      return await prepareInWorker(file, size);
+    } catch {
+      // Fall through to the main thread.
+    }
+  }
   return prepareFile(browserTools, file);
 }
 
