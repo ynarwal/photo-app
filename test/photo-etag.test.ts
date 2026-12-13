@@ -39,6 +39,12 @@ it("answers a repeat thumbnail request with 304 and hides it from strangers", as
     headers: { "if-none-match": etag! },
   });
   expect(stranger.status).toBe(404);
+
+  const changed = await exports.default.fetch(`https://example.com/e/${TOKEN}/photos/${PHOTO_ID}/thumb`, {
+    headers: { "if-none-match": '"someotheretag"' },
+  });
+  expect(changed.status).toBe(200);
+  expect(await changed.text()).toBe("thumb-bytes");
 });
 
 it("sends a noindex header with photo, thumbnail, display and zip responses", async () => {
