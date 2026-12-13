@@ -165,6 +165,7 @@ test("a slow network posts a comment once and failure keeps the text", async ({ 
     await new Promise((resolve) => setTimeout(resolve, 1000));
     await route.continue();
   });
+  await expect(page.locator("#comments p")).not.toHaveCount(0);
   const before = await page.locator("#comments p").count();
   const post = page.locator("#comment-form button");
   await page.getByLabel("Add a comment").fill("Only once");

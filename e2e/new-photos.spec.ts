@@ -85,10 +85,11 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPath = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
   await host.goto(hostPath);
-  host.once("dialog", (d) => d.accept("Ceremony"));
   await host.getByRole("button", { name: "Filter and sort" }).click();
   await host.getByRole("button", { name: "New album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony", "Guestbook"]);
+  await host.getByLabel("Album name").fill("Ceremony");
+  await host.getByRole("button", { name: "Create album" }).click();
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony", /^Guestbook/]);
 
   await page.goto(hostPath);
   await joinAs(page, "Alma");
