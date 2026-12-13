@@ -24,7 +24,7 @@ function createCanvas() {
     set height(value: number) {
       canvas.height = value;
     },
-    getContext: (kind: "2d") => canvas.getContext(kind) as any,
+    getContext: (kind: "2d", options?: { colorSpace: "display-p3" }) => canvas.getContext(kind, options) as any,
     toBlob: (done: (blob: Blob | null) => void, type: string, quality: number) => {
       canvas.convertToBlob({ type, quality }).then(done, () => done(null));
     },

@@ -105,6 +105,26 @@ it("decodes a HEIC original in full", async () => {
   expect(calls).toEqual([undefined]);
 });
 
+it("asks for a Display P3 canvas for every copy", async () => {
+  const requested: unknown[] = [];
+  const tools = {
+    createBitmap: async () => ({ width: 4000, height: 3000, close() {} }),
+    readSize: async () => null,
+    createCanvas: () => ({
+      width: 0,
+      height: 0,
+      getContext: (_kind: string, options: unknown) => {
+        requested.push(options);
+        return { drawImage() {} };
+      },
+      toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
+    }),
+    decodeHeic: async () => ({}),
+  };
+  await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  expect(requested).toEqual([{ colorSpace: "display-p3" }, { colorSpace: "display-p3" }]);
+});
+
 it("sets high smoothing quality before every copy is drawn", async () => {
   const qualities: (string | undefined)[] = [];
   const tools = {
