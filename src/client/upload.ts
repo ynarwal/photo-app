@@ -30,7 +30,7 @@ type Item = {
   final?: boolean;
   limited?: boolean;
 };
-type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string };
+type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string; prepared?: Prepared };
 type Saved = { id: string; pending: boolean };
 type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
 
@@ -178,6 +178,17 @@ function saveUnsent(file: File, album: string): Promise<IDBValidKey | undefined>
   return unsentRequest("readwrite", (s) => s.add({ token, file, album }));
 }
 
+// Keeps the copies with the photo's record so a reload doesn't make them again. A removed record stays removed.
+function saveCopies(id: IDBValidKey, prepared: Prepared): void {
+  void unsentRequest("readwrite", (s) => {
+    const read = s.get(id);
+    read.onsuccess = () => {
+      if (read.result) s.put({ ...read.result, prepared });
+    };
+    return read;
+  });
+}
+
 function forgetUnsent(id: IDBValidKey | undefined): void {
   if (id === undefined) return;
   void unsentRequest("readwrite", (s) => s.delete(id));
@@ -237,7 +248,12 @@ async function makeCopies(item: Item): Promise<void> {
     item.tile.classList.add("no-preview");
     return;
   }
-  if (item.thumbUrl) return;
+  if (item.id !== undefined) saveCopies(item.id, item.prepared);
+  showThumb(item);
+}
+
+function showThumb(item: Item): void {
+  if (item.thumbUrl || !item.prepared) return;
   item.thumbUrl = URL.createObjectURL(item.prepared.thumb);
   item.img.src = item.thumbUrl;
 }
@@ -515,6 +531,7 @@ pick.addEventListener("change", () => {
     const item = addUnsent(file, album, undefined);
     void saveUnsent(file, album).then((id) => {
       item.id = id;
+      if (id !== undefined && item.prepared) saveCopies(id, item.prepared);
       setState(item, "waiting");
       pump();
     });
@@ -529,6 +546,10 @@ async function restoreUnsent(): Promise<void> {
   for (const entry of mine) {
     total++;
     const item = addUnsent(entry.file, entry.album, entry.id);
+    if (entry.prepared) {
+      item.prepared = entry.prepared;
+      showThumb(item);
+    }
     setState(item, "waiting");
   }
   if (!mine.length) return;
