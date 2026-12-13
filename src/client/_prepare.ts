@@ -41,6 +41,8 @@ async function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, 
   try {
     const context = canvas.getContext("2d", { colorSpace: "display-p3" })!;
     context.imageSmoothingQuality = "high";
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion failed"))), "image/jpeg", quality));
     if (!keepCanvas) release(canvas);

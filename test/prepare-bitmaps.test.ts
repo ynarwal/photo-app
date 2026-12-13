@@ -12,7 +12,7 @@ async function loadPrepare(bitmaps: { closed: number }[], failDraw: boolean): Pr
   const createCanvas = () => ({
     width: 0,
     height: 0,
-    getContext: () => ({ drawImage: () => { if (failDraw) throw new Error("draw failed"); } }),
+    getContext: () => ({ fillRect() {}, drawImage: () => { if (failDraw) throw new Error("draw failed"); } }),
     toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
   });
   const decodeHeic = async () => ({});
@@ -51,7 +51,7 @@ function sizedTools(size: { width: number; height: number } | null, calls: unkno
     createCanvas: () => ({
       width: 0,
       height: 0,
-      getContext: () => ({ drawImage() {} }),
+      getContext: () => ({ fillRect() {}, drawImage() {} }),
       toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
     }),
     decodeHeic: async () => ({}),
@@ -87,7 +87,7 @@ it("draws the thumbnail from the display-size canvas, not the full photo", async
       const canvas = {
         width: 0,
         height: 0,
-        getContext: () => ({ drawImage: (source: { width: number }) => drawn.push({ width: canvas.width, source: { width: source.width } }) }),
+        getContext: () => ({ fillRect() {}, drawImage: (source: { width: number }) => drawn.push({ width: canvas.width, source: { width: source.width } }) }),
         toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
       };
       return canvas;
@@ -115,7 +115,7 @@ it("asks for a Display P3 canvas for every copy", async () => {
       height: 0,
       getContext: (_kind: string, options: unknown) => {
         requested.push(options);
-        return { drawImage() {} };
+        return { fillRect() {}, drawImage() {} };
       },
       toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
     }),
@@ -123,6 +123,30 @@ it("asks for a Display P3 canvas for every copy", async () => {
   };
   await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
   expect(requested).toEqual([{ colorSpace: "display-p3" }, { colorSpace: "display-p3" }]);
+});
+
+it("fills every copy white before drawing the photo", async () => {
+  const steps: string[] = [];
+  const tools = {
+    createBitmap: async () => ({ width: 4000, height: 3000, close() {} }),
+    readSize: async () => null,
+    createCanvas: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => {
+        const context = {
+          fillStyle: "",
+          fillRect() { steps.push(`fill ${context.fillStyle}`); },
+          drawImage() { steps.push("draw"); },
+        };
+        return context;
+      },
+      toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
+    }),
+    decodeHeic: async () => ({}),
+  };
+  await prepareFile(tools, new File(["x"], "a.png", { type: "image/png" }));
+  expect(steps).toEqual(["fill #fff", "draw", "fill #fff", "draw"]);
 });
 
 it("sets high smoothing quality before every copy is drawn", async () => {
@@ -133,6 +157,7 @@ it("sets high smoothing quality before every copy is drawn", async () => {
     createCanvas: () => {
       const context = {
         imageSmoothingQuality: undefined as string | undefined,
+        fillRect() {},
         drawImage() {
           qualities.push(this.imageSmoothingQuality);
         },
@@ -154,7 +179,7 @@ async function thumbSize(width: number, height: number): Promise<{ width: number
       const canvas = {
         width: 0,
         height: 0,
-        getContext: () => ({ drawImage() {} }),
+        getContext: () => ({ fillRect() {}, drawImage() {} }),
         toBlob: (done: (blob: Blob) => void) => {
           canvases.push({ width: canvas.width, height: canvas.height });
           done(new Blob(["x"]));
@@ -187,7 +212,7 @@ function trackedCanvases(encodes: boolean) {
     const canvas = {
       width: 0,
       height: 0,
-      getContext: () => ({ drawImage() {} }),
+      getContext: () => ({ fillRect() {}, drawImage() {} }),
       toBlob: (done: (blob: Blob | null) => void) => done(encodes ? new Blob(["x"]) : null),
     };
     canvases.push(canvas);
