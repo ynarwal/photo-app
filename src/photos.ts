@@ -506,21 +506,41 @@ function parseRange(header: string, size: number): ByteRange | "unsatisfiable" |
 }
 
 async function photoFile(request: Request, env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
+  const timings = { db: 0, r2: 0 };
+  const response = await photoFileTimed(request, env, token, id, kind, download, timings);
+  response.headers.set("server-timing", `db;dur=${timings.db}, r2;dur=${timings.r2}`);
+  return response;
+}
+
+async function photoFileTimed(
+  request: Request,
+  env: Env,
+  token: string,
+  id: string,
+  kind: string,
+  download: boolean,
+  timings: { db: number; r2: number },
+): Promise<Response> {
+  const dbStart = Date.now();
   const event = await findEvent(token, env);
-  if (!event) return notFound();
-  const photo = await canView(request, env, event, id);
-  if (!photo) return notFound();
+  const photo = event ? await canView(request, env, event, id) : null;
+  timings.db = Date.now() - dbStart;
+  if (!event || !photo) return notFound();
   const rangeHeader = request.headers.get("range");
   if (kind === "original" && rangeHeader) {
     const originalKey = `events/${event.id}/${id}/original`;
+    const headStart = Date.now();
     const head = await env.PHOTOS.head(originalKey);
+    timings.r2 += Date.now() - headStart;
     if (!head) return notFound();
     const range = parseRange(rangeHeader, head.size);
     if (range === "unsatisfiable") {
       return new Response(null, { status: 416, headers: { "content-range": `bytes */${head.size}`, "accept-ranges": "bytes" } });
     }
     if (range) {
+      const rangedStart = Date.now();
       const ranged = await env.PHOTOS.get(originalKey, { range, onlyIf: request.headers });
+      timings.r2 += Date.now() - rangedStart;
       if (!ranged) return notFound();
       const rangedHeaders = fileHeaders(ranged, download ? attachmentHeader(downloadName(event.name, id, photo.contentType)) : null);
       if (!("body" in ranged)) return new Response(null, { status: 304, headers: rangedHeaders });
@@ -535,10 +555,12 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
       });
     }
   }
+  const getStart = Date.now();
   const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`, { onlyIf: request.headers }) : null;
   const object =
     displayObject ??
     (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`, { onlyIf: request.headers }));
+  timings.r2 += Date.now() - getStart;
   if (!object) return notFound();
   const isJpegCopy = kind === "thumb" || displayObject !== null;
   const attachment = download && kind === "original" ? attachmentHeader(downloadName(event.name, id, photo.contentType)) : null;
