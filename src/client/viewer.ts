@@ -108,6 +108,14 @@ function fillSlide(side: "prev" | "next", button: HTMLElement | null) {
 }
 
 const DISPLAY_RETRY_MS = 2000;
+const DISPLAY_COPY_PX = 1600;
+
+// Phones (coarse pointer) keep the display copy; pinch-zoom already fetches the original there.
+function isStageBiggerThanDisplayCopy(): boolean {
+  if (matchMedia("(pointer: coarse)").matches) return false;
+  const longSide = Math.max(stage.clientWidth, stage.clientHeight) * devicePixelRatio;
+  return longSide > DISPLAY_COPY_PX;
+}
 
 // The centre image changes source only once the new one is decoded; the placeholder covers the wait.
 // If the display copy fails, the placeholder stays and it is tried once more, after a delay or when back online.
@@ -119,6 +127,7 @@ function swapFullWhenDecoded(id: string, src: string, retriesLeft = 1) {
     if (current?.dataset.id !== id) return;
     full.src = src;
     byId("slide-full").classList.remove("loading");
+    if (isStageBiggerThanDisplayCopy()) loadFullSize();
   };
   const retry = () => {
     if (retriesLeft === 0) return;
