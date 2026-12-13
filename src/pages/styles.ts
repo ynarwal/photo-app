@@ -184,6 +184,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
   #grid button.open { cursor: zoom-in; }
   body.selecting #grid button.open { cursor: default; }
 }
+#grid button.open:focus-visible { outline-offset: -2px; }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; color: var(--print-white); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
