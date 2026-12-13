@@ -27,10 +27,10 @@ test("the viewer keeps the thumbnail and retries when the display copy fails", a
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("button.open")).toHaveCount(1);
 
-  let displayRequests = 0;
+  const requestTimes: number[] = [];
   await page.route("**/photos/*/display", (route) => {
-    displayRequests += 1;
-    if (displayRequests > 1) return route.continue();
+    requestTimes.push(Date.now());
+    if (requestTimes.length > 1) return route.continue();
     return route.abort();
   });
   await page.reload();
@@ -38,8 +38,14 @@ test("the viewer keeps the thumbnail and retries when the display copy fails", a
   await page.locator("button.open").first().dispatchEvent("click");
   await expect(page.locator("#viewer")).toBeVisible();
 
+  await expect.poll(() => requestTimes.length).toBe(1);
+  await page.waitForTimeout(1000);
   await expect(page.locator("#slide-full")).toHaveClass(/loading/);
+  await expect(page.locator("#full")).not.toHaveAttribute("src", /\/display$/);
+  expect(requestTimes.length).toBe(1);
+
   await expect(page.locator("#slide-full")).not.toHaveClass(/loading/, { timeout: 10_000 });
   await expect(page.locator("#full")).toHaveAttribute("src", /\/display$/);
-  expect(displayRequests).toBe(2);
+  expect(requestTimes.length).toBe(2);
+  expect(requestTimes[1] - requestTimes[0]).toBeGreaterThanOrEqual(1500);
 });
