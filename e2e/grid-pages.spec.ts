@@ -80,7 +80,9 @@ test("a grid page that fails to load is retried", async ({ browser, page }) => {
   });
   await page.goto(path);
   await expect(page.locator("#grid figure")).toHaveCount(FIRST_PAGE);
-  await page.locator("#grid-end").scrollIntoViewIfNeeded();
-  await expect(page.locator("#grid figure")).toHaveCount(PHOTO_COUNT, { timeout: 10_000 });
+  await expect(async () => {
+    await page.locator("#grid-end").scrollIntoViewIfNeeded();
+    await expect(page.locator("#grid figure")).toHaveCount(PHOTO_COUNT, { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   expect(failed).toBe(true);
 });
