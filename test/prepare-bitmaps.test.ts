@@ -16,7 +16,7 @@ async function loadPrepare(bitmaps: { closed: number }[], failDraw: boolean): Pr
     toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
   });
   const decodeHeic = async () => ({});
-  const tools = { createBitmap: createImageBitmap, createCanvas, decodeHeic };
+  const tools = { createBitmap: createImageBitmap, readSize: async () => null, createCanvas, decodeHeic };
   return (file) => prepareFile(tools, file);
 }
 
@@ -39,4 +39,47 @@ it("closes the bitmap even when drawing fails", async () => {
   const prepare = await loadPrepare(bitmaps, true);
   await expect(prepare(new File(["x"], "a.jpg", { type: "image/jpeg" }))).rejects.toThrow("draw failed");
   expect(bitmaps.map((b) => b.closed)).toEqual([1]);
+});
+
+function sizedTools(size: { width: number; height: number } | null, calls: unknown[]) {
+  return {
+    createBitmap: async (_source: unknown, resize?: unknown) => {
+      calls.push(resize);
+      return { width: 10, height: 10, close() {} };
+    },
+    readSize: async () => size,
+    createCanvas: () => ({
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage() {} }),
+      toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
+    }),
+    decodeHeic: async () => ({}),
+  };
+}
+
+it("decodes a large landscape photo straight to 1600px wide", async () => {
+  const calls: unknown[] = [];
+  await prepareFile(sizedTools({ width: 6000, height: 4000 }, calls), new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  expect(calls).toEqual([{ resizeWidth: 1600 }]);
+});
+
+it("decodes a large portrait photo straight to 1600px tall", async () => {
+  const calls: unknown[] = [];
+  await prepareFile(sizedTools({ width: 3000, height: 4000 }, calls), new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  expect(calls).toEqual([{ resizeHeight: 1600 }]);
+});
+
+it("decodes a small photo, or one of unknown size, in full", async () => {
+  const calls: unknown[] = [];
+  const file = new File(["x"], "a.jpg", { type: "image/jpeg" });
+  await prepareFile(sizedTools({ width: 1200, height: 800 }, calls), file);
+  await prepareFile(sizedTools(null, calls), file);
+  expect(calls).toEqual([undefined, undefined]);
+});
+
+it("decodes a HEIC original in full", async () => {
+  const calls: unknown[] = [];
+  await prepareFile(sizedTools({ width: 6000, height: 4000 }, calls), new File(["x"], "a.heic", { type: "image/heic" }));
+  expect(calls).toEqual([undefined]);
 });

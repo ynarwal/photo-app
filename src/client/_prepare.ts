@@ -10,7 +10,8 @@ type Canvas = {
   toBlob(done: (blob: Blob | null) => void, type: string, quality: number): void;
 };
 export type Tools = {
-  createBitmap(source: Blob | object): Promise<Bitmap>;
+  createBitmap(source: Blob | object, resize?: { resizeWidth?: number; resizeHeight?: number }): Promise<Bitmap>;
+  readSize(file: Blob): Promise<{ width: number; height: number } | null>;
   createCanvas(): Canvas;
   decodeHeic(file: Blob): Promise<object>;
 };
@@ -31,9 +32,21 @@ function drawJpeg(tools: Tools, bitmap: Bitmap, maxSide: number, quality: number
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion failed"))), "image/jpeg", quality));
 }
 
+// Decodes straight to display size when the file is bigger; falls back to a full decode.
+async function decodeForDisplay(tools: Tools, file: File): Promise<Bitmap> {
+  const size = await tools.readSize(file).catch(() => null);
+  if (!size || Math.max(size.width, size.height) <= DISPLAY_SIZE) return tools.createBitmap(file);
+  const resize = size.width >= size.height ? { resizeWidth: DISPLAY_SIZE } : { resizeHeight: DISPLAY_SIZE };
+  try {
+    return await tools.createBitmap(file, resize);
+  } catch {
+    return tools.createBitmap(file);
+  }
+}
+
 async function readImage(tools: Tools, file: File): Promise<Bitmap> {
   try {
-    return await tools.createBitmap(file);
+    return await (isHeic(file) ? tools.createBitmap(file) : decodeForDisplay(tools, file));
   } catch (err) {
     if (!isHeic(file)) throw err;
   }

@@ -94,7 +94,24 @@ function showStatus(): void {
 }
 
 const browserTools: Tools = {
-  createBitmap: (source) => createImageBitmap(source as ImageBitmapSource),
+  createBitmap: (source, resize) =>
+    resize
+      ? createImageBitmap(source as ImageBitmapSource, { ...resize, resizeQuality: "high" })
+      : createImageBitmap(source as ImageBitmapSource),
+  readSize: (file) =>
+    new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(null);
+      };
+      img.src = url;
+    }),
   createCanvas: () => document.createElement("canvas"),
   decodeHeic: async (file) => {
     const heic = (await import(/* @vite-ignore */ heicUrl)) as typeof import("./heic");
