@@ -48,7 +48,7 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
   expect(await order()).toEqual([...newest].reverse());
 
   await page.getByRole("button", { name: "Filter and sort" }).click();
-  await page.getByLabel("Cleo", { exact: true }).check();
+  await page.getByRole("radio", { name: /^Cleo\b/ }).check();
   await expect(page).toHaveURL(/by=Cleo/);
   await expect(page.locator("#grid figure")).toHaveCount(2);
   await page.getByRole("button", { name: "Remove filter: photos by Cleo" }).click();
