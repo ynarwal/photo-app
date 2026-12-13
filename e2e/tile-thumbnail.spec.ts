@@ -55,3 +55,24 @@ test("a file that cannot be decoded shows its filename on the tile", async ({ br
   await expect(page.locator("#grid .uploading.no-preview")).toHaveCount(1);
   await expect(page.locator("#grid .uploading .filename")).toHaveText("broken.png");
 });
+
+test("the next photo's copies are ready before the first upload finishes", async ({ browser, page }) => {
+  await openEventAsGuest(browser, page);
+  let newestTileSrc: string | null = "not checked";
+  let isFirst = true;
+  await page.unroute("**/photos");
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    if (!isFirst) return route.abort();
+    isFirst = false;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // New tiles go first in the grid, so the first tile is the second photo.
+    newestTileSrc = await page.locator("#grid .uploading img").first().getAttribute("src");
+    return route.abort();
+  });
+  await page.locator("#pick").setInputFiles(
+    ["a", "b"].map((name) => ({ name: `${name}.png`, mimeType: "image/png", buffer: distinct(PNG) })),
+  );
+
+  await expect.poll(() => newestTileSrc, { timeout: 10_000 }).toMatch(/^blob:/);
+});
