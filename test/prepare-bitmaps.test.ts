@@ -234,3 +234,47 @@ it("shrinks the canvas even when encoding fails", async () => {
   await expect(prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }))).rejects.toThrow("conversion failed");
   expect(canvases.map((c) => c.width)).toEqual([0]);
 });
+
+async function displaySize(width: number, height: number): Promise<{ width: number; height: number }> {
+  const canvases: { width: number; height: number }[] = [];
+  const tools = {
+    createBitmap: async () => ({ width, height, close() {} }),
+    readSize: async () => null,
+    createCanvas: () => {
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: () => ({ fillRect() {}, drawImage() {} }),
+        toBlob: (done: (blob: Blob) => void) => {
+          canvases.push({ width: canvas.width, height: canvas.height });
+          done(new Blob(["x"]));
+        },
+      };
+      return canvas;
+    },
+    decodeHeic: async () => ({}),
+  };
+  await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  return canvases[0];
+}
+
+it("keeps ordinary photos at 1600px on the long side", async () => {
+  expect(await displaySize(4000, 3000)).toEqual({ width: 1600, height: 1200 });
+  expect(await displaySize(3000, 4000)).toEqual({ width: 1200, height: 1600 });
+});
+
+it("lets a panorama keep its height, at about 2.5 megapixels", async () => {
+  const size = await displaySize(12000, 2000);
+  expect(size.height).toBeGreaterThanOrEqual(600);
+  expect(size.width * size.height).toBeLessThanOrEqual(2_600_000);
+});
+
+it("never makes a display copy longer than 4096px", async () => {
+  expect((await displaySize(30000, 1000)).width).toBe(4096);
+});
+
+it("decodes a panorama straight to its larger display size", async () => {
+  const calls: unknown[] = [];
+  await prepareFile(sizedTools({ width: 12000, height: 2000 }, calls), new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  expect(calls).toEqual([{ resizeWidth: 3873 }]);
+});

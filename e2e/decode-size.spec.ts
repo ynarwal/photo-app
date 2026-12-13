@@ -40,7 +40,7 @@ function grayPng(width: number, height: number): Buffer {
   ]);
 }
 
-test("a 6000px photo is decoded at 1600px and never as a wider bitmap", async ({ page }) => {
+test("a 6000x4000 photo is decoded at 1600px and never as a wider bitmap", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('decode-${RUN}@example.com', 'Decode ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
@@ -60,7 +60,7 @@ test("a 6000px photo is decoded at 1600px and never as a wider bitmap", async ({
 
   await page.goto(`/e/${token}`);
   await joinAs(page, `Dee ${RUN}`);
-  await page.locator("#pick").setInputFiles([{ name: "big.png", mimeType: "image/png", buffer: grayPng(6000, 1000) }]);
+  await page.locator("#pick").setInputFiles([{ name: "big.png", mimeType: "image/png", buffer: grayPng(6000, 4000) }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
 
   const widths = await page.evaluate(() => (window as unknown as { bitmapWidths: number[] }).bitmapWidths);

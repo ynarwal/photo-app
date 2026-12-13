@@ -19,6 +19,19 @@ export type Tools = {
 const THUMB_SHORT_SIDE = 400;
 const THUMB_MAX_LONG_SIDE = 1200;
 const DISPLAY_SIZE = 1600;
+const DISPLAY_MAX_SIDE = 4096;
+const DISPLAY_MAX_PIXELS = 2_500_000;
+const PANORAMA_ASPECT = 2;
+
+// Ordinary photos get a 1600px long side. Wider than 2:1, the long side grows until the copy is about 2.5 megapixels, up to 4096px.
+export function displayLongSide(size: { width: number; height: number }): number {
+  const longSide = Math.max(size.width, size.height);
+  const shortSide = Math.min(size.width, size.height);
+  const isPanorama = longSide > shortSide * PANORAMA_ASPECT;
+  if (!isPanorama) return DISPLAY_SIZE;
+  const sideForArea = Math.round(Math.sqrt(DISPLAY_MAX_PIXELS * (longSide / shortSide)));
+  return Math.min(DISPLAY_MAX_SIDE, Math.max(DISPLAY_SIZE, sideForArea));
+}
 
 export function isHeic(file: File): boolean {
   return /^image\/hei[cf]$/.test(file.type) || /\.hei[cf]$/i.test(file.name);
@@ -56,8 +69,9 @@ async function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, 
 // Decodes straight to display size when the file is bigger; falls back to a full decode.
 async function decodeForDisplay(tools: Tools, file: File): Promise<Bitmap> {
   const size = await tools.readSize(file).catch(() => null);
-  if (!size || Math.max(size.width, size.height) <= DISPLAY_SIZE) return tools.createBitmap(file);
-  const resize = size.width >= size.height ? { resizeWidth: DISPLAY_SIZE } : { resizeHeight: DISPLAY_SIZE };
+  const target = size ? displayLongSide(size) : 0;
+  if (!size || Math.max(size.width, size.height) <= target) return tools.createBitmap(file);
+  const resize = size.width >= size.height ? { resizeWidth: target } : { resizeHeight: target };
   try {
     return await tools.createBitmap(file, resize);
   } catch {
@@ -77,7 +91,7 @@ async function readImage(tools: Tools, file: File): Promise<Bitmap> {
 export async function prepare(tools: Tools, file: File): Promise<Prepared> {
   const bitmap = await readImage(tools, file);
   try {
-    const displayCopy = await drawJpeg(tools, bitmap, DISPLAY_SIZE, 0.85, Infinity, true);
+    const displayCopy = await drawJpeg(tools, bitmap, displayLongSide(bitmap), 0.85, Infinity, true);
     const display = displayCopy.blob;
     let thumb: Blob;
     try {
