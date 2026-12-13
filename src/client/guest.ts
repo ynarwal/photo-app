@@ -427,7 +427,8 @@ async function restoreScroll(): Promise<void> {
   const isBack = navigation?.type === "back_forward";
   const saved = Number(sessionStorage.getItem(SCROLL_KEY));
   if (!isBack || !(saved > 0)) return;
-  const missingHeight = saved + innerHeight - document.documentElement.scrollHeight;
+  const WATCHER_MARGIN_SCREENS = 2;
+  const missingHeight = saved + innerHeight * (1 + WATCHER_MARGIN_SCREENS) - document.documentElement.scrollHeight;
   const tile = grid.querySelector("figure");
   const columns = getComputedStyle(byId("roll")).gridTemplateColumns.split(" ").length;
   const tileHeight = tile?.getBoundingClientRect().height ?? 0;
