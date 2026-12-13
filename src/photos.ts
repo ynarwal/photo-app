@@ -521,13 +521,13 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   }
   const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, created_at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
+    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
   )
     .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
-    .all<{ id: string; guest_name: string; content_type: string; created_at: number }>();
+    .all<{ id: string; guest_name: string; content_type: string; at: number }>();
   const entries = photos.results.map((p) => ({
-    name: `${slug(p.guest_name, "guest")}-${new Date(p.created_at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
-    time: p.created_at,
+    name: `${slug(p.guest_name, "guest")}-${new Date(p.at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
+    time: p.at,
     open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
   }));
   return new Response(zipStream([...entries, ...extras]), {
