@@ -28,6 +28,8 @@ const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 const ZIP_PATH_PATTERN =/^\/e\/([^/]+)\/photos\.zip$/;
 const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
 const PIXEL_MAX = 100_000;
+const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
+const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
 const UPLOAD_LIMIT = 500;
 const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -114,6 +116,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const albumField = String(form.get("album") ?? "");
   const width = pixelCount(form.get("width"));
   const height = pixelCount(form.get("height"));
+  const takenAt = takenAtMillis(form.get("taken_at"), Date.now());
 
   // A NULL parameter makes a read match nothing, so all three always run in one batch.
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
@@ -175,8 +178,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
       await Promise.all(puts);
       const [inserted] = await env.DB.batch([
         env.DB.prepare(
-          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size, width, height),
+          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size, width, height, takenAt),
         uploaderRow(id),
       ]);
       // Lost the race: our uploader row matched nothing, so the winner needs one.
@@ -235,6 +238,14 @@ export function pixelCount(value: unknown): number | null {
   if (typeof value !== "string" || !/^\d{1,6}$/.test(value)) return null;
   const count = Number(value);
   return count >= 1 && count <= PIXEL_MAX ? count : null;
+}
+
+// Epoch milliseconds from the year 2000 to a day from now, or null.
+export function takenAtMillis(value: unknown, now: number): number | null {
+  if (typeof value !== "string" || !/^\d{1,16}$/.test(value)) return null;
+  const millis = Number(value);
+  const isInRange = millis >= TAKEN_AT_MIN && millis <= now + TAKEN_AT_FUTURE_MS;
+  return isInRange ? millis : null;
 }
 
 async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
