@@ -34,7 +34,7 @@ test("the name screen is the event's own page with the input above the fold", as
   expect(inputBox.y + inputBox.height).toBeLessThanOrEqual(667);
   expect(buttonBox.y + buttonBox.height).toBeLessThanOrEqual(667);
 
-  await expect(page.getByText("Only people with this event's link see your photos.")).toBeVisible();
+  await expect(page.getByText("Only people with this event’s link see your photos.")).toBeVisible();
   const link = page.getByRole("link", { name: "Privacy" });
   await expect(link).toHaveAttribute("href", "/privacy");
   await expect(link).toHaveAttribute("target", "_blank");
@@ -58,7 +58,7 @@ test("the Join button stays visible at 360x640 with the privacy line", async ({ 
     document.body.append(form);
     form.submit();
   }, `/e/${token}/name`);
-  await expect(page.getByText("Only people with this event's link see your photos.")).toBeVisible();
+  await expect(page.getByText("Only people with this event’s link see your photos.")).toBeVisible();
   const button = page.getByRole("button", { name: "Join" });
   const box = (await button.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(640);

@@ -4,7 +4,7 @@ import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
-const HOST_SWITCH = "Let guests find photos they're in";
+const HOST_SWITCH = "Let guests find photos they’re in";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -36,8 +36,8 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
 
   await page.goto(path);
   await page.locator("#me").click();
-  const guestSwitch = page.getByRole("switch", { name: /Find photos I'm in/ });
-  await expect(page.getByText("Your face will be matched in this event's photos")).toBeVisible();
+  const guestSwitch = page.getByRole("switch", { name: /Find photos I’m in/ });
+  await expect(page.getByText("Your face will be matched in this event’s photos")).toBeVisible();
   await expect(guestSwitch).not.toBeChecked();
   await guestSwitch.check();
   await expect(page.locator("#optin-status")).toHaveText("");

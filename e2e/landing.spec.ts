@@ -83,7 +83,7 @@ test("a 16:9 slideshow frame shows the sample event's name and QR code and opens
   const frame = page.locator(".slide-frame");
   await frame.scrollIntoViewIfNeeded();
   await expect(frame).toHaveAttribute("href", "/demo");
-  await expect(frame.locator(".slide-corner b")).toHaveText("Maya & Theo's wedding");
+  await expect(frame.locator(".slide-corner b")).toHaveText("Maya & Theo’s wedding");
   await expect(frame.locator(".slide-qr svg")).toBeVisible();
   const box = (await frame.boundingBox())!;
   expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.02);
@@ -95,7 +95,7 @@ test("a table tent for the sample event shows its name, QR code and link", async
   await page.goto("/");
   const tent = page.locator(".tent");
   await tent.scrollIntoViewIfNeeded();
-  await expect(tent.getByRole("heading", { name: "Maya & Theo's wedding" })).toBeVisible();
+  await expect(tent.getByRole("heading", { name: "Maya & Theo’s wedding" })).toBeVisible();
   await expect(tent.locator(".tent-qr svg")).toBeVisible();
   await expect(tent.locator(".tent-how")).toHaveText("Scan to add your photos, no app needed");
   await expect(tent.locator(".tent-url")).toContainText("/e/demo");
@@ -145,7 +145,7 @@ test("the cobalt band is at the top and the mock-up comes before the steps", asy
   expect(band!.y).toBe(0);
   expect(band!.y + band!.height).toBeLessThanOrEqual(740);
   const phone = await page.locator(".phone").boundingBox();
-  const how = await page.getByRole("heading", { name: "Guests don't install anything" }).boundingBox();
+  const how = await page.getByRole("heading", { name: "Guests don’t install anything" }).boundingBox();
   expect(phone!.y).toBeLessThan(how!.y);
 });
 
@@ -173,7 +173,7 @@ for (const width of [360, 1280]) {
     await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(band.getByText("Free, with no cap on photos or guests. Guests don't install or sign up for anything.")).toBeVisible();
+    await expect(band.getByText("Free, with no cap on photos or guests. Guests don’t install or sign up for anything.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
@@ -240,7 +240,7 @@ test("the phone frame holds the real band, tab row, grid and shutter and links t
   await page.goto("/");
   const phone = page.locator("a.phone");
   await expect(phone).toHaveAttribute("href", "/demo");
-  await expect(phone.locator("header#top h1")).toHaveText("Maya & Theo's wedding");
+  await expect(phone.locator("header#top h1")).toHaveText("Maya & Theo’s wedding");
   await expect(phone.locator("#counter")).toBeVisible();
   await expect(phone.locator("#tabs .tab").first()).toHaveText("All photos");
   await expect(phone.locator("#grid figure").first()).toBeVisible();
@@ -256,14 +256,14 @@ test("tabs under the phone switch the band between a wedding, a trip and a birth
   const title = page.locator(".phone #top h1");
   const wedding = page.getByRole("button", { name: "Wedding" });
   await expect(wedding).toHaveAttribute("aria-pressed", "true");
-  await expect(title).toHaveText("Maya & Theo's wedding");
+  await expect(title).toHaveText("Maya & Theo’s wedding");
   await page.getByRole("button", { name: "Trip" }).click();
   await expect(title).toHaveText("Lisbon trip");
   await expect(page.getByRole("button", { name: "Trip" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Birthday" }).click();
   await expect(title).toHaveText("Sam turns 30");
   await wedding.click();
-  await expect(title).toHaveText("Maya & Theo's wedding");
+  await expect(title).toHaveText("Maya & Theo’s wedding");
 });
 
 test.describe("without JavaScript", () => {
@@ -271,7 +271,7 @@ test.describe("without JavaScript", () => {
 
   test("the phone shows the wedding and no tabs", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".phone #top h1")).toHaveText("Maya & Theo's wedding");
+    await expect(page.locator(".phone #top h1")).toHaveText("Maya & Theo’s wedding");
     await expect(page.locator(".hero-tabs")).toBeHidden();
   });
 });

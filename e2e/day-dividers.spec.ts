@@ -46,7 +46,8 @@ test("the viewer moves from the last photo of one day to the first of the next",
   const nextDayPhotoId = await buttons.nth(1).getAttribute("data-id");
   const newestDayPhotoId = await newestDayPhoto.getAttribute("data-id");
   await newestDayPhoto.click();
-  await page.getByRole("button", { name: "Next photo" }).click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
   await expect(page.locator("#viewer")).toBeVisible();
   await expect(page.locator("#viewer img[src*='" + nextDayPhotoId + "']").first()).toBeAttached();
   expect(nextDayPhotoId).not.toBe(newestDayPhotoId);

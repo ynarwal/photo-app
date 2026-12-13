@@ -31,8 +31,10 @@ test("an event with 300 photos loads the grid in pages as the guest scrolls", as
   await expect(page.locator("#grid figure")).toHaveCount(FIRST_PAGE);
   await expect(page.locator("#counter")).toHaveAttribute("aria-label", `${PHOTO_COUNT} photos`);
 
-  await page.locator("#grid-end").scrollIntoViewIfNeeded();
-  await expect(page.locator("#grid figure")).toHaveCount(PHOTO_COUNT);
+  await expect(async () => {
+    await page.locator("#grid-end").scrollIntoViewIfNeeded();
+    await expect(page.locator("#grid figure")).toHaveCount(PHOTO_COUNT, { timeout: 1000 });
+  }).toPass();
   await expect(page.locator("#counter")).toHaveAttribute("aria-label", `${PHOTO_COUNT} photos`);
   const ids = await page.locator("#grid button.open").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id));
   expect(new Set(ids).size).toBe(PHOTO_COUNT);

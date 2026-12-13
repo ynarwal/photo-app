@@ -42,12 +42,12 @@ test("a hidden photo's URLs are refused to other guests until the reveal time", 
   await host.getByRole("radio", { name: "At a time I pick" }).check();
   await host.getByLabel("Date and time").fill("2030-01-01T21:00");
   await host.getByRole("button", { name: "Save time" }).click();
-  await expect(host.getByText("Guests see everyone's photos")).toBeVisible();
+  await expect(host.getByText("Guests see everyone’s photos")).toBeVisible();
   await expect(host.getByRole("radio", { name: "At a time I pick" })).toBeChecked();
 
   const cleo = await guestWithPhoto(browser, path, "Cleo");
   const dan = await guestWithPhoto(browser, path, "Dan");
-  await expect(dan.page.getByText("Everyone's photos appear")).toBeVisible();
+  await expect(dan.page.getByText("Everyone’s photos appear")).toBeVisible();
   await expect(dan.page.locator("#grid button.open")).toHaveCount(1);
   await expect(dan.page.locator(`#grid button.open[data-id="${cleo.photo}"]`)).toHaveCount(0);
 
@@ -64,13 +64,13 @@ test("a hidden photo's URLs are refused to other guests until the reveal time", 
   expect(danList.ids).toEqual([dan.photo]);
 
   await host.goto(`${path}/slideshow`);
-  await expect(host.getByText("Everyone's photos appear")).toBeVisible();
+  await expect(host.getByText("Everyone’s photos appear")).toBeVisible();
   await expect(host.locator("img")).toHaveCount(0);
 
   runSql(`UPDATE events SET reveal_at = ${Date.now() - 1000} WHERE id = ${id}`);
   await dan.page.reload();
   await expect(dan.page.locator("#grid button.open")).toHaveCount(2);
-  await expect(dan.page.getByText("Everyone's photos appear")).toHaveCount(0);
+  await expect(dan.page.getByText("Everyone’s photos appear")).toHaveCount(0);
   expect((await dan.page.request.get(`${base}/thumb`)).status()).toBe(200);
 });
 
@@ -132,7 +132,7 @@ test("with Only me, guests only ever see their own photos", async ({ browser }) 
 
   const cleo = await guestWithPhoto(browser, path, "Cleo");
   const dan = await guestWithPhoto(browser, path, "Dan");
-  await expect(dan.page.getByText("The hosts are collecting everyone's photos.")).toBeVisible();
+  await expect(dan.page.getByText("The hosts are collecting everyone’s photos.")).toBeVisible();
   expect((await dan.page.request.get(`${path}/photos/${cleo.photo}/thumb`)).status()).toBe(404);
 
   await host.goto(path);
@@ -149,7 +149,7 @@ test("an open slideshow goes back to the waiting card when the host moves the re
   await expect(host.locator("#stage img.on")).toHaveCount(1);
 
   runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.now() + 3600_000} WHERE id = ${id}`);
-  await expect(host.getByText("Everyone's photos appear")).toBeVisible({ timeout: 45_000 });
+  await expect(host.getByText("Everyone’s photos appear")).toBeVisible({ timeout: 45_000 });
   await expect(host.locator("img")).toHaveCount(0);
 
   runSql(`UPDATE events SET reveal_mode = 'now', reveal_at = NULL WHERE id = ${id}`);

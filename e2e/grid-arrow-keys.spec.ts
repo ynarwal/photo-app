@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -27,7 +27,7 @@ test("arrow keys move focus between grid tiles by row and column", async ({ brow
   const page = await context.newPage();
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
-  const files = Array.from({ length: PHOTO_COUNT }, (_, i) => ({ name: `a${i}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = Array.from({ length: PHOTO_COUNT }, (_, i) => ({ name: `a${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(PHOTO_COUNT);
   await page.reload();

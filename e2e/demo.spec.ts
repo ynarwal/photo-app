@@ -8,7 +8,7 @@ test("a visitor taps Try a sample event on the landing page and sees the sample 
   await page.goto("/");
   await page.getByRole("link", { name: "Try a sample event" }).click();
   await expect(page).toHaveURL(/\/demo$/);
-  await expect(page.getByRole("heading", { name: "Maya & Theo's wedding" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Maya & Theo’s wedding" })).toBeVisible();
   await expect(page.locator("#grid button.open")).toHaveCount(SAMPLE_PHOTO_COUNT);
   const firstImage = page.locator("#grid button.open img").first();
   await expect(firstImage).toBeVisible();
@@ -18,7 +18,7 @@ test("a visitor taps Try a sample event on the landing page and sees the sample 
 
 test("the phone preview on the landing page opens the sample event too", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Open the sample event" }).click();
+  await page.getByRole("link", { name: "Open the sample event" }).and(page.locator(".phone")).click();
   await expect(page).toHaveURL(/\/demo$/);
 });
 
@@ -50,7 +50,7 @@ test("the sample grid ends with a Create an event button that opens sign-in", as
   await page.goto("/demo");
   const end = page.locator("#demo-end");
   await end.scrollIntoViewIfNeeded();
-  await expect(end).toContainText("That's the sample. Your event looks like this.");
+  await expect(end).toContainText("That’s the sample. Your event looks like this.");
   await end.getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
@@ -63,7 +63,7 @@ test("a visitor can open a sample photo, read its comments and like it", async (
   await expect(page.locator("#comments-btn-count")).toHaveText("2");
   const like = page.locator("#like-full");
   await expect(like.locator(".n")).toHaveText("12");
-  await like.click();
+  await like.locator("svg").click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(like.locator(".n")).toHaveText("13");
 });
@@ -79,7 +79,7 @@ test("the sample's band says Sample event in Label type instead of a date", asyn
 test("the sample slideshow plays sample photos with the event name and QR corner", async ({ page }) => {
   await page.goto("/e/demo/slideshow");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
-  await expect(page.locator("#join .name")).toHaveText("Maya & Theo's wedding");
+  await expect(page.locator("#join .name")).toHaveText("Maya & Theo’s wedding");
   await expect(page.locator("#join .qr svg")).toBeVisible();
   const photo = page.locator("#stage img.on").first();
   await expect(photo).toBeVisible();
