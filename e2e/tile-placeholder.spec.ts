@@ -3,6 +3,10 @@ import { expect, test } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 test("tiles show the Body Raised square at full size while slow thumbnails load", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
@@ -26,12 +30,12 @@ test("tiles show the Body Raised square at full size while slow thumbnails load"
 
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => (release = resolve));
-  await page.route("**/thumb", async (route) => {
+  await page.route("**/thumb*", async (route) => {
     await gate;
-    await route.abort();
+    await route.fulfill({ status: 200, contentType: "image/png", body: PNG });
   });
 
-  await page.goto(path);
+  await page.goto(path, { waitUntil: "domcontentloaded" });
   const tiles = page.locator("#grid button.open");
   await expect(tiles).toHaveCount(2);
 
