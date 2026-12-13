@@ -93,7 +93,7 @@ function setFrameCounter(n: number) {
 
 async function poll() {
   try {
-    const res = await fetch(BASE + "/slideshow/photos", { cache: "no-store" });
+    const res = await fetch(BASE + "/slideshow/photos", { cache: "no-cache" });
     if (!res.ok) return;
     const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string }[]; revealed: boolean };
     if (!feed.revealed) return location.reload();

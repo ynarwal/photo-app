@@ -199,3 +199,41 @@ describe("client scripts", () => {
     expect(unknown.status).toBe(404);
   });
 });
+
+describe("slideshow photos ETag", () => {
+  const feed = (token: string, etag?: string) => exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos`, { headers: etag ? { "if-none-match": etag } : {} });
+
+  it("answers 304 while nothing changed, and 200 after an upload, a delete or a reveal change", async () => {
+    const token = "4e".repeat(16);
+    await addEvent(token, "Etag");
+    await upload(token);
+    const first = await feed(token);
+    const etag = first.headers.get("etag")!;
+    expect(etag).toBeTruthy();
+    await first.text();
+
+    const same = await feed(token, etag);
+    expect(same.status).toBe(304);
+    expect(await same.text()).toBe("");
+
+    await upload(token);
+    const afterUpload = await feed(token, etag);
+    expect(afterUpload.status).toBe(200);
+    const uploadTag = afterUpload.headers.get("etag")!;
+    expect(uploadTag).not.toBe(etag);
+    await afterUpload.text();
+    expect((await feed(token, uploadTag)).status).toBe(304);
+
+    const ids = await photoIds(token);
+    await env.DB.prepare("DELETE FROM photos WHERE id = ?").bind(ids[1]).run();
+    const afterDelete = await feed(token, uploadTag);
+    expect(afterDelete.status).toBe(200);
+    const deleteTag = afterDelete.headers.get("etag")!;
+    await afterDelete.text();
+
+    await env.DB.prepare("UPDATE events SET reveal_mode = 'never' WHERE share_token = ?").bind(token).run();
+    const afterReveal = await feed(token, deleteTag);
+    expect(afterReveal.status).toBe(200);
+    await afterReveal.text();
+  });
+});
