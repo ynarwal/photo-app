@@ -8,4 +8,6 @@ export async function joinAs(page: Page, name: string) {
   await sheet.getByLabel("Your name").fill(name);
   await sheet.getByRole("button", { name: "Save" }).click();
   await chooser;
+  // Closing the sheet steps back off its history entry; a navigation started before that lands would be cancelled.
+  await page.waitForFunction(() => !history.state?.sheet);
 }

@@ -24,22 +24,24 @@ test("a long filter sheet fits a 360x640 phone and scrolls to its last choice", 
   await host.getByRole("button", { name: "Filter and sort" }).click();
   const sheet = host.locator("#filter-sheet");
   await expect(sheet).toBeVisible();
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = (await sheet.boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(640);
   expect(box.height).toBeLessThanOrEqual(640 - 32 + 1);
 
-  const last = host.getByLabel(`Guest ${UPLOADERS}`);
+  const last = sheet.getByRole("radio", { name: `Guest ${UPLOADERS}` });
   await last.scrollIntoViewIfNeeded();
   const lastBox = (await last.boundingBox())!;
   expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(640);
   expect(await sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 });
 
-async function openLongSheet(host: Page) {
+// `variant` is one hex digit, so each test seeds its own photo ids.
+async function openLongSheet(host: Page, variant: string) {
   await host.setViewportSize({ width: 360, height: 640 });
   await host.goto("/host/new");
-  const name = `Swipe sheet ${RUN}`;
+  const name = `Swipe sheet ${RUN} ${variant}`;
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
@@ -47,13 +49,14 @@ async function openLongSheet(host: Page) {
   runSqlForEvent(name, (id) =>
     Array.from({ length: UPLOADERS }, (_, i) => {
       const n = String(i + 1).padStart(2, "0");
-      return `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('00000000-0000-4000-8000-${RUN}1000${n}', ${id}, 'Guest ${n}', 'image/png', ${Date.now() + i})`;
+      return `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('00000000-0000-4000-8000-${RUN}${variant}000${n}', ${id}, 'Guest ${n}', 'image/png', ${Date.now() + i})`;
     }),
   );
   await host.goto(new URL(link, BASE_URL).pathname);
   await host.getByRole("button", { name: "Filter and sort" }).click();
   const sheet = host.locator("#filter-sheet");
   await expect(sheet).toBeVisible();
+  await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   return sheet;
 }
 
@@ -68,7 +71,7 @@ async function touchDrag(page: Page, x: number, fromY: number, toY: number) {
 
 test("a real touch swipe down at the top closes the long sheet", async ({ browser }) => {
   const host = await signedInHost(browser, "swipe-top");
-  const sheet = await openLongSheet(host);
+  const sheet = await openLongSheet(host, "1");
   const box = (await sheet.boundingBox())!;
   await touchDrag(host, box.x + box.width / 2, box.y + 20, box.y + 200);
   await expect(sheet).toBeHidden();
@@ -76,7 +79,7 @@ test("a real touch swipe down at the top closes the long sheet", async ({ browse
 
 test("a real touch swipe down in a scrolled long sheet keeps it open", async ({ browser }) => {
   const host = await signedInHost(browser, "swipe-scrolled");
-  const sheet = await openLongSheet(host);
+  const sheet = await openLongSheet(host, "2");
   await sheet.evaluate((el) => { el.scrollTop = 200; });
   const box = (await sheet.boundingBox())!;
   await touchDrag(host, box.x + box.width / 2, box.y + 100, box.y + 300);

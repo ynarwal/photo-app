@@ -69,6 +69,7 @@ test("a returning guest goes straight to the picker", async ({ browser, page }) 
   await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
   await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
   await first;
+  // Closing the sheet steps back off its history entry; a navigation started before that lands would be cancelled.
   await page.waitForFunction(() => !history.state?.sheet);
 
   await page.goto(link);
