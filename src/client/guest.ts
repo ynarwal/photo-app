@@ -1035,6 +1035,8 @@ if (hostShare) {
 
 // Sheets: swipe down to close, Escape and back button close, focus stays inside
 const SWIPE_CLOSE = 60;
+// Closing two sheets in one tick must step back once, not leave the page.
+let isLeavingSheetEntry = false;
 for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
   let startY: number | null = null;
   if (!sheet.querySelector(".sheet-header")) {
@@ -1046,8 +1048,12 @@ for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")
     x.addEventListener("click", () => sheet.close());
     sheet.prepend(x);
   }
+  // A drag across the sheet also fires a click on the dialog, so check the point is really outside it.
   sheet.addEventListener("click", (e) => {
-    if (e.target === sheet) sheet.close();
+    if (e.target !== sheet) return;
+    const box = sheet.getBoundingClientRect();
+    const isInsideSheet = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+    if (!isInsideSheet) sheet.close();
   });
   const isScrolledInside = (target: Element): boolean => {
     for (let el: Element | null = target; el && el !== sheet.parentNode; el = el.parentElement) {
@@ -1130,11 +1136,15 @@ for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")
     // Wait a tick: another sheet may open right after this one closes.
     setTimeout(() => {
       const isAnySheetOpen = document.querySelector("dialog.sheet[open]") !== null;
-      if (!isAnySheetOpen && history.state?.sheet) history.back();
+      const isOnSheetEntry = history.state?.sheet && !isLeavingSheetEntry;
+      if (isAnySheetOpen || !isOnSheetEntry) return;
+      isLeavingSheetEntry = true;
+      history.back();
     });
   });
 }
 window.addEventListener("popstate", () => {
+  isLeavingSheetEntry = false;
   for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]")) sheet.close();
 });
 
