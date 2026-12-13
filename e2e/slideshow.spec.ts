@@ -383,3 +383,24 @@ test("slideshow only adds photos that are fully decoded", async ({ browser, page
   expect(added.length).toBeGreaterThan(0);
   expect(added.every((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
+
+test("slideshow tries each failing photo once per retry period instead of looping", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const host = await signedInHost(browser, `show-fail-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Fail ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+
+  const attempts = new Map<string, number>();
+  await host.route("**/display", (route) => {
+    const url = new URL(route.request().url()).pathname;
+    attempts.set(url, (attempts.get(url) ?? 0) + 1);
+    return route.abort();
+  });
+  await host.goto(`${path}/slideshow`);
+  await expect.poll(() => attempts.size, { timeout: 30_000 }).toBe(2);
+  await host.waitForTimeout(5_000);
+
+  // One try per 2s retry, so about three in 5s; a tight loop would make hundreds.
+  for (const count of attempts.values()) expect(count).toBeLessThanOrEqual(4);
+});
