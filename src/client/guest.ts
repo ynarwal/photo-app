@@ -982,7 +982,8 @@ shareButton.addEventListener("click", async () => {
         const response = await fetch(`/e/${TOKEN}/photos/${id}/original`);
         if (!response.ok) throw new Error("fetch failed");
         const blob = await response.blob();
-        return new File([blob], id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+        const saveName = grid.querySelector<HTMLElement>(`button.open[data-id="${id}"]`)?.dataset.saveName;
+        return new File([blob], saveName ?? id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
       }),
     );
     await navigator.share({ files });

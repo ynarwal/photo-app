@@ -62,7 +62,7 @@ test("on desktop without file sharing, Download still downloads the original", a
   await uploadOne(page, path);
   await page.locator("button.open").first().click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.locator("#download").click()]);
-  expect(download.url()).toContain("/original?download=1");
+  expect(download.url()).toMatch(/\/original$/);
 });
 
 test("Share in select mode is disabled while the originals load, then opens the share sheet", async ({ browser, page }) => {
@@ -112,7 +112,7 @@ test("a finger landing on Save starts the original request before the click", as
   await expect(page.locator("#download")).toBeVisible();
 
   let originalRequests = 0;
-  await page.route("**/photos/*/original?download=1", async (route) => {
+  await page.route("**/photos/*/original", async (route) => {
     originalRequests += 1;
     await route.continue();
   });
@@ -123,4 +123,41 @@ test("a finger landing on Save starts the original request before the click", as
   await page.mouse.up();
   await expect.poll(() => page.evaluate(() => (window as unknown as { shared: number[] }).shared.length)).toBe(1);
   expect(originalRequests).toBe(1);
+});
+
+test("sharing a photo and then saving it use the same original URL, and the saved file keeps its name", async ({ browser, page }) => {
+  const path = await createEvent(browser);
+  await page.addInitScript(() => {
+    const shared: string[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      shared.push(data?.files?.[0]?.name ?? "");
+    };
+  });
+  await uploadOne(page, path);
+  await page.reload();
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  const originalUrls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/original")) originalUrls.push(request.url());
+  });
+  const sharedCount = () => page.evaluate(() => (window as unknown as { shared: string[] }).shared.length);
+
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("button.open").first().click();
+  await page.locator("#selected-share").click();
+  await expect.poll(sharedCount).toBe(1);
+
+  await page.locator("#select-cancel").click();
+  await page.locator("button.open").first().click();
+  await page.locator("#download").click();
+  await expect.poll(sharedCount).toBe(2);
+
+  expect(new Set(originalUrls).size).toBe(1);
+  expect(originalUrls[0]).toMatch(/\/original$/);
+  const names = await page.evaluate(() => (window as unknown as { shared: string[] }).shared);
+  expect(names[1]).toMatch(/^save-party-.*\.png$/);
+  expect(names[0]).toBe(names[1]);
 });

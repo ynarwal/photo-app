@@ -14,6 +14,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent
 import { daysLeft, expirySheet, type EventRow } from "./expiry";
 import { Guestbook, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip, challengesStatement, type Challenge } from "./challenges";
+import { downloadName } from "./photos";
 import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { REVEAL_CSS, RevealBand, isRevealed, parseReveal, type Reveal } from "./reveal";
 
@@ -35,7 +36,7 @@ async function namePrompt(request: Request, env: Env, event: EventRow, value = "
   return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
-export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null };
+export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null };
 export type AlbumRow = { id: number; name: string };
 
 const ICON_SPRITE =
@@ -89,7 +90,7 @@ function Tile({ event, photo, isHost, index, hasCover }: { event: EventRow; phot
   const fetchPriority = index < HIGH_PRIORITY_TILES ? (hasCover ? "auto" : "high") : undefined;
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
-      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined}data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
+      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined} data-save-name={photo.content_type ? downloadName(event.name, photo.id, photo.content_type) : undefined} data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
         <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading={loading} fetchpriority={fetchPriority} decoding="async" alt={`Photo by ${photo.guest_name}`} />
         <CheckBadge />
       </button>
@@ -529,7 +530,7 @@ export function photosStatement(env: Env, event: EventRow, name: string, gid: st
       ${LIKE_COUNT} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
-      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending, width, height, taken_at
+      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type
     ${VISIBLE_PHOTOS} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${limit}`,
   )
     .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, ...cursorBinds(sort, after));
