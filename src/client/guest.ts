@@ -644,13 +644,21 @@ function setCounter(n: number): void {
     if (shown >= n) clearInterval(rolling);
   }, COUNTER_STEP_MS);
 }
+// Kept up to date on add and delete; only rescanned when the view or the loaded tiles change.
+let shownCount = 0;
+let readyCount = 0;
 function updateCount(): void {
-  const tiles = gridFigures();
-  const n = tiles.filter((f) => !f.hidden && !f.classList.contains("uploading")).length;
+  const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
+  readyCount = ready.length;
+  shownCount = ready.filter((f) => !f.hidden).length;
+  showCount();
+}
+function showCount(): void {
+  const n = shownCount;
   setCounter(activeAlbum === "" ? n + unloaded : n);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
-  const any = tiles.some((f) => !f.classList.contains("uploading")) || MINE || BY !== "";
+  const any = readyCount > 0 || MINE || BY !== "";
   for (const el of document.querySelectorAll<HTMLElement>(".needs-photos")) el.hidden = !any;
   byId("filter-btn").hidden = !any && !IS_HOST;
   const hasAlbumTab = !!document.querySelector('#tabs .tab[data-album]:not([data-album=""]):not([data-album="mine"])');
@@ -697,7 +705,9 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   else grid.append(figure);
   renderDays();
   figure.classList.add("arrived");
-  updateCount();
+  readyCount++;
+  if (!figure.hidden) shownCount++;
+  showCount();
 }
 
 // New photos from other guests
@@ -915,13 +925,16 @@ byId<HTMLButtonElement>("bulk-delete-confirm").addEventListener("click", async (
   }
   const { deleted } = (await res.json()) as { deleted: string[] };
   for (const f of selectedFigures()) {
-    if (deleted.includes(f.querySelector<HTMLElement>("button.open")!.dataset.id!)) f.remove();
+    if (!deleted.includes(f.querySelector<HTMLElement>("button.open")!.dataset.id!)) continue;
+    f.remove();
+    readyCount--;
+    if (!f.hidden) shownCount--;
   }
   serverLoaded -= deleted.length;
   bulkDeleteSheet.close();
   setSelecting(false);
   renderDays();
-  updateCount();
+  showCount();
   if (deleted.length < ids.length) showToast("Some photos couldn’t be deleted.");
 });
 shareButton.addEventListener("click", async () => {
