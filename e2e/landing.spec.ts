@@ -49,6 +49,16 @@ test("a group chat comparison lists three plain claims and no table", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("a trips section mentions weekends away and the Just me mode", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("section.trips");
+  await expect(section.getByRole("heading", { name: "Not just weddings" })).toBeVisible();
+  await expect(section).toContainText("weekend away");
+  await expect(section).toContainText("Just me");
+  await expect(section).toContainText("only you can add them");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("the steps section shows three phone screens that fit a 360px screen", async ({ page }) => {
   await page.goto("/");
   const frames = page.locator(".steps figure");
