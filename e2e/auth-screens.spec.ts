@@ -43,6 +43,7 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
   await sheet.getByLabel("Email", { exact: true }).fill(`resend-${RUN}@example.com`);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
 
+  await expect(sheet.getByText(`We sent a link to resend-${RUN}@example.com`)).toBeVisible();
   const resend = sheet.locator("#signin-resend");
   await expect(resend).toBeDisabled();
   await expect(resend).toHaveText("Send again in 30s");
