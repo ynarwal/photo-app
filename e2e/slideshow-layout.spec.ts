@@ -61,6 +61,8 @@ async function eventWithPhotos(browser: Browser, name: string, sizes: [number, n
   await expect(guest.locator("button.open")).toHaveCount(sizes.length);
   await guest.close();
 
+  // The slow zoom scales each slide; measure the layout without it.
+  await host.emulateMedia({ reducedMotion: "reduce" });
   await host.goto(`${path}/slideshow`);
   return host;
 }
