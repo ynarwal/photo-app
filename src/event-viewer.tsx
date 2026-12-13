@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { COMMENT_ICON, COPY_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
+import { COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
 
 export const COMMENT_MAX = 500;
 
@@ -74,6 +74,12 @@ export function Viewer({ isHost }: { isHost: boolean }) {
               {isHost ? (
                 <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
                   {raw(STAR)}
+                </button>
+              ) : null}
+              {isHost ? (
+                <button type="button" id="use-as-cover" class="pill" aria-label="Use as cover">
+                  {raw(COVER_ICON)}
+                  <span class="label">Use as cover</span>
                 </button>
               ) : null}
               <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>

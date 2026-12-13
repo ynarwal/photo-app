@@ -853,6 +853,12 @@ document.getElementById("report")?.addEventListener("click", async () => {
   host.showToast("Reported. The host will take a look.");
 });
 
+// ---- Cover
+document.getElementById("use-as-cover")?.addEventListener("click", async (e) => {
+  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`${photoUrl(current!.dataset.id!)}/cover`, { method: "POST" }));
+  host.showToast(res.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
+});
+
 // ---- Delete
 
 byId("delete").addEventListener("click", () => {

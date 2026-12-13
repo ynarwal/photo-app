@@ -50,6 +50,7 @@ const COVERED_ROUTES = [
   "DETAILS_PATH_PATTERN",
   "WELCOME_PATH_PATTERN",
   "CHECKLIST_PATH_PATTERN",
+  "COVER_PATH_PATTERN",
   "COVER_PHOTOS_PATH_PATTERN",
   "HOST_PASSWORD_PATH_PATTERN",
   "EVENT_PATH_PATTERN",
@@ -215,6 +216,7 @@ function eventPaths(token: string, photo: string) {
     ["GET", `/e/${token}/photos/${photo}/like`],
     ["POST", `/e/${token}/photos/${photo}/like`],
     ["POST", `/e/${token}/photos/${photo}/star`],
+    ["POST", `/e/${token}/photos/${photo}/cover`],
     ["POST", `/e/${token}/photos/${photo}/report`],
     ["POST", `/e/${token}/photos/${photo}/delete`],
     ["POST", `/e/${token}/photos/delete`],
@@ -331,6 +333,7 @@ describe("a guest of event B", () => {
     const hostOnly = [
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/delete`],
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/star`],
+      ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/cover`],
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`],
       ["POST", `/e/${A_TOKEN}/albums`],
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/rename`],
@@ -394,6 +397,7 @@ describe("host B", () => {
   it("cannot use event B's host powers on event A's photos", async () => {
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/star`, hostB)).status).toBe(404);
+    expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/cover`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/rename`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/delete`, hostB)).status).toBe(404);
