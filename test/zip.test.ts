@@ -19,7 +19,7 @@ async function upload(token: string, name: string, bytes: Uint8Array) {
   await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: `guest_name=${name}` } });
 }
 
-function readZip(buf: Uint8Array): { name: string; data: Uint8Array; crc: number }[] {
+function readZip(buf: Uint8Array): { name: string; data: Uint8Array; crc: number; dosDate: number }[] {
   const v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
   const eocd = buf.length - 22;
   expect(v.getUint32(eocd, true)).toBe(0x06054b50);
@@ -34,7 +34,8 @@ function readZip(buf: Uint8Array): { name: string; data: Uint8Array; crc: number
     const local = v.getUint32(p + 42, true);
     const name = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nameLen));
     const start = local + 30 + v.getUint16(local + 26, true);
-    out.push({ name, crc, data: buf.slice(start, start + size) });
+    const dosDate = v.getUint16(p + 14, true);
+    out.push({ name, crc, dosDate, data: buf.slice(start, start + size) });
     p += 46 + nameLen;
   }
   return out;
@@ -72,6 +73,25 @@ describe("download all", () => {
     expect(files[1]!.data).toHaveLength(100_000);
     expect(files.some((f) => f.name.startsWith("eve"))).toBe(false);
     expect(files[0]!.crc).toBe(0x470b99f4);
+  });
+
+  it("dates entries by when the photo was taken, or uploaded when that is unknown", async () => {
+    const token = "c3".repeat(16);
+    await addEvent(token, "Dates");
+    await upload(token, "Cleo", new Uint8Array([1]));
+    await upload(token, "Dan", new Uint8Array([2]));
+    const taken = Date.UTC(2024, 4, 17, 12, 30, 40);
+    await env.DB.prepare("UPDATE photos SET taken_at = ? WHERE guest_name = 'Cleo'").bind(taken).run();
+    const uploaded = (await env.DB.prepare("SELECT created_at FROM photos WHERE guest_name = 'Dan'").first<{ created_at: number }>())!.created_at;
+
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip`);
+    const files = readZip(new Uint8Array(await response.arrayBuffer()));
+    const cleo = files.find((f) => f.name.startsWith("cleo-"))!;
+    const dan = files.find((f) => f.name.startsWith("dan-"))!;
+    expect(cleo.name).toContain("-20240517T123040-");
+    expect(cleo.dosDate).toBe(((2024 - 1980) << 9) | (5 << 5) | 17);
+    const uploadedStamp = new Date(uploaded).toISOString().replace(/[-:]/g, "").slice(0, 15);
+    expect(dan.name).toContain(`-${uploadedStamp}-`);
   });
 
   it("returns 404 for unknown links and offers the button on the event page", async () => {
