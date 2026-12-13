@@ -274,3 +274,9 @@ it("prints information pages as black text on white without the band or footer",
   expect(print).toContain("body.info .band { background: none; color: #000;");
   expect(print).toContain("body.info :is(footer, button, nav) { display: none; }");
 });
+
+it("uses the full text colour for muted text and stronger lines when more contrast is asked for", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  expect(page).toContain("@media (prefers-contrast: more) { :root { --muted: var(--fg);");
+  expect(page).toContain("--line-dark: #8b8f98;");
+});
