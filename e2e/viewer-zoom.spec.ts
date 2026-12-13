@@ -73,6 +73,8 @@ async function openFirstPhoto(browser: Browser, page: Page) {
   await expect(page.locator("button.open")).toHaveCount(2);
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
+  // The page takes no input until the tile-to-photo view transition ends.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
 }
 
 test("double-tapping zooms a photo to 2.5x, loads the full size, and double-tapping again resets", async ({ browser, page }) => {
@@ -105,7 +107,7 @@ test("pinching zooms a photo, loads the full size, stops swiping and resets on t
   await swipeLeft(page);
   await expect(page.locator("#position")).toHaveText(position!);
 
-  await page.locator("#next").click();
+  await page.keyboard.press("ArrowRight");
   await expect(page.locator("#stage")).toHaveAttribute("data-zoom", "1");
   await expect(page.locator("#full")).toHaveAttribute("src", /\/display$/);
   expect(await page.locator("#full").getAttribute("src")).not.toBe(first);

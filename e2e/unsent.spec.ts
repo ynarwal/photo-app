@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -36,8 +36,8 @@ test("a picked photo is in the grid at full strength with a cloud icon, and stay
   await page.goto(first!);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
-    { name: "a.png", mimeType: "image/png", buffer: PNG },
-    { name: "b.png", mimeType: "image/png", buffer: PNG },
+    { name: "a.png", mimeType: "image/png", buffer: distinct(PNG) },
+    { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   const tiles = page.locator("#grid .uploading");
   await expect(tiles).toHaveCount(2);
@@ -50,6 +50,7 @@ test("a picked photo is in the grid at full strength with a cloud icon, and stay
   await expect(page.locator("#unsent-img")).toBeVisible();
   await expect(page.locator("#unsent-retry")).toBeHidden();
   await page.locator("#upload-close").click();
+  await page.waitForFunction(() => !history.state?.sheet);
 
   await page.unroute("**/photos");
   await page.reload();

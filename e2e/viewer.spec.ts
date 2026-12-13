@@ -160,6 +160,8 @@ test("the viewer warms the display copy two photos ahead in the swipe direction"
   await page.locator("button.open").first().click();
   await expect.poll(() => requested.some((p) => displayPath(ids[2]).test(p))).toBe(true);
   expect(requested.some((p) => displayPath(ids[3]).test(p))).toBe(false);
+  // The page takes no input until the tile-to-photo view transition ends.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
 
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => requested.some((p) => displayPath(ids[3]).test(p))).toBe(true);
@@ -264,14 +266,15 @@ test("host sees the expiry date and extends the event once", async ({ browser })
   await host.getByLabel("Event name").fill(name);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
-  const card = host.locator("section.event");
-  const extend = card.getByRole("button", { name: "Extend by 90 days" });
-  const before = await card.locator("p.when").textContent();
+  const extend = host.getByRole("button", { name: /^Extend by 90 days/ });
+  const dateline = host.locator(".appbar .dateline");
+  const before = (await dateline.textContent())!;
+  expect(before).toContain("days left");
   await extend.click();
-  await host.getByRole("dialog").getByRole("button", { name: "Extend by 90 days" }).click();
+  await host.locator("#extend-sheet").getByRole("button", { name: "Extend by 90 days" }).click();
   await expect(extend).toHaveCount(0);
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
-  expect(await card.locator("p.when").textContent()).not.toBe(before);
+  await expect(dateline).not.toHaveText(before);
 });
 
 test("event header stays visible while scrolling and the count updates", async ({ browser, page }) => {
@@ -318,14 +321,15 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   await host.getByLabel("Event name").fill(`Faces party ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-19");
   await host.getByRole("button", { name: "Create event" }).click();
-  const box = host.getByLabel("Let guests find photos they’re in");
+  await host.getByRole("button", { name: /^Let guests find photos/ }).click();
+  const box = host.getByRole("switch", { name: "Let guests find photos they’re in" });
   await expect(box).not.toBeChecked();
   await expect(host.getByText("Nobody is matched unless they turn it on")).toBeVisible();
   const saved = expect(host.locator("#toast")).toHaveText("Saved");
   await box.check();
   await saved;
   await host.reload();
-  await expect(host.getByLabel("Let guests find photos they’re in")).toBeChecked();
+  await expect(host.getByRole("button", { name: /^Let guests find photos/ })).toContainText("On");
 });
 
 test("photos I am in switch sits on one row with its label and saves on flip", async ({ browser }) => {
@@ -341,6 +345,7 @@ test("photos I am in switch sits on one row with its label and saves on flip", a
   await host.getByLabel("Date").fill("2027-01-20");
   await host.getByRole("button", { name: "Create event" }).click();
   await host.getByRole("button", { name: /^Let guests find photos/ }).click();
+  await host.locator("#faces-sheet").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const toggle = host.getByRole("switch", { name: "Let guests find photos they’re in" });
   const [t, l] = [await toggle.boundingBox(), await host.locator("#faces-sheet .switch-row span").first().boundingBox()];
   expect(t!.width).toBeLessThan(60);
