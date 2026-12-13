@@ -68,6 +68,7 @@ let paused = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let started = false;
+let upcoming: Promise<HTMLImageElement[]> | undefined;
 
 const frameCounter = document.getElementById("frame-counter")!;
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
@@ -225,7 +226,11 @@ async function advance() {
     return;
   }
   const mine = ++generation;
-  const photos = await loadSlide();
+  const preloaded = upcoming;
+  upcoming = undefined;
+  let photos = preloaded ? (await preloaded).filter((img) => known.has(img.dataset.id!)) : [];
+  if (mine !== generation) return;
+  if (!photos.length) photos = await loadSlide();
   if (mine !== generation) return;
   if (photos.length) {
     const back = slides[1 - front]!;
@@ -239,6 +244,7 @@ async function advance() {
     for (const img of slides[front]!.children) img.classList.remove("on");
     for (const img of photos) img.classList.add("on");
     front = 1 - front;
+    upcoming = loadSlide();
   }
   if (!photos.length && !loop.length) {
     for (const img of slides[front]!.children) img.classList.remove("on");
