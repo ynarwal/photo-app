@@ -95,19 +95,30 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
 
-  const recentGuestId = guestId(request, token);
-  if (!isHost && recentGuestId) {
-    const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?")
-      .bind(event.id, recentGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS)
-      .first<{ n: number }>();
-    if (recent!.n >= UPLOAD_LIMIT) return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
-  }
-
+  const existingGuestId = guestId(request, token);
   const form = await request.formData();
   const original = form.get("original");
   const thumb = form.get("thumb");
   const displayField = form.get("display");
   const display = displayField instanceof File ? displayField : null;
+  const albumField = String(form.get("album") ?? "");
+
+  // A NULL parameter makes a read match nothing, so all three always run in one batch.
+  const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
+  const contentHash = hashable ? await sha256Hex(await original.arrayBuffer()) : null;
+  const limitGuestId = isHost ? null : existingGuestId;
+  const [recentRows, albumRows, copyRows] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?").bind(
+      event.id,
+      limitGuestId,
+      Date.now() - UPLOAD_LIMIT_WINDOW_MS,
+    ),
+    env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(albumField ? Number(albumField) : null, event.id),
+    env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?").bind(event.id, contentHash),
+  ]);
+
+  const recent = recentRows!.results[0] as { n: number };
+  if (recent.n >= UPLOAD_LIMIT) return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
   if (!(original instanceof File) || !(thumb instanceof File)) return badRequest("Missing photo.");
   if (!IMAGE_TYPES.has(original.type) || thumb.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
   if (display && display.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
@@ -115,21 +126,15 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
-  const albumField = String(form.get("album") ?? "");
   let albumId: number | null = null;
   if (albumField) {
-    const album = await env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?")
-      .bind(Number(albumField), event.id)
-      .first<{ id: number }>();
+    const album = albumRows!.results[0] as { id: number } | undefined;
     if (!album) return badRequest("Unknown album.");
     albumId = album.id;
   }
 
   const pending = event.approval_required === 1 && !isHost;
-  const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  const digest = await crypto.subtle.digest("SHA-256", await original.arrayBuffer());
-  const contentHash = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
   const findCopy = () =>
     env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?")
       .bind(event.id, contentHash)
@@ -139,7 +144,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
   const displayKey = `events/${event.id}/${id}/display`;
-  const copy = await findCopy();
+  const copy = copyRows!.results[0] as { id: string; approved: number } | undefined;
   if (copy) {
     id = copy.id;
     isPending = copy.approved === 0;
@@ -178,6 +183,11 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const created = Response.json({ id, pending: isPending }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
+}
+
+async function sha256Hex(data: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function manageAlbums(request: Request, env: Env, token: string, id: string | undefined, action: string | undefined): Promise<Response> {
