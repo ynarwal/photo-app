@@ -16,15 +16,18 @@ export type Tools = {
   decodeHeic(file: Blob): Promise<object>;
 };
 
-const THUMB_SIZE = 400;
+const THUMB_SHORT_SIDE = 400;
+const THUMB_MAX_LONG_SIDE = 1200;
 const DISPLAY_SIZE = 1600;
 
 export function isHeic(file: File): boolean {
   return /^image\/hei[cf]$/.test(file.type) || /\.hei[cf]$/i.test(file.name);
 }
 
-function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, quality: number): { canvas: Canvas; blob: Promise<Blob> } {
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, quality: number, minSide = Infinity): { canvas: Canvas; blob: Promise<Blob> } {
+  const longSide = Math.max(bitmap.width, bitmap.height);
+  const shortSide = Math.min(bitmap.width, bitmap.height);
+  const scale = Math.min(1, maxSide / longSide, minSide / shortSide);
   const canvas = tools.createCanvas();
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
@@ -62,7 +65,7 @@ export async function prepare(tools: Tools, file: File): Promise<Prepared> {
     const displayCopy = drawJpeg(tools, bitmap, DISPLAY_SIZE, 0.85);
     const display = await displayCopy.blob;
     // The thumbnail is shrunk from the display-size canvas, never from the full photo.
-    const thumb = await drawJpeg(tools, displayCopy.canvas, THUMB_SIZE, 0.8).blob;
+    const thumb = await drawJpeg(tools, displayCopy.canvas, THUMB_MAX_LONG_SIDE, 0.8, THUMB_SHORT_SIDE).blob;
     if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display };
     const original = await drawJpeg(tools, bitmap, Infinity, 0.92).blob;
     return { original, originalName: file.name.replace(/\.[^.]*$/, "") + ".jpg", thumb, display };
