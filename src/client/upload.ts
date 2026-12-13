@@ -451,12 +451,16 @@ unsentRemove.addEventListener("click", () => {
   document.dispatchEvent(new Event("unsent-removed"));
   showStatus();
 });
-window.addEventListener("online", () => {
+function retryNow(): void {
   for (const item of unsent.filter((i) => i.state === "retrying")) {
     clearTimeout(item.timer);
     setState(item, "waiting");
   }
   pump();
+}
+window.addEventListener("online", retryNow);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") retryNow();
 });
 async function warnIfBatteryLow(photoCount: number): Promise<void> {
   const battery = await readBattery(navigator);
