@@ -565,6 +565,13 @@ function pageConfig(p: PageProps) {
 }
 
 export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {
+  const start = Date.now();
+  const response = await guestEventResponse(request, env, token, isNameSubmit);
+  response.headers.set("server-timing", `db;dur=${Date.now() - start}`);
+  return response;
+}
+
+async function guestEventResponse(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   if (!isNameSubmit) {
