@@ -19,6 +19,7 @@ const COMMENTS_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments$
 const COMMENT_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/comments\/(\d+)\/delete$/;
 const STAR_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/star$/;
 const COVER_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/cover$/;
+const PHOTO_ALBUM_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/album$/;
 const PHOTO_REPORT_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/report$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
@@ -62,6 +63,8 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
   if (starMatch) return isWrite ? starPhoto(request, env, starMatch[1]!, starMatch[2]!) : notFound();
   const coverMatch = COVER_PATH_PATTERN.exec(path);
   if (coverMatch) return request.method === "POST" ? coverPhoto(request, env, coverMatch[1]!, coverMatch[2]!) : notFound();
+  const photoAlbumMatch = PHOTO_ALBUM_PATH_PATTERN.exec(path);
+  if (photoAlbumMatch) return request.method === "POST" ? moveToAlbum(request, env, photoAlbumMatch[1]!, photoAlbumMatch[2]!) : notFound();
   const reportMatch = PHOTO_REPORT_PATH_PATTERN.exec(path);
   if (reportMatch) return request.method === "POST" ? reportPhoto(request, env, reportMatch[1]!, reportMatch[2]!) : notFound();
   const likeMatch = LIKE_PATH_PATTERN.exec(path);
@@ -291,6 +294,24 @@ async function coverPhoto(request: Request, env: Env, token: string, id: string)
     .run();
   if (changed.meta.changes === 0) return notFound();
   return new Response(null, { status: 204 });
+}
+
+async function moveToAlbum(request: Request, env: Env, token: string, id: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can move photos between albums.", 403);
+  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
+  if (!photo) return notFound();
+  const data: unknown = await request.json().catch(() => null);
+  const album = data && typeof data === "object" && "album" in data ? data.album : undefined;
+  const isAlbumId = typeof album === "number" && Number.isInteger(album);
+  if (!isAlbumId && album !== null) return badRequest("Choose an album.");
+  if (isAlbumId) {
+    const found = await env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(album, event.id).first();
+    if (!found) return notFound();
+  }
+  await env.DB.prepare("UPDATE photos SET album_id = ? WHERE id = ? AND event_id = ?").bind(album, id, event.id).run();
+  return Response.json({ album });
 }
 
 async function photoInEvent(request: Request, env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {

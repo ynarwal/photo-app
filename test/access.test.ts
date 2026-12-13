@@ -54,6 +54,7 @@ const COVERED_ROUTES = [
   "COVER_PHOTOS_PATH_PATTERN",
   "HOST_PASSWORD_PATH_PATTERN",
   "EVENT_PATH_PATTERN",
+  "PHOTO_ALBUM_PATH_PATTERN",
   "PHOTO_DELETE_PATH_PATTERN",
   "BULK_DELETE_PATH_PATTERN",
   "DELETE_BY_PATH_PATTERN",
@@ -217,6 +218,7 @@ function eventPaths(token: string, photo: string) {
     ["POST", `/e/${token}/photos/${photo}/like`],
     ["POST", `/e/${token}/photos/${photo}/star`],
     ["POST", `/e/${token}/photos/${photo}/cover`],
+    ["POST", `/e/${token}/photos/${photo}/album`],
     ["POST", `/e/${token}/photos/${photo}/report`],
     ["POST", `/e/${token}/photos/${photo}/delete`],
     ["POST", `/e/${token}/photos/delete`],
@@ -334,6 +336,7 @@ describe("a guest of event B", () => {
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/delete`],
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/star`],
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/cover`],
+      ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/album`],
       ["POST", `/e/${A_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`],
       ["POST", `/e/${A_TOKEN}/albums`],
       ["POST", `/e/${A_TOKEN}/albums/${aAlbum}/rename`],
@@ -398,6 +401,7 @@ describe("host B", () => {
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/star`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/cover`, hostB)).status).toBe(404);
+    expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/album`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/comments/${aComment}/delete`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/rename`, hostB)).status).toBe(404);
     expect((await call("POST", `/e/${B_TOKEN}/albums/${aAlbum}/delete`, hostB)).status).toBe(404);

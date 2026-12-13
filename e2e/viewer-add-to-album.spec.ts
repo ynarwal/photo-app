@@ -1,0 +1,52 @@
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test } from "./test";
+import { joinAs } from "./join";
+import { BASE_URL, runSql } from "./worker";
+
+const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("the host files a photo into an album from the viewer", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'filing-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Filing party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+
+  await host.goto(path);
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.getByRole("button", { name: "New album" }).click();
+  await host.getByLabel("Album name").fill("Ceremony");
+  await host.getByRole("button", { name: "Create album" }).click();
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony", /^Guestbook/]);
+
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("#grid figure")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Add to album" })).toHaveCount(0);
+
+  await host.goto(path);
+  await host.locator("#grid button.open").first().click();
+  await host.getByRole("button", { name: "Add to album" }).click();
+  await host.getByRole("button", { name: "Ceremony" }).click();
+  await expect(host.getByText("Added to album")).toBeVisible();
+
+  await host.reload();
+  await host.locator("#tabs .tab", { hasText: "Ceremony" }).click();
+  await expect(host.locator("#grid figure:not([hidden])")).toHaveCount(1);
+
+  await host.locator("#grid button.open").first().click();
+  await host.getByRole("button", { name: "Add to album" }).click();
+  await expect(host.getByRole("button", { name: "✓ Ceremony" })).toBeVisible();
+});

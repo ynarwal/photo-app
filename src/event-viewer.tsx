@@ -1,5 +1,5 @@
 import { raw } from "hono/html";
-import { COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
+import { ALBUM_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
 
 export const COMMENT_MAX = 500;
 
@@ -82,6 +82,12 @@ export function Viewer({ isHost }: { isHost: boolean }) {
                   <span class="label">Use as cover</span>
                 </button>
               ) : null}
+              {isHost ? (
+                <button type="button" id="add-to-album" class="pill" aria-label="Add to album">
+                  {raw(ALBUM_ICON)}
+                  <span class="label">Add to album</span>
+                </button>
+              ) : null}
               <button type="button" id="delete" class="pill" aria-label="Delete photo" hidden={!isHost}>
                 {raw(DELETE_ICON)}
                 <span class="label">Delete</span>
@@ -116,6 +122,20 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           Cancel
         </button>
       </dialog>
+      {isHost ? (
+        <dialog id="album-pick-sheet" class="sheet" aria-labelledby="album-pick-title">
+          <div class="sheet-header">
+            <h2 id="album-pick-title">Add to album</h2>
+            <button type="button" id="album-pick-close" class="sheet-close" aria-label="Close">
+              ×
+            </button>
+          </div>
+          <p id="album-pick-empty" class="hint" hidden>
+            No albums yet. Make one from Filter and sort.
+          </p>
+          <ul id="album-pick-list"></ul>
+        </dialog>
+      ) : null}
       <dialog id="likers-sheet" class="sheet" aria-labelledby="likers-title">
         <div class="sheet-header">
           <h2 id="likers-title">Liked by</h2>

@@ -113,3 +113,32 @@ describe("albums", () => {
     expect(hostPage).not.toContain('confirm("');
   });
 });
+
+describe("moving a photo into an album", () => {
+  const move = (token: string, photo: string, album: unknown, cookie?: string) =>
+    exports.default.fetch(`${ORIGIN}/e/${token}/photos/${photo}/album`, {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify({ album }),
+    });
+  const albumOf = async (photo: string) => (await env.DB.prepare("SELECT album_id FROM photos WHERE id = ?").bind(photo).first<{ album_id: number | null }>())?.album_id;
+
+  it("lets only the host move a photo, and only into this event's albums", async () => {
+    const token = "00000000000000000000000000000008";
+    await event(token);
+    await event("00000000000000000000000000000009");
+    const cookie = await signIn("s6");
+    const { id } = (await (await send(token, "", { name: "Ceremony" }, cookie)).json()) as { id: number };
+    const other = (await (await send("00000000000000000000000000000009", "", { name: "Other" }, cookie)).json()) as { id: number };
+    const photo = (await (await upload(token)).json()) as { id: string };
+
+    expect((await move(token, photo.id, id)).status).toBe(403);
+    expect(await albumOf(photo.id)).toBeNull();
+    expect((await move(token, photo.id, other.id, cookie)).status).toBe(404);
+    expect((await move(token, photo.id, "x", cookie)).status).toBe(400);
+    expect((await move(token, photo.id, id, cookie)).status).toBe(200);
+    expect(await albumOf(photo.id)).toBe(id);
+    expect((await move(token, photo.id, null, cookie)).status).toBe(200);
+    expect(await albumOf(photo.id)).toBeNull();
+  });
+});
