@@ -696,13 +696,17 @@ newPhotosButton.addEventListener("click", () => {
 function scheduleCheck(): void {
   clearTimeout(checkTimer);
   checkTimer = setTimeout(async () => {
-    await checkNewPhotos();
-    scheduleCheck();
+    try {
+      await checkNewPhotos();
+    } finally {
+      scheduleCheck();
+    }
   }, checkDelayMs(emptyChecks));
 }
 function resetCheckDelay(): void {
+  const isSlowed = checkDelayMs(emptyChecks) > checkDelayMs(0);
   emptyChecks = 0;
-  scheduleCheck();
+  if (isSlowed) scheduleCheck();
 }
 scheduleCheck();
 document.addEventListener("pointerdown", resetCheckDelay, { passive: true });
