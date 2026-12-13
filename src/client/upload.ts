@@ -4,6 +4,7 @@
 
 import { canPrepareInWorker, createWorkerPreparer } from "./_prepare-in-worker";
 import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
+import { readTakenAtFromFile } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
 import { showToast } from "./_toast";
@@ -367,6 +368,8 @@ async function upload(item: Item): Promise<void> {
     body.append("album", item.album);
     body.append("width", String(prepared.width));
     body.append("height", String(prepared.height));
+    const takenAt = await readTakenAtFromFile(file);
+    if (takenAt !== null) body.append("taken_at", String(takenAt));
     body.append("thumb", prepared.thumb, "thumb.jpg");
     body.append("display", prepared.display, "display.jpg");
     finishUnsent(item, await sendPhoto(item, body));
