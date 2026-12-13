@@ -333,13 +333,14 @@ function syncByDelete(): void {
 }
 syncByDelete();
 let loadingPage: Promise<void> | null = null;
-function loadMore(): Promise<void> {
+function loadMore(limit?: number): Promise<void> {
   if (unloaded <= 0) return Promise.resolve();
   if (loadingPage) return loadingPage;
   const request = viewRequest;
   const url = new URL(location.href);
   url.hash = "";
   url.searchParams.set("fragment", "1");
+  if (limit) url.searchParams.set("limit", String(limit));
   url.searchParams.set("after", gridEnd.dataset.cursor ?? "");
   loadingPage = (async () => {
     const res = await fetch(url).catch(() => null);
@@ -420,11 +421,20 @@ addEventListener(
   },
   { passive: true },
 );
+const MAX_PAGE_SIZE = 600;
 async function restoreScroll(): Promise<void> {
   const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
   const isBack = navigation?.type === "back_forward";
   const saved = Number(sessionStorage.getItem(SCROLL_KEY));
   if (!isBack || !(saved > 0)) return;
+  const missingHeight = saved + innerHeight - document.documentElement.scrollHeight;
+  const tile = grid.querySelector("figure");
+  const columns = getComputedStyle(byId("roll")).gridTemplateColumns.split(" ").length;
+  const tileHeight = tile?.getBoundingClientRect().height ?? 0;
+  if (unloaded > 0 && missingHeight > 0 && tileHeight > 0) {
+    const wanted = Math.ceil(missingHeight / tileHeight) * columns;
+    await loadMore(Math.min(Math.max(wanted, config.pageSize), MAX_PAGE_SIZE));
+  }
   while (unloaded > 0 && document.documentElement.scrollHeight < saved + innerHeight) {
     const before = serverLoaded;
     await loadMore();

@@ -139,6 +139,7 @@ export type PageProps = {
 };
 
 export const PAGE_SIZE = 120;
+export const PAGE_SIZE_MAX = 600;
 
 function PreviewBar({ event }: { event: EventRow }) {
   return (
@@ -508,13 +509,19 @@ function cursorBinds(sort: Sort, after: Cursor | null): number[] {
   return sort === "liked" ? [after.createdAt, after.seq, after.likes] : [after.createdAt, after.seq];
 }
 
-function nextCursor(sort: Sort, rows: PageRow[]): string {
+function parseLimit(value: string | null): number {
+  const n = Number(value);
+  const isValid = Number.isInteger(n) && n >= 1;
+  return isValid ? Math.min(n, PAGE_SIZE_MAX) : PAGE_SIZE;
+}
+
+function nextCursor(sort: Sort, rows: PageRow[], limit: number): string {
   const last = rows[rows.length - 1];
-  if (!last || rows.length < PAGE_SIZE) return "";
+  if (!last || rows.length < limit) return "";
   return [last.created_at, last.seq ?? 0, sort === "liked" ? last.likes : 0].join(",");
 }
 
-export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, after: Cursor | null): D1PreparedStatement {
+export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
   const isOwn = IS_OWN;
   const afterCursor = after ? `AND ${AFTER_CURSOR[sort]}` : "";
   return env.DB.prepare(
@@ -523,15 +530,15 @@ export function photosStatement(env: Env, event: EventRow, name: string, gid: st
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
       COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending, width, height, taken_at
-    ${VISIBLE_PHOTOS} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${PAGE_SIZE}`,
+    ${VISIBLE_PHOTOS} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${limit}`,
   )
     .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, ...cursorBinds(sort, after));
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
-async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, after: Cursor | null): Promise<Response> {
+async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, after: Cursor | null, limit: number): Promise<Response> {
   const [result, metaResult] = await env.DB.batch([
-    photosStatement(env, event, name, gid, everyone, sort, by, mine, after),
+    photosStatement(env, event, name, gid, everyone, sort, by, mine, after, limit),
     metaStatement(env, event, gid, everyone, by, mine),
   ]);
   const photos = result!.results as PageRow[];
@@ -544,7 +551,7 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
           <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={false} />
         ))}
       </div>
-      <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(sort, photos)}></div>
+      <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(sort, photos, limit)}></div>
     </>,
   );
 }
@@ -598,7 +605,7 @@ async function eventBody(event: EventRow, name: string, isHost: boolean, isPrevi
     total: pageMeta.total,
     ownCount: (own!.results[0] as { n: number }).n,
     hasHighlights: pageMeta.highlights === 1,
-    cursor: nextCursor(sort, pageRows),
+    cursor: nextCursor(sort, pageRows, PAGE_SIZE),
     albums: albums.results as AlbumRow[],
     challenges: challenges.results as Challenge[],
     uploaders: (uploaders.results as { guest_name: string; n: number }[]).map((u) => ({ name: u.guest_name, count: u.n })),
@@ -658,7 +665,7 @@ async function guestEventResponse(request: Request, env: Env, token: string, isN
     const mine = params.get("mine") === "1";
     const after = parseCursor(params.get("after"));
     const reveal = parseReveal(event);
-    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, after);
+    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, after, parseLimit(params.get("limit")));
     const page = await eventPage(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
     if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;
