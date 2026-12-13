@@ -22,7 +22,7 @@ test("a host renames an event and changes its date", async ({ browser }) => {
 
   await host.getByRole("button", { name: /^Name and date/ }).click();
   await host.getByRole("textbox", { name: "Event name" }).fill(`Wedding ${RUN}`);
-  await host.getByLabel("Date").fill("2027-02-20");
+  await host.getByLabel("Date", { exact: true }).fill("2027-02-20");
   await host.locator(".details").getByRole("button", { name: "Save" }).click();
 
   await expect(host.getByRole("heading", { level: 1 })).toHaveText(`Wedding ${RUN}`);

@@ -27,12 +27,15 @@ test("going back from settings returns the host to where they were scrolled", as
   );
 
   await page.goto(path);
-  await page.locator("#grid-end").scrollIntoViewIfNeeded();
-  await expect(page.locator("#grid figure")).toHaveCount(PHOTO_COUNT);
+  await expect(async () => {
+    await page.locator("#grid-end").scrollIntoViewIfNeeded();
+    await expect(page.locator("#grid figure")).toHaveCount(PHOTO_COUNT, { timeout: 1000 });
+  }).toPass();
   await page.evaluate(() => scrollTo(0, 3000));
   await expect.poll(() => page.evaluate(() => sessionStorage.length)).toBeGreaterThan(0);
 
-  await page.getByRole("link", { name: "Event settings" }).click();
+  // A real click would first scroll up to the admin bar; follow the link from where the host is.
+  await page.getByRole("link", { name: "Event settings" }).dispatchEvent("click");
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   await page.goBack();
   await expect(page.locator("#grid figure").first()).toBeVisible();

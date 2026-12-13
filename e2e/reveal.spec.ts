@@ -39,6 +39,7 @@ async function guestWithPhoto(browser: Browser, path: string, name: string): Pro
 test("a hidden photo's URLs are refused to other guests until the reveal time", async ({ browser }) => {
   const host = await signedInHost(browser, `reveal-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Reveal party ${RUN}`);
+  await host.getByRole("button", { name: /^When guests see photos/ }).click();
   await host.getByRole("radio", { name: "At a time I pick" }).check();
   await host.getByLabel("Date and time").fill("2030-01-01T21:00");
   await host.getByRole("button", { name: "Save time" }).click();
@@ -124,11 +125,12 @@ test("with Only me, guests only ever see their own photos", async ({ browser }) 
   const host = await signedInHost(browser, `only-me-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Only me ${RUN}`);
   const saved = host.waitForResponse((res) => res.url().endsWith(`/host/events/${id}`) && res.request().method() === "GET");
+  await host.getByRole("button", { name: /^When guests see photos/ }).click();
   await host.getByRole("radio", { name: "Only me" }).check();
   await saved;
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
   await host.reload();
-  await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
+  await expect(host.getByRole("button", { name: /^When guests see photos/ })).toContainText("Only me");
 
   const cleo = await guestWithPhoto(browser, path, "Cleo");
   const dan = await guestWithPhoto(browser, path, "Dan");

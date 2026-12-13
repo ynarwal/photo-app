@@ -70,7 +70,7 @@ test("four feature rows show the app and the old bullet lists are gone", async (
   }
   for (let i = 0; i < 4; i++) {
     await expect(rows.nth(i).locator("figure.mini")).toBeVisible();
-    await expect(rows.nth(i).locator("p")).toHaveCount(1);
+    await expect(rows.nth(i).locator(":scope > div > p")).toHaveCount(1);
   }
   await expect(page.getByRole("heading", { name: "What guests get" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "What hosts get" })).toHaveCount(0);
