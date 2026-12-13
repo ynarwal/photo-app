@@ -39,6 +39,7 @@ const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const MAX_AT_ONCE = 2;
 const MAX_PREPARED_WAITING = 2;
 const SLOW_AFTER_MS = 15000;
+const STALL_ABORT_MS = 30000;
 const FLASH_MS = 120;
 const BUZZ_MS = 30;
 const UNSENT_STORE = "unsent";
@@ -283,7 +284,20 @@ function sendPhoto(item: Item, body: FormData): Promise<Saved> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/e/" + token + "/photos");
+    let lastMoveAt = Date.now();
+    const stallMs = (window as { uploadStallMs?: number }).uploadStallMs ?? STALL_ABORT_MS;
+    const watchdog = setInterval(
+      () => {
+        if (Date.now() - lastMoveAt < stallMs) return;
+        clearInterval(watchdog);
+        xhr.abort();
+        reject(new Error("The connection dropped."));
+      },
+      Math.min(1000, stallMs),
+    );
+    xhr.onloadend = () => clearInterval(watchdog);
     xhr.upload.onprogress = (p) => {
+      lastMoveAt = Date.now();
       lastProgressAt = Date.now();
       if (p.lengthComputable) setProgress(item, Math.round((p.loaded / p.total) * 100));
     };
