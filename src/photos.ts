@@ -139,8 +139,13 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?")
       .bind(event.id, contentHash)
       .first<{ id: string; approved: number }>();
+  const uploaderRow = (photoId: string) =>
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
+    ).bind(gid, photoId, event.id, gid);
   let id = crypto.randomUUID();
   let isPending = pending;
+  let needsUploaderRow = true;
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
   const displayKey = `events/${event.id}/${id}/display`;
@@ -156,12 +161,15 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     ];
     try {
       await Promise.all(puts);
-      const inserted = await env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      )
-        .bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size)
-        .run();
-      if (inserted.meta.changes === 0) {
+      const [inserted] = await env.DB.batch([
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size),
+        uploaderRow(id),
+      ]);
+      // Lost the race: our uploader row matched nothing, so the winner needs one.
+      needsUploaderRow = inserted!.meta.changes === 0;
+      if (needsUploaderRow) {
         // A concurrent upload of the same file won the race.
         await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
         const winner = await findCopy();
@@ -175,11 +183,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
       throw err;
     }
   }
-  await env.DB.prepare(
-    "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
-  )
-    .bind(gid, id, event.id, gid)
-    .run();
+  if (needsUploaderRow) await uploaderRow(id).run();
   const created = Response.json({ id, pending: isPending }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
