@@ -6,7 +6,7 @@ type Bitmap = { width: number; height: number; close(): void };
 type Canvas = {
   width: number;
   height: number;
-  getContext(kind: "2d", options?: { colorSpace: "display-p3" }): { imageSmoothingQuality?: string; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
+  getContext(kind: "2d", options?: { colorSpace: "display-p3" }): { imageSmoothingQuality?: string; fillStyle?: any; fillRect(x: number, y: number, width: number, height: number): void; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
   toBlob(done: (blob: Blob | null) => void, type: string, quality: number): void;
 };
 export type Tools = {
@@ -41,6 +41,8 @@ async function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, 
   try {
     const context = canvas.getContext("2d", { colorSpace: "display-p3" })!;
     context.imageSmoothingQuality = "high";
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion failed"))), "image/jpeg", quality));
     if (!keepCanvas) release(canvas);
