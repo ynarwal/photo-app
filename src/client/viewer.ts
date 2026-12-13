@@ -203,6 +203,16 @@ function closeViewer() {
   transition(tileImage(current), false, () => viewer.close());
 }
 
+// Start fetching the display copy as the finger lands, about 100 ms before the click.
+let touched: HTMLImageElement | null = null;
+grid.addEventListener("pointerdown", (e) => {
+  const button = (e.target as HTMLElement).closest<HTMLElement>("button.open");
+  const isSelecting = document.body.classList.contains("selecting");
+  if (!button || isSelecting) return;
+  touched = new Image();
+  touched.src = `${photoUrl(button.dataset.id!)}/display`;
+}, { passive: true });
+
 document.addEventListener("open-photo", (e) => openViewer((e as CustomEvent<HTMLElement>).detail));
 window.addEventListener("popstate", () => {
   if (!history.state?.viewer) closeViewer();
