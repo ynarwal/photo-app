@@ -104,3 +104,23 @@ it("decodes a HEIC original in full", async () => {
   await prepareFile(sizedTools({ width: 6000, height: 4000 }, calls), new File(["x"], "a.heic", { type: "image/heic" }));
   expect(calls).toEqual([undefined]);
 });
+
+it("sets high smoothing quality before every copy is drawn", async () => {
+  const qualities: (string | undefined)[] = [];
+  const tools = {
+    createBitmap: async () => ({ width: 4000, height: 3000, close() {} }),
+    readSize: async () => null,
+    createCanvas: () => {
+      const context = {
+        imageSmoothingQuality: undefined as string | undefined,
+        drawImage() {
+          qualities.push(this.imageSmoothingQuality);
+        },
+      };
+      return { width: 0, height: 0, getContext: () => context, toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])) };
+    },
+    decodeHeic: async () => ({}),
+  };
+  await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  expect(qualities).toEqual(["high", "high"]);
+});
