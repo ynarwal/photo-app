@@ -307,6 +307,28 @@ function sendPhoto(item: Item, body: FormData): Promise<Saved> {
   });
 }
 
+async function sha256Hex(blob: Blob): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Asks the server whether the event already has this file; any failure just means "send it".
+async function findKnown(original: Blob): Promise<Saved | null> {
+  try {
+    const hash = await sha256Hex(original);
+    const res = await fetch("/e/" + token + "/photos/known", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ hash }),
+    });
+    if (!res.ok) return null;
+    const found = (await res.json()) as { known: boolean; id: string; pending: boolean };
+    return found.known ? { id: found.id, pending: found.pending } : null;
+  } catch {
+    return null;
+  }
+}
+
 async function upload(item: Item): Promise<void> {
   const file = item.file;
   try {
@@ -317,6 +339,11 @@ async function upload(item: Item): Promise<void> {
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
     const prepared = item.prepared;
     if (!prepared) throw permanent(cantOpen, true);
+    const known = await findKnown(prepared.original);
+    if (known) {
+      finishUnsent(item, known);
+      return;
+    }
     const body = new FormData();
     body.append("original", prepared.original, prepared.originalName);
     body.append("album", item.album);
