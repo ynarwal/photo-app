@@ -473,28 +473,76 @@ export function downloadName(eventName: string, id: string, contentType: string)
   return `${slug(eventName, "photo")}-${id.slice(0, 8)}.${EXTENSIONS[contentType] ?? "jpg"}`;
 }
 
+function fileHeaders(object: R2Object, attachment: string | null): Record<string, string> {
+  return {
+    ...(attachment ? { "content-disposition": attachment } : {}),
+    etag: object.httpEtag,
+    "accept-ranges": "bytes",
+    "cache-control": "private, max-age=31536000, immutable",
+    "x-content-type-options": "nosniff",
+    "x-robots-tag": NOINDEX,
+  };
+}
+
+type ByteRange ={ offset: number; length: number };
+
+// Single "bytes=a-b", "bytes=a-" or "bytes=-n" ranges. Anything else is ignored (null) or unsatisfiable.
+function parseRange(header: string, size: number): ByteRange | "unsatisfiable" | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match) return null;
+  const [, first = "", last = ""] = match;
+  if (first === "" && last === "") return null;
+  if (first === "") {
+    const suffix = Number(last);
+    if (suffix === 0 || size === 0) return "unsatisfiable";
+    const length = Math.min(suffix, size);
+    return { offset: size - length, length };
+  }
+  const start = Number(first);
+  const end = last === "" ? size - 1 : Math.min(Number(last), size - 1);
+  const isSatisfiable = start < size && start <= end;
+  if (!isSatisfiable) return "unsatisfiable";
+  return { offset: start, length: end - start + 1 };
+}
+
 async function photoFile(request: Request, env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const photo = await canView(request, env, event, id);
   if (!photo) return notFound();
+  const rangeHeader = request.headers.get("range");
+  if (kind === "original" && rangeHeader) {
+    const originalKey = `events/${event.id}/${id}/original`;
+    const head = await env.PHOTOS.head(originalKey);
+    if (!head) return notFound();
+    const range = parseRange(rangeHeader, head.size);
+    if (range === "unsatisfiable") {
+      return new Response(null, { status: 416, headers: { "content-range": `bytes */${head.size}`, "accept-ranges": "bytes" } });
+    }
+    if (range) {
+      const ranged = await env.PHOTOS.get(originalKey, { range, onlyIf: request.headers });
+      if (!ranged) return notFound();
+      const rangedHeaders = fileHeaders(ranged, download ? attachmentHeader(downloadName(event.name, id, photo.contentType)) : null);
+      if (!("body" in ranged)) return new Response(null, { status: 304, headers: rangedHeaders });
+      return new Response((ranged as R2ObjectBody).body, {
+        status: 206,
+        headers: {
+          ...rangedHeaders,
+          "content-type": photo.contentType,
+          "content-range": `bytes ${range.offset}-${range.offset + range.length - 1}/${head.size}`,
+          "content-length": String(range.length),
+        },
+      });
+    }
+  }
   const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`, { onlyIf: request.headers }) : null;
   const object =
     displayObject ??
     (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`, { onlyIf: request.headers }));
   if (!object) return notFound();
   const isJpegCopy = kind === "thumb" || displayObject !== null;
-  const disposition: Record<string, string> =
-    download && kind === "original"
-      ? { "content-disposition": attachmentHeader(downloadName(event.name, id, photo.contentType)) }
-      : {};
-  const headers = {
-    ...disposition,
-    etag: object.httpEtag,
-    "cache-control": "private, max-age=31536000, immutable",
-    "x-content-type-options": "nosniff",
-    "x-robots-tag": NOINDEX,
-  };
+  const attachment = download && kind === "original" ? attachmentHeader(downloadName(event.name, id, photo.contentType)) : null;
+  const headers = fileHeaders(object, attachment);
   if (!("body" in object)) return new Response(null, { status: 304, headers });
   return new Response((object as R2ObjectBody).body, {
     headers: { ...headers, "content-type": isJpegCopy ? "image/jpeg" : photo.contentType },
