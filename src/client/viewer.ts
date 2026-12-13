@@ -107,8 +107,11 @@ function fillSlide(side: "prev" | "next", button: HTMLElement | null) {
   else img.removeAttribute("src");
 }
 
+const DISPLAY_RETRY_MS = 2000;
+
 // The centre image changes source only once the new one is decoded; the placeholder covers the wait.
-function swapFullWhenDecoded(id: string, src: string) {
+// If the display copy fails, the placeholder stays and it is tried once more, after a delay or when back online.
+function swapFullWhenDecoded(id: string, src: string, retriesLeft = 1) {
   const loader = new Image();
   loader.fetchPriority = "high";
   loader.src = src;
@@ -117,7 +120,19 @@ function swapFullWhenDecoded(id: string, src: string) {
     full.src = src;
     byId("slide-full").classList.remove("loading");
   };
-  loader.decode().then(swap, swap);
+  const retry = () => {
+    if (retriesLeft === 0) return;
+    let isRetried = false;
+    const retryOnce = () => {
+      if (isRetried) return;
+      isRetried = true;
+      window.removeEventListener("online", retryOnce);
+      if (current?.dataset.id === id) swapFullWhenDecoded(id, src, retriesLeft - 1);
+    };
+    window.addEventListener("online", retryOnce);
+    setTimeout(retryOnce, DISPLAY_RETRY_MS);
+  };
+  loader.decode().then(swap, retry);
 }
 
 function show(button: HTMLElement | null) {
@@ -247,7 +262,6 @@ viewer.addEventListener("cancel", (e) => {
 });
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
-full.addEventListener("error", () => byId("slide-full").classList.remove("loading"));
 byId("prev").addEventListener("click", () => show(neighbour(figureOf(current!), "previousElementSibling")));
 byId("next").addEventListener("click", () => show(neighbour(figureOf(current!), "nextElementSibling")));
 byId("close").addEventListener("click", closeViewer);
