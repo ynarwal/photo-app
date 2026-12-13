@@ -253,7 +253,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     mine,
     photos: photoRowsList,
     albums: SAMPLE_ALBUMS,
-    uploaders: [...new Set(SAMPLE_PHOTOS.map((p) => p.guest))].sort(),
+    uploaders: [...new Set(SAMPLE_PHOTOS.map((p) => p.guest))].sort().map((name) => ({ name, count: SAMPLE_PHOTOS.filter((p) => p.guest === name).length })),
     eventDate: "Sample event",
     welcome: { note: SAMPLE_NOTE, signature: null, cover: null },
     faces: { enabled: false, opted: false },

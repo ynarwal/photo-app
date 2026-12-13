@@ -118,3 +118,22 @@ test("the filter sheet follows a downward drag, springs back, then closes", asyn
   await host.mouse.up();
   await expect(sheet).toBeHidden();
 });
+
+test("the uploader filter shows each guest's photo count", async ({ browser }) => {
+  const host = await signedInHost(browser, "sheetcount");
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Sheet count ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-18");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await host.goto(new URL(link, BASE_URL).pathname);
+
+  const files = ["a.png", "b.png"].map((name) => ({ name, mimeType: "image/png", buffer: PNG }));
+  await host.locator("#pick").setInputFiles(files);
+  await expect(host.locator("#grid figure")).toHaveCount(2);
+
+  await host.locator("#filter-btn").click();
+  const choice = host.locator("#filter-sheet label.choice").filter({ has: host.locator('input[name="by"]:not([value=""])') });
+  await expect(choice).toHaveCount(1);
+  await expect(choice.locator(".choice-count")).toHaveText("2");
+});

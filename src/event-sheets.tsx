@@ -29,10 +29,11 @@ export function NameForm({ event, value, error, button, autofocus, showPrivacy }
   );
 }
 
-function Choice({ name, value, checked, label }: { name: string; value: string; checked?: boolean; label: string }) {
+function Choice({ name, value, checked, label, count }: { name: string; value: string; checked?: boolean; label: string; count?: number }) {
   return (
     <label class="choice">
       <input type="radio" name={name} value={value} checked={checked} /> {label}
+      {count === undefined ? null : <span class="choice-count">{count}</span>}
     </label>
   );
 }
@@ -114,7 +115,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
             <legend>Photos by</legend>
             <Choice name="by" value="" checked={p.by === ""} label="Everyone" />
             {p.uploaders.map((u) => (
-              <Choice name="by" value={u} checked={u === p.by} label={u} />
+              <Choice name="by" value={u.name} checked={u.name === p.by} label={u.name} count={u.count} />
             ))}
           </fieldset>
         </form>
