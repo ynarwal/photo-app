@@ -187,6 +187,7 @@ async function loadSlide(): Promise<HTMLImageElement[]> {
   const maxAcross = !isLandscapeScreen ? 1 : isVeryWide ? 3 : 2;
   const photos: HTMLImageElement[] = [];
   const used = new Set<string>();
+  let failures = 0;
   while (photos.length < maxAcross) {
     const id = nextId();
     if (!id) break;
