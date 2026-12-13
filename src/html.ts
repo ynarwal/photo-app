@@ -88,8 +88,10 @@ async function hashSources(texts: string[]): Promise<string> {
 }
 
 // Inline scripts and handlers run only if the app registered them with `trusted`. Styles stay open.
-export async function contentSecurityPolicy(page: string): Promise<string> {
-  const scripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1]).filter((code) => TRUSTED_CODE.has(code));
+// With `anyTrustedScript`, every registered script is allowed too, for a page whose body is not written yet.
+export async function contentSecurityPolicy(page: string, anyTrustedScript = false): Promise<string> {
+  const onPageScripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1]).filter((code) => TRUSTED_CODE.has(code));
+  const scripts = anyTrustedScript ? [...onPageScripts, ...TRUSTED_CODE] : onPageScripts;
   const onPage = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1])).filter((code) => TRUSTED_CODE.has(code));
   // Photo tiles are added after load, so allow every registered handler, not only those on the page.
   const handlers = [...new Set([...onPage, ...TRUSTED_CODE])];
@@ -112,6 +114,13 @@ export async function contentSecurityPolicy(page: string): Promise<string> {
 export async function withSecurityHeaders(response: Response): Promise<Response> {
   const isHtml = response.headers.get("content-type")?.startsWith("text/html") ?? false;
   if (!isHtml) return response;
+  // A streamed page carries its policy already; reading its body here would hold back the head.
+  const hasPolicy = response.headers.has("content-security-policy");
+  if (hasPolicy) {
+    const streamed = new Response(response.body, response);
+    for (const [name, value] of Object.entries(HTML_SECURITY_HEADERS)) streamed.headers.set(name, value);
+    return streamed;
+  }
   const page = await response.text();
   const secured = new Response(page, response);
   for (const [name, value] of Object.entries(HTML_SECURITY_HEADERS)) secured.headers.set(name, value);
