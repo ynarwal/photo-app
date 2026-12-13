@@ -1,6 +1,7 @@
 // The Guestbook tab on the event page. It talks to the inline page script through the "guestbook-need-name" event on document.
 
 import { recentTime } from "../comment-format";
+import { whileBusy } from "./_busy";
 
 type Message =
   | { id: string; guest_name: string; created_at: number; kind: "note"; body: string }
@@ -355,10 +356,10 @@ deleteSheet?.addEventListener("close", () => {
   const next = deleting?.isConnected ? deleting : null;
   (next?.querySelector<HTMLButtonElement>("button.remove") ?? writeButton).focus();
 });
-deleteSheet?.querySelector("#gb-delete-confirm")!.addEventListener("click", async () => {
+deleteSheet?.querySelector("#gb-delete-confirm")!.addEventListener("click", async (e) => {
   const item = deleting;
   if (!item) return;
-  const res = await fetch(`${base}/${item.dataset.id}/delete`, { method: "POST" }).catch(() => null);
+  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`${base}/${item.dataset.id}/delete`, { method: "POST" }).catch(() => null));
   const isGone = res !== null && (res.ok || res.status === 404);
   if (!isGone) {
     statusLine.textContent = "Couldn’t delete the message. Try again.";

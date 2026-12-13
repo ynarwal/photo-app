@@ -30,3 +30,35 @@ test("the host deletes every photo by one guest from the filter sheet", async ({
   await expect(host.locator("button.open")).toHaveCount(1);
   await expect(host.locator("button.open")).toHaveAttribute("data-name", "Ann");
 });
+
+test("the delete-all button is disabled and busy while the request runs", async ({ browser }) => {
+  const name = `Slow ${RUN}`;
+  const host = await signedInHost(browser, "deletebybusy");
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  runSqlForEvent(name, (id) => [
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('sam${RUN}', ${id}, 'Sam', 'image/jpeg', 1000)`,
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('ann${RUN}', ${id}, 'Ann', 'image/jpeg', 2000)`,
+  ]);
+
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await host.route("**/photos/delete-by", async (route) => {
+    await gate;
+    await route.continue();
+  });
+  await host.goto(new URL(link).pathname);
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.locator("#filter-sheet").getByLabel("Sam").check();
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.locator("#by-delete").click();
+  const confirm = host.locator("#by-delete-confirm");
+  await confirm.click();
+  await expect(confirm).toBeDisabled();
+  await expect(confirm).toHaveAttribute("aria-busy", "true");
+  release();
+  await expect(host.locator("button.open")).toHaveCount(1);
+});
