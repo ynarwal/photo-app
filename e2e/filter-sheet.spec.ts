@@ -1,5 +1,6 @@
 import { expect, test } from "./test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./regressions/helpers";
+import { distinct } from "./worker";
 
 const ALBUMS = ["Ceremony", "Dinner", "Dancing", "Brunch"];
 
@@ -129,7 +130,7 @@ test("the uploader filter shows each guest's photo count", async ({ browser }) =
   const path = new URL(link, BASE_URL).pathname;
   await host.goto(path);
 
-  const files = ["a.png", "b.png"].map((name) => ({ name, mimeType: "image/png", buffer: PNG }));
+  const files = ["a.png", "b.png"].map((name) => ({ name, mimeType: "image/png", buffer: distinct(PNG) }));
   await host.locator("#pick").setInputFiles(files);
   await expect(host.locator("#grid figure")).toHaveCount(2);
 
