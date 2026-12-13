@@ -503,8 +503,8 @@ document.getElementById("album-delete")?.addEventListener("click", () => {
   albumDeleteSheet!.showModal();
 });
 document.getElementById("album-delete-cancel")?.addEventListener("click", () => albumDeleteSheet!.close());
-document.getElementById("album-delete-confirm")?.addEventListener("click", async () => {
-  const res = await fetch(`/e/${TOKEN}/albums/${activeAlbum}/delete`, { method: "POST" });
+document.getElementById("album-delete-confirm")?.addEventListener("click", async (e) => {
+  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/albums/${activeAlbum}/delete`, { method: "POST" }));
   if (!res.ok) {
     showError(albumDeleteError!, "Couldn’t delete the album.");
     return;
@@ -524,9 +524,9 @@ byDeleteButton?.addEventListener("click", () => {
   byDeleteSheet!.showModal();
 });
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
-document.getElementById("by-delete-confirm")?.addEventListener("click", async () => {
+document.getElementById("by-delete-confirm")?.addEventListener("click", async (e) => {
   const name = BY;
-  const res = await fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null);
+  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
     showError(byId("by-delete-error"), "Couldn’t delete the photos. Try again.");
     return;
