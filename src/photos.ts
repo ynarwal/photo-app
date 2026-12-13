@@ -211,23 +211,22 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
 }
 
 async function canView(request: Request, env: Env, event: EventRow & RevealColumns, id: string): Promise<{ contentType: string } | null> {
+  const gid = guestId(request, event.share_token);
   const preloaded = takePreloadedPhoto(env, id);
   const photo =
     preloaded !== undefined
       ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
       : await env.DB.prepare(
-          "SELECT photos.approved, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ? AND photos.event_id = ?",
+          "SELECT photos.approved, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
         )
-          .bind(id, event.id)
-          .first<{ approved: number; guest_id: string | null; content_type: string } & RevealColumns>();
+          .bind(id, event.id, gid)
+          .first<{ approved: number; guest_id: string | null; content_type: string; is_co_uploader: number } & RevealColumns>();
   if (!photo) return null;
   const allowed = { contentType: photo.content_type };
   const isPublic = photo.approved === 1 && isRevealed(parseReveal(photo));
   if (isPublic) return allowed;
-  const gid = guestId(request, event.share_token);
-  if (gid && gid === photo.guest_id) return allowed;
-  const alsoUploaded = gid && (await env.DB.prepare("SELECT 1 AS ok FROM photo_uploaders WHERE photo_id = ? AND guest_id = ?").bind(id, gid).first());
-  if (alsoUploaded) return allowed;
+  const isUploader = gid !== null && gid === photo.guest_id;
+  if (isUploader || photo.is_co_uploader === 1) return allowed;
   const isHost = (await sessionEmail(request, env)) === event.host_email;
   return isHost ? allowed : null;
 }
