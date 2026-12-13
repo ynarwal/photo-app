@@ -79,3 +79,10 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
   await sheet.getByRole("button", { name: "Sign in with code" }).click();
   await expect(page).toHaveURL(/\/host$/);
 });
+
+test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Create an event" }).click();
+  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  await expect(sheet.getByText("We’ll email you a link to sign in. No password, no newsletter.")).toBeVisible();
+});
