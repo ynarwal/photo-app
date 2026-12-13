@@ -584,13 +584,14 @@ commentsPanel.addEventListener("pointerdown", (e) => {
   commentsPanel.classList.remove("springing");
   commentsStartY = e.clientY;
 });
-commentsPanel.addEventListener("pointermove", (e) => {
+// On window, so a mouse drag that leaves the panel still moves and ends it.
+window.addEventListener("pointermove", (e) => {
   if (commentsStartY === null) return;
   const dy = e.clientY - commentsStartY;
   commentsPanel.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
 });
-commentsPanel.addEventListener("pointerup", endCommentsDrag);
-commentsPanel.addEventListener("pointercancel", endCommentsDrag);
+window.addEventListener("pointerup", endCommentsDrag);
+window.addEventListener("pointercancel", endCommentsDrag);
 commentsPanel.addEventListener("keydown", (e) => {
   if (e.key !== "Tab" || wide.matches) return;
   const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button")].filter((el) => !(el as HTMLButtonElement).disabled);
