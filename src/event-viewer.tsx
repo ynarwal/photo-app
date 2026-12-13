@@ -17,14 +17,14 @@ export function Viewer({ isHost }: { isHost: boolean }) {
         </button>
         <div id="stage">
           <div class="slide" id="slide-prev" hidden>
-            <img id="prev-img" alt="" draggable="false" />
+            <img id="prev-img" alt="" fetchpriority="low" decoding="async" draggable="false" />
           </div>
           <div class="slide" id="slide-full">
             <img id="placeholder" alt="" draggable="false" />
-            <img id="full" alt="" draggable="false" />
+            <img id="full" alt="" fetchpriority="high" decoding="async" draggable="false" />
           </div>
           <div class="slide" id="slide-next" hidden>
-            <img id="next-img" alt="" draggable="false" />
+            <img id="next-img" alt="" fetchpriority="low" decoding="async" draggable="false" />
           </div>
         </div>
         <button type="button" id="prev" class="step" aria-label="Previous photo">
