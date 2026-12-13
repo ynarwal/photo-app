@@ -49,7 +49,7 @@ test("tiles show the Body Raised square at full size while slow thumbnails load"
   expect(Math.abs(before!.height - before!.width)).toBeLessThan(1);
 
   release();
-  await expect(tiles.first().locator("img.loaded")).toHaveCount(1);
+  await expect(tiles.first().locator("img.loaded")).toHaveCount(1, { timeout: 15_000 });
   const after = await tiles.first().boundingBox();
   expect(after!.height).toBe(before!.height);
 });

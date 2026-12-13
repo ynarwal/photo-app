@@ -81,7 +81,12 @@ function CheckBadge() {
 const THUMB_LOADED =
   trusted("var e=performance.getEntriesByName(this.currentSrc)[0];if(e&&e.duration>50)this.classList.add('fade');this.classList.add('loaded')");
 
-const SKIP_TO_PHOTOS = trusted(
+// A failed thumbnail retries after 3 seconds, then once more when back online; it counts as loaded after that.
+const THUMB_FAILED = trusted(
+  "var i=this,r=+(i.dataset.r||0);if(r>1||(r&&navigator.onLine)){i.classList.add('loaded');return}function go(){i.dataset.r=r+1;i.src=i.getAttribute('src').split('?')[0]+'?r='+(r+1)}if(r)addEventListener('online',go,{once:true});else setTimeout(go,3000)",
+);
+
+const SKIP_TO_PHOTOS =trusted(
   "var t=document.querySelector('#grid button.open');if(t){event.preventDefault();t.focus();}",
 );
 
@@ -94,7 +99,7 @@ function Tile({ event, photo, isHost, index, hasCover }: { event: EventRow; phot
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
       <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined}data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
-        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading={loading} fetchpriority={fetchPriority} decoding="async" alt={`Photo by ${photo.guest_name}`} onload={THUMB_LOADED} onerror={THUMB_LOADED} />
+        <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading={loading} fetchpriority={fetchPriority} decoding="async" alt={`Photo by ${photo.guest_name}`} onload={THUMB_LOADED} onerror={THUMB_FAILED} />
         <CheckBadge />
       </button>
       {photo.pending === 1 ? <PendingLabel /> : null}
