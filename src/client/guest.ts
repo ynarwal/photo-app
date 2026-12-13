@@ -40,7 +40,6 @@ function targetOf(e: Event): Element {
 const config: PageConfig = JSON.parse(byId("page-config").dataset.config!);
 const TOKEN = config.token;
 const IS_HOST = config.isHost;
-const PAGE_SIZE = config.pageSize;
 const SELECTION_MAX = config.selectionMax;
 let GUEST = config.guest;
 let SORT = config.sort;
@@ -255,6 +254,7 @@ async function setView(changes: Record<string, string>): Promise<void> {
   const newEnd = view.content.getElementById("grid-end")!;
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
+  gridEnd.dataset.cursor = newEnd.dataset.cursor;
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
   renderDays();
@@ -299,7 +299,7 @@ function loadMore(): Promise<void> {
   const url = new URL(location.href);
   url.hash = "";
   url.searchParams.set("fragment", "1");
-  url.searchParams.set("offset", String(serverLoaded));
+  url.searchParams.set("after", gridEnd.dataset.cursor ?? "");
   loadingPage = (async () => {
     const res = await fetch(url).catch(() => null);
     if (!res || !res.ok || request !== viewRequest) return;
@@ -311,7 +311,8 @@ function loadMore(): Promise<void> {
     const isSelecting = document.body.classList.contains("selecting");
     if (isSelecting) for (const f of fresh) f.querySelector("button.open")!.setAttribute("aria-pressed", "false");
     serverLoaded += tiles.length;
-    unloaded = tiles.length < PAGE_SIZE ? 0 : Math.max(0, unloaded - tiles.length);
+    gridEnd.dataset.cursor = page.content.getElementById("grid-end")!.dataset.cursor;
+    unloaded = gridEnd.dataset.cursor === "" ? 0 : Math.max(0, unloaded - tiles.length);
     labelTiles(fresh);
     grid.append(...fresh);
     renderDays();

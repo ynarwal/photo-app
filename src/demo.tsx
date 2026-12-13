@@ -268,6 +268,7 @@ export async function demoPage(request: Request, env: Env): Promise<Response> {
     total: photoRowsList.length,
     ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
+    cursor: "",
   };
   const isSignedIn = (await sessionEmail(request, env)) !== null;
   const page = await (await renderPage(<EventDocument p={props} />)).text();
