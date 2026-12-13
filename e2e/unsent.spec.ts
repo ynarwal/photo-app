@@ -210,7 +210,7 @@ test("uploads run two at a time, never three", async ({ browser, page }) => {
   await page.goto(path!);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles(
-    ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG })),
+    ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) })),
   );
   await expect(page.locator("#grid button.open")).toHaveCount(4, { timeout: 20_000 });
   expect(mostInFlight).toBe(2);
