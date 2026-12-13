@@ -207,3 +207,34 @@ test("a hidden tab shows the number of new photos in its title and resets when v
   });
   await expect(page).toHaveTitle(title);
 });
+
+test("several waiting photos appear together, in the same order as a fresh load", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const path = await createEvent(browser, "NewPhotosMany");
+  await page.goto(path);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const firstId = await page.locator("button.open").first().getAttribute("data-id");
+
+  const guest = await browser.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Cleo");
+  const files = ["c1", "c2", "c3"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
+  await guest.locator("#pick").setInputFiles(files);
+  await expect(guest.locator("button.open")).toHaveCount(4);
+
+  const button = page.locator("#new-photos");
+  await expect(button).toHaveText("3 new photos", { timeout: 20000 });
+  await button.click();
+  await expect(page.locator("button.open")).toHaveCount(4);
+  await expect(button).toBeHidden();
+
+  const ids = (p: import("@playwright/test").Page) =>
+    p.locator("button.open").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.id));
+  const shownOrder = await ids(page);
+  await guest.reload();
+  await expect(guest.locator("button.open")).toHaveCount(4);
+  expect(shownOrder).toEqual(await ids(guest));
+  expect(shownOrder[3]).toBe(firstId);
+});

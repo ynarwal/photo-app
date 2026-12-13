@@ -677,7 +677,7 @@ const CHECK_BADGE_HTML = templateHtml("check-badge-template");
 const PENDING_LABEL_HTML = templateHtml("pending-label-template");
 const LIKE_BUTTON_HTML = templateHtml("like-button-template");
 const STAR_BUTTON_HTML = IS_HOST ? templateHtml("star-button-template") : "";
-function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number): void {
+function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, album: string, at: number, taken?: number): HTMLElement {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -700,6 +700,10 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   figure.insertAdjacentHTML("beforeend", LIKE_BUTTON_HTML);
   setLikeLabel(figure);
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", STAR_BUTTON_HTML);
+  return figure;
+}
+function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number): void {
+  const figure = buildPhoto(id, pending, name, mine, album, at, taken);
   if (tile) tile.replaceWith(figure);
   else if (SORT === "newest") grid.prepend(figure);
   else grid.append(figure);
@@ -707,6 +711,21 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   figure.classList.add("arrived");
   readyCount++;
   if (!figure.hidden) shownCount++;
+  showCount();
+}
+function addWaitingPhotos(photos: WaitingPhoto[]): void {
+  const figures = photos.map((p) => buildPhoto(p.id, false, p.name, false, p.album, p.at, p.taken));
+  const fragment = document.createDocumentFragment();
+  // Prepending one by one puts the last photo first, so the fragment goes in that order.
+  fragment.append(...(SORT === "newest" ? figures.reverse() : figures));
+  if (SORT === "newest") grid.prepend(fragment);
+  else grid.append(fragment);
+  renderDays();
+  for (const figure of figures) {
+    figure.classList.add("arrived");
+    if (!figure.hidden) shownCount++;
+  }
+  readyCount += figures.length;
   showCount();
 }
 
@@ -761,7 +780,7 @@ function showWaiting(): void {
   newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
 }
 newPhotosButton.addEventListener("click", () => {
-  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album, p.at, p.taken);
+  addWaitingPhotos(waitingPhotos);
   waitingPhotos = [];
   newPhotosButton.hidden = true;
 });
