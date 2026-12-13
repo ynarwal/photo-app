@@ -187,10 +187,11 @@ async function loadSlide(): Promise<HTMLImageElement[]> {
   const maxAcross = !isLandscapeScreen ? 1 : isVeryWide ? 3 : 2;
   const photos: HTMLImageElement[] = [];
   const used = new Set<string>();
-  let failures = 0;
+  const failed = new Set<string>();
   while (photos.length < maxAcross) {
     const id = nextId();
     if (!id) break;
+    if (failed.has(id)) break;
     if (used.has(id)) {
       leftover = id;
       break;
@@ -203,8 +204,7 @@ async function loadSlide(): Promise<HTMLImageElement[]> {
     }
     const img = await loadPhoto(id);
     if (!img) {
-      failures++;
-      if (failures >= loop.length + fresh.length + 1) break;
+      failed.add(id);
       continue;
     }
     if (!isFirst && !isPortrait(img)) {
