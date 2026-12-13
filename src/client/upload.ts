@@ -8,6 +8,7 @@ import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_batte
 import { createWakeLock } from "./_wake-lock";
 import { showToast } from "./_toast";
 import { createUploadStatus } from "./_upload-status";
+import { uploadsAtOnce } from "./_upload-speed";
 
 type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
 type Item = {
@@ -36,7 +37,6 @@ const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
 const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
-const MAX_AT_ONCE = 2;
 const MAX_PREPARED_WAITING = 2;
 const SLOW_AFTER_MS = 15000;
 const STALL_ABORT_MS = 30000;
@@ -74,6 +74,7 @@ let failed = 0;
 let blocked = 0;
 let currentUnsent: Item | null = null;
 let lastProgressAt = Date.now();
+let measuredBytesPerSecond: number | null = null;
 
 function retryAllFailed(): void {
   for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item);
@@ -260,7 +261,7 @@ const holdScreenAwake = createWakeLock(navigator, document);
 function pump(): void {
   holdScreenAwake(unsent.some((i) => i.state !== "failed"));
   fillPrepared();
-  if (inFlight >= MAX_AT_ONCE || !navigator.onLine) return;
+  if (inFlight >= uploadsAtOnce(measuredBytesPerSecond) || !navigator.onLine) return;
   const item = unsent.find((i) => i.state === "waiting" && (i.prepared || i.prepareFailed));
   if (!item) return;
   inFlight++;
@@ -284,7 +285,8 @@ function sendPhoto(item: Item, body: FormData): Promise<Saved> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/e/" + token + "/photos");
-    let lastMoveAt = Date.now();
+    const startedAt = Date.now();
+    let lastMoveAt = startedAt;
     const stallMs = (window as { uploadStallMs?: number }).uploadStallMs ?? STALL_ABORT_MS;
     const watchdog = setInterval(
       () => {
@@ -304,6 +306,8 @@ function sendPhoto(item: Item, body: FormData): Promise<Saved> {
     xhr.onload = () => {
       lastProgressAt = Date.now();
       if (xhr.status === 201) {
+        const sentBytes = [...body.values()].reduce((sum, part) => sum + (part instanceof Blob ? part.size : 0), 0);
+        measuredBytesPerSecond = sentBytes / Math.max(0.001, (Date.now() - startedAt) / 1000);
         resolve(JSON.parse(xhr.responseText) as Saved);
         return;
       }
