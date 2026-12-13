@@ -293,3 +293,45 @@ test("a network failure retries by itself without giving up", async ({ browser, 
   await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
   await expect(page.locator(".uploading")).toHaveCount(0);
 });
+
+test("after a reload, restored HEIC photos upload without the HEIC decoder", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent copies ${RUN}`]);
+  let decoderRequests = 0;
+  await page.route("**/assets/heic.*.js", (route) => {
+    decoderRequests += 1;
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: `export async function decodeHeic() {
+        const pixels = new Uint8ClampedArray(8 * 8 * 4).fill(200);
+        return new ImageData(pixels, 8, 8);
+      }`,
+    });
+  });
+  await page.route("**/photos", (route) => (route.request().method() === "POST" ? route.abort() : route.continue()));
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "IMG_0010.HEIC", mimeType: "", buffer: Buffer.from("not really heic") }]);
+  await expect(page.locator("#grid .uploading img")).toHaveJSProperty("complete", true);
+  expect(decoderRequests).toBe(1);
+
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve) => {
+            const open = indexedDB.open("photo-app-unsent", 1);
+            open.onsuccess = () => {
+              const all = open.result.transaction("unsent").objectStore("unsent").getAll();
+              all.onsuccess = () => resolve(all.result.length === 1 && Boolean(all.result[0].prepared));
+            };
+          }),
+      ),
+    )
+    .toBe(true);
+
+  await page.unroute("**/photos");
+  await page.reload();
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".uploading")).toHaveCount(0);
+  expect(decoderRequests).toBe(1);
+});
