@@ -23,7 +23,9 @@ const PHOTO_ALBUM_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/album$
 const PHOTO_REPORT_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/report$/;
 const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
-const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
+const KNOWN_PHOTO_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/known$/;
+const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
+const ZIP_PATH_PATTERN =/^\/e\/([^/]+)\/photos\.zip$/;
 const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
 const UPLOAD_LIMIT = 500;
 const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
@@ -75,6 +77,8 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
     if (request.method === "GET") return listLikers(request, env, t!, id!);
     return isWrite ? likePhoto(request, env, t!, id!) : notFound();
   }
+  const knownMatch = KNOWN_PHOTO_PATH_PATTERN.exec(path);
+  if (knownMatch) return request.method === "POST" ? claimKnownPhoto(request, env, knownMatch[1]!) : notFound();
   const zipMatch = ZIP_PATH_PATTERN.exec(path);
   if (zipMatch) return request.method === "GET" ? downloadAll(request, env, zipMatch[1]!, url.searchParams.get("ids")) : notFound();
   const downloadMatch = DOWNLOAD_PATH_PATTERN.exec(path);
@@ -191,6 +195,36 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const created = Response.json({ id, pending: isPending }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
+}
+
+// Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
+async function claimKnownPhoto(request: Request, env: Env, token: string): Promise<Response> {
+  const event = await findEvent(token, env);
+  if (!event) return notFound();
+  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
+  const name = await actingName(request, env, event);
+  if (!name) return badRequest("Enter your name first.", 403);
+
+  const data: unknown = await request.json().catch(() => null);
+  const hash = data && typeof data === "object" && "hash" in data ? data.hash : null;
+  if (typeof hash !== "string" || !SHA256_HEX_PATTERN.test(hash)) return badRequest("Missing photo hash.");
+
+  const copy = await env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?")
+    .bind(event.id, hash)
+    .first<{ id: string; approved: number }>();
+  if (!copy) return Response.json({ known: false });
+
+  const existingGuestId = guestId(request, token);
+  const gid = existingGuestId ?? crypto.randomUUID();
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
+  )
+    .bind(gid, copy.id, event.id, gid)
+    .run();
+  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0 });
+  if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  return found;
 }
 
 async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
