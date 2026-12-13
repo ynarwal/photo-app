@@ -129,7 +129,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
       Date.now() - UPLOAD_LIMIT_WINDOW_MS,
     ),
     env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(albumField ? Number(albumField) : null, event.id),
-    env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?").bind(event.id, contentHash),
+    env.DB.prepare("SELECT id, approved, content_type FROM photos WHERE event_id = ? AND content_hash = ?").bind(event.id, contentHash),
   ]);
 
   const recent = recentRows!.results[0] as { n: number };
@@ -151,23 +151,25 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const pending = event.approval_required === 1 && !isHost;
   const gid = existingGuestId ?? crypto.randomUUID();
   const findCopy = () =>
-    env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?")
+    env.DB.prepare("SELECT id, approved, content_type FROM photos WHERE event_id = ? AND content_hash = ?")
       .bind(event.id, contentHash)
-      .first<{ id: string; approved: number }>();
+      .first<{ id: string; approved: number; content_type: string }>();
   const uploaderRow = (photoId: string) =>
     env.DB.prepare(
       "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
     ).bind(gid, photoId, event.id, gid);
   let id = crypto.randomUUID();
   let isPending = pending;
+  let contentType = original.type;
   let needsUploaderRow = true;
   const originalKey = `events/${event.id}/${id}/original`;
   const thumbKey = `events/${event.id}/${id}/thumb`;
   const displayKey = `events/${event.id}/${id}/display`;
-  const copy = copyRows!.results[0] as { id: string; approved: number } | undefined;
+  const copy = copyRows!.results[0] as { id: string; approved: number; content_type: string } | undefined;
   if (copy) {
     id = copy.id;
     isPending = copy.approved === 0;
+    contentType = copy.content_type;
   } else {
     const puts = [
       env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type }, sha256: contentHash ?? undefined }),
@@ -189,6 +191,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
         const winner = await findCopy();
         id = winner!.id;
         isPending = winner!.approved === 0;
+        contentType = winner!.content_type;
       }
     } catch (err) {
       // Promise.all rejects early; let the other writes land so the delete removes them.
@@ -198,7 +201,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
     }
   }
   if (needsUploaderRow) await uploaderRow(id).run();
-  const created = Response.json({ id, pending: isPending }, { status: 201 });
+  const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
 }
@@ -216,9 +219,9 @@ async function claimKnownPhoto(request: Request, env: Env, token: string): Promi
   const hash = data && typeof data === "object" && "hash" in data ? data.hash : null;
   if (typeof hash !== "string" || !SHA256_HEX_PATTERN.test(hash)) return badRequest("Missing photo hash.");
 
-  const copy = await env.DB.prepare("SELECT id, approved FROM photos WHERE event_id = ? AND content_hash = ?")
+  const copy = await env.DB.prepare("SELECT id, approved, content_type FROM photos WHERE event_id = ? AND content_hash = ?")
     .bind(event.id, hash)
-    .first<{ id: string; approved: number }>();
+    .first<{ id: string; approved: number; content_type: string }>();
   if (!copy) return Response.json({ known: false });
 
   const existingGuestId = guestId(request, token);
@@ -228,7 +231,7 @@ async function claimKnownPhoto(request: Request, env: Env, token: string): Promi
   )
     .bind(gid, copy.id, event.id, gid)
     .run();
-  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0 });
+  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;
 }

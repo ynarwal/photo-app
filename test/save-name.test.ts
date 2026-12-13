@@ -18,3 +18,19 @@ it("puts the saved file name on each tile, so saving can use the same original U
 
   expect(html).toContain('data-save-name="beach-day-3f9a01bc.png"');
 });
+
+it("tells the uploader the saved file name, so a photo added on this page saves with it too", async () => {
+  const token = "d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1";
+  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?)")
+    .bind("save-name@example.com", "Beach Day", "2026-06-01", token, Date.now())
+    .run();
+  const body = new FormData();
+  body.append("original", new File([new Uint8Array([9, 8, 7])], "IMG_0001.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([new Uint8Array(5)], "thumb.jpg", { type: "image/jpeg" }));
+
+  const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Cleo" } });
+  const saved = (await response.json()) as { id: string; saveName: string };
+
+  expect(response.status).toBe(201);
+  expect(saved.saveName).toBe(`beach-day-${saved.id.slice(0, 8)}.jpg`);
+});

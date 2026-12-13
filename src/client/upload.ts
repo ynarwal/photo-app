@@ -31,7 +31,7 @@ type Item = {
   limited?: boolean;
 };
 type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string; prepared?: Prepared };
-type Saved = { id: string; pending: boolean };
+type Saved = { id: string; pending: boolean; saveName: string };
 type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
 
 const RETRY_BASE_MS = 2000;
@@ -357,8 +357,8 @@ async function findKnown(original: Blob): Promise<Saved | null> {
       body: JSON.stringify({ hash }),
     });
     if (!res.ok) return null;
-    const found = (await res.json()) as { known: boolean; id: string; pending: boolean };
-    return found.known ? { id: found.id, pending: found.pending } : null;
+    const found = (await res.json()) as { known: boolean; id: string; pending: boolean; saveName: string };
+    return found.known ? { id: found.id, pending: found.pending, saveName: found.saveName } : null;
   } catch {
     return null;
   }
@@ -438,7 +438,7 @@ function dropUnsent(item: Item): void {
 function finishUnsent(item: Item, saved: Saved): void {
   finished++;
   dropUnsent(item);
-  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, pending: saved.pending, tile: item.tile, album: item.album, type: item.prepared?.original.type ?? "" } }));
+  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, pending: saved.pending, saveName: saved.saveName, tile: item.tile, album: item.album } }));
   showStatus();
 }
 
