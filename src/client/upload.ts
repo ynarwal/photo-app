@@ -3,6 +3,8 @@
 // and reads the target album from document.body.dataset.uploadAlbum.
 
 import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
+import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
+import { showToast } from "./_toast";
 import { createUploadStatus } from "./_upload-status";
 
 type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
@@ -358,6 +360,11 @@ window.addEventListener("online", () => {
   }
   pump();
 });
+async function warnIfBatteryLow(photoCount: number): Promise<void> {
+  const battery = await readBattery(navigator);
+  if (shouldWarnLowBattery(battery, photoCount)) showToast(LOW_BATTERY_MESSAGE);
+}
+
 pick.addEventListener("change", () => {
   if (finished === total) {
     total = 0;
@@ -370,6 +377,7 @@ pick.addEventListener("change", () => {
     flash.classList.add("on");
     setTimeout(() => flash.classList.remove("on"), FLASH_MS);
   }
+  void warnIfBatteryLow(files.length);
   total += files.length;
   showStatus();
   const album = document.body.dataset.uploadAlbum ?? "";
