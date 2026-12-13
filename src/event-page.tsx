@@ -453,26 +453,39 @@ export function EventDocument({ p }: { p: PageProps }) {
   );
 }
 
-type PageRow = PhotoRow & { total: number; highlights: number };
+type PageRow = PhotoRow;
+type PageMeta = { total: number; highlights: number };
 
-function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, offset: number): D1PreparedStatement {
-  const isOwn = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
+const IS_OWN = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
+const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${IS_OWN}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
+
+// The total and highlights flag for a view, without touching likes or comments.
+function metaStatement(env: Env, event: EventRow, gid: string, everyone: boolean, by: string, mine: boolean): D1PreparedStatement {
+  return env.DB.prepare(`SELECT COUNT(*) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights ${VISIBLE_PHOTOS}`)
+    .bind("", gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0);
+}
+
+export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, offset: number): D1PreparedStatement {
+  const isOwn = IS_OWN;
   return env.DB.prepare(
     `SELECT id, guest_name, created_at, album_id, starred_at IS NOT NULL AS starred,
       (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
-      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending,
-      COUNT(*) OVER () AS total, MAX(starred_at IS NOT NULL) OVER () AS highlights
-    FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${isOwn}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${isOwn}) ORDER BY ${SORT_ORDER[sort]} LIMIT ${PAGE_SIZE} OFFSET ?7`,
+      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending
+    ${VISIBLE_PHOTOS} ORDER BY ${SORT_ORDER[sort]} LIMIT ${PAGE_SIZE} OFFSET ?7`,
   )
     .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, offset);
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
 async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, offset: number): Promise<Response> {
-  const result = await photosStatement(env, event, name, gid, everyone, sort, by, mine, offset).all<PageRow>();
-  const photos = result.results;
+  const [result, metaResult] = await env.DB.batch([
+    photosStatement(env, event, name, gid, everyone, sort, by, mine, offset),
+    metaStatement(env, event, gid, everyone, by, mine),
+  ]);
+  const photos = result!.results as PageRow[];
+  const meta = metaResult!.results[0] as PageMeta;
   return renderPage(
     <>
       <Chips sort={sort} by={by} />
@@ -481,7 +494,7 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
           <Tile event={event} photo={photo} isHost={isHost} />
         ))}
       </div>
-      <div id="grid-end" data-total={photos[0]?.total ?? 0} data-highlights={photos[0]?.highlights === 1 ? "1" : "0"}></div>
+      <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"}></div>
     </>,
   );
 }
@@ -489,7 +502,7 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
 async function eventPage(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
-  const [, faces, uploaders, photos, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([
+  const [, faces, uploaders, photos, photoMeta, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([
     // Records that a guest opened the page in the same round trip; hosts and previews don't count.
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isHost || isPreview ? 1 : 0),
     env.DB.prepare(
@@ -499,6 +512,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
       "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
     ).bind(event.id, everyone ? 1 : 0, gid),
     photosStatement(env, event, name, gid, everyone, sort, by, mine, 0),
+    metaStatement(env, event, gid, everyone, by, mine),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
       "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT COUNT(*) FROM guestbook WHERE event_id = events.id) AS notes, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
@@ -512,6 +526,7 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
   ]);
   const pageRows = photos.results as PageRow[];
+  const pageMeta = photoMeta.results[0] as PageMeta;
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;
   const welcomeRow = welcome.results[0] as { note: string | null; signature: string | null; cover: string | null; just_me: number; shareable: number; notes: number } | undefined;
   const othersCount = (others.results[0] as { n: number }).n;
@@ -525,9 +540,9 @@ async function eventPage(event: EventRow, name: string, isHost: boolean, isPrevi
     by,
     mine,
     photos: pageRows,
-    total: pageRows[0]?.total ?? 0,
+    total: pageMeta.total,
     ownCount: (own!.results[0] as { n: number }).n,
-    hasHighlights: pageRows[0]?.highlights === 1,
+    hasHighlights: pageMeta.highlights === 1,
     albums: albums.results as AlbumRow[],
     challenges: challenges.results as Challenge[],
     uploaders: (uploaders.results as { guest_name: string; n: number }[]).map((u) => ({ name: u.guest_name, count: u.n })),
