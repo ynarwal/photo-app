@@ -208,7 +208,7 @@ export async function guestbookEntries(env: Env, event: EventRow, folder: string
     return m.kind === "note" ? `${m.guest_name} (${when})\n${m.body}` : `${m.guest_name} (${when})\nVoice note: ${audioName(m)}`;
   });
   const text = new Blob([lines.join("\n\n")]);
-  const entries: ZipEntry[] = [{ name: `${folder}guestbook.txt`, time: Date.now(), open: async () => text.stream() }];
+  const entries: ZipEntry[] = [{ name: `${folder}guestbook.txt`, time: Date.now(), size: text.size, open: async () => text.stream() }];
   for (const m of messages) {
     if (m.kind !== "voice") continue;
     entries.push({ name: `${folder}${audioName(m)}`, time: m.created_at, open: async () => (await env.PHOTOS.get(audioKey(event.id, m.id)))?.body ?? null });

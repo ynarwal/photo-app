@@ -1,5 +1,5 @@
 import { guestbookEntries } from "./guestbook";
-import { zipStream, type ZipEntry } from "./zip";
+import { zipLength, zipStream, type ZipEntry } from "./zip";
 import { removePhoto } from "./host";
 import { EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
@@ -515,6 +515,21 @@ async function downloadAll(request: Request, env: Env, token: string, ids: strin
   return zipResponse(env, event, selected, viewer, extras);
 }
 
+async function originalSizes(env: Env, eventId: number): Promise<Map<string, number>> {
+  const prefix = `events/${eventId}/`;
+  const sizes = new Map<string, number>();
+  let cursor: string | undefined;
+  do {
+    const page = await env.PHOTOS.list({ prefix, cursor });
+    for (const object of page.objects) {
+      const [id, kind] = object.key.slice(prefix.length).split("/");
+      if (kind === "original" && id) sizes.set(id, object.size);
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return sizes;
+}
+
 async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: { everyone: boolean; guestId: string | null }, extras: ZipEntry[] = []): Promise<Response> {
   if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
@@ -525,13 +540,18 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   )
     .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
     .all<{ id: string; guest_name: string; content_type: string; at: number }>();
+  const sizes = await originalSizes(env, event.id);
   const entries = photos.results.map((p) => ({
+    size: sizes.get(p.id),
     name: `${slug(p.guest_name, "guest")}-${new Date(p.at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
     time: p.at,
     open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
   }));
-  return new Response(zipStream([...entries, ...extras]), {
+  const all = [...entries, ...extras];
+  const length = zipLength(all);
+  return new Response(zipStream(all), {
     headers: {
+      ...(length === null ? {} : { "content-length": String(length) }),
       "content-type": "application/zip",
       "content-disposition": attachmentHeader(`${slug(event.name, "event")}.zip`),
       "cache-control": "private, no-store",
