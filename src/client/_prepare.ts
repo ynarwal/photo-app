@@ -6,7 +6,7 @@ type Bitmap = { width: number; height: number; close(): void };
 type Canvas = {
   width: number;
   height: number;
-  getContext(kind: "2d"): { drawImage(bitmap: Bitmap, x: number, y: number, width: number, height: number): void } | null;
+  getContext(kind: "2d"): { imageSmoothingQuality?: string; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
   toBlob(done: (blob: Blob | null) => void, type: string, quality: number): void;
 };
 export type Tools = {
@@ -23,13 +23,16 @@ export function isHeic(file: File): boolean {
   return /^image\/hei[cf]$/.test(file.type) || /\.hei[cf]$/i.test(file.name);
 }
 
-function drawJpeg(tools: Tools, bitmap: Bitmap, maxSide: number, quality: number): Promise<Blob> {
+function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, quality: number): { canvas: Canvas; blob: Promise<Blob> } {
   const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = tools.createCanvas();
   canvas.width = Math.max(1, Math.round(bitmap.width * scale));
   canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion failed"))), "image/jpeg", quality));
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("conversion failed"))), "image/jpeg", quality));
+  return { canvas, blob };
 }
 
 // Decodes straight to display size when the file is bigger; falls back to a full decode.
@@ -56,10 +59,12 @@ async function readImage(tools: Tools, file: File): Promise<Bitmap> {
 export async function prepare(tools: Tools, file: File): Promise<Prepared> {
   const bitmap = await readImage(tools, file);
   try {
-    const thumb = await drawJpeg(tools, bitmap, THUMB_SIZE, 0.8);
-    const display = await drawJpeg(tools, bitmap, DISPLAY_SIZE, 0.85);
+    const displayCopy = drawJpeg(tools, bitmap, DISPLAY_SIZE, 0.85);
+    const display = await displayCopy.blob;
+    // The thumbnail is shrunk from the display-size canvas, never from the full photo.
+    const thumb = await drawJpeg(tools, displayCopy.canvas, THUMB_SIZE, 0.8).blob;
     if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display };
-    const original = await drawJpeg(tools, bitmap, Infinity, 0.92);
+    const original = await drawJpeg(tools, bitmap, Infinity, 0.92).blob;
     return { original, originalName: file.name.replace(/\.[^.]*$/, "") + ".jpg", thumb, display };
   } finally {
     bitmap.close();

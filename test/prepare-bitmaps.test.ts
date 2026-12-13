@@ -78,6 +78,27 @@ it("decodes a small photo, or one of unknown size, in full", async () => {
   expect(calls).toEqual([undefined, undefined]);
 });
 
+it("draws the thumbnail from the display-size canvas, not the full photo", async () => {
+  const drawn: { width: number; source: { width: number } }[] = [];
+  const tools = {
+    createBitmap: async () => ({ width: 4000, height: 3000, close() {} }),
+    readSize: async () => null,
+    createCanvas: () => {
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: () => ({ drawImage: (source: { width: number }) => drawn.push({ width: canvas.width, source }) }),
+        toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
+      };
+      return canvas;
+    },
+    decodeHeic: async () => ({}),
+  };
+  await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  const thumbDraw = drawn.find((d) => d.width === 400)!;
+  expect(thumbDraw.source.width).toBe(1600);
+});
+
 it("decodes a HEIC original in full", async () => {
   const calls: unknown[] = [];
   await prepareFile(sizedTools({ width: 6000, height: 4000 }, calls), new File(["x"], "a.heic", { type: "image/heic" }));
