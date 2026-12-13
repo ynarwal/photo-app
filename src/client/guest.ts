@@ -24,7 +24,7 @@ type PageConfig = {
   guestCookie: string;
   guestCookieTtlS: number;
 };
-type WaitingPhoto = { id: string; name: string; album: string; at: number };
+type WaitingPhoto = { id: string; name: string; album: string; at: number; taken?: number };
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -608,7 +608,7 @@ const CHECK_BADGE_HTML = templateHtml("check-badge-template");
 const PENDING_LABEL_HTML = templateHtml("pending-label-template");
 const LIKE_BUTTON_HTML = templateHtml("like-button-template");
 const STAR_BUTTON_HTML = IS_HOST ? templateHtml("star-button-template") : "";
-function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now()): void {
+function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number): void {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -622,6 +622,7 @@ function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name =
   if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
   button.dataset.name = name;
   button.dataset.at = String(at);
+  if (taken !== undefined) button.dataset.taken = String(taken);
   figure.dataset.album = mine ? uploadAlbum : album;
   if (mine) figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
@@ -689,7 +690,7 @@ function showWaiting(): void {
   newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
 }
 newPhotosButton.addEventListener("click", () => {
-  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album, p.at);
+  for (const p of waitingPhotos) addPhoto(p.id, false, null, p.name, false, p.album, p.at, p.taken);
   waitingPhotos = [];
   newPhotosButton.hidden = true;
 });

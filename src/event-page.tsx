@@ -88,7 +88,7 @@ const SKIP_TO_PHOTOS = trusted(
 function Tile({ event, photo, isHost }: { event: EventRow; photo: PhotoRow; isHost: boolean }) {
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
-      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.taken_at ?? photo.created_at} data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
+      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined}data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
         <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading="lazy" decoding="async" alt={`Photo by ${photo.guest_name}`} onload={THUMB_LOADED} onerror={THUMB_LOADED} />
         <CheckBadge />
       </button>

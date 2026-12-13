@@ -130,7 +130,7 @@ function show(button: HTMLElement | null) {
   if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
   full.alt = thumb.alt;
   byId("who").textContent = button.dataset.name!;
-  byId("when").textContent = recentTime(Number(button.dataset.at), Date.now());
+  byId("when").textContent = recentTime(Number(button.dataset.taken ?? button.dataset.at), Date.now());
   const figure = figureOf(button);
   const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
   const place = shownFigures.indexOf(figure) + 1;

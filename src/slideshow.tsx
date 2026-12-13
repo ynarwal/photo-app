@@ -67,7 +67,7 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
     .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token), anchor ? 1 : 0, anchor?.created_at ?? 0, anchor?.row ?? 0)
     .all<{ id: string; guest_name: string; album_id: number | null; created_at: number; taken_at: number | null; starred_at: number | null; width: number | null; height: number | null }>();
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
-  const body = { ids: rows.results.map((r) => r.id), starred: rows.results.filter((r) => r.starred_at !== null).map((r) => r.id),photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.taken_at ?? r.created_at, ...(r.width && r.height ? { w: r.width, h: r.height } : {}) })), reveal, revealed: isRevealed(reveal) };
+  const body = { ids: rows.results.map((r) => r.id), starred: rows.results.filter((r) => r.starred_at !== null).map((r) => r.id),photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at, ...(r.taken_at !== null ? { taken: r.taken_at } : {}),...(r.width && r.height ? { w: r.width, h: r.height } : {}) })), reveal, revealed: isRevealed(reveal) };
   const text = JSON.stringify(body);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   const etag = `"${[...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;
