@@ -266,3 +266,11 @@ it("keeps the shutter and selected tab visible in forced colours mode", async ()
   expect(forced).toContain("border: 2px solid ButtonText;");
   expect(forced).toContain("outline: 2px solid Highlight;");
 });
+
+it("prints information pages as black text on white without the band or footer", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/privacy"));
+  const print = page.slice(page.indexOf("@media print {\n  body.info"));
+  expect(print).toContain("body.info { background: #fff; color: #000; }");
+  expect(print).toContain("body.info .band { background: none; color: #000;");
+  expect(print).toContain("body.info :is(footer, button, nav) { display: none; }");
+});

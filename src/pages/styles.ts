@@ -611,6 +611,13 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
   .tab[aria-pressed="true"], .phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: Highlight; color: HighlightText; border: 2px solid ButtonText; forced-color-adjust: none; }
   :focus-visible, body.event #add:focus-visible, body.event #top :focus-visible, #viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }
+@media print {
+  body.info { background: #fff; color: #000; }
+  body.info .band { background: none; color: #000; border-bottom: 0; padding-top: 0; }
+  body.info .updated { color: #000; }
+  body.info a { color: #000; }
+  body.info :is(footer, button, nav) { display: none; }
+}
 `;
 
 // FNV-1a: a short sync hash is enough to change the URL whenever the CSS changes.
