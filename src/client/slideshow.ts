@@ -202,7 +202,11 @@ async function loadSlide(): Promise<HTMLImageElement[]> {
       break;
     }
     const img = await loadPhoto(id);
-    if (!img) continue;
+    if (!img) {
+      failures++;
+      if (failures >= loop.length + fresh.length + 1) break;
+      continue;
+    }
     if (!isFirst && !isPortrait(img)) {
       leftover = id;
       break;
