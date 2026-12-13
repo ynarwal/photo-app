@@ -213,6 +213,11 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #viewer .info { overflow-wrap: normal; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 #viewer #who { flex: 1; font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #viewer .actions { flex: none; display: flex; gap: 4px; align-items: center; }
+@media (max-width: 899px) {
+  #viewer .info { flex-wrap: wrap; }
+  #viewer .who-box { flex-basis: 100%; }
+  #viewer .actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
+}
 #viewer .pill { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--print-white); }
 #viewer .pill svg { width: 22px; height: 22px; }
 #viewer .pill.busy { opacity: 0.5; cursor: progress; }
