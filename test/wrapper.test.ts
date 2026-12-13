@@ -124,3 +124,13 @@ describe("event wrapper colour", () => {
     expect(COBALT).toBe("#1f4fd8");
   });
 });
+
+describe("host page theme colour", () => {
+  it("sets the browser top bar to Wrapper Cobalt on the host home, new event and event pages", async () => {
+    const { id, host } = await makeEvent("hosttheme");
+    const tag = `<meta name="theme-color" content="${COBALT}">`;
+    for (const path of ["/host", "/host/new", `/host/events/${id}`]) {
+      expect(await (await get(path, host)).text()).toContain(tag);
+    }
+  });
+});

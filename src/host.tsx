@@ -17,6 +17,8 @@ import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsP
 import { Toast } from "./toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 
+const HOST_THEME_COLOUR = WRAPPERS.cobalt.fill;
+
 export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
   const [, , , , , deleted] = await env.DB.batch([
     env.DB.prepare("UPDATE events SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?").bind(event.id, id),
@@ -835,7 +837,7 @@ function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: Host
 
 function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, lastPhotoAt, downloadSent, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? undefined : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
@@ -1147,7 +1149,7 @@ function NewEventPage({ error, field, values }: { error: string; field: "name" |
   const nameError = error && field === "name" ? error : "";
   const dateError = error && field === "date" ? error : "";
   return (
-    <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH))} bodyClass="host">
+    <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} bodyClass="host">
       <AppBar title="New event" />
       <form method="post" action="/host" class="card">
         <label>
@@ -1305,7 +1307,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
     </form>
   );
   return (
-    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH))} css={HOST_HOME_CSS} bodyClass="host">
+    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS} bodyClass="host">
       <AppBar title="Your events" right={account} />
       <p class="who" title={`Signed in as ${email}`}>
         {email}
