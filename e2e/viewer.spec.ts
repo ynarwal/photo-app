@@ -167,7 +167,40 @@ test("the viewer warms the display copy two photos ahead in the swipe direction"
   await expect.poll(() => requested.some((p) => displayPath(ids[3]).test(p))).toBe(true);
 });
 
-test("host deletes a photo after confirming; guests have no delete button", async ({ browser, page }) => {
+test("the viewer's position text is right after opening and after stepping forward twice and back once", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'position-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Position party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-19");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles(
+    [1, 2, 3, 4].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) })),
+  );
+  await expect(page.locator("button.open")).toHaveCount(4);
+
+  await page.locator("button.open").nth(1).click();
+  await expect(page.locator("#position")).toHaveText("2 of 4");
+  // The page takes no input until the tile-to-photo view transition ends.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#position")).toHaveText("3 of 4");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator("#position")).toHaveText("4 of 4");
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#position")).toHaveText("3 of 4");
+});
+
+test("host deletes a photo after confirming; guests have no delete button",async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const email = `deleter-${RUN}@example.com`;
