@@ -92,6 +92,8 @@ describe("the sample event", () => {
     const before = await photoCountInDb();
     expect(await (await get(`/e/demo/photos/${FIRST.id}/like`, { method: "POST" })).json()).toEqual({ liked: true, count: FIRST.likes + 1 });
     expect(await (await get(`/e/demo/photos/${FIRST.id}/like`, { method: "DELETE" })).json()).toEqual({ liked: false, count: FIRST.likes });
+    const likers = (await (await get(`/e/demo/photos/${FIRST.id}/like`)).json()) as { names: string[] };
+    expect(likers.names).toHaveLength(FIRST.likes);
     const comments = (await (await get(`/e/demo/photos/${FIRST.id}/comments`)).json()) as { comments: unknown[] };
     expect(comments.comments).toHaveLength(FIRST.comments.length);
     const posted = await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: " Lovely " }) });

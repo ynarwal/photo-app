@@ -14,6 +14,7 @@ export const DEMO_PATH_PATTERN = /^\/e\/demo(\/.*)?$/;
 
 const DEMO_TOKEN = "demo";
 const DEMO_GUEST = "You";
+const SAMPLE_LIKERS = ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "Priya", "Maya", "Theo", "Uncle Dev", "Kira", "Tomás", "Bea", "Felix"];
 const DEMO_DAYS_AGO = 2;
 const DEMO_DAYS_LEFT = 88;
 const SAMPLE_NOTE = "This is a sample event with made-up guests. Tap a photo, like it, read the comments. Nothing you do here is saved.";
@@ -352,6 +353,7 @@ export async function demoRoute(request: Request, env: Env, match: RegExpExecArr
   if (isFile && method === "GET") return photoFile(env, photo, kind, kind === "original" && url.searchParams.has("download"));
   const isLike = kind === "like" && (method === "POST" || method === "DELETE");
   if (isLike) return Response.json({ liked: method === "POST", count: photo.likes + (method === "POST" ? 1 : 0) });
+  if (kind === "like" && method === "GET") return Response.json({ names: SAMPLE_LIKERS.slice(0, photo.likes) });
   if (kind === "comments" && method === "GET") return Response.json({ comments: photo.comments.map((c, i) => ({ id: i + 1, ...c })) });
   if (kind === "comments" && method === "POST") {
     const body = await postedComment(request);
