@@ -339,7 +339,7 @@ const gridEndWatcher = new IntersectionObserver(
     gridEndWatcher.unobserve(gridEnd);
     gridEndWatcher.observe(gridEnd);
   },
-  { rootMargin: "800px 0px" },
+  { rootMargin: "200% 0px" },
 );
 gridEndWatcher.observe(gridEnd);
 
