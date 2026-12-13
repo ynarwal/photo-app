@@ -713,6 +713,11 @@ function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, a
   return figure;
 }
 function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number): void {
+  const isAlreadyShown = [...grid.querySelectorAll<HTMLElement>("button.open")].some((b) => b.dataset.id === id);
+  if (isAlreadyShown && tile) {
+    tile.remove();
+    return;
+  }
   const figure = buildPhoto(id, pending, name, mine, album, at, taken);
   if (tile) tile.replaceWith(figure);
   else if (SORT === "newest") grid.prepend(figure);
