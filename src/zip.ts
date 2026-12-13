@@ -33,8 +33,14 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
   const encoder = new TextEncoder();
   const central: Uint8Array[] = [];
   let offset = 0;
-  for (const entry of entries) {
-    const body = await entry.open();
+  let pending = entries[0]?.open();
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i]!;
+    const opening = pending!;
+    // Start the next open now so its R2 round trip overlaps this entry's streaming.
+    pending = entries[i + 1]?.open();
+    pending?.catch(() => {});
+    const body = await opening;
     if (!body) continue;
     const name = encoder.encode(entry.name);
     const { date, time } = dosDateTime(entry.time);
