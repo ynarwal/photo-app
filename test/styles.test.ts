@@ -11,7 +11,7 @@ it("scales down and darkens the shutter when pressed, without scaling for reduce
 it("crossfades page navigations, honours reduced motion, and gives grid tiles a background", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("prefers-reduced-motion: reduce) { ::view-transition-group");
-  expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); }");
+  expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1; content-visibility: auto; contain-intrinsic-size: auto 120px; }");
 });
 
 it("shows a zoom-in cursor on grid photos with a fine pointer, but not in select mode", async () => {
