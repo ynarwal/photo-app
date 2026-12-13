@@ -336,3 +336,21 @@ test("the slideshow shows a full-screen join card every few photos, then carries
   await expect(card.locator(".qr svg")).toBeVisible();
   await expect(card).toBeHidden({ timeout: 15_000 });
 });
+
+test("the slideshow requests the next photo right after the current one appears", async ({ browser, page }) => {
+  test.setTimeout(60_000);
+  const host = await signedInHost(browser, `show-next-${RUN}@example.com`);
+  const path = await createEvent(host, `Show Next ${RUN}`);
+  await addPhoto(page, path, "Alma");
+  await addPhoto(page, path, "Alma");
+
+  const requestedAt = new Map<string, number>();
+  host.on("request", (req) => {
+    if (req.url().endsWith("/display")) requestedAt.set(new URL(req.url()).pathname, Date.now());
+  });
+  await host.goto(`${path}/slideshow`);
+  await expect(host.locator("#stage img.on")).toHaveCount(1);
+  const shownAt = Date.now();
+  await expect.poll(() => requestedAt.size, { timeout: 1_000 }).toBe(2);
+  expect(Math.max(...requestedAt.values()) - shownAt).toBeLessThan(1_000);
+});
