@@ -420,6 +420,8 @@ test("the back button closes the photo viewer and stays on the event page", asyn
   await page.locator("#close").click();
   await expect(page.locator("#viewer")).toBeHidden();
   expect(new URL(page.url()).pathname).toBe(path);
+  // Closing steps back off the viewer's history entry; a goBack started before that lands would race it.
+  await page.waitForFunction(() => !history.state?.viewer);
   await page.goBack();
   expect(new URL(page.url()).pathname).not.toBe(path);
 });
