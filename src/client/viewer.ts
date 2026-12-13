@@ -115,7 +115,16 @@ function show(button: HTMLElement | null) {
   const thumb = button.querySelector("img")!;
   const fullSlide = byId("slide-full");
   resetZoom();
-  byId<HTMLImageElement>("placeholder").src = thumb.src;
+  const placeholder = byId<HTMLImageElement>("placeholder");
+  placeholder.src = thumb.src;
+  const width = Number(button.dataset.w);
+  const height = Number(button.dataset.h);
+  const isSized = width > 0 && height > 0;
+  placeholder.classList.toggle("sized", isSized);
+  if (isSized) {
+    placeholder.style.setProperty("--ar", `${width} / ${height}`);
+    placeholder.style.setProperty("--ar-num", String(width / height));
+  }
   fullSlide.classList.add("loading");
   full.src = `${photoUrl(id)}/display`;
   if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
