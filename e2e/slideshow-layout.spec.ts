@@ -44,7 +44,7 @@ async function signedInHost(browser: Browser, email: string): Promise<Page> {
   return context.newPage();
 }
 
-async function eventWithPhotos(browser: Browser, name: string, sizes: [number, number][]): Promise<Page> {
+async function eventWithPhotos(browser: Browser, name: string, sizes: [number, number][], displayRequests: string[] = []): Promise<Page> {
   const host = await signedInHost(browser, `layout-${name}-${RUN}@example.com`);
   await host.goto("/host/new");
   await host.getByLabel("Event name").fill(`${name} ${RUN}`);
@@ -63,6 +63,9 @@ async function eventWithPhotos(browser: Browser, name: string, sizes: [number, n
 
   // The slow zoom scales each slide; measure the layout without it.
   await host.emulateMedia({ reducedMotion: "reduce" });
+  host.on("request", (request) => {
+    if (request.url().endsWith("/display")) displayRequests.push(request.url());
+  });
   await host.goto(`${path}/slideshow`);
   return host;
 }
@@ -90,4 +93,22 @@ test("a landscape photo shows alone", async ({ browser }) => {
   await expect(shown).toHaveCount(1);
   const box = await shown.boundingBox();
   expect(box!.width).toBe(SCREEN.width);
+});
+
+test("a landscape photo that is not shown next to a portrait is never downloaded early", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const displayRequests: string[] = [];
+  const show = await eventWithPhotos(
+    browser,
+    "Skipped",
+    [
+      [300, 400],
+      [400, 300],
+      [300, 400],
+    ],
+    displayRequests,
+  );
+  const shown = show.locator("#stage img.on");
+  await expect(shown).toHaveCount(1);
+  expect(displayRequests).toHaveLength(1);
 });

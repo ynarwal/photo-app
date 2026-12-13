@@ -39,6 +39,7 @@ let highlightsOnly = localStorage.getItem(HIGHLIGHTS_KEY) === "1";
 const albumSelect = document.getElementById("album") as HTMLSelectElement | null;
 const ALBUM_KEY = "slideshow-album-" + document.documentElement.dataset.base;
 const albumOf = new Map<string, string>();
+const portraitOf = new Map<string, boolean>();
 let albumFilter = "";
 if (albumSelect) {
   const saved = localStorage.getItem(ALBUM_KEY) ?? "";
@@ -100,11 +101,12 @@ async function poll() {
     const query = isFull ? "" : "?after=" + encodeURIComponent(newest);
     const res = await fetch(BASE + "/slideshow/photos" + query, { cache: "no-cache" });
     if (!res.ok) return;
-    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string }[]; revealed: boolean };
+    const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string; w?: number; h?: number }[]; revealed: boolean };
     if (!feed.revealed) return location.reload();
     for (const p of feed.photos) {
       firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
       albumOf.set(p.id, p.album);
+      if (p.w && p.h) portraitOf.set(p.id, p.h > p.w);
     }
     pollCount++;
     if (isFull) {
@@ -189,9 +191,14 @@ async function loadSlide(): Promise<HTMLImageElement[]> {
       leftover = id;
       break;
     }
+    const isFirst = photos.length === 0;
+    const isKnownLandscape = portraitOf.get(id) === false;
+    if (!isFirst && isKnownLandscape) {
+      leftover = id;
+      break;
+    }
     const img = await loadPhoto(id);
     if (!img) continue;
-    const isFirst = photos.length === 0;
     if (!isFirst && !isPortrait(img)) {
       leftover = id;
       break;
