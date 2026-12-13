@@ -122,10 +122,10 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
     });
     yield record(22, null, (v) => {
       v.setUint32(0, 0x06054b50, true);
-      v.setUint16(8, Math.min(central.length, MAX_16), true);
-      v.setUint16(10, Math.min(central.length, MAX_16), true);
-      v.setUint32(12, Math.min(centralSize, MAX_32), true);
-      v.setUint32(16, Math.min(offset, MAX_32), true);
+      v.setUint16(8, 0xffff, true);
+      v.setUint16(10, 0xffff, true);
+      v.setUint32(12, 0xffffffff, true);
+      v.setUint32(16, 0xffffffff, true);
     });
     return;
   }

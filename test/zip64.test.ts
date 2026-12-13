@@ -47,7 +47,10 @@ describe("zip64", () => {
     const v = new DataView(tail.buffer);
     const end = tail.length - 22;
     expect(v.getUint32(end, true)).toBe(0x06054b50);
-    expect(v.getUint32(end + 16, true)).toBe(0xfffffffe);
+    expect(v.getUint16(end + 8, true)).toBe(0xffff);
+    expect(v.getUint16(end + 10, true)).toBe(0xffff);
+    expect(v.getUint32(end + 12, true)).toBe(0xffffffff);
+    expect(v.getUint32(end + 16, true)).toBe(0xffffffff);
 
     const locator = end - 20;
     expect(v.getUint32(locator, true)).toBe(0x07064b50);
