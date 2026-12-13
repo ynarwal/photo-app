@@ -16,6 +16,7 @@ speedSelect.onchange = () => {
   showControls();
 };
 const POLL_MS = 20000;
+const FULL_LIST_EVERY = 5;
 const HIDE_MS = 4000;
 const RETRY_MS = 2000;
 const WIDE_ASPECT = 2.4;
@@ -91,9 +92,13 @@ function setFrameCounter(n: number) {
   }, COUNTER_STEP_MS);
 }
 
+let pollCount = 0;
 async function poll() {
   try {
-    const res = await fetch(BASE + "/slideshow/photos", { cache: "no-cache" });
+    const newest = allIds[allIds.length - 1];
+    const isFull = pollCount % FULL_LIST_EVERY === 0 || newest === undefined;
+    const query = isFull ? "" : "?after=" + encodeURIComponent(newest);
+    const res = await fetch(BASE + "/slideshow/photos" + query, { cache: "no-cache" });
     if (!res.ok) return;
     const feed = (await res.json()) as { ids: string[]; starred: string[]; photos: { id: string; name: string; album: string }[]; revealed: boolean };
     if (!feed.revealed) return location.reload();
@@ -101,9 +106,16 @@ async function poll() {
       firstNames.set(p.id, p.name.trim().split(/\s+/)[0] ?? "");
       albumOf.set(p.id, p.album);
     }
-    allIds = feed.ids;
-    setFrameCounter(feed.ids.length);
-    starredIds = feed.starred;
+    pollCount++;
+    if (isFull) {
+      allIds = feed.ids;
+      starredIds = feed.starred;
+    } else {
+      const have = new Set(allIds);
+      allIds = [...allIds, ...feed.ids.filter((id) => !have.has(id))];
+      starredIds = [...new Set([...starredIds, ...feed.starred])];
+    }
+    setFrameCounter(allIds.length);
     applyFeed();
     if (!started && loop.length === 0) emptyNote.hidden = false;
   } catch {}
