@@ -5,7 +5,7 @@ import { EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from "./event-page
 import { COMMENT_MAX } from "./event-viewer";
 import { sessionEmail } from "./auth";
 import { badRequest, notFound } from "./html";
-import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
+import { actingName, findEvent, guestId, guestIdSetCookie, takePreloadedPhoto } from "./access";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 
@@ -210,12 +210,16 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
   return Response.json({ id: row!.id, name }, { status: 201 });
 }
 
-async function canView(request: Request, env: Env, event: EventRow, id: string): Promise<{ contentType: string } | null> {
-  const photo = await env.DB.prepare(
-    "SELECT photos.approved, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ? AND photos.event_id = ?",
-  )
-    .bind(id, event.id)
-    .first<{ approved: number; guest_id: string | null; content_type: string } & RevealColumns>();
+async function canView(request: Request, env: Env, event: EventRow & RevealColumns, id: string): Promise<{ contentType: string } | null> {
+  const preloaded = takePreloadedPhoto(env, id);
+  const photo =
+    preloaded !== undefined
+      ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
+      : await env.DB.prepare(
+          "SELECT photos.approved, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ? AND photos.event_id = ?",
+        )
+          .bind(id, event.id)
+          .first<{ approved: number; guest_id: string | null; content_type: string } & RevealColumns>();
   if (!photo) return null;
   const allowed = { contentType: photo.content_type };
   const isPublic = photo.approved === 1 && isRevealed(parseReveal(photo));

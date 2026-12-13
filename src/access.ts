@@ -16,9 +16,47 @@ type OpenEvent = EventRow & RevealColumns;
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
 const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
 const EVENT_PATH_TOKEN_PATTERN = /^\/e\/([0-9a-f]{32})(\/|$)/;
+const PHOTO_FILE_PRELOAD_PATTERN = /^\/e\/([0-9a-f]{32})\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
+
+export type PreloadedPhoto = { approved: number; guest_id: string | null; content_type: string };
+
+// The photo row fetched together with its open event, for photo file requests. Null when the photo isn't in that event.
+const PRELOADED_PHOTOS = new WeakMap<object, Map<string, PreloadedPhoto | null>>();
+
+export function takePreloadedPhoto(env: Env, id: string): PreloadedPhoto | null | undefined {
+  const photos = PRELOADED_PHOTOS.get(env);
+  const photo = photos?.get(id);
+  photos?.delete(id);
+  return photo;
+}
+
+type PhotoJoinRow = OpenEvent & { photo_approved: number | null; photo_guest_id: string | null; photo_content_type: string | null };
+
+// One query for the event and the photo, so serving a file costs a single D1 round trip.
+async function preloadOpenPhotoFile(env: Env, token: string, photoId: string): Promise<Env> {
+  const row = await env.DB.prepare(
+    `WITH open_event AS (
+       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at FROM events
+       WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
+     )
+     SELECT open_event.*, photos.approved AS photo_approved, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type
+     FROM open_event LEFT JOIN photos ON photos.event_id = open_event.id AND photos.id = ?`,
+  )
+    .bind(token, Date.now(), photoId)
+    .first<PhotoJoinRow>();
+  if (!row) return env;
+  const { photo_approved, photo_guest_id, photo_content_type, ...event } = row;
+  const photo = photo_content_type === null ? null : { approved: photo_approved!, guest_id: photo_guest_id, content_type: photo_content_type };
+  const requestEnv: Env = Object.create(env);
+  PRELOADED.set(requestEnv, new Map([[token, event]]));
+  PRELOADED_PHOTOS.set(requestEnv, new Map([[photoId, photo]]));
+  return requestEnv;
+}
 
 // Looks up an event that is live, not invite-only and has no password. Returns the env to use for the rest of the request.
 export async function preloadOpenEvent(env: Env, pathname: string): Promise<Env> {
+  const fileMatch = PHOTO_FILE_PRELOAD_PATTERN.exec(pathname);
+  if (fileMatch) return preloadOpenPhotoFile(env, fileMatch[1]!, fileMatch[2]!);
   const match = EVENT_PATH_TOKEN_PATTERN.exec(pathname);
   if (!match) return env;
   const token = match[1]!;
