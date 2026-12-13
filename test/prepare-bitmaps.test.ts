@@ -87,7 +87,7 @@ it("draws the thumbnail from the display-size canvas, not the full photo", async
       const canvas = {
         width: 0,
         height: 0,
-        getContext: () => ({ drawImage: (source: { width: number }) => drawn.push({ width: canvas.width, source }) }),
+        getContext: () => ({ drawImage: (source: { width: number }) => drawn.push({ width: canvas.width, source: { width: source.width } }) }),
         toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])),
       };
       return canvas;
@@ -131,8 +131,15 @@ async function thumbSize(width: number, height: number): Promise<{ width: number
     createBitmap: async () => ({ width, height, close() {} }),
     readSize: async () => null,
     createCanvas: () => {
-      const canvas = { width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])) };
-      canvases.push(canvas);
+      const canvas = {
+        width: 0,
+        height: 0,
+        getContext: () => ({ drawImage() {} }),
+        toBlob: (done: (blob: Blob) => void) => {
+          canvases.push({ width: canvas.width, height: canvas.height });
+          done(new Blob(["x"]));
+        },
+      };
       return canvas;
     },
     decodeHeic: async () => ({}),
@@ -152,4 +159,33 @@ it("caps the thumbnail's long side at 1200 for panoramas", async () => {
 
 it("never upscales a small photo's thumbnail", async () => {
   expect(await thumbSize(300, 200)).toMatchObject({ width: 300, height: 200 });
+});
+
+function trackedCanvases(encodes: boolean) {
+  const canvases: { width: number; height: number }[] = [];
+  const createCanvas = () => {
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ({ drawImage() {} }),
+      toBlob: (done: (blob: Blob | null) => void) => done(encodes ? new Blob(["x"]) : null),
+    };
+    canvases.push(canvas);
+    return canvas;
+  };
+  const tools = { createBitmap: async () => ({ width: 4000, height: 3000, close() {} }), readSize: async () => null, createCanvas, decodeHeic: async () => ({}) };
+  return { canvases, tools };
+}
+
+it("shrinks every canvas to 0x0 after encoding", async () => {
+  const { canvases, tools } = trackedCanvases(true);
+  await prepareFile(tools, new File(["x"], "a.heic", { type: "image/heic" }));
+  expect(canvases).toHaveLength(3);
+  expect(canvases.map((c) => [c.width, c.height])).toEqual([[0, 0], [0, 0], [0, 0]]);
+});
+
+it("shrinks the canvas even when encoding fails", async () => {
+  const { canvases, tools } = trackedCanvases(false);
+  await expect(prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }))).rejects.toThrow("conversion failed");
+  expect(canvases.map((c) => c.width)).toEqual([0]);
 });
