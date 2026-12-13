@@ -397,7 +397,7 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 .welcome button { width: auto; min-height: 44px; margin: auto 0 0; padding: 0 var(--space-md); border: 1px solid rgb(244 245 247 / 0.7); border-radius: var(--radius-pill); background: transparent; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .welcome button:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 @media (min-width: 900px) { .welcome { padding: var(--space-lg); } .welcome p { font-size: 1.1875rem; } }
-.phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); }
+.phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1; content-visibility: auto; contain-intrinsic-size: auto 120px; }
 .day-divider { grid-column: 1 / -1; margin: var(--space-md) var(--space-sm) var(--space-xs); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .day-divider[hidden] { display: none; }
 
