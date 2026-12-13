@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
@@ -72,7 +72,7 @@ test("a long event name is cut to two lines at the top and one line when compact
 
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
-  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = Array.from({ length: 30 }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(30);
 
@@ -121,7 +121,7 @@ test("the counter goes up after an upload and the grid is edge to edge", async (
   const link = await newEventLink(browser, "count");
   await page.goto(link);
   await joinAs(page, "Cleo");
-  const files = ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG }));
+  const files = ["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
   await page.locator("#pick").setInputFiles(files);
   await expect(page.locator("button.open")).toHaveCount(4);
   await expect(page.locator("#counter")).toHaveText("004");
@@ -146,7 +146,7 @@ test.describe("reduced motion", () => {
     const link = await newEventLink(browser, "reduced");
     await page.goto(link);
     await joinAs(page, "Cleo");
-    await page.locator("#pick").setInputFiles(["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: PNG })));
+    await page.locator("#pick").setInputFiles(["a", "b", "c", "d"].map((n) => ({ name: `${n}.png`, mimeType: "image/png", buffer: distinct(PNG) })));
     await expect(page.locator("button.open")).toHaveCount(4);
     await expect(page.locator("#counter")).toHaveText("004", { timeout: 100 });
   });
