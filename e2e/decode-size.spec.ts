@@ -46,6 +46,8 @@ test("a 6000px photo is decoded at 1600px and never as a wider bitmap", async ({
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('decode-${RUN}@example.com', 'Decode ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
   );
   await page.addInitScript(() => {
+    // The worker path decodes off-page, so this spy checks the main-thread fallback.
+    delete (window as unknown as { OffscreenCanvas?: unknown }).OffscreenCanvas;
     const real = window.createImageBitmap.bind(window);
     const widths: number[] = [];
     (window as unknown as { bitmapWidths: number[] }).bitmapWidths = widths;
