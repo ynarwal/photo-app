@@ -1,5 +1,5 @@
 import { findEvent, guestId } from "./access";
-import { isRevealed, loadReveal, revealWaitingPage, seesEveryone } from "./reveal";
+import { isRevealed, parseReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import { raw } from "hono/html";
@@ -58,7 +58,7 @@ export async function slideshowRoute(request: Request, env: Env, match: RegExpEx
 async function slideshowPhotos(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const reveal = await loadReveal(env, event.id);
+  const reveal = parseReveal(event);
   const everyone = await seesEveryone(request, env, event);
   // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list.
   const afterId = new URL(request.url).searchParams.get("after") ?? "";
@@ -75,9 +75,8 @@ async function slideshowPage(env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const base = `/e/${event.share_token}`;
-  const mode = await env.DB.prepare("SELECT just_me FROM events WHERE id = ?").bind(event.id).first<{ just_me: number }>();
-  const hint = mode?.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
-  const reveal = await loadReveal(env, event.id);
+  const hint = event.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
+  const reveal = parseReveal(event);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
   const albums = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<{ id: number; name: string }>();
   return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums: albums.results });
