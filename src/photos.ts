@@ -170,7 +170,6 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
       // Lost the race: our uploader row matched nothing, so the winner needs one.
       needsUploaderRow = inserted!.meta.changes === 0;
       if (needsUploaderRow) {
-        // A concurrent upload of the same file won the race.
         await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
         const winner = await findCopy();
         id = winner!.id;
