@@ -1,7 +1,8 @@
 // Turns a picked file into the original, a thumbnail and a display copy for upload.
 // The browser pieces come in through Tools so this can be tested without a browser.
 
-export type Prepared = { original: Blob; originalName: string; thumb: Blob; display: Blob };
+type Size = { width: number; height: number };
+export type Prepared = { original: Blob; originalName: string; thumb: Blob; display: Blob; width: number; height: number };
 type Bitmap = { width: number; height: number; close(): void };
 type Canvas = {
   width: number;
@@ -67,29 +68,32 @@ async function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, 
 }
 
 // Decodes straight to display size when the file is bigger; falls back to a full decode.
-async function decodeForDisplay(tools: Tools, file: File): Promise<Bitmap> {
+async function decodeForDisplay(tools: Tools, file: File): Promise<{ bitmap: Bitmap; size: Size | null }> {
   const size = await tools.readSize(file).catch(() => null);
   const target = size ? displayLongSide(size) : 0;
-  if (!size || Math.max(size.width, size.height) <= target) return tools.createBitmap(file);
+  if (!size || Math.max(size.width, size.height) <= target) return { bitmap: await tools.createBitmap(file), size };
   const resize = size.width >= size.height ? { resizeWidth: target } : { resizeHeight: target };
   try {
-    return await tools.createBitmap(file, resize);
+    return { bitmap: await tools.createBitmap(file, resize), size };
   } catch {
-    return tools.createBitmap(file);
+    return { bitmap: await tools.createBitmap(file), size };
   }
 }
 
-async function readImage(tools: Tools, file: File): Promise<Bitmap> {
+// size is the original's pixel size when known; null means the bitmap is the full image.
+async function readImage(tools: Tools, file: File): Promise<{ bitmap: Bitmap; size: Size | null }> {
   try {
-    return await (isHeic(file) ? tools.createBitmap(file) : decodeForDisplay(tools, file));
+    if (!isHeic(file)) return await decodeForDisplay(tools, file);
+    return { bitmap: await tools.createBitmap(file), size: null };
   } catch (err) {
     if (!isHeic(file)) throw err;
   }
-  return tools.createBitmap(await tools.decodeHeic(file));
+  return { bitmap: await tools.createBitmap(await tools.decodeHeic(file)), size: null };
 }
 
 export async function prepare(tools: Tools, file: File): Promise<Prepared> {
-  const bitmap = await readImage(tools, file);
+  const { bitmap, size } = await readImage(tools, file);
+  const { width, height } = size ?? bitmap;
   try {
     const displayCopy = await drawJpeg(tools, bitmap, displayLongSide(bitmap), 0.85, Infinity, true);
     const display = displayCopy.blob;
@@ -100,9 +104,9 @@ export async function prepare(tools: Tools, file: File): Promise<Prepared> {
     } finally {
       release(displayCopy.canvas);
     }
-    if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display };
+    if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display, width, height };
     const original = (await drawJpeg(tools, bitmap, Infinity, 0.92)).blob;
-    return { original, originalName: file.name.replace(/\.[^.]*$/, "") + ".jpg", thumb, display };
+    return { original, originalName: file.name.replace(/\.[^.]*$/, "") + ".jpg", thumb, display, width, height };
   } finally {
     bitmap.close();
   }

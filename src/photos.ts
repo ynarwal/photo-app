@@ -27,6 +27,7 @@ const KNOWN_PHOTO_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/known$/;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 const ZIP_PATH_PATTERN =/^\/e\/([^/]+)\/photos\.zip$/;
 const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
+const PIXEL_MAX = 100_000;
 const UPLOAD_LIMIT = 500;
 const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -111,6 +112,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   const displayField = form.get("display");
   const display = displayField instanceof File ? displayField : null;
   const albumField = String(form.get("album") ?? "");
+  const width = pixelCount(form.get("width"));
+  const height = pixelCount(form.get("height"));
 
   // A NULL parameter makes a read match nothing, so all three always run in one batch.
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
@@ -172,8 +175,8 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
       await Promise.all(puts);
       const [inserted] = await env.DB.batch([
         env.DB.prepare(
-          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size),
+          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size, width, height),
         uploaderRow(id),
       ]);
       // Lost the race: our uploader row matched nothing, so the winner needs one.
@@ -225,6 +228,13 @@ async function claimKnownPhoto(request: Request, env: Env, token: string): Promi
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0 });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;
+}
+
+// A whole number from 1 to PIXEL_MAX, or null.
+export function pixelCount(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{1,6}$/.test(value)) return null;
+  const count = Number(value);
+  return count >= 1 && count <= PIXEL_MAX ? count : null;
 }
 
 async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
