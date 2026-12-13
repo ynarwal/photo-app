@@ -38,6 +38,46 @@ function targetOf(e: Event): Element {
   return e.target as Element;
 }
 
+// Fade in only thumbnails that took a while to arrive; cached ones show at once.
+function thumbLoaded(img: HTMLImageElement): void {
+  const entry = performance.getEntriesByName(img.currentSrc)[0];
+  if (entry && entry.duration > 50) img.classList.add("fade");
+  img.classList.add("loaded");
+}
+
+// A failed thumbnail retries after 3 seconds, then once more when back online; it counts as loaded after that.
+function thumbFailed(img: HTMLImageElement): void {
+  const tries = Number(img.dataset.r || 0);
+  const isGivingUp = tries > 1 || (tries > 0 && navigator.onLine);
+  if (isGivingUp) {
+    img.classList.add("loaded");
+    return;
+  }
+  const retry = () => {
+    img.dataset.r = String(tries + 1);
+    img.src = `${img.getAttribute("src")!.split("?")[0]}?r=${tries + 1}`;
+  };
+  if (tries > 0) addEventListener("online", retry, { once: true });
+  else setTimeout(retry, 3000);
+}
+
+// Load and error don't bubble, so listen while they travel down to the thumbnail.
+function onThumbEvent(e: Event): void {
+  const img = e.target;
+  const isThumb = img instanceof HTMLImageElement && img.classList.contains("thumb");
+  if (!isThumb) return;
+  if (e.type === "load") thumbLoaded(img);
+  else thumbFailed(img);
+}
+document.addEventListener("load", onThumbEvent, true);
+document.addEventListener("error", onThumbEvent, true);
+// Thumbnails that finished before this script ran have already fired their events.
+for (const img of document.querySelectorAll<HTMLImageElement>("#grid img.thumb")) {
+  if (!img.complete) continue;
+  if (img.naturalWidth > 0) img.classList.add("loaded");
+  else thumbFailed(img);
+}
+
 const config: PageConfig = JSON.parse(byId("page-config").dataset.config!);
 const TOKEN = config.token;
 const IS_HOST = config.isHost;
