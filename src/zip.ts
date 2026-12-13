@@ -27,6 +27,8 @@ function record(size: number, name: Uint8Array | null, fill: (v: DataView) => vo
   return out;
 }
 
+const MAX_32 = 0xfffffffe;
+const MAX_16 = 0xfffe;
 const FLAGS = 0x0808; // sizes follow the data; names are UTF-8
 
 async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
@@ -67,27 +69,65 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
       v.setUint32(8, size, true);
       v.setUint32(12, size, true);
     });
-    central.push(
-      record(46, name, (v) => {
-        v.setUint32(0, 0x02014b50, true);
-        v.setUint16(4, 20, true);
-        v.setUint16(6, 20, true);
-        v.setUint16(8, FLAGS, true);
-        v.setUint16(12, time, true);
-        v.setUint16(14, date, true);
-        v.setUint32(16, crc, true);
-        v.setUint32(20, size, true);
-        v.setUint32(24, size, true);
-        v.setUint16(28, name.length, true);
-        v.setUint32(42, offset, true);
-      }),
-    );
+    const needsZip64 = offset > MAX_32;
+    const extra = needsZip64
+      ? record(12, null, (v) => {
+          v.setUint16(0, 0x0001, true);
+          v.setUint16(2, 8, true);
+          v.setBigUint64(4, BigInt(offset), true);
+        })
+      : new Uint8Array(0);
+    const versionNeeded = needsZip64 ? 45 : 20;
+    const entryRecord = record(46, name, (v) => {
+      v.setUint32(0, 0x02014b50, true);
+      v.setUint16(4, versionNeeded, true);
+      v.setUint16(6, versionNeeded, true);
+      v.setUint16(8, FLAGS, true);
+      v.setUint16(12, time, true);
+      v.setUint16(14, date, true);
+      v.setUint32(16, crc, true);
+      v.setUint32(20, size, true);
+      v.setUint32(24, size, true);
+      v.setUint16(28, name.length, true);
+      v.setUint16(30, extra.length, true);
+      v.setUint32(42, needsZip64 ? 0xffffffff : offset, true);
+    });
+    const withExtra = new Uint8Array(entryRecord.length + extra.length);
+    withExtra.set(entryRecord);
+    withExtra.set(extra, entryRecord.length);
+    central.push(withExtra);
     offset += header.length + size + 16;
   }
   let centralSize = 0;
   for (const c of central) {
     centralSize += c.length;
     yield c;
+  }
+  const needsZip64End = offset > MAX_32 || centralSize > MAX_32 || central.length > MAX_16;
+  if (needsZip64End) {
+    yield record(56, null, (v) => {
+      v.setUint32(0, 0x06064b50, true);
+      v.setBigUint64(4, 44n, true);
+      v.setUint16(12, 45, true);
+      v.setUint16(14, 45, true);
+      v.setBigUint64(24, BigInt(central.length), true);
+      v.setBigUint64(32, BigInt(central.length), true);
+      v.setBigUint64(40, BigInt(centralSize), true);
+      v.setBigUint64(48, BigInt(offset), true);
+    });
+    yield record(20, null, (v) => {
+      v.setUint32(0, 0x07064b50, true);
+      v.setBigUint64(8, BigInt(offset + centralSize), true);
+      v.setUint32(16, 1, true);
+    });
+    yield record(22, null, (v) => {
+      v.setUint32(0, 0x06054b50, true);
+      v.setUint16(8, 0xffff, true);
+      v.setUint16(10, 0xffff, true);
+      v.setUint32(12, 0xffffffff, true);
+      v.setUint32(16, 0xffffffff, true);
+    });
+    return;
   }
   yield record(22, null, (v) => {
     v.setUint32(0, 0x06054b50, true);
@@ -98,7 +138,7 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
   });
 }
 
-// Store-only zip, streamed one chunk at a time. No zip64: at most 4 GB and 65535 files.
+// Store-only zip, streamed one chunk at a time. Zip64 records appear once the zip passes 4 GB or 65534 files; each file must stay under 4 GB.
 export function zipStream(entries: ZipEntry[]): ReadableStream<Uint8Array> {
   const chunks = zipChunks(entries);
   return new ReadableStream<Uint8Array>({
