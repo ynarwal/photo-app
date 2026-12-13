@@ -107,6 +107,18 @@ function fillSlide(side: "prev" | "next", button: HTMLElement | null) {
   else img.removeAttribute("src");
 }
 
+// The centre image changes source only once the new one is decoded; the placeholder covers the wait.
+function swapFullWhenDecoded(id: string, src: string) {
+  const loader = new Image();
+  loader.src = src;
+  const swap = () => {
+    if (current?.dataset.id !== id) return;
+    full.src = src;
+    byId("slide-full").classList.remove("loading");
+  };
+  loader.decode().then(swap, swap);
+}
+
 function show(button: HTMLElement | null) {
   if (!button) return;
   const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -126,9 +138,8 @@ function show(button: HTMLElement | null) {
     placeholder.style.setProperty("--ar-num", String(width / height));
   }
   fullSlide.classList.add("loading");
-  full.src = `${photoUrl(id)}/display`;
-  if (full.complete && full.naturalWidth > 0) fullSlide.classList.remove("loading");
   full.alt = thumb.alt;
+  swapFullWhenDecoded(id, `${photoUrl(id)}/display`);
   byId("who").textContent = button.dataset.name!;
   byId("when").textContent = recentTime(Number(button.dataset.taken ?? button.dataset.at), Date.now());
   const figure = figureOf(button);
