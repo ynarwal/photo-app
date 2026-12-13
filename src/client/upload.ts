@@ -365,6 +365,8 @@ async function upload(item: Item): Promise<void> {
     const body = new FormData();
     body.append("original", prepared.original, prepared.originalName);
     body.append("album", item.album);
+    body.append("width", String(prepared.width));
+    body.append("height", String(prepared.height));
     body.append("thumb", prepared.thumb, "thumb.jpg");
     body.append("display", prepared.display, "display.jpg");
     finishUnsent(item, await sendPhoto(item, body));
