@@ -82,7 +82,7 @@ describe("download all", () => {
     await upload(token, "Dan", new Uint8Array([2]));
     const taken = Date.UTC(2024, 4, 17, 12, 30, 40);
     await env.DB.prepare("UPDATE photos SET taken_at = ? WHERE guest_name = 'Cleo'").bind(taken).run();
-    const uploaded = (await env.DB.prepare("SELECT created_at FROM photos WHERE guest_name = 'Dan'").first<{ created_at: number }>())!.created_at;
+    const uploaded = (await env.DB.prepare("SELECT created_at FROM photos WHERE guest_name = 'Dan' AND event_id = (SELECT id FROM events WHERE share_token = ?)").bind(token).first<{ created_at: number }>())!.created_at;
 
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip`);
     const files = readZip(new Uint8Array(await response.arrayBuffer()));
