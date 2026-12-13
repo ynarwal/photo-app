@@ -47,6 +47,36 @@ it("announces a single photo at the start and the end", async () => {
   expect(spoken).toEqual(["Uploading 1 of 1", "All 1 uploaded"]);
 });
 
+it("says the connection is slow while uploading and goes back to the count after", () => {
+  const { spoken, shown, show } = loadSlowDriver();
+  const counts = { total: 2, finished: 0, failed: 0, blocked: 0, waitingOnLimit: false };
+  show({ ...counts, slow: true });
+  show({ ...counts, slow: true });
+  show({ ...counts, slow: false });
+  const slow = "Slow connection. Your photos will keep trying.";
+  expect(shown).toEqual([slow, slow, "Uploading 1 of 2"]);
+  expect(spoken).toEqual([slow, "Uploading 1 of 2"]);
+});
+
+function loadSlowDriver() {
+  const spoken: string[] = [];
+  const shown: string[] = [];
+  const element = (log: string[]) => ({
+    hidden: true,
+    text: "",
+    get textContent() { return this.text; },
+    set textContent(value: string) { this.text = value; log.push(value); },
+    replaceChildren() {},
+  });
+  const show = createUploadStatus({
+    status: element(shown),
+    announcer: element(spoken),
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener() {} }),
+    retryAll: () => {},
+  });
+  return { spoken, shown, show };
+}
+
 it("calls onAllUploaded once when a batch finishes, not while uploading or after failures", () => {
   let buzzes = 0;
   const element = () => ({ hidden: true, textContent: "", replaceChildren() {} });

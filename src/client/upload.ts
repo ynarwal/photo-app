@@ -34,6 +34,7 @@ const RETRY_MAX_MS = 30000;
 const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const MAX_AT_ONCE = 2;
+const SLOW_AFTER_MS = 15000;
 const FLASH_MS = 120;
 const BUZZ_MS = 30;
 const UNSENT_STORE = "unsent";
@@ -66,6 +67,7 @@ let finished = 0;
 let failed = 0;
 let blocked = 0;
 let currentUnsent: Item | null = null;
+let lastProgressAt = Date.now();
 
 function retryAllFailed(): void {
   for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item);
@@ -84,7 +86,8 @@ const renderStatus = createUploadStatus({
 
 function showStatus(): void {
   const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit });
+  const isStalled = inFlight > 0 && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled });
 }
 
 const browserTools: Tools = {
@@ -200,6 +203,7 @@ function pump(): void {
   const item = unsent.find((i) => i.state === "waiting");
   if (!item) return;
   inFlight++;
+  if (inFlight === 1) lastProgressAt = Date.now();
   setState(item, "uploading");
   void upload(item).then(() => {
     inFlight--;
@@ -220,9 +224,11 @@ function sendPhoto(item: Item, body: FormData): Promise<Saved> {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/e/" + token + "/photos");
     xhr.upload.onprogress = (p) => {
+      lastProgressAt = Date.now();
       if (p.lengthComputable) setProgress(item, Math.round((p.loaded / p.total) * 100));
     };
     xhr.onload = () => {
+      lastProgressAt = Date.now();
       if (xhr.status === 201) {
         resolve(JSON.parse(xhr.responseText) as Saved);
         return;
@@ -411,3 +417,7 @@ async function restoreUnsent(): Promise<void> {
 }
 
 void restoreUnsent();
+
+setInterval(() => {
+  if (inFlight > 0) showStatus();
+}, 1000);

@@ -224,6 +224,28 @@ test("leaving the page is warned about while uploads are pending and not after",
   expect(await page.evaluate(() => window.onbeforeunload)).toBeNull();
 });
 
+test("an upload with no progress for 15 seconds says the connection is slow, then recovers", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const [path] = await createEvents(browser, [`Unsent slow ${RUN}`]);
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await gate;
+    return route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("#status")).toContainText("Uploading 1 of 1");
+  await expect(page.locator("#status")).toHaveText("Slow connection. Your photos will keep trying.", { timeout: 25_000 });
+
+  release();
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+});
+
 test("a network failure retries by itself without giving up", async ({ browser, page }) => {
   const [path] = await createEvents(browser, [`Unsent retry ${RUN}`]);
   let failures = 1;
