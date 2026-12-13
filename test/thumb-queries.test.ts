@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const ORIGIN = "https://example.com";
 const TOKEN = "d".repeat(32);
 const PHOTO_ID = "11111111-1111-1111-1111-111111111111";
-const GATE_QUERY = /invite_only = 1|password_hash IS NOT NULL/;
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -28,8 +27,8 @@ describe("thumbnail queries", () => {
 
     expect(response.status).toBe(200);
     const queries = prepare.mock.calls.map(([sql]) => sql);
-    const photoQueries = queries.filter((sql) => !GATE_QUERY.test(sql));
-    expect(photoQueries).toHaveLength(2);
+    expect(queries.filter((sql) => /FROM events/.test(sql))).toHaveLength(1);
+    expect(queries.filter((sql) => !/FROM events/.test(sql))).toHaveLength(1);
     expect(queries.some((sql) => /sessions|photo_uploaders/.test(sql))).toBe(false);
   });
 });
