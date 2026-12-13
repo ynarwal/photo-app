@@ -478,8 +478,10 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
   if (!event) return notFound();
   const photo = await canView(request, env, event, id);
   if (!photo) return notFound();
-  const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`) : null;
-  const object = displayObject ?? (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`));
+  const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`, { onlyIf: request.headers }) : null;
+  const object =
+    displayObject ??
+    (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`, { onlyIf: request.headers }));
   if (!object) return notFound();
   const isJpegCopy = kind === "thumb" || displayObject !== null;
   const disposition: Record<string, string> =
@@ -493,10 +495,8 @@ async function photoFile(request: Request, env: Env, token: string, id: string, 
     "x-content-type-options": "nosniff",
     "x-robots-tag": NOINDEX,
   };
-  const sentEtags = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
-  const isUnchanged = sentEtags.includes(object.httpEtag) || sentEtags.includes("*");
-  if (isUnchanged) return new Response(null, { status: 304, headers });
-  return new Response(object.body, {
+  if (!("body" in object)) return new Response(null, { status: 304, headers });
+  return new Response((object as R2ObjectBody).body, {
     headers: { ...headers, "content-type": isJpegCopy ? "image/jpeg" : photo.contentType },
   });
 }
