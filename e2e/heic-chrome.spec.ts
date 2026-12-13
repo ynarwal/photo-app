@@ -5,6 +5,55 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
+test("picking several HEIC files decodes them one at a time", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'heic-serial-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Heic serial ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  // The stand-in decoder reports each start and end to the test, which counts how many overlap.
+  let running = 0;
+  let mostAtOnce = 0;
+  let decodes = 0;
+  await page.route("**/__decode/*", (route) => {
+    const isStart = route.request().url().endsWith("/start");
+    running += isStart ? 1 : -1;
+    if (isStart) decodes += 1;
+    mostAtOnce = Math.max(mostAtOnce, running);
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/assets/heic.*.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `export async function decodeHeic() {
+        await fetch("/__decode/start");
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await fetch("/__decode/end");
+        const pixels = new Uint8ClampedArray(8 * 8 * 4).fill(200);
+        return new ImageData(pixels, 8, 8);
+      }`,
+    }),
+  );
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles(
+    [1, 2, 3].map((n) => ({ name: `IMG_000${n}.HEIC`, mimeType: "", buffer: Buffer.from(`not really heic ${n}`) })),
+  );
+
+  await expect(page.locator("button.open")).toHaveCount(3);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+  expect(decodes).toBeGreaterThanOrEqual(3);
+  expect(mostAtOnce).toBe(1);
+});
+
 test("a HEIC file with no MIME type uploads from a browser that can't decode HEIC", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
