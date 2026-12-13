@@ -158,6 +158,27 @@ test("the first new-photo check starts after the newest photo on screen", async 
   expect(new URL((await request).url()).searchParams.get("after")).toBe(newestId);
 });
 
+test("a photo uploaded after an empty first check still reaches the new photos button", async ({ browser, page }) => {
+  test.setTimeout(90_000);
+  const path = await createEvent(browser, "NewPhotosEmptyFirst");
+  await page.goto(path);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  const firstCheck = page.waitForResponse((r) => r.url().includes("/slideshow/photos"), { timeout: 20000 });
+  await page.goto(path);
+  await firstCheck;
+
+  const guest = await browser.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("button.open")).toHaveCount(2);
+
+  await expect(page.locator("#new-photos")).toHaveText("1 new photo", { timeout: 20000 });
+});
+
 test("a hidden tab shows the number of new photos in its title and resets when visible", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosTitle");
