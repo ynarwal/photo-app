@@ -55,3 +55,22 @@ test("a file that cannot be decoded shows its filename on the tile", async ({ br
   await expect(page.locator("#grid .uploading.no-preview")).toHaveCount(1);
   await expect(page.locator("#grid .uploading .filename")).toHaveText("broken.png");
 });
+
+test("only two uploading and two waiting photos have their copies made", async ({ browser, page }) => {
+  await openEventAsGuest(browser, page);
+  await page.unroute("**/photos");
+  await page.route("**/photos", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    return new Promise(() => {});
+  });
+  await page.locator("#pick").setInputFiles(
+    ["a", "b", "c", "d", "e", "f"].map((name) => ({ name: `${name}.png`, mimeType: "image/png", buffer: distinct(PNG) })),
+  );
+
+  await expect(page.locator("#grid .uploading img")).toHaveCount(6);
+  const countBlobs = () =>
+    page.locator("#grid .uploading img").evaluateAll((imgs) => imgs.filter((el) => (el.getAttribute("src") ?? "").startsWith("blob:")).length);
+  await expect.poll(countBlobs, { timeout: 10_000 }).toBe(4);
+  await page.waitForTimeout(1500);
+  expect(await countBlobs()).toBe(4);
+});

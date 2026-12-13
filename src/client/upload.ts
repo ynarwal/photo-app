@@ -23,7 +23,7 @@ type Item = {
   thumbUrl: string;
   sheetUrl: string;
   prepared: Prepared | null;
-  preparing: Promise<void>;
+  prepareFailed: boolean;
   final?: boolean;
   limited?: boolean;
 };
@@ -36,6 +36,7 @@ const RETRY_MAX_MS = 30000;
 const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const MAX_AT_ONCE = 2;
+const MAX_PREPARED_WAITING = 2;
 const SLOW_AFTER_MS = 15000;
 const FLASH_MS = 120;
 const BUZZ_MS = 30;
@@ -166,25 +167,40 @@ function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item
   img.addEventListener("load", () => tile.classList.remove("no-preview"));
   open.append(img, filename);
   tile.append(open, badge);
-  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", sheetUrl: "", prepared: null, preparing: Promise.resolve() };
+  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", sheetUrl: "", prepared: null, prepareFailed: false };
   open.addEventListener("click", () => openUnsent(item));
   unsent.push(item);
   setState(item, "saving");
   grid.prepend(tile);
-  item.preparing = preparingQueue = preparingQueue.then(() => showThumb(item));
   return item;
 }
 
-let preparingQueue: Promise<void> = Promise.resolve();
+let isPreparing = false;
 
-// One photo at a time, so 40 picks never decode 40 full-size images together.
-async function showThumb(item: Item): Promise<void> {
+// One photo at a time, and never more than two prepared photos waiting for their upload.
+function fillPrepared(): void {
+  if (isPreparing) return;
+  const isQueued = (i: Item) => i.state === "waiting" || i.state === "saving";
+  const readyCount = unsent.filter((i) => i.prepared && isQueued(i)).length;
+  if (readyCount >= MAX_PREPARED_WAITING) return;
+  const next = unsent.find((i) => isQueued(i) && !i.prepared && !i.prepareFailed);
+  if (!next) return;
+  isPreparing = true;
+  void makeCopies(next).then(() => {
+    isPreparing = false;
+    pump();
+  });
+}
+
+async function makeCopies(item: Item): Promise<void> {
   try {
     item.prepared = await prepare(item.file);
   } catch {
+    item.prepareFailed = true;
     item.tile.classList.add("no-preview");
     return;
   }
+  if (item.thumbUrl) return;
   item.thumbUrl = URL.createObjectURL(item.prepared.thumb);
   item.img.src = item.thumbUrl;
 }
@@ -208,8 +224,9 @@ const holdScreenAwake = createWakeLock(navigator, document);
 
 function pump(): void {
   holdScreenAwake(unsent.some((i) => i.state !== "failed"));
+  fillPrepared();
   if (inFlight >= MAX_AT_ONCE || !navigator.onLine) return;
-  const item = unsent.find((i) => i.state === "waiting");
+  const item = unsent.find((i) => i.state === "waiting" && (i.prepared || i.prepareFailed));
   if (!item) return;
   inFlight++;
   if (inFlight === 1) lastProgressAt = Date.now();
@@ -264,13 +281,8 @@ async function upload(item: Item): Promise<void> {
     if (isOtherFile) throw permanent(file.name + " isn’t a photo, so it can’t be shared.", true);
     if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
-    await item.preparing;
-    if (!item.prepared) {
-      item.prepared = await prepare(file).catch(() => {
-        throw permanent(cantOpen, true);
-      });
-    }
     const prepared = item.prepared;
+    if (!prepared) throw permanent(cantOpen, true);
     const body = new FormData();
     body.append("original", prepared.original, prepared.originalName);
     body.append("album", item.album);
@@ -279,6 +291,7 @@ async function upload(item: Item): Promise<void> {
     finishUnsent(item, await sendPhoto(item, body));
   } catch (caught) {
     const err = caught as UploadError;
+    item.prepared = null;
     item.limited = Boolean(err.limited);
     const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
     if (canRetry) scheduleRetry(item);
@@ -334,6 +347,7 @@ function retryItem(item: Item): void {
   failed--;
   item.attempts = 0;
   setProgress(item, 0);
+  item.prepareFailed = false;
   setState(item, "waiting");
   showStatus();
   pump();
