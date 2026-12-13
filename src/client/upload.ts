@@ -265,7 +265,7 @@ function revokeSheetUrl(item: Item): void {
 
 function setState(item: Item, state: State): void {
   item.state = state;
-  item.tile.dataset.state = state === "failed" ? "failed" : "uploading";
+  item.tile.dataset.state = state === "failed" || state === "retrying" ? state : "uploading";
   item.badge.setAttribute("aria-label", state === "failed" ? "Didn’t upload" : "Uploading");
 }
 
