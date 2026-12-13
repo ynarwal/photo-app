@@ -108,8 +108,8 @@ test("the slideshow frame counter sits by the event name and goes up when a phot
   await expect(counter).toHaveAttribute("aria-label", "2 photos");
 });
 
-test("slideshow drops a photo the host deleted", async ({ browser, page }) => {
-  test.setTimeout(90_000);
+test("slideshow drops a photo the host deleted within five polls, asking only for newer photos in between", async ({ browser, page }) => {
+  test.setTimeout(180_000);
   const host = await signedInHost(browser, `show-del-${RUN}@example.com`);
   const path = await createEvent(host, `Show Del ${RUN}`);
   await addPhoto(page, path, "Alma");
@@ -126,11 +126,22 @@ test("slideshow drops a photo the host deleted", async ({ browser, page }) => {
   await expect(host.locator("#stage img.on")).toHaveAttribute("src", /\/display$/);
 
   runSql(`DELETE FROM photos WHERE id = '${gone}'`);
-  const polled = host.waitForResponse((res) => res.url().endsWith("/slideshow/photos"), { timeout: 30_000 });
-  await polled;
   const keptUrl = `${path}/photos/${kept}/display`;
   const goneUrl = `${path}/photos/${gone}/display`;
   const shown = host.locator("#stage img.on");
+  const feedUrl = (url: string) => new URL(url).pathname === `${path}/slideshow/photos`;
+  const firstPoll = requested.filter(feedUrl);
+  expect(firstPoll.length).toBeGreaterThan(0);
+  expect(new URL(firstPoll[0]!).search).toBe("");
+
+  // Polls 2 to 5 are deltas; the sixth is the full list that notices the deletion.
+  const feedQueries: string[] = [];
+  host.on("request", (req) => {
+    if (feedUrl(req.url())) feedQueries.push(new URL(req.url()).search);
+  });
+  await expect.poll(() => feedQueries.length, { timeout: 120_000 }).toBeGreaterThanOrEqual(5);
+  expect(feedQueries.slice(0, 4).every((q) => q === `?after=${encodeURIComponent(kept)}`)).toBe(true);
+  expect(feedQueries[4]).toBe("");
   await expect(shown).toHaveAttribute("src", keptUrl, { timeout: 15_000 });
 
   requested.length = 0;
