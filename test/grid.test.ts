@@ -63,9 +63,9 @@ describe("photo grid", () => {
     const b = page.indexOf(`${second}/thumb`);
     expect(b).toBeGreaterThan(-1);
     expect(a).toBeGreaterThan(b);
-    expect(page).toContain('loading="lazy"');
-    expect(page).toContain('data-name="Bob"');
     expect(page).toContain('loading="eager"');
+    expect(page).toContain('data-name="Bob"');
+    expect(page).not.toContain("<figcaption");
     expect(page).toContain("aspect-ratio: 1; object-fit: cover");
     expect(page).toContain("repeat(3, 1fr); gap: 2px");
     expect(page).toContain('id="who"');
