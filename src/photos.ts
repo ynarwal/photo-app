@@ -105,7 +105,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
 
   // A NULL parameter makes a read match nothing, so all three always run in one batch.
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
-  const contentHash = hashable ? await sha256Hex(await original.arrayBuffer()) : null;
+  const contentHash = hashable ? await sha256Hex(original.stream()) : null;
   const limitGuestId = isHost ? null : existingGuestId;
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?").bind(
@@ -188,8 +188,10 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
   return created;
 }
 
-async function sha256Hex(data: ArrayBuffer): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", data);
+async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
+  const stream = new crypto.DigestStream("SHA-256");
+  await data.pipeTo(stream);
+  const digest = await stream.digest;
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
