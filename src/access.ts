@@ -11,8 +11,40 @@ export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-export async function findEvent(token: string, env: Env): Promise<(EventRow & RevealColumns) | null> {
+type OpenEvent = EventRow & RevealColumns;
+
+// Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
+const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
+const EVENT_PATH_TOKEN_PATTERN = /^\/e\/([0-9a-f]{32})(\/|$)/;
+
+// Looks up an event that is live, not invite-only and has no password. Returns the env to use for the rest of the request.
+export async function preloadOpenEvent(env: Env, pathname: string): Promise<Env> {
+  const match = EVENT_PATH_TOKEN_PATTERN.exec(pathname);
+  if (!match) return env;
+  const token = match[1]!;
+  const event = await env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
+  )
+    .bind(token, Date.now())
+    .first<OpenEvent>();
+  if (!event) return env;
+  const requestEnv: Env = Object.create(env);
+  PRELOADED.set(requestEnv, new Map([[token, event]]));
+  return requestEnv;
+}
+
+export function isPreloadedOpen(env: Env, token: string): boolean {
+  return PRELOADED.get(env)?.has(token) ?? false;
+}
+
+export async function findEvent(token: string, env: Env): Promise<OpenEvent | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
+  const preloaded = PRELOADED.get(env);
+  const event = preloaded?.get(token);
+  if (event) {
+    preloaded!.delete(token);
+    return event;
+  }
   return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
     .first<EventRow & RevealColumns>();
@@ -130,6 +162,7 @@ async function submitPassword(request: Request, env: Env, token: string): Promis
 async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
   const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
   if (!match || match[2] === "/manifest.webmanifest") return null;
+  if (isPreloadedOpen(env, match[1]!)) return null;
   const event = await findLockedEvent(match[1]!, env);
   if (!event) return null;
   if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;

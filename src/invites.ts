@@ -1,4 +1,4 @@
-import { newShareToken } from "./access";
+import { isPreloadedOpen, newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
 import { emailBody } from "./email";
 import { EVENT_LIVE } from "./expiry";
@@ -100,6 +100,7 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 
   const match = EVENT_ROUTE_PATTERN.exec(pathname);
   if (!match) return null;
+  if (isPreloadedOpen(env, match[1]!)) return null;
   const event = await env.DB.prepare("SELECT id, host_email FROM events WHERE share_token = ? AND invite_only = 1")
     .bind(match[1]!)
     .first<{ id: number; host_email: string }>();
