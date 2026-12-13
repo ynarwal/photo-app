@@ -1,7 +1,7 @@
 // The upload progress line and its screen reader announcements.
 // The page elements come in through Elements so this can be tested without a browser.
 
-export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean };
+export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; slow?: boolean };
 type Line = { hidden: boolean | string; textContent: string | null };
 export type Elements = {
   status: Line & { replaceChildren(button: unknown): void };
@@ -13,6 +13,7 @@ export type Elements = {
 
 const SUCCESS_STATUS_MS = 4000;
 const ANNOUNCE_STEPS = 4;
+const SLOW_MESSAGE = "Slow connection. Your photos will keep trying.";
 
 function warnBeforeLeaving(event: { preventDefault(): void; returnValue: unknown }): void {
   event.preventDefault();
@@ -28,11 +29,17 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
     announcer.textContent = text;
   }
 
-  return function show({ total, finished, failed, blocked, waitingOnLimit }: Counts): void {
+  return function show({ total, finished, failed, blocked, waitingOnLimit, slow }: Counts): void {
     clearTimeout(hideTimer);
     status.hidden = total === 0;
     const isUploading = finished + failed + blocked < total;
     (globalThis as { onbeforeunload?: unknown }).onbeforeunload = isUploading ? warnBeforeLeaving : null;
+    if (isUploading && slow) {
+      status.textContent = SLOW_MESSAGE;
+      if (announcer.textContent !== SLOW_MESSAGE) announcer.textContent = SLOW_MESSAGE;
+      announcedStep = -1;
+      return;
+    }
     if (isUploading) {
       status.textContent = "Uploading " + (finished + 1) + " of " + (total - failed - blocked);
       const step = Math.floor((finished * ANNOUNCE_STEPS) / total);
