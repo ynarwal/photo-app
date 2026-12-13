@@ -142,3 +142,29 @@ describe("download selected", () => {
     expect(page).toContain('id="selected-download"');
   });
 });
+
+describe("zip content-length", () => {
+  for (const count of [1, 5]) {
+    it(`equals the streamed bytes for ${count} photo(s)`, async () => {
+      const token = `${count}e`.repeat(16);
+      await addEvent(token, "Length");
+      for (let i = 0; i < count; i++) await upload(token, "Ann", new Uint8Array(100 + i * 37).fill(i + 1));
+      const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos.zip`);
+      const body = new Uint8Array(await res.arrayBuffer());
+      expect(body.length).toBeGreaterThan(count * 100);
+      expect(res.headers.get("content-length")).toBe(String(body.length));
+    });
+  }
+
+  it("sends no length when a photo's file is missing", async () => {
+    await addEvent("cd".repeat(16), "Missing");
+    await upload("cd".repeat(16), "Ann", new Uint8Array(50).fill(1));
+    await upload("cd".repeat(16), "Ann", new Uint8Array(60).fill(2));
+    const listed = await env.PHOTOS.list({ prefix: "events/" });
+    const original = listed.objects.find((o) => o.key.endsWith("/original") && o.size === 50)!;
+    await env.PHOTOS.delete(original.key);
+    const res = await exports.default.fetch(`${ORIGIN}/e/${"cd".repeat(16)}/photos.zip`);
+    await res.arrayBuffer();
+    expect(res.headers.get("content-length")).toBeNull();
+  });
+});

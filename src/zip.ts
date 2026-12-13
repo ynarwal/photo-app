@@ -1,4 +1,4 @@
-export type ZipEntry = { name: string; time: number; open: () => Promise<ReadableStream<Uint8Array> | null> };
+export type ZipEntry = { name: string; time: number; size?: number; open: () => Promise<ReadableStream<Uint8Array> | null> };
 
 // Slice-by-8: table t (at offset t * 256) maps byte n to its CRC followed by t zero bytes.
 const CRC_TABLES = new Uint32Array(256 * 8);
@@ -159,6 +159,19 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
     v.setUint32(12, centralSize, true);
     v.setUint32(16, offset, true);
   });
+}
+
+// Exact byte length of the zip, or null when any size is unknown or the zip would need Zip64.
+export function zipLength(entries: ZipEntry[]): number | null {
+  const encoder = new TextEncoder();
+  let total = 22;
+  for (const entry of entries) {
+    if (entry.size === undefined) return null;
+    const nameLength = encoder.encode(entry.name).length;
+    total += 30 + nameLength + entry.size + 16 + 46 + nameLength;
+  }
+  const needsZip64 = total > MAX_32 || entries.length > MAX_16;
+  return needsZip64 ? null : total;
 }
 
 // Store-only zip, streamed one chunk at a time. Zip64 records appear once the zip passes 4 GB or 65534 files; each file must stay under 4 GB.
