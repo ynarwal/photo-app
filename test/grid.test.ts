@@ -90,6 +90,33 @@ describe("photo grid", () => {
     expect(unknown.status).toBe(404);
   });
 
+  it("serves byte ranges of an original and rejects invalid ones", async () => {
+    const token = "8".repeat(32);
+    await addEvent(token);
+    const id = await upload(token, "Ann");
+    const url = `${ORIGIN}/e/${token}/photos/${id}/original`;
+    const full = await exports.default.fetch(url);
+    expect(full.headers.get("accept-ranges")).toBe("bytes");
+    const all = new Uint8Array(await full.arrayBuffer());
+
+    const middle = await exports.default.fetch(url, { headers: { range: "bytes=1-3" } });
+    expect(middle.status).toBe(206);
+    expect(middle.headers.get("content-range")).toBe("bytes 1-3/7");
+    expect([...new Uint8Array(await middle.arrayBuffer())]).toEqual([...all.slice(1, 4)]);
+
+    const open = await exports.default.fetch(url, { headers: { range: "bytes=4-" } });
+    expect(open.status).toBe(206);
+    expect(open.headers.get("content-range")).toBe("bytes 4-6/7");
+    expect([...new Uint8Array(await open.arrayBuffer())]).toEqual([...all.slice(4)]);
+
+    const invalid = await exports.default.fetch(url, { headers: { range: "bytes=9-12" } });
+    expect(invalid.status).toBe(416);
+    expect(invalid.headers.get("content-range")).toBe("bytes */7");
+
+    const wrongEvent = await exports.default.fetch(`${ORIGIN}/e/${"7".repeat(32)}/photos/${id}/original`, { headers: { range: "bytes=1-3" } });
+    expect(wrongEvent.status).toBe(404);
+  });
+
   it("downloads the original with a filename only when asked, and renders a viewer", async () => {
     const token = "6".repeat(32);
     await addEvent(token);
