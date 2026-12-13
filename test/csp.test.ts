@@ -16,6 +16,7 @@ describe("content security policy", () => {
       expect(csp, path).toContain("default-src 'self'");
       expect(csp, path).toContain("img-src 'self' blob: data:");
       expect(csp, path).toContain("media-src 'self' blob:");
+      expect(csp, path).toContain("connect-src 'self' blob:");
     }
   });
 

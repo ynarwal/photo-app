@@ -101,6 +101,8 @@ export async function contentSecurityPolicy(page: string): Promise<string> {
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "media-src 'self' blob:",
+    // The HEIC decoder reads its own blob: URLs with fetch.
+    "connect-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'none'",
     "frame-ancestors 'none'",
