@@ -1,8 +1,7 @@
-import { distinct } from "./worker";
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -28,18 +27,19 @@ test("the viewer keeps the thumbnail and retries when the display copy fails", a
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("button.open")).toHaveCount(1);
 
-  let failuresLeft = 1;
+  let displayRequests = 0;
   await page.route("**/photos/*/display", (route) => {
-    if (failuresLeft === 0) return route.continue();
-    failuresLeft -= 1;
+    displayRequests += 1;
+    if (displayRequests > 1) return route.continue();
     return route.abort();
   });
   await page.reload();
-  await page.locator("button.open").first().click();
+  // A synthetic click skips the pointerdown preload, so the viewer's own request is the one that fails.
+  await page.locator("button.open").first().dispatchEvent("click");
   await expect(page.locator("#viewer")).toBeVisible();
 
   await expect(page.locator("#slide-full")).toHaveClass(/loading/);
   await expect(page.locator("#slide-full")).not.toHaveClass(/loading/, { timeout: 10_000 });
   await expect(page.locator("#full")).toHaveAttribute("src", /\/display$/);
-  expect(failuresLeft).toBe(0);
+  expect(displayRequests).toBe(2);
 });
