@@ -110,6 +110,7 @@ function fillSlide(side: "prev" | "next", button: HTMLElement | null) {
 // The centre image changes source only once the new one is decoded; the placeholder covers the wait.
 function swapFullWhenDecoded(id: string, src: string) {
   const loader = new Image();
+  loader.fetchPriority = "high";
   loader.src = src;
   const swap = () => {
     if (current?.dataset.id !== id) return;
