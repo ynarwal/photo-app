@@ -88,6 +88,8 @@ tabs.addEventListener("click", (event) => {
 
 const PROMISE = "Free, with no cap on photos or guests. Guests don’t install or sign up for anything.";
 
+const KEEP_LINE = "Photos are kept for 90 days. Download them all as a zip before they’re deleted.";
+
 const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
   "They tap the shutter and pick photos from their camera roll.",
@@ -191,6 +193,7 @@ ${STYLES}
 <p class="lead">Make an event for your wedding, trip or party. Guests scan a QR code and add their photos from their phone. You get every photo as the original file, with iPhone HEIC photos saved as JPEGs.</p>
 <div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
 <p class="promise">${PROMISE}</p>
+<p class="promise keep">${KEEP_LINE}</p>
 </div>
 </header>
 <main>
