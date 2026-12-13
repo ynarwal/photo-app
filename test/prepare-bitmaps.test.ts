@@ -95,7 +95,7 @@ it("draws the thumbnail from the display-size canvas, not the full photo", async
     decodeHeic: async () => ({}),
   };
   await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-  const thumbDraw = drawn.find((d) => d.width === 400)!;
+  const thumbDraw = drawn.find((d) => d.width === 533)!;
   expect(thumbDraw.source.width).toBe(1600);
 });
 
@@ -123,4 +123,33 @@ it("sets high smoothing quality before every copy is drawn", async () => {
   };
   await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
   expect(qualities).toEqual(["high", "high"]);
+});
+
+async function thumbSize(width: number, height: number): Promise<{ width: number; height: number }> {
+  const canvases: { width: number; height: number }[] = [];
+  const tools = {
+    createBitmap: async () => ({ width, height, close() {} }),
+    readSize: async () => null,
+    createCanvas: () => {
+      const canvas = { width: 0, height: 0, getContext: () => ({ drawImage() {} }), toBlob: (done: (blob: Blob) => void) => done(new Blob(["x"])) };
+      canvases.push(canvas);
+      return canvas;
+    },
+    decodeHeic: async () => ({}),
+  };
+  await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+  return canvases[1];
+}
+
+it("sizes the thumbnail by its short side", async () => {
+  expect(await thumbSize(4000, 3000)).toMatchObject({ width: 533, height: 400 });
+  expect(await thumbSize(3000, 4000)).toMatchObject({ width: 400, height: 533 });
+});
+
+it("caps the thumbnail's long side at 1200 for panoramas", async () => {
+  expect(await thumbSize(8000, 1000)).toMatchObject({ width: 1200, height: 150 });
+});
+
+it("never upscales a small photo's thumbnail", async () => {
+  expect(await thumbSize(300, 200)).toMatchObject({ width: 300, height: 200 });
 });
