@@ -57,6 +57,8 @@ async function openOnDesktop(browser: import("@playwright/test").Browser) {
   const page = await desktop.newPage();
   await uploadTwo(page, path);
   await page.locator("button.open").first().click();
+  // The viewer opens inside a view transition, which also moves focus when it ends.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
   return page;
 }
 
@@ -104,7 +106,7 @@ test("on a wide desktop the Like and Download buttons are not covered by the com
     });
   await expect.poll(() => isTopmost("#download")).toBe(true);
   await expect.poll(() => isTopmost("#like-full")).toBe(true);
-  await page.locator("#like-full").click();
+  await page.locator("#like-full svg").click();
   await expect(page.locator("#like-full .n")).toHaveText("1");
 });
 
