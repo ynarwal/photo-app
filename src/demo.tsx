@@ -1,5 +1,6 @@
 import { sessionEmail } from "./auth";
-import { EventDocument, type PageProps, type PhotoRow } from "./event-page";
+import { EventDocument, type PageProps } from "./event-body";
+import type { PhotoRow } from "./event-grid";
 import { COMMENT_MAX } from "./event-viewer";
 import { SORTS } from "./event-sheets";
 import { DAY_MS, type EventRow } from "./expiry";

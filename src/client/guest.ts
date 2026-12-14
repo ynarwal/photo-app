@@ -6,7 +6,10 @@
 import { dayLabel, photoAlt } from "../comment-format";
 import { whileBusy } from "./_busy";
 import { checkDelayMs } from "./_check-delay";
-import { mapFewAtATime } from "./_few-at-a-time";
+import { setUpGridKeys } from "./_grid-keys";
+import { setUpGuestSheets } from "./_guest-sheets";
+import { setUpSelectMode } from "./_select-mode";
+import { watchThumbnails } from "./_thumbnails";
 import { showToast } from "./_toast";
 
 type PageConfig = {
@@ -39,45 +42,7 @@ function targetOf(e: Event): Element {
   return e.target as Element;
 }
 
-// Fade in only thumbnails that took a while to arrive; cached ones show at once.
-function thumbLoaded(img: HTMLImageElement): void {
-  const entry = performance.getEntriesByName(img.currentSrc)[0];
-  if (entry && entry.duration > 50) img.classList.add("fade");
-  img.classList.add("loaded");
-}
-
-// A failed thumbnail retries after 3 seconds, then once more when back online; it counts as loaded after that.
-function thumbFailed(img: HTMLImageElement): void {
-  const tries = Number(img.dataset.r || 0);
-  const isGivingUp = tries > 1 || (tries > 0 && navigator.onLine);
-  if (isGivingUp) {
-    img.classList.add("loaded");
-    return;
-  }
-  const retry = () => {
-    img.dataset.r = String(tries + 1);
-    img.src = `${img.getAttribute("src")!.split("?")[0]}?r=${tries + 1}`;
-  };
-  if (tries > 0) addEventListener("online", retry, { once: true });
-  else setTimeout(retry, 3000);
-}
-
-// Load and error don't bubble, so listen while they travel down to the thumbnail.
-function onThumbEvent(e: Event): void {
-  const img = e.target;
-  const isThumb = img instanceof HTMLImageElement && img.classList.contains("thumb");
-  if (!isThumb) return;
-  if (e.type === "load") thumbLoaded(img);
-  else thumbFailed(img);
-}
-document.addEventListener("load", onThumbEvent, true);
-document.addEventListener("error", onThumbEvent, true);
-// Thumbnails that finished before this script ran have already fired their events.
-for (const img of document.querySelectorAll<HTMLImageElement>("#grid img.thumb")) {
-  if (!img.complete) continue;
-  if (img.naturalWidth > 0) img.classList.add("loaded");
-  else thumbFailed(img);
-}
+watchThumbnails();
 
 const config: PageConfig = JSON.parse(byId("page-config").dataset.config!);
 const TOKEN = config.token;
@@ -261,20 +226,6 @@ function showAlbum(id: string): void {
   revealPressedTab();
   updateCount();
   showWaiting();
-}
-
-// Closing a sheet steps back off its history entry. Closing two in one tick must step back once, not leave the page.
-let isLeavingSheetEntry = false;
-let onStepBackDone: (() => void)[] = [];
-const STEP_BACK_WAIT_MS = 1000;
-// A URL written before the step back lands would be undone by it.
-function afterSheetStepBack(): Promise<void> {
-  const isStepBackDue = history.state?.sheet && document.querySelector("dialog.sheet[open]") === null;
-  if (!isLeavingSheetEntry && !isStepBackDue) return Promise.resolve();
-  return new Promise((resolve) => {
-    onStepBackDone.push(resolve);
-    setTimeout(resolve, STEP_BACK_WAIT_MS);
-  });
 }
 
 function askForTab(url: URL, tab: string): void {
@@ -920,218 +871,22 @@ document.getElementById("invite-someone")?.addEventListener("click", async (e) =
   showToast("Link copied", LINK_COPIED_MS);
 });
 
-// Select mode
-const SHARE_MAX = 10;
-const SHARE_FETCHES_AT_ONCE = 3;
-const selectBar = byId("selectbar");
-const selectToggle = byId("select-toggle");
-const shareButton = byId<HTMLButtonElement>("selected-share");
-const canShareFiles = !!(navigator.canShare && typeof navigator.share === "function" && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
-const deleteButton = byId<HTMLButtonElement>("selected-delete");
-const bulkDeleteSheet = byId<HTMLDialogElement>("bulk-delete-sheet");
-function selectedFigures(): HTMLElement[] {
-  return [...grid.querySelectorAll<HTMLElement>("figure.selected")];
-}
-function selectedIds(): string[] {
-  return [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")].map((b) => b.dataset.id!);
-}
-function visibleFigures(): HTMLElement[] {
-  return [...grid.querySelectorAll<HTMLElement>("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open"));
-}
-function allVisibleSelected(): boolean {
-  const figures = visibleFigures();
-  return unloaded === 0 && figures.length > 0 && figures.every((f) => f.classList.contains("selected"));
-}
-function syncSelection(): void {
-  const n = selectedIds().length;
-  byId("select-all").textContent = allVisibleSelected() ? "Deselect all" : "Select all";
-  byId("selected-count").textContent = n + " selected";
-  const downloadButton = byId<HTMLButtonElement>("selected-download");
-  const downloadLabel = n === 0 ? "Download" : "Download " + n;
-  downloadButton.disabled = n === 0;
-  downloadButton.textContent = downloadLabel;
-  downloadButton.setAttribute("aria-label", downloadLabel);
-  shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
-  const areAllMine = selectedFigures().every((f) => f.dataset.mine === "1");
-  deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
-}
-function setSelecting(on: boolean): void {
-  document.body.classList.toggle("selecting", on);
-  selectBar.hidden = !on;
-  for (const b of grid.querySelectorAll("button.open")) {
-    if (on) b.setAttribute("aria-pressed", "false");
-    else b.removeAttribute("aria-pressed");
-  }
-  if (!on) for (const f of grid.querySelectorAll("figure.selected")) f.classList.remove("selected");
-  syncSelection();
-}
-function tooManySelected(): void {
-  showToast("You can select up to " + SELECTION_MAX + " photos at a time.");
-}
-selectToggle.addEventListener("click", () => setSelecting(!document.body.classList.contains("selecting")));
-byId("select-cancel").addEventListener("click", () => setSelecting(false));
-document.addEventListener("keydown", (e) => {
-  const isEscape = e.key === "Escape";
-  const isSelecting = document.body.classList.contains("selecting");
-  const isOverlayOpen = document.querySelector("dialog[open]") !== null;
-  if (isEscape && isSelecting && !isOverlayOpen) setSelecting(false);
-});
-byId("select-all").addEventListener("click", async () => {
-  await loadRest();
-  const figures = visibleFigures();
-  const chosen = allVisibleSelected() ? [] : figures.slice(0, SELECTION_MAX);
-  if (chosen.length < figures.length && chosen.length > 0) tooManySelected();
-  for (const f of figures) {
-    const isSelected = chosen.includes(f);
-    f.classList.toggle("selected", isSelected);
-    f.querySelector("button.open")!.setAttribute("aria-pressed", String(isSelected));
-  }
-  syncSelection();
-});
-byId("selected-download").addEventListener("click", () => {
-  const a = document.createElement("a");
-  a.href = `/e/${TOKEN}/photos.zip?ids=${selectedIds().join(",")}`;
-  a.download = "";
-  document.body.append(a);
-  a.click();
-  a.remove();
-});
-deleteButton.addEventListener("click", () => {
-  const n = selectedIds().length;
-  byId("bulk-delete-title").textContent = `Delete ${n} ${n === 1 ? "photo" : "photos"}? This can’t be undone.`;
-  bulkDeleteSheet.showModal();
-});
-byId("bulk-delete-cancel").addEventListener("click", () => bulkDeleteSheet.close());
-byId("bulk-delete-x").addEventListener("click", () => bulkDeleteSheet.close());
-bulkDeleteSheet.addEventListener("click", (e) => {
-  if (e.target === bulkDeleteSheet) bulkDeleteSheet.close();
-});
-byId<HTMLButtonElement>("bulk-delete-confirm").addEventListener("click", async (e) => {
-  const ids = selectedIds();
-  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ids }),
-  }).catch(() => null));
-  if (!res || !res.ok) {
-    showToast("Couldn’t delete the photos. Try again.");
-    return;
-  }
-  const { deleted } = (await res.json()) as { deleted: string[] };
-  for (const f of selectedFigures()) {
-    if (!deleted.includes(f.querySelector<HTMLElement>("button.open")!.dataset.id!)) continue;
-    f.remove();
-    readyCount--;
-    if (!f.hidden) shownCount--;
-  }
-  serverLoaded -= deleted.length;
-  bulkDeleteSheet.close();
-  setSelecting(false);
-  renderDays();
-  showCount();
-  if (deleted.length < ids.length) showToast("Some photos couldn’t be deleted.");
-});
-shareButton.addEventListener("click", async () => {
-  if (shareButton.disabled) return;
-  shareButton.disabled = true;
-  shareButton.classList.add("busy");
-  shareButton.setAttribute("aria-busy", "true");
-  const ids = selectedIds();
-  let readyFiles = 0;
-  const showProgress = () => {
-    shareButton.textContent = `Preparing ${readyFiles} of ${ids.length}`;
-  };
-  showProgress();
-  try {
-    const files = await mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
-      const response = await fetch(`/e/${TOKEN}/photos/${id}/original`);
-      if (!response.ok) throw new Error("fetch failed");
-      const blob = await response.blob();
-      readyFiles++;
-      showProgress();
-      const saveName = grid.querySelector<HTMLElement>(`button.open[data-id="${id}"]`)?.dataset.saveName;
-      return new File([blob], saveName ?? id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
-    });
-    await navigator.share({ files });
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") return;
-    showToast("Couldn’t share the photos. Try again.");
-  } finally {
-    shareButton.textContent = "Share";
-    shareButton.disabled = false;
-    shareButton.classList.remove("busy");
-    shareButton.removeAttribute("aria-busy");
-  }
-});
-
-// Long-press starts select mode; taps open, like or star a tile.
-const LONG_PRESS_MS = 500;
-let pressTimer = 0;
-let isLongPressed = false;
-function cancelPress(): void {
-  clearTimeout(pressTimer);
-}
-grid.addEventListener(
-  "touchstart",
-  (e) => {
-    cancelPress();
-    const figure = targetOf(e).closest("figure");
-    const isTile = figure !== null && figure.querySelector("button.open") !== null;
-    const isFirstFinger = e.touches.length === 1;
-    if (!figure || !isTile || !isFirstFinger || document.body.classList.contains("selecting")) return;
-    pressTimer = setTimeout(() => {
-      isLongPressed = true;
-      setSelecting(true);
-      figure.classList.add("selected");
-      figure.querySelector("button.open")!.setAttribute("aria-pressed", "true");
-      syncSelection();
-    }, LONG_PRESS_MS);
-  },
-  { passive: true },
-);
-grid.addEventListener("touchmove", cancelPress, { passive: true });
-grid.addEventListener("touchend", () => {
-  cancelPress();
-  setTimeout(() => {
-    isLongPressed = false;
-  }, 400);
-});
-grid.addEventListener("touchcancel", cancelPress);
-grid.addEventListener("contextmenu", (e) => {
-  if (targetOf(e).closest("button.open")) e.preventDefault();
-});
-grid.addEventListener("click", (e) => {
-  if (isLongPressed) {
-    isLongPressed = false;
-    e.preventDefault();
-    return;
-  }
-  const target = targetOf(e);
-  if (document.body.classList.contains("selecting")) {
-    const figure = target.closest("figure");
-    if (!figure) return;
-    if (!figure.classList.contains("selected") && selectedIds().length >= SELECTION_MAX) {
-      tooManySelected();
-      return;
+const syncSelection = setUpSelectMode({
+  grid,
+  TOKEN,
+  IS_HOST,
+  SELECTION_MAX,
+  unloaded: () => unloaded,
+  loadRest,
+  photosDeleted: (removed, count) => {
+    for (const f of removed) {
+      readyCount--;
+      if (!f.hidden) shownCount--;
     }
-    const isSelected = figure.classList.toggle("selected");
-    figure.querySelector("button.open")!.setAttribute("aria-pressed", String(isSelected));
-    syncSelection();
-    return;
-  }
-  const star = target.closest("button.star");
-  if (star) {
-    document.dispatchEvent(new CustomEvent("star-photo", { detail: star.closest("figure") }));
-    return;
-  }
-  const like = target.closest("button.like");
-  if (like) {
-    document.dispatchEvent(new CustomEvent("like-photo", { detail: like.closest("figure") }));
-    return;
-  }
-  const button = target.closest("button.open");
-  if (!button) return;
-  document.dispatchEvent(new CustomEvent("open-photo", { detail: button }));
+    serverLoaded -= count;
+    renderDays();
+    showCount();
+  },
 });
 
 window.viewerHost = {
@@ -1255,127 +1010,7 @@ if (hostShare) {
   byId("host-show-qr").addEventListener("click", () => byId<HTMLDialogElement>("host-qr-sheet").showModal());
 }
 
-// Sheets: swipe down to close, Escape and back button close, focus stays inside
-const SWIPE_CLOSE = 60;
-for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
-  let startY: number | null = null;
-  if (!sheet.querySelector(".sheet-header")) {
-    const x = document.createElement("button");
-    x.type = "button";
-    x.className = "sheet-x";
-    x.setAttribute("aria-label", "Close");
-    x.textContent = "×";
-    x.addEventListener("click", () => sheet.close());
-    sheet.prepend(x);
-  }
-  // A drag across the sheet also fires a click on the dialog, so check the point is really outside it.
-  sheet.addEventListener("click", (e) => {
-    if (e.target !== sheet) return;
-    const box = sheet.getBoundingClientRect();
-    const isInsideSheet = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
-    if (!isInsideSheet) sheet.close();
-  });
-  const isScrolledInside = (target: Element): boolean => {
-    for (let el: Element | null = target; el && el !== sheet.parentNode; el = el.parentElement) {
-      if (el.scrollTop > 0) return true;
-    }
-    return false;
-  };
-  const beginDrag = (y: number, target: Element): void => {
-    sheet.classList.remove("springing");
-    startY = isScrolledInside(target) ? null : y;
-  };
-  const moveDrag = (y: number): boolean => {
-    if (startY === null) return false;
-    const dy = y - startY;
-    sheet.style.transform = dy > 0 ? "translateY(" + dy + "px)" : "";
-    return dy > 0;
-  };
-  const endDrag = (y: number, isCancelled: boolean): void => {
-    if (startY === null) return;
-    const dy = y - startY;
-    startY = null;
-    if (!isCancelled && dy > SWIPE_CLOSE) {
-      sheet.style.transform = "";
-      sheet.close();
-      return;
-    }
-    sheet.classList.add("springing");
-    sheet.style.transform = "";
-    setTimeout(() => sheet.classList.remove("springing"), 200);
-  };
-  // Touch has its own handlers so a drag can stop the sheet from scrolling.
-  sheet.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") beginDrag(e.clientY, targetOf(e));
-  });
-  sheet.addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "touch") moveDrag(e.clientY);
-  });
-  sheet.addEventListener("pointerup", (e) => {
-    if (e.pointerType !== "touch") endDrag(e.clientY, false);
-  });
-  sheet.addEventListener("pointercancel", (e) => {
-    if (e.pointerType !== "touch") endDrag(e.clientY, true);
-  });
-  let lastTouchY = 0;
-  sheet.addEventListener(
-    "touchstart",
-    (e) => {
-      lastTouchY = e.touches[0]!.clientY;
-      beginDrag(lastTouchY, targetOf(e));
-    },
-    { passive: true },
-  );
-  sheet.addEventListener(
-    "touchmove",
-    (e) => {
-      lastTouchY = e.touches[0]!.clientY;
-      const isDragging = moveDrag(lastTouchY);
-      if (isDragging && e.cancelable) e.preventDefault();
-    },
-    { passive: false },
-  );
-  sheet.addEventListener("touchend", () => endDrag(lastTouchY, false));
-  sheet.addEventListener("touchcancel", () => endDrag(lastTouchY, true));
-  sheet.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab") return;
-    const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
-    const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-    if (document.activeElement !== edge) return;
-    e.preventDefault();
-    (e.shiftKey ? stops[stops.length - 1] : stops[0])!.focus();
-  });
-  const showSheet = sheet.showModal.bind(sheet);
-  sheet.showModal = () => {
-    if (!history.state?.sheet) history.pushState({ sheet: true }, "");
-    showSheet();
-  };
-  sheet.addEventListener("close", () => {
-    const opener = sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter;
-    opener.focus();
-    // Wait a tick: another sheet may open right after this one closes.
-    setTimeout(() => {
-      const isAnySheetOpen = document.querySelector("dialog.sheet[open]") !== null;
-      const isOnSheetEntry = history.state?.sheet && !isLeavingSheetEntry;
-      if (isAnySheetOpen || !isOnSheetEntry) return;
-      isLeavingSheetEntry = true;
-      history.back();
-    });
-  });
-}
-window.addEventListener("popstate", () => {
-  const wasOwnStepBack = isLeavingSheetEntry;
-  isLeavingSheetEntry = false;
-  for (const resolve of onStepBackDone) resolve();
-  onStepBackDone = [];
-  const openSheets = document.querySelectorAll<HTMLDialogElement>("dialog.sheet[open]");
-  // A sheet opened while our own step back was in flight stays open, with its own entry.
-  if (wasOwnStepBack && openSheets.length > 0) {
-    history.pushState({ sheet: true }, "");
-    return;
-  }
-  for (const sheet of openSheets) sheet.close();
-});
+const afterSheetStepBack = setUpGuestSheets((sheet) => (sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter));
 
 // Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.
 const NAME_KEY = "guest-name";
@@ -1460,49 +1095,4 @@ function markChallengeDone(album: string): void {
   tally.textContent = document.querySelectorAll("#challenges .challenge.done").length + " of " + tally.dataset.total + " done";
 }
 
-// Grid keyboard navigation: one tab stop, arrows move by row and column.
-const gridEl = byId("grid");
-let gridStop: HTMLElement | null = null;
-function shownOpenButtons(): HTMLElement[] {
-  const figures = [...gridEl.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden);
-  return figures.map((f) => f.querySelector<HTMLElement>("button.open")).filter((b): b is HTMLElement => b !== null);
-}
-function syncGridTabStops(): void {
-  const tiles = shownOpenButtons();
-  if (!gridStop || !tiles.includes(gridStop)) gridStop = tiles[0] ?? null;
-  for (const b of gridEl.querySelectorAll<HTMLElement>("button.open, button.like, button.star")) {
-    b.tabIndex = b === gridStop ? 0 : -1;
-  }
-}
-function tileInDirection(tiles: HTMLElement[], from: HTMLElement, key: string): HTMLElement | undefined {
-  const index = tiles.indexOf(from);
-  if (key === "ArrowRight") return tiles[index + 1];
-  if (key === "ArrowLeft") return tiles[index - 1];
-  if (key === "Home") return tiles[0];
-  if (key === "End") return tiles[tiles.length - 1];
-  const rect = from.getBoundingClientRect();
-  const direction = key === "ArrowDown" ? 1 : -1;
-  const rowGap = (t: HTMLElement) => (t.getBoundingClientRect().top - rect.top) * direction;
-  const others = tiles.filter((t) => rowGap(t) > 1);
-  if (others.length === 0) return undefined;
-  const nearestGap = Math.min(...others.map(rowGap));
-  const row = others.filter((t) => rowGap(t) - nearestGap < 1);
-  const distance = (t: HTMLElement) => Math.abs(t.getBoundingClientRect().left - rect.left);
-  return row.sort((a, b) => distance(a) - distance(b))[0];
-}
-const GRID_KEYS = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
-gridEl.addEventListener("keydown", (e) => {
-  const from = (e.target as HTMLElement).closest<HTMLElement>("button.open");
-  const hasModifier = e.altKey || e.ctrlKey || e.metaKey;
-  if (!from || hasModifier || !GRID_KEYS.includes(e.key)) return;
-  e.preventDefault();
-  tileInDirection(shownOpenButtons(), from, e.key)?.focus();
-});
-gridEl.addEventListener("focusin", (e) => {
-  const tile = (e.target as HTMLElement).closest<HTMLElement>("button.open");
-  if (!tile || tile === gridStop) return;
-  gridStop = tile;
-  syncGridTabStops();
-});
-new MutationObserver(syncGridTabStops).observe(gridEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
-syncGridTabStops();
+setUpGridKeys(grid);

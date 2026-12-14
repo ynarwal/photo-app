@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { photoRoute } from "./photos";
+import { photoRoute } from "./photo-routes";
 import { landingPage } from "./pages/landing";
 import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { photosStatement } from "../src/event-page";
+import { photosStatement } from "../src/event-grid";
 import type { EventRow } from "../src/expiry";
 
 const ORIGIN = "https://example.com";

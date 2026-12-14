@@ -1,7 +1,7 @@
 import { raw } from "hono/html";
 import { GUEST_NAME_MAX } from "./access";
 import { expirySheet, type EventRow } from "./expiry";
-import type { PageProps } from "./event-page";
+import type { PageProps } from "./event-body";
 import { SHARE_ORIGIN } from "./html";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "./zip";
 
