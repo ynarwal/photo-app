@@ -5,8 +5,7 @@ import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import type { Child } from "hono/jsx";
 import { renderPage, streamPage } from "./layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
-import type { EventRow } from "./expiry";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
 import { challengesStatement, type Challenge } from "./challenges";
 import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { isRevealed, parseReveal, type Reveal } from "./reveal";
@@ -25,14 +24,14 @@ function markup(node: unknown): string {
   return String(node);
 }
 
-async function namePrompt(request: Request, env: Env, event: EventRow, value = "", error = "", status = 200): Promise<Response> {
+async function namePrompt(request: Request, env: Env, event: OpenEvent, value = "", error = "", status = 200): Promise<Response> {
   const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
   const form = markup(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
   return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
-async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit: number): Promise<Response> {
+async function gridFragment(event: OpenEvent, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit: number): Promise<Response> {
   const [result, metaResult] = await env.DB.batch([
     photosStatement(env, event, name, gid, everyone, sort, by, mine, tab, after, limit),
     metaStatement(env, event, gid, everyone, by, mine, tab),
@@ -57,7 +56,7 @@ function parseIds(value: string): string[] {
 }
 
 // The tiles for photos that just arrived in the browser, so they are built by Tile like every other tile.
-async function arrivedTiles(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, ids: string[]): Promise<Response> {
+async function arrivedTiles(event: OpenEvent, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, ids: string[]): Promise<Response> {
   const result = await env.DB.prepare(
     `SELECT ${PHOTO_COLUMNS} ${VISIBLE_PHOTOS} AND id IN (SELECT value FROM json_each(?7)) ORDER BY created_at DESC, rowid DESC`,
   )
@@ -72,12 +71,12 @@ async function arrivedTiles(event: EventRow, name: string, isHost: boolean, env:
   );
 }
 
-function eventPage(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+function eventPage(event: OpenEvent, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const body = eventBody(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
   return streamPage((children) => <EventShell event={event}>{children}</EventShell>, body);
 }
 
-async function eventBody(event: EventRow, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
+async function eventBody(event: OpenEvent, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
   const [, faces, uploaders, photos, photoMeta, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([

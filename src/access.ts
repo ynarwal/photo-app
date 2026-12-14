@@ -11,7 +11,10 @@ export function newShareToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(16)));
 }
 
-export type OpenEvent = EventRow & RevealColumns & { just_me: number; approval_required: number };
+declare const OPEN: unique symbol;
+
+// Only this file builds an OpenEvent, so a handler holding one got it through the event link.
+export type OpenEvent = EventRow & RevealColumns & { readonly [OPEN]: true; just_me: number; approval_required: number };
 
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
 const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();

@@ -1,4 +1,4 @@
-import { newShareToken } from "./access";
+import { newShareToken, type OpenEvent } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken } from "./auth";
 import { emailBody } from "./email";
 import type { OwnedEvent } from "./host";
@@ -102,7 +102,7 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
 }
 
 // The event is null when the link is unknown or expired.
-export async function subscribeDigest(request: Request, env: Env, event: EventRow | null, guestId: string | null): Promise<Response> {
+export async function subscribeDigest(request: Request, env: Env, event: OpenEvent | null, guestId: string | null): Promise<Response> {
   if (request.method !== "POST") return notFound();
   if (!event) return notFound();
   const data: unknown = await request.json().catch(() => null);

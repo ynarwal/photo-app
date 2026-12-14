@@ -2,7 +2,7 @@ import { SELECTION_MAX } from "./event-body";
 import { COMMENT_MAX } from "./event-viewer";
 import { eventHost, type EventHost } from "./auth";
 import { badRequest, notFound } from "./html";
-import { actingName, findEvent, guestId } from "./access";
+import { actingName, findEvent, guestId, type OpenEvent } from "./access";
 import type { EventRow } from "./expiry";
 import { canView } from "./photo-files";
 
@@ -137,7 +137,7 @@ export async function moveToAlbum(request: Request, env: Env, token: string, id:
   return Response.json({ album });
 }
 
-async function photoInEvent(request: Request, env: Env, token: string, id: string): Promise<{ event: EventRow } | null> {
+async function photoInEvent(request: Request, env: Env, token: string, id: string): Promise<{ event: OpenEvent } | null> {
   const event = await findEvent(token, env);
   if (!event) return null;
   return (await canView(request, env, event, id)) ? { event } : null;
@@ -217,7 +217,7 @@ export async function deletePhoto(request: Request, env: Env, token: string, id:
   return deleteAllowed(env, event, host, guestId(request, token), id);
 }
 
-async function deleteAllowed(env: Env, event: EventRow, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
+async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
   if (host) return removePhoto(env, event, id);
 
   const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
