@@ -11,6 +11,24 @@
         ],
         "createdAt": "2026-12-11T04:06:33.907Z",
         "reason": "agent triage: viewer slide imgs (#prev-img, #full, #next-img) get src from client script when a photo opens"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": [
+          "src/host.tsx"
+        ],
+        "createdAt": "2026-12-12T23:55:11.584Z",
+        "reason": "Claude judged: #review-photo sits in a closed dialog and src/client/host.ts sets its src and alt before the review sheet opens"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "test/wrapper-font.test.ts"
+        ],
+        "createdAt": "2026-12-13T01:45:42.486Z",
+        "reason": "Claude judged: lines 47 and 52 are regexes in a test asserting the declared Wrapper family, not a font in use"
       }
     ]
   }
