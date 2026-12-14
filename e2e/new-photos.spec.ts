@@ -114,7 +114,7 @@ test("the new photos count only includes photos the open tab shows", async ({ br
 
   await guest.getByRole("button", { name: "Ceremony" }).click();
   await guest.locator("#pick").setInputFiles({ name: "d.png", mimeType: "image/png", buffer: distinct(PNG) });
-  await expect(guest.locator("#grid figure")).toHaveCount(3);
+  await expect(guest.locator("#grid button.open")).toHaveCount(1);
   await expect(button).toHaveText("1 new photo", { timeout: 20000 });
   await button.click();
   await expect(page.locator("#grid figure:visible")).toHaveCount(1);
