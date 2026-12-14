@@ -2,8 +2,9 @@
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from document.body.dataset.uploadAlbum.
 
-import { canPrepareInWorker, createWorkerPreparer } from "./_prepare-in-worker";
-import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
+import { createPreparer } from "./_preparer";
+import { isHeic, type Prepared } from "./_prepare";
+import { createUnsentStore } from "./_unsent-store";
 import { readTakenAtFromFile } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
@@ -30,7 +31,6 @@ type Item = {
   final?: boolean;
   limited?: boolean;
 };
-type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string; prepared?: Prepared };
 type Saved = { id: string; pending: boolean; saveName: string };
 type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
 
@@ -43,7 +43,6 @@ const SLOW_AFTER_MS = 15000;
 const STALL_ABORT_MS = 30000;
 const FLASH_MS = 120;
 const BUZZ_MS = 30;
-const UNSENT_STORE = "unsent";
 const CLOUD_SVG =
   '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/><path class="slash" d="M3 3l18 18"/></g></svg>';
 
@@ -98,101 +97,9 @@ function showStatus(): void {
   renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled });
 }
 
-function readImageSize(file: Blob): Promise<{ width: number; height: number } | null> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
-    };
-    img.src = url;
-  });
-}
+const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const browserTools: Tools = {
-  createBitmap: (source, resize) =>
-    createImageBitmap(source as ImageBitmapSource, {
-      ...resize,
-      imageOrientation: "from-image",
-      ...(resize ? { resizeQuality: "high" } : {}),
-    }),
-  readSize: readImageSize,
-  createCanvas: () => document.createElement("canvas"),
-  decodeHeic: async (file) => {
-    const heic = (await import(/* @vite-ignore */ heicUrl)) as typeof import("./heic");
-    return heic.decodeHeic(file);
-  },
-};
-
-const prepareInWorker = canPrepareInWorker() ? createWorkerPreparer(prepareWorkerUrl, heicUrl) : null;
-
-async function prepare(file: File): Promise<Prepared> {
-  if (prepareInWorker) {
-    const size = isHeic(file) ? null : await readImageSize(file);
-    try {
-      return await prepareInWorker(file, size);
-    } catch {
-      // Fall through to the main thread.
-    }
-  }
-  return prepareFile(browserTools, file);
-}
-
-function openUnsentDb(): Promise<IDBDatabase | null> {
-  return new Promise((resolve) => {
-    if (!window.indexedDB) {
-      resolve(null);
-      return;
-    }
-    const req = indexedDB.open("photo-app-unsent", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(UNSENT_STORE, { keyPath: "id", autoIncrement: true });
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => resolve(null);
-  });
-}
-
-const unsentDb = openUnsentDb();
-
-async function unsentRequest<T>(mode: IDBTransactionMode, act: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | undefined> {
-  const db = await unsentDb;
-  if (!db) return undefined;
-  return new Promise((resolve) => {
-    try {
-      const tx = db.transaction(UNSENT_STORE, mode);
-      const req = act(tx.objectStore(UNSENT_STORE));
-      tx.oncomplete = () => resolve(req.result);
-      tx.onerror = () => resolve(undefined);
-      tx.onabort = () => resolve(undefined);
-    } catch {
-      resolve(undefined);
-    }
-  });
-}
-
-function saveUnsent(file: File, album: string): Promise<IDBValidKey | undefined> {
-  return unsentRequest("readwrite", (s) => s.add({ token, file, album }));
-}
-
-// Keeps the copies with the photo's record so a reload doesn't make them again. A removed record stays removed.
-function saveCopies(id: IDBValidKey, prepared: Prepared): void {
-  void unsentRequest("readwrite", (s) => {
-    const read = s.get(id);
-    read.onsuccess = () => {
-      if (read.result) s.put({ ...read.result, prepared });
-    };
-    return read;
-  });
-}
-
-function forgetUnsent(id: IDBValidKey | undefined): void {
-  if (id === undefined) return;
-  void unsentRequest("readwrite", (s) => s.delete(id));
-}
+const { saveUnsent, saveCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
 
 function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
   const tile = document.createElement("div");
@@ -541,7 +448,7 @@ pick.addEventListener("change", () => {
 byId("upload-close").addEventListener("click", () => uploadSheet.close());
 
 async function restoreUnsent(): Promise<void> {
-  const stored = (await unsentRequest<StoredEntry[]>("readonly", (s) => s.getAll())) ?? [];
+  const stored = await readUnsent();
   const mine = stored.filter((entry) => entry.token === token);
   for (const entry of mine) {
     total++;

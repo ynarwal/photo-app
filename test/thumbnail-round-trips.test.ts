@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { photoRoute } from "../src/photos";
+import { photoRoute } from "../src/photo-routes";
 import { expect, it } from "vitest";
 
 const MAX_QUERIES = 2;
