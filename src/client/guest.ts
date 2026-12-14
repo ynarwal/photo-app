@@ -688,7 +688,7 @@ const CHECK_BADGE_HTML = templateHtml("check-badge-template");
 const PENDING_LABEL_HTML = templateHtml("pending-label-template");
 const LIKE_BUTTON_HTML = templateHtml("like-button-template");
 const STAR_BUTTON_HTML = IS_HOST ? templateHtml("star-button-template") : "";
-function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, album: string, at: number, taken?: number): HTMLElement {
+function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, album: string, at: number, taken?: number, type = ""): HTMLElement {
   const figure = document.createElement("figure");
   const button = document.createElement("button");
   button.type = "button";
@@ -703,6 +703,7 @@ function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, a
   button.dataset.name = name;
   button.dataset.at = String(at);
   if (taken !== undefined) button.dataset.taken = String(taken);
+  if (type.startsWith("image/")) button.dataset.saveName = `${id.slice(0, 8)}.${type.slice(6).replace("jpeg", "jpg")}`;
   figure.dataset.album = mine ? uploadAlbum : album;
   if (mine) figure.dataset.mine = "1";
   figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
@@ -713,13 +714,13 @@ function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, a
   if (IS_HOST) figure.insertAdjacentHTML("beforeend", STAR_BUTTON_HTML);
   return figure;
 }
-function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number): void {
+function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number, type = ""): void {
   const isAlreadyShown = [...grid.querySelectorAll<HTMLElement>("button.open")].some((b) => b.dataset.id === id);
   if (isAlreadyShown && tile) {
     tile.remove();
     return;
   }
-  const figure = buildPhoto(id, pending, name, mine, album, at, taken);
+  const figure = buildPhoto(id, pending, name, mine, album, at, taken, type);
   if (tile) tile.replaceWith(figure);
   else if (SORT === "newest") grid.prepend(figure);
   else grid.append(figure);
@@ -1121,8 +1122,8 @@ digestForm.addEventListener("submit", async (e) => {
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
-  const { id, pending, tile, album } = (e as CustomEvent<{ id: string; pending: boolean; tile: HTMLElement | null; album: string }>).detail;
-  addPhoto(id, pending, tile);
+  const { id, pending, tile, album, type } = (e as CustomEvent<{ id: string; pending: boolean; tile: HTMLElement | null; album: string; type: string }>).detail;
+  addPhoto(id, pending, tile, GUEST, true, "", Date.now(), undefined, type);
   ownCount++;
   showOwnCount();
   markChallengeDone(album);

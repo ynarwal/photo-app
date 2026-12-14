@@ -438,7 +438,7 @@ function dropUnsent(item: Item): void {
 function finishUnsent(item: Item, saved: Saved): void {
   finished++;
   dropUnsent(item);
-  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, pending: saved.pending, tile: item.tile, album: item.album } }));
+  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, pending: saved.pending, tile: item.tile, album: item.album, type: item.prepared?.original.type ?? "" } }));
   showStatus();
 }
 
