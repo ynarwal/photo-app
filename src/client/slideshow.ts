@@ -1,3 +1,6 @@
+import { setUpFrameCounter } from "./_frame-counter";
+import { setUpSlideLoader } from "./_slide-loader";
+
 const SPEED_KEY = "slideshow-seconds";
 const SPEED_CHOICES = ["5", "6", "8", "12"];
 const speedSelect = document.getElementById("speed") as HTMLSelectElement;
@@ -19,7 +22,6 @@ const POLL_MS = 20000;
 const FULL_LIST_EVERY = 5;
 const HIDE_MS = 4000;
 const RETRY_MS = 2000;
-const WIDE_ASPECT = 2.4;
 
 const BASE = document.documentElement.dataset.base!;
 const slides = document.querySelectorAll<HTMLElement>("#stage .slide");
@@ -70,29 +72,7 @@ let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let started = false;
 let upcoming: Promise<HTMLImageElement[]> | undefined;
 
-const frameCounter = document.getElementById("frame-counter")!;
-const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
-const COUNTER_STEP_MS = 180;
-const COUNTER_MAX_STEPS = 5;
-let counterShown = 0;
-let counterRolling: ReturnType<typeof setInterval> | undefined;
-function showFrameCounter(n: number) {
-  counterShown = n;
-  frameCounter.hidden = false;
-  frameCounter.textContent = String(n).padStart(3, "0");
-  frameCounter.setAttribute("aria-label", n + (n === 1 ? " photo" : " photos"));
-}
-function setFrameCounter(n: number) {
-  clearInterval(counterRolling);
-  if (REDUCED_MOTION.matches || n <= counterShown || n - counterShown > COUNTER_MAX_STEPS) {
-    showFrameCounter(n);
-    return;
-  }
-  counterRolling = setInterval(() => {
-    showFrameCounter(counterShown + 1);
-    if (counterShown >= n) clearInterval(counterRolling);
-  }, COUNTER_STEP_MS);
-}
+const setFrameCounter = setUpFrameCounter();
 
 let pollCount = 0;
 async function poll() {
@@ -154,23 +134,6 @@ function applyFeed() {
   }
 }
 
-function isPortrait(img: HTMLImageElement) {
-  return img.naturalHeight > img.naturalWidth;
-}
-
-async function loadPhoto(id: string): Promise<HTMLImageElement | null> {
-  const img = document.createElement("img");
-  img.alt = "";
-  img.dataset.id = id;
-  img.src = BASE + "/photos/" + id + "/display";
-  try {
-    await img.decode();
-    return img;
-  } catch {
-    return null;
-  }
-}
-
 function nextId(): string | undefined {
   if (leftover) {
     const id = leftover;
@@ -180,43 +143,14 @@ function nextId(): string | undefined {
   return fresh.length ? fresh.shift() : loop[pos++ % loop.length];
 }
 
-// Portrait photos share a landscape screen; a landscape photo always gets a slide to itself.
-async function loadSlide(): Promise<HTMLImageElement[]> {
-  const isLandscapeScreen = innerWidth > innerHeight;
-  const isVeryWide = innerWidth / innerHeight >= WIDE_ASPECT;
-  const maxAcross = !isLandscapeScreen ? 1 : isVeryWide ? 3 : 2;
-  const photos: HTMLImageElement[] = [];
-  const used = new Set<string>();
-  const failed = new Set<string>();
-  while (photos.length < maxAcross) {
-    const id = nextId();
-    if (!id) break;
-    if (failed.has(id)) break;
-    if (used.has(id)) {
-      leftover = id;
-      break;
-    }
-    const isFirst = photos.length === 0;
-    const isKnownLandscape = portraitOf.get(id) === false;
-    if (!isFirst && isKnownLandscape) {
-      leftover = id;
-      break;
-    }
-    const img = await loadPhoto(id);
-    if (!img) {
-      failed.add(id);
-      continue;
-    }
-    if (!isFirst && !isPortrait(img)) {
-      leftover = id;
-      break;
-    }
-    used.add(id);
-    photos.push(img);
-    if (!isPortrait(img)) break;
-  }
-  return photos;
-}
+const loadSlide = setUpSlideLoader({
+  BASE,
+  portraitOf,
+  nextId,
+  putBack: (id) => {
+    leftover = id;
+  },
+});
 
 const CARD_MS = 8000;
 const cardEvery = Number(new URLSearchParams(location.search).get("card-every")) || 20;

@@ -11,6 +11,8 @@ import { createWakeLock } from "./_wake-lock";
 import { showToast } from "./_toast";
 import { createUploadStatus } from "./_upload-status";
 import { uploadsAtOnce } from "./_upload-speed";
+import { findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./_send-photo";
+import { buildTile } from "./_upload-tile";
 
 type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
 type Item = {
@@ -31,8 +33,6 @@ type Item = {
   final?: boolean;
   limited?: boolean;
 };
-type Saved = { id: string; pending: boolean; saveName: string };
-type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
 
 const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
@@ -40,11 +40,8 @@ const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const MAX_PREPARED_WAITING = 2;
 const SLOW_AFTER_MS = 15000;
-const STALL_ABORT_MS = 30000;
 const FLASH_MS = 120;
 const BUZZ_MS = 30;
-const CLOUD_SVG =
-  '<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="ring" cx="14" cy="14" r="12.5" pathLength="100" stroke-dasharray="0 100"/><g transform="translate(4 4.5) scale(.8)"><path d="M6.5 19a4.5 4.5 0 0 1-.4-8.98A6 6 0 0 1 17.7 9.5 4.8 4.8 0 0 1 17.5 19z"/><path class="slash" d="M3 3l18 18"/></g></svg>';
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -102,26 +99,7 @@ const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 const { saveUnsent, saveCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
 
 function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
-  const tile = document.createElement("div");
-  tile.className = "uploading";
-  tile.dataset.album = album;
-  const open = document.createElement("button");
-  open.type = "button";
-  open.className = "local";
-  open.setAttribute("aria-label", "View photo " + file.name);
-  const img = document.createElement("img");
-  img.alt = "";
-  const badge = document.createElement("span");
-  badge.className = "cloud";
-  badge.setAttribute("role", "img");
-  badge.innerHTML = CLOUD_SVG;
-  const filename = document.createElement("span");
-  filename.className = "filename";
-  filename.textContent = file.name;
-  img.addEventListener("error", () => tile.classList.add("no-preview"));
-  img.addEventListener("load", () => tile.classList.remove("no-preview"));
-  open.append(img, filename);
-  tile.append(open, badge);
+  const { tile, open, img, badge } = buildTile(file, album);
   const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", sheetUrl: "", prepared: null, prepareFailed: false };
   open.addEventListener("click", () => openUnsent(item));
   unsent.push(item);
@@ -198,79 +176,6 @@ function pump(): void {
   pump();
 }
 
-function permanent(message: string, final = false): UploadError {
-  const err: UploadError = new Error(message);
-  err.permanent = true;
-  err.final = final;
-  return err;
-}
-
-function sendPhoto(item: Item, body: FormData): Promise<Saved> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/e/" + token + "/photos");
-    const startedAt = Date.now();
-    let lastMoveAt = startedAt;
-    const stallMs = (window as { uploadStallMs?: number }).uploadStallMs ?? STALL_ABORT_MS;
-    const watchdog = setInterval(
-      () => {
-        if (Date.now() - lastMoveAt < stallMs) return;
-        clearInterval(watchdog);
-        xhr.abort();
-        reject(new Error("The connection dropped."));
-      },
-      Math.min(1000, stallMs),
-    );
-    xhr.onloadend = () => clearInterval(watchdog);
-    xhr.upload.onprogress = (p) => {
-      lastMoveAt = Date.now();
-      lastProgressAt = Date.now();
-      if (p.lengthComputable) setProgress(item, Math.round((p.loaded / p.total) * 100));
-    };
-    xhr.onload = () => {
-      lastProgressAt = Date.now();
-      if (xhr.status === 201) {
-        const sentBytes = [...body.values()].reduce((sum, part) => sum + (part instanceof Blob ? part.size : 0), 0);
-        measuredBytesPerSecond = sentBytes / Math.max(0.001, (Date.now() - startedAt) / 1000);
-        resolve(JSON.parse(xhr.responseText) as Saved);
-        return;
-      }
-      if (xhr.status === 429) {
-        const err: UploadError = new Error((xhr.responseText || "Too many photos.") + " Try again in a while.");
-        err.limited = true;
-        reject(err);
-        return;
-      }
-      const isTemporary = xhr.status >= 500 || xhr.status === 408;
-      reject(isTemporary ? new Error("The server was busy.") : permanent(xhr.responseText || "The server turned it down."));
-    };
-    xhr.onerror = () => reject(new Error("The connection dropped."));
-    xhr.send(body);
-  });
-}
-
-async function sha256Hex(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-// Asks the server whether the event already has this file; any failure just means "send it".
-async function findKnown(original: Blob): Promise<Saved | null> {
-  try {
-    const hash = await sha256Hex(original);
-    const res = await fetch("/e/" + token + "/photos/known", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hash }),
-    });
-    if (!res.ok) return null;
-    const found = (await res.json()) as { known: boolean; id: string; pending: boolean; saveName: string };
-    return found.known ? { id: found.id, pending: found.pending, saveName: found.saveName } : null;
-  } catch {
-    return null;
-  }
-}
-
 async function upload(item: Item): Promise<void> {
   const file = item.file;
   try {
@@ -281,7 +186,7 @@ async function upload(item: Item): Promise<void> {
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
     const prepared = item.prepared;
     if (!prepared) throw permanent(cantOpen, true);
-    const known = await findKnown(prepared.original);
+    const known = await findKnown(token, prepared.original);
     if (known) {
       finishUnsent(item, known);
       return;
@@ -295,7 +200,16 @@ async function upload(item: Item): Promise<void> {
     if (takenAt !== null) body.append("taken_at", String(takenAt));
     body.append("thumb", prepared.thumb, "thumb.jpg");
     body.append("display", prepared.display, "display.jpg");
-    finishUnsent(item, await sendPhoto(item, body));
+    const saved = await sendPhoto(token, body, {
+      activity: () => {
+        lastProgressAt = Date.now();
+      },
+      progress: (pct) => setProgress(item, pct),
+      measured: (bytesPerSecond) => {
+        measuredBytesPerSecond = bytesPerSecond;
+      },
+    });
+    finishUnsent(item, saved);
   } catch (caught) {
     const err = caught as UploadError;
     item.prepared = null;
