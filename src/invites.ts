@@ -1,7 +1,8 @@
 import { isPreloadedOpen, newShareToken } from "./access";
-import { EMAIL_PATTERN, FROM_ADDRESS, eventHost, getCookie, sessionEmail } from "./auth";
+import { EMAIL_PATTERN, FROM_ADDRESS, eventHost, getCookie } from "./auth";
 import { emailBody } from "./email";
 import { EVENT_LIVE } from "./expiry";
+import type { OwnedEvent } from "./host";
 import { joinScreen } from "./join";
 import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags } from "./html";
 import { STYLES } from "./pages/styles";
@@ -20,14 +21,12 @@ function redirect(location: string, headers: Record<string, string> = {}): Respo
   return new Response(null, { status: 303, headers: { location, ...headers } });
 }
 
-export async function setInviteOnly(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+export async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const inviteOnly = form.get("invite_only") === "1" ? 1 : 0;
-  const updated = await env.DB.prepare("UPDATE events SET invite_only = ? WHERE id = ? AND host_email = ?").bind(inviteOnly, id, email).run();
-  return updated.meta.changes === 0 ? notFound() : redirect(`/host/events/${id}`);
+  await env.DB.prepare("UPDATE events SET invite_only = ? WHERE id = ?").bind(inviteOnly, event.id).run();
+  return redirect(`/host/events/${event.id}`);
 }
 
 function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, guestEmail: string, inviteToken: string): Promise<Response> {
@@ -52,11 +51,7 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, gue
   });
 }
 
-export async function addInvite(request: Request, env: Env, id: string): Promise<Response> {
-  const hostEmail = await sessionEmail(request, env);
-  if (!hostEmail) return Response.redirect(new URL("/login", request.url).href, 302);
-  const event = await env.DB.prepare("SELECT id, name, wrapper FROM events WHERE id = ? AND host_email = ?").bind(id, hostEmail).first<{ id: number; name: string; wrapper: string }>();
-  if (!event) return notFound();
+export async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   if (guestEmail.length > INVITE_EMAIL_MAX || !EMAIL_PATTERN.test(guestEmail)) return badRequest("Enter a valid email address.");
@@ -67,18 +62,14 @@ export async function addInvite(request: Request, env: Env, id: string): Promise
   const invite = await env.DB.prepare("SELECT token FROM invites WHERE event_id = ? AND email = ?").bind(event.id, guestEmail).first<{ token: string }>();
   const sent = await sendInviteEmail(env, event, guestEmail, invite!.token);
   if (!sent.ok) return badRequest("We couldn’t send the invitation. Please try again.", 502);
-  return redirect(`/host/events/${id}`);
+  return redirect(`/host/events/${event.id}`);
 }
 
-export async function removeInvite(request: Request, env: Env, id: string): Promise<Response> {
-  const hostEmail = await sessionEmail(request, env);
-  if (!hostEmail) return Response.redirect(new URL("/login", request.url).href, 302);
+export async function removeInvite(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
-  const removed = await env.DB.prepare("DELETE FROM invites WHERE email = ? AND event_id = (SELECT id FROM events WHERE id = ? AND host_email = ?)")
-    .bind(guestEmail, id, hostEmail)
-    .run();
-  return removed.meta.changes === 0 ? notFound() : redirect(`/host/events/${id}`);
+  const removed = await env.DB.prepare("DELETE FROM invites WHERE email = ? AND event_id = ?").bind(guestEmail, event.id).run();
+  return removed.meta.changes === 0 ? notFound() : redirect(`/host/events/${event.id}`);
 }
 
 // Opening a personal link is the only sign-in on an invite-only event.

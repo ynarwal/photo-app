@@ -24,12 +24,9 @@ import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute, findEvent, guestId, preloadOpenEvent } from "./access";
 import { guestbookRoute } from "./guestbook";
-import { REVEAL_PATH_PATTERN, setReveal } from "./reveal";
 import {
   DIGEST_PATH_PATTERN,
-  EXTEND_PATH_PATTERN,
   UNSUBSCRIBE_PATH_PATTERN,
-  extendEvent,
   runDigests,
   runExpiry,
   runHostSummaries,
@@ -81,12 +78,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
 
   const hostResponse = await hostRoute(request, env);
   if (hostResponse) return hostResponse;
-
-  const revealMatch = REVEAL_PATH_PATTERN.exec(path);
-  if (revealMatch && request.method === "POST") return setReveal(request, env, revealMatch[1]!);
-
-  const extendMatch = EXTEND_PATH_PATTERN.exec(path);
-  if (extendMatch && request.method === "POST") return extendEvent(request, env, extendMatch[1]!);
 
   const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(path);
   if (unsubscribeMatch) return unsubscribeDigest(request, env, unsubscribeMatch[1]!);

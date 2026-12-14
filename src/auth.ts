@@ -46,13 +46,16 @@ export function sessionEmail(request: Request, env: Env): Promise<string | null>
   return lookup;
 }
 
-export type EventHost = { role: "host"; eventId: number };
+declare const HOSTS: unique symbol;
+
+export type EventHost = { readonly [HOSTS]: true; role: "host"; eventId: number };
 
 // The only place that decides whether the signed-in person hosts this event, and the only place that builds an EventHost.
 export async function eventHost(request: Request, env: Env, event: { id: number; host_email: string }): Promise<EventHost | null> {
   const email = await sessionEmail(request, env);
   const isHost = email !== null && email === event.host_email;
-  return isHost ? { role: "host", eventId: event.id } : null;
+  if (!isHost) return null;
+  return { role: "host", eventId: event.id } as EventHost;
 }
 
 async function findSessionEmail(request: Request, env: Env): Promise<string | null> {

@@ -1,8 +1,9 @@
-import { eventHost, sessionEmail } from "./auth";
+import { eventHost } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import type { EventRow } from "./expiry";
-import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, qrSvg } from "./html";
+import type { OwnedEvent } from "./host";
+import { SHARE_ORIGIN, badRequest, escapeHtml, html, qrSvg } from "./html";
 import { NOINDEX_TAG, WRAPPERS, parseWrapper } from "./wrapper";
 
 export type Reveal = { mode: "now" } | { mode: "at"; at: number } | { mode: "never" };
@@ -56,18 +57,14 @@ function parseRevealForm(form: FormData): Reveal | null {
   return isTime ? { mode: "at", at } : null;
 }
 
-export async function setReveal(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const owned = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND host_email = ?").bind(id, email).first();
-  if (!owned) return notFound();
+export async function setReveal(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   const reveal = form ? parseRevealForm(form) : null;
   if (!reveal) return badRequest("Choose when guests see photos, and pick a date and time if you chose one.");
-  await env.DB.prepare("UPDATE events SET reveal_mode = ?, reveal_at = ? WHERE id = ? AND host_email = ?")
-    .bind(reveal.mode, reveal.mode === "at" ? reveal.at : null, id, email)
+  await env.DB.prepare("UPDATE events SET reveal_mode = ?, reveal_at = ? WHERE id = ?")
+    .bind(reveal.mode, reveal.mode === "at" ? reveal.at : null, event.id)
     .run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.
