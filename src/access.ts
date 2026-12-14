@@ -172,7 +172,7 @@ async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | n
     .first<LockedEvent>();
 }
 
-function passwordPrompt(event: LockedEvent, error = "", status = 200): Promise<Response> {
+function passwordPrompt(event: LockedEvent, error: string, status: number): Promise<Response> {
   const form = `<form method="post" action="/e/${event.share_token}/password">
 ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
 <label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
