@@ -95,7 +95,7 @@ test("a landscape photo shows alone", async ({ browser }) => {
   expect(box!.width).toBe(SCREEN.width);
 });
 
-test("a landscape photo that is not shown next to a portrait is never downloaded early", async ({ browser }) => {
+test("a landscape photo that is not shown next to a portrait is only downloaded as the next slide, once", async ({ browser }) => {
   test.setTimeout(90_000);
   const displayRequests: string[] = [];
   const show = await eventWithPhotos(
@@ -110,5 +110,8 @@ test("a landscape photo that is not shown next to a portrait is never downloaded
   );
   const shown = show.locator("#stage img.on");
   await expect(shown).toHaveCount(1);
-  expect(displayRequests).toHaveLength(1);
+  // The next slide is preloaded while this one is on screen, so exactly one more photo is fetched: the landscape one, alone.
+  await expect.poll(() => displayRequests.length).toBe(2);
+  expect(new Set(displayRequests).size).toBe(2);
+  await expect(shown).toHaveCount(1);
 });
