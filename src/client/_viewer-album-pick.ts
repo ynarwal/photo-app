@@ -1,0 +1,66 @@
+import { whileBusy } from "./_busy";
+
+type AlbumPickHost = {
+  host: Window["viewerHost"];
+  photoUrl(id: string): string;
+  current(): HTMLElement | undefined;
+};
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function figureOf(button: HTMLElement): HTMLElement {
+  return button.closest("figure")!;
+}
+
+export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void {
+  const albumSheet = document.getElementById("album-pick-sheet") as HTMLDialogElement | null;
+  if (!albumSheet) return;
+  const list = byId("album-pick-list");
+  const albumTabs = () => [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")].filter((t) => /^[0-9]+$/.test(t.dataset.album!));
+  const fillAlbumList = () => {
+    const figure = figureOf(current()!);
+    const tabs = albumTabs();
+    byId("album-pick-empty").hidden = tabs.length > 0;
+    list.replaceChildren(
+      ...tabs.map((tab) => {
+        const button = document.createElement("button");
+        const isIn = figure.dataset.album === tab.dataset.album;
+        button.type = "button";
+        button.className = "secondary album-choice";
+        button.dataset.album = tab.dataset.album;
+        button.setAttribute("aria-pressed", String(isIn));
+        button.textContent = (isIn ? "✓ " : "") + (tab.textContent ?? "").trim();
+        const item = document.createElement("li");
+        item.append(button);
+        return item;
+      }),
+    );
+  };
+  byId("add-to-album").addEventListener("click", () => {
+    fillAlbumList();
+    albumSheet.showModal();
+  });
+  byId("album-pick-close").addEventListener("click", () => albumSheet.close());
+  albumSheet.addEventListener("click", (e) => {
+    if (e.target === albumSheet) albumSheet.close();
+  });
+  list.addEventListener("click", async (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button.album-choice");
+    if (!button) return;
+    const figure = figureOf(current()!);
+    const isIn = figure.dataset.album === button.dataset.album;
+    const album = isIn ? null : Number(button.dataset.album);
+    const res = await whileBusy(button, () =>
+      fetch(`${photoUrl(current()!.dataset.id!)}/album`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ album }) }),
+    );
+    if (!res.ok) {
+      host.showToast("Couldn’t change the album.");
+      return;
+    }
+    figure.dataset.album = album === null ? "" : String(album);
+    albumSheet.close();
+    host.showToast(album === null ? "Removed from album" : "Added to album");
+  });
+}

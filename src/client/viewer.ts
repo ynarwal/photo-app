@@ -4,9 +4,14 @@
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
-import { commentInitials, keyboardOffset, recentTime } from "../comment-format";
+import { recentTime } from "../comment-format";
 import { whileBusy } from "./_busy";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
+import { setUpAlbumPick } from "./_viewer-album-pick";
+import { setUpComments } from "./_viewer-comments";
+import { setUpReactions } from "./_viewer-reactions";
+import { setUpSave } from "./_viewer-save";
+import { setUpZoom } from "./_viewer-zoom";
 
 type ViewerHost = {
   isHost: boolean;
@@ -27,7 +32,6 @@ declare global {
   }
 }
 
-type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
 type Sibling = "previousElementSibling" | "nextElementSibling";
 
 const SETTLE_MS = 120;
@@ -37,16 +41,6 @@ const MIN_FADE = 0.2;
 const FADE_RANGE = CLOSE_DRAG_DISTANCE * 3;
 const SWIPE_DISTANCE = 50;
 const BAR_HIDE_MS = 3000;
-const COMMENT_COUNT_WARNING = 50;
-const HIGHLIGHT_NOTE_MS = 4000;
-const SPRING_MS = 200;
-const MAX_ZOOM = 4;
-const FULL_SIZE_ZOOM = 1.5;
-const ZOOM_SNAP_BACK = 1.05;
-const DOUBLE_TAP_ZOOM = 2.5;
-const DOUBLE_TAP_MS = 300;
-const DOUBLE_TAP_DISTANCE = 40;
-const TAP_SLOP = 10;
 const FLICK_SPEED = 500;
 const DRAG_SHRINK = 0.4;
 const FADE_MS = 250;
@@ -70,12 +64,10 @@ const deleteSheet = byId<HTMLDialogElement>("delete-sheet");
 const viewerBar = byId("viewer-bar");
 const commentsPanel = byId("comments-panel");
 const commentsScrim = byId("comments-scrim");
-const commentsBtn = byId("comments-btn");
 const commentsBox = byId("comments");
-const commentInput = byId<HTMLInputElement>("comment-input");
+const likersSheet = byId<HTMLDialogElement>("likers-sheet");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const wide = matchMedia("(min-width: 900px)");
-const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
 
 let current: HTMLElement | undefined;
 let opener: HTMLElement | null = null;
@@ -83,10 +75,6 @@ let warmed: HTMLImageElement | null = null;
 
 function figureOf(button: HTMLElement): HTMLElement {
   return button.closest("figure")!;
-}
-
-function buttonOf(figure: HTMLElement): HTMLElement {
-  return figure.querySelector<HTMLElement>("button.open")!;
 }
 
 function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
@@ -248,6 +236,7 @@ function restingPhoto(): Rect {
 }
 
 function zoomedPhoto(): Rect {
+  const zoom = zoomNow();
   const box = restingPhoto();
   const width = box.width * zoom.scale;
   const height = box.height * zoom.scale;
@@ -489,147 +478,25 @@ stage.addEventListener("scrollend", () => {
   settleStrip();
 });
 
-// ---- Pinch to zoom and pan
-
-let zoom = { scale: 1, x: 0, y: 0 };
-let pinch: { distance: number; scale: number; x: number; y: number; mid: Point } | null = null;
-let panStart: { touch: Point; x: number; y: number } | null = null;
-let fullSizeFor = "";
-let tapStart: Point | null = null;
-let lastTap: (Point & { at: number }) | null = null;
-
-function applyZoom() {
-  const isZoomed = zoom.scale > 1;
-  full.style.transform = isZoomed ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : "";
-  stage.classList.toggle("zoomed", isZoomed);
-  stage.dataset.zoom = String(zoom.scale);
-}
-
-function resetZoom() {
-  zoom = { scale: 1, x: 0, y: 0 };
-  pinch = null;
-  panStart = null;
-  fullSizeFor = "";
-  applyZoom();
-}
-
-function clampPan(scale: number, x: number, y: number): Point {
-  const maxX = (stage.clientWidth * (scale - 1)) / 2;
-  const maxY = (stage.clientHeight * (scale - 1)) / 2;
-  return { x: Math.min(maxX, Math.max(-maxX, x)), y: Math.min(maxY, Math.max(-maxY, y)) };
-}
-
-function loadFullSize() {
-  const id = current!.dataset.id!;
-  if (fullSizeFor === id) return;
-  fullSizeFor = id;
-  const loader = new Image();
-  loader.src = `${photoUrl(id)}/original`;
-  loader.decode().then(
-    () => {
-      if (current?.dataset.id === id) full.src = loader.src;
-    },
-    () => {},
-  );
-}
-
-function touchPoints(e: TouchEvent): [Point, Point] {
-  const [a, b] = [e.touches[0]!, e.touches[1]!];
-  return [
-    { x: a.clientX, y: a.clientY },
-    { x: b.clientX, y: b.clientY },
-  ];
-}
-
-function fromStageCentre(p: Point): Point {
-  const box = stage.getBoundingClientRect();
-  return { x: p.x - (box.left + box.width / 2), y: p.y - (box.top + box.height / 2) };
-}
-
-stage.addEventListener(
-  "touchstart",
-  (e) => {
-    if (e.touches.length === 2) {
-      const [a, b] = touchPoints(e);
-      pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: zoom.scale, x: zoom.x, y: zoom.y, mid: fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) };
-      panStart = null;
-      drag = null;
-      tapStart = null;
-      lastTap = null;
-      return;
-    }
-    const isPanning = e.touches.length === 1 && zoom.scale > 1;
-    const t = e.touches[0]!;
-    tapStart = { x: t.clientX, y: t.clientY };
-    panStart = isPanning ? { touch: { x: t.clientX, y: t.clientY }, x: zoom.x, y: zoom.y } : null;
+const { zoomNow, isPinching, resetZoom, loadFullSize } = setUpZoom({
+  stage,
+  full,
+  current: () => current,
+  photoUrl,
+  cancelDrag: () => {
+    drag = null;
   },
-  { passive: true },
-);
-
-stage.addEventListener(
-  "touchmove",
-  (e) => {
-    if (pinch && e.touches.length === 2) {
-      e.preventDefault();
-      const [a, b] = touchPoints(e);
-      const scale = Math.min(MAX_ZOOM, Math.max(1, (pinch.scale * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.distance));
-      const mid = fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      const ratio = scale / pinch.scale;
-      const pan = clampPan(scale, mid.x - (pinch.mid.x - pinch.x) * ratio, mid.y - (pinch.mid.y - pinch.y) * ratio);
-      zoom = { scale, ...pan };
-      applyZoom();
-      if (scale > FULL_SIZE_ZOOM) loadFullSize();
-      return;
-    }
-    if (!panStart || e.touches.length !== 1) return;
-    e.preventDefault();
-    const t = e.touches[0]!;
-    const pan = clampPan(zoom.scale, panStart.x + t.clientX - panStart.touch.x, panStart.y + t.clientY - panStart.touch.y);
-    zoom = { scale: zoom.scale, ...pan };
-    applyZoom();
-  },
-  { passive: false },
-);
-
-function toggleZoomAt(p: Point) {
-  if (zoom.scale > 1) {
-    resetZoom();
-    return;
-  }
-  const spot = fromStageCentre(p);
-  const pan = clampPan(DOUBLE_TAP_ZOOM, spot.x * (1 - DOUBLE_TAP_ZOOM), spot.y * (1 - DOUBLE_TAP_ZOOM));
-  zoom = { scale: DOUBLE_TAP_ZOOM, ...pan };
-  applyZoom();
-  loadFullSize();
-}
-
-function endTouch(e: TouchEvent) {
-  pinch = null;
-  panStart = null;
-  const t = e.changedTouches[0]!;
-  const isSingleTap = e.type === "touchend" && e.touches.length === 0 && tapStart !== null && Math.hypot(t.clientX - tapStart.x, t.clientY - tapStart.y) < TAP_SLOP;
-  const previous = lastTap;
-  tapStart = null;
-  lastTap = null;
-  if (isSingleTap) {
-    const isDoubleTap = previous !== null && e.timeStamp - previous.at < DOUBLE_TAP_MS && Math.hypot(t.clientX - previous.x, t.clientY - previous.y) < DOUBLE_TAP_DISTANCE;
-    if (isDoubleTap) toggleZoomAt({ x: t.clientX, y: t.clientY });
-    else lastTap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
-  }
-  if (e.touches.length === 0 && zoom.scale < ZOOM_SNAP_BACK) resetZoom();
-}
-stage.addEventListener("touchend", endTouch);
-stage.addEventListener("touchcancel", endTouch);
+});
 
 let drag: { start: Point; photo: Rect; active: boolean; samples: Sample[] } | null = null;
 stage.addEventListener("pointerdown", (e) => {
   const isFlightMoving = flight?.playState === "running";
-  const isBusy = zoom.scale > 1 || isFlightMoving || closing;
+  const isBusy = zoomNow().scale > 1 || isFlightMoving || closing;
   if (!e.isPrimary || isBusy) return;
   drag = { start: { x: e.clientX, y: e.clientY }, photo: restingPhoto(), active: false, samples: [] };
 });
 stage.addEventListener("pointermove", (e) => {
-  if (!drag || pinch) return;
+  if (!drag || isPinching()) return;
   const moved = { x: e.clientX - drag.start.x, y: e.clientY - drag.start.y };
   const isDownward = moved.y > CLOSE_DRAG_START && moved.y > Math.abs(moved.x);
   if (!drag.active && isDownward) {
@@ -706,356 +573,11 @@ viewer.addEventListener("keydown", (e) => {
   revealBar();
 });
 
-// ---- Comments
+const { showCommentCount, loadComments, commentsOpen, closeComments } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
 
-const commentCache = new Map<string, Comment[]>();
-const commentsUrl = (id: string) => `${photoUrl(id)}/comments`;
+const { syncLike, syncStar } = setUpReactions({ host, photoUrl, current: () => current });
 
-function showCommentCount(n: number) {
-  byId("comment-count").textContent = String(n);
-  byId("comments-btn-count").textContent = String(n);
-  commentsBtn.setAttribute("aria-label", `Comments, ${n}`);
-}
-
-function setCommentCount(n: number) {
-  figureOf(current!).dataset.comments = String(n);
-  showCommentCount(n);
-}
-
-async function loadComments() {
-  const id = current!.dataset.id!;
-  if (!commentCache.has(id)) {
-    const res = await fetch(commentsUrl(id));
-    if (!res.ok) return;
-    commentCache.set(id, ((await res.json()) as { comments: Comment[] }).comments);
-  }
-  if (current!.dataset.id !== id) return;
-  const comments = commentCache.get(id)!;
-  commentsBox.replaceChildren(...comments.map((c) => commentRow(id, c)));
-  setCommentCount(comments.length);
-}
-
-function commentRow(photoId: string, c: Comment): HTMLElement {
-  const row = document.createElement("div");
-  row.className = "comment";
-  const avatar = document.createElement("span");
-  avatar.className = "avatar";
-  avatar.setAttribute("aria-hidden", "true");
-  avatar.textContent = commentInitials(c.guest_name);
-  const text = document.createElement("p");
-  const by = document.createElement("span");
-  by.className = "by";
-  by.textContent = c.guest_name;
-  text.append(by, document.createTextNode(c.body));
-  row.append(avatar, text);
-  if (c.created_at) {
-    const when = document.createElement("time");
-    when.dateTime = new Date(c.created_at).toISOString();
-    when.textContent = recentTime(c.created_at, Date.now());
-    row.append(when);
-  }
-  if (host.isHost) {
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "secondary";
-    del.textContent = "Delete";
-    del.setAttribute("aria-label", "Delete comment");
-    del.addEventListener("click", async () => {
-      const res = await fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" });
-      if (!res.ok) return;
-      row.remove();
-      const left = commentCache.get(photoId)!.filter((x) => x.id !== c.id);
-      commentCache.set(photoId, left);
-      if (current!.dataset.id === photoId) setCommentCount(left.length);
-    });
-    row.append(del);
-  }
-  return row;
-}
-
-function commentsOpen(): boolean {
-  return commentsPanel.classList.contains("open");
-}
-
-function openComments() {
-  commentsPanel.classList.add("open");
-  commentsScrim.hidden = false;
-  loadComments();
-  commentInput.focus();
-}
-
-function closeComments() {
-  if (!commentsOpen()) return;
-  commentsPanel.classList.remove("open");
-  commentsPanel.style.bottom = "";
-  commentsScrim.hidden = true;
-  commentsBtn.focus();
-}
-
-function placeCommentsAboveKeyboard() {
-  const vv = window.visualViewport;
-  const offset = vv && !wide.matches ? keyboardOffset(window.innerHeight, vv) : 0;
-  commentsPanel.style.bottom = offset ? `${offset}px` : "";
-}
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", placeCommentsAboveKeyboard);
-  window.visualViewport.addEventListener("scroll", placeCommentsAboveKeyboard);
-}
-
-commentsBtn.addEventListener("click", openComments);
-commentsScrim.addEventListener("click", closeComments);
-byId("comments-close").addEventListener("click", closeComments);
-
-let commentsStartY: number | null = null;
-function endCommentsDrag(e: PointerEvent) {
-  if (commentsStartY === null) return;
-  const dy = e.clientY - commentsStartY;
-  commentsStartY = null;
-  if (e.type === "pointerup" && dy > SWIPE_DISTANCE) {
-    commentsPanel.style.transform = "";
-    closeComments();
-    return;
-  }
-  commentsPanel.classList.add("springing");
-  commentsPanel.style.transform = "";
-  setTimeout(() => commentsPanel.classList.remove("springing"), SPRING_MS);
-}
-commentsPanel.addEventListener("pointerdown", (e) => {
-  if (wide.matches) return;
-  commentsPanel.classList.remove("springing");
-  commentsStartY = e.clientY;
-});
-// On window, so a mouse drag that leaves the panel still moves and ends it.
-window.addEventListener("pointermove", (e) => {
-  if (commentsStartY === null) return;
-  const dy = e.clientY - commentsStartY;
-  commentsPanel.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
-});
-window.addEventListener("pointerup", endCommentsDrag);
-window.addEventListener("pointercancel", endCommentsDrag);
-commentsPanel.addEventListener("keydown", (e) => {
-  if (e.key !== "Tab" || wide.matches) return;
-  const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button")].filter((el) => !(el as HTMLButtonElement).disabled);
-  const first = stops[0]!;
-  const last = stops[stops.length - 1]!;
-  if (e.shiftKey && document.activeElement === first) {
-    e.preventDefault();
-    last.focus();
-  } else if (!e.shiftKey && document.activeElement === last) {
-    e.preventDefault();
-    first.focus();
-  }
-});
-wide.addEventListener("change", () => {
-  if (!wide.matches) return;
-  commentsPanel.classList.remove("open");
-  commentsScrim.hidden = true;
-  if (current && viewer.open) loadComments();
-});
-
-function updateCommentCount() {
-  const length = commentInput.value.length;
-  const count = byId("comment-chars");
-  count.hidden = length < commentInput.maxLength - COMMENT_COUNT_WARNING;
-  count.textContent = `${length} / ${commentInput.maxLength}`;
-}
-commentInput.addEventListener("input", updateCommentCount);
-
-const commentForm = byId<HTMLFormElement>("comment-form");
-commentForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!host.guest()) {
-    host.askName("What’s your name?", () => commentForm.requestSubmit());
-    return;
-  }
-  const id = current!.dataset.id!;
-  const button = commentForm.querySelector("button")!;
-  if (button.disabled) return;
-  const idleLabel = button.textContent;
-  button.disabled = true;
-  button.setAttribute("aria-busy", "true");
-  button.textContent = "Posting…";
-  let res: Response | null = null;
-  try {
-    res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: commentInput.value }) });
-  } catch {
-    res = null;
-  } finally {
-    button.disabled = false;
-    button.removeAttribute("aria-busy");
-    button.textContent = idleLabel;
-  }
-  if (!res || !res.ok) {
-    host.showToast("Couldn’t post the comment.");
-    return;
-  }
-  commentInput.value = "";
-  updateCommentCount();
-  const posted = (await res.json()) as Comment;
-  commentCache.get(id)?.push(posted);
-  if (current!.dataset.id === id) {
-    commentsBox.append(commentRow(id, posted));
-    setCommentCount(commentsBox.children.length);
-  }
-});
-
-// ---- Likes and highlights
-
-function syncLike() {
-  const src = figureOf(current!).querySelector<HTMLElement>("button.like")!;
-  const dst = byId("like-full");
-  dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed")!);
-  const count = src.querySelector(".n")!.textContent!;
-  dst.querySelector(".n")!.textContent = count;
-  byId("like-label").textContent = count === "1" ? "Like" : "Likes";
-}
-
-function syncStar() {
-  const dst = document.getElementById("star-full");
-  if (!dst) return;
-  const starred = figureOf(current!).dataset.starred === "1";
-  dst.setAttribute("aria-pressed", String(starred));
-}
-
-const HIGHLIGHT_NOTE_KEY = `highlight-note-${host.token}`;
-function announceFirstHighlight() {
-  if (localStorage.getItem(HIGHLIGHT_NOTE_KEY)) return;
-  localStorage.setItem(HIGHLIGHT_NOTE_KEY, "1");
-  const note = byId("highlight-note");
-  note.textContent = "Added to Highlights. Everyone at the event can see these.";
-  note.classList.add("show");
-  setTimeout(() => note.classList.remove("show"), HIGHLIGHT_NOTE_MS);
-}
-
-function isCurrent(figure: HTMLElement): boolean {
-  return !!current && figureOf(current) === figure;
-}
-
-async function toggleStar(figure: HTMLElement) {
-  const button = figure.querySelector<HTMLElement>("button.star")!;
-  const id = buttonOf(figure).dataset.id!;
-  const starred = figure.dataset.starred !== "1";
-  const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" });
-  if (!res.ok) return;
-  if (starred) figure.dataset.starred = "1";
-  else delete figure.dataset.starred;
-  button.setAttribute("aria-pressed", String(starred));
-  if (starred) announceFirstHighlight();
-  if (isCurrent(figure)) syncStar();
-  if (host.activeAlbum() === "starred") figure.hidden = !starred;
-  host.starChanged();
-}
-
-const LIKE_FORMAT = new Intl.NumberFormat("en");
-const likesInFlight = new Set<string>();
-async function toggleLike(figure: HTMLElement) {
-  if (!host.guest()) {
-    host.askName("What’s your name?", () => toggleLike(figure));
-    return;
-  }
-  const button = figure.querySelector<HTMLElement>("button.like")!;
-  const id = buttonOf(figure).dataset.id!;
-  if (likesInFlight.has(id)) return;
-  const countEl = button.querySelector(".n")!;
-  const wasLiked = button.getAttribute("aria-pressed") === "true";
-  const oldCount = countEl.textContent!;
-  const showLike = (isLiked: boolean, count: string) => {
-    button.setAttribute("aria-pressed", String(isLiked));
-    countEl.textContent = count;
-    host.setLikeLabel(figure);
-    if (isCurrent(figure)) syncLike();
-  };
-  showLike(!wasLiked, LIKE_FORMAT.format(Math.max(0, Number(oldCount.replace(/,/g, "")) + (wasLiked ? -1 : 1))));
-  likesInFlight.add(id);
-  try {
-    const res = await fetch(`${photoUrl(id)}/like`, { method: wasLiked ? "DELETE" : "POST" });
-    if (!res.ok) {
-      showLike(wasLiked, oldCount);
-      return;
-    }
-    const data = (await res.json()) as { liked: boolean; count: number };
-    showLike(data.liked, LIKE_FORMAT.format(data.count));
-  } catch {
-    showLike(wasLiked, oldCount);
-  } finally {
-    likesInFlight.delete(id);
-  }
-}
-
-document.addEventListener("like-photo", (e) => toggleLike((e as CustomEvent<HTMLElement>).detail));
-document.addEventListener("star-photo", (e) => toggleStar((e as CustomEvent<HTMLElement>).detail));
-document.getElementById("star-full")?.addEventListener("click", () => toggleStar(figureOf(current!)));
-const likersSheet = byId<HTMLDialogElement>("likers-sheet");
-async function showLikers() {
-  const count = byId("like-full").querySelector(".n")!.textContent;
-  if (count === "0") return;
-  const res = await fetch(`${photoUrl(current!.dataset.id!)}/like`);
-  if (!res.ok) return;
-  const { names } = (await res.json()) as { names: string[] };
-  byId("likers").replaceChildren(
-    ...names.map((name) => {
-      const item = document.createElement("li");
-      item.textContent = name;
-      return item;
-    }),
-  );
-  if (!likersSheet.open) likersSheet.showModal();
-}
-byId("likers-close").addEventListener("click", () => likersSheet.close());
-likersSheet.addEventListener("click", (e) => {
-  if (e.target === likersSheet) likersSheet.close();
-});
-byId("like-full").addEventListener("click", (e) => {
-  const tappedCount = (e.target as HTMLElement).closest(".n") !== null;
-  if (tappedCount) showLikers();
-  else toggleLike(figureOf(current!));
-});
-
-// ---- Download
-
-const downloadLink = byId<HTMLAnchorElement>("download");
-let isSavingPhoto = false;
-let startedFetch: { url: string; response: Promise<Response> } | null = null;
-
-// Safari drops the tap's permission for the share sheet if the original takes too long, so start early.
-function fetchOriginal(url: string) {
-  if (startedFetch?.url === url) return startedFetch.response;
-  const response = fetch(url);
-  response.catch(() => {});
-  startedFetch = { url, response };
-  return response;
-}
-
-downloadLink.addEventListener("pointerdown", () => {
-  if (!canShareFiles || isSavingPhoto) return;
-  fetchOriginal(downloadLink.href);
-});
-
-downloadLink.addEventListener("click", async (e) => {
-  if (!canShareFiles) return;
-  e.preventDefault();
-  if (isSavingPhoto) return;
-  isSavingPhoto = true;
-  downloadLink.setAttribute("aria-busy", "true");
-  downloadLink.classList.add("busy");
-  const url = downloadLink.href;
-  try {
-    const response = await fetchOriginal(url);
-    if (!response.ok) throw new Error("fetch failed");
-    const blob = await response.blob();
-    const fallbackName = `${current!.dataset.id!.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;
-    const file = new File([blob], downloadLink.download || fallbackName, { type: blob.type });
-    await navigator.share({ files: [file] });
-  } catch (error) {
-    if (error instanceof Error && error.name === "AbortError") return;
-    window.location.href = `${url}?download=1`;
-  } finally {
-    startedFetch = null;
-    isSavingPhoto = false;
-    downloadLink.removeAttribute("aria-busy");
-    downloadLink.classList.remove("busy");
-  }
-});
+setUpSave(() => current);
 
 // ---- Photo links
 
@@ -1116,56 +638,7 @@ document.getElementById("use-as-cover")?.addEventListener("click", async (e) => 
   host.showToast(res.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
 });
 
-// ---- Add to album (host)
-const albumSheet = document.getElementById("album-pick-sheet") as HTMLDialogElement | null;
-if (albumSheet) {
-  const list = byId("album-pick-list");
-  const albumTabs = () => [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")].filter((t) => /^[0-9]+$/.test(t.dataset.album!));
-  const fillAlbumList = () => {
-    const figure = figureOf(current!);
-    const tabs = albumTabs();
-    byId("album-pick-empty").hidden = tabs.length > 0;
-    list.replaceChildren(
-      ...tabs.map((tab) => {
-        const button = document.createElement("button");
-        const isIn = figure.dataset.album === tab.dataset.album;
-        button.type = "button";
-        button.className = "secondary album-choice";
-        button.dataset.album = tab.dataset.album;
-        button.setAttribute("aria-pressed", String(isIn));
-        button.textContent = (isIn ? "✓ " : "") + (tab.textContent ?? "").trim();
-        const item = document.createElement("li");
-        item.append(button);
-        return item;
-      }),
-    );
-  };
-  byId("add-to-album").addEventListener("click", () => {
-    fillAlbumList();
-    albumSheet.showModal();
-  });
-  byId("album-pick-close").addEventListener("click", () => albumSheet.close());
-  albumSheet.addEventListener("click", (e) => {
-    if (e.target === albumSheet) albumSheet.close();
-  });
-  list.addEventListener("click", async (e) => {
-    const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button.album-choice");
-    if (!button) return;
-    const figure = figureOf(current!);
-    const isIn = figure.dataset.album === button.dataset.album;
-    const album = isIn ? null : Number(button.dataset.album);
-    const res = await whileBusy(button, () =>
-      fetch(`${photoUrl(current!.dataset.id!)}/album`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ album }) }),
-    );
-    if (!res.ok) {
-      host.showToast("Couldn’t change the album.");
-      return;
-    }
-    figure.dataset.album = album === null ? "" : String(album);
-    albumSheet.close();
-    host.showToast(album === null ? "Removed from album" : "Added to album");
-  });
-}
+setUpAlbumPick({ host, photoUrl, current: () => current });
 
 // ---- Delete
 
