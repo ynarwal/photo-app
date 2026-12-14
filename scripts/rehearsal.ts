@@ -12,6 +12,10 @@ const TINY_JPEG = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
+const VIEWERS = 20;
+const GRID_THUMBS = 60;
+const THUMB_URL_PATTERN = /\/e\/[^/"]+\/photos\/[0-9a-f-]{36}\/thumb/g;
+
 export type RehearsalConfig = {
   site: string;
   eventLink: string;
@@ -19,17 +23,27 @@ export type RehearsalConfig = {
   photosPerGuest?: number;
   durationMs?: number;
   slowMs?: number;
+  viewers?: number;
 };
-export type RehearsalReport = { total: number; failed: number; slow: number; slowMs: number };
+export type GridTimings = { viewers: number; thumbs: number; failed: number; p50Ms: number; p95Ms: number };
+export type RehearsalReport = { total: number; failed: number; slow: number; slowMs: number; grid: GridTimings };
 type Fetch = (request: Request) => Promise<Response>;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function percentile(sorted: number[], p: number): number {
+  if (sorted.length === 0) return 0;
+  const rank = Math.ceil((p / 100) * sorted.length);
+  return sorted[Math.max(rank, 1) - 1];
+}
+
 export function formatReport(report: RehearsalReport): string {
+  const grid = report.grid;
   return [
     `Total requests: ${report.total}`,
     `Failed requests: ${report.failed}`,
     `Slow requests (over ${report.slowMs} ms): ${report.slow}`,
+    `Grid load (page + first ${GRID_THUMBS} thumbnails, ${grid.viewers} guests): p50 ${grid.p50Ms} ms, p95 ${grid.p95Ms} ms, ${grid.failed} failed`,
   ].join("\n");
 }
 
@@ -42,7 +56,14 @@ export async function runRehearsal(config: RehearsalConfig, fetchFn: Fetch = fet
   const match = EVENT_LINK_PATTERN.exec(new URL(config.eventLink).pathname);
   if (!match) throw new Error("event link must look like https://host/e/<token>");
   const eventUrl = `${site}/e/${match[1]}`;
-  const report: RehearsalReport = { total: 0, failed: 0, slow: 0, slowMs };
+  const viewers = config.viewers ?? VIEWERS;
+  const report: RehearsalReport = {
+    total: 0,
+    failed: 0,
+    slow: 0,
+    slowMs,
+    grid: { viewers, thumbs: 0, failed: 0, p50Ms: 0, p95Ms: 0 },
+  };
 
   async function timed(request: Request, expectedStatus: number): Promise<void> {
     const started = Date.now();
@@ -71,7 +92,39 @@ export async function runRehearsal(config: RehearsalConfig, fetchFn: Fetch = fet
     }
   }
 
+  async function okStatus(request: Request): Promise<boolean> {
+    try {
+      const response = await fetchFn(request);
+      await response.arrayBuffer();
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async function loadGrid(index: number): Promise<number> {
+    const headers = { cookie: `guest_name=${encodeURIComponent(`Rehearsal viewer ${index + 1}`)}` };
+    const started = Date.now();
+    let html = "";
+    try {
+      const page = await fetchFn(new Request(eventUrl, { headers }));
+      html = await page.text();
+      if (!page.ok) report.grid.failed += 1;
+    } catch {
+      report.grid.failed += 1;
+    }
+    const thumbPaths = [...new Set(html.match(THUMB_URL_PATTERN) ?? [])].slice(0, GRID_THUMBS);
+    const results = await Promise.all(thumbPaths.map((path) => okStatus(new Request(`${site}${path}`, { headers }))));
+    report.grid.thumbs += thumbPaths.length;
+    report.grid.failed += results.filter((ok) => !ok).length;
+    return Date.now() - started;
+  }
+
   await Promise.all(Array.from({ length: guests }, (_, i) => guest(i)));
+  const loadTimes = await Promise.all(Array.from({ length: viewers }, (_, i) => loadGrid(i)));
+  loadTimes.sort((a, b) => a - b);
+  report.grid.p50Ms = percentile(loadTimes, 50);
+  report.grid.p95Ms = percentile(loadTimes, 95);
   return report;
 }
 
@@ -81,7 +134,7 @@ if (process.argv[1]?.endsWith("rehearsal.ts")) {
     console.error("Usage: npm run rehearsal -- <site url> <test event link>");
     process.exit(1);
   }
-  console.log(`Rehearsing ${GUESTS} guests x ${PHOTOS_PER_GUEST} photos over ${DURATION_MS / 60000} minutes against ${site}`);
+  console.log(`Rehearsing ${GUESTS} guests x ${PHOTOS_PER_GUEST} photos over ${DURATION_MS / 60000} minutes against ${site}, then ${VIEWERS} guests load the grid`);
   runRehearsal({ site, eventLink }).then(
     (report) => {
       console.log(formatReport(report));
