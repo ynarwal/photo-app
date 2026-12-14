@@ -90,9 +90,9 @@ async function hashSources(texts: string[]): Promise<string> {
 // Inline scripts and handlers run only if the app registered them with `trusted`. Styles stay open.
 // With `anyTrustedScript`, every registered script is allowed too, for a page whose body is not written yet.
 export async function contentSecurityPolicy(page: string, anyTrustedScript = false): Promise<string> {
-  const onPageScripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1]).filter((code) => TRUSTED_CODE.has(code));
+  const onPageScripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1] ?? "").filter((code) => TRUSTED_CODE.has(code));
   const scripts = anyTrustedScript ? [...onPageScripts, ...TRUSTED_CODE] : onPageScripts;
-  const onPage = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1])).filter((code) => TRUSTED_CODE.has(code));
+  const onPage = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1] ?? "")).filter((code) => TRUSTED_CODE.has(code));
   // Photo tiles are added after load, so allow every registered handler, not only those on the page.
   const handlers = [...new Set([...onPage, ...TRUSTED_CODE])];
   return [

@@ -108,7 +108,7 @@ function row(message: Message): HTMLLIElement {
   };
   showSpeed();
   speed.addEventListener("click", () => {
-    const next = SPEEDS[(SPEEDS.indexOf(savedSpeed()) + 1) % SPEEDS.length];
+    const next = SPEEDS[(SPEEDS.indexOf(savedSpeed()) + 1) % SPEEDS.length] ?? 1;
     localStorage.setItem(SPEED_KEY, String(next));
     for (const other of list.querySelectorAll<HTMLAudioElement>("audio")) other.playbackRate = next;
     for (const button of list.querySelectorAll<HTMLButtonElement>("button.speed")) {

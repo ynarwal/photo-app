@@ -52,7 +52,7 @@ describe("content security policy", () => {
       const res = await exports.default.fetch(`https://example.com${path}`);
       const page = await res.text();
       const csp = res.headers.get("content-security-policy") ?? "";
-      const scripts = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      const scripts = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? "");
       expect(scripts.length, path).toBeGreaterThan(0);
       for (const code of scripts) expect(csp, path).toContain(await hashOf(code));
     }

@@ -143,17 +143,18 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
     .map((photo) => `<figure><img class="thumb loaded" src="/e/demo/photos/${photo.id}/thumb" alt=""></figure>`)
     .join("");
   const miniBand = `<div class="mini-band">${escapeHtml(event.name)}</div>`;
-  const miniTile = (index: number, className = "") =>
-    `<img class="${className}" src="/e/demo/photos/${SAMPLE_PHOTOS[index].id}/thumb" alt="">`;
+  const miniTile = (photoId: string, className = "") => `<img class="${className}" src="/e/demo/photos/${photoId}/thumb" alt="">`;
   const miniGrid = (cells: string) => `<div class="mini-grid">${cells}</div>`;
-  const oldTiles = [1, 2, 3, 4, 5, 6].map((index) => miniTile(index)).join("");
+  const oldTiles = SAMPLE_PHOTOS.slice(1, 7)
+    .map((photo) => miniTile(photo.id))
+    .join("");
   const screens = [
     `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div>
 <div class="mini-sheet"><div class="mini-field">Maya</div><div class="mini-btn">Join</div></div>`,
     `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div>
 <div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
 <div class="mini-shutter"></div>`,
-    `${miniBand}${miniGrid(miniTile(0, "landed") + oldTiles)}`,
+    `${miniBand}${miniGrid(miniTile(SAMPLE_PHOTOS[0].id, "landed") + oldTiles)}`,
   ];
   const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure><p>${text}</p></li>`).join("");
   const slideshowScreen = `<div class="mini-slide"><img src="/e/demo/photos/${SAMPLE_PHOTOS[0].id}/thumb" alt=""><div class="mini-slide-corner"><b>${escapeHtml(event.name)}</b><span class="mini-qr"></span></div></div>`;

@@ -100,16 +100,18 @@ it("themes pages with dark and light palettes, pill buttons and an accent focus 
   expect(page).toContain("input:focus { outline: none; border-color: var(--accent); }");
 });
 
+function channel(hex: string, start: number) {
+  const c = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
 function luminance(hex: string) {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
 }
 
 function contrast(a: string, b: string) {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  const hi = Math.max(luminance(a), luminance(b));
+  const lo = Math.min(luminance(a), luminance(b));
   return (hi + 0.05) / (lo + 0.05);
 }
 
@@ -119,8 +121,9 @@ function vars(block: string) {
 
 function resolve(all: Record<string, string>, name: string): string {
   const value = all[name];
-  const ref = value.match(/^var\(--([\w-]+)\)$/);
-  return ref ? resolve(all, ref[1]) : value;
+  if (value === undefined) throw new Error(`--${name} is not defined`);
+  const ref = value.match(/^var\(--([\w-]+)\)$/)?.[1];
+  return ref ? resolve(all, ref) : value;
 }
 
 it("keeps accent fills and links at 4.5:1 contrast in both schemes", async () => {

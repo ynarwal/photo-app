@@ -90,7 +90,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
   await env.DB.prepare("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, now).run();
 
   const token = randomToken();
-  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+  const code = String(new DataView(crypto.getRandomValues(new Uint8Array(4)).buffer).getUint32(0) % 1_000_000).padStart(6, "0");
   await env.DB.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES (?, ?, ?, ?)")
     .bind(await hashToken(token), email, Date.now() + LOGIN_TOKEN_TTL_MS, code)
     .run();

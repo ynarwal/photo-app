@@ -190,7 +190,9 @@ async function thumbSize(width: number, height: number): Promise<{ width: number
     decodeHeic: async () => ({}),
   };
   await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-  return canvases[1];
+  const thumb = canvases[1];
+  if (!thumb) throw new Error("no thumbnail was drawn");
+  return thumb;
 }
 
 it("sizes the thumbnail by its short side", async () => {
@@ -255,7 +257,9 @@ async function displaySize(width: number, height: number): Promise<{ width: numb
     decodeHeic: async () => ({}),
   };
   await prepareFile(tools, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-  return canvases[0];
+  const display = canvases[0];
+  if (!display) throw new Error("no display image was drawn");
+  return display;
 }
 
 it("keeps ordinary photos at 1600px on the long side", async () => {
