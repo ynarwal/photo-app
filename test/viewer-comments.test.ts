@@ -1,13 +1,9 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { commentInitials, keyboardOffset, photoAlt, recentTime } from "../src/comment-format";
+import { commentInitials, keyboardOffset, photoAlt } from "../src/comment-format";
 
 const ORIGIN = "https://example.com";
-const NOW = Date.UTC(2026, 5, 10, 12, 0, 0);
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
 
 async function viewerScript(page: string): Promise<string> {
   const url = /src="(\/assets\/viewer\.[0-9a-f]+\.js)"/.exec(page)![1]!;

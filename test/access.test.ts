@@ -96,7 +96,6 @@ const COVERED_ROUTES = [
 ];
 
 let aId = 0;
-let bId = 0;
 let cId = 0;
 let aComment = 0;
 let aAlbum = 0;
@@ -133,7 +132,7 @@ async function makeEvent(host: string, name: string, token: string, photo: strin
 
 beforeAll(async () => {
   aId = await makeEvent("access-a@example.com", SECRET_NAME, A_TOKEN, A_PHOTO);
-  bId = await makeEvent("access-b@example.com", "Party B", B_TOKEN, B_PHOTO);
+  await makeEvent("access-b@example.com", "Party B", B_TOKEN, B_PHOTO);
   const comment = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
     .bind(A_PHOTO, "Ann", "hello", Date.now())
     .first<{ id: number }>();

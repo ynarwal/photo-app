@@ -1,7 +1,7 @@
 import { newShareToken } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
 import { emailBody } from "./email";
-import { SHARE_ORIGIN, badRequest, formatCount, formatEventDate, html, notFound, photoCount } from "./html";
+import { SHARE_ORIGIN, badRequest, formatCount, formatEventDate, notFound, photoCount } from "./html";
 import { renderAuthPage } from "./layout";
 import { REVEALED_SQL } from "./reveal";
 
