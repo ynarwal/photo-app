@@ -6,6 +6,7 @@
 import { dayLabel, photoAlt } from "../comment-format";
 import { whileBusy } from "./_busy";
 import { checkDelayMs } from "./_check-delay";
+import { mapFewAtATime } from "./_few-at-a-time";
 import { showToast } from "./_toast";
 
 type PageConfig = {
@@ -865,6 +866,7 @@ document.getElementById("invite-someone")?.addEventListener("click", async (e) =
 
 // Select mode
 const SHARE_MAX = 10;
+const SHARE_FETCHES_AT_ONCE = 3;
 const selectBar = byId("selectbar");
 const selectToggle = byId("select-toggle");
 const shareButton = byId<HTMLButtonElement>("selected-share");
@@ -978,21 +980,28 @@ shareButton.addEventListener("click", async () => {
   shareButton.disabled = true;
   shareButton.classList.add("busy");
   shareButton.setAttribute("aria-busy", "true");
+  const ids = selectedIds();
+  let readyFiles = 0;
+  const showProgress = () => {
+    shareButton.textContent = `Preparing ${readyFiles} of ${ids.length}`;
+  };
+  showProgress();
   try {
-    const files = await Promise.all(
-      selectedIds().map(async (id) => {
-        const response = await fetch(`/e/${TOKEN}/photos/${id}/original`);
-        if (!response.ok) throw new Error("fetch failed");
-        const blob = await response.blob();
-        const saveName = grid.querySelector<HTMLElement>(`button.open[data-id="${id}"]`)?.dataset.saveName;
-        return new File([blob], saveName ?? id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
-      }),
-    );
+    const files = await mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
+      const response = await fetch(`/e/${TOKEN}/photos/${id}/original`);
+      if (!response.ok) throw new Error("fetch failed");
+      const blob = await response.blob();
+      readyFiles++;
+      showProgress();
+      const saveName = grid.querySelector<HTMLElement>(`button.open[data-id="${id}"]`)?.dataset.saveName;
+      return new File([blob], saveName ?? id.slice(0, 8) + "." + (blob.type.split("/")[1] || "jpg"), { type: blob.type });
+    });
     await navigator.share({ files });
   } catch (error) {
     if (error instanceof Error && error.name === "AbortError") return;
     showToast("Couldn’t share the photos. Try again.");
   } finally {
+    shareButton.textContent = "Share";
     shareButton.disabled = false;
     shareButton.classList.remove("busy");
     shareButton.removeAttribute("aria-busy");
