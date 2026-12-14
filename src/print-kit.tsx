@@ -3,7 +3,8 @@ import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage } from "./layout";
 import { WRAPPERS, parseWrapper } from "./wrapper";
-import { AppBar, type OwnedEvent } from "./host";
+import { AppBar } from "./host-layout";
+import type { OwnedEvent } from "./host";
 import { attachmentHeader, slug } from "./photos";
 
 export const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;

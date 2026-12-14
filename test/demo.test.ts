@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { SAMPLE_PHOTOS } from "../src/demo";
+import { SAMPLE_PHOTOS } from "../src/demo-photos";
 
 const ORIGIN = "https://example.com";
 const FIRST = SAMPLE_PHOTOS[0]!;

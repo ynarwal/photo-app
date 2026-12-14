@@ -1,0 +1,224 @@
+import { commentInitials, keyboardOffset, recentTime } from "../comment-format";
+
+type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
+
+type CommentsHost = {
+  host: Window["viewerHost"];
+  photoUrl(id: string): string;
+  current(): HTMLElement | undefined;
+  viewer: HTMLDialogElement;
+  wide: MediaQueryList;
+};
+
+const SWIPE_DISTANCE = 50;
+const COMMENT_COUNT_WARNING = 50;
+const SPRING_MS = 200;
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function figureOf(button: HTMLElement): HTMLElement {
+  return button.closest("figure")!;
+}
+
+export function setUpComments({ host, photoUrl, current, viewer, wide }: CommentsHost) {
+  const commentsPanel = byId("comments-panel");
+  const commentsScrim = byId("comments-scrim");
+  const commentsBtn = byId("comments-btn");
+  const commentsBox = byId("comments");
+  const commentInput = byId<HTMLInputElement>("comment-input");
+
+  const commentCache = new Map<string, Comment[]>();
+  const commentsUrl = (id: string) => `${photoUrl(id)}/comments`;
+
+  function showCommentCount(n: number) {
+    byId("comment-count").textContent = String(n);
+    byId("comments-btn-count").textContent = String(n);
+    commentsBtn.setAttribute("aria-label", `Comments, ${n}`);
+  }
+
+  function setCommentCount(n: number) {
+    figureOf(current()!).dataset.comments = String(n);
+    showCommentCount(n);
+  }
+
+  async function loadComments() {
+    const id = current()!.dataset.id!;
+    if (!commentCache.has(id)) {
+      const res = await fetch(commentsUrl(id));
+      if (!res.ok) return;
+      commentCache.set(id, ((await res.json()) as { comments: Comment[] }).comments);
+    }
+    if (current()!.dataset.id !== id) return;
+    const comments = commentCache.get(id)!;
+    commentsBox.replaceChildren(...comments.map((c) => commentRow(id, c)));
+    setCommentCount(comments.length);
+  }
+
+  function commentRow(photoId: string, c: Comment): HTMLElement {
+    const row = document.createElement("div");
+    row.className = "comment";
+    const avatar = document.createElement("span");
+    avatar.className = "avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = commentInitials(c.guest_name);
+    const text = document.createElement("p");
+    const by = document.createElement("span");
+    by.className = "by";
+    by.textContent = c.guest_name;
+    text.append(by, document.createTextNode(c.body));
+    row.append(avatar, text);
+    if (c.created_at) {
+      const when = document.createElement("time");
+      when.dateTime = new Date(c.created_at).toISOString();
+      when.textContent = recentTime(c.created_at, Date.now());
+      row.append(when);
+    }
+    if (host.isHost) {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "secondary";
+      del.textContent = "Delete";
+      del.setAttribute("aria-label", "Delete comment");
+      del.addEventListener("click", async () => {
+        const res = await fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" });
+        if (!res.ok) return;
+        row.remove();
+        const left = commentCache.get(photoId)!.filter((x) => x.id !== c.id);
+        commentCache.set(photoId, left);
+        if (current()!.dataset.id === photoId) setCommentCount(left.length);
+      });
+      row.append(del);
+    }
+    return row;
+  }
+
+  function commentsOpen(): boolean {
+    return commentsPanel.classList.contains("open");
+  }
+
+  function openComments() {
+    commentsPanel.classList.add("open");
+    commentsScrim.hidden = false;
+    loadComments();
+    commentInput.focus();
+  }
+
+  function closeComments() {
+    if (!commentsOpen()) return;
+    commentsPanel.classList.remove("open");
+    commentsPanel.style.bottom = "";
+    commentsScrim.hidden = true;
+    commentsBtn.focus();
+  }
+
+  function placeCommentsAboveKeyboard() {
+    const vv = window.visualViewport;
+    const offset = vv && !wide.matches ? keyboardOffset(window.innerHeight, vv) : 0;
+    commentsPanel.style.bottom = offset ? `${offset}px` : "";
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", placeCommentsAboveKeyboard);
+    window.visualViewport.addEventListener("scroll", placeCommentsAboveKeyboard);
+  }
+
+  commentsBtn.addEventListener("click", openComments);
+  commentsScrim.addEventListener("click", closeComments);
+  byId("comments-close").addEventListener("click", closeComments);
+
+  let commentsStartY: number | null = null;
+  function endCommentsDrag(e: PointerEvent) {
+    if (commentsStartY === null) return;
+    const dy = e.clientY - commentsStartY;
+    commentsStartY = null;
+    if (e.type === "pointerup" && dy > SWIPE_DISTANCE) {
+      commentsPanel.style.transform = "";
+      closeComments();
+      return;
+    }
+    commentsPanel.classList.add("springing");
+    commentsPanel.style.transform = "";
+    setTimeout(() => commentsPanel.classList.remove("springing"), SPRING_MS);
+  }
+  commentsPanel.addEventListener("pointerdown", (e) => {
+    if (wide.matches) return;
+    commentsPanel.classList.remove("springing");
+    commentsStartY = e.clientY;
+  });
+  // On window, so a mouse drag that leaves the panel still moves and ends it.
+  window.addEventListener("pointermove", (e) => {
+    if (commentsStartY === null) return;
+    const dy = e.clientY - commentsStartY;
+    commentsPanel.style.transform = dy > 0 ? `translateY(${dy}px)` : "";
+  });
+  window.addEventListener("pointerup", endCommentsDrag);
+  window.addEventListener("pointercancel", endCommentsDrag);
+  commentsPanel.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || wide.matches) return;
+    const stops = [...commentsPanel.querySelectorAll<HTMLElement>("input, button")].filter((el) => !(el as HTMLButtonElement).disabled);
+    const first = stops[0]!;
+    const last = stops[stops.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  });
+  wide.addEventListener("change", () => {
+    if (!wide.matches) return;
+    commentsPanel.classList.remove("open");
+    commentsScrim.hidden = true;
+    if (current() && viewer.open) loadComments();
+  });
+
+  function updateCommentCount() {
+    const length = commentInput.value.length;
+    const count = byId("comment-chars");
+    count.hidden = length < commentInput.maxLength - COMMENT_COUNT_WARNING;
+    count.textContent = `${length} / ${commentInput.maxLength}`;
+  }
+  commentInput.addEventListener("input", updateCommentCount);
+
+  const commentForm = byId<HTMLFormElement>("comment-form");
+  commentForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!host.guest()) {
+      host.askName("What’s your name?", () => commentForm.requestSubmit());
+      return;
+    }
+    const id = current()!.dataset.id!;
+    const button = commentForm.querySelector("button")!;
+    if (button.disabled) return;
+    const idleLabel = button.textContent;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    button.textContent = "Posting…";
+    let res: Response | null = null;
+    try {
+      res = await fetch(commentsUrl(id), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ body: commentInput.value }) });
+    } catch {
+      res = null;
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = idleLabel;
+    }
+    if (!res || !res.ok) {
+      host.showToast("Couldn’t post the comment.");
+      return;
+    }
+    commentInput.value = "";
+    updateCommentCount();
+    const posted = (await res.json()) as Comment;
+    commentCache.get(id)?.push(posted);
+    if (current()!.dataset.id === id) {
+      commentsBox.append(commentRow(id, posted));
+      setCommentCount(commentsBox.children.length);
+    }
+  });
+
+  return { showCommentCount, loadComments, commentsOpen, closeComments };
+}

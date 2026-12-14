@@ -4,7 +4,8 @@ import { landingPage } from "./pages/landing";
 import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
-import { createEvent, hostHome, hostRoute, newEventForm } from "./host";
+import { hostHome, hostRoute, newEventForm } from "./host";
+import { createEvent } from "./host-new-event";
 import {
   EVENT_MANIFEST_PATH_PATTERN,
   EVENT_PATH_PATTERN,

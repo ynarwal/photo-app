@@ -3,7 +3,7 @@
 // Uploads real photographs for the sample event and landing page to demo/<sample id>/ in R2.
 // Only use photos you have the right to publish: your own, or CC0.
 //
-// The folder holds JPEGs sorted by name, matching the order of SAMPLE_PHOTOS in src/demo.tsx.
+// The folder holds JPEGs sorted by name, matching the order of SAMPLE_PHOTOS in src/demo-photos.tsx.
 // Either provide 01.jpg, 02.jpg, ... and the script makes the sizes with macOS's `sips`,
 // or provide pre-sized 01-thumb.jpg and 01-display.jpg next to 01.jpg.
 import { execFileSync } from "node:child_process";
@@ -11,8 +11,8 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-// demo.tsx has JSX, which node can't load, so read the ids out of it.
-const DEMO_SOURCE = readFileSync(join(import.meta.dirname, "../src/demo.tsx"), "utf8");
+// Node can't load .tsx files, so read the ids out of the source.
+const DEMO_SOURCE = readFileSync(join(import.meta.dirname, "../src/demo-photos.tsx"), "utf8");
 const SAMPLE_PHOTOS = [...DEMO_SOURCE.matchAll(/^ {2}\{ id: sampleId\((\d+)\),/gm)].map((m) => ({
   id: `00000000-0000-4000-8000-${m[1]!.padStart(12, "0")}`,
 }));

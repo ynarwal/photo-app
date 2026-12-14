@@ -1,4 +1,3 @@
-import { removePhoto } from "./host";
 import { SELECTION_MAX } from "./event-body";
 import { COMMENT_MAX } from "./event-viewer";
 import { eventHost, type EventHost } from "./auth";
@@ -235,5 +234,19 @@ async function deleteAllowed(env: Env, event: EventRow, host: EventHost | null, 
     .bind(gid, id, event.id)
     .run();
   if (dropped.meta.changes === 0) return denied();
+  return new Response(null, { status: 204 });
+}
+
+export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
+  const [, , , , , deleted] = await env.DB.batch([
+    env.DB.prepare("UPDATE events SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?").bind(event.id, id),
+    env.DB.prepare("DELETE FROM photo_reports WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
+    env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
+    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
+    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(id, event.id),
+    env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id),
+  ]);
+  if (deleted!.meta.changes === 0) return notFound();
+  await env.PHOTOS.delete([`events/${event.id}/${id}/original`, `events/${event.id}/${id}/thumb`, `events/${event.id}/${id}/display`]);
   return new Response(null, { status: 204 });
 }

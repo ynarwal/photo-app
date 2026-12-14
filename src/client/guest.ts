@@ -3,13 +3,20 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
-import { dayLabel, photoAlt } from "../comment-format";
+import { dayLabel } from "../comment-format";
+import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./_after-upload";
+import { setUpAlbumSheets } from "./_album-sheets";
 import { whileBusy } from "./_busy";
+import { setUpChallenges } from "./_challenges";
 import { checkDelayMs } from "./_check-delay";
+import { createCounter } from "./_counter";
 import { setUpGridKeys } from "./_grid-keys";
 import { setUpGuestSheets } from "./_guest-sheets";
+import { watchForReveal } from "./_reveal-fill";
+import { setUpScrollRestore } from "./_scroll-restore";
 import { setUpSelectMode } from "./_select-mode";
 import { watchThumbnails } from "./_thumbnails";
+import { fetchTiles, labelTiles, setLikeLabel } from "./_tiles";
 import { showToast } from "./_toast";
 
 type PageConfig = {
@@ -128,15 +135,6 @@ meButton.addEventListener("click", () => {
 byId("me-close").addEventListener("click", () => meSheet.close());
 
 const grid = byId("grid");
-// The server doesn't know the guest's time zone, so the time joins the alt text here.
-function labelTiles(tiles: Iterable<Element>): void {
-  for (const tile of tiles) {
-    for (const button of tile.querySelectorAll<HTMLElement>("button.open")) {
-      const img = button.querySelector("img");
-      if (img) img.alt = photoAlt(button.dataset.name ?? "", Number(button.dataset.at));
-    }
-  }
-}
 labelTiles([grid]);
 
 function gridFigures(): HTMLElement[] {
@@ -397,45 +395,7 @@ addEventListener("online", () => {
 });
 gridEndWatcher.observe(gridEnd);
 
-const SCROLL_KEY = "scroll-" + TOKEN;
-const SCROLL_SAVE_MS = 200;
-let scrollTimer = 0;
-history.scrollRestoration = "manual";
-function saveScroll(): void {
-  sessionStorage.setItem(SCROLL_KEY, String(Math.round(scrollY)));
-}
-addEventListener("pagehide", saveScroll);
-addEventListener(
-  "scroll",
-  () => {
-    clearTimeout(scrollTimer);
-    scrollTimer = setTimeout(saveScroll, SCROLL_SAVE_MS);
-  },
-  { passive: true },
-);
-const MAX_PAGE_SIZE = 600;
-async function restoreScroll(): Promise<void> {
-  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  const isBack = navigation?.type === "back_forward";
-  const saved = Number(sessionStorage.getItem(SCROLL_KEY));
-  if (!isBack || !(saved > 0)) return;
-  const WATCHER_MARGIN_SCREENS = 2;
-  const missingHeight = saved + innerHeight * (1 + WATCHER_MARGIN_SCREENS) - document.documentElement.scrollHeight;
-  const tile = grid.querySelector("figure");
-  const columns = getComputedStyle(byId("roll")).gridTemplateColumns.split(" ").length;
-  const tileHeight = tile?.getBoundingClientRect().height ?? 0;
-  if (unloaded > 0 && missingHeight > 0 && tileHeight > 0) {
-    const wanted = Math.ceil(missingHeight / tileHeight) * columns;
-    await loadMore(Math.min(Math.max(wanted, config.pageSize), MAX_PAGE_SIZE));
-  }
-  while (unloaded > 0 && document.documentElement.scrollHeight < saved + innerHeight) {
-    const before = serverLoaded;
-    await loadMore();
-    if (serverLoaded === before) break;
-  }
-  scrollTo(0, saved);
-}
-restoreScroll();
+setUpScrollRestore({ TOKEN, grid, pageSize: config.pageSize, unloaded: () => unloaded, serverLoaded: () => serverLoaded, loadMore });
 
 for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
   input.addEventListener("change", () => {
@@ -486,103 +446,12 @@ function syncStarTab(): void {
   }
 }
 
-// Albums
-const albumNameSheet = document.getElementById("album-name-sheet") as HTMLDialogElement | null;
-const albumNameInput = document.getElementById("album-name-input") as HTMLInputElement | null;
-const albumNameError = document.getElementById("album-name-error") as HTMLElement | null;
-const albumDeleteSheet = document.getElementById("album-delete-sheet") as HTMLDialogElement | null;
-const albumDeleteError = document.getElementById("album-delete-error") as HTMLElement | null;
-const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
-let albumNameMode: "new" | "rename" = "new";
+setUpAlbumSheets({ TOKEN, tabs, activeAlbum: () => activeAlbum, onTab, selectAlbum, setView });
 
 function showError(el: HTMLElement, message: string): void {
   el.textContent = message;
   el.hidden = false;
 }
-async function albumRequest(path: string, name: string): Promise<Response | null> {
-  const res = await fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
-  if (res.ok) return res;
-  showError(albumNameError!, (await res.text()) || "Couldn’t save the album.");
-  return null;
-}
-function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
-  albumNameMode = mode;
-  byId("album-name-title").textContent = mode === "new" ? "New album" : "Rename album";
-  byId("album-name-save").textContent = mode === "new" ? "Create album" : "Rename album";
-  albumNameInput!.value = current;
-  albumNameError!.hidden = true;
-  albumNameSheet!.showModal();
-  albumNameInput!.select();
-}
-function addAlbumTab(id: string, name: string): void {
-  const tab = document.createElement("button");
-  tab.type = "button";
-  tab.className = "tab";
-  tab.dataset.album = id;
-  tab.setAttribute("aria-pressed", "false");
-  tab.textContent = name;
-  tab.addEventListener("click", () => onTab(tab));
-  tabs.push(tab);
-  byId("tabs").insertBefore(tab, document.getElementById("guestbook-tab"));
-  const choice = document.createElement("label");
-  choice.className = "choice";
-  const radio = document.createElement("input");
-  radio.type = "radio";
-  radio.name = "upload-album";
-  radio.value = id;
-  choice.append(radio, " " + name);
-  albumSheet!.querySelector("#album-go")!.before(choice);
-  selectAlbum(id);
-}
-function activeTab(): HTMLElement {
-  return tabs.find((t) => t.dataset.album === activeAlbum)!;
-}
-function albumChoice(id: string): HTMLElement {
-  return albumSheet!.querySelector(`input[value="${id}"]`)!.parentElement!;
-}
-
-document.getElementById("album-new")?.addEventListener("click", () => openAlbumNameSheet("new", ""));
-document.getElementById("album-rename")?.addEventListener("click", () => openAlbumNameSheet("rename", activeTab().textContent ?? ""));
-document.getElementById("album-name-close")?.addEventListener("click", () => albumNameSheet!.close());
-document.getElementById("album-name-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const name = albumNameInput!.value.trim();
-  if (!name) {
-    showError(albumNameError!, "Enter an album name.");
-    return;
-  }
-  if (albumNameMode === "rename") {
-    if (!(await albumRequest("/" + activeAlbum + "/rename", name))) return;
-    activeTab().textContent = name;
-    albumChoice(activeAlbum).lastChild!.textContent = " " + name;
-    albumNameSheet!.close();
-    return;
-  }
-  const res = await albumRequest("", name);
-  if (!res) return;
-  albumNameSheet!.close();
-  filterSheet.close();
-  const created: { id: number } = await res.json();
-  addAlbumTab(String(created.id), name);
-});
-document.getElementById("album-delete")?.addEventListener("click", () => {
-  albumDeleteError!.hidden = true;
-  albumDeleteSheet!.showModal();
-});
-document.getElementById("album-delete-cancel")?.addEventListener("click", () => albumDeleteSheet!.close());
-document.getElementById("album-delete-confirm")?.addEventListener("click", async (e) => {
-  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/albums/${activeAlbum}/delete`, { method: "POST" }));
-  if (!res.ok) {
-    showError(albumDeleteError!, "Couldn’t delete the album.");
-    return;
-  }
-  const id = activeAlbum;
-  tabs.splice(tabs.findIndex((t) => t.dataset.album === id), 1)[0]!.remove();
-  albumChoice(id).remove();
-  albumDeleteSheet!.close();
-  await setView({});
-});
-
 const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
 byDeleteButton?.addEventListener("click", () => {
   const n = serverLoaded + unloaded;
@@ -616,38 +485,7 @@ function showOwnCount(): void {
   badge.hidden = ownCount === 0;
 }
 
-// Photo counter
-const counter = byId("counter");
-const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
-const COUNTER_STEP_MS = 180;
-const COUNTER_MAX_STEPS = 5;
-let shown = Number(counter.textContent);
-let rolling = 0;
-function showCounter(n: number): void {
-  shown = n;
-  counter.textContent = String(n).padStart(3, "0");
-  counter.setAttribute("aria-label", n + (n === 1 ? " photo" : " photos"));
-}
-let rollSpanMs = 0;
-function setCounter(n: number): void {
-  clearInterval(rolling);
-  if (rollSpanMs > 0 && !REDUCED_MOTION.matches && n > shown) {
-    const stepMs = Math.max(10, rollSpanMs / (n - shown));
-    rolling = setInterval(() => {
-      showCounter(shown + 1);
-      if (shown >= n) clearInterval(rolling);
-    }, stepMs);
-    return;
-  }
-  if (REDUCED_MOTION.matches || n <= shown || n - shown > COUNTER_MAX_STEPS) {
-    showCounter(n);
-    return;
-  }
-  rolling = setInterval(() => {
-    showCounter(shown + 1);
-    if (shown >= n) clearInterval(rolling);
-  }, COUNTER_STEP_MS);
-}
+const counter = createCounter(byId("counter"));
 // Kept up to date on add and delete; only rescanned when the view or the loaded tiles change.
 let shownCount = 0;
 let readyCount = 0;
@@ -659,7 +497,7 @@ function updateCount(): void {
 }
 function showCount(): void {
   const n = shownCount;
-  setCounter(n + unloaded);
+  counter.set(n + unloaded);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
   const any = readyCount > 0 || MINE || BY !== "";
@@ -671,34 +509,6 @@ function showCount(): void {
 }
 
 // Tiles
-function setLikeLabel(figure: HTMLElement): void {
-  const like = figure.querySelector("button.like")!;
-  const name = figure.querySelector<HTMLElement>("button.open")!.dataset.name;
-  const count = Number(like.querySelector(".n")!.textContent!.replace(/,/g, ""));
-  like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
-}
-// Tiles that arrive after the page loaded come from the server's Tile, like every other tile.
-const TILE_RETRY_WAITS_MS = [0, 1000, 3000];
-async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement>> {
-  const tiles = new Map<string, HTMLElement>();
-  if (ids.length === 0) return tiles;
-  const url = new URL(location.href);
-  url.hash = "";
-  url.searchParams.set("fragment", "1");
-  url.searchParams.set("ids", ids.join(","));
-  for (const waitMs of TILE_RETRY_WAITS_MS) {
-    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
-    const res = await fetch(url).catch(() => null);
-    if (!res || !res.ok) continue;
-    const page = document.createElement("template");
-    page.innerHTML = await res.text();
-    for (const figure of page.content.querySelectorAll<HTMLElement>("#grid > figure")) {
-      tiles.set(figure.querySelector<HTMLElement>("button.open")!.dataset.id!, figure);
-    }
-    return tiles;
-  }
-  return tiles;
-}
 function isShown(id: string): boolean {
   return [...grid.querySelectorAll<HTMLElement>("button.open")].some((b) => b.dataset.id === id);
 }
@@ -828,34 +638,7 @@ scheduleCheck();
 document.addEventListener("pointerdown", resetCheckDelay, { passive: true });
 document.addEventListener("visibilitychange", onVisibilityChange);
 
-// When the reveal time passes with the page open, other guests' photos fade in tile by tile
-const REVEAL_SLACK_MS = 1000;
-const REVEAL_FADE_MS = 1000;
-const MAX_TIMER_MS = 2 ** 31 - 1;
-async function fillGridAtReveal(): Promise<void> {
-  const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
-  rollSpanMs = REVEAL_FADE_MS;
-  await setView({});
-  const fresh = gridFigures().filter((f) => !known.has(f.querySelector<HTMLElement>("button.open")?.dataset.id));
-  const delayMs = REVEAL_FADE_MS / Math.max(fresh.length, 1);
-  fresh.forEach((f, i) => {
-    f.style.setProperty("--reveal-delay", `${Math.round(i * delayMs)}ms`);
-    f.classList.add("revealing");
-  });
-  setTimeout(() => {
-    rollSpanMs = 0;
-    for (const f of fresh) f.classList.remove("revealing");
-  }, REVEAL_FADE_MS * 2);
-}
-function watchForReveal(): void {
-  const time = document.querySelector<HTMLTimeElement>("#reveal time[data-reveal-time]");
-  if (!time) return;
-  const wait = new Date(time.dateTime).getTime() - Date.now() + REVEAL_SLACK_MS;
-  if (wait <= 0) return;
-  if (wait > MAX_TIMER_MS) return;
-  setTimeout(fillGridAtReveal, wait);
-}
-watchForReveal();
+watchForReveal({ grid, gridFigures, setView, counter });
 
 const LINK_COPIED_MS = 2000;
 document.getElementById("invite-someone")?.addEventListener("click", async (e) => {
@@ -922,22 +705,7 @@ optinSwitch?.addEventListener("change", async () => {
   status.textContent = "Couldn’t save your choice. Try again.";
 });
 
-// Email digest
-let digestDone = false;
-const digestForm = byId("digest");
-digestForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const note = byId("digest-status");
-  const email = byId<HTMLInputElement>("digest-email").value;
-  const button = digestForm.querySelector("button")!;
-  const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }));
-  if (!res.ok) {
-    note.textContent = "Please check the email address and try again.";
-    return;
-  }
-  digestDone = true;
-  digestForm.innerHTML = "<p role='status'>Thanks! We’ll email you at most once a day.</p>";
-});
+const offerDigest = setUpDigest(TOKEN);
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
@@ -946,45 +714,17 @@ document.addEventListener("photo-uploaded", (e) => {
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
-  if (!digestDone) byId("digest").hidden = false;
+  offerDigest();
   offerHomeScreen();
 });
 
-const installKey = "install-offered-" + TOKEN;
-function offerHomeScreen(): void {
-  const installSheet = document.getElementById("install-sheet") as HTMLDialogElement | null;
-  if (!installSheet || installSheet.open) return;
-  const isIPhone = /iPhone/.test(navigator.userAgent);
-  const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
-  const isStandalone = (navigator as { standalone?: boolean }).standalone === true;
-  if (!isIPhone || isOtherBrowser || isStandalone) return;
-  if (localStorage.getItem(installKey)) return;
-  localStorage.setItem(installKey, "1");
-  installSheet.showModal();
-}
-document.getElementById("install-close")?.addEventListener("click", () => document.querySelector<HTMLDialogElement>("#install-sheet")!.close());
+const offerHomeScreen = setUpHomeScreenOffer(TOKEN);
 
-const FIRST_UPLOAD_MS = 3000;
-const firstUploadKey = "first-upload-seen-" + TOKEN;
-let firstUploadTimer = 0;
-function celebrateFirstUpload(): void {
-  if (localStorage.getItem(firstUploadKey)) return;
-  localStorage.setItem(firstUploadKey, "1");
-  const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
-  const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
-  const total = ready.length + unloaded;
-  const hint = byId("shutter-hint");
-  hint.textContent = `You're in the album. ${mineCount} of ${total} ${total === 1 ? "photo" : "photos"}.`;
-  hint.classList.add("shown");
-  clearTimeout(firstUploadTimer);
-  firstUploadTimer = window.setTimeout(() => {
-    hint.classList.remove("shown");
-    hint.textContent = "";
-  }, FIRST_UPLOAD_MS);
-}
+const celebrateFirstUpload = setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded: () => unloaded });
 document.addEventListener("unsent-removed", updateCount);
 const pick = byId<HTMLInputElement>("pick");
 const shutter = byId("add");
+const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
 albumSheet?.querySelector("#album-go")!.addEventListener("click", () => {
   setUploadAlbum(albumSheet.querySelector<HTMLInputElement>("input:checked")!.value);
   albumSheet.close();
@@ -1074,25 +814,6 @@ nameForm.addEventListener("submit", (e) => {
   next?.();
 });
 
-// Challenge strip
-for (const button of document.querySelectorAll<HTMLElement>("#challenges .challenge")) {
-  button.addEventListener("click", () => {
-    selectAlbum(button.dataset.album!);
-    startUpload();
-  });
-}
-function markChallengeDone(album: string): void {
-  const button = document.querySelector(`#challenges .challenge[data-album="${album}"]`);
-  if (!button) return;
-  const count = button.querySelector<HTMLElement>(".count")!;
-  const photos = Number(count.dataset.count) + 1;
-  count.dataset.count = String(photos);
-  count.textContent = photos === 1 ? "1 photo" : photos + " photos";
-  if (button.classList.contains("done")) return;
-  button.classList.add("done");
-  byId("challenge-state-" + album).textContent = "Done. Tap to add another photo.";
-  const tally = byId("challenges-tally");
-  tally.textContent = document.querySelectorAll("#challenges .challenge.done").length + " of " + tally.dataset.total + " done";
-}
+const markChallengeDone = setUpChallenges({ selectAlbum, startUpload });
 
 setUpGridKeys(grid);
