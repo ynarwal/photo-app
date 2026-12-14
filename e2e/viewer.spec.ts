@@ -44,19 +44,19 @@ test("with reduced motion the viewer opens and closes instantly and a swipe down
   await expect(page.locator("button.open")).toHaveCount(1);
   const tile = page.locator("button.open").first();
   await page.evaluate(() => {
-    (window as unknown as { transitions: number }).transitions = 0;
-    const original = document.startViewTransition?.bind(document);
-    document.startViewTransition = ((cb: never) => {
-      (window as unknown as { transitions: number }).transitions++;
-      return original!(cb);
-    }) as typeof document.startViewTransition;
+    (window as unknown as { animations: number }).animations = 0;
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (...args: Parameters<Element["animate"]>) {
+      (window as unknown as { animations: number }).animations++;
+      return original.apply(this, args);
+    };
   });
   await tile.click();
   await expect(page.locator("#viewer")).toBeVisible();
   await touchSwipe(page, 0, 200);
   await expect(page.locator("#viewer")).toBeHidden();
   await expect(tile).toBeFocused();
-  expect(await page.evaluate(() => (window as unknown as { transitions: number }).transitions)).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { animations: number }).animations)).toBe(0);
 });
 
 test("guests open photos full size, step through them and download", async ({ browser, page }) => {
@@ -89,8 +89,8 @@ test("guests open photos full size, step through them and download", async ({ br
 
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
+  await expect(page.locator("#full")).toHaveAttribute("src", /\/photos\/[0-9a-f-]{36}\/display$/);
   const first = await page.locator("#full").getAttribute("src");
-  expect(first).toMatch(/\/photos\/[0-9a-f-]{36}\/display$/);
   await expect(page.locator("#next-img")).toHaveAttribute("src", /\/display$/);
   await page.keyboard.press("ArrowRight");
   expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
@@ -159,8 +159,7 @@ test("the viewer warms the display copy two photos ahead in the swipe direction"
   await page.locator("button.open").first().click();
   await expect.poll(() => requested.some((p) => displayPath(ids[2]).test(p))).toBe(true);
   expect(requested.some((p) => displayPath(ids[3]).test(p))).toBe(false);
-  // The page takes no input until the tile-to-photo view transition ends.
-  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
+  await expect(page.locator("#viewer")).not.toHaveClass(/flying/);
 
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => requested.some((p) => displayPath(ids[3]).test(p))).toBe(true);
@@ -189,8 +188,7 @@ test("the viewer's position text is right after opening and after stepping forwa
 
   await page.locator("button.open").nth(1).click();
   await expect(page.locator("#position")).toHaveText("2 of 4");
-  // The page takes no input until the tile-to-photo view transition ends.
-  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
+  await expect(page.locator("#viewer")).not.toHaveClass(/flying/);
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("#position")).toHaveText("3 of 4");
   await page.keyboard.press("ArrowRight");

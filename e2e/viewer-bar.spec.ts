@@ -56,8 +56,7 @@ async function openOnDesktop(browser: import("@playwright/test").Browser) {
   const page = await desktop.newPage();
   await uploadTwo(page, path);
   await page.locator("button.open").first().click();
-  // The viewer opens inside a view transition, which also moves focus when it ends.
-  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
+  await expect(page.locator("#viewer")).not.toHaveClass(/flying/);
   return page;
 }
 
