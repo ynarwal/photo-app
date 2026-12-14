@@ -497,7 +497,10 @@ export function slug(text: string, fallback: string): string {
 
 export function attachmentHeader(filename: string): string {
   const asciiName = filename.normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-zA-Z0-9.]+/g, "-").replace(/^-+/, "");
-  return `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  const wellFormed = filename.replace(/\p{Cs}/gu, "�");
+  // encodeURIComponent leaves ' ( ) * alone, but RFC 5987 doesn't allow them.
+  const encoded = encodeURIComponent(wellFormed).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${asciiName}"; filename*=UTF-8''${encoded}`;
 }
 
 async function downloadByToken(env: Env, token: string): Promise<Response> {
