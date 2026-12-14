@@ -267,7 +267,9 @@ if (navigator.share) {
   const button = document.querySelector<HTMLElement>(".share")!;
   button.hidden = false;
   button.addEventListener("click", () => {
-    navigator.share({ title: button.dataset.name, text: button.dataset.name, url: button.dataset.link }).catch(() => {});
+    const { link, name } = button.dataset;
+    if (link === undefined || name === undefined) return;
+    navigator.share({ title: name, text: name, url: link }).catch(() => {});
   });
 }
 

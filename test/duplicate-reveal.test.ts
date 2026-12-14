@@ -6,7 +6,7 @@ const ORIGIN = "https://example.com";
 const ANN_ID = "aaaaaaaa-1111-1111-1111-111111111111";
 const BOB_ID = "bbbbbbbb-2222-2222-2222-222222222222";
 
-function call(method: string, path: string, cookie: string, body?: BodyInit) {
+function call(method: string, path: string, cookie: string, body: BodyInit | null = null) {
   return exports.default.fetch(`${ORIGIN}${path}`, { method, headers: { cookie }, body, redirect: "manual" });
 }
 

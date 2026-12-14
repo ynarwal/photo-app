@@ -91,7 +91,8 @@ if (process.argv[1]?.endsWith("smoke.ts")) {
     process.exit(1);
   }
   const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("smoke test took too long")), SMOKE_TIMEOUT_MS));
-  const config = { site, eventLink, otherEventLink: process.env.SMOKE_OTHER_EVENT_LINK };
+  const otherEventLink = process.env.SMOKE_OTHER_EVENT_LINK;
+  const config: SmokeConfig = otherEventLink ? { site, eventLink, otherEventLink } : { site, eventLink };
   Promise.race([runSmoke(config), timeout]).then(
     () => {
       console.log("smoke test passed");

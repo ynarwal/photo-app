@@ -55,15 +55,14 @@ export async function downloadAll(request: Request, env: Env, token: string, ids
 async function originalSizes(env: Env, eventId: number): Promise<Map<string, number>> {
   const prefix = `events/${eventId}/`;
   const sizes = new Map<string, number>();
-  let cursor: string | undefined;
+  let page: R2Objects | null = null;
   do {
-    const page = await env.PHOTOS.list({ prefix, cursor });
+    page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
     for (const object of page.objects) {
       const [id, kind] = object.key.slice(prefix.length).split("/");
       if (kind === "original" && id) sizes.set(id, object.size);
     }
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
+  } while (page.truncated);
   return sizes;
 }
 
@@ -78,12 +77,15 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
     .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
     .all<{ id: string; guest_name: string; content_type: string; at: number }>();
   const sizes = await originalSizes(env, event.id);
-  const entries = photos.results.map((p) => ({
-    size: sizes.get(p.id),
-    name: `${slug(p.guest_name, "guest")}-${new Date(p.at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
-    time: p.at,
-    open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
-  }));
+  const entries = photos.results.map((p): ZipEntry => {
+    const size = sizes.get(p.id);
+    return {
+      ...(size === undefined ? {} : { size }),
+      name: `${slug(p.guest_name, "guest")}-${new Date(p.at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
+      time: p.at,
+      open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
+    };
+  });
   const all = [...entries, ...extras];
   const length = zipLength(all);
   return new Response(zipStream(all), {

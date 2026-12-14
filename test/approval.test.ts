@@ -17,7 +17,7 @@ const GUEST = "guest_name=Ann";
 const STRANGER = "guest_name=Bob";
 const OWNER = `guest_name=Ann; guest_id_${TOKEN}=11111111-1111-1111-1111-111111111111`;
 
-async function call(method: string, path: string, cookie: string, body?: BodyInit) {
+async function call(method: string, path: string, cookie: string, body: BodyInit | null = null) {
   return exports.default.fetch(`${ORIGIN}${path}`, { method, headers: { cookie }, body, redirect: "manual" });
 }
 
