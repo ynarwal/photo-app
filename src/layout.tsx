@@ -31,7 +31,7 @@ const ENTITIES: Record<string, string> = { "&amp;": "&#38;", "&lt;": "&#60;", "&
 // Hono writes `&lt;`, `hidden=""` and `<img />`; the pages have always used the numeric and short forms, and tests rely on them.
 function pageSyntax(markup: string): string {
   return markup
-    .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity])
+    .replace(/&(amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/ (hidden|checked|required|download|disabled|multiple|autofocus)=""/g, " $1")
     .replace(/<(meta|link|input|img|br)( [^>]*?)? ?\/>/g, "<$1$2>");
 }

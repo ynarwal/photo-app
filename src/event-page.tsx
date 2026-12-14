@@ -604,6 +604,9 @@ async function eventBody(event: EventRow, name: string, isHost: boolean, isPrevi
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
   ]);
+  if (!faces || !uploaders || !photos || !photoMeta || !albums || !welcome || !challenges || !others || !pending) {
+    throw new Error("D1 batch returned fewer results than statements");
+  }
   const pageRows = photos.results as PageRow[];
   const pageMeta = photoMeta.results[0] as PageMeta;
   const facesRow = faces.results[0] as { enabled: number; opted: number } | undefined;

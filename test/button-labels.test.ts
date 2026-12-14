@@ -12,7 +12,7 @@ async function hash(token: string) {
 
 function buttonTexts(html: string) {
   const matches = html.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/g);
-  return Array.from(matches, (m) => m[1].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().toLowerCase());
+  return Array.from(matches, (m) => (m[1] ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().toLowerCase());
 }
 
 describe("button labels", () => {

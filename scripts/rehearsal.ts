@@ -32,9 +32,8 @@ type Fetch = (request: Request) => Promise<Response>;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function percentile(sorted: number[], p: number): number {
-  if (sorted.length === 0) return 0;
   const rank = Math.ceil((p / 100) * sorted.length);
-  return sorted[Math.max(rank, 1) - 1];
+  return sorted[Math.max(rank, 1) - 1] ?? 0;
 }
 
 export function formatReport(report: RehearsalReport): string {
