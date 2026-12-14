@@ -125,7 +125,7 @@ function EventRow({ event }: { event: EventCard }) {
 
 const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 
-type HostEvent = EventRow & {
+export type OwnedEvent = EventRow & {
   extended: number;
   faces_enabled: number;
   protected: number;
@@ -139,11 +139,25 @@ type HostEvent = EventRow & {
   reveal_mode: string;
   reveal_at: number | null;
 };
+
+// The only place that builds an OwnedEvent: handlers that take one never check ownership again.
+export async function ownedEvent(request: Request, env: Env, id: string): Promise<OwnedEvent | Response> {
+  const email = await sessionEmail(request, env);
+  const isPage = request.method === "GET";
+  if (!email && isPage) return notFound();
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const event = await env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`,
+  )
+    .bind(id, email)
+    .first<OwnedEvent>();
+  return event ?? notFound();
+}
 type PendingPhoto = { id: string; guest_name: string };
 type ReportedPhoto = { id: string; guest_name: string; reports: number };
 
 type HostEventProps = {
-  event: HostEvent;
+  event: OwnedEvent;
   stats: EventStats;
   pending: PendingPhoto[];
   reported: ReportedPhoto[];
@@ -257,7 +271,7 @@ a.outline { justify-content: center; width: 100%; box-sizing: border-box; border
 }
 `;
 
-function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: EventStats; hasPhotos: boolean }) {
+function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = stats.guests === 1 ? `1 ${unit}` : `${formatCount(stats.guests)} ${unit}s`;
   const coverId = event.cover_photo_id;
@@ -298,7 +312,7 @@ function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: Eve
   );
 }
 
-function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: boolean }) {
+function ShareGroup({ event, downloadSent }: { event: OwnedEvent; downloadSent: boolean }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <div class="sharecard">
@@ -353,7 +367,7 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
   );
 }
 
-function QrSheet({ event }: { event: HostEvent }) {
+function QrSheet({ event }: { event: OwnedEvent }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title">
@@ -379,7 +393,7 @@ function QrSheet({ event }: { event: HostEvent }) {
   );
 }
 
-function SlideshowSheet({ event }: { event: HostEvent }) {
+function SlideshowSheet({ event }: { event: OwnedEvent }) {
   const slideshowLink = `${SHARE_ORIGIN}/e/${event.share_token}/slideshow`;
   return (
     <dialog id="slideshow-sheet" class="sheet" aria-labelledby="slideshow-title">
@@ -398,7 +412,7 @@ function SlideshowSheet({ event }: { event: HostEvent }) {
   );
 }
 
-function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhoto[] }) {
+function ReviewCard({ event, pending }: { event: OwnedEvent; pending: PendingPhoto[] }) {
   return (
     <div class="card review">
       <h2>To review ({formatCount(pending.length)})</h2>
@@ -427,7 +441,7 @@ function ReviewCard({ event, pending }: { event: HostEvent; pending: PendingPhot
   );
 }
 
-function ReportedCard({ event, reported }: { event: HostEvent; reported: ReportedPhoto[] }) {
+function ReportedCard({ event, reported }: { event: OwnedEvent; reported: ReportedPhoto[] }) {
   return (
     <div class="card review reported">
       <h2>Reported by guests ({formatCount(reported.length)})</h2>
@@ -451,7 +465,7 @@ function ReportedCard({ event, reported }: { event: HostEvent; reported: Reporte
   );
 }
 
-function ReviewSheet({ event }: { event: HostEvent }) {
+function ReviewSheet({ event }: { event: OwnedEvent }) {
   return (
     <dialog id="review-sheet" class="sheet" aria-labelledby="review-title" data-photo-base={`/e/${event.share_token}/photos/`} data-review-base={`/host/events/${event.id}/review/`}>
       <SheetHeader>
@@ -470,7 +484,7 @@ function ReviewSheet({ event }: { event: HostEvent }) {
   );
 }
 
-function ReviewDeleteSheet({ event }: { event: HostEvent }) {
+function ReviewDeleteSheet({ event }: { event: OwnedEvent }) {
   return (
     <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title" data-review-base={`/host/events/${event.id}/review/`}>
       <SheetHeader>
@@ -489,7 +503,7 @@ function ReviewDeleteSheet({ event }: { event: HostEvent }) {
   );
 }
 
-function CoverPicker({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+function CoverPicker({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
   if (!hasPhotos) return <p class="note">Upload photos to pick a cover.</p>;
   return (
     <>
@@ -509,7 +523,7 @@ function CoverPicker({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
   );
 }
 
-function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+function WelcomeForm({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
   return (
     <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
       <label>
@@ -535,7 +549,7 @@ function WelcomeForm({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolea
   );
 }
 
-function DetailsForm({ event }: { event: HostEvent }) {
+function DetailsForm({ event }: { event: OwnedEvent }) {
   return (
     <form method="post" action={`/host/events/${event.id}/details`} class="details">
       <label>
@@ -550,7 +564,7 @@ function DetailsForm({ event }: { event: HostEvent }) {
   );
 }
 
-function SwitchForm({ event, path, cls, field, label, checked, note }: { event: HostEvent; path: string; cls: string; field: string; label: string; checked: boolean; note: string }) {
+function SwitchForm({ event, path, cls, field, label, checked, note }: { event: OwnedEvent; path: string; cls: string; field: string; label: string; checked: boolean; note: string }) {
   return (
     <form method="post" action={`/host/events/${event.id}/${path}`} class={cls}>
       <label class="switch-row">
@@ -567,7 +581,7 @@ function SwitchForm({ event, path, cls, field, label, checked, note }: { event: 
   );
 }
 
-function InviteSection({ event, invited }: { event: HostEvent; invited: string[] }) {
+function InviteSection({ event, invited }: { event: OwnedEvent; invited: string[] }) {
   return (
     <>
       <form method="post" action={`/host/events/${event.id}/invites`} class="invite-add">
@@ -597,7 +611,7 @@ function InviteSection({ event, invited }: { event: HostEvent; invited: string[]
   );
 }
 
-function PasswordForm({ event }: { event: HostEvent }) {
+function PasswordForm({ event }: { event: OwnedEvent }) {
   const isProtected = event.protected === 1;
   return (
     <form method="post" action={`/host/events/${event.id}/password`} class="protect">
@@ -619,7 +633,7 @@ function PasswordForm({ event }: { event: HostEvent }) {
   );
 }
 
-function ExtendForm({ event }: { event: HostEvent }) {
+function ExtendForm({ event }: { event: OwnedEvent }) {
   const extendedUntil = formatEventDate(new Date(event.expires_at + EVENT_LIFETIME_MS).toISOString().slice(0, 10));
   return (
     <>
@@ -658,20 +672,20 @@ function SettingSheet({ id, title, children }: { id: string; title: string; chil
   );
 }
 
-function joinValue(event: HostEvent): string {
+function joinValue(event: OwnedEvent): string {
   if (event.invite_only) return "Invite-only";
   if (event.protected) return "Password";
   return "Link";
 }
 
-function revealValue(event: HostEvent): Child {
+function revealValue(event: OwnedEvent): Child {
   const reveal = parseReveal(event);
   if (reveal.mode === "now") return "Right away";
   if (reveal.mode === "never") return "Only me";
   return <RevealTime at={reveal.at} />;
 }
 
-function Checklist({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean }) {
+function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
   const today = new Date().toISOString().slice(0, 10);
   const isBeforeEvent = event.event_date >= today;
   const ticked = event.checklist_done.split(",");
@@ -716,7 +730,7 @@ function Checklist({ event, hasPhotos }: { event: HostEvent; hasPhotos: boolean 
   );
 }
 
-function GuestPageGroup({ event, challenges }: { event: HostEvent; challenges: HostEventProps["challenges"] }) {
+function GuestPageGroup({ event, challenges }: { event: OwnedEvent; challenges: HostEventProps["challenges"] }) {
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
     <div class="settings-group">
@@ -730,7 +744,7 @@ function GuestPageGroup({ event, challenges }: { event: HostEvent; challenges: H
   );
 }
 
-function DangerGroup({ event }: { event: HostEvent }) {
+function DangerGroup({ event }: { event: OwnedEvent }) {
   return (
     <div class="settings-group">
       <h2 class="section-label">Danger</h2>
@@ -742,7 +756,7 @@ function DangerGroup({ event }: { event: HostEvent }) {
   );
 }
 
-function SettingsGroup({ event }: { event: HostEvent }) {
+function SettingsGroup({ event }: { event: OwnedEvent }) {
   const isEveryoneAdding = event.just_me !== 1;
   return (
     <div class="settings-group">
@@ -759,7 +773,7 @@ function SettingsGroup({ event }: { event: HostEvent }) {
   );
 }
 
-function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: HostEvent; invited: string[]; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
+function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: OwnedEvent; invited: string[]; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
   const isEveryoneAdding = event.just_me !== 1;
   return (
     <div id="settings-sheets">
@@ -886,7 +900,7 @@ function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, la
   );
 }
 
-function messageEvent(event: HostEvent): MessageEvent {
+function messageEvent(event: OwnedEvent): MessageEvent {
   return {
     name: event.name,
     eventDate: event.event_date,
@@ -897,13 +911,7 @@ function messageEvent(event: HostEvent): MessageEvent {
   };
 }
 
-async function hostEventPage(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`)
-    .bind(id, email)
-    .first<HostEvent>();
-  if (!event) return notFound();
+async function hostEventPage(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const latest = await env.DB.prepare("SELECT MAX(created_at) AS at FROM photos WHERE event_id = ? AND approved = 1").bind(event.id).first<{ at: number | null }>();
   const lastPhotoAt = latest?.at ?? null;
   const hasPhotos = lastPhotoAt !== null;
@@ -927,49 +935,32 @@ async function hostEventPage(request: Request, env: Env, id: string): Promise<Re
 
 const FACES_PATH_PATTERN = /^\/host\/events\/(\d+)\/faces$/;
 
-async function setFaces(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setFaces(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const enabled = form.get("faces") === "1" ? 1 : 0;
-  const updated = await env.DB.prepare("UPDATE events SET faces_enabled = ? WHERE id = ? AND host_email = ?")
-    .bind(enabled, id, email)
-    .run();
-  if (updated.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  await env.DB.prepare("UPDATE events SET faces_enabled = ? WHERE id = ?").bind(enabled, event.id).run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function setJustMe(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const justMe = form.get("just_me") === "1" ? 1 : 0;
-  const updated = await env.DB.prepare("UPDATE events SET just_me = ? WHERE id = ? AND host_email = ?").bind(justMe, id, email).run();
-  if (updated.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  await env.DB.prepare("UPDATE events SET just_me = ? WHERE id = ?").bind(justMe, event.id).run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function setApproval(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setApproval(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const required = form.get("approval") === "1" ? 1 : 0;
-  const updated = await env.DB.prepare("UPDATE events SET approval_required = ? WHERE id = ? AND host_email = ?")
-    .bind(required, id, email)
-    .run();
-  if (updated.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  await env.DB.prepare("UPDATE events SET approval_required = ? WHERE id = ?").bind(required, event.id).run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function reviewPhoto(request: Request, env: Env, id: string, target: string, action: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`).bind(id, email).first<EventRow>();
-  if (!event) return notFound();
-  const back = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+async function reviewPhoto(env: Env, event: OwnedEvent, target: string, action: string): Promise<Response> {
+  const back = new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
   if (action === "approve") {
     const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ? AND approved = 0 AND (? = 'all' OR id = ?)")
       .bind(event.id, target, target)
@@ -983,12 +974,8 @@ async function reviewPhoto(request: Request, env: Env, id: string, target: strin
   return removed.status === 204 ? back : removed;
 }
 
-async function resolveReport(request: Request, env: Env, id: string, photoId: string, action: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`).bind(id, email).first<EventRow>();
-  if (!event) return notFound();
-  const back = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+async function resolveReport(env: Env, event: OwnedEvent, photoId: string, action: string): Promise<Response> {
+  const back = new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
   if (action === "delete") {
     const removed = await removePhoto(env, event, photoId);
     return removed.status === 204 ? back : removed;
@@ -1001,11 +988,7 @@ async function resolveReport(request: Request, env: Env, id: string, photoId: st
   return kept.meta.changes === 0 ? notFound() : back;
 }
 
-async function coverPhotos(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`).bind(id, email).first<EventRow>();
-  if (!event) return notFound();
+async function coverPhotos(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const offset = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("offset") ?? "0", 10) || 0);
   const rows = (
     await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?")
@@ -1015,9 +998,7 @@ async function coverPhotos(request: Request, env: Env, id: string): Promise<Resp
   return Response.json({ ids: rows.slice(0, COVER_PAGE_SIZE).map((r) => r.id), more: rows.length > COVER_PAGE_SIZE });
 }
 
-async function setDetails(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setDetails(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const name = String(form.get("name") ?? "").trim();
@@ -1025,29 +1006,22 @@ async function setDetails(request: Request, env: Env, id: string): Promise<Respo
   if (!name) return badRequest("Please enter an event name.");
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
-  const updated = await env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ? AND host_email = ?").bind(name, date, id, email).run();
-  if (updated.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  await env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ?").bind(name, date, event.id).run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function setChecklist(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setChecklist(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
-  const event = await env.DB.prepare("SELECT checklist_done FROM events WHERE id = ? AND host_email = ?").bind(id, email).first<{ checklist_done: string }>();
-  if (!event) return notFound();
   const item = CHECKLIST_ITEMS.find((candidate) => candidate.key === form.get("item") && !candidate.auto);
   if (!item) return badRequest("Unknown checklist item.");
   const others = event.checklist_done.split(",").filter((key) => key !== "" && key !== item.key);
   const next = form.get("done") === "1" ? [...others, item.key] : others;
-  await env.DB.prepare("UPDATE events SET checklist_done = ? WHERE id = ? AND host_email = ?").bind(next.join(","), id, email).run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  await env.DB.prepare("UPDATE events SET checklist_done = ? WHERE id = ?").bind(next.join(","), event.id).run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function setWelcome(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setWelcome(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const note = String(form.get("note") ?? "").trim();
@@ -1055,50 +1029,37 @@ async function setWelcome(request: Request, env: Env, id: string): Promise<Respo
   const signature = String(form.get("signature") ?? "").trim();
   if ([...signature].length > WELCOME_SIGNATURE_MAX) return badRequest(`The signature must be ${WELCOME_SIGNATURE_MAX} characters or fewer.`);
   const cover = String(form.get("cover") ?? "");
-  const updated = await env.DB.prepare(
+  await env.DB.prepare(
     `UPDATE events SET welcome_note = ?, welcome_signature = ?, cover_photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = events.id)
-    WHERE id = ? AND host_email = ?`,
+    WHERE id = ?`,
   )
-    .bind(note || null, signature || null, cover, id, email)
+    .bind(note || null, signature || null, cover, event.id)
     .run();
-  if (updated.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function setPassword(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+async function setPassword(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
-  const done = new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  const done = new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
   if (form.get("protect") !== "1") {
-    const cleared = await env.DB.prepare(
-      "UPDATE events SET password_hash = NULL, password_salt = NULL, password_version = password_version + 1 WHERE id = ? AND host_email = ?",
-    )
-      .bind(id, email)
+    await env.DB.prepare("UPDATE events SET password_hash = NULL, password_salt = NULL, password_version = password_version + 1 WHERE id = ?")
+      .bind(event.id)
       .run();
-    return cleared.meta.changes === 0 ? notFound() : done;
+    return done;
   }
   const password = String(form.get("password") ?? "");
   if (password.length === 0) return done;
   if (password.length < PASSWORD_MIN) return badRequest(`The password must be at least ${PASSWORD_MIN} characters.`);
   if (password.length > PASSWORD_MAX) return badRequest(`The password must be ${PASSWORD_MAX} characters or fewer.`);
   const salt = randomToken();
-  const updated = await env.DB.prepare(
-    "UPDATE events SET password_hash = ?, password_salt = ?, password_version = password_version + 1 WHERE id = ? AND host_email = ?",
-  )
-    .bind(await hashPassword(password, salt), salt, id, email)
+  await env.DB.prepare("UPDATE events SET password_hash = ?, password_salt = ?, password_version = password_version + 1 WHERE id = ?")
+    .bind(await hashPassword(password, salt), salt, event.id)
     .run();
-  return updated.meta.changes === 0 ? notFound() : done;
+  return done;
 }
 
-async function emailDownloadLink(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ? AND host_email = ?`)
-    .bind(id, email)
-    .first<EventRow>();
-  if (!event) return notFound();
+async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response> {
   const link = await downloadLink(env, event.id);
   const sent = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -1111,20 +1072,17 @@ async function emailDownloadLink(request: Request, env: Env, id: string): Promis
     }),
   });
   if (!sent.ok) return badRequest("We couldn’t send the email. Please try again.", 502);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}?download=sent` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
 }
 
 const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
 
-async function revokeLink(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const [updated] = await env.DB.batch([
-    env.DB.prepare("UPDATE events SET share_token = ? WHERE id = ? AND host_email = ?").bind(newShareToken(), id, email),
-    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id IN (SELECT id FROM events WHERE id = ? AND host_email = ?)").bind(id, email),
+async function revokeLink(env: Env, event: OwnedEvent): Promise<Response> {
+  await env.DB.batch([
+    env.DB.prepare("UPDATE events SET share_token = ? WHERE id = ?").bind(newShareToken(), event.id),
+    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(event.id),
   ]);
-  if (updated!.meta.changes === 0) return notFound();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
 const EVENT_NAME_MAX = 200;
@@ -1388,45 +1346,52 @@ export async function newEventForm(request: Request, env: Env): Promise<Response
   return newEventPage();
 }
 
+const HOST_EVENT_ID = /^\/host\/events\/(\d+)/;
+
+type OwnedEventHandler = (event: OwnedEvent) => Promise<Response>;
+
+function ownedEventHandler(request: Request, env: Env, path: string): OwnedEventHandler | null {
+  const isGet = request.method === "GET";
+  const isPost = request.method === "POST";
+  if (isGet && HOST_EVENT_PATH_PATTERN.test(path)) return (event) => hostEventPage(request, env, event);
+  if (isGet && COVER_PHOTOS_PATH_PATTERN.test(path)) return (event) => coverPhotos(request, env, event);
+  if (!isPost) return null;
+  if (REVOKE_PATH_PATTERN.test(path)) return (event) => revokeLink(env, event);
+  if (FACES_PATH_PATTERN.test(path)) return (event) => setFaces(request, env, event);
+  if (JUST_ME_PATH_PATTERN.test(path)) return (event) => setJustMe(request, env, event);
+  if (APPROVAL_PATH_PATTERN.test(path)) return (event) => setApproval(request, env, event);
+  if (DETAILS_PATH_PATTERN.test(path)) return (event) => setDetails(request, env, event);
+  if (CHECKLIST_PATH_PATTERN.test(path)) return (event) => setChecklist(request, env, event);
+  if (WELCOME_PATH_PATTERN.test(path)) return (event) => setWelcome(request, env, event);
+  if (DOWNLOAD_LINK_PATH_PATTERN.test(path)) return (event) => emailDownloadLink(env, event);
+  if (HOST_PASSWORD_PATH_PATTERN.test(path)) return (event) => setPassword(request, env, event);
+  const reviewMatch = REVIEW_PATH_PATTERN.exec(path);
+  if (reviewMatch) return (event) => reviewPhoto(env, event, reviewMatch[2]!, reviewMatch[3]!);
+  const reportMatch = HOST_REPORT_PATH_PATTERN.exec(path);
+  if (reportMatch) return (event) => resolveReport(env, event, reportMatch[2]!, reportMatch[3]!);
+  return null;
+}
+
 export async function hostRoute(request: Request, env: Env): Promise<Response | null> {
   const path = new URL(request.url).pathname;
   const isGet = request.method === "GET";
   const isPost = request.method === "POST";
 
-  const eventMatch = HOST_EVENT_PATH_PATTERN.exec(path);
-  if (eventMatch && isGet) return hostEventPage(request, env, eventMatch[1]!);
+  const handler = ownedEventHandler(request, env, path);
+  const idMatch = HOST_EVENT_ID.exec(path);
+  if (handler && idMatch) {
+    const event = await ownedEvent(request, env, idMatch[1]!);
+    if (event instanceof Response) return event;
+    return handler(event);
+  }
   const cardsMatch = CARDS_PATH_PATTERN.exec(path);
   if (cardsMatch && isGet) return cardsPage(request, env, cardsMatch[1]!);
   const kitLineMatch = KIT_LINE_PATH_PATTERN.exec(path);
   if (kitLineMatch && isPost) return setKitLine(request, env, kitLineMatch[1]!);
   const qrFileMatch = QR_FILE_PATH_PATTERN.exec(path);
   if (qrFileMatch && isGet) return qrFile(request, env, qrFileMatch[1]!);
-  const revokeMatch = REVOKE_PATH_PATTERN.exec(path);
-  if (revokeMatch && isPost) return revokeLink(request, env, revokeMatch[1]!);
-  const facesMatch = FACES_PATH_PATTERN.exec(path);
-  if (facesMatch && isPost) return setFaces(request, env, facesMatch[1]!);
   const wrapperMatch = WRAPPER_PATH_PATTERN.exec(path);
   if (wrapperMatch && isPost) return setWrapper(request, env, wrapperMatch[1]!);
-  const justMeMatch = JUST_ME_PATH_PATTERN.exec(path);
-  if (justMeMatch && isPost) return setJustMe(request, env, justMeMatch[1]!);
-  const approvalMatch = APPROVAL_PATH_PATTERN.exec(path);
-  if (approvalMatch && isPost) return setApproval(request, env, approvalMatch[1]!);
-  const reviewMatch = REVIEW_PATH_PATTERN.exec(path);
-  if (reviewMatch && isPost) return reviewPhoto(request, env, reviewMatch[1]!, reviewMatch[2]!, reviewMatch[3]!);
-  const reportMatch = HOST_REPORT_PATH_PATTERN.exec(path);
-  if (reportMatch && isPost) return resolveReport(request, env, reportMatch[1]!, reportMatch[2]!, reportMatch[3]!);
-  const coverPhotosMatch = COVER_PHOTOS_PATH_PATTERN.exec(path);
-  if (coverPhotosMatch && isGet) return coverPhotos(request, env, coverPhotosMatch[1]!);
-  const detailsMatch = DETAILS_PATH_PATTERN.exec(path);
-  if (detailsMatch && isPost) return setDetails(request, env, detailsMatch[1]!);
-  const checklistMatch = CHECKLIST_PATH_PATTERN.exec(path);
-  if (checklistMatch && isPost) return setChecklist(request, env, checklistMatch[1]!);
-  const welcomeMatch = WELCOME_PATH_PATTERN.exec(path);
-  if (welcomeMatch && isPost) return setWelcome(request, env, welcomeMatch[1]!);
-  const downloadLinkMatch = DOWNLOAD_LINK_PATH_PATTERN.exec(path);
-  if (downloadLinkMatch && isPost) return emailDownloadLink(request, env, downloadLinkMatch[1]!);
-  const passwordMatch = HOST_PASSWORD_PATH_PATTERN.exec(path);
-  if (passwordMatch && isPost) return setPassword(request, env, passwordMatch[1]!);
   const inviteOnlyMatch = INVITE_ONLY_PATH_PATTERN.exec(path);
   if (inviteOnlyMatch && isPost) return setInviteOnly(request, env, inviteOnlyMatch[1]!);
   const invitesMatch = INVITES_PATH_PATTERN.exec(path);
