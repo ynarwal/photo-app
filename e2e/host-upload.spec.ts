@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Page } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -30,4 +30,17 @@ test("the host uploads to their own event without typing a name", async ({ brows
   await expect(page.locator("button.open")).toHaveCount(1);
   await expect(page.locator(".uploading")).toHaveCount(0);
   await expect(page.locator("button.open")).toHaveAttribute("data-name", "Host");
+
+  const added = await dataAttributes(page);
+  expect(added.button["data-save-name"]).toBeTruthy();
+  await page.reload();
+  await expect(page.locator("button.open")).toHaveCount(1);
+  expect(await dataAttributes(page)).toEqual(added);
 });
+
+async function dataAttributes(page: Page) {
+  return page.locator("#grid figure").evaluate((figure) => {
+    const pick = (el: Element) => Object.fromEntries([...el.attributes].filter((a) => a.name.startsWith("data-")).map((a) => [a.name, a.value]));
+    return { figure: pick(figure), button: pick(figure.querySelector("button.open")!) };
+  });
+}

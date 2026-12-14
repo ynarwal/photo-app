@@ -522,7 +522,7 @@ describe("another guest of the same event before the reveal", () => {
     for (const [method, path] of refused) {
       expect((await call(method!, path!, bob)).status, `${method} ${path}`).toBe(404);
     }
-    const lists = [`/e/${H_TOKEN}`, `/e/${H_TOKEN}?fragment=1`, `/e/${H_TOKEN}/photos.zip`, `/e/${H_TOKEN}/photos.zip?ids=${H_PHOTO}`, `/e/${H_TOKEN}/slideshow`, `/e/${H_TOKEN}/slideshow/photos`];
+    const lists = [`/e/${H_TOKEN}`, `/e/${H_TOKEN}?fragment=1`, `/e/${H_TOKEN}?fragment=1&ids=${H_PHOTO}`, `/e/${H_TOKEN}/photos.zip`, `/e/${H_TOKEN}/photos.zip?ids=${H_PHOTO}`, `/e/${H_TOKEN}/slideshow`, `/e/${H_TOKEN}/slideshow/photos`];
     for (const path of lists) {
       const res = await call("GET", path, bob);
       expect(res.status, path).toBe(200);
