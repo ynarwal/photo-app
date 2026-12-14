@@ -3,7 +3,7 @@ import { zipLength, zipStream, type ZipEntry } from "./zip";
 import { SELECTION_MAX } from "./event-body";
 import { eventHost } from "./auth";
 import { notFound } from "./html";
-import { findEvent, guestId, takePreloadedPhoto } from "./access";
+import { findEvent, guestId, takePreloadedPhoto, type OpenEvent } from "./access";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./photos";
@@ -14,7 +14,7 @@ export const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
 
 const NOINDEX = "noindex, noimageindex";
 
-export async function canView(request: Request, env: Env, event: EventRow & RevealColumns, id: string): Promise<{ contentType: string } | null> {
+export async function canView(request: Request, env: Env, event: OpenEvent, id: string): Promise<{ contentType: string } | null> {
   const gid = guestId(request, event.share_token);
   const preloaded = takePreloadedPhoto(env, id);
   const photo =

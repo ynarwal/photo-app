@@ -1,5 +1,5 @@
 import { eventHost } from "./auth";
-import { actingName, findEvent } from "./access";
+import { actingName, findEvent, type OpenEvent } from "./access";
 import type { EventRow } from "./expiry";
 import { badRequest, notFound } from "./html";
 import { attachmentHeader, slug } from "./photos";
@@ -64,7 +64,7 @@ async function listMessages(env: Env, token: string): Promise<Response> {
   return Response.json({ messages: await loadMessages(env, event.id) }, { headers: { "cache-control": "private, no-store" } });
 }
 
-type Author = { event: EventRow; name: string };
+type Author = { event: OpenEvent; name: string };
 
 async function findAuthor(request: Request, env: Env, token: string): Promise<Author | Response> {
   const event = await findEvent(token, env);
