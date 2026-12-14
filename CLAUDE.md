@@ -12,7 +12,7 @@
 
 ## Reading and writing big files
 
-Read only what the task needs. These files are too long to read whole: `src/host.tsx`, `src/pages/styles.ts`, `src/client/guest.ts` and `src/client/viewer.ts`. The same goes for any file over about 500 lines. Find the spot with `grep -n`, then read at most 80 lines around it.
+Read only what the task needs. These files are too long to read whole: `src/pages/styles.ts`, `src/client/guest.ts` and `src/client/viewer.ts`. The same goes for any file over about 500 lines. Find the spot with `grep -n`, then read at most 80 lines around it.
 
 `src/icons.ts` and `src/fonts.ts` have single lines tens of thousands of characters long. Leave them out of searches with `--exclude=icons.ts --exclude=fonts.ts`.
 
