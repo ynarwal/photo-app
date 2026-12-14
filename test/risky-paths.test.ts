@@ -235,7 +235,7 @@ describe("password gate responses", () => {
       exports.default.fetch(`${ORIGIN}/e/${t}/password`, {
         method,
         headers: { "cf-connecting-ip": "7.7.7.7" },
-        body: password === null ? undefined : new URLSearchParams({ password }),
+        body: password === null ? null : new URLSearchParams({ password }),
         redirect: "manual",
       });
     expect((await send(null, "GET")).status).toBe(404);

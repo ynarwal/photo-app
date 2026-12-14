@@ -643,7 +643,7 @@ watchForReveal({ grid, gridFigures, setView, counter });
 const LINK_COPIED_MS = 2000;
 document.getElementById("invite-someone")?.addEventListener("click", async (e) => {
   const { link, name } = (e.currentTarget as HTMLElement).dataset;
-  if (!link) return;
+  if (!link || name === undefined) return;
   if (navigator.share) {
     await navigator.share({ title: name, text: name, url: link }).catch(() => {});
     return;
@@ -740,11 +740,10 @@ const hostShare = document.getElementById("host-share-link");
 if (hostShare) {
   hostShare.addEventListener("click", async () => {
     const { link, name } = hostShare.dataset;
-    if (typeof navigator.share === "function") {
-      navigator.share({ title: name, text: name, url: link }).catch(() => {});
-      return;
-    }
-    await navigator.clipboard.writeText(link!).catch(() => {});
+    if (link === undefined || name === undefined) return;
+    const canShare = typeof navigator.share === "function";
+    if (canShare) return navigator.share({ title: name, text: name, url: link }).catch(() => {});
+    await navigator.clipboard.writeText(link).catch(() => {});
     showToast("Link copied");
   });
   byId("host-show-qr").addEventListener("click", () => byId<HTMLDialogElement>("host-qr-sheet").showModal());

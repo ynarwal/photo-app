@@ -161,7 +161,7 @@ async function call(method: string, path: string, cookie = "") {
   const res = await exports.default.fetch(`${ORIGIN}${path}`, {
     method,
     headers: { cookie, "content-type": isForm ? "application/x-www-form-urlencoded" : "application/json" },
-    body: method === "GET" ? undefined : isForm ? "faces=1&protect=1&password=open-sesame&name=x&date=2026-06-01" : JSON.stringify({ name: "x", body: "x" }),
+    body: method === "GET" ? null : isForm ? "faces=1&protect=1&password=open-sesame&name=x&date=2026-06-01" : JSON.stringify({ name: "x", body: "x" }),
     redirect: "manual",
   });
   return { status: res.status, location: res.headers.get("location"), text: await res.text() };
@@ -197,7 +197,7 @@ describe("route inventory", () => {
   });
 });
 
-function eventPaths(token: string, photo: string) {
+function eventPaths(token: string, photo: string): [string, string][] {
   return [
     ["GET", `/e/${token}`],
     ["POST", `/e/${token}/name`],
@@ -238,8 +238,8 @@ function eventPaths(token: string, photo: string) {
 
 describe("security headers", () => {
   it("are on every HTML response from the route table", async () => {
-    const getOnly = (paths: string[][]) => paths.filter(([method]) => method === "GET");
-    const targets = [
+    const getOnly = (paths: [string, string][]) => paths.filter(([method]) => method === "GET");
+    const targets: [string, string][] = [
       ...getOnly(eventPaths(A_TOKEN, A_PHOTO)),
       ...getOnly(eventPaths(UNKNOWN_TOKEN, A_PHOTO)),
       ["GET", "/login"],

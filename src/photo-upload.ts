@@ -93,7 +93,7 @@ export async function uploadPhoto(request: Request, env: Env, token: string): Pr
     contentType = copy.content_type;
   } else {
     const puts = [
-      env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type }, sha256: contentHash ?? undefined }),
+      env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type }, ...(contentHash === null ? {} : { sha256: contentHash }) }),
       env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
       display ? env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } }) : null,
     ];

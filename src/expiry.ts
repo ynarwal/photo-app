@@ -264,12 +264,12 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
 }
 
 async function deleteEvent(env: Env, id: number): Promise<void> {
-  let cursor: string | undefined;
+  const prefix = `events/${id}/`;
+  let page: R2Objects | null = null;
   do {
-    const page = await env.PHOTOS.list({ prefix: `events/${id}/`, cursor });
+    page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
     if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
+  } while (page.truncated);
   await env.DB.batch([
     env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),

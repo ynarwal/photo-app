@@ -6,7 +6,7 @@ import { WRAPPERS } from "./wrapper";
 
 export const HOST_THEME_COLOUR = WRAPPERS.cobalt.fill;
 
-export function AppBar({ title, right, count, dateline, lastPhoto }: { title: string; right?: Child; count?: number; dateline?: string; lastPhoto?: string }) {
+export function AppBar({ title, right, count, dateline, lastPhoto }: { title: string; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null }) {
   return (
     <header class="appbar">
       {right ? null : (

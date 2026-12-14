@@ -14,7 +14,7 @@ async function hash(token: string) {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function call(method: string, path: string, cookie: string, body?: BodyInit) {
+async function call(method: string, path: string, cookie: string, body: BodyInit | null = null) {
   return exports.default.fetch(`${ORIGIN}${path}`, { method, headers: { cookie }, body, redirect: "manual" });
 }
 

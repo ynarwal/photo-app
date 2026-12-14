@@ -155,8 +155,7 @@ it("sets high smoothing quality before every copy is drawn", async () => {
     createBitmap: async () => ({ width: 4000, height: 3000, close() {} }),
     readSize: async () => null,
     createCanvas: () => {
-      const context = {
-        imageSmoothingQuality: undefined as string | undefined,
+      const context: { imageSmoothingQuality?: string; fillRect(): void; drawImage(): void } = {
         fillRect() {},
         drawImage() {
           qualities.push(this.imageSmoothingQuality);
