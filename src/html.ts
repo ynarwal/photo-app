@@ -163,7 +163,7 @@ export function lastPhotoLine(at: number, now = Date.now()): string {
   return `Last photo ${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-const DAY_FORMAT =new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const DAY_YEAR_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 // "Wed 9 Dec", or "Sat 14 Feb 2027" when the year is not the current one.

@@ -21,7 +21,7 @@ import { REVEAL_CSS, RevealBand, isRevealed, parseReveal, type Reveal } from "./
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;
 export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
 export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
-export const EVENT_PATH_PATTERN =/^\/e\/([^/]+)(\/name|\/photos)?$/;
+export const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 export const SELECTION_MAX = 50;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -78,7 +78,7 @@ function CheckBadge() {
   );
 }
 
-const SKIP_TO_PHOTOS =trusted(
+const SKIP_TO_PHOTOS = trusted(
   "var t=document.querySelector('#grid button.open');if(t){event.preventDefault();t.focus();}",
 );
 

@@ -63,7 +63,7 @@ function shortLink(link: string): string {
   return `${bare.slice(0, tokenStart + 4)}…${bare.slice(-3)}`;
 }
 const DETAILS_PATH_PATTERN = /^\/host\/events\/(\d+)\/details$/;
-const WELCOME_PATH_PATTERN =/^\/host\/events\/(\d+)\/welcome$/;
+const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;
 const CHECKLIST_PATH_PATTERN = /^\/host\/events\/(\d+)\/checklist$/;
 const CHECKLIST_ITEMS = [
   { key: "note", label: "Add a welcome note", auto: true },
@@ -1075,7 +1075,7 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
 }
 
-const REVOKE_PATH_PATTERN =/^\/host\/events\/(\d+)\/revoke$/;
+const REVOKE_PATH_PATTERN = /^\/host\/events\/(\d+)\/revoke$/;
 
 async function revokeLink(env: Env, event: OwnedEvent): Promise<Response> {
   await env.DB.batch([

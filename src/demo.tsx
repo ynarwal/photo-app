@@ -1,5 +1,4 @@
 import { sessionEmail } from "./auth";
-import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { EventDocument, type PageProps, type PhotoRow } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
 import { SORTS } from "./event-sheets";
@@ -8,7 +7,7 @@ import { SHARE_ORIGIN, notFound, trusted } from "./html";
 import { renderPage } from "./layout";
 import { slideshowDocument } from "./slideshow";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
-import { zipStream } from "./zip";
+import { UNKNOWN_PHOTO_BYTES, zipStream } from "./zip";
 
 export const DEMO_PATH_PATTERN = /^\/e\/demo(\/.*)?$/;
 

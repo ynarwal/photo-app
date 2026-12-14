@@ -202,7 +202,7 @@ settingsSheets.addEventListener("beforeclose", (e) => {
   updateNoteCount(note);
 });
 
-const wrapperSheet =document.getElementById("wrapper-sheet") as HTMLDialogElement;
+const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement;
 const wrapperForm = wrapperSheet.querySelector("form")!;
 wrapperForm.addEventListener("submit", (e) => {
   e.preventDefault();

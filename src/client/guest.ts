@@ -107,7 +107,7 @@ if (downloadSheet) {
   byId("download-start").addEventListener("click", () => downloadSheet.close());
 }
 
-const welcomeCard =document.getElementById("welcome");
+const welcomeCard = document.getElementById("welcome");
 if (welcomeCard) {
   const key = "welcome-dismissed-" + TOKEN;
   welcomeCard.hidden = localStorage.getItem(key) === config.welcomeNote;
