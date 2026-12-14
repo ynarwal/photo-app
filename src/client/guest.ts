@@ -25,7 +25,7 @@ type PageConfig = {
   guestCookie: string;
   guestCookieTtlS: number;
 };
-type WaitingPhoto = { id: string; name: string; album: string; at: number; taken?: number };
+type WaitingPhoto = { id: string; name: string; album: string };
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -726,64 +726,64 @@ function setLikeLabel(figure: HTMLElement): void {
   const count = Number(like.querySelector(".n")!.textContent!.replace(/,/g, ""));
   like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
 }
-const CHECK_BADGE_HTML = templateHtml("check-badge-template");
-const PENDING_LABEL_HTML = templateHtml("pending-label-template");
-const LIKE_BUTTON_HTML = templateHtml("like-button-template");
-const STAR_BUTTON_HTML = IS_HOST ? templateHtml("star-button-template") : "";
-function buildPhoto(id: string, pending: boolean, name: string, mine: boolean, album: string, at: number, taken?: number, saveName?: string): HTMLElement {
-  const figure = document.createElement("figure");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "open";
-  button.dataset.id = id;
-  const img = document.createElement("img");
-  img.src = `/e/${TOKEN}/photos/${id}/thumb`;
-  img.alt = photoAlt(name, at);
-  button.append(img);
-  button.insertAdjacentHTML("beforeend", CHECK_BADGE_HTML);
-  if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
-  button.dataset.name = name;
-  button.dataset.at = String(at);
-  if (taken !== undefined) button.dataset.taken = String(taken);
-  if (saveName !== undefined) button.dataset.saveName = saveName;
-  figure.dataset.album = mine ? uploadAlbum : album;
-  if (mine) figure.dataset.mine = "1";
-  figure.hidden = activeAlbum === "starred" || (activeAlbum !== "" && figure.dataset.album !== activeAlbum) || (BY !== "" && BY !== name);
-  figure.append(button);
-  if (pending) figure.insertAdjacentHTML("beforeend", PENDING_LABEL_HTML);
-  figure.insertAdjacentHTML("beforeend", LIKE_BUTTON_HTML);
-  setLikeLabel(figure);
-  if (IS_HOST) figure.insertAdjacentHTML("beforeend", STAR_BUTTON_HTML);
-  return figure;
+// Tiles that arrive after the page loaded come from the server's Tile, like every other tile.
+const TILE_RETRY_WAITS_MS = [0, 1000, 3000];
+async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement>> {
+  const tiles = new Map<string, HTMLElement>();
+  if (ids.length === 0) return tiles;
+  const url = new URL(location.href);
+  url.hash = "";
+  url.searchParams.set("fragment", "1");
+  url.searchParams.set("ids", ids.join(","));
+  for (const waitMs of TILE_RETRY_WAITS_MS) {
+    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    const res = await fetch(url).catch(() => null);
+    if (!res || !res.ok) continue;
+    const page = document.createElement("template");
+    page.innerHTML = await res.text();
+    for (const figure of page.content.querySelectorAll<HTMLElement>("#grid > figure")) {
+      tiles.set(figure.querySelector<HTMLElement>("button.open")!.dataset.id!, figure);
+    }
+    return tiles;
+  }
+  return tiles;
 }
-function addPhoto(id: string, pending: boolean, tile: HTMLElement | null, saveName: string, name = GUEST, mine = true, album = "", at = Date.now(), taken?: number): void {
-  const isAlreadyShown = [...grid.querySelectorAll<HTMLElement>("button.open")].some((b) => b.dataset.id === id);
-  if (isAlreadyShown && tile) {
+function isShown(id: string): boolean {
+  return [...grid.querySelectorAll<HTMLElement>("button.open")].some((b) => b.dataset.id === id);
+}
+// Fits a server-built tile to what this page shows right now: the open tab, the name filter and select mode.
+function fitArrivedTile(figure: HTMLElement): void {
+  const button = figure.querySelector<HTMLElement>("button.open")!;
+  labelTiles([figure]);
+  const isOutsideTab = activeAlbum === "starred" ? figure.dataset.starred !== "1" : activeAlbum !== "" && figure.dataset.album !== activeAlbum;
+  const isFilteredOut = BY !== "" && BY !== button.dataset.name;
+  figure.hidden = isOutsideTab || isFilteredOut;
+  if (document.body.classList.contains("selecting")) button.setAttribute("aria-pressed", "false");
+  figure.classList.add("arrived");
+}
+// The upload's local preview stays in the grid until the real tile arrives.
+async function addUploadedPhoto(id: string, tile: HTMLElement): Promise<void> {
+  const figure = isShown(id) ? undefined : (await fetchTiles([id])).get(id);
+  if (!figure || isShown(id)) {
     tile.remove();
     return;
   }
-  const figure = buildPhoto(id, pending, name, mine, album, at, taken, saveName);
-  if (tile) tile.replaceWith(figure);
-  else if (SORT === "newest") grid.prepend(figure);
-  else grid.append(figure);
+  fitArrivedTile(figure);
+  tile.replaceWith(figure);
   renderDays();
-  figure.classList.add("arrived");
   readyCount++;
   if (!figure.hidden) shownCount++;
   showCount();
 }
-function addWaitingPhotos(photos: WaitingPhoto[]): void {
-  const figures = photos.map((p) => buildPhoto(p.id, false, p.name, false, p.album, p.at, p.taken));
+function addWaitingTiles(figures: HTMLElement[]): void {
+  for (const figure of figures) fitArrivedTile(figure);
   const fragment = document.createDocumentFragment();
   // Prepending one by one puts the last photo first, so the fragment goes in that order.
   fragment.append(...(SORT === "newest" ? figures.reverse() : figures));
   if (SORT === "newest") grid.prepend(fragment);
   else grid.append(fragment);
   renderDays();
-  for (const figure of figures) {
-    figure.classList.add("arrived");
-    if (!figure.hidden) shownCount++;
-  }
+  for (const figure of figures) if (!figure.hidden) shownCount++;
   readyCount += figures.length;
   showCount();
 }
@@ -832,16 +832,31 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   emptyChecks = fresh.length > 0 ? 0 : emptyChecks + 1;
   showWaiting();
   showTitleCount();
+  void prefetchWaitingTiles(fresh);
+}
+// Fetched while the "new photos" button shows, so a tap adds them at once.
+const waitingTiles = new Map<string, HTMLElement>();
+async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
+  const tiles = await fetchTiles(photos.map((p) => p.id));
+  for (const [id, figure] of tiles) waitingTiles.set(id, figure);
 }
 function showWaiting(): void {
   const inTab = waitingPhotos.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
   newPhotosButton.hidden = inTab === 0;
   newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
 }
-newPhotosButton.addEventListener("click", () => {
-  addWaitingPhotos(waitingPhotos);
+newPhotosButton.addEventListener("click", async () => {
+  const photos = waitingPhotos;
   waitingPhotos = [];
   newPhotosButton.hidden = true;
+  const missing = await fetchTiles(photos.filter((p) => !waitingTiles.has(p.id)).map((p) => p.id));
+  const figures: HTMLElement[] = [];
+  for (const p of photos) {
+    const figure = waitingTiles.get(p.id) ?? missing.get(p.id);
+    if (figure && !isShown(p.id)) figures.push(figure);
+  }
+  waitingTiles.clear();
+  addWaitingTiles(figures);
 });
 function scheduleCheck(): void {
   clearTimeout(checkTimer);
@@ -1171,8 +1186,8 @@ digestForm.addEventListener("submit", async (e) => {
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
-  const { id, pending, saveName, tile, album } = (e as CustomEvent<{ id: string; pending: boolean; saveName: string; tile: HTMLElement | null; album: string }>).detail;
-  addPhoto(id, pending, tile, saveName);
+  const { id, tile, album } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string }>).detail;
+  void addUploadedPhoto(id, tile);
   ownCount++;
   showOwnCount();
   markChallengeDone(album);

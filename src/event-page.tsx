@@ -454,20 +454,6 @@ function EventBody({ p }: { p: PageProps }) {
       <template id="name-form-template">
         <NameForm event={event} value="" error="" button="Save name" />
       </template>
-      <template id="check-badge-template">
-        <CheckBadge />
-      </template>
-      <template id="pending-label-template">
-        <PendingLabel />
-      </template>
-      <template id="like-button-template">
-        <LikeButton liked={false} count={0} name="" />
-      </template>
-      {isHost ? (
-        <template id="star-button-template">
-          <StarButton starred={false} />
-        </template>
-      ) : null}
       <script type="module" src={clientScriptUrl("guest")} />
       <script type="module" src={clientScriptUrl("viewer")} />
       <script type="module" src={clientScriptUrl("upload")} />
@@ -538,15 +524,17 @@ function nextCursor(sort: Sort, rows: PageRow[], limit: number): string {
   return [last.created_at, last.seq ?? 0, sort === "liked" ? last.likes : 0].join(",");
 }
 
-export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
-  const isOwn = IS_OWN;
-  const afterCursor = after ? `AND ${AFTER_CURSOR[sort]}` : "";
-  return env.DB.prepare(
-    `SELECT id, rowid AS seq, guest_name, created_at, album_id, starred_at IS NOT NULL AS starred,
+// Everything a Tile shows; ?1 is the guest's name and ?2 their guest id.
+const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starred_at IS NOT NULL AS starred,
       ${LIKE_COUNT} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
-      COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type
+      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type`;
+
+export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
+  const afterCursor = after ? `AND ${AFTER_CURSOR[sort]}` : "";
+  return env.DB.prepare(
+    `SELECT ${PHOTO_COLUMNS}
     ${VISIBLE_PHOTOS} AND ${IN_TAB} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${limit}`,
   )
     .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, ...tabBinds(tab), ...cursorBinds(sort, after));
@@ -570,6 +558,26 @@ async function gridFragment(event: EventRow, name: string, isHost: boolean, env:
       </div>
       <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(sort, photos, limit)}></div>
     </>,
+  );
+}
+
+function parseIds(value: string): string[] {
+  return value.split(",").filter((id) => id !== "").slice(0, PAGE_SIZE_MAX);
+}
+
+// The tiles for photos that just arrived in the browser, so they are built by Tile like every other tile.
+async function arrivedTiles(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, ids: string[]): Promise<Response> {
+  const result = await env.DB.prepare(
+    `SELECT ${PHOTO_COLUMNS} ${VISIBLE_PHOTOS} AND id IN (SELECT value FROM json_each(?7)) ORDER BY created_at DESC, rowid DESC`,
+  )
+    .bind(name, gid, event.id, everyone ? 1 : 0, "", 0, JSON.stringify(ids))
+    .all<PageRow>();
+  return renderPage(
+    <div id="grid">
+      {result.results.map((photo, index) => (
+        <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={false} />
+      ))}
+    </div>,
   );
 }
 
@@ -685,6 +693,8 @@ async function guestEventResponse(request: Request, env: Env, token: string, isN
     const mine = params.get("mine") === "1";
     const after = parseCursor(params.get("after"));
     const reveal = parseReveal(event);
+    const ids = params.get("ids");
+    if (params.get("fragment") === "1" && ids !== null) return arrivedTiles(event, name, isHost, env, gid, isHost || isRevealed(reveal), parseIds(ids));
     if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, parseTab(params), after, parseLimit(params.get("limit")));
     const page = await eventPage(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
     if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
