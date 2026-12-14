@@ -222,18 +222,15 @@ function revealPressedTab(): void {
   if (box.left < barBox.left) bar.scrollLeft -= barBox.left - box.left;
   else if (box.right > barBox.right) bar.scrollLeft += box.right - barBox.right;
 }
-// An album's photos come from the server; Highlights still filters the whole event's tiles here.
+// An album's or Highlights' photos come from the server, so the tab never loads the whole event.
 function selectAlbum(id: string): void {
   const known = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
-  const wanted = /^[0-9]+$/.test(known) ? known : "";
-  if (wanted === gridAlbum) {
+  if (known === gridAlbum) {
     showAlbum(known);
     return;
   }
-  setUploadAlbum(wanted);
-  setView({}, wanted).then((isShown) => {
-    if (isShown && known !== wanted) showAlbum(known);
-  });
+  setUploadAlbum(/^[0-9]+$/.test(known) ? known : "");
+  setView({}, known);
 }
 function showAlbum(id: string): void {
   document.getElementById("pre-album")?.remove();
@@ -254,10 +251,6 @@ function showAlbum(id: string): void {
   revealPressedTab();
   updateCount();
   showWaiting();
-  if (activeAlbum !== "starred" || unloaded === 0) return;
-  loadRest().then(() => {
-    if (activeAlbum === id && unloaded === 0) showAlbum(id);
-  });
 }
 
 // Closing a sheet steps back off its history entry. Closing two in one tick must step back once, not leave the page.
@@ -274,6 +267,11 @@ function afterSheetStepBack(): Promise<void> {
   });
 }
 
+function askForTab(url: URL, tab: string): void {
+  if (tab === "starred") url.searchParams.set("starred", "1");
+  else if (tab) url.searchParams.set("album", tab);
+}
+
 let viewRequest = 0;
 let viewAbort: AbortController | null = null;
 const VIEW_KEY = "view-" + TOKEN;
@@ -287,7 +285,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   url.hash = "";
   const fragmentUrl = new URL(url);
   fragmentUrl.searchParams.set("fragment", "1");
-  if (album) fragmentUrl.searchParams.set("album", album);
+  askForTab(fragmentUrl, album);
   const request = ++viewRequest;
   viewAbort?.abort();
   viewAbort = new AbortController();
@@ -298,7 +296,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   const isLoaded = res !== null && res.ok;
   if (!isLoaded && album) {
     showAlbum(activeAlbum);
-    showToast("Couldn’t open the album. Try again.");
+    showToast(album === "starred" ? "Couldn’t open Highlights. Try again." : "Couldn’t open the album. Try again.");
     return false;
   }
   if (!isLoaded) {
@@ -367,7 +365,7 @@ function loadMore(limit?: number): Promise<void> {
   const url = new URL(location.href);
   url.hash = "";
   url.searchParams.set("fragment", "1");
-  if (gridAlbum) url.searchParams.set("album", gridAlbum);
+  askForTab(url, gridAlbum);
   if (limit) url.searchParams.set("limit", String(limit));
   url.searchParams.set("after", gridEnd.dataset.cursor ?? "");
   loadingPage = (async () => {
@@ -502,7 +500,7 @@ function onTab(t: HTMLElement): void {
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
 
 function syncStarTab(): void {
-  const isPartOfEvent = unloaded > 0 || gridAlbum !== "";
+  const isPartOfEvent = unloaded > 0 || /^[0-9]+$/.test(gridAlbum);
   const has = grid.querySelector("figure[data-starred]") !== null || (isPartOfEvent && gridEnd.dataset.highlights === "1");
   const tab = tabs.find((t) => t.dataset.album === "starred");
   if (has && !tab) {
@@ -695,7 +693,7 @@ function updateCount(): void {
 }
 function showCount(): void {
   const n = shownCount;
-  setCounter(activeAlbum === "starred" ? n : n + unloaded);
+  setCounter(n + unloaded);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
   const any = readyCount > 0 || MINE || BY !== "";
