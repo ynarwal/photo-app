@@ -145,7 +145,7 @@ jobs:
             Read ${{ steps.decide.outputs.context }} for the failure: the CI log, the reviewer's comment, or both. Read CLAUDE.md and PRODUCT.md and follow them.
             You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
             Don't run e2e tests: they run on a schedule in e2e-scheduled.yml. Run `npm run typecheck` and `npm test`. Both must pass before you commit and push to origin.
-            Pushes that change `.github/workflows/` are rejected, so don't edit them.
+            Don't change the owner-only files listed under "Steering" in CLAUDE.md; the Guard check fails any pull request that does.
             If the problem is in the pull request description, read it with `gh pr view ${{ steps.decide.outputs.pr }} --json body`, write the fixed body to a file with the Write tool, and apply it with `gh pr edit ${{ steps.decide.outputs.pr }} --body-file <file>`. That reruns the reviewer, so you don't need to push a commit for it.
             Change files with the Edit and Write tools, not with python, heredocs or temp files.
           claude_args: >-

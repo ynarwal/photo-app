@@ -7,7 +7,7 @@
 - Do one issue per pull request, and keep it small. If an issue is too big, do the first useful slice and say what is left.
 - Before committing, run `npm run typecheck` and `npm test`. Both must pass.
 - Every change in behaviour comes with a test that would fail without it.
-- Don't edit `.github/workflows/`. The factory's bot is not allowed to, and the push will be rejected.
+- You may change workflows in `.github/workflows/`, except the owner-only files listed under "Steering" below. Never give a workflow the `production` environment or the Cloudflare secrets.
 - Don't add a paid service or anything with a running cost.
 
 ## Reading and writing big files
@@ -28,7 +28,7 @@ Schema changes are new numbered SQL files in `migrations/`, made with `npx wrang
 
 Tests run inside the Workers runtime against a local D1 and R2, with all migrations applied. Call the Worker with `exports.default.fetch(...)` from `cloudflare:workers`, and reach the bindings with `env` from `cloudflare:test`. See `test/` for examples.
 
-End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI, never on a laptop, and not on every pull request: `.github/workflows/e2e-scheduled.yml` runs the suite on `main` every six hours and files a `ready` issue for each failing test. The builder and fixer don't run them, except on those "Fix failing e2e test" issues. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does. Each Playwright worker has its own server and database, so use `BASE_URL` and `runSql` from `e2e/worker.ts`, never a hard-coded port or your own `wrangler d1 execute`.
+End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI, never on a laptop. Each pull request runs only `e2e/privacy.spec.ts`, and `.github/workflows/e2e-scheduled.yml` runs the full suite on `main` every six hours and files a `ready` issue for each failing test. The builder and fixer don't run them, except on those "Fix failing e2e test" issues. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does. Each Playwright worker has its own server and database, so use `BASE_URL` and `runSql` from `e2e/worker.ts`, never a hard-coded port or your own `wrangler d1 execute`.
 
 ## Code style
 
@@ -65,10 +65,10 @@ For pages and components that guests or hosts see, use the impeccable skill in `
 
 ## Risky changes
 
-Nobody approves pull requests by hand. Every one merges once `test` and `factory/review` pass (the `e2e` check on pull requests is a placeholder that always passes), so these rules are what keep the factory on the same page as the owner. The reviewer fails a pull request that breaks one.
+Nobody approves pull requests by hand. Every one merges once `guard`, `test`, `e2e` and `factory/review` pass, so these rules are what keep the factory on the same page as the owner. The reviewer fails a pull request that breaks one.
 
 - Access: the event link is the only way into an event, and a host only reaches their own events. `test/access.test.ts` checks every route for this and fails when a route is added without a row there. Add rows for a new route; never remove or loosen existing ones.
-- Stored data: migrations only add. `test/guards.test.ts` rejects DROP, DELETE, UPDATE and RENAME in migrations, and CI rejects edits to migrations already on main. Changing which events the expiry job deletes, or when, must match `PRODUCT.md` and keep `test/expiry.test.ts` passing unchanged.
+- Stored data: migrations only add. `test/guards.test.ts` rejects DROP, DELETE, UPDATE and RENAME in migrations, and `.github/workflows/guard.yml` rejects edits to migrations already on main. Changing which events the expiry job deletes, or when, must match `PRODUCT.md` and keep `test/expiry.test.ts` passing unchanged.
 - Cost: `test/guards.test.ts` fails on a new binding or a new outside host. Stay inside what is there.
-- Steering: the factory never changes `PRODUCT.md` or `test/guards.test.ts`. CI fails a `factory/` branch that does. Only the owner edits them.
+- Steering: only the owner changes `PRODUCT.md`, `test/guards.test.ts`, `scripts/new-tests-fail-on-main.ts`, `scripts/tests-not-removed.ts` and the workflows that judge pull requests (`guard.yml`, `ci.yml` and `reviewer.yml`). `guard.yml` runs as it is on main, so a pull request can't change it, and it fails any pull request not opened by the owner that changes one of these files or gives a workflow the production environment or Cloudflare secrets. A new file may still be added under one of these names.
 - Tests: never delete a test or weaken an assertion to make a change pass.

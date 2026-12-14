@@ -1,0 +1,44 @@
+name: Guard
+
+# pull_request_target runs this file as it is on main, so a pull request can't change the check that judges it.
+# It only diffs file names and lines; it must never run the pull request's code.
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
+          changed_migrations=$(git diff --name-only --diff-filter=MDR "$BASE"...pr/head -- migrations/)
+          if [ -n "$changed_migrations" ]; then
+            echo "::error::Migrations already on main must not change: $changed_migrations"; exit 1
+          fi
+          if [ "$AUTHOR" = "$OWNER" ]; then exit 0; fi
+          locked=$(git diff --name-only --diff-filter=MDR "$BASE"...pr/head -- \
+            PRODUCT.md test/guards.test.ts \
+            scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts \
+            .github/workflows/guard.yml .github/workflows/ci.yml .github/workflows/reviewer.yml)
+          if [ -n "$locked" ]; then
+            echo "::error::Only the owner may change: $locked"; exit 1
+          fi
+          secret_lines=$(git diff "$BASE"...pr/head -- .github/workflows/ | grep -E '^\+' | grep -E 'CLOUDFLARE_|environment:|secrets\[|toJSON\(secrets' || true)
+          if [ -n "$secret_lines" ]; then
+            echo "::error::Only the owner may give a workflow the production environment or the Cloudflare secrets:"
+            echo "$secret_lines"; exit 1
+          fi
