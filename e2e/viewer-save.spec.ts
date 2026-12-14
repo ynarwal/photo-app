@@ -110,6 +110,8 @@ test("a finger landing on Save starts the original request before the click", as
   await uploadOne(page, path);
   await page.locator("button.open").first().click();
   await expect(page.locator("#download")).toBeVisible();
+  // While the opening view transition runs, a press lands on the transition overlay, not on Save.
+  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
 
   let originalRequests = 0;
   await page.route("**/photos/*/original", async (route) => {
