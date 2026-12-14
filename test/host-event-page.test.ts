@@ -169,11 +169,41 @@ describe("host event header", () => {
     expect(body).toMatch(/\.event-row a\.pill \{[^}]*min-height: 48px/);
   });
 
-  it("shows the Add a cover photo placeholder with no cover", async () => {
+  it("shows the Add a cover photo placeholder when there are photos but no cover", async () => {
     const { id, cookie } = await eventWithCover("hdr2@example.com", "tok-hdr-2", false);
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('hdr2-photo', ?, 'Ann', 'image/jpeg', ?)").bind(id, Date.now()).run();
     const body = await (await page(id, cookie)).text();
     expect(body).toContain("Add a cover photo");
+    expect(body).toContain('<div class="cover-hero">');
     expect(body).not.toContain("Change cover");
+  });
+
+  it("hides the cover box while there are no photos to pick from", async () => {
+    const { id, cookie } = await eventWithCover("hdr-nocover@example.com", "tok-hdr-nocover", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toContain('<div class="cover-hero"></div>');
+    expect(body).toContain(".cover-hero:empty { display: none; }");
+    expect(body).not.toContain("Add a cover photo");
+  });
+
+  it("keeps the QR downloads and the slideshow QR in sheets, not in the share list", async () => {
+    const { id, cookie } = await eventWithCover("hdr-sheets@example.com", "tok-hdr-sheets", false);
+    const body = await (await page(id, cookie)).text();
+    const qrSheetAt = body.indexOf('id="qr-sheet"');
+    const slideshowSheetAt = body.indexOf('id="slideshow-sheet"');
+    expect(qrSheetAt).toBeGreaterThan(body.indexOf('class="sharecard"'));
+    expect(body.indexOf('id="download-qr"')).toBeGreaterThan(qrSheetAt);
+    expect(body.indexOf('id="download-qr-png"')).toBeGreaterThan(qrSheetAt);
+    expect(body.indexOf('id="slideshow-device"')).toBeGreaterThan(slideshowSheetAt);
+    expect(body.indexOf('id="slideshow"')).toBeGreaterThan(slideshowSheetAt);
+    expect(body).toContain('id="slideshow-open" data-sheet="slideshow-sheet"');
+  });
+
+  it("lines up the tickable checklist rows with the automatic ones on wide screens", async () => {
+    const { id, cookie } = await eventWithCover("hdr-check@example.com", "tok-hdr-check", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toContain("section.event form:not(.check-row) > button:not(.action)");
+    expect(body).not.toMatch(/section\.event form > button:not\(\.action\)/);
   });
 
   it("shows the cover with a Change cover button when there is one", async () => {

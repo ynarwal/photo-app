@@ -7,7 +7,7 @@ const VIEWPORT = { width: 360, height: 740 };
 
 test.use({ viewport: VIEWPORT });
 
-test("the slideshow row shows the slideshow URL and a QR code", async ({ browser }) => {
+test("the slideshow sheet shows the slideshow URL and a QR code", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'ssdev-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -20,7 +20,8 @@ test("the slideshow row shows the slideshow URL and a QR code", async ({ browser
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
-  const row = host.locator("#slideshow-device");
+  await host.getByRole("button", { name: "Slideshow", exact: true }).click();
+  const row = host.locator("#slideshow-sheet #slideshow-device");
   await expect(row.locator(".slideshow-qr svg")).toBeVisible();
   const href = await host.locator("#slideshow").getAttribute("href");
   await expect(row.locator(".slideshow-url")).toContainText(`${href}`.replace(/^\/e\//, "/e/"));

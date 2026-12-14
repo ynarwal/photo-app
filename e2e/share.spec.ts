@@ -52,6 +52,7 @@ test("host downloads the event's QR code as an SVG", async ({ browser }) => {
   await host.getByLabel("Event name").fill(`QR file ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
+  await host.getByRole("button", { name: "Show QR code" }).click();
   const downloadStarted = host.waitForEvent("download");
   await host.getByRole("link", { name: "Download QR code" }).click();
   const download = await downloadStarted;
@@ -69,6 +70,7 @@ test("host downloads the event's QR code as a PNG named after the event", async 
   await host.getByLabel("Event name").fill(`Anna and Ben ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
+  await host.getByRole("button", { name: "Show QR code" }).click();
   const downloadStarted = host.waitForEvent("download");
   await host.getByRole("button", { name: "Download QR as PNG" }).click();
   const download = await downloadStarted;

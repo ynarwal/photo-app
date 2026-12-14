@@ -25,7 +25,7 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   const stats = await host.getByRole("heading", { name: "Stats", exact: true }).boundingBox();
   expect(open!.y).toBeLessThan(share!.y);
   expect(share!.y).toBeLessThan(stats!.y);
-  await expect(host.getByText("Add a cover photo")).toBeVisible();
+  await expect(host.locator(".cover-hero")).toBeHidden();
   await expect(host.locator(".qr svg")).toBeHidden();
 
   const buttons = host.locator("button:visible");

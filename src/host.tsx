@@ -173,6 +173,7 @@ const HOST_EVENT_CSS = `
 .linkrow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .event-header { margin: 0 0 24px; }
 .cover-hero { position: relative; aspect-ratio: 16 / 9; background: var(--raised); overflow: hidden; }
+.cover-hero:empty { display: none; }
 .cover-hero img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cover-hero .change-cover { position: absolute; right: 8px; bottom: 8px; width: auto; min-height: 36px; margin: 0; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 14px; font-weight: 600; }
 .cover-hero .cover-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; margin: 0; border: 2px dashed var(--line); border-radius: 0; background: transparent; color: var(--muted); font-weight: 600; box-sizing: border-box; }
@@ -194,7 +195,7 @@ const HOST_EVENT_CSS = `
 .linkrow .link.open { white-space: normal; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .sharecard .group > .note { margin: 0; padding: 0 16px 8px; }
 .sharecard form { margin: 0; }
-.slideshow-device { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-top: 1px solid var(--line); }
+.slideshow-device { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding: 12px 16px 0; border-top: 1px solid var(--line); }
 .slideshow-device .slideshow-qr { flex: none; width: 96px; height: 96px; background: #fff; border-radius: 8px; padding: 4px; box-sizing: border-box; line-height: 0; }
 .slideshow-device .slideshow-qr svg { width: 100%; height: 100%; }
 .slideshow-device .slideshow-text { color: var(--muted); font-size: 0.875rem; margin: 0; overflow-wrap: anywhere; }
@@ -220,13 +221,14 @@ button.view-pending { width: auto; min-height: 0; margin: 0; padding: 0; border:
 button.view-pending img { display: block; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
 #review-photo { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
 #review-sheet form, #review-delete-sheet form { margin-top: 8px; }
-.sharecard .action, #qr-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
+.sharecard .action, #qr-sheet .action, #slideshow-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
 #qr-sheet .action { margin-top: 8px; border-top: 0; }
+#qr-sheet .action + .action { margin-top: 0; border-top: 1px solid var(--line); }
 .action svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 @media (hover: hover) { .sharecard .action:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); } }
 @media (min-width: 600px) {
-  section.event a.pill, section.event a.outline, section.event form > button:not(.action) { width: auto; padding-left: 20px; padding-right: 20px; }
+  section.event a.pill, section.event a.outline, section.event form:not(.check-row) > button:not(.action) { width: auto; padding-left: 20px; padding-right: 20px; }
 }
 div.card h2:not(.section-label) { font-size: 17px; margin: 8px 0; }
 div.card form, div.card p { margin: 0; }
@@ -279,9 +281,7 @@ function EventHeader({ event, stats, hasPhotos }: { event: HostEvent; stats: Eve
           <button type="button" class="cover-empty" id="cover-change-hero">
             {placeholder}
           </button>
-        ) : (
-          <div class="cover-empty">{placeholder}</div>
-        )}
+        ) : null}
       </div>
       <div class="event-row">
         {canExtendSoon ? (
@@ -324,26 +324,14 @@ function ShareGroup({ event, downloadSent }: { event: HostEvent; downloadSent: b
           {raw(QR_ICON)}
           Show QR code
         </button>
-        <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download>
-          {raw(QR_ICON)}
-          Download QR code
-        </a>
-        <button type="button" class="secondary action" id="download-qr-png" data-src={`/host/events/${event.id}/qr.svg`} data-filename={`${slug(event.name, "event")}-qr.png`}>
-          {raw(QR_ICON)}
-          Download QR as PNG
-        </button>
         <button type="button" class="secondary action" id="messages">
           {raw(NOTE_ICON)}
           Messages
         </button>
-        <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
+        <button type="button" class="secondary action" id="slideshow-open" data-sheet="slideshow-sheet">
           {raw(SLIDESHOW_ICON)}
-          Start slideshow
-        </a>
-        <div class="slideshow-device" id="slideshow-device">
-          <div class="slideshow-qr" aria-label="QR code for the slideshow">{raw(qrSvg(`${link}/slideshow`))}</div>
-          <p class="slideshow-text">Scan to open it on a venue screen, or type <span class="slideshow-url">{`${link}/slideshow`.replace("https://", "")}</span></p>
-        </div>
+          Slideshow
+        </button>
         <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
           {raw(EYE_ICON)}
           See it as a guest
@@ -379,6 +367,33 @@ function QrSheet({ event }: { event: HostEvent }) {
         {raw(PRINT_ICON)}
         Print QR code
       </button>
+      <a class="secondary action" id="download-qr" href={`/host/events/${event.id}/qr.svg`} download>
+        {raw(QR_ICON)}
+        Download QR code
+      </a>
+      <button type="button" class="secondary action" id="download-qr-png" data-src={`/host/events/${event.id}/qr.svg`} data-filename={`${slug(event.name, "event")}-qr.png`}>
+        {raw(QR_ICON)}
+        Download QR as PNG
+      </button>
+    </dialog>
+  );
+}
+
+function SlideshowSheet({ event }: { event: HostEvent }) {
+  const slideshowLink = `${SHARE_ORIGIN}/e/${event.share_token}/slideshow`;
+  return (
+    <dialog id="slideshow-sheet" class="sheet" aria-labelledby="slideshow-title">
+      <SheetHeader>
+        <h2 id="slideshow-title">Slideshow</h2>
+      </SheetHeader>
+      <a class="action" id="slideshow" href={`/e/${event.share_token}/slideshow`}>
+        {raw(SLIDESHOW_ICON)}
+        Start slideshow
+      </a>
+      <div class="slideshow-device" id="slideshow-device">
+        <div class="slideshow-qr" aria-label="QR code for the slideshow">{raw(qrSvg(slideshowLink))}</div>
+        <p class="slideshow-text">Or scan to open it on the venue screen: <span class="slideshow-url">{slideshowLink.replace("https://", "")}</span></p>
+      </div>
     </dialog>
   );
 }
@@ -861,6 +876,7 @@ function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, la
         <div class="cover-grid" id="cover-grid"></div>
       </dialog>
       <QrSheet event={event} />
+      <SlideshowSheet event={event} />
       {pending.length ? <ReviewSheet event={event} /> : null}
       {pending.length ? <ReviewDeleteSheet event={event} /> : null}
       <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />
