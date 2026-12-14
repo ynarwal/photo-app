@@ -1,4 +1,4 @@
-import { getCookie, sessionEmail, toHex } from "./auth";
+import { eventHost, getCookie, toHex } from "./auth";
 import { EVENT_COLUMNS, EVENT_LIVE, ATTEMPT_WINDOW_MS, type EventRow } from "./expiry";
 import { badRequest, escapeHtml, notFound } from "./html";
 import { joinScreen } from "./join";
@@ -134,7 +134,7 @@ export function guestIdSetCookie(token: string, id: string): string {
 export async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
   const name = guestName(request);
   if (name) return name;
-  return (await sessionEmail(request, env)) === event.host_email ? HOST_NAME : null;
+  return (await eventHost(request, env, event)) ? HOST_NAME : null;
 }
 
 export const PASSWORD_MIN = 4;
@@ -218,7 +218,7 @@ async function passwordGate(request: Request, env: Env, pathname: string): Promi
   const event = await findLockedEvent(match[1]!, env);
   if (!event) return null;
   if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
-  if ((await sessionEmail(request, env)) === event.host_email) return null;
+  if (await eventHost(request, env, event)) return null;
   if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
   return badRequest("Password required.", 401);
 }

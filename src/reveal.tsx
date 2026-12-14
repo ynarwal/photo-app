@@ -1,4 +1,4 @@
-import { sessionEmail } from "./auth";
+import { eventHost, sessionEmail } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import type { EventRow } from "./expiry";
@@ -43,7 +43,7 @@ export async function loadReveal(env: Env, eventId: number): Promise<Reveal> {
 // True when this visitor may see photos other guests added: the host always, guests once the reveal time has passed.
 export async function seesEveryone(request: Request, env: Env, event: EventRow & RevealColumns): Promise<boolean> {
   if (isRevealed(parseReveal(event))) return true;
-  return (await sessionEmail(request, env)) === event.host_email;
+  return (await eventHost(request, env, event)) !== null;
 }
 
 function parseRevealForm(form: FormData): Reveal | null {

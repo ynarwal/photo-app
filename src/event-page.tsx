@@ -2,7 +2,7 @@ import { raw } from "hono/html";
 import { CAMERA_PLUS_ICON, CHECK_ICON, CLOCK_ICON, CLOSE_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
 import { HEART, STAR, Viewer } from "./event-viewer";
 import { NameForm, SORT_LABELS, SORTS, Sheets, type Sort } from "./event-sheets";
-import { sessionEmail } from "./auth";
+import { eventHost } from "./auth";
 import { clientScriptUrl } from "./client-scripts";
 import { SHARE_ORIGIN, trusted, badRequest, formatCount, formatEventDate, manifestResponse, notFound, photoCount, qrSvg } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
@@ -687,7 +687,7 @@ async function guestEventResponse(request: Request, env: Env, token: string, isN
     const by = params.get("by") ?? "";
     const existing = guestId(request, token);
     const gid = existing ?? crypto.randomUUID();
-    const isEventHost = (await sessionEmail(request, env)) === event.host_email;
+    const isEventHost = (await eventHost(request, env, event)) !== null;
     const isPreview = isEventHost && params.get("preview") === "1";
     const isHost = isEventHost && !isPreview;
     const mine = params.get("mine") === "1";

@@ -3,7 +3,7 @@ import { zipLength, zipStream, type ZipEntry } from "./zip";
 import { removePhoto } from "./host";
 import { EVENT_PATH_PATTERN, PHOTO_MAX_BYTES, SELECTION_MAX } from "./event-page";
 import { COMMENT_MAX } from "./event-viewer";
-import { sessionEmail } from "./auth";
+import { eventHost, type EventHost } from "./auth";
 import { badRequest, notFound } from "./html";
 import { actingName, findEvent, guestId, guestIdSetCookie, takePreloadedPhoto } from "./access";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
@@ -99,7 +99,7 @@ export async function photoRoute(request: Request, env: Env, url: URL): Promise<
 async function uploadPhoto(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
@@ -210,7 +210,7 @@ async function uploadPhoto(request: Request, env: Env, token: string): Promise<R
 async function claimKnownPhoto(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const isHost = (await sessionEmail(request, env)) === event.host_email;
+  const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
@@ -262,11 +262,12 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
   if (request.method !== "POST") return notFound();
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can manage albums.", 403);
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can manage albums.", 403);
   if (action === "delete") {
     const [, deleted] = await env.DB.batch([
-      env.DB.prepare("UPDATE photos SET album_id = NULL WHERE album_id = ? AND event_id = ?").bind(Number(id), event.id),
-      env.DB.prepare("DELETE FROM albums WHERE id = ? AND event_id = ?").bind(Number(id), event.id),
+      env.DB.prepare("UPDATE photos SET album_id = NULL WHERE album_id = ? AND event_id = ?").bind(Number(id), host.eventId),
+      env.DB.prepare("DELETE FROM albums WHERE id = ? AND event_id = ?").bind(Number(id), host.eventId),
     ]);
     return deleted!.meta.changes === 0 ? notFound() : new Response(null, { status: 204 });
   }
@@ -276,11 +277,11 @@ async function manageAlbums(request: Request, env: Env, token: string, id: strin
   if (!name) return badRequest("Enter an album name.");
   if (name.length > ALBUM_NAME_MAX) return badRequest(`Album names must be ${ALBUM_NAME_MAX} characters or fewer.`);
   if (action === "rename") {
-    const renamed = await env.DB.prepare("UPDATE albums SET name = ? WHERE id = ? AND event_id = ?").bind(name, Number(id), event.id).run();
+    const renamed = await env.DB.prepare("UPDATE albums SET name = ? WHERE id = ? AND event_id = ?").bind(name, Number(id), host.eventId).run();
     return renamed.meta.changes === 0 ? notFound() : Response.json({ id: Number(id), name });
   }
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
-    .bind(event.id, name, Date.now())
+    .bind(host.eventId, name, Date.now())
     .first<{ id: number }>();
   return Response.json({ id: row!.id, name }, { status: 201 });
 }
@@ -302,8 +303,7 @@ async function canView(request: Request, env: Env, event: EventRow & RevealColum
   if (isPublic) return allowed;
   const isUploader = gid !== null && gid === photo.guest_id;
   if (isUploader || photo.is_co_uploader === 1) return allowed;
-  const isHost = (await sessionEmail(request, env)) === event.host_email;
-  return isHost ? allowed : null;
+  return (await eventHost(request, env, event)) ? allowed : null;
 }
 
 async function likePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
@@ -354,10 +354,11 @@ async function listLikers(request: Request, env: Env, token: string, id: string)
 async function starPhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can highlight photos.", 403);
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can highlight photos.", 403);
   const starred = request.method === "POST";
   const changed = await env.DB.prepare("UPDATE photos SET starred_at = ? WHERE id = ? AND event_id = ?")
-    .bind(starred ? Date.now() : null, id, event.id)
+    .bind(starred ? Date.now() : null, id, host.eventId)
     .run();
   if (changed.meta.changes === 0) return notFound();
   return Response.json({ starred });
@@ -366,9 +367,10 @@ async function starPhoto(request: Request, env: Env, token: string, id: string):
 async function coverPhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can choose the cover photo.", 403);
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can choose the cover photo.", 403);
   const changed = await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM photos WHERE id = ? AND event_id = ? AND approved = 1)")
-    .bind(id, event.id, id, event.id)
+    .bind(id, host.eventId, id, host.eventId)
     .run();
   if (changed.meta.changes === 0) return notFound();
   return new Response(null, { status: 204 });
@@ -377,18 +379,19 @@ async function coverPhoto(request: Request, env: Env, token: string, id: string)
 async function moveToAlbum(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can move photos between albums.", 403);
-  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, event.id).first();
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can move photos between albums.", 403);
+  const photo = await env.DB.prepare("SELECT id FROM photos WHERE id = ? AND event_id = ?").bind(id, host.eventId).first();
   if (!photo) return notFound();
   const data: unknown = await request.json().catch(() => null);
   const album = data && typeof data === "object" && "album" in data ? data.album : undefined;
   const isAlbumId = typeof album === "number" && Number.isInteger(album);
   if (!isAlbumId && album !== null) return badRequest("Choose an album.");
   if (isAlbumId) {
-    const found = await env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(album, event.id).first();
+    const found = await env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(album, host.eventId).first();
     if (!found) return notFound();
   }
-  await env.DB.prepare("UPDATE photos SET album_id = ? WHERE id = ? AND event_id = ?").bind(album, id, event.id).run();
+  await env.DB.prepare("UPDATE photos SET album_id = ? WHERE id = ? AND event_id = ?").bind(album, id, host.eventId).run();
   return Response.json({ album });
 }
 
@@ -424,9 +427,11 @@ async function addComment(request: Request, env: Env, token: string, id: string)
 async function deleteComment(request: Request, env: Env, token: string, id: string, commentId: string): Promise<Response> {
   const found = await photoInEvent(request, env, token, id);
   if (!found) return notFound();
-  const email = await sessionEmail(request, env);
-  if (email !== found.event.host_email) return badRequest("Only the host can delete comments.", 403);
-  const deleted = await env.DB.prepare("DELETE FROM comments WHERE id = ? AND photo_id = ?").bind(Number(commentId), id).run();
+  const host = await eventHost(request, env, found.event);
+  if (!host) return badRequest("Only the host can delete comments.", 403);
+  const deleted = await env.DB.prepare("DELETE FROM comments WHERE id = ? AND photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = ?)")
+    .bind(Number(commentId), id, host.eventId)
+    .run();
   if (deleted.meta.changes === 0) return notFound();
   return new Response(null, { status: 204 });
 }
@@ -438,12 +443,12 @@ async function deleteSelectedPhotos(request: Request, env: Env, token: string): 
   const ids: unknown = body && typeof body === "object" ? (body as { ids?: unknown }).ids : null;
   const isValid = Array.isArray(ids) && ids.length > 0 && ids.length <= SELECTION_MAX && ids.every((id) => typeof id === "string" && PHOTO_ID_PATTERN.test(id));
   if (!isValid) return badRequest(`Select between 1 and ${SELECTION_MAX} photos.`);
-  const email = await sessionEmail(request, env);
+  const host = await eventHost(request, env, event);
   const gid = guestId(request, token);
 
   const deleted: string[] = [];
   for (const id of new Set(ids as string[])) {
-    const res = await deleteAllowed(env, event, email, gid, id);
+    const res = await deleteAllowed(env, event, host, gid, id);
     if (res.status === 204) deleted.push(id);
   }
   return Response.json({ deleted });
@@ -452,13 +457,13 @@ async function deleteSelectedPhotos(request: Request, env: Env, token: string): 
 async function deleteAllBy(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const isHost = (await sessionEmail(request, env)) === event.host_email;
-  if (!isHost) return badRequest("Only the host can delete a guest’s photos.", 403);
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can delete a guest’s photos.", 403);
   const body = await request.json().catch(() => null);
   const name = body && typeof body === "object" ? (body as { name?: unknown }).name : null;
   if (typeof name !== "string" || name === "") return badRequest("Say whose photos to delete.");
 
-  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND guest_name = ?").bind(event.id, name).all<{ id: string }>();
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND guest_name = ?").bind(host.eventId, name).all<{ id: string }>();
   for (const row of rows.results) await removePhoto(env, event, row.id);
   return Response.json({ deleted: rows.results.length });
 }
@@ -466,12 +471,12 @@ async function deleteAllBy(request: Request, env: Env, token: string): Promise<R
 async function deletePhoto(request: Request, env: Env, token: string, id: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  const email = await sessionEmail(request, env);
-  return deleteAllowed(env, event, email, guestId(request, token), id);
+  const host = await eventHost(request, env, event);
+  return deleteAllowed(env, event, host, guestId(request, token), id);
 }
 
-async function deleteAllowed(env: Env, event: EventRow, email: string | null, gid: string | null, id: string): Promise<Response> {
-  if (email === event.host_email) return removePhoto(env, event, id);
+async function deleteAllowed(env: Env, event: EventRow, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
+  if (host) return removePhoto(env, event, id);
 
   const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
   if (!gid) return denied();
@@ -516,8 +521,8 @@ async function downloadAll(request: Request, env: Env, token: string, ids: strin
   if (!event) return notFound();
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
   const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, token) };
-  const isHost = (await sessionEmail(request, env)) === event.host_email;
-  const extras = isHost && selected === null ? await guestbookEntries(env, event, "guestbook/") : [];
+  const host = await eventHost(request, env, event);
+  const extras = host && selected === null ? await guestbookEntries(env, event, "guestbook/") : [];
   return zipResponse(env, event, selected, viewer, extras);
 }
 

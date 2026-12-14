@@ -1,5 +1,5 @@
 import { isPreloadedOpen, newShareToken } from "./access";
-import { EMAIL_PATTERN, FROM_ADDRESS, getCookie, sessionEmail } from "./auth";
+import { EMAIL_PATTERN, FROM_ADDRESS, eventHost, getCookie, sessionEmail } from "./auth";
 import { emailBody } from "./email";
 import { EVENT_LIVE } from "./expiry";
 import { joinScreen } from "./join";
@@ -108,7 +108,7 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   const inviteToken = getCookie(request, INVITE_COOKIE) ?? "";
   const invited = await env.DB.prepare("SELECT 1 AS ok FROM invites WHERE event_id = ? AND token = ?").bind(event.id, inviteToken).first();
   if (invited) return null;
-  if ((await sessionEmail(request, env)) === event.host_email) return null;
+  if (await eventHost(request, env, event)) return null;
   const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
   if (!isEventPage) return notFound();
   const form = `<form method="post" action="/e/${match[1]}/invite-link">
