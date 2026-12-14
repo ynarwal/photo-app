@@ -11,7 +11,7 @@ import type { Child } from "hono/jsx";
 import { Layout, renderPage, streamPage } from "./layout";
 import { Toast } from "./toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie } from "./access";
-import { daysLeft, expirySheet, type EventRow } from "./expiry";
+import { daysLeft, type EventRow } from "./expiry";
 import { Guestbook, GuestbookTab } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip, challengesStatement, type Challenge } from "./challenges";
 import { downloadName } from "./photos";
