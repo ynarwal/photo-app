@@ -1,6 +1,6 @@
 import { raw } from "hono/html";
 import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "./icons";
-import { sessionEmail } from "./auth";
+import type { OwnedEvent } from "./host";
 import { badRequest, notFound } from "./html";
 
 const CHALLENGES_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges$/;
@@ -182,30 +182,21 @@ function backToEvent(eventId: number): Response {
   return new Response(null, { status: 303, headers: { location: `/host/events/${eventId}#challenges` } });
 }
 
-async function ownedEventId(env: Env, id: string, email: string): Promise<number | null> {
-  const event = await env.DB.prepare("SELECT id FROM events WHERE id = ? AND host_email = ?").bind(id, email).first<{ id: number }>();
-  return event ? event.id : null;
-}
-
 function parseAction(text: string | undefined): ChallengeAction | null {
   if (text === "up" || text === "down" || text === "remove") return text;
   return null;
 }
 
-export async function challengeRoute(request: Request, env: Env, path: string): Promise<Response | null> {
-  const addMatch = CHALLENGES_PATH_PATTERN.exec(path);
-  if (addMatch) return addChallenge(request, env, addMatch[1]!);
+// The handler for a POST to a challenge path, run once the ownership check has passed.
+export function challengeHandler(request: Request, env: Env, path: string): ((event: OwnedEvent) => Promise<Response>) | null {
+  if (CHALLENGES_PATH_PATTERN.test(path)) return (event) => addChallenge(request, env, event.id);
   const changeMatch = CHALLENGE_PATH_PATTERN.exec(path);
   const action = parseAction(changeMatch?.[3]);
   if (!changeMatch || !action) return null;
-  return changeChallenge(request, env, changeMatch[1]!, changeMatch[2]!, action);
+  return (event) => changeChallenge(env, event.id, changeMatch[2]!, action);
 }
 
-async function addChallenge(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const eventId = await ownedEventId(env, id, email);
-  if (eventId === null) return notFound();
+async function addChallenge(request: Request, env: Env, eventId: number): Promise<Response> {
   const form = await request.formData().catch(() => null);
   const name = String(form?.get("name") ?? "").trim();
   if (!name) return badRequest("Enter a challenge.");
@@ -230,11 +221,7 @@ async function addChallenge(request: Request, env: Env, id: string): Promise<Res
   return backToEvent(eventId);
 }
 
-async function changeChallenge(request: Request, env: Env, id: string, albumId: string, action: ChallengeAction): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const eventId = await ownedEventId(env, id, email);
-  if (eventId === null) return notFound();
+async function changeChallenge(env: Env, eventId: number, albumId: string, action: ChallengeAction): Promise<Response> {
   const challenge = await env.DB.prepare("SELECT id, challenge_position AS position FROM albums WHERE id = ? AND event_id = ? AND challenge_position IS NOT NULL")
     .bind(albumId, eventId)
     .first<{ id: number; position: number }>();

@@ -1,6 +1,7 @@
 import { newShareToken } from "./access";
-import { EMAIL_PATTERN, FROM_ADDRESS, randomToken, sessionEmail } from "./auth";
+import { EMAIL_PATTERN, FROM_ADDRESS, randomToken } from "./auth";
 import { emailBody } from "./email";
+import type { OwnedEvent } from "./host";
 import { SHARE_ORIGIN, badRequest, formatCount, formatEventDate, notFound, photoCount } from "./html";
 import { renderAuthPage } from "./layout";
 import { REVEALED_SQL } from "./reveal";
@@ -61,20 +62,14 @@ export function expirySheet(event: EventRow, now = Date.now()): string {
 </dialog>`;
 }
 
-export async function extendEvent(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const owned = await env.DB.prepare("SELECT extended FROM events WHERE id = ? AND host_email = ?")
-    .bind(id, email)
-    .first<{ extended: number }>();
-  if (!owned) return notFound();
-  if (owned.extended) return badRequest("This event has already been extended once.", 409);
+export async function extendEvent(env: Env, event: OwnedEvent): Promise<Response> {
+  if (event.extended) return badRequest("This event has already been extended once.", 409);
   await env.DB.prepare(
     `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1 WHERE id = ? AND extended = 0`,
   )
-    .bind(id)
+    .bind(event.id)
     .run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
 export async function downloadLink(env: Env, eventId: number): Promise<string> {

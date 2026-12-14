@@ -1,11 +1,9 @@
 import { raw } from "hono/html";
-import { sessionEmail } from "./auth";
-import { SHARE_ORIGIN, badRequest, formatEventDate, notFound, qrSvg } from "./html";
+import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage } from "./layout";
 import { WRAPPERS, parseWrapper } from "./wrapper";
-import { EVENT_COLUMNS, type EventRow } from "./expiry";
-import { AppBar } from "./host";
+import { AppBar, type OwnedEvent } from "./host";
 import { attachmentHeader, slug } from "./photos";
 
 export const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
@@ -25,8 +23,6 @@ const SHORT_LINK_TOKEN_CHARS = 6;
 const LONG_NAME_CHARS = 32;
 const KIT_LINE_MAX = 60;
 export const KIT_LINE_PATH_PATTERN = /^\/host\/events\/(\d+)\/kit-line$/;
-
-type KitEvent = EventRow & { kit_line: string | null; just_me: number; protected: number; invite_only: number };
 
 function isCardLayout(value: string | null): value is CardLayout {
   return value !== null && Object.hasOwn(CARD_LAYOUTS, value);
@@ -93,14 +89,14 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 `;
 }
 
-function howLine(event: KitEvent): string {
+function howLine(event: OwnedEvent): string {
   if (event.kit_line) return event.kit_line;
   if (event.invite_only === 1) return "Invited? Open the link in your invite email, or scan to get it sent again";
   if (event.just_me === 1) return "Scan to see the photos, no app needed";
   return "Scan to add your photos, no app needed";
 }
 
-function CardFace({ event, link, layout, flip }: { event: KitEvent; link: string; layout: CardLayout; flip?: boolean }) {
+function CardFace({ event, link, layout, flip }: { event: OwnedEvent; link: string; layout: CardLayout; flip?: boolean }) {
   const bare = link.replace(/^https?:\/\//, "");
   const shortUrl = `${bare.slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
   const linkStart = bare.slice(0, -event.share_token.length);
@@ -135,7 +131,7 @@ function CardFace({ event, link, layout, flip }: { event: KitEvent; link: string
   );
 }
 
-function CardsPage({ event, layout, paper }: { event: KitEvent; layout: CardLayout; paper: Paper }) {
+function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLayout; paper: Paper }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
@@ -188,13 +184,7 @@ function CardsPage({ event, layout, paper }: { event: KitEvent; layout: CardLayo
 
 export const QR_FILE_PATH_PATTERN = /^\/host\/events\/(\d+)\/qr\.svg$/;
 
-export async function qrFile(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return notFound();
-  const event = await env.DB.prepare("SELECT name, share_token FROM events WHERE id = ? AND host_email = ?")
-    .bind(id, email)
-    .first<{ name: string; share_token: string }>();
-  if (!event) return notFound();
+export function qrFile(event: OwnedEvent): Response {
   return new Response(qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`), {
     headers: {
       "content-type": "image/svg+xml",
@@ -205,29 +195,20 @@ export async function qrFile(request: Request, env: Env, id: string): Promise<Re
   });
 }
 
-export async function setKitLine(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+export async function setKitLine(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const line = String(form.get("line") ?? "").trim();
   if ([...line].length > KIT_LINE_MAX) return badRequest(`The line must be ${KIT_LINE_MAX} characters or fewer.`);
   const layout = String(form.get("layout") ?? "");
   const paper = String(form.get("paper") ?? "");
-  const updated = await env.DB.prepare("UPDATE events SET kit_line = ? WHERE id = ? AND host_email = ?").bind(line || null, id, email).run();
-  if (updated.meta.changes === 0) return notFound();
+  await env.DB.prepare("UPDATE events SET kit_line = ? WHERE id = ?").bind(line || null, event.id).run();
   const backLayout = isCardLayout(layout) ? layout : "a6";
   const backPaper = paper === "letter" ? "&paper=letter" : "";
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}/cards?layout=${backLayout}${backPaper}` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}/cards?layout=${backLayout}${backPaper}` } });
 }
 
-export async function cardsPage(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return notFound();
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, kit_line, just_me, password_hash IS NOT NULL AS protected, invite_only FROM events WHERE id = ? AND host_email = ?`)
-    .bind(id, email)
-    .first<KitEvent>();
-  if (!event) return notFound();
+export function cardsPage(request: Request, event: OwnedEvent): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const askedLayout = params.get("layout");
   const askedPaper = params.get("paper");

@@ -1,8 +1,8 @@
-import { sessionEmail } from "./auth";
 import { SheetHeader } from "./layout";
 import type { EventRow } from "./expiry";
+import type { OwnedEvent } from "./host";
 import { WRAPPER_FONT_PRELOAD } from "./fonts";
-import { badRequest, installHead, notFound, previewTags } from "./html";
+import { badRequest, installHead, previewTags } from "./html";
 
 export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
 
@@ -90,14 +90,10 @@ export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: W
   );
 }
 
-export async function setWrapper(request: Request, env: Env, id: string): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const owned = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND host_email = ?").bind(id, email).first();
-  if (!owned) return notFound();
+export async function setWrapper(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   const wrapper = form?.get("wrapper");
   if (!isWrapper(wrapper)) return badRequest("Choose one of the colours.");
-  await env.DB.prepare("UPDATE events SET wrapper = ? WHERE id = ? AND host_email = ?").bind(wrapper, id, email).run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${id}` } });
+  await env.DB.prepare("UPDATE events SET wrapper = ? WHERE id = ?").bind(wrapper, event.id).run();
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }

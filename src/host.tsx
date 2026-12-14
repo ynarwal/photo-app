@@ -7,11 +7,11 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, badRequest, formatCount, formatEventD
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
-import { EVENT_COLUMNS, EVENT_LIFETIME_MS, daysLeft, downloadLink, type EventRow } from "./expiry";
+import { EVENT_COLUMNS, EVENT_LIFETIME_MS, EXTEND_PATH_PATTERN, daysLeft, downloadLink, extendEvent, type EventRow } from "./expiry";
 import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "./messages";
-import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeRoute, hostChallenges } from "./challenges";
+import { CHALLENGE_SECTION_CSS, ChallengeSection, challengeHandler, hostChallenges } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
-import { REVEAL_CSS, RevealForm, RevealTime, parseReveal } from "./reveal";
+import { REVEAL_CSS, REVEAL_PATH_PATTERN, RevealForm, RevealTime, parseReveal, setReveal } from "./reveal";
 import { WRAPPERS, WRAPPER_CSS, WRAPPER_PATH_PATTERN, WrapperSheet, parseWrapper, setWrapper } from "./wrapper";
 import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsPage, qrFile, setKitLine } from "./print-kit";
 import { Toast } from "./toast";
@@ -125,8 +125,12 @@ function EventRow({ event }: { event: EventCard }) {
 
 const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 
+declare const OWNED: unique symbol;
+
 export type OwnedEvent = EventRow & {
+  readonly [OWNED]: true;
   extended: number;
+  kit_line: string | null;
   faces_enabled: number;
   protected: number;
   cover_photo_id: string | null;
@@ -147,7 +151,7 @@ export async function ownedEvent(request: Request, env: Env, id: string): Promis
   if (!email && isPage) return notFound();
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`,
   )
     .bind(id, email)
     .first<OwnedEvent>();
@@ -1355,7 +1359,16 @@ function ownedEventHandler(request: Request, env: Env, path: string): OwnedEvent
   const isPost = request.method === "POST";
   if (isGet && HOST_EVENT_PATH_PATTERN.test(path)) return (event) => hostEventPage(request, env, event);
   if (isGet && COVER_PHOTOS_PATH_PATTERN.test(path)) return (event) => coverPhotos(request, env, event);
+  if (isGet && CARDS_PATH_PATTERN.test(path)) return (event) => cardsPage(request, event);
+  if (isGet && QR_FILE_PATH_PATTERN.test(path)) return async (event) => qrFile(event);
   if (!isPost) return null;
+  if (KIT_LINE_PATH_PATTERN.test(path)) return (event) => setKitLine(request, env, event);
+  if (WRAPPER_PATH_PATTERN.test(path)) return (event) => setWrapper(request, env, event);
+  if (INVITE_ONLY_PATH_PATTERN.test(path)) return (event) => setInviteOnly(request, env, event);
+  if (INVITES_PATH_PATTERN.test(path)) return (event) => addInvite(request, env, event);
+  if (INVITE_REMOVE_PATH_PATTERN.test(path)) return (event) => removeInvite(request, env, event);
+  if (REVEAL_PATH_PATTERN.test(path)) return (event) => setReveal(request, env, event);
+  if (EXTEND_PATH_PATTERN.test(path)) return (event) => extendEvent(env, event);
   if (REVOKE_PATH_PATTERN.test(path)) return (event) => revokeLink(env, event);
   if (FACES_PATH_PATTERN.test(path)) return (event) => setFaces(request, env, event);
   if (JUST_ME_PATH_PATTERN.test(path)) return (event) => setJustMe(request, env, event);
@@ -1369,36 +1382,15 @@ function ownedEventHandler(request: Request, env: Env, path: string): OwnedEvent
   if (reviewMatch) return (event) => reviewPhoto(env, event, reviewMatch[2]!, reviewMatch[3]!);
   const reportMatch = HOST_REPORT_PATH_PATTERN.exec(path);
   if (reportMatch) return (event) => resolveReport(env, event, reportMatch[2]!, reportMatch[3]!);
-  return null;
+  return challengeHandler(request, env, path);
 }
 
 export async function hostRoute(request: Request, env: Env): Promise<Response | null> {
   const path = new URL(request.url).pathname;
-  const isGet = request.method === "GET";
-  const isPost = request.method === "POST";
-
   const handler = ownedEventHandler(request, env, path);
   const idMatch = HOST_EVENT_ID.exec(path);
-  if (handler && idMatch) {
-    const event = await ownedEvent(request, env, idMatch[1]!);
-    if (event instanceof Response) return event;
-    return handler(event);
-  }
-  const cardsMatch = CARDS_PATH_PATTERN.exec(path);
-  if (cardsMatch && isGet) return cardsPage(request, env, cardsMatch[1]!);
-  const kitLineMatch = KIT_LINE_PATH_PATTERN.exec(path);
-  if (kitLineMatch && isPost) return setKitLine(request, env, kitLineMatch[1]!);
-  const qrFileMatch = QR_FILE_PATH_PATTERN.exec(path);
-  if (qrFileMatch && isGet) return qrFile(request, env, qrFileMatch[1]!);
-  const wrapperMatch = WRAPPER_PATH_PATTERN.exec(path);
-  if (wrapperMatch && isPost) return setWrapper(request, env, wrapperMatch[1]!);
-  const inviteOnlyMatch = INVITE_ONLY_PATH_PATTERN.exec(path);
-  if (inviteOnlyMatch && isPost) return setInviteOnly(request, env, inviteOnlyMatch[1]!);
-  const invitesMatch = INVITES_PATH_PATTERN.exec(path);
-  if (invitesMatch && isPost) return addInvite(request, env, invitesMatch[1]!);
-  const challengeResponse = isPost ? await challengeRoute(request, env, path) : null;
-  if (challengeResponse) return challengeResponse;
-  const inviteRemoveMatch = INVITE_REMOVE_PATH_PATTERN.exec(path);
-  if (inviteRemoveMatch && isPost) return removeInvite(request, env, inviteRemoveMatch[1]!);
-  return null;
+  if (!handler || !idMatch) return null;
+  const event = await ownedEvent(request, env, idMatch[1]!);
+  if (event instanceof Response) return event;
+  return handler(event);
 }
