@@ -226,10 +226,12 @@ button.open:active img { filter: brightness(0.8); }
 #viewer .pill:active { background: var(--line); }
 .settings-group .setting-row:active { background: var(--line); }
 #viewer { background: color-mix(in srgb, var(--counter-black) calc(var(--fade, 1) * 100%), transparent); }
+#viewer::backdrop { background: transparent; }
+#flyer { position: fixed; margin: 0; padding: 0; max-width: none; object-fit: cover; transform-origin: center; pointer-events: none; }
+#viewer.flying #slide-full { opacity: 0; }
 #stage { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
 #stage::-webkit-scrollbar { display: none; }
 #stage.zoomed { overflow-x: hidden; touch-action: none; }
-#stage.springing { transition: transform 200ms ease-out; }
 #stage .slide { flex: 0 0 100%; min-width: 0; display: flex; scroll-snap-align: center; scroll-snap-stop: always; }
 #stage .slide[hidden] { display: none; }
 #stage img { flex: 1; min-width: 0; object-fit: contain; width: 100%; }
@@ -242,7 +244,6 @@ button.open:active img { filter: brightness(0.8); }
 #stage #slide-full:not(.loading) #placeholder { display: none; }
 #stage #full { opacity: 1; }
 #stage .loading #full { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { #stage.springing { transition: none; } }
 #top { position: sticky; top: 0; z-index: 1; margin: 0 -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .appbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: -16px -16px 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: color-mix(in srgb, var(--bg) 80%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
 .appbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

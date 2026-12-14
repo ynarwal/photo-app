@@ -73,8 +73,7 @@ async function openFirstPhoto(browser: Browser, page: Page) {
   await expect(page.locator("button.open")).toHaveCount(2);
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
-  // The page takes no input until the tile-to-photo view transition ends.
-  await page.waitForFunction(() => !document.getAnimations().some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith("::view-transition")));
+  await expect(page.locator("#viewer")).not.toHaveClass(/flying/);
 }
 
 test("double-tapping zooms a photo to 2.5x, loads the full size, and double-tapping again resets", async ({ browser, page }) => {

@@ -6,6 +6,7 @@
 
 import { commentInitials, keyboardOffset, recentTime } from "../comment-format";
 import { whileBusy } from "./_busy";
+import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
 
 type ViewerHost = {
   isHost: boolean;
@@ -46,6 +47,12 @@ const DOUBLE_TAP_ZOOM = 2.5;
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_DISTANCE = 40;
 const TAP_SLOP = 10;
+const FLICK_SPEED = 500;
+const DRAG_SHRINK = 0.4;
+const FADE_MS = 250;
+const FADE_EASING = "cubic-bezier(0.2, 0, 0, 1)";
+const FALLBACK_EASING = "cubic-bezier(0.2, 0.9, 0.3, 1)";
+const LANDING_WAIT_MS = 400;
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -156,6 +163,7 @@ function countPosition(figure: HTMLElement) {
 
 function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (!button) return;
+  land();
   const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
   current = button;
   const id = button.dataset.id!;
@@ -210,44 +218,199 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (commentsOpen() || wide.matches) loadComments();
 }
 
-function tileImage(button: HTMLElement | undefined): HTMLElement | null {
-  return button?.querySelector("img") ?? null;
+// ---- The photo flying between its grid tile and the stage
+// While it flies, a lone copy of the photo (the flyer) stands in for the stage's centre slide.
+
+const flyer = document.createElement("img");
+flyer.id = "flyer";
+flyer.alt = "";
+flyer.hidden = true;
+viewer.prepend(flyer);
+const slideFull = byId("slide-full");
+const chrome = viewer.querySelector<HTMLElement>(".col")!;
+const canSpring = CSS.supports("transition-timing-function", "linear(0, 1)");
+
+let flight: Animation | null = null;
+let fades: Animation[] = [];
+let flyingTile: HTMLElement | null = null;
+let closing = false;
+
+function aspectOf(button: HTMLElement): number {
+  const width = Number(button.dataset.w);
+  const height = Number(button.dataset.h);
+  if (width > 0 && height > 0) return width / height;
+  const thumb = button.querySelector("img")!;
+  return thumb.naturalWidth > 0 ? thumb.naturalWidth / thumb.naturalHeight : 1;
 }
 
-// Runs a change with the tile <-> full photo animation when the browser supports it.
-function transition(tile: HTMLElement | null, opening: boolean, change: () => void) {
-  if (!document.startViewTransition || reducedMotion.matches || !tile) {
-    change();
+function restingPhoto(): Rect {
+  return containRect(aspectOf(current!), slideFull.getBoundingClientRect());
+}
+
+function zoomedPhoto(): Rect {
+  const box = restingPhoto();
+  const width = box.width * zoom.scale;
+  const height = box.height * zoom.scale;
+  return { x: box.x + (box.width - width) / 2 + zoom.x, y: box.y + (box.height - height) / 2 + zoom.y, width, height };
+}
+
+function shownSource(): string {
+  const isFullShown = !slideFull.classList.contains("loading") && full.currentSrc !== "";
+  return isFullShown ? full.currentSrc : current!.querySelector("img")!.currentSrc;
+}
+
+function tileOnScreen(button: HTMLElement | undefined): HTMLImageElement | null {
+  const img = button?.querySelector("img");
+  if (!img || !img.complete || img.naturalWidth === 0) return null;
+  const box = img.getBoundingClientRect();
+  const isOnScreen = box.width > 0 && box.bottom > 0 && box.top < innerHeight;
+  return isOnScreen ? img : null;
+}
+
+function bringTileIntoView(button: HTMLElement) {
+  const img = button.querySelector("img")!;
+  const headerBottom = document.getElementById("top")?.getBoundingClientRect().bottom ?? 0;
+  const box = img.getBoundingClientRect();
+  const isFullyShown = box.top >= headerBottom && box.bottom <= innerHeight;
+  if (!isFullyShown) img.scrollIntoView({ block: "center", behavior: "instant" });
+}
+
+function hideTile(tile: HTMLElement | null) {
+  if (flyingTile) flyingTile.style.visibility = "";
+  flyingTile = tile;
+  if (tile) tile.style.visibility = "hidden";
+}
+
+function takeOff(src: string, tile: HTMLElement | null, pose: Pose) {
+  const photo = restingPhoto();
+  flyer.src = src;
+  Object.assign(flyer.style, { left: `${photo.x}px`, top: `${photo.y}px`, width: `${photo.width}px`, height: `${photo.height}px` }, poseCss(pose));
+  flyer.hidden = false;
+  viewer.classList.add("flying");
+  hideTile(tile);
+}
+
+function land() {
+  flight?.cancel();
+  flight = null;
+  replaceFades([]);
+  flyer.hidden = true;
+  flyer.removeAttribute("src");
+  viewer.classList.remove("flying");
+  hideTile(null);
+}
+
+function flyTo(pose: Pose, speed: number): Animation {
+  flight?.commitStyles();
+  flight?.cancel();
+  const from = { transform: flyer.style.transform, clipPath: flyer.style.clipPath };
+  const motion = spring(speed);
+  flight = flyer.animate([from, poseCss(pose)], { duration: motion.durationMs, easing: canSpring ? motion.easing : FALLBACK_EASING, fill: "both" });
+  return flight;
+}
+
+function hasLanded(animation: Animation): Promise<boolean> {
+  return animation.finished.then(
+    () => true,
+    () => false,
+  );
+}
+
+function flyerCentre(photo: Rect): Point {
+  const offset = new DOMMatrixReadOnly(getComputedStyle(flyer).transform);
+  const centre = centreOf(photo);
+  return { x: centre.x + offset.e, y: centre.y + offset.f };
+}
+
+function replaceFades(next: Animation[]) {
+  for (const fade of fades) fade.cancel();
+  fades = next;
+}
+
+// Only the controls show in .col while the flyer stands in for the photo, so fading it fades just the controls.
+function fadeChrome(direction: "in" | "out") {
+  const isIn = direction === "in";
+  const options: KeyframeAnimationOptions = { duration: FADE_MS, easing: FADE_EASING, fill: isIn ? "none" : "forwards" };
+  const backdrop = getComputedStyle(viewer).backgroundColor;
+  const opacity = Number(getComputedStyle(chrome).opacity);
+  replaceFades([
+    viewer.animate({ backgroundColor: isIn ? ["transparent", backdrop] : [backdrop, "transparent"] }, options),
+    chrome.animate({ opacity: isIn ? [0, 1] : [opacity, 0] }, options),
+  ]);
+}
+
+function fullShown(): Promise<void> {
+  if (!slideFull.classList.contains("loading")) return Promise.resolve();
+  return new Promise((resolve) => full.addEventListener("load", () => resolve(), { once: true }));
+}
+
+// The flyer holds still over the stage a little longer if the sharp photo hasn't arrived, so the blurred placeholder doesn't flash.
+async function flyIn(tile: HTMLImageElement, from: Rect) {
+  takeOff(tile.currentSrc, tile, poseFor(restingPhoto(), from));
+  const animation = flyTo(REST, 0);
+  fadeChrome("in");
+  if (!(await hasLanded(animation))) return;
+  await Promise.race([fullShown(), new Promise((resolve) => setTimeout(resolve, LANDING_WAIT_MS))]);
+  if (flight === animation) land();
+}
+
+async function flyOut(release: Point) {
+  bringTileIntoView(current!);
+  const tile = tileOnScreen(current);
+  if (!tile) {
+    const fade = viewer.animate({ opacity: [1, 0], transform: ["none", "scale(0.92)"] }, { duration: FADE_MS, easing: FADE_EASING, fill: "forwards" });
+    replaceFades([fade]);
+    await hasLanded(fade);
     return;
   }
-  const from = opening ? tile : full;
-  const to = opening ? full : tile;
-  from.style.viewTransitionName = "photo";
-  document
-    .startViewTransition(() => {
-      from.style.viewTransitionName = "";
-      to.style.viewTransitionName = "photo";
-      change();
-    })
-    .finished.finally(() => {
-      to.style.viewTransitionName = "";
-    });
+  const photo = restingPhoto();
+  if (flyer.hidden) takeOff(shownSource(), tile, poseFor(photo, zoomedPhoto()));
+  else hideTile(tile);
+  const to = tile.getBoundingClientRect();
+  const speed = progressSpeed(release, flyerCentre(photo), centreOf(to));
+  const animation = flyTo(poseFor(photo, to), speed);
+  fadeChrome("out");
+  await hasLanded(animation);
+}
+
+function settleBack(release: Point) {
+  const photo = restingPhoto();
+  const speed = progressSpeed(release, flyerCentre(photo), centreOf(photo));
+  const faded = getComputedStyle(viewer).backgroundColor;
+  viewer.style.removeProperty("--fade");
+  const backdrop = getComputedStyle(viewer).backgroundColor;
+  const animation = flyTo(REST, speed);
+  replaceFades([viewer.animate({ backgroundColor: [faded, backdrop] }, { duration: FADE_MS, easing: FADE_EASING })]);
+  hasLanded(animation).then((landed) => {
+    if (landed) land();
+  });
 }
 
 function openViewer(button: HTMLElement) {
   opener = button;
+  const tile = reducedMotion.matches ? null : tileOnScreen(button);
+  const from = tile?.getBoundingClientRect();
   show(button);
   history.pushState({ viewer: true }, "");
-  transition(tileImage(button), true, () => {
-    viewer.showModal();
-    centerStage();
-  });
+  viewer.showModal();
+  centerStage();
   revealBar();
+  if (tile && from) flyIn(tile, from);
 }
 
-function closeViewer() {
-  if (!viewer.open) return;
-  transition(tileImage(current), false, () => viewer.close());
+async function closeViewer(release: Point = { x: 0, y: 0 }) {
+  if (!viewer.open || closing) return;
+  if (reducedMotion.matches) {
+    viewer.close();
+    return;
+  }
+  closing = true;
+  try {
+    await flyOut(release);
+  } finally {
+    closing = false;
+    viewer.close();
+  }
 }
 
 // Start fetching the display copy as the finger lands, about 100 ms before the click.
@@ -268,23 +431,30 @@ viewer.addEventListener("close", () => {
   if (history.state?.viewer) history.back();
 });
 viewer.addEventListener("close", () => {
+  land();
+  viewer.style.removeProperty("--fade");
   for (const img of [full, byId("prev-img"), byId("next-img")]) img.removeAttribute("src");
   clearTimeout(barTimer);
   resetZoom();
   commentsPanel.classList.remove("open");
   commentsScrim.hidden = true;
-  opener?.focus();
+  opener?.focus({ preventScroll: true });
 });
 viewer.addEventListener("cancel", (e) => {
-  if (!commentsOpen() || wide.matches) return;
+  if (commentsOpen() && !wide.matches) {
+    e.preventDefault();
+    closeComments();
+    return;
+  }
+  if (!e.cancelable) return;
   e.preventDefault();
-  closeComments();
+  closeViewer();
 });
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
 byId("prev").addEventListener("click", () => show(neighbour(figureOf(current!), "previousElementSibling"), -1));
 byId("next").addEventListener("click", () => show(neighbour(figureOf(current!), "nextElementSibling"), 1));
-byId("close").addEventListener("click", closeViewer);
+byId("close").addEventListener("click", () => closeViewer());
 stage.addEventListener("click", revealBar);
 
 // ---- The swipe strip and drag-down-to-close
@@ -321,7 +491,6 @@ stage.addEventListener("scrollend", () => {
 
 // ---- Pinch to zoom and pan
 
-type Point = { x: number; y: number };
 let zoom = { scale: 1, x: 0, y: 0 };
 let pinch: { distance: number; scale: number; x: number; y: number; mid: Point } | null = null;
 let panStart: { touch: Point; x: number; y: number } | null = null;
@@ -452,40 +621,47 @@ function endTouch(e: TouchEvent) {
 stage.addEventListener("touchend", endTouch);
 stage.addEventListener("touchcancel", endTouch);
 
-let drag: { x: number; y: number; active: boolean } | null = null;
+let drag: { start: Point; photo: Rect; active: boolean; samples: Sample[] } | null = null;
 stage.addEventListener("pointerdown", (e) => {
-  if (!e.isPrimary || zoom.scale > 1) return;
-  drag = { x: e.clientX, y: e.clientY, active: false };
+  const isFlightMoving = flight?.playState === "running";
+  const isBusy = zoom.scale > 1 || isFlightMoving || closing;
+  if (!e.isPrimary || isBusy) return;
+  drag = { start: { x: e.clientX, y: e.clientY }, photo: restingPhoto(), active: false, samples: [] };
 });
 stage.addEventListener("pointermove", (e) => {
   if (!drag || pinch) return;
-  const dx = e.clientX - drag.x;
-  const dy = e.clientY - drag.y;
-  const isDownward = dy > CLOSE_DRAG_START && dy > Math.abs(dx);
+  const moved = { x: e.clientX - drag.start.x, y: e.clientY - drag.start.y };
+  const isDownward = moved.y > CLOSE_DRAG_START && moved.y > Math.abs(moved.x);
   if (!drag.active && isDownward) {
     drag.active = true;
     stage.setPointerCapture(e.pointerId);
+    if (!reducedMotion.matches) {
+      land();
+      takeOff(shownSource(), current!.querySelector("img"), REST);
+    }
   }
   if (!drag.active || reducedMotion.matches) return;
-  stage.classList.remove("springing");
-  stage.style.transform = `translateY(${Math.max(0, dy)}px)`;
-  viewer.style.setProperty("--fade", String(Math.max(MIN_FADE, 1 - dy / FADE_RANGE)));
+  drag.samples.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+  const scale = 1 - DRAG_SHRINK * Math.min(1, Math.max(0, moved.y) / innerHeight);
+  Object.assign(flyer.style, poseCss(dragPose(drag.photo, drag.start, moved, scale)));
+  viewer.style.setProperty("--fade", String(Math.max(MIN_FADE, 1 - moved.y / FADE_RANGE)));
 });
 
 function endDrag(e: PointerEvent) {
   if (!drag) return;
-  const wasActive = drag.active;
-  const dy = e.clientY - drag.y;
+  const { start, active, samples } = drag;
   drag = null;
-  if (!wasActive) {
+  if (!active) {
     revealBar();
     return;
   }
-  stage.style.transform = "";
-  viewer.style.removeProperty("--fade");
-  const isClose = e.type === "pointerup" && dy >= CLOSE_DRAG_DISTANCE;
-  if (isClose) closeViewer();
-  else stage.classList.add("springing");
+  const isLetGo = e.type === "pointerup";
+  const release = fling(isLetGo ? [...samples, { x: e.clientX, y: e.clientY, t: e.timeStamp }] : samples);
+  const isFlickDown = release.y > FLICK_SPEED;
+  const isPulledFar = e.clientY - start.y >= CLOSE_DRAG_DISTANCE && release.y > -FLICK_SPEED;
+  const isClose = isLetGo && (isFlickDown || isPulledFar);
+  if (isClose) closeViewer(release);
+  else if (!reducedMotion.matches) settleBack(release);
 }
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
