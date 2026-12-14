@@ -1187,12 +1187,11 @@ digestForm.addEventListener("submit", async (e) => {
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
   const { id, tile, album } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string }>).detail;
-  void addUploadedPhoto(id, tile);
+  void addUploadedPhoto(id, tile).then(celebrateFirstUpload);
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
   if (!digestDone) byId("digest").hidden = false;
-  celebrateFirstUpload();
   offerHomeScreen();
 });
 
