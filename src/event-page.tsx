@@ -10,7 +10,9 @@ import type { EventRow } from "./expiry";
 import { challengesStatement, type Challenge } from "./challenges";
 import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { isRevealed, parseReveal, type Reveal } from "./reveal";
-import { Chips, EventBody, EventShell, Tile, type AlbumRow, type PageProps } from "./event-body";
+import { EventBody, EventShell, type AlbumRow, type PageProps } from "./event-body";
+import { Chips } from "./event-header";
+import { Tile } from "./event-tile";
 import { PAGE_SIZE, PAGE_SIZE_MAX, PHOTO_COLUMNS, VISIBLE_PHOTOS, metaStatement, nextCursor, parseCursor, parseLimit, parseTab, photosStatement, type Cursor, type PageMeta, type PageRow, type Tab } from "./event-grid";
 
 export const GUEST_FACES_PATH_PATTERN = /^\/e\/([^/]+)\/faces$/;

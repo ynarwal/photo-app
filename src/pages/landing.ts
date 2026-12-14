@@ -1,4 +1,5 @@
-import { SAMPLE_PHOTOS, sampleEvent } from "../demo";
+import { sampleEvent } from "../demo";
+import { SAMPLE_PHOTOS } from "../demo-photos";
 import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../html";
 import { CAMERA_PLUS_ICON } from "../icons";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
