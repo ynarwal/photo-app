@@ -201,6 +201,8 @@ function renderDays(): void {
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
 const filterSheet = byId<HTMLDialogElement>("filter-sheet");
 let activeAlbum = "";
+// The album whose photos the grid holds, or "" for the whole event.
+let gridAlbum = "";
 let uploadAlbum = "";
 function setUploadAlbum(id: string): void {
   uploadAlbum = id;
@@ -220,8 +222,22 @@ function revealPressedTab(): void {
   if (box.left < barBox.left) bar.scrollLeft -= barBox.left - box.left;
   else if (box.right > barBox.right) bar.scrollLeft += box.right - barBox.right;
 }
+// An album's photos come from the server; Highlights still filters the whole event's tiles here.
 function selectAlbum(id: string): void {
-  activeAlbum = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
+  const known = tabs.some((t) => t.dataset.album === id && id !== "mine") ? id : "";
+  const wanted = /^[0-9]+$/.test(known) ? known : "";
+  if (wanted === gridAlbum) {
+    showAlbum(known);
+    return;
+  }
+  setUploadAlbum(wanted);
+  setView({}, wanted).then((isShown) => {
+    if (isShown && known !== wanted) showAlbum(known);
+  });
+}
+function showAlbum(id: string): void {
+  document.getElementById("pre-album")?.remove();
+  activeAlbum = id;
   for (const t of tabs) t.setAttribute("aria-pressed", String(isPressed(t)));
   for (const f of gridFigures()) {
     f.hidden = activeAlbum === "starred" ? f.dataset.starred !== "1" : activeAlbum !== "" && f.dataset.album !== activeAlbum;
@@ -238,9 +254,9 @@ function selectAlbum(id: string): void {
   revealPressedTab();
   updateCount();
   showWaiting();
-  if (activeAlbum === "" || unloaded === 0) return;
+  if (activeAlbum !== "starred" || unloaded === 0) return;
   loadRest().then(() => {
-    if (activeAlbum === id && unloaded === 0) selectAlbum(id);
+    if (activeAlbum === id && unloaded === 0) showAlbum(id);
   });
 }
 
@@ -261,7 +277,8 @@ function afterSheetStepBack(): Promise<void> {
 let viewRequest = 0;
 let viewAbort: AbortController | null = null;
 const VIEW_KEY = "view-" + TOKEN;
-async function setView(changes: Record<string, string>): Promise<void> {
+// Resolves true once the grid shows the new view.
+async function setView(changes: Record<string, string>, album = ""): Promise<boolean> {
   const url = new URL(location.href);
   for (const [key, value] of Object.entries(changes)) {
     if (value) url.searchParams.set(key, value);
@@ -270,21 +287,29 @@ async function setView(changes: Record<string, string>): Promise<void> {
   url.hash = "";
   const fragmentUrl = new URL(url);
   fragmentUrl.searchParams.set("fragment", "1");
+  if (album) fragmentUrl.searchParams.set("album", album);
   const request = ++viewRequest;
   viewAbort?.abort();
   viewAbort = new AbortController();
   document.body.classList.add("switching");
   const res = await fetch(fragmentUrl, { signal: viewAbort.signal }).catch(() => null);
-  if (request !== viewRequest) return;
+  if (request !== viewRequest) return false;
   document.body.classList.remove("switching");
-  if (!res || !res.ok) {
+  const isLoaded = res !== null && res.ok;
+  if (!isLoaded && album) {
+    showAlbum(activeAlbum);
+    showToast("Couldn’t open the album. Try again.");
+    return false;
+  }
+  if (!isLoaded) {
     location.href = url.href;
-    return;
+    return false;
   }
   const view = document.createElement("template");
   view.innerHTML = await res.text();
   await afterSheetStepBack();
-  if (request !== viewRequest) return;
+  if (request !== viewRequest) return false;
+  gridAlbum = album;
   SORT = url.searchParams.get("sort") || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
@@ -309,8 +334,9 @@ async function setView(changes: Record<string, string>): Promise<void> {
     syncSelection();
   }
   syncStarTab();
-  selectAlbum("");
+  showAlbum(album);
   syncByDelete();
+  return true;
 }
 
 const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
@@ -329,7 +355,7 @@ const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement
 function syncByDelete(): void {
   if (!byDeleteButton) return;
   const n = serverLoaded + unloaded;
-  byDeleteButton.hidden = BY === "" || n === 0;
+  byDeleteButton.hidden = BY === "" || n === 0 || gridAlbum !== "";
   byDeleteButton.textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}`;
 }
 syncByDelete();
@@ -341,6 +367,7 @@ function loadMore(limit?: number): Promise<void> {
   const url = new URL(location.href);
   url.hash = "";
   url.searchParams.set("fragment", "1");
+  if (gridAlbum) url.searchParams.set("album", gridAlbum);
   if (limit) url.searchParams.set("limit", String(limit));
   url.searchParams.set("after", gridEnd.dataset.cursor ?? "");
   loadingPage = (async () => {
@@ -475,7 +502,8 @@ function onTab(t: HTMLElement): void {
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
 
 function syncStarTab(): void {
-  const has = grid.querySelector("figure[data-starred]") !== null || (unloaded > 0 && gridEnd.dataset.highlights === "1");
+  const isPartOfEvent = unloaded > 0 || gridAlbum !== "";
+  const has = grid.querySelector("figure[data-starred]") !== null || (isPartOfEvent && gridEnd.dataset.highlights === "1");
   const tab = tabs.find((t) => t.dataset.album === "starred");
   if (has && !tab) {
     const added = document.createElement("button");
@@ -667,7 +695,7 @@ function updateCount(): void {
 }
 function showCount(): void {
   const n = shownCount;
-  setCounter(activeAlbum === "" ? n + unloaded : n);
+  setCounter(activeAlbum === "starred" ? n : n + unloaded);
   byId("empty").hidden = n > 0 || MINE;
   byId("empty-mine").hidden = n > 0 || !MINE;
   const any = readyCount > 0 || MINE || BY !== "";
@@ -1098,7 +1126,6 @@ window.viewerHost = {
   },
 };
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".length) : "");
-document.getElementById("pre-album")?.remove();
 
 // Face opt-in, present only when the host turned faces on and the guest has a name
 const optinSwitch = document.getElementById("optin-switch") as HTMLInputElement | null;

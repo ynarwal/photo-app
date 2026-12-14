@@ -481,10 +481,12 @@ type PageMeta = { total: number; highlights: number };
 const IS_OWN = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
 const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${IS_OWN}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
 
-// The total and highlights flag for a view, without touching likes or comments.
-function metaStatement(env: Env, event: EventRow, gid: string, everyone: boolean, by: string, mine: boolean): D1PreparedStatement {
-  return env.DB.prepare(`SELECT COUNT(*) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights ${VISIBLE_PHOTOS}`)
-    .bind("", gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0);
+const IN_ALBUM = "(?7 IS NULL OR album_id = ?7)";
+
+// The total and highlights flag for a view, without touching likes or comments. Highlights ignore the album, so its tab stays.
+function metaStatement(env: Env, event: EventRow, gid: string, everyone: boolean, by: string, mine: boolean, album: number | null): D1PreparedStatement {
+  return env.DB.prepare(`SELECT COALESCE(SUM(${IN_ALBUM}), 0) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights ${VISIBLE_PHOTOS}`)
+    .bind("", gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, album);
 }
 
 // The sort key of the last photo a guest was shown; the next page starts after it.
@@ -493,10 +495,15 @@ export type Cursor = { createdAt: number; seq: number; likes: number };
 const LIKE_COUNT = "(SELECT COUNT(*) FROM likes WHERE photo_id = photos.id)";
 
 const AFTER_CURSOR: Record<Sort, string> = {
-  newest: "(created_at < ?7 OR (created_at = ?7 AND rowid < ?8))",
-  oldest: "(created_at > ?7 OR (created_at = ?7 AND rowid > ?8))",
-  liked: `(${LIKE_COUNT} < ?9 OR (${LIKE_COUNT} = ?9 AND (created_at < ?7 OR (created_at = ?7 AND rowid < ?8))))`,
+  newest: "(created_at < ?8 OR (created_at = ?8 AND rowid < ?9))",
+  oldest: "(created_at > ?8 OR (created_at = ?8 AND rowid > ?9))",
+  liked: `(${LIKE_COUNT} < ?10 OR (${LIKE_COUNT} = ?10 AND (created_at < ?8 OR (created_at = ?8 AND rowid < ?9))))`,
 };
+
+export function parseAlbum(value: string | null): number | null {
+  const isId = value !== null && /^[0-9]{1,15}$/.test(value);
+  return isId ? Number(value) : null;
+}
 
 export function parseCursor(value: string | null): Cursor | null {
   const parts = (value ?? "").split(",").map(Number);
@@ -522,7 +529,7 @@ function nextCursor(sort: Sort, rows: PageRow[], limit: number): string {
   return [last.created_at, last.seq ?? 0, sort === "liked" ? last.likes : 0].join(",");
 }
 
-export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
+export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, album: number | null, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
   const isOwn = IS_OWN;
   const afterCursor = after ? `AND ${AFTER_CURSOR[sort]}` : "";
   return env.DB.prepare(
@@ -531,16 +538,16 @@ export function photosStatement(env: Env, event: EventRow, name: string, gid: st
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
       COALESCE(${isOwn}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type
-    ${VISIBLE_PHOTOS} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${limit}`,
+    ${VISIBLE_PHOTOS} AND ${IN_ALBUM} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${limit}`,
   )
-    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, ...cursorBinds(sort, after));
+    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, album, ...cursorBinds(sort, after));
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
-async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, after: Cursor | null, limit: number): Promise<Response> {
+async function gridFragment(event: EventRow, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, album: number | null, after: Cursor | null, limit: number): Promise<Response> {
   const [result, metaResult] = await env.DB.batch([
-    photosStatement(env, event, name, gid, everyone, sort, by, mine, after, limit),
-    metaStatement(env, event, gid, everyone, by, mine),
+    photosStatement(env, event, name, gid, everyone, sort, by, mine, album, after, limit),
+    metaStatement(env, event, gid, everyone, by, mine, album),
   ]);
   const photos = result!.results as PageRow[];
   const meta = metaResult!.results[0] as PageMeta;
@@ -574,8 +581,8 @@ async function eventBody(event: EventRow, name: string, isHost: boolean, isPrevi
     env.DB.prepare(
       "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
     ).bind(event.id, everyone ? 1 : 0, gid),
-    photosStatement(env, event, name, gid, everyone, sort, by, mine, null),
-    metaStatement(env, event, gid, everyone, by, mine),
+    photosStatement(env, event, name, gid, everyone, sort, by, mine, null, null),
+    metaStatement(env, event, gid, everyone, by, mine, null),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
       "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT COUNT(*) FROM guestbook WHERE event_id = events.id) AS notes, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
@@ -666,7 +673,7 @@ async function guestEventResponse(request: Request, env: Env, token: string, isN
     const mine = params.get("mine") === "1";
     const after = parseCursor(params.get("after"));
     const reveal = parseReveal(event);
-    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, after, parseLimit(params.get("limit")));
+    if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, parseAlbum(params.get("album")), after, parseLimit(params.get("limit")));
     const page = await eventPage(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
     if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
     return page;

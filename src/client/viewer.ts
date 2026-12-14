@@ -151,7 +151,7 @@ let totalShown = 0;
 function countPosition(figure: HTMLElement) {
   const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
   place = shownFigures.indexOf(figure) + 1;
-  totalShown = shownFigures.length + (host.activeAlbum() === "" ? host.unloaded() : 0);
+  totalShown = shownFigures.length + (host.activeAlbum() === "starred" ? 0 : host.unloaded());
 }
 
 function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
