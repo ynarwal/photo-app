@@ -138,7 +138,9 @@ export function pathPattern(path: string): string {
       const followsEventPrefix = i === 2 && (segments[1] === "e" || segments[1] === "i");
       if (followsEventPrefix) return ":token";
       const isId = /^[0-9a-f-]{8,}(\.zip)?$/i.test(segment) || /^\d+$/.test(segment);
-      return isId ? ":id" : segment;
+      if (isId) return ":id";
+      const isRouteWord = /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(segment);
+      return isRouteWord || segment === "" ? segment : ":segment";
     })
     .join("/");
 }
