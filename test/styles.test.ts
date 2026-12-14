@@ -175,7 +175,7 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
   }
 });
 
-const SOURCE_FILES =import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
+const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
   ["#1f4fd8", "#163a9e", "#ffd23f", "#111214", "#1c1d21", "#000000", "#f4f5f7", "#0f1115", "#8b8f98", "#5b606b", "#2a2c31", "#d5d8de", "#e5484d"],
 );

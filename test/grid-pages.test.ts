@@ -42,7 +42,7 @@ describe("grid page query cost", () => {
   });
 });
 
-const tileCount =(html: string) => html.split("<figure").length - 1;
+const tileCount = (html: string) => html.split("<figure").length - 1;
 const cursorOf = (html: string) => /data-cursor="([^"]*)"/.exec(html)![1]!;
 
 describe("grid pages", () => {

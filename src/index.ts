@@ -66,10 +66,10 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const stylesheetMatch = STYLESHEET_PATH_PATTERN.exec(path);
   if (stylesheetMatch) return stylesheetRoute(request, stylesheetMatch);
 
-  const demoMatch =DEMO_PATH_PATTERN.exec(path);
+  const demoMatch = DEMO_PATH_PATTERN.exec(path);
   if (demoMatch) return demoRoute(request, env, demoMatch);
 
-  const inviteOpenMatch =INVITE_OPEN_PATH_PATTERN.exec(path);
+  const inviteOpenMatch = INVITE_OPEN_PATH_PATTERN.exec(path);
   if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
 
   env = await preloadOpenEvent(rawEnv, request, path);

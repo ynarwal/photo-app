@@ -25,7 +25,7 @@ const LIKE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/like$/;
 const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 const KNOWN_PHOTO_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/known$/;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
-const ZIP_PATH_PATTERN =/^\/e\/([^/]+)\/photos\.zip$/;
+const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
 const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
 const PIXEL_MAX = 100_000;
 const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
@@ -36,7 +36,7 @@ const THUMB_MAX_BYTES = 2 * 1024 * 1024;
 const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 const FORM_OVERHEAD_BYTES = 64 * 1024;
 const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
-const IMAGE_TYPES =new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
 
 const NOINDEX = "noindex, noimageindex";
