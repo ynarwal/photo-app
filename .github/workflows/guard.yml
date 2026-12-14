@@ -1,44 +1,73 @@
 name: Guard
 
-# pull_request_target runs this file as it is on main, so a pull request can't change the check that judges it.
-# It only diffs file names and lines; it must never run the pull request's code.
+# workflow_run runs this file as it is on main, so a pull request can't change the check that judges it.
+# It reads file names and diff lines only; it must never run the pull request's code.
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [CI]
+    types: [requested]
 
 permissions:
   contents: read
+  checks: write
+  pull-requests: read
 
 jobs:
-  guard:
+  judge:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      HEAD: ${{ github.event.workflow_run.head_sha }}
+      OWNER: ${{ github.repository_owner }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
-      - env:
-          PR: ${{ github.event.pull_request.number }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          OWNER: ${{ github.repository_owner }}
+      - id: start
         run: |
-          git fetch --no-tags origin "+refs/pull/$PR/head:refs/remotes/pr/head"
-          changed_migrations=$(git diff --name-only --diff-filter=MDR "$BASE"...pr/head -- migrations/)
+          id=$(gh api "repos/$REPO/check-runs" -f name=guard -f head_sha="$HEAD" -f status=in_progress -q .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - env:
+          CHECK_ID: ${{ steps.start.outputs.id }}
+        run: |
+          finish() {
+            gh api -X PATCH "repos/$REPO/check-runs/$CHECK_ID" -f status=completed -f conclusion="$1" \
+              -f "output[title]=$2" -f "output[summary]=$3" > /dev/null
+            echo "$1: $2"
+            exit 0
+          }
+          pr=$(gh api "repos/$REPO/commits/$HEAD/pulls" -q '[.[] | select(.state == "open" and .base.ref == "main")][0] // empty | "\(.number) \(.user.login)"')
+          if [ -z "$pr" ]; then finish failure "No open pull request into main has this commit" "Rerun CI on the pull request."; fi
+          number=${pr% *}
+          author=${pr#* }
+          git fetch --no-tags origin "+refs/pull/$number/head:refs/remotes/pr/head"
+          base=$(git merge-base origin/main "$HEAD")
+
+          changed_migrations=$(git diff --name-only --diff-filter=MDR "$base" "$HEAD" -- migrations/)
           if [ -n "$changed_migrations" ]; then
-            echo "::error::Migrations already on main must not change: $changed_migrations"; exit 1
+            finish failure "Migrations already on main must not change" "$changed_migrations"
           fi
-          if [ "$AUTHOR" = "$OWNER" ]; then exit 0; fi
-          locked=$(git diff --name-only --diff-filter=MDR "$BASE"...pr/head -- \
+          if [ "$author" = "$OWNER" ]; then finish success "Opened by the owner" "Owner-only files may change."; fi
+
+          locked=$(git diff --name-only --diff-filter=MDR "$base" "$HEAD" -- \
             PRODUCT.md test/guards.test.ts \
             scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts \
             .github/workflows/guard.yml .github/workflows/ci.yml .github/workflows/reviewer.yml)
           if [ -n "$locked" ]; then
-            echo "::error::Only the owner may change: $locked"; exit 1
+            finish failure "Only the owner may change these files" "$locked"
           fi
-          secret_lines=$(git diff "$BASE"...pr/head -- .github/workflows/ | grep -E '^\+' | grep -E 'CLOUDFLARE_|environment:|secrets\[|toJSON\(secrets' || true)
-          if [ -n "$secret_lines" ]; then
-            echo "::error::Only the owner may give a workflow the production environment or the Cloudflare secrets:"
-            echo "$secret_lines"; exit 1
+          owner_only_lines=$(git diff "$base" "$HEAD" -- .github/workflows/ | grep -E '^\+' \
+            | grep -E 'CLOUDFLARE_|environment:|secrets\[|toJSON\(secrets|checks: write|statuses: write|check-runs|/statuses/' || true)
+          if [ -n "$owner_only_lines" ]; then
+            finish failure "Only the owner may give a workflow production secrets or let it post checks" "$owner_only_lines"
           fi
+          finish success "No owner-only files or workflow powers changed" "Checked against main at $base."
+      - if: failure() && steps.start.outputs.id != ''
+        env:
+          CHECK_ID: ${{ steps.start.outputs.id }}
+        run: |
+          gh api -X PATCH "repos/$REPO/check-runs/$CHECK_ID" -f status=completed -f conclusion=failure \
+            -f "output[title]=The guard itself failed" -f "output[summary]=See the Guard workflow run on main." > /dev/null
