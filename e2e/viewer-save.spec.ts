@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -95,6 +95,52 @@ test("Share in select mode is disabled while the originals load, then opens the 
   await expect(share).not.toHaveAttribute("aria-busy", "true");
   const shared = await page.evaluate(() => (window as unknown as { shared: number[] }).shared);
   expect(shared).toEqual([1]);
+});
+
+test("sharing six selected photos fetches no more than three originals at once and counts them on the button", async ({ browser, page }) => {
+  const path = await createEvent(browser);
+  await page.addInitScript(() => {
+    const shared: number[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => {
+      shared.push(data?.files?.length ?? 0);
+    };
+  });
+  let open = 0;
+  let mostOpen = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/photos/*/original", async (route) => {
+    open += 1;
+    mostOpen = Math.max(mostOpen, open);
+    await gate;
+    const response = await route.fetch();
+    open -= 1;
+    await route.fulfill({ response });
+  });
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  const files = [1, 2, 3, 4, 5, 6].map((n) => ({ name: `s${n}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
+  await page.locator("#pick").setInputFiles(files);
+  await expect(page.locator("button.open")).toHaveCount(6);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.getByRole("button", { name: "Select all" }).click();
+  await expect(page.locator("#selected-count")).toHaveText("6 selected");
+
+  const share = page.locator("#selected-share");
+  await share.click();
+  await expect(share).toHaveText("Preparing 0 of 6");
+  await expect.poll(() => open).toBe(3);
+  await page.waitForTimeout(300);
+  expect(open).toBe(3);
+  release();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shared: number[] }).shared)).toEqual([6]);
+  expect(mostOpen).toBe(3);
+  await expect(share).toHaveText("Share");
+  await expect(share).toBeEnabled();
 });
 
 test("a finger landing on Save starts the original request before the click", async ({ browser, page }) => {
