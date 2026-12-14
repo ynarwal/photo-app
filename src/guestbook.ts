@@ -1,4 +1,4 @@
-import { sessionEmail } from "./auth";
+import { eventHost } from "./auth";
 import { actingName, findEvent } from "./access";
 import type { EventRow } from "./expiry";
 import { badRequest, notFound } from "./html";
@@ -219,7 +219,7 @@ export async function guestbookEntries(env: Env, event: EventRow, folder: string
 async function downloadGuestbook(request: Request, env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can download the guestbook.", 403);
+  if (!(await eventHost(request, env, event))) return badRequest("Only the host can download the guestbook.", 403);
   return new Response(zipStream(await guestbookEntries(env, event, "")), {
     headers: {
       "content-type": "application/zip",
@@ -235,8 +235,9 @@ async function deleteMessage(request: Request, env: Env, token: string, id: stri
   if (!event) return notFound();
   const exists = await env.DB.prepare("SELECT 1 AS ok FROM guestbook WHERE id = ? AND event_id = ?").bind(id, event.id).first();
   if (!exists) return notFound();
-  if ((await sessionEmail(request, env)) !== event.host_email) return badRequest("Only the host can delete guestbook messages.", 403);
-  await env.DB.prepare("DELETE FROM guestbook WHERE id = ? AND event_id = ?").bind(id, event.id).run();
-  await env.PHOTOS.delete(audioKey(event.id, id));
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can delete guestbook messages.", 403);
+  await env.DB.prepare("DELETE FROM guestbook WHERE id = ? AND event_id = ?").bind(id, host.eventId).run();
+  await env.PHOTOS.delete(audioKey(host.eventId, id));
   return new Response(null, { status: 204 });
 }
