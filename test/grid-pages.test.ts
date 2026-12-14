@@ -36,7 +36,7 @@ describe("grid page query cost", () => {
       inserts.push(env.DB.prepare("INSERT INTO likes (photo_id, guest_name, created_at) VALUES (?, 'Bob', 1)").bind(`9-${i}`));
     }
     await env.DB.batch(inserts);
-    const result = await photosStatement(env, event!, "Zoe", "gid", true, "newest", "", false, null).all();
+    const result = await photosStatement(env, event!, "Zoe", "gid", true, "newest", "", false, null, null).all();
     expect(result.results.length).toBe(PAGE_SIZE);
     expect(result.meta.rows_read).toBeLessThan(1000);
   });
