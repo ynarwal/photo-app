@@ -203,6 +203,16 @@ const filterSheet = byId<HTMLDialogElement>("filter-sheet");
 let activeAlbum = "";
 // The album whose photos the grid holds, or "" for the whole event.
 let gridAlbum = "";
+// Photos this page has shown, kept across tab switches so they never count as new.
+const seenIds = new Set<string>();
+// The newest photo the whole event's grid has shown, where new-photo checks start.
+let newestSeen = "";
+function rememberGrid(): void {
+  for (const b of grid.querySelectorAll<HTMLElement>("button.open")) seenIds.add(b.dataset.id!);
+  const isWholeEventByNewest = gridAlbum === "" && SORT === "newest";
+  const newest = grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id;
+  if (isWholeEventByNewest && newest) newestSeen = newest;
+}
 let uploadAlbum = "";
 function setUploadAlbum(id: string): void {
   uploadAlbum = id;
@@ -307,6 +317,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   view.innerHTML = await res.text();
   await afterSheetStepBack();
   if (request !== viewRequest) return false;
+  rememberGrid();
   gridAlbum = album;
   SORT = url.searchParams.get("sort") || "newest";
   BY = url.searchParams.get("by") || "";
@@ -320,6 +331,10 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
+  const waitingIds = new Set(waitingPhotos.map((p) => p.id));
+  for (const b of newGrid.querySelectorAll<HTMLElement>("button.open")) {
+    if (waitingIds.has(b.dataset.id!)) b.closest("figure")!.remove();
+  }
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
   renderDays();
@@ -800,19 +815,19 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   if (MINE || !navigator.onLine || (document.hidden && !whileHidden)) return;
   if (whileHidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
   const isFirstListing = !hasChecked;
-  const newestShown = SORT === "newest" ? grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id ?? "" : "";
-  const anchor = newestChecked !== "" ? newestChecked : newestShown;
+  rememberGrid();
+  const anchor = newestChecked !== "" ? newestChecked : newestSeen;
   const query = anchor === "" ? "" : "?after=" + encodeURIComponent(anchor);
   const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
   if (!res || !res.ok) return;
-  const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
+  rememberGrid();
   const listed: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
   hasChecked = true;
   if (listed.length > 0) newestChecked = listed[listed.length - 1]!.id;
   const waitingIds = new Set(isFirstListing ? [] : waitingPhotos.map((p) => p.id));
   const isFullListing = isFirstListing && anchor === "";
-  const hasUnloaded = unloaded > 0;
-  const fresh = isFullListing && hasUnloaded ? [] : listed.filter((p) => !known.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
+  const isWholeEventShown = gridAlbum === "" && unloaded === 0;
+  const fresh = isFullListing && !isWholeEventShown ? [] : listed.filter((p) => !seenIds.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
   waitingPhotos = isFirstListing ? fresh : [...waitingPhotos, ...fresh];
   emptyChecks = fresh.length > 0 ? 0 : emptyChecks + 1;
   showWaiting();
