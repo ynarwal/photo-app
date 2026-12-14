@@ -10,6 +10,16 @@
 - Don't edit `.github/workflows/`. The factory's bot is not allowed to, and the push will be rejected.
 - Don't add a paid service or anything with a running cost.
 
+## Reading and writing big files
+
+Read only what the task needs. These files are too long to read whole: `src/host.tsx`, `src/pages/styles.ts`, `src/client/guest.ts` and `src/client/viewer.ts`. The same goes for any file over about 500 lines. Find the spot with `grep -n`, then read at most 80 lines around it.
+
+`src/icons.ts` and `src/fonts.ts` have single lines tens of thousands of characters long. Leave them out of searches with `--exclude=icons.ts --exclude=fonts.ts`.
+
+Read `DESIGN.md` one section at a time. Get the outline with `grep -n '^#' DESIGN.md`, then read the section you need with `sed -n`. The front matter above the first heading holds the colour, type and spacing tokens. `PRODUCT.md` is short enough to read whole.
+
+Hand large writes to a subagent. That covers changes across several files, scripts that file issues, mockups and rewrites of whole files. Ask it for a short report of what changed and how it was tested, not the code itself. For small changes, use `Edit` rather than a script that rewrites the file.
+
 ## Storage and tests
 
 The Worker has two bindings, typed in `src/env.d.ts`: `DB` is a D1 (SQLite) database and `PHOTOS` is an R2 bucket for photo files.
