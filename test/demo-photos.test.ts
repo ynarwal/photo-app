@@ -26,6 +26,26 @@ describe("real photographs in the sample event", () => {
     expect(drawnPhoto.headers.get("content-type")).toBe("image/svg+xml");
   });
 
+  it("answers a repeat request carrying the ETag with 304 and no body", async () => {
+    await env.PHOTOS.put(`demo/${FIRST.id}/display`, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+    const object = await env.PHOTOS.head(`demo/${FIRST.id}/display`);
+
+    const first = await get(`/e/demo/photos/${FIRST.id}/display`);
+    expect(first.status).toBe(200);
+    const etag = first.headers.get("etag");
+    expect(etag).toBe(object!.httpEtag);
+    await first.arrayBuffer();
+
+    const repeat = await exports.default.fetch(`${ORIGIN}/e/demo/photos/${FIRST.id}/display`, { headers: { "if-none-match": etag! } });
+    expect(repeat.status).toBe(304);
+    expect(repeat.headers.get("etag")).toBe(etag);
+    expect(await repeat.text()).toBe("");
+
+    const stale = await exports.default.fetch(`${ORIGIN}/e/demo/photos/${FIRST.id}/display`, { headers: { "if-none-match": '"stale"' } });
+    expect(stale.status).toBe(200);
+    expect([...new Uint8Array(await stale.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff, 0xd9]);
+  });
+
   it("keeps demo files out of real events and real photos out of the demo route", async () => {
     await env.PHOTOS.put(`demo/${FIRST.id}/original`, "demo-bytes");
     const row = await env.DB.prepare(

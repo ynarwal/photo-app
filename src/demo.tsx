@@ -288,16 +288,18 @@ const SVG_HEADERS = {
   "cache-control": "public, max-age=86400",
 };
 
-async function photoFile(env: Env, photo: SamplePhoto, kind: string, download: boolean): Promise<Response> {
-  const real = await env.PHOTOS.get(`demo/${photo.id}/${kind}`);
+async function photoFile(request: Request, env: Env, photo: SamplePhoto, kind: string, download: boolean): Promise<Response> {
+  const real = await env.PHOTOS.get(`demo/${photo.id}/${kind}`, { onlyIf: request.headers });
   if (real) {
     const headers: Record<string, string> = {
       "content-type": "image/jpeg",
       "x-content-type-options": "nosniff",
       "cache-control": "public, max-age=86400",
+      etag: real.httpEtag,
     };
     if (download) headers["content-disposition"] = `attachment; filename="sample-${photo.id.slice(-2)}.jpg"`;
-    return new Response(real.body, { headers });
+    if (!("body" in real)) return new Response(null, { status: 304, headers });
+    return new Response((real as R2ObjectBody).body, { headers });
   }
   const disposition: Record<string, string> = download ? { "content-disposition": `attachment; filename="sample-${photo.id.slice(-2)}.svg"` } : {};
   return new Response(samplePhotoSvg(photo), { headers: { ...SVG_HEADERS, ...disposition } });
@@ -351,7 +353,7 @@ export async function demoRoute(request: Request, env: Env, match: RegExpExecArr
   if (!action || !photo) return notFound();
   const kind = action[2]!;
   const isFile = kind === "thumb" || kind === "display" || kind === "original";
-  if (isFile && method === "GET") return photoFile(env, photo, kind, kind === "original" && url.searchParams.has("download"));
+  if (isFile && method === "GET") return photoFile(request, env, photo, kind, kind === "original" && url.searchParams.has("download"));
   const isLike = kind === "like" && (method === "POST" || method === "DELETE");
   if (isLike) return Response.json({ liked: method === "POST", count: photo.likes + (method === "POST" ? 1 : 0) });
   if (kind === "like" && method === "GET") return Response.json({ names: SAMPLE_LIKERS.slice(0, photo.likes) });
