@@ -149,6 +149,7 @@ jobs:
             If the problem is in the pull request description, read it with `gh pr view ${{ steps.decide.outputs.pr }} --json body`, write the fixed body to a file with the Write tool, and apply it with `gh pr edit ${{ steps.decide.outputs.pr }} --body-file <file>`. That reruns the reviewer, so you don't need to push a commit for it.
             Change files with the Edit and Write tools, not with python, heredocs or temp files.
           claude_args: >-
+            --model claude-opus-5-5
             --max-turns 60
             --permission-mode acceptEdits
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(gh pr view ${{ steps.decide.outputs.pr }} --json body),Bash(gh pr edit ${{ steps.decide.outputs.pr }} --body-file:*)"
