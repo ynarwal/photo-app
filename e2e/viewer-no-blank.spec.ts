@@ -48,7 +48,7 @@ test("stepping through photos never shows the centre image blank", async ({ brow
   });
 
   for (let i = 0; i < PHOTOS - 1; i++) {
-    await page.locator("#next").click();
+    await page.keyboard.press("ArrowRight");
     await expect(page.locator("#position")).toHaveText(`${i + 2} of ${PHOTOS}`);
     await expect(page.locator("#slide-full")).not.toHaveClass(/loading/);
     expect(await page.locator("#full").evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
