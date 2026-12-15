@@ -11,6 +11,7 @@ import { HostHomePage, type EventCard } from "./host-home";
 import { newEventPage } from "./host-new-event";
 import { hostEventPage } from "./host-event-page";
 import type { Plan } from "./plans";
+import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
 import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
 import {
   APPROVAL_PATH_PATTERN,
@@ -126,6 +127,7 @@ function ownedEventHandler(request: Request, env: Env, path: string): OwnedEvent
   if (WELCOME_PATH_PATTERN.test(path)) return (event) => setWelcome(request, env, event);
   if (DOWNLOAD_LINK_PATH_PATTERN.test(path)) return (event) => emailDownloadLink(env, event);
   if (HOST_PASSWORD_PATH_PATTERN.test(path)) return (event) => setPassword(request, env, event);
+  if (UPGRADE_PATH_PATTERN.test(path)) return (event) => startCheckout(request, env, event);
   const reviewMatch = REVIEW_PATH_PATTERN.exec(path);
   if (reviewMatch) return (event) => reviewPhoto(env, event, reviewMatch[2]!, reviewMatch[3]!);
   const reportMatch = HOST_REPORT_PATH_PATTERN.exec(path);
