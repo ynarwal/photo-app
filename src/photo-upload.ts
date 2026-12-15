@@ -1,4 +1,4 @@
-import { PHOTO_MAX_BYTES } from "./event-body";
+import { PHOTO_MAX_BYTES } from "./features/event-page";
 import { guestId, guestIdSetCookie } from "./core/event";
 import { findEvent } from "./core/queries";
 import { eventHost, actingName } from "./core/host-session";

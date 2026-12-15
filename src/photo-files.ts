@@ -1,5 +1,5 @@
 import { zipLength, zipStream, type ZipEntry } from "./zip";
-import { SELECTION_MAX } from "./event-body";
+import { SELECTION_MAX } from "./features/event-page";
 import { guestId, EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./core/event";
 import { findEvent, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./core/queries";
 import { eventHost } from "./core/host-session";

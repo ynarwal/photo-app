@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { expect, it } from "vitest";
-import { guestEvent } from "../src/event-page";
+import { guestEvent } from "../src/features/event-page/routes";
 
 const MAX_ROUND_TRIPS = 3;
 

@@ -1,58 +1,28 @@
-import { CAMERA_PLUS_ICON, CLOSE_ICON } from "./icons";
-import { Viewer } from "./event-viewer";
-import { NameForm, Sheets, type Sort } from "./event-sheets";
-import { clientScriptUrl } from "./core/client-scripts";
-import { SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "./core/html";
-import { guestHead } from "./wrapper";
+import { CAMERA_PLUS_ICON, CLOSE_ICON } from "../../icons";
+import { Viewer } from "./viewer";
+import { NameForm, Sheets } from "./sheets";
+import { clientScriptUrl } from "../../core/client-scripts";
+import { SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { guestHead } from "../../wrapper";
 import type { Child } from "hono/jsx";
-import { Layout } from "./core/layout";
-import { Toast } from "./core/toast";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "./core/event";
-import { Guestbook } from "./features/guestbook";
-import { CHALLENGE_STRIP_CSS, ChallengeStrip, type Challenge } from "./challenges";
-import { REVEAL_CSS, RevealBand, type Reveal } from "./reveal";
-import { PAGE_SIZE, type PhotoRow } from "./event-grid";
-import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./event-header";
-import { Tile } from "./event-tile";
+import { Layout } from "../../core/layout";
+import { Toast } from "../../core/toast";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
+import { Guestbook } from "../guestbook";
+import { CHALLENGE_STRIP_CSS, ChallengeStrip } from "../../challenges";
+import { REVEAL_CSS, RevealBand } from "../../reveal";
+import { PAGE_SIZE, type PageProps } from "./page";
+import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
+import { Tile } from "./tile";
 
 export const SELECTION_MAX = 50;
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
-
-export type AlbumRow = { id: number; name: string };
 
 const ICON_SPRITE = safeHtml`<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol><symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol></svg>`;
 
 const SKIP_TO_PHOTOS = trusted(
   "var t=document.querySelector('#grid button.open');if(t){event.preventDefault();t.focus();}",
 );
-
-export type PageProps = {
-  event: EventRow;
-  name: string;
-  isHost: boolean;
-  isPreview: boolean;
-  sort: Sort;
-  by: string;
-  mine: boolean;
-  photos: PhotoRow[];
-  albums: AlbumRow[];
-  challenges: Challenge[];
-  uploaders: { name: string; count: number }[];
-  eventDate: string;
-  welcome: { note: string | null; signature: string | null; cover: string | null };
-  faces: { enabled: boolean; opted: boolean };
-  viewOnly: boolean;
-  guestbook: boolean;
-  guestbookCount: number;
-  shareable: boolean;
-  reveal: { reveal: Reveal; othersCount: number } | null;
-  hasPendingOthers: boolean;
-  download: { n: number; bytes: number };
-  total: number;
-  ownCount: number;
-  hasHighlights: boolean;
-  cursor: string;
-};
 
 const PRE_ALBUM_SCRIPT = trusted(`{
   const m = /^#album-(starred|[0-9]+)$/.exec(location.hash);

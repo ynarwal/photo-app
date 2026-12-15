@@ -1,9 +1,6 @@
 import { DAY_MS, type EventRow } from "./core/event";
 import { sessionEmail } from "./core/host-session";
-import { EventDocument, type PageProps } from "./event-body";
-import type { PhotoRow } from "./event-grid";
-import { COMMENT_MAX } from "./event-viewer";
-import { SORTS } from "./event-sheets";
+import { COMMENT_MAX, EventDocument, SORTS, type PageProps, type PhotoRow } from "./features/event-page";
 import { SAMPLE_PHOTOS, samplePhotoSvg, type SamplePhoto } from "./demo-photos";
 import { SHARE_ORIGIN, notFound, trusted } from "./core/html";
 import { renderPage } from "./core/layout";

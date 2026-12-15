@@ -22,14 +22,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
-- `src/event-page.tsx`: the guest event page route, its web app manifest, upload failure reports and guest faces.
-- `src/event-body.tsx`: the guest event page's document and body, and the props it is built from.
-- `src/event-header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
-- `src/event-sheets.tsx`: the guest page's sheets, the name form, and the sort options.
-- `src/event-grid.ts`: SQL for the photo grid: which photos a guest may see, paging cursors, tabs and sorting.
-- `src/event-tile.tsx`: one photo tile in the grid.
-- `src/event-viewer.tsx`: the markup of the full-size photo viewer.
-- `src/join.tsx`: the join screen where a guest types their name, with the event's date, photo count and cover.
 - `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
 - `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
 - `src/photo-routes.ts`: matches photo paths under `/e/` to their handlers.
@@ -53,6 +45,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
 - `src/core/html.ts`: HTML escaping, page responses, security headers, the QR code, web app install files and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
+- `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
 - `src/core/client-scripts.ts`: serving the built browser scripts and the stylesheet at hashed URLs.
@@ -86,6 +79,15 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
 - `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.
 - `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen.
+- `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, and the page, limits and sort options the sample event and the photo routes reuse.
+- `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest, upload failure reports and guest faces.
+- `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details, upload failures and face opt-ins.
+- `src/features/event-page/page.ts`: the props the guest page is built from, and the sort options, tabs and paging cursors the photo grid is read with.
+- `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
+- `src/features/event-page/header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
+- `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
+- `src/features/event-page/tile.tsx`: one photo tile in the grid.
+- `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
 
 ## src/pages/
 

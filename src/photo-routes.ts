@@ -1,8 +1,9 @@
-import { EVENT_PATH_PATTERN } from "./event-page";
 import { notFound } from "./core/html";
 import type { ZipFiles } from "./core/feature";
 import { KNOWN_PHOTO_PATH_PATTERN, claimKnownPhoto, uploadPhoto } from "./photo-upload";
 import { DOWNLOAD_PATH_PATTERN, PHOTO_FILE_PATH_PATTERN, ZIP_PATH_PATTERN, downloadAll, downloadByToken, photoFile } from "./photo-files";
+
+const UPLOAD_PATH_PATTERN = /^\/e\/([^/]+)\/photos$/;
 
 export async function photoRoute(request: Request, env: Env, url: URL, zipFiles: ZipFiles[]): Promise<Response | null> {
   const path = url.pathname;
@@ -17,7 +18,7 @@ export async function photoRoute(request: Request, env: Env, url: URL, zipFiles:
     const download = url.searchParams.has("download");
     return request.method === "GET" ? photoFile(request, env, fileMatch[1]!, fileMatch[2]!, fileMatch[3]!, download) : notFound();
   }
-  const uploadMatch = EVENT_PATH_PATTERN.exec(path);
-  if (uploadMatch?.[2] === "/photos") return request.method === "POST" ? uploadPhoto(request, env, uploadMatch[1]!) : notFound();
+  const uploadMatch = UPLOAD_PATH_PATTERN.exec(path);
+  if (uploadMatch) return request.method === "POST" ? uploadPhoto(request, env, uploadMatch[1]!) : notFound();
   return null;
 }

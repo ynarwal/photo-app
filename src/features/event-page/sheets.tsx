@@ -1,12 +1,8 @@
-import { GUEST_NAME_MAX, type EventRow } from "./core/event";
-import { expirySheet } from "./expiry";
-import type { PageProps } from "./event-body";
-import { SHARE_ORIGIN, raw } from "./core/html";
-import { WIFI_SUGGESTED_BYTES, downloadSummary } from "./zip";
-
-export const SORTS = ["newest", "oldest", "liked"] as const;
-export type Sort = (typeof SORTS)[number];
-export const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
+import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
+import { expirySheet } from "../../expiry";
+import { SORTS, SORT_LABELS, type PageProps } from "./page";
+import { SHARE_ORIGIN, raw } from "../../core/html";
+import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../zip";
 
 export function NameForm({ event, value, error, button, autofocus, showPrivacy }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean; showPrivacy?: boolean }) {
   return (

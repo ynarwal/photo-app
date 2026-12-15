@@ -14,7 +14,7 @@ import {
 import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hashPassword, toHex } from "./event";
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
 import type { EventEnv } from "./feature";
-import { joinScreen } from "../join";
+import { joinScreen } from "./join-screen";
 import { guestHead } from "../wrapper";
 import { hasPaidFeatures } from "../plans";
 

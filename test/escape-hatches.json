@@ -178,15 +178,6 @@
     "non-null-assertion": 2,
     "raw-request-body": 1
   },
-  "src/event-grid.ts": {
-    "non-null-assertion": 3
-  },
-  "src/event-page.tsx": {
-    "as-cast": 13,
-    "non-null-assertion": 4,
-    "unchecked-d1-row": 1,
-    "raw-request-body": 2
-  },
   "src/expiry.ts": {
     "non-null-assertion": 1,
     "unchecked-d1-row": 9,
@@ -197,6 +188,17 @@
     "unchecked-d1-row": 4
   },
   "src/features/auth/routes.ts": {
+    "raw-request-body": 2
+  },
+  "src/features/event-page/page.ts": {
+    "non-null-assertion": 3
+  },
+  "src/features/event-page/queries.ts": {
+    "as-cast": 13,
+    "non-null-assertion": 4,
+    "unchecked-d1-row": 2
+  },
+  "src/features/event-page/routes.tsx": {
     "raw-request-body": 2
   },
   "src/features/guestbook/queries.ts": {
@@ -234,15 +236,12 @@
     "non-null-assertion": 5
   },
   "src/index.ts": {
-    "non-null-assertion": 8
+    "non-null-assertion": 4
   },
   "src/invites.ts": {
     "non-null-assertion": 1,
     "unchecked-d1-row": 4,
     "raw-request-body": 4
-  },
-  "src/join.tsx": {
-    "unchecked-d1-row": 1
   },
   "src/photo-files.ts": {
     "as-cast": 2,
