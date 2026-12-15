@@ -12,7 +12,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
 - `src/wrapper.tsx`: the band colour picker sheet, the colour's CSS, and the head tags of guest pages.
 - `src/reveal.tsx`: the surprise reveal: when guests see each other's photos, the host's form, and the band and waiting page guests see.
-- `src/challenges.tsx`: photo challenges: the host's prompt list, the suggestions, and the strip guests see.
 - `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
@@ -52,6 +51,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
 - `src/features/auth/views.tsx`: the sign-in page and its message pages.
+- `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, and what the host and guest event pages import.
+- `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
+- `src/features/challenges/queries.ts`: the challenge prompts in D1, and the guest's progress through them.
+- `src/features/challenges/views.tsx`: the host's prompt list with its suggestions, and the strip guests see.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, and the Guestbook tab and section for the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.

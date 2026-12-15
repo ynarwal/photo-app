@@ -4,7 +4,7 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, install
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader, parseWrapper } from "../../core/layout";
 import { daysLeft } from "../../expiry";
-import { CHALLENGE_SECTION_CSS } from "../../challenges";
+import { CHALLENGE_SECTION_CSS } from "../challenges";
 import { REVEAL_CSS } from "../../reveal";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts } from "../../core/feature";

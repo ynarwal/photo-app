@@ -1,0 +1,71 @@
+import type { HostChallenge } from "./views";
+
+export type Direction = "up" | "down";
+type Album = { id: number; position: number | null };
+type StoredChallenge = { id: number; position: number };
+
+export function challengesStatement(env: Env, eventId: number, gid: string, everyone: boolean): D1PreparedStatement {
+  return env.DB.prepare(
+    `SELECT id, name, (SELECT COUNT(*) FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND ((approved = 1 AND held = 0 AND ?3 = 1) OR guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS photos, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND (guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS done
+    FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL ORDER BY challenge_position`,
+  ).bind(gid, eventId, everyone ? 1 : 0);
+}
+
+export async function hostChallenges(env: Env, eventId: number): Promise<HostChallenge[]> {
+  const result = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL ORDER BY challenge_position")
+    .bind(eventId)
+    .all<HostChallenge>();
+  return result.results;
+}
+
+export function findAlbumByName(env: Env, eventId: number, name: string): Promise<Album | null> {
+  return env.DB.prepare("SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND lower(name) = lower(?) ORDER BY id LIMIT 1")
+    .bind(eventId, name)
+    .first<Album>();
+}
+
+export async function challengeCount(env: Env, eventId: number): Promise<number> {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL").bind(eventId).first<{ n: number }>();
+  return row!.n;
+}
+
+const NEXT_POSITION = "(SELECT COALESCE(MAX(challenge_position), 0) + 1 FROM albums WHERE event_id = ?)";
+
+export async function makeAlbumAChallenge(env: Env, eventId: number, albumId: number): Promise<void> {
+  await env.DB.prepare(`UPDATE albums SET challenge_position = ${NEXT_POSITION} WHERE id = ? AND event_id = ?`).bind(eventId, albumId, eventId).run();
+}
+
+export async function insertChallenge(env: Env, eventId: number, name: string): Promise<void> {
+  await env.DB.prepare(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, ?, ?, ${NEXT_POSITION})`)
+    .bind(eventId, name, Date.now(), eventId)
+    .run();
+}
+
+export function findChallenge(env: Env, eventId: number, albumId: string): Promise<StoredChallenge | null> {
+  return env.DB.prepare("SELECT id, challenge_position AS position FROM albums WHERE id = ? AND event_id = ? AND challenge_position IS NOT NULL")
+    .bind(albumId, eventId)
+    .first<StoredChallenge>();
+}
+
+export async function removeChallenge(env: Env, challenge: StoredChallenge): Promise<void> {
+  // An album that already holds photos stays as a plain album, so guests' photos stay sorted.
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM albums WHERE id = ? AND NOT EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id)").bind(challenge.id),
+    env.DB.prepare("UPDATE albums SET challenge_position = NULL WHERE id = ?").bind(challenge.id),
+  ]);
+}
+
+export async function moveChallenge(env: Env, eventId: number, challenge: StoredChallenge, direction: Direction): Promise<void> {
+  const neighbour = await env.DB.prepare(
+    direction === "up"
+      ? "SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND challenge_position < ? ORDER BY challenge_position DESC LIMIT 1"
+      : "SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND challenge_position > ? ORDER BY challenge_position ASC LIMIT 1",
+  )
+    .bind(eventId, challenge.position)
+    .first<StoredChallenge>();
+  if (!neighbour) return;
+  await env.DB.batch([
+    env.DB.prepare("UPDATE albums SET challenge_position = ? WHERE id = ?").bind(neighbour.position, challenge.id),
+    env.DB.prepare("UPDATE albums SET challenge_position = ? WHERE id = ?").bind(challenge.position, neighbour.id),
+  ]);
+}

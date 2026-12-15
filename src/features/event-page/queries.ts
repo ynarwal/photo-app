@@ -1,7 +1,7 @@
 import type { EventRow } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
-import { challengesStatement, type Challenge } from "../../challenges";
+import { challengesStatement, type Challenge } from "../challenges";
 import { isRevealed, loadReveal } from "../../reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { PAGE_SIZE, type AlbumRow, type Cursor, type PageMeta, type PageRow, type Sort, type Tab } from "./page";

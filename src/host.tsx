@@ -1,6 +1,5 @@
 import { ownedEvent, sessionEmail, type OwnedEvent } from "./core/host-session";
 import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
-import { challengeHandler } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_PATH_PATTERN, setReveal } from "./reveal";
 import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
@@ -24,7 +23,7 @@ function ownedEventHandler(request: Request, env: Env, path: string, parts: Host
   if (REVEAL_PATH_PATTERN.test(path)) return (event) => setReveal(request, env, event);
   if (EXTEND_PATH_PATTERN.test(path)) return (event) => extendEvent(env, event);
   if (UPGRADE_PATH_PATTERN.test(path)) return (event) => startCheckout(request, env, event);
-  return challengeHandler(request, env, path);
+  return null;
 }
 
 export async function hostRoute(request: Request, env: Env, parts: HostEventPageParts[]): Promise<Response | null> {

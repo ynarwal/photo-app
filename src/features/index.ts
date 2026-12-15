@@ -1,5 +1,6 @@
 import type { Feature } from "../core/feature";
 import { auth } from "./auth";
+import { challenges } from "./challenges";
 import { eventPage } from "./event-page";
 import { guestbook } from "./guestbook";
 import { hostEventPage } from "./host-event-page";
@@ -14,6 +15,7 @@ import { stats } from "./stats";
 
 export const FEATURES: Feature[] = [
   auth,
+  challenges,
   eventPage,
   guestbook,
   hostEventPage,

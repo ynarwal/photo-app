@@ -1,7 +1,6 @@
 {
   "import-cycle": [],
   "storage-outside-queries": [
-    "src/challenges.tsx",
     "src/checkout.tsx",
     "src/demo.tsx",
     "src/expiry.ts",
