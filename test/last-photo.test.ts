@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { lastPhotoLine } from "../src/html";
+import { lastPhotoLine } from "../src/core/html";
 
 const MINUTE = 60_000;
 const NOW = 1_800_000_000_000;

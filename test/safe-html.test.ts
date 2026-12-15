@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { escapeHtml, previewTags, safeHtml, styleText } from "../src/html";
+import { escapeHtml, previewTags, safeHtml, styleText } from "../src/core/html";
 import { guestHead } from "../src/wrapper";
-import type { EventRow } from "../src/expiry";
+import type { EventRow } from "../src/core/event";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
 
@@ -11,18 +11,18 @@ const IMPORTS_HONO_RAW = /import\s*\{[^}]*\braw\b[^}]*\}\s*from\s*["']hono\/html
 
 function filesImportingRaw(files: Record<string, string>): string[] {
   return Object.entries(files)
-    .filter(([path, source]) => !path.endsWith("/src/html.ts") && IMPORTS_HONO_RAW.test(source))
+    .filter(([path, source]) => !path.endsWith("/src/core/html.ts") && IMPORTS_HONO_RAW.test(source))
     .map(([path]) => path);
 }
 
 describe("raw()", () => {
-  it("comes only from src/html.ts", () => {
+  it("comes only from src/core/html.ts", () => {
     expect(filesImportingRaw(SOURCE_FILES)).toEqual([]);
   });
 
   it("is caught when another file imports it from hono/html", () => {
     const files = {
-      "../src/html.ts": 'import { raw as honoRaw } from "hono/html";',
+      "../src/core/html.ts": 'import { raw as honoRaw } from "hono/html";',
       "../src/page.tsx": 'import { raw } from "hono/html";',
       "../src/other.tsx": 'import { html, raw } from "hono/html";',
       "../src/fine.tsx": 'import { raw } from "./html";',

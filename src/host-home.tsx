@@ -1,9 +1,9 @@
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatEventDate, installHead, photoCount, raw, untilEvent } from "./html";
-import { clientScriptUrl } from "./client-scripts";
-import { Layout } from "./layout";
-import { daysLeft, type EventRow } from "./expiry";
-import { WRAPPERS, parseWrapper } from "./wrapper";
-import { Toast } from "./toast";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatEventDate, installHead, photoCount, raw, untilEvent } from "./core/html";
+import { clientScriptUrl } from "./core/client-scripts";
+import { Layout, WRAPPERS, parseWrapper } from "./core/layout";
+import type { EventRow } from "./core/event";
+import { daysLeft } from "./expiry";
+import { Toast } from "./core/toast";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 import { NewEventSheet } from "./host-new-event";
 

@@ -1,12 +1,12 @@
-import { isPreloadedOpen, newShareToken } from "./access";
-import { EMAIL_PATTERN, FROM_ADDRESS, eventHost, getCookie } from "./auth";
-import type { EventsRow, InvitesRow } from "./db-rows.generated";
-import { emailBody } from "./email";
-import { EVENT_LIVE } from "./expiry";
-import type { OwnedEvent } from "./host";
+import { eventHost, type OwnedEvent } from "./core/host-session";
+import { newShareToken, getCookie, EVENT_LIVE } from "./core/event";
+import { isPreloadedOpen } from "./core/queries";
+import { EMAIL_PATTERN, FROM_ADDRESS } from "./auth";
+import type { EventsRow, InvitesRow } from "./core/db-rows.generated";
+import { emailBody } from "./core/email";
 import { joinScreen } from "./join";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
-import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags, safeHtml } from "./html";
+import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags, safeHtml } from "./core/html";
 import { STYLES } from "./pages/styles";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;

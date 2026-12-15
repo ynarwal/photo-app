@@ -1,5 +1,5 @@
-import { APP_NAME } from "../html";
-import { Layout, renderPage } from "../layout";
+import { APP_NAME } from "../core/html";
+import { Layout, renderPage } from "../core/layout";
 
 export const TERMS_UPDATED = "12 Dec 2026";
 

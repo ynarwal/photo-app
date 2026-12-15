@@ -1,8 +1,8 @@
-import { eventHost } from "./auth";
-import { actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
+import { guestId, guestIdSetCookie, type EventRow } from "./core/event";
+import { findEvent, type OpenEvent } from "./core/queries";
+import { eventHost, actingName } from "./core/host-session";
 import { countGuest, emailHostAtLimits, hasPaidFeatures } from "./plans";
-import type { EventRow } from "./expiry";
-import { badRequest, notFound } from "./html";
+import { badRequest, notFound } from "./core/html";
 import { attachmentHeader, slug } from "./photos";
 import { zipStream, type ZipEntry } from "./zip";
 

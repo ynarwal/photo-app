@@ -1,12 +1,12 @@
-import { sessionEmail } from "./auth";
+import { DAY_MS, type EventRow } from "./core/event";
+import { sessionEmail } from "./core/host-session";
 import { EventDocument, type PageProps } from "./event-body";
 import type { PhotoRow } from "./event-grid";
 import { COMMENT_MAX } from "./event-viewer";
 import { SORTS } from "./event-sheets";
-import { DAY_MS, type EventRow } from "./expiry";
 import { SAMPLE_PHOTOS, samplePhotoSvg, type SamplePhoto } from "./demo-photos";
-import { SHARE_ORIGIN, notFound, trusted } from "./html";
-import { renderPage } from "./layout";
+import { SHARE_ORIGIN, notFound, trusted } from "./core/html";
+import { renderPage } from "./core/layout";
 import { slideshowDocument } from "./slideshow";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES, zipStream } from "./zip";

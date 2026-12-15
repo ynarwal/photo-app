@@ -1,14 +1,15 @@
 import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, NOTE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "./icons";
 import { slug } from "./photos";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "./html";
-import { clientScriptUrl } from "./client-scripts";
-import { Layout, renderPage, SheetHeader } from "./layout";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "./core/html";
+import { clientScriptUrl } from "./core/client-scripts";
+import { Layout, renderPage, SheetHeader, parseWrapper } from "./core/layout";
 import { daysLeft } from "./expiry";
 import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "./messages";
 import { CHALLENGE_SECTION_CSS, hostChallenges } from "./challenges";
 import { REVEAL_CSS } from "./reveal";
-import { WRAPPER_CSS, WrapperSheet, parseWrapper } from "./wrapper";
-import { Toast } from "./toast";
+import type { OwnedEvent } from "./core/host-session";
+import { WRAPPER_CSS, WrapperSheet } from "./wrapper";
+import { Toast } from "./core/toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 import { GUEST_LIMITS, hasPaidFeatures, planLine } from "./plans";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
@@ -16,7 +17,6 @@ import { HOST_EVENT_CSS } from "./host-event-css";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
 import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "./host-review";
 import { UPGRADE_CSS, UPGRADE_PATH_PATTERN, UpgradeCard, UpgradeSheet } from "./checkout";
-import type { OwnedEvent } from "./host";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {

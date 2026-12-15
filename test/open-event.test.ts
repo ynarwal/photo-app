@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { OpenEvent } from "../src/access";
+import type { OpenEvent } from "../src/core/queries";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
-const ACCESS_FILE = "../src/access.ts";
+const ACCESS_FILE = "../src/core/queries.ts";
 const INVITES_FILE = "../src/invites.ts";
 const LOOKUP_CLAUSE = /WHERE\s+share_token\s*=\s*\?/i;
 const BRAND_BUILD = /<OpenEvent>|as\s+OpenEvent\b|satisfies\s+OpenEvent\b/;
@@ -26,7 +26,7 @@ function strayLines(files: Record<string, string>): string[] {
 }
 
 describe("open event", () => {
-  it("looks events up by share token and builds OpenEvent only in src/access.ts", () => {
+  it("looks events up by share token and builds OpenEvent only in src/core/queries.ts", () => {
     expect(Object.keys(SOURCE_FILES)).toContain(ACCESS_FILE);
     expect(strayLines(SOURCE_FILES)).toEqual([]);
   });
@@ -48,14 +48,14 @@ describe("open event", () => {
     expect(strayLines(sample)).toEqual(["../src/sample.ts:2", "../src/forged.ts:1", "../src/forged.ts:2", `${INVITES_FILE}:1`]);
   });
 
-  it("brands OpenEvent with a unique symbol that src/access.ts keeps to itself", () => {
+  it("brands OpenEvent with a unique symbol that src/core/queries.ts keeps to itself", () => {
     const source = SOURCE_FILES[ACCESS_FILE]!;
     expect(source).toContain("declare const OPEN: unique symbol;");
     expect(source).toMatch(/export type OpenEvent = [^\n]*readonly \[OPEN\]: true/);
     expect(source).not.toMatch(/export\s*\{[^}]*\bOPEN\b|export declare const OPEN/);
   });
 
-  it("lets nothing but src/access.ts build an OpenEvent", () => {
+  it("lets nothing but src/core/queries.ts build an OpenEvent", () => {
     const plainEvent: Pick<OpenEvent, Extract<keyof OpenEvent, string>> = {
       id: 1,
       host_email: "host@example.com",

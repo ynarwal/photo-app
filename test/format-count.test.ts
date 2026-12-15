@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { StatsCard, type EventStats } from "../src/stats";
-import { formatCount, photoCount } from "../src/html";
+import { formatCount, photoCount } from "../src/core/html";
 
 describe("formatCount", () => {
   it("adds a separator from 1,000 up", () => {

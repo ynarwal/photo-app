@@ -1,4 +1,4 @@
-import { recentTime } from "../comment-format";
+import { recentTime } from "../core/comment-format";
 
 export type Message =
   | { id: string; guest_name: string; created_at: number; kind: "note"; body: string }

@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { NOT_FOUND_PAGE } from "../src/pages/not-found";
-import { WRAPPERS } from "../src/wrapper";
+import { WRAPPERS } from "../src/core/layout";
 
 const ORIGIN = "https://example.com";
 const GUEST = "guest_name=Ann";

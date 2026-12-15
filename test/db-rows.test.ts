@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { checkGenerated, REGENERATE_COMMAND, rowTypesSource, tsType, typeName, type Table } from "../scripts/db-rows";
 
-const GENERATED = Object.values(import.meta.glob<string>("../src/db-rows.generated.ts", { query: "?raw", import: "default", eager: true }))[0] ?? "";
+const GENERATED = Object.values(import.meta.glob<string>("../src/core/db-rows.generated.ts", { query: "?raw", import: "default", eager: true }))[0] ?? "";
 
 const PHOTOS: Table = {
   name: "photos",

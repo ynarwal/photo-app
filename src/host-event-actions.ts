@@ -1,10 +1,10 @@
 import { FROM_ADDRESS, randomToken } from "./auth";
-import { badRequest } from "./html";
-import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
+import { badRequest } from "./core/html";
+import type { OwnedEvent } from "./core/host-session";
+import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./core/event";
 import { downloadLink } from "./expiry";
 import { EVENT_NAME_MAX, isRealDate } from "./host-new-event";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
-import type { OwnedEvent } from "./host";
 
 export const DETAILS_PATH_PATTERN = /^\/host\/events\/(\d+)\/details$/;
 export const WELCOME_PATH_PATTERN = /^\/host\/events\/(\d+)\/welcome$/;

@@ -1,5 +1,5 @@
 import type { Sort } from "./event-sheets";
-import type { EventRow } from "./expiry";
+import type { EventRow } from "./core/event";
 
 export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null };
 

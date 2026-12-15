@@ -1,4 +1,4 @@
-import { trusted } from "../html";
+import { trusted } from "../core/html";
 import { STYLES } from "./styles";
 
 export const NOT_FOUND_LABEL = "Link not working";

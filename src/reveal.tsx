@@ -1,10 +1,10 @@
-import { eventHost } from "./auth";
-import { clientScriptUrl } from "./client-scripts";
+import { WRAPPERS, parseWrapper } from "./core/layout";
+import type { EventRow } from "./core/event";
+import { eventHost, type OwnedEvent } from "./core/host-session";
+import { clientScriptUrl } from "./core/client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
-import type { EventRow } from "./expiry";
-import type { OwnedEvent } from "./host";
-import { SHARE_ORIGIN, badRequest, escapeHtml, html, qrSvg } from "./html";
-import { NOINDEX_TAG, WRAPPERS, parseWrapper } from "./wrapper";
+import { SHARE_ORIGIN, badRequest, escapeHtml, html, qrSvg } from "./core/html";
+import { NOINDEX_TAG } from "./wrapper";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
 
 export type Reveal = { mode: "now" } | { mode: "at"; at: number } | { mode: "never" };

@@ -1,6 +1,6 @@
 import { CLIENT_SCRIPTS } from "./client-scripts.generated";
 import { notFound } from "./html";
-import { STYLESHEET_CSS, STYLESHEET_URL } from "./pages/styles";
+import { STYLESHEET_CSS, STYLESHEET_URL } from "../pages/styles";
 
 export const CLIENT_SCRIPT_PATH_PATTERN = /^\/assets\/([a-z-]+)\.([0-9a-f]+)\.js$/;
 

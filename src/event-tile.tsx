@@ -1,7 +1,7 @@
 import { CHECK_ICON, CLOCK_ICON } from "./icons";
 import { HEART, STAR } from "./event-viewer";
-import { formatCount, raw } from "./html";
-import type { EventRow } from "./expiry";
+import { formatCount, raw } from "./core/html";
+import type { EventRow } from "./core/event";
 import { downloadName } from "./photos";
 import type { PhotoRow } from "./event-grid";
 

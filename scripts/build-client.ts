@@ -3,7 +3,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 
 const CLIENT_DIR = `${import.meta.dirname}/../src/client/`;
-const OUTPUT_FILE = `${import.meta.dirname}/../src/client-scripts.generated.ts`;
+const OUTPUT_FILE = `${import.meta.dirname}/../src/core/client-scripts.generated.ts`;
 const HASH_LENGTH = 16;
 
 // One entry file per page in src/client/; files starting with "_" are shared helpers.

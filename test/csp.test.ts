@@ -1,6 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, trusted } from "../src/html";
+import { contentSecurityPolicy, trusted } from "../src/core/html";
 
 async function hashOf(code: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));

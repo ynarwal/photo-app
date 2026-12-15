@@ -1,21 +1,14 @@
-import { newShareToken, type OpenEvent } from "./access";
+import type { OwnedEvent } from "./core/host-session";
+import type { OpenEvent } from "./core/queries";
+import { newShareToken, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, type EventRow } from "./core/event";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken } from "./auth";
-import { emailBody } from "./email";
-import type { OwnedEvent } from "./host";
-import { SHARE_ORIGIN, badRequest, escapeHtml, formatCount, formatEventDate, notFound, photoCount, safeHtml, type SafeHtml } from "./html";
-import { renderAuthPage } from "./layout";
+import { emailBody } from "./core/email";
+import { SHARE_ORIGIN, badRequest, escapeHtml, formatCount, formatEventDate, notFound, photoCount, safeHtml, type SafeHtml } from "./core/html";
+import { renderAuthPage } from "./core/layout";
 import { REVEALED_SQL } from "./reveal";
 
-export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string };
-
-export const DAY_MS = 24 * 60 * 60 * 1000;
-export const EVENT_LIFETIME_MS = 90 * DAY_MS;
 export const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 export const EXPIRY_WARNING_DAYS = 14;
-export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
-
-// Rows created by code from before the expiry migration have no expires_at.
-export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, wrapper, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
 
 export const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
 export const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;

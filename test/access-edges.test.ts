@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { findEvent, isPreloadedOpen, preloadOpenEvent, takePreloadedPhoto } from "../src/access";
+import { findEvent, isPreloadedOpen, preloadOpenEvent, takePreloadedPhoto } from "../src/core/queries";
 
 const ORIGIN = "https://example.com";
 const MISSING_PHOTO = "33333333-3333-3333-3333-333333333333";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emailBody } from "../src/email";
+import { emailBody } from "../src/core/email";
 
 describe("email text body", () => {
   it("writes out every link and the code", () => {
