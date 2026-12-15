@@ -6,7 +6,7 @@ import { guestId, type EventRow } from "../../core/event";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { COMMENT_MAX, SELECTION_MAX } from "../event-page";
-import { canView } from "../../photo-files";
+import { canView } from "../photo-files";
 import {
   albumExists,
   deleteAlbum,

@@ -22,9 +22,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
 - `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
 - `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
-- `src/photo-routes.ts`: matches photo paths under `/e/` to their handlers.
-- `src/photo-upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.
-- `src/photo-files.ts`: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
 - `src/fonts.ts`: the band's font, embedded as base64.
 
@@ -90,6 +87,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
+- `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `canView` for the photo actions.
+- `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads, with the files other features add.
+- `src/features/photo-files/upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.
+- `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
 
 ## src/pages/
 
