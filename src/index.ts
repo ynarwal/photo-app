@@ -121,7 +121,7 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   return html(landingPage((await sessionEmail(request, env)) !== null, url.origin));
 }
 
-const app = new Hono<{ Bindings: Env }>();
+export const app = new Hono<{ Bindings: Env }>();
 
 // Share tokens, ids and guest names never reach the log.
 export function pathPattern(path: string): string {

@@ -1,6 +1,9 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
+import { Hono } from "hono";
+import { inspectRoutes } from "hono/dev";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { app } from "../src/index";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const source = Object.values(SOURCE_FILES).join("\n");
@@ -188,14 +191,42 @@ async function eventAUnchanged() {
   expect(albums.results).toEqual([{ name: "Ceremony", position: null }, { name: "The cake", position: 1 }]);
 }
 
+type RegisteredRoute = { method: string; path: string; isMiddleware: boolean };
+
+// The legacy dispatcher behind it is covered by the `route ===` and `_PATH_PATTERN` scans.
+const LEGACY_CATCH_ALL = "ALL /*";
+
+function discoverRoutes(source: string, registered: readonly RegisteredRoute[]): string[] {
+  const exactRoutes = [
+    ...[...source.matchAll(/route === ["`]([A-Z]+ [^"`]*)["`]/g)].map((m) => m[1]!),
+    ...[...source.matchAll(/^app\.(get|post)\("([^"]+)"/gm)].map((m) => `${m[1]!.toUpperCase()} ${m[2]!}`),
+  ];
+  const patterns = [...source.matchAll(/const ([A-Z_]+_PATH_PATTERN) =/g)].map((m) => m[1]!);
+  const appRoutes = registered.filter((route) => !route.isMiddleware).map((route) => `${route.method} ${route.path}`);
+  const unscannedAppRoutes = [...new Set(appRoutes)].filter((route) => route !== LEGACY_CATCH_ALL && !exactRoutes.includes(route));
+  return [...exactRoutes, ...patterns, ...unscannedAppRoutes].sort();
+}
+
 describe("route inventory", () => {
   it("covers every route the Worker serves", () => {
-    const exactRoutes = [
-      ...[...source.matchAll(/route === ["`]([A-Z]+ [^"`]*)["`]/g)].map((m) => m[1]!),
-      ...[...source.matchAll(/^app\.(get|post)\("([^"]+)"/gm)].map((m) => `${m[1]!.toUpperCase()} ${m[2]!}`),
-    ];
-    const patterns = [...source.matchAll(/const ([A-Z_]+_PATH_PATTERN) =/g)].map((m) => m[1]!);
-    expect([...exactRoutes, ...patterns].sort()).toEqual([...COVERED_ROUTES].sort());
+    expect(discoverRoutes(source, inspectRoutes(app))).toEqual([...COVERED_ROUTES].sort());
+  });
+
+  it("reports a route on a sub-app mounted with app.route that has no row", () => {
+    const feature = new Hono();
+    feature.onError(() => new Response("feature error", { status: 500 }));
+    feature.use(async (_c, next) => next());
+    feature.get("/photos", () => new Response("photos"));
+    const parent = new Hono();
+    parent.get("/health", () => new Response("ok"));
+    parent.route("/feature", feature);
+    parent.all("*", () => new Response("legacy"));
+    const table = ["GET /health"];
+
+    const discovered = discoverRoutes('app.get("/health", () => ok);', inspectRoutes(parent));
+
+    expect(discovered).toEqual(["GET /feature/photos", "GET /health"]);
+    expect(discovered.filter((route) => !table.includes(route))).toEqual(["GET /feature/photos"]);
   });
 });
 
