@@ -1,8 +1,10 @@
+import type { Child } from "hono/jsx";
 import { SHARE_ORIGIN, formatEventDate, qrSvg, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar } from "../../core/host-layout";
+import { logoUrl } from "../logo";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
 export type CardLayout = keyof typeof CARD_LAYOUTS;
@@ -61,6 +63,14 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 .sheet.tent .face .url.full { font-size: 2cqw; margin-top: 1.5cqw; }
 .sheet.tent .face .url.full span { font-size: 1.5cqw; }
 .sheet.a4 .band { flex: none; padding: 4cqw 6cqw; background: ${fill}; color: #fff; font: 800 5cqw/1 var(--font-wrapper); letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+.sheet .logo { flex: none; display: block; width: auto; height: auto; object-fit: contain; }
+.sheet.a6 .logo { max-width: 40cqw; max-height: 7cqw; margin: 0 auto 1.5cqw; }
+.sheet.a6 .face.has-logo { padding-block: 3.5cqw; }
+.sheet.tent .face .title { display: flex; align-items: center; gap: 2cqw; }
+.sheet.tent .face .title h2 { flex: 1; min-width: 0; }
+.sheet.tent .logo { max-width: 16cqw; max-height: 5cqw; }
+.sheet.a4 .band.has-logo { display: flex; align-items: center; justify-content: center; gap: 3cqw; padding-block: 3cqw; }
+.sheet.a4 .logo { max-width: 24cqw; max-height: 7cqw; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
 .sheet.a4 .face h2 { font-size: 10cqw; }
 .sheet.a4 .face h2.long { font-size: 7cqw; }
@@ -84,16 +94,23 @@ function howLine(event: OwnedEvent): string {
   return "Scan to add your photos, no app needed";
 }
 
-function CardFace({ event, link, layout, flip }: { event: OwnedEvent; link: string; layout: CardLayout; flip?: boolean }) {
+type CardFaceProps = { event: OwnedEvent; link: string; layout: CardLayout; logo: Child; flip?: boolean };
+
+// The cards stack the logo above the name and the tent sets it beside the name; the welcome sign has it in its band instead.
+function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   const bare = link.replace(/^https?:\/\//, "");
   const shortUrl = `${bare.slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
   const linkStart = bare.slice(0, -event.share_token.length);
   const isFullLink = layout !== "a6";
   const isTent = layout === "tent";
   const isLongName = Array.from(event.name).length > LONG_NAME_CHARS;
+  const name = <h2 class={isLongName ? "long" : undefined}>{event.name}</h2>;
+  const faceLogo = layout === "a4" ? null : logo;
+  const title = isTent && faceLogo ? <div class="title">{faceLogo}{name}</div> : <>{faceLogo}{name}</>;
+  const faceClass = ["face", flip ? "flip" : "", faceLogo ? "has-logo" : ""].filter(Boolean).join(" ");
   const text = (
     <>
-      <h2 class={isLongName ? "long" : undefined}>{event.name}</h2>
+      {title}
       <p class="when">{formatEventDate(event.event_date)}</p>
       {isTent ? null : <div class="qr">{raw(qrSvg(link))}</div>}
       <p class="how">{howLine(event)}</p>
@@ -110,9 +127,9 @@ function CardFace({ event, link, layout, flip }: { event: OwnedEvent; link: stri
       )}
     </>
   );
-  if (!isTent) return <div class={flip ? "face flip" : "face"}>{text}</div>;
+  if (!isTent) return <div class={faceClass}>{text}</div>;
   return (
-    <div class={flip ? "face flip" : "face"}>
+    <div class={faceClass}>
       <div class="qr">{raw(qrSvg(link))}</div>
       <div class="text">{text}</div>
     </div>
@@ -122,6 +139,7 @@ function CardFace({ event, link, layout, flip }: { event: OwnedEvent; link: stri
 export function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLayout; paper: Paper }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
+  const logo = event.logo ? <img class="logo" src={logoUrl(event.share_token, event.logo)} alt="" /> : null;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
   return (
     <Layout title={`Print kit · ${event.name}`} css={cardsCss(layout, paper, WRAPPERS[parseWrapper(event.wrapper)].fill)} bodyClass="host">
@@ -161,9 +179,14 @@ export function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout:
         </button>
       </div>
       <section class={`sheet ${layout}`}>
-        {layout === "a4" ? <div class="band">{event.just_me === 1 ? "See the photos" : "Share your photos"}</div> : null}
-        {layout === "tent" ? <CardFace event={event} link={link} layout={layout} flip /> : null}
-        <CardFace event={event} link={link} layout={layout} />
+        {layout === "a4" ? (
+          <div class={logo ? "band has-logo" : "band"}>
+            {logo}
+            {event.just_me === 1 ? "See the photos" : "Share your photos"}
+          </div>
+        ) : null}
+        {layout === "tent" ? <CardFace event={event} link={link} layout={layout} logo={logo} flip /> : null}
+        <CardFace event={event} link={link} layout={layout} logo={logo} />
       </section>
       <script type="module" src={clientScriptUrl("print")} />
     </Layout>

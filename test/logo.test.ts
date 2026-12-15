@@ -135,6 +135,41 @@ describe("the band logo", () => {
     expect(page).not.toContain("/logo/");
   });
 
+  it("prints a paid event's logo on the cards, both faces of the table tent and the welcome sign's band", async () => {
+    const token = "18".repeat(16);
+    const id = await addEvent(token, "guests_25");
+    await uploadLogo(id, pngFile());
+    const img = `<img class="logo" src="/e/${token}/logo/${await storedLogo(id)}" alt="">`;
+    const sheet = async (layout: string) => {
+      const page = await (await get(`/host/events/${id}/cards?layout=${layout}`, HOST)).text();
+      return page.slice(page.indexOf('<section class="sheet'), page.indexOf("</section>"));
+    };
+
+    const cards = await sheet("a6");
+    expect(cards).toContain(`<div class="face has-logo">${img}<h2>Logo party</h2>`);
+    expect(cards.split(img)).toHaveLength(2);
+
+    const tent = await sheet("tent");
+    expect(tent).toContain(`<div class="face flip has-logo">`);
+    expect(tent.split(`<div class="title">${img}<h2>Logo party</h2></div>`)).toHaveLength(3);
+
+    const sign = await sheet("a4");
+    expect(sign).toContain(`<div class="band has-logo">${img}Share your photos</div>`);
+    expect(sign.split(img)).toHaveLength(2);
+  });
+
+  it("prints the kit of an event without a logo as before", async () => {
+    const token = "19".repeat(16);
+    const id = await addEvent(token, "guests_25");
+    for (const layout of ["a6", "tent", "a4"]) {
+      const page = await (await get(`/host/events/${id}/cards?layout=${layout}`, HOST)).text();
+      const sheet = page.slice(page.indexOf('<section class="sheet'), page.indexOf("</section>"));
+      expect(sheet).toContain("<h2>Logo party</h2>");
+      expect(sheet).not.toContain("logo");
+      expect(sheet).not.toContain('class="title"');
+    }
+  });
+
   it("refuses files that aren't a PNG, JPEG, WebP or GIF image", async () => {
     const id = await addEvent("15".repeat(16), "guests_25");
     const svg = new File(["<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"], "logo.svg", { type: "image/svg+xml" });

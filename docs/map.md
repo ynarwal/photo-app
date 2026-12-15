@@ -89,7 +89,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
-- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, and the line's length limit.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign with the event's logo when it has one, and the line's length limit.
 - `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, and the form, band, waiting page and styles the host event page, guest event page and slideshow show.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
 - `src/features/reveal/queries.ts`: saving the event's reveal setting.
