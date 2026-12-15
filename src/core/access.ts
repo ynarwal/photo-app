@@ -116,8 +116,10 @@ export function eventGate(checks = { password: true }): MiddlewareHandler<EventE
     if (notInvited) return notInvited;
     const locked = checks.password ? await passwordGate(c.req.raw, env, path) : null;
     if (locked) return locked;
-    // Hono answers HEAD with the GET route, but the legacy event routes answered only GET.
-    if (c.req.method === "HEAD") return notFound();
+    // Hono also routes HEAD and percent-decoded paths here, which the legacy event routes never matched.
+    const isHead = c.req.method === "HEAD";
+    const wasEncoded = c.req.path !== path;
+    if (isHead || wasEncoded) return notFound();
     const event = await findEvent(path.split("/")[2] ?? "", env);
     if (!event) return notFound();
     c.set("event", event);

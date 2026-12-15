@@ -102,6 +102,21 @@ describe("the event gate", () => {
     expect((await call("GET", `/e/${open.token}/guestbook`)).status).toBe(200);
   });
 
+  it("answers 404 to an encoded path once the gates pass, as only the path as sent matched before", async () => {
+    const open = await makeEvent();
+    const host = await hostCookie();
+    const paths = [`/e/${open.token}/%67uestbook`, `/e/${open.token}/guestbook%2Ezip`, `/e/${open.token}/guestbook/%${open.message.charCodeAt(0).toString(16)}${open.message.slice(1)}/audio`];
+    for (const path of paths) {
+      const res = await call("GET", path, host);
+      expect(res.status, path).toBe(404);
+    }
+    expect((await call("POST", `/e/${open.token}/guestbook/v%6fice?duration=5`)).status).toBe(404);
+
+    const locked = await makeEvent();
+    await protect(locked.id);
+    expect((await call("GET", `/e/${locked.token}/%67uestbook`)).status).toBe(401);
+  });
+
   it("lets the invite check refuse before the password check", async () => {
     const { id, token } = await makeEvent();
     await protect(id);
