@@ -30,6 +30,10 @@ Tests run inside the Workers runtime against a local D1 and R2, with all migrati
 
 End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` with Playwright. They run only on CI, never on a laptop. A pull request that changes `src/`, `e2e/`, `migrations/`, `playwright.config.ts`, `package-lock.json` or `wrangler.jsonc` runs the whole suite split across eight runners; any other pull request runs only `e2e/privacy.spec.ts`. A pull request that adds or changes a spec also runs those specs against `main`'s code, and fails if they all pass there. `.github/workflows/e2e-scheduled.yml` runs the full suite on `main` every six hours, files a `ready` issue for each failing test and closes the issue of a test that passes again. The builder runs e2e only on those "Fix failing e2e test" issues, and the fixer only when a pull request's `e2e` check failed. A new page or flow that guests or hosts use gets an e2e test. `e2e/privacy.spec.ts` checks that one event's link never shows another event; when photos exist, extend it to photo and thumbnail URLs too. Sign hosts in by inserting a session row, as that file does. Each Playwright worker has its own server and database, so use `BASE_URL` and `runSql` from `e2e/worker.ts`, never a hard-coded port or your own `wrangler d1 execute`.
 
+## Architecture
+
+The code is moving from flat files in `src/` to a small core in `src/core/` and feature folders in `src/features/<name>/`. `docs/architecture.md` describes the target and the rules `test/architecture.test.ts` checks: no import cycles, D1 and R2 only in a `queries.ts`, JSX only in a `views.tsx`, and features that meet only through their `index.ts` and the registry. Files that broke a rule before the test existed are listed in `test/architecture-baseline.json`. When you fix one, delete its entry. Never add one.
+
 ## Code style
 
 Write code for human brains, not machines. People can hold about four things in working memory at once, so code that asks the reader to track more than that is hard to understand and maintain.
