@@ -8,6 +8,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+const SLIDESHOW_CHECK_MS = 20_000;
 
 async function signedInHost(browser: Browser, email: string): Promise<Page> {
   const token = randomBytes(32).toString("hex");
@@ -150,13 +151,16 @@ test("an open slideshow goes back to the waiting card when the host moves the re
   const { path, id } = await createEvent(host, `Hide again ${RUN}`);
   await guestWithPhoto(browser, path, "Cleo");
 
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   await expect(host.locator("#stage img.on")).toHaveCount(1);
 
   runSql(`UPDATE events SET reveal_mode = 'at', reveal_at = ${Date.now() + 3600_000} WHERE id = ${id}`);
+  await host.clock.fastForward(SLIDESHOW_CHECK_MS);
   await expect(host.getByText("Everyone’s photos appear")).toBeVisible({ timeout: 45_000 });
   await expect(host.locator("img")).toHaveCount(0);
 
   runSql(`UPDATE events SET reveal_mode = 'now', reveal_at = NULL WHERE id = ${id}`);
+  await host.clock.fastForward(SLIDESHOW_CHECK_MS);
   await expect(host.locator("#stage img.on")).toHaveCount(1, { timeout: 45_000 });
 });

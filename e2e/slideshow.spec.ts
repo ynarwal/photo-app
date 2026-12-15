@@ -8,6 +8,9 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+const POLL_MS = 20_000;
+const SLIDE_MS = 6_000;
+const CARD_MS = 8_000;
 
 async function signedInHost(browser: Browser, email: string): Promise<Page> {
   const token = randomBytes(32).toString("hex");
@@ -52,6 +55,7 @@ test("slideshow shows photos, picks up new uploads and never shows another event
   await page.context().clearCookies();
   await addPhoto(page, anaPath, "Alma");
 
+  await ana.clock.install();
   await ana.goto("/host");
   await ana.locator("a.row", { hasText: `Show A ${RUN}` }).click();
   await ana.getByRole("button", { name: "Slideshow", exact: true }).click();
@@ -64,7 +68,10 @@ test("slideshow shows photos, picks up new uploads and never shows another event
   const first = await shown.getAttribute("src");
 
   await addPhoto(page, anaPath, "Alma");
+  await ana.clock.fastForward(POLL_MS);
+  // A new photo shows a slide after the one already preloaded, so each try moves on one slide.
   await expect(async () => {
+    await ana.clock.fastForward(SLIDE_MS);
     expect(await shown.getAttribute("src")).not.toBe(first);
   }).toPass({ timeout: 60000 });
   await expect(shown).toHaveAttribute("src", photoUrl);
@@ -82,6 +89,7 @@ test("an empty slideshow shows a waiting screen and switches to photos when one 
   const name = `Show Wait ${RUN}`;
   const path = await createEvent(host, name);
 
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   const waiting = host.locator("#empty");
   await expect(waiting).toBeVisible();
@@ -91,6 +99,7 @@ test("an empty slideshow shows a waiting screen and switches to photos when one 
   await expect(waiting).toHaveCSS("background-color", "rgb(31, 79, 216)");
 
   await addPhoto(page, path, "Alma");
+  await host.clock.fastForward(POLL_MS);
   await expect(waiting).toBeHidden({ timeout: 60_000 });
   await expect(host.locator("#stage img.on")).toHaveAttribute("src", /\/display$/);
 });
@@ -101,12 +110,14 @@ test("the slideshow frame counter sits by the event name and goes up when a phot
   const path = await createEvent(host, `Show Count ${RUN}`);
   await addPhoto(page, path, "Alma");
 
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   const counter = host.locator("#join #frame-counter");
   await expect(counter).toHaveText("001");
   await expect(counter).toHaveAttribute("aria-label", "1 photo");
 
   await addPhoto(page, path, "Alma");
+  await host.clock.fastForward(POLL_MS);
   await expect(counter).toHaveText("002", { timeout: 60_000 });
   await expect(counter).toHaveAttribute("aria-label", "2 photos");
 });
@@ -230,6 +241,7 @@ test("Highlights only plays just the starred photo, and says when there are none
   await addPhoto(page, path, "Alma");
   await addPhoto(page, path, "Alma");
 
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   await expect(host.locator("#stage img.on")).toHaveCount(1);
   await host.mouse.move(100, 100);
@@ -248,7 +260,7 @@ test("Highlights only plays just the starred photo, and says when there are none
   await expect(shown).toHaveAttribute("src", `${path}/photos/${starred}/display`);
   await expect(host.locator("#highlights-fallback")).toBeHidden();
   for (let i = 0; i < 3; i++) {
-    await host.waitForTimeout(2_000);
+    await host.clock.fastForward(2_000);
     await expect(shown).toHaveAttribute("src", `${path}/photos/${starred}/display`);
   }
 });
@@ -265,6 +277,7 @@ test("the host can play just one album and new photos in it still arrive", async
   runSql(`INSERT INTO albums (event_id, name, created_at) SELECT event_id, 'First dance', ${Date.now()} FROM photos WHERE id = '${inAlbum}'`);
   runSql(joinAlbum(inAlbum));
 
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   await expect(host.locator("#stage img.on")).toHaveCount(1);
   await host.mouse.move(100, 100);
@@ -275,7 +288,7 @@ test("the host can play just one album and new photos in it still arrive", async
   const albumUrl = `${path}/photos/${inAlbum}/display`;
   await expect(shown).toHaveAttribute("src", albumUrl);
   for (let i = 0; i < 3; i++) {
-    await host.waitForTimeout(2_000);
+    await host.clock.fastForward(2_000);
     await expect(shown).toHaveAttribute("src", albumUrl);
   }
   expect(await host.locator(`#stage img[data-id="${other}"].on`).count()).toBe(0);
@@ -284,7 +297,11 @@ test("the host can play just one album and new photos in it still arrive", async
   const latest = await page.request.get(`${path}/slideshow/photos`);
   const newest = ((await latest.json()) as { ids: string[] }).ids[2]!;
   runSql(joinAlbum(newest));
-  await expect(host.locator(`#stage img.on[data-id="${newest}"]`)).toHaveCount(1, { timeout: 60_000 });
+  await host.clock.fastForward(POLL_MS);
+  await expect(async () => {
+    await host.clock.fastForward(SLIDE_MS);
+    await expect(host.locator(`#stage img.on[data-id="${newest}"]`)).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 60_000 });
 });
 
 test("the host can pick 5 seconds per photo and the screen remembers it",async ({ browser, page }) => {
@@ -331,12 +348,17 @@ test("the slideshow shows a full-screen join card every few photos, then carries
   await addPhoto(page, path, "Alma");
   await addPhoto(page, path, "Alma");
 
+  await host.clock.install();
   await host.goto(`${path}/slideshow?card-every=2`);
   const card = host.locator("#card");
-  await expect(card).toBeVisible({ timeout: 20_000 });
+  await expect(async () => {
+    await host.clock.fastForward(SLIDE_MS);
+    await expect(card).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(card).toContainText(`Show Card ${RUN}`);
   await expect(card).toContainText("Scan to add your photos");
   await expect(card.locator(".qr svg")).toBeVisible();
+  await host.clock.fastForward(CARD_MS);
   await expect(card).toBeHidden({ timeout: 15_000 });
 });
 
