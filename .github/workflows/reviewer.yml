@@ -18,7 +18,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.pull_request.user.login == vars.FACTORY_BOT || github.event.pull_request.user.login == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
       - id: app
         uses: actions/create-github-app-token@v3
@@ -26,18 +26,39 @@ jobs:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
-      - env:
+      - id: wait
+        env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}
+          WAIT_MINUTES: 20
         run: |
-          gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing"
+          gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Waiting for the test check"
+          deadline=$((SECONDS + WAIT_MINUTES * 60))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            run=$(gh api "repos/${REPO}/commits/${SHA}/check-runs?check_name=test" --jq '.check_runs | sort_by(.id) | last // empty | "\(.status) \(.conclusion)"' || true)
+            if [ "$run" = "completed success" ]; then
+              echo "tested=true" >> "$GITHUB_OUTPUT"
+              gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing" || true
+              exit 0
+            fi
+            if [[ "$run" == completed* ]]; then
+              conclusion=${run#completed }
+              if [ "$conclusion" = "failure" ]; then conclusion=failed; fi
+              gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Not reviewed: test ${conclusion//_/ }"
+              exit 0
+            fi
+            sleep 15
+          done
+          gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Not reviewed: no test result after ${WAIT_MINUTES} minutes"
 
-      - uses: actions/checkout@v7
+      - if: steps.wait.outputs.tested == 'true'
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - id: claude
+        if: steps.wait.outputs.tested == 'true'
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -56,15 +77,24 @@ jobs:
             - It is simple and follows CLAUDE.md.
             - It follows the "Risky changes" rules in CLAUDE.md. Fail it if it breaks one.
 
-            Post your review as one comment with `gh pr comment ${{ github.event.pull_request.number }} --body "..."`: a verdict line, then only the problems that matter, each with file and line.
-            Pass it unless something is wrong; don't block on taste.
+            Don't post anything yourself. The workflow posts your review from the structured output:
+            - `pass`: true unless something is wrong; don't block on taste.
+            - `summary`: one line for the commit status.
+            - `comment`: the full review comment: a verdict line, then only the problems that matter, each with file and line.
+            - `categories`: empty when it passes. When it fails, every kind of problem the comment raises:
+              - `test-passes-without-change`: a new or changed test would pass without the change.
+              - `spec-mismatch`: it doesn't do what its issue asks, or does something PRODUCT.md rules out.
+              - `regression`: it breaks something that worked before.
+              - `missing-test`: behaviour it adds or changes has no test.
+              - `risky-rule`: it breaks a "Risky changes" rule in CLAUDE.md.
+              - `other`: anything else, such as a CLAUDE.md style rule.
           claude_args: >-
             --model claude-opus-5-5
             --max-turns 30
-            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
-            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"}},"required":["pass","summary"]}'
+            --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh issue view:*)"
+            --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"},"comment":{"type":"string","minLength":1},"categories":{"type":"array","items":{"type":"string","enum":["test-passes-without-change","spec-mismatch","regression","missing-test","risky-rule","other"]}}},"required":["pass","summary","comment","categories"]}'
 
-      - if: always()
+      - if: always() && steps.wait.outputs.tested == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
@@ -78,6 +108,15 @@ jobs:
           fi
           review=failure
           if [ "$(jq -r .pass <<<"$RESULT")" = "true" ]; then review=success; fi
+          jq -r .comment <<<"$RESULT" > "${RUNNER_TEMP}/review.md"
+          categories=$(jq -r '.categories // [] | unique | join(" ")' <<<"$RESULT")
+          if [ "$review" = "failure" ] && [ -n "$categories" ]; then
+            printf '\n<!-- review-categories: %s -->\n' "$categories" >> "${RUNNER_TEMP}/review.md"
+          fi
+          if ! gh pr comment "$PR" --repo "$REPO" --body-file "${RUNNER_TEMP}/review.md"; then
+            gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Could not post the review comment"
+            exit 1
+          fi
           description=$(jq -r '.summary | gsub("\\s+"; " ") | .[0:140]' <<<"$RESULT")
           if ! gh api "repos/${REPO}/statuses/${SHA}" -f state="$review" -f context=factory/review -f description="$description"; then
             gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Could not post the review result"

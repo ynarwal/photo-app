@@ -97,3 +97,68 @@ jobs:
             created=$((created + 1))
           done < <(jq -c '.issues[]' <<<"$RESULT")
           echo "Created $created issues."
+
+  review-repeats:
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - id: repeats
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BOT: ${{ vars.FACTORY_BOT }}
+        run: |
+          node scripts/review-repeats.ts "$REPO" "$BOT" > "${RUNNER_TEMP}/repeats.json"
+          count=$(jq length "${RUNNER_TEMP}/repeats.json")
+          echo "Repeated review findings: $count"
+          if [ "$count" -gt 0 ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
+      - id: claude
+        if: steps.repeats.outputs.found
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          prompt: |
+            You are the planner in this repo's software factory. The reviewer keeps failing pull requests for the same kinds of problem, and each should become a cheap check that catches it before review, the way `scripts/tests-not-removed.ts` did for deleted tests.
+
+            ${{ runner.temp }}/repeats.json lists each category, the reviews that raised it in `hits`, and their findings. Read CLAUDE.md and docs/factory.md, and the code the findings point at.
+            For each category in that file, write an issue body for the builder: which deterministic check (a test, a scan or a script that `npm test` or CI runs) would have caught these findings, and how we'll know it works. Plain English, no implementation plan. The workflow adds the pull requests and the quoted findings, so don't repeat them.
+            Set `needs_owner` to true when building that check needs a file only the owner may change (see "Steering" in CLAUDE.md).
+          claude_args: >-
+            --model claude-opus-5-5
+            --max-turns 40
+            --allowedTools "Read,Glob,Grep,Bash(git log:*)"
+            --json-schema '{"type":"object","properties":{"checks":{"type":"array","items":{"type":"object","properties":{"category":{"type":"string","enum":["test-passes-without-change","spec-mismatch","regression","missing-test","risky-rule"]},"body":{"type":"string","minLength":1},"needs_owner":{"type":"boolean"}},"required":["category","body","needs_owner"]}}},"required":["checks"]}'
+
+      - if: steps.claude.outputs.structured_output
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          RESULT: ${{ steps.claude.outputs.structured_output }}
+        run: |
+          while read -r repeat; do
+            category=$(jq -r .category <<<"$repeat")
+            title=$(jq -r .title <<<"$repeat")
+            check=$(jq -c --arg category "$category" '[.checks[] | select(.category == $category)] | first // empty' <<<"$RESULT")
+            if [ -z "$check" ]; then echo "Skipped, no check proposed: $title"; continue; fi
+            label=ready
+            if [ "$(jq -r .needs_owner <<<"$check")" = "true" ]; then label=needs-owner; fi
+            printf '%s\n\n%s\n' "$(jq -r .body <<<"$check")" "$(jq -r .evidence <<<"$repeat")" > "${RUNNER_TEMP}/body.md"
+            gh issue create --repo "$REPO" --title "$title" --body-file "${RUNNER_TEMP}/body.md" --label "$label"
+          done < <(jq -c '.[]' "${RUNNER_TEMP}/repeats.json")

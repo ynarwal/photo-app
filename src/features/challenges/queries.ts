@@ -1,4 +1,5 @@
 import type { HostChallenge } from "./views";
+import type { AlbumsRow } from "../../core/db-rows.generated";
 
 export type Direction = "up" | "down";
 type Album = { id: number; position: number | null };
@@ -14,7 +15,7 @@ export function challengesStatement(env: Env, eventId: number, gid: string, ever
 export async function hostChallenges(env: Env, eventId: number): Promise<HostChallenge[]> {
   const result = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL ORDER BY challenge_position")
     .bind(eventId)
-    .all<HostChallenge>();
+    .all<Pick<AlbumsRow, "id" | "name">>();
   return result.results;
 }
 

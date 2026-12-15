@@ -1,12 +1,13 @@
+import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "../../core/event";
 import type { PreloadedPhoto } from "../../core/queries";
 import type { RevealColumns } from "../../core/reveal";
 import { countGuest } from "../plans";
 
-export type PhotoCopy = { id: string; approved: number; content_type: string };
-export type ZipPhoto = { id: string; guest_name: string; content_type: string; at: number };
+export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
+export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
 export type ZipViewer = { everyone: boolean; guestId: string | null };
-export type UploadChecks = { recent: { n: number }; album: { id: number } | undefined; copy: PhotoCopy | undefined };
+export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id"> | undefined; copy: PhotoCopy | undefined };
 
 export type NewPhoto = {
   id: string;
