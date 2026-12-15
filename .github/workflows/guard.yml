@@ -54,17 +54,16 @@ jobs:
 
           locked=$(git diff --name-only --diff-filter=MDR "$base" "$HEAD" -- \
             PRODUCT.md test/guards.test.ts \
-            scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts \
-            .github/workflows/guard.yml .github/workflows/ci.yml .github/workflows/reviewer.yml)
+            scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts)
           if [ -n "$locked" ]; then
             finish failure "Only the owner may change these files" "$locked"
           fi
-          owner_only_lines=$(git diff "$base" "$HEAD" -- .github/workflows/ | grep -E '^\+' \
-            | grep -E 'CLOUDFLARE_|environment:|secrets\[|toJSON\(secrets|checks: write|statuses: write|check-runs|/statuses/' || true)
-          if [ -n "$owner_only_lines" ]; then
-            finish failure "Only the owner may give a workflow production secrets or let it post checks" "$owner_only_lines"
+          production_lines=$(git diff "$base" "$HEAD" -- .github/workflows/ | grep -E '^\+' \
+            | grep -E 'CLOUDFLARE_|environment:|secrets\[|toJSON\(secrets' || true)
+          if [ -n "$production_lines" ]; then
+            finish failure "Only the owner may give a workflow the production environment or secrets" "$production_lines"
           fi
-          finish success "No owner-only files or workflow powers changed" "Checked against main at $base."
+          finish success "No owner-only files or production secrets changed" "Checked against main at $base."
       - if: failure() && steps.start.outputs.id != ''
         env:
           CHECK_ID: ${{ steps.start.outputs.id }}

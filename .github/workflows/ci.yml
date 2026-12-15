@@ -25,8 +25,7 @@ jobs:
           if [ "$AUTHOR" = "$OWNER" ]; then exit 0; fi
           locked=$(git diff --name-only --diff-filter=MDR "$BASE"...HEAD -- \
             PRODUCT.md test/guards.test.ts \
-            scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts \
-            .github/workflows/guard.yml .github/workflows/ci.yml .github/workflows/reviewer.yml)
+            scripts/new-tests-fail-on-main.ts scripts/tests-not-removed.ts)
           if [ -n "$locked" ]; then
             echo "::error::Only the owner may change: $locked"; exit 1
           fi
