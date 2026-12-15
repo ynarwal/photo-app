@@ -1,0 +1,43 @@
+import { Hono } from "hono";
+import type { AppEnv } from "../../core/feature";
+import { eventGate, paidOnly } from "../../core/access";
+import { guestId } from "../../core/event";
+import { SHARE_ORIGIN, notFound } from "../../core/html";
+import { parseWrapper } from "../../core/layout";
+import type { OpenEvent } from "../../core/queries";
+import { isRevealed, parseReveal, revealWaitingPage, seesEveryone } from "../../reveal";
+import { findAnchor, loadAlbums, loadFeed } from "./queries";
+import { slideshowDocument } from "./views";
+
+export const routes = new Hono<AppEnv>();
+
+routes.get("/slideshow", eventGate(), paidOnly(notFound), (c) => slideshowPage(c.env, c.var.event));
+routes.get("/slideshow/photos", eventGate(), (c) => slideshowPhotos(c.req.raw, c.env, c.var.event));
+
+// Also the guest page's "new photos" check, so it follows the same reveal rule as the grid.
+async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+  const reveal = parseReveal(event);
+  const viewer = { guestId: guestId(request, event.share_token), seesEveryone: await seesEveryone(request, env, event) };
+  // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list.
+  const afterId = new URL(request.url).searchParams.get("after") ?? "";
+  const anchor = await findAnchor(env, event.id, afterId);
+  const photos = await loadFeed(env, event.id, viewer, anchor);
+  // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
+  const body = { ids: photos.map((r) => r.id), starred: photos.filter((r) => r.starred_at !== null).map((r) => r.id),photos: photos.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at, ...(r.taken_at !== null ? { taken: r.taken_at } : {}),...(r.width && r.height ? { w: r.width, h: r.height } : {}) })), reveal, revealed: isRevealed(reveal) };
+  const text = JSON.stringify(body);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const etag = `"${[...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;
+  const headers = { "cache-control": "no-cache", etag, vary: "cookie" };
+  const sentTags = (request.headers.get("if-none-match") ?? "").split(",").map((t) => t.trim());
+  if (sentTags.includes(etag)) return new Response(null, { status: 304, headers });
+  return new Response(text, { headers: { ...headers, "content-type": "application/json" } });
+}
+
+async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
+  const base = `/e/${event.share_token}`;
+  const hint = event.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
+  const reveal = parseReveal(event);
+  if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
+  const albums = await loadAlbums(env, event.id);
+  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums });
+}
