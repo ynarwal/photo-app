@@ -4,6 +4,7 @@ import { badRequest, escapeHtml, notFound, safeHtml } from "./html";
 import { joinScreen } from "./join";
 import { guestHead } from "./wrapper";
 import type { RevealColumns } from "./reveal";
+import type { Plan } from "./plans";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -14,7 +15,7 @@ export function newShareToken(): string {
 declare const OPEN: unique symbol;
 
 // Only this file builds an OpenEvent, so a handler holding one got it through the event link.
-export type OpenEvent = EventRow & RevealColumns & { readonly [OPEN]: true; just_me: number; approval_required: number };
+export type OpenEvent = EventRow & RevealColumns & { readonly [OPEN]: true; just_me: number; approval_required: number; plan: Plan };
 
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
 const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
@@ -50,7 +51,7 @@ async function preloadOpenPhotoFile(env: Env, request: Request, token: string, p
     : "0 AS photo_is_co_uploader";
   const row = await env.DB.prepare(
     `WITH open_event AS (
-       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required FROM events
+       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, plan FROM events
        WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
      )
      SELECT open_event.*, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type,
@@ -79,7 +80,7 @@ export async function preloadOpenEvent(env: Env, request: Request, pathname: str
   if (!match) return env;
   const token = match[1]!;
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
   )
     .bind(token, Date.now())
     .first<OpenEvent>();
@@ -101,7 +102,7 @@ export async function findEvent(token: string, env: Env): Promise<OpenEvent | nu
     preloaded!.delete(token);
     return event;
   }
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
     .first<OpenEvent>();
 }

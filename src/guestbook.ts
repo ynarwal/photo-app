@@ -1,6 +1,6 @@
 import { eventHost } from "./auth";
 import { actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
-import { countGuest, emailHostAtLimits } from "./plans";
+import { countGuest, emailHostAtLimits, hasPaidFeatures } from "./plans";
 import type { EventRow } from "./expiry";
 import { badRequest, notFound } from "./html";
 import { attachmentHeader, slug } from "./photos";
@@ -71,7 +71,8 @@ type Author = { event: OpenEvent; name: string; guestId: string | null; setCooki
 async function findAuthor(request: Request, env: Env, token: string): Promise<Author | Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
-  if (event.just_me === 1) return badRequest("This event has no guestbook.", 403);
+  const hasGuestbook = event.just_me !== 1 && hasPaidFeatures(event.plan);
+  if (!hasGuestbook) return badRequest("This event has no guestbook.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   if (await eventHost(request, env, event)) return { event, name, guestId: null, setCookie: null };

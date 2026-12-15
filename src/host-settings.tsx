@@ -6,6 +6,7 @@ import { ChallengeSection } from "./challenges";
 import { RevealForm, RevealTime, parseReveal } from "./reveal";
 import { WRAPPERS, parseWrapper } from "./wrapper";
 import { CHECKLIST_ITEMS } from "./host-event-actions";
+import { hasPaidFeatures } from "./plans";
 import { DetailsForm, ExtendForm, InviteSection, PasswordForm, SwitchForm, WelcomeForm } from "./host-settings-forms";
 import type { HostEventProps } from "./host-event-page";
 import type { OwnedEvent } from "./host";
@@ -52,7 +53,8 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
   const isBeforeEvent = event.event_date >= today;
   const ticked = event.checklist_done.split(",");
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
-  const items = CHECKLIST_ITEMS.map((item) => {
+  const available = CHECKLIST_ITEMS.filter((item) => item.key !== "slideshow" || hasPaidFeatures(event.plan));
+  const items = available.map((item) => {
     const isAutoDone = item.key === "note" ? hasNote : item.key === "upload" ? hasPhotos : false;
     return { ...item, done: isAutoDone || ticked.includes(item.key) };
   });

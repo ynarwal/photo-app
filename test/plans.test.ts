@@ -83,8 +83,10 @@ describe("event plans", () => {
     expect((await upload(token, guest(token, "Bob"))).status).toBe(201);
     expect((await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: guest(token, "Cat") } })).status).toBe(200);
     expect((await upload(token, host)).status).toBe(201);
-    expect((await postNote(token, host)).status).toBe(201);
     expect(await planText(id, host)).toBe("Free · 2 of 10 guests");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    expect((await postNote(token, host)).status).toBe(201);
+    expect(await planText(id, host)).toBe("Paid · 2 of 25 guests");
   });
 
   it("counts a guest who gives the cookie it was handed on a first upload only once", async () => {
@@ -111,6 +113,7 @@ describe("event plans", () => {
 
   it("counts a guest who only leaves a guestbook note or a voice message", async () => {
     const { id, token, host } = await createEvent("plans-guestbook@example.com");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
     const note = await postNote(token, "guest_name=Fay");
     expect(note.status).toBe(201);
     expect(note.headers.get("set-cookie")).toContain(`guest_id_${token}=`);
@@ -120,7 +123,7 @@ describe("event plans", () => {
       body: WEBM,
     });
     expect(voice.status).toBe(201);
-    expect(await planText(id, host)).toBe("Free · 2 of 10 guests");
+    expect(await planText(id, host)).toBe("Paid · 2 of 25 guests");
   });
 
   it("shows an event made before pricing with its plain count and no limit", async () => {
@@ -191,7 +194,7 @@ describe("event plans", () => {
     for (const cookie of guests.slice(0, 7)) expect((await upload(token, cookie)).status).toBe(201);
     expect(sentTo(email)).toHaveLength(0);
 
-    expect((await postNote(token, guests[7]!)).status).toBe(201);
+    expect((await upload(token, guests[7]!)).status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
     const near = sentTo(email)[0]!;
     expect(near.subject).toBe("Plan party has 8 guests, close to the free limit");

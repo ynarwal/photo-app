@@ -17,6 +17,11 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
   guests_500: 500,
 };
 
+// The slideshow and the guestbook come with a paid plan. Events made before pricing keep them.
+export function hasPaidFeatures(plan: Plan): boolean {
+  return plan !== "free";
+}
+
 // "Free · 3 of 10 guests". Events made before pricing have no limit, so they keep the plain count.
 export function planLine(plan: Plan, counted: number, plainCount: string): string {
   const limit = GUEST_LIMITS[plan];

@@ -69,11 +69,14 @@ button.view-pending img { display: block; width: 56px; height: 56px; border-radi
 .held-photo .held-stamp { flex: none; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-counter); color: var(--muted); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .held-photo span { flex: 1 1 auto; }
 .sharecard .action, #qr-sheet .action, #slideshow-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
+.sharecard .action.paid-only { color: var(--muted); }
+.paid-only span:first-of-type { flex: 1 1 auto; }
+.paid-only .plan-stamp { flex: none; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-counter); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 #qr-sheet .action { margin-top: 8px; border-top: 0; }
 #qr-sheet .action + .action { margin-top: 0; border-top: 1px solid var(--line); }
 .action svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .action:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-@media (hover: hover) { .sharecard .action:hover { background: color-mix(in srgb, var(--fg) 6%, transparent); } }
+@media (hover: hover) { .sharecard .action:not(.paid-only):hover { background: color-mix(in srgb, var(--fg) 6%, transparent); } }
 @media (min-width: 600px) {
   section.event a.pill, section.event a.outline, section.event form:not(.check-row) > button:not(.action) { width: auto; padding-left: 20px; padding-right: 20px; }
 }

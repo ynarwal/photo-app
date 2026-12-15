@@ -24,7 +24,10 @@ async function createEvent(host: Page, name: string): Promise<{ path: string; id
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
-  return { path: new URL(link).pathname, id: Number(new URL(host.url()).pathname.split("/").pop()) };
+  const id = Number(new URL(host.url()).pathname.split("/").pop());
+  // The slideshow comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${id}`);
+  return { path: new URL(link).pathname, id };
 }
 
 async function guestWithPhoto(browser: Browser, path: string, name: string): Promise<{ page: Page; photo: string }> {

@@ -52,6 +52,8 @@ async function eventWithPhotos(browser: Browser, name: string, sizes: [number, n
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
+  // The slideshow comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
 
   const guest = await browser.newPage({ viewport: { width: 360, height: 740 } });
   await guest.goto(path);

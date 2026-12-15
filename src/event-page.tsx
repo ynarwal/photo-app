@@ -8,6 +8,7 @@ import { renderPage, streamPage } from "./layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
 import { challengesStatement, type Challenge } from "./challenges";
 import { UNKNOWN_PHOTO_BYTES } from "./zip";
+import { hasPaidFeatures } from "./plans";
 import { isRevealed, parseReveal, type Reveal } from "./reveal";
 import { EventBody, EventShell, type AlbumRow, type PageProps } from "./event-body";
 import { Chips } from "./event-header";
@@ -126,7 +127,7 @@ async function eventBody(event: OpenEvent, name: string, isHost: boolean, isPrev
     welcome: { note: welcomeRow?.note ?? null, signature: welcomeRow?.signature ?? null, cover: welcomeRow?.cover ?? null },
     faces: { enabled: facesRow?.enabled === 1, opted: facesRow?.opted === 1 },
     viewOnly: welcomeRow?.just_me === 1 && !isHost,
-    guestbook: welcomeRow?.just_me !== 1,
+    guestbook: welcomeRow?.just_me !== 1 && hasPaidFeatures(event.plan),
     guestbookCount: welcomeRow?.notes ?? 0,
     shareable: welcomeRow?.shareable === 1 && welcomeRow.just_me !== 1,
     reveal: revealed ? null : { reveal, othersCount },
