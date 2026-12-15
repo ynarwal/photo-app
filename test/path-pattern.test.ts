@@ -181,7 +181,7 @@ describe("pathPattern", () => {
   it("finds the route patterns in src", () => {
     const names = PATTERNS.map((pattern) => pattern.name);
     expect(names).toContain("EVENT_ANY_PATH_PATTERN");
-    expect(names).toContain("REVIEW_PATH_PATTERN");
+    expect(names).toContain("POST /host/events/:id{[0-9]+}/review/:target{all|[0-9a-f-]{36}}/:action{approve|delete}");
     expect(PATTERNS.length * ROUNDS).toBeGreaterThanOrEqual(1000);
   });
 

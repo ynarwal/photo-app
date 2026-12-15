@@ -1,10 +1,6 @@
-import { formatCount, notFound } from "./core/html";
-import { SheetHeader } from "./core/layout";
-import { removePhoto } from "./features/photo-actions";
-import type { OwnedEvent } from "./core/host-session";
-
-export const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;
-export const HOST_REPORT_PATH_PATTERN = /^\/host\/events\/(\d+)\/reports\/([0-9a-f-]{36})\/(keep|delete)$/;
+import { formatCount } from "../../core/html";
+import { SheetHeader } from "../../core/layout";
+import type { OwnedEvent } from "../../core/host-session";
 
 export type PendingPhoto = { id: string; guest_name: string };
 export type ReportedPhoto = { id: string; guest_name: string; reports: number };
@@ -117,33 +113,4 @@ export function ReviewDeleteSheet({ event }: { event: OwnedEvent }) {
       </button>
     </dialog>
   );
-}
-
-export async function reviewPhoto(env: Env, event: OwnedEvent, target: string, action: string): Promise<Response> {
-  const back = new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
-  if (action === "approve") {
-    const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ? AND approved = 0 AND (? = 'all' OR id = ?)")
-      .bind(event.id, target, target)
-      .run();
-    return approved.meta.changes === 0 && target !== "all" ? notFound() : back;
-  }
-  if (target === "all") return notFound();
-  const pending = await env.DB.prepare("SELECT 1 AS ok FROM photos WHERE id = ? AND event_id = ? AND approved = 0").bind(target, event.id).first();
-  if (!pending) return notFound();
-  const removed = await removePhoto(env, event, target);
-  return removed.status === 204 ? back : removed;
-}
-
-export async function resolveReport(env: Env, event: OwnedEvent, photoId: string, action: string): Promise<Response> {
-  const back = new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
-  if (action === "delete") {
-    const removed = await removePhoto(env, event, photoId);
-    return removed.status === 204 ? back : removed;
-  }
-  const kept = await env.DB.prepare(
-    "UPDATE photo_reports SET resolved_at = ? WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?) AND resolved_at IS NULL",
-  )
-    .bind(Date.now(), photoId, event.id)
-    .run();
-  return kept.meta.changes === 0 ? notFound() : back;
 }

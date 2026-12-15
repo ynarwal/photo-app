@@ -7,6 +7,7 @@ import { hostHome } from "./host-home";
 import { messages } from "./messages";
 import { photoActions } from "./photo-actions";
 import { photoFiles } from "./photo-files";
+import { photoReview } from "./photo-review";
 import { printKit } from "./print-kit";
 import { slideshow } from "./slideshow";
 import { stats } from "./stats";
@@ -20,6 +21,7 @@ export const FEATURES: Feature[] = [
   messages,
   photoActions,
   photoFiles,
+  photoReview,
   printKit,
   slideshow,
   stats,
