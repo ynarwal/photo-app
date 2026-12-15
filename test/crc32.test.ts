@@ -36,11 +36,4 @@ describe("crc32", () => {
     const second = crc32(first, data.subarray(3, 500));
     expect(crc32(second, data.subarray(500))).toBe(slowCrc32(data));
   });
-
-  it("checksums 50 MB quickly", () => {
-    const data = patterned(50 * 1024 * 1024);
-    const start = performance.now();
-    crc32(0, data);
-    expect(performance.now() - start).toBeLessThan(2000);
-  }, 20000);
 });

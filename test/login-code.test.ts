@@ -34,8 +34,9 @@ it("puts a 6-digit code in the email text and html", async () => {
 
 it("signs in with the right code and sets a session cookie", async () => {
   const { code } = await requestEmail("code-ok@example.com");
-  const response = await submitCode("Code-OK@example.com", code);
+  const response = await submitCode(" Code-OK@example.com ", `${code.slice(0, 3)} ${code.slice(3)}`);
   expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ ok: true });
   const cookie = response.headers.get("set-cookie")!;
   expect(cookie).toContain("HttpOnly");
   const host = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie: cookie.split(";")[0]! } });
@@ -55,6 +56,7 @@ it("rejects a wrong code and a code for another email", async () => {
   const response = await submitCode("code-wrong@example.com", wrong);
   expect(response.status).toBe(400);
   expect(response.headers.get("set-cookie")).toBeNull();
+  expect(await response.json()).toMatchObject({ ok: false, message: expect.stringContaining("code didn’t work") });
   expect((await submitCode("someone-else@example.com", code)).status).toBe(400);
 });
 
