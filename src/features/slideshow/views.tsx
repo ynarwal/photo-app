@@ -1,7 +1,7 @@
 import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "../../fonts";
-import { DOCTYPE, qrSvg, raw, styleText } from "../../core/html";
+import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
+import { DOCTYPE, WRAPPER_FONT_PRELOAD, qrSvg, raw, styleText } from "../../core/html";
 
 const SLIDESHOW_STYLES = `${WRAPPER_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }

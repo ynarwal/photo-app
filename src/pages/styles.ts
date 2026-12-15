@@ -514,7 +514,6 @@ function hashText(text: string): string {
 }
 
 export const STYLESHEET_CSS = STYLES_CSS;
-export const STYLESHEET_PATH_PATTERN = /^\/assets\/styles\.([0-9a-f]+)\.css$/;
 export const STYLESHEET_URL = `/assets/styles.${hashText(STYLES_CSS)}.css`;
 
 export const STYLES = `<link rel="stylesheet" href="${STYLESHEET_URL}">`;

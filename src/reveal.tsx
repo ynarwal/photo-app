@@ -2,8 +2,8 @@ import { WRAPPERS, parseWrapper } from "./core/layout";
 import type { EventRow } from "./core/event";
 import { eventHost, type OwnedEvent } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
-import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
-import { SHARE_ORIGIN, badRequest, escapeHtml, html, qrSvg } from "./core/html";
+import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "./fonts";
+import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, badRequest, escapeHtml, html, qrSvg } from "./core/html";
 import { NOINDEX_TAG } from "./wrapper";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
 

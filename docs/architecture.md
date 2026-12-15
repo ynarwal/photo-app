@@ -40,7 +40,7 @@ Attach gates to each route, as in `routes.get("/guestbook", eventGate(), handler
 - Routes that run before any event gate today, like `/e/demo` and `/i/:token`, or that sit outside `/e/`, like `/unsubscribe/:token`, take no `eventGate` at all.
 - `paidOnly(refusal)` goes after `eventGate()`, only on the routes that checked the plan before the move, and takes the feature's own refusal. Paid features refuse differently today: the guestbook answers 403 "This event has no guestbook." to new notes and voice messages but still lists, plays and zips the old ones, while the slideshow answers 404.
 
-Register only the methods the legacy code answered. Any other method finds no Hono route, falls through to `legacyFetch`, passes the same gates there and ends at its `notFound()`, just as before.
+Register only the methods the legacy code answered. Any other method finds no Hono route, falls through to `legacyFetch` and passes the same gates there. When nothing there answers, `legacyFetch` returns null and the app's `notFound` handler sends the same not-found page as before.
 
 In `test/access.test.ts`, a moved route's coverage key changes from its `*_PATH_PATTERN` name to the method and path that `app.routes` reports, such as `GET /e/:token{[0-9a-f]{32}}/guestbook`. Its requests and expectations stay as they are.
 

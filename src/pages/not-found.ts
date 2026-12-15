@@ -1,11 +1,10 @@
-import { trusted } from "../core/html";
 import { STYLES } from "./styles";
 
 export const NOT_FOUND_LABEL = "Link not working";
 
 const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
 
-function messagePage(title: string, label: string, explanation: string, action = `<a class="home" href="/">Go to the home page</a>`): string {
+export function messagePage(title: string, label: string, explanation: string, action = `<a class="home" href="/">Go to the home page</a>`): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -35,11 +34,5 @@ ${action}
 }
 
 export const NOT_FOUND_PAGE = messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
-
-// Built per call: `trusted` lives in html.ts, which imports this file.
-export function errorPage(): string {
-  const reload = `<button class="home" type="button" onclick="${trusted("location.reload()")}">Reload</button>`;
-  return messagePage("Something went wrong", "Something went wrong", "Try again in a moment.", reload);
-}
 
 export const OFFLINE_PAGE = messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online.");
