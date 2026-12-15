@@ -28,7 +28,6 @@
     "src/host.tsx",
     "src/invites.ts",
     "src/join.tsx",
-    "src/photo-actions.ts",
     "src/photo-files.ts",
     "src/photo-upload.ts",
     "src/plans.ts",
