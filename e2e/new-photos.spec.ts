@@ -8,6 +8,8 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+const CHECK_MS = 15_000;
+const HIDDEN_CHECK_MS = 30_000;
 
 async function createEvent(browser: import("@playwright/test").Browser, name: string): Promise<string> {
   const token = randomBytes(32).toString("hex");
@@ -30,6 +32,7 @@ test("new photos from others wait behind a button, and hidden pages don't check"
   const path = await createEvent(browser, "NewPhotosA");
   const otherPath = await createEvent(browser, "NewPhotosB");
 
+  await page.clock.install();
   await page.goto(path);
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
@@ -53,7 +56,7 @@ test("new photos from others wait behind a button, and hidden pages don't check"
   });
   await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("button.open")).toHaveCount(1);
-  await page.waitForTimeout(18000);
+  await page.clock.fastForward(18000);
   expect(checks).toHaveLength(0);
   await expect(page.locator("#new-photos")).toBeHidden();
 
@@ -90,6 +93,7 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await host.getByRole("button", { name: "Create album" }).click();
   await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony"]);
 
+  await page.clock.install();
   await page.goto(hostPath);
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
@@ -103,7 +107,9 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await expect(guest.locator("#grid figure")).toHaveCount(2);
 
   const button = page.locator("#new-photos");
-  await page.waitForTimeout(18000);
+  const checked = page.waitForResponse((r) => r.url().includes("/slideshow/photos"));
+  await page.clock.fastForward(18000);
+  await checked;
   await expect(button).toBeHidden();
 
   await page.getByRole("button", { name: "All photos" }).click();
@@ -114,6 +120,7 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await guest.getByRole("button", { name: "Ceremony" }).click();
   await guest.locator("#pick").setInputFiles({ name: "d.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("#grid button.open")).toHaveCount(1);
+  await page.clock.fastForward(CHECK_MS);
   await expect(button).toHaveText("1 new photo", { timeout: 20000 });
   await button.click();
   await expect(page.locator("#grid figure:visible")).toHaveCount(1);
@@ -123,6 +130,7 @@ test("the new photos count only includes photos the open tab shows", async ({ br
 test("under Most liked, new photos go to the end of the grid", async ({ browser, page }) => {
   const path = await createEvent(browser, "NewPhotosLiked");
 
+  await page.clock.install();
   await page.goto(path);
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
@@ -138,6 +146,7 @@ test("under Most liked, new photos go to the end of the grid", async ({ browser,
   await expect(guest.locator("button.open")).toHaveCount(2);
 
   const button = page.locator("#new-photos");
+  await page.clock.fastForward(CHECK_MS);
   await expect(button).toHaveText("1 new photo", { timeout: 20000 });
   await button.click();
   await expect(page.locator("button.open")).toHaveCount(2);
@@ -146,6 +155,7 @@ test("under Most liked, new photos go to the end of the grid", async ({ browser,
 
 test("the first new-photo check starts after the newest photo on screen", async ({ browser, page }) => {
   const path = await createEvent(browser, "NewPhotosAfter");
+  await page.clock.install();
   await page.goto(path);
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
@@ -154,12 +164,14 @@ test("the first new-photo check starts after the newest photo on screen", async 
 
   const request = page.waitForRequest((r) => r.url().includes("/slideshow/photos"), { timeout: 20000 });
   await page.goto(path);
+  await page.clock.fastForward(CHECK_MS);
   expect(new URL((await request).url()).searchParams.get("after")).toBe(newestId);
 });
 
 test("a photo uploaded after an empty first check still reaches the new photos button", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosEmptyFirst");
+  await page.clock.install();
   await page.goto(path);
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
@@ -167,6 +179,7 @@ test("a photo uploaded after an empty first check still reaches the new photos b
 
   const firstCheck = page.waitForResponse((r) => r.url().includes("/slideshow/photos"), { timeout: 20000 });
   await page.goto(path);
+  await page.clock.fastForward(CHECK_MS);
   await firstCheck;
 
   const guest = await browser.newPage();
@@ -175,6 +188,7 @@ test("a photo uploaded after an empty first check still reaches the new photos b
   await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("button.open")).toHaveCount(2);
 
+  await page.clock.fastForward(CHECK_MS);
   await expect(page.locator("#new-photos")).toHaveText("1 new photo", { timeout: 20000 });
 });
 
@@ -182,6 +196,7 @@ test("a hidden tab shows the number of new photos in its title and resets when v
   test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosTitle");
 
+  await page.clock.install();
   await page.goto(path);
   await joinAs(page, "Alma");
   const title = await page.title();
@@ -198,6 +213,7 @@ test("a hidden tab shows the number of new photos in its title and resets when v
   await guest.locator("#pick").setInputFiles({ name: "c.png", mimeType: "image/png", buffer: distinct(PNG) });
   await expect(guest.locator("button.open")).toHaveCount(1);
 
+  await page.clock.fastForward(HIDDEN_CHECK_MS);
   await expect(page).toHaveTitle(`(1) ${title}`, { timeout: 45000 });
 
   await page.evaluate(() => {
@@ -210,6 +226,7 @@ test("a hidden tab shows the number of new photos in its title and resets when v
 test("several waiting photos appear together, in the same order as a fresh load", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosMany");
+  await page.clock.install();
   await page.goto(path);
   await joinAs(page, "Alma");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
@@ -224,6 +241,7 @@ test("several waiting photos appear together, in the same order as a fresh load"
   await expect(guest.locator("button.open")).toHaveCount(4);
 
   const button = page.locator("#new-photos");
+  await page.clock.fastForward(CHECK_MS);
   await expect(button).toHaveText("3 new photos", { timeout: 20000 });
   await button.click();
   await expect(page.locator("button.open")).toHaveCount(4);

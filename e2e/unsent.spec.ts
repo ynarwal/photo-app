@@ -8,6 +8,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+const SLOW_AFTER_MS = 15_000;
 
 async function createEvents(browser: Browser, names: string[]): Promise<string[]> {
   const token = randomBytes(32).toString("hex");
@@ -250,10 +251,14 @@ test("an upload with no progress for 15 seconds says the connection is slow, the
     await gate;
     return route.continue();
   });
+  await page.clock.install();
   await page.goto(path!);
   await joinAs(page, "Cleo");
+  const posted = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/photos"));
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await expect(page.locator("#status")).toContainText("Uploading 1 of 1");
+  await posted;
+  await page.clock.fastForward(SLOW_AFTER_MS);
   await expect(page.locator("#status")).toHaveText("Slow connection. Your photos will keep trying.", { timeout: 25_000 });
 
   release();

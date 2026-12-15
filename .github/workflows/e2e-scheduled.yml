@@ -13,44 +13,88 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  e2e:
+  shard:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: main
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - id: run
-        run: npx playwright test --retries=1 --reporter=list,json
+      - id: playwright
+        run: echo "version=$(jq -r '.packages["node_modules/@playwright/test"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - run: npx playwright test --shard=${{ matrix.shard }}/8 --retries=1 --reporter=list,blob
         env:
           WRANGLER_SEND_METRICS: "false"
-          PLAYWRIGHT_JSON_OUTPUT_FILE: results.json
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-traces
+          name: e2e-traces-${{ matrix.shard }}
           path: test-results/
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 7
+
+  report:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: blob-reports
+          merge-multiple: true
+      - id: merge
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: results.json
+        run: |
+          mkdir -p blob-reports
+          reports=$(find blob-reports -name '*.zip' | wc -l)
+          echo "reports=$reports" >> "$GITHUB_OUTPUT"
+          npx playwright merge-reports --reporter=json blob-reports || echo "Some tests failed."
+          if [ ! -s results.json ]; then
+            echo "::error::Merging the shard reports wrote no results.json, so the suite didn't start. See the shard logs."; exit 1
+          fi
+
       - id: app
-        if: failure() && steps.run.outcome == 'failure'
+        if: github.ref == 'refs/heads/main'
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
-      - if: failure() && steps.run.outcome == 'failure'
+
+      - if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [ ! -s results.json ]; then
-            echo "::error::Playwright wrote no results.json, so the suite didn't start. See the log above."; exit 1
-          fi
           jq -c '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false)
             | {file, title, error: ([.tests[].results[-1].error.message // empty] | first // "No error message.")}] | .[]' results.json > failures.jsonl
           echo "Failed tests: $(wc -l < failures.jsonl)"
@@ -67,3 +111,29 @@ jobs:
             created=$((created + 1))
           done < failures.jsonl
           echo "Created $created issues."
+
+      - if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          jq -r '[.. | objects | select(has("specs")) | .specs[]
+            | {title: "Fix failing e2e test: \(.file) › \(.title)", failed: (.ok == false), passed: (.tests | all(.results[-1].status == "passed"))}]
+            | (map(select(.failed) | .title)) as $failed
+            | map(select(.passed) | .title) - $failed | unique | .[]' results.json > passed-titles.txt
+          gh issue list --repo "$REPO" --label e2e-failure --state open --limit 1000 --json number,title,labels \
+            --jq '.[] | select(any(.labels[]; .name == "in-progress") | not) | "\(.number)\t\(.title)"' > open-failures.tsv
+          closed=0
+          while IFS=$'\t' read -r number title; do
+            if ! grep -qxF -- "$title" passed-titles.txt; then continue; fi
+            gh issue close "$number" --repo "$REPO" --comment "$(printf 'This test passed in the scheduled e2e run on main, so the failure is gone.\n\nRun: %s' "$RUN_URL")"
+            closed=$((closed + 1))
+          done < open-failures.tsv
+          echo "Closed $closed issues."
+
+      - if: steps.merge.outputs.reports != '8'
+        env:
+          REPORTS: ${{ steps.merge.outputs.reports }}
+        run: |
+          echo "::error::Only $REPORTS of 8 shards wrote a report, so the tests in the other shards were not filed or closed."; exit 1

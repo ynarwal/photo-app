@@ -6,6 +6,7 @@ const E2E_FILES = import.meta.glob<string>(["../e2e/**/*.ts", "!../e2e/worker.ts
   import: "default",
   eager: true,
 });
+const WORKER_FILE = import.meta.glob<string>("../e2e/worker.ts", { query: "?raw", import: "default", eager: true });
 const OWN_SERVER_OR_DATABASE = /(localhost|127\.0\.0\.1):\d|d1 execute/;
 
 function linesBypassingWorker(files: Record<string, string>): string[] {
@@ -41,5 +42,11 @@ describe("e2e specs", () => {
     expect(Object.keys(E2E_FILES)).not.toContain("../e2e/worker.ts");
     expect(Object.keys(E2E_FILES).length).toBeGreaterThan(Object.keys(SPECS).length);
     expect(linesBypassingWorker(E2E_FILES)).toEqual([]);
+  });
+
+  it("run test SQL in-process on their worker's database, without starting wrangler per call", () => {
+    const worker = WORKER_FILE["../e2e/worker.ts"]!;
+    expect(worker).toMatch(/from "node:sqlite"/);
+    expect(worker).not.toMatch(/node:child_process/);
   });
 });

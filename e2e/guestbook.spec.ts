@@ -3,6 +3,7 @@ import { expect, test } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
+const REFRESH_MS = 15_000;
 
 // The guestbook comes with a paid plan; new events start free.
 function usePaidPlan(path: string) {
@@ -83,12 +84,14 @@ test("a note from another guest shows up in the count without a reload", async (
   const shareToken = path.split("/").pop()!;
   usePaidPlan(path);
 
+  await page.clock.install();
   await page.goto(path);
   await expect(page.locator("#guestbook-tab-count")).toBeHidden();
 
   runSql(
     `INSERT INTO guestbook (id, event_id, guest_name, body, created_at) SELECT 'live-${RUN}', id, 'Dana', 'Hello from another phone', ${Date.now()} FROM events WHERE share_token = '${shareToken}'`,
   );
+  await page.clock.fastForward(REFRESH_MS);
   await expect(page.locator("#guestbook-tab")).toHaveText(/Guestbook\s+1/, { timeout: 30_000 });
 });
 
