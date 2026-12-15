@@ -5,7 +5,7 @@ import { badRequest } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
-import { downloadLink } from "../../expiry";
+import { downloadLink } from "../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { eventStats } from "../stats";
 import { hostChallenges } from "../challenges";

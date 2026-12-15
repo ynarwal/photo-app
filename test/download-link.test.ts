@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { runExpiry } from "../src/expiry";
+import { runExpiry } from "../src/features/expiry";
 
 const ORIGIN = "https://example.com";
 const HOST = "dl-host@example.com";

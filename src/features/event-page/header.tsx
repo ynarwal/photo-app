@@ -2,7 +2,7 @@ import { DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "../../icons";
 import { SORT_LABELS, type PageProps, type Sort } from "./page";
 import { trusted, photoCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
-import { daysLeft } from "../../expiry";
+import { daysLeft } from "../expiry";
 import { GuestbookTab } from "../guestbook";
 
 function counterDigits(n: number): string {

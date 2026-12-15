@@ -3,9 +3,7 @@ import { landingPage } from "./pages/landing";
 import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
-import { hostRoute } from "./host";
-import { guestId } from "./core/event";
-import { findEvent, preloadOpenEvent } from "./core/queries";
+import { preloadOpenEvent } from "./core/queries";
 import { sessionEmail } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
@@ -28,19 +26,9 @@ import {
 import { accessRoute, inviteGate } from "./core/access";
 import { FEATURES } from "./features";
 import type { AppEnv } from "./core/feature";
-import {
-  DIGEST_PATH_PATTERN,
-  UNSUBSCRIBE_PATH_PATTERN,
-  runDigests,
-  runExpiry,
-  runHostSummaries,
-  runRecaps,
-  subscribeDigest,
-  unsubscribeDigest,
-} from "./expiry";
 
 export { formatEventDate } from "./core/html";
-export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
+export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
@@ -101,20 +89,8 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response | nu
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 
-  const hostResponse = await hostRoute(request, env);
-  if (hostResponse) return hostResponse;
-
-  const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(path);
-  if (unsubscribeMatch) return unsubscribeDigest(request, env, unsubscribeMatch[1]!);
-
   const blocked = await accessRoute(request, env, path);
   if (blocked) return blocked;
-
-  const digestMatch = DIGEST_PATH_PATTERN.exec(path);
-  if (digestMatch) {
-    const token = digestMatch[1]!;
-    return subscribeDigest(request, env, await findEvent(token, env), guestId(request, token));
-  }
 
   return null;
 }
@@ -178,7 +154,7 @@ async function runFeatureJobs(env: Env): Promise<void> {
 
 export default {
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)).then(() => runRecaps(env)).then(() => runHostSummaries(env)).then(() => runFeatureJobs(env)));
+    ctx.waitUntil(runFeatureJobs(env));
   },
   async fetch(request, env, ctx) {
     return await withSecurityHeaders(await app.fetch(request, env, ctx));

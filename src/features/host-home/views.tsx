@@ -2,7 +2,7 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatEventDate, installHead, photoCo
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper, renderPage, SheetHeader } from "../../core/layout";
 import type { EventRow } from "../../core/event";
-import { daysLeft } from "../../expiry";
+import { daysLeft } from "../expiry";
 import { Toast } from "../../core/toast";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 

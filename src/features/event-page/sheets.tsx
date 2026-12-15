@@ -1,5 +1,5 @@
 import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
-import { expirySheet } from "../../expiry";
+import { expirySheet } from "../expiry";
 import { SORTS, SORT_LABELS, type PageProps } from "./page";
 import { SHARE_ORIGIN, raw } from "../../core/html";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../core/zip";

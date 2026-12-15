@@ -1,0 +1,45 @@
+import { Hono } from "hono";
+import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
+import { eventGate } from "../../core/access";
+import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
+import type { OpenEvent } from "../../core/queries";
+import { guestId } from "../../core/event";
+import { EMAIL_PATTERN } from "../../core/email";
+import { badRequest, notFound, safeHtml } from "../../core/html";
+import { renderAuthPage } from "../../core/layout";
+import { addSubscriber, countSubscribers, extendLifetime, removeSubscriber } from "./queries";
+
+const DIGEST_MAX_SUBSCRIBERS = 200;
+
+export const routes = new Hono<AppEnv>();
+
+routes.post(`${HOST_EVENT_BASE_PATH}/extend`, ownedEventGate(), (c) => extendEvent(c.env, c.var.event));
+routes.post(`${EVENT_BASE_PATH}/digest`, eventGate(), (c) => subscribeDigest(c.req.raw, c.env, c.var.event));
+routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
+  // Hono also routes HEAD and percent-decoded paths here, which the legacy route never matched.
+  const isHead = c.req.method === "HEAD";
+  const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
+  if (isHead || wasEncoded) return notFound();
+  return unsubscribeDigest(c.env, c.req.param("token"));
+});
+
+async function extendEvent(env: Env, event: OwnedEvent): Promise<Response> {
+  if (event.extended) return badRequest("This event has already been extended once.", 409);
+  await extendLifetime(env, event.id);
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+}
+
+async function subscribeDigest(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "email" in data ? data.email : null;
+  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (email.length > 254 || !EMAIL_PATTERN.test(email)) return badRequest("Enter a valid email address.");
+  if ((await countSubscribers(env, event.id)) >= DIGEST_MAX_SUBSCRIBERS) return badRequest("Too many subscribers for this event.", 429);
+  await addSubscriber(env, event.id, email, guestId(request, event.share_token));
+  return new Response(null, { status: 204 });
+}
+
+async function unsubscribeDigest(env: Env, token: string): Promise<Response> {
+  await removeSubscriber(env, token);
+  return renderAuthPage("Unsubscribed", "You’re unsubscribed", "You won’t get any more photo emails for this event.", safeHtml``);
+}

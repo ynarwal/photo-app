@@ -8,8 +8,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and stylesheet, matches each request's path to a route handler, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
-- `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
-- `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
 - `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
 - `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
@@ -113,6 +111,11 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
+- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, and the days-left text, expiry sheet and zip link other features reuse.
+- `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
+- `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
+- `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
+- `src/features/expiry/views.tsx`: days left, the expiry date and the guest page's expiry sheet.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `canView` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads, with the files other features add.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.

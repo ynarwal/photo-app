@@ -2,6 +2,7 @@ import type { Feature } from "../core/feature";
 import { auth } from "./auth";
 import { challenges } from "./challenges";
 import { eventPage } from "./event-page";
+import { expiry } from "./expiry";
 import { guestbook } from "./guestbook";
 import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
@@ -21,6 +22,7 @@ export const FEATURES: Feature[] = [
   auth,
   challenges,
   eventPage,
+  expiry,
   guestbook,
   hostEventPage,
   hostHome,
