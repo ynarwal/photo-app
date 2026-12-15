@@ -1,6 +1,6 @@
 # Architecture
 
-photo-app is a small core with features that plug into it, like Simon Willison's `llm` and Datasette, but with a static registry: a plain array, with no dynamic loading. This page describes that shape and the rules `test/architecture.test.ts` checks. Every route lives in a feature, apart from a few in `src/index.ts`: the install files and assets, the landing, privacy and terms pages, the password form and the answer for `/e/` paths no route takes. To add a feature, copy the guestbook below.
+photo-app is a small core with features that plug into it, like Simon Willison's `llm` and Datasette, but with a static registry: a plain array, with no dynamic loading. This page describes that shape and the rules `test/architecture.test.ts` checks. Every route lives in a feature, apart from a few site-wide ones in `src/index.ts`, plus the password form and the answer for `/e/` paths no route takes. To add a feature, copy the guestbook below.
 
 ## Core and features
 
