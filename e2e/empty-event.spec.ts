@@ -27,7 +27,7 @@ test("an empty event hides dead controls and points at the shutter until the fir
   await expect(host.locator("#empty")).toBeVisible();
   await expect(host.getByRole("button", { name: "Share link" })).toBeVisible();
   await host.getByRole("button", { name: "Show QR code" }).click();
-  await expect(host.locator("#host-qr-sheet svg")).toBeVisible();
+  await expect(host.getByRole("dialog", { name: "QR code" }).getByRole("img")).toBeVisible();
 
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#empty")).toBeVisible();
