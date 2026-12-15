@@ -29,7 +29,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/event-grid.ts`: SQL for the photo grid: which photos a guest may see, paging cursors, tabs and sorting.
 - `src/event-tile.tsx`: one photo tile in the grid.
 - `src/event-viewer.tsx`: the markup of the full-size photo viewer.
-- `src/join.tsx`: the join screen where a guest types their name, with the event's date, photo count and cover.
+- `src/join.tsx`: the details a guest already let in sees on the join screen: the event's date, photo count, cover and welcome note.
 - `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
 - `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
 - `src/photo-routes.ts`: matches photo paths under `/e/` to their handlers.
@@ -53,6 +53,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
 - `src/core/html.ts`: HTML escaping, page responses, security headers, the QR code, web app install files and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
+- `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
 - `src/core/client-scripts.ts`: serving the built browser scripts and the stylesheet at hashed URLs.
