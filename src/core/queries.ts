@@ -109,6 +109,53 @@ export async function findLockedEvent(token: string, env: Env): Promise<LockedEv
     .first<LockedEvent>();
 }
 
+declare const OWNED: unique symbol;
+
+// Only ownedEvent in host-session.ts asks for one, so handlers that take an OwnedEvent never check ownership again.
+export type OwnedEvent = EventRow & {
+  readonly [OWNED]: true;
+  extended: number;
+  kit_line: string | null;
+  faces_enabled: number;
+  protected: number;
+  cover_photo_id: string | null;
+  welcome_note: string | null;
+  welcome_signature: string | null;
+  checklist_done: string;
+  approval_required: number;
+  just_me: number;
+  invite_only: number;
+  reveal_mode: string;
+  reveal_at: number | null;
+  plan: Plan;
+};
+
+export async function findOwnedEvent(env: Env, id: string, email: string): Promise<OwnedEvent | null> {
+  return env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at, plan FROM events WHERE id = ? AND host_email = ?`,
+  )
+    .bind(id, email)
+    .first<OwnedEvent>();
+}
+
+export type HostEventListing = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
+
+export async function findHostEvents(env: Env, email: string): Promise<HostEventListing[]> {
+  const events = await env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, created_at,
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 1) AS photo_count,
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND approved = 0) AS waiting_count,
+      COALESCE(
+        (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
+        (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)
+      ) AS cover_id
+    FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
+  )
+    .bind(email)
+    .all<HostEventListing>();
+  return events.results;
+}
+
 export async function findSessionEmail(env: Env, tokenHash: string): Promise<string | null> {
   const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?")
     .bind(tokenHash, Date.now())

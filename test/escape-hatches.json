@@ -171,7 +171,7 @@
   },
   "src/core/queries.ts": {
     "non-null-assertion": 8,
-    "unchecked-d1-row": 7
+    "unchecked-d1-row": 9
   },
   "src/demo.tsx": {
     "as-cast": 1,
@@ -232,8 +232,7 @@
     "raw-request-body": 1
   },
   "src/host.tsx": {
-    "non-null-assertion": 5,
-    "unchecked-d1-row": 2
+    "non-null-assertion": 5
   },
   "src/index.ts": {
     "non-null-assertion": 8

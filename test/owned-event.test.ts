@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { ownedEvent } from "../src/host";
+import { ownedEvent } from "../src/core/host-session";
 
 const ORIGIN = "https://example.com";
 

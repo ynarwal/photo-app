@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EventHost, OwnedEvent } from "../src/core/host-session";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
-const HOST_FILE = "../src/host.tsx";
+const HOST_FILE = "../src/core/queries.ts";
 const OWNERSHIP_CLAUSE = /host_email\s*=\s*\?/i;
 // The ownership check in ownedEvent, and the list of a host's own events on /host.
 const ALLOWED_QUERIES = ["FROM events WHERE id = ? AND host_email = ?", "FROM events WHERE host_email = ? ORDER BY"];
@@ -25,7 +25,7 @@ describe("host ownership", () => {
     expect(ownershipClauses(SOURCE_FILES)).toEqual([]);
   });
 
-  it("keeps both allowed queries in src/host.tsx, once each", () => {
+  it("keeps both allowed queries in src/core/queries.ts, once each", () => {
     for (const query of ALLOWED_QUERIES) {
       expect(SOURCE_FILES[HOST_FILE]!.split(query).length - 1, query).toBe(1);
     }

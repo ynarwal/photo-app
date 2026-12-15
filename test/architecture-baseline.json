@@ -25,7 +25,6 @@
     "src/host-event-page.tsx",
     "src/host-new-event.tsx",
     "src/host-review.tsx",
-    "src/host.tsx",
     "src/invites.ts",
     "src/join.tsx",
     "src/photo-files.ts",
