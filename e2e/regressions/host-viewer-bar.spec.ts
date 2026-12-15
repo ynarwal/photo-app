@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "../test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./helpers";
 
@@ -10,7 +11,7 @@ test("the host's viewer bar fits at 360px with a long uploader name", async ({ b
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
-    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('00000000-0000-4000-8000-${RUN}000002', ${id}, 'Maximiliana Wolfeschlegelsteinhausen-Bergerdorff', 'image/png', ${Date.now()})`,
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('${randomUUID()}', ${id}, 'Maximiliana Wolfeschlegelsteinhausen-Bergerdorff', 'image/png', ${Date.now()})`,
   ]);
 
   await host.goto(new URL(link, BASE_URL).pathname);
