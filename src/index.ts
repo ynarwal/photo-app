@@ -17,7 +17,6 @@ import {
   guestEvent,
   setGuestFaces,
 } from "./event-page";
-import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
 import { guestId } from "./core/event";
 import { findEvent, preloadOpenEvent } from "./core/queries";
 import { sessionEmail } from "./core/host-session";
@@ -103,9 +102,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
     const token = digestMatch[1]!;
     return subscribeDigest(request, env, await findEvent(token, env), guestId(request, token));
   }
-
-  const slideshowMatch = SLIDESHOW_PATH_PATTERN.exec(path);
-  if (slideshowMatch) return slideshowRoute(request, env, slideshowMatch);
 
   const photoResponse = await photoRoute(request, env, url, ZIP_FILES);
   if (photoResponse) return photoResponse;

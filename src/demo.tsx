@@ -7,7 +7,7 @@ import { SORTS } from "./event-sheets";
 import { SAMPLE_PHOTOS, samplePhotoSvg, type SamplePhoto } from "./demo-photos";
 import { SHARE_ORIGIN, notFound, trusted } from "./core/html";
 import { renderPage } from "./core/layout";
-import { slideshowDocument } from "./slideshow";
+import { slideshowDocument } from "./features/slideshow";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES, zipStream } from "./zip";
 

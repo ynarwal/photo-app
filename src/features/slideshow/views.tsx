@@ -1,13 +1,7 @@
-import { WRAPPERS, parseWrapper, renderPage, type Wrapper } from "./core/layout";
-import { guestId } from "./core/event";
-import { findEvent } from "./core/queries";
-import { isRevealed, parseReveal, revealWaitingPage, seesEveryone } from "./reveal";
-import { clientScriptUrl } from "./core/client-scripts";
-import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
-import { DOCTYPE, SHARE_ORIGIN, notFound, qrSvg, raw, styleText } from "./core/html";
-import { hasPaidFeatures } from "./plans";
-
-export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
+import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
+import { clientScriptUrl } from "../../core/client-scripts";
+import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "../../fonts";
+import { DOCTYPE, qrSvg, raw, styleText } from "../../core/html";
 
 const SLIDESHOW_STYLES = `${WRAPPER_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
@@ -49,46 +43,7 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 body:has(#controls[hidden]) { cursor: none; }
 #controls button, #controls a, #controls select { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
-export async function slideshowRoute(request: Request, env: Env, match: RegExpExecArray): Promise<Response> {
-  if (request.method !== "GET") return notFound();
-  return match[2] ? slideshowPhotos(request, env, match[1]!) : slideshowPage(env, match[1]!);
-}
-
-// Also the guest page's "new photos" check, so it follows the same reveal rule as the grid.
-async function slideshowPhotos(request: Request, env: Env, token: string): Promise<Response> {
-  const event = await findEvent(token, env);
-  if (!event) return notFound();
-  const reveal = parseReveal(event);
-  const everyone = await seesEveryone(request, env, event);
-  // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list.
-  const afterId = new URL(request.url).searchParams.get("after") ?? "";
-  const anchor = afterId === "" ? null : await env.DB.prepare("SELECT created_at, rowid AS row FROM photos WHERE id = ? AND event_id = ?").bind(afterId, event.id).first<{ created_at: number; row: number }>();
-  const rows = await env.DB.prepare("SELECT id, guest_name, album_id, created_at, taken_at, starred_at, width, height FROM photos WHERE event_id = ? AND approved = 1 AND ((? = 1 AND held = 0) OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?)) AND (? = 0 OR (created_at, rowid) > (?, ?)) ORDER BY created_at, rowid")
-    .bind(event.id, everyone ? 1 : 0, guestId(request, token), guestId(request, token), anchor ? 1 : 0, anchor?.created_at ?? 0, anchor?.row ?? 0)
-    .all<{ id: string; guest_name: string; album_id: number | null; created_at: number; taken_at: number | null; starred_at: number | null; width: number | null; height: number | null }>();
-  // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
-  const body = { ids: rows.results.map((r) => r.id), starred: rows.results.filter((r) => r.starred_at !== null).map((r) => r.id),photos: rows.results.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at, ...(r.taken_at !== null ? { taken: r.taken_at } : {}),...(r.width && r.height ? { w: r.width, h: r.height } : {}) })), reveal, revealed: isRevealed(reveal) };
-  const text = JSON.stringify(body);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  const etag = `"${[...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;
-  const headers = { "cache-control": "no-cache", etag, vary: "cookie" };
-  const sentTags = (request.headers.get("if-none-match") ?? "").split(",").map((t) => t.trim());
-  if (sentTags.includes(etag)) return new Response(null, { status: 304, headers });
-  return new Response(text, { headers: { ...headers, "content-type": "application/json" } });
-}
-
-async function slideshowPage(env: Env, token: string): Promise<Response> {
-  const event = await findEvent(token, env);
-  if (!event || !hasPaidFeatures(event.plan)) return notFound();
-  const base = `/e/${event.share_token}`;
-  const hint = event.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
-  const reveal = parseReveal(event);
-  if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
-  const albums = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id).all<{ id: number; name: string }>();
-  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums: albums.results });
-}
-
-type SlideshowDocumentProps = {
+export type SlideshowDocumentProps = {
   name: string;
   base: string;
   joinUrl: string;

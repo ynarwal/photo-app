@@ -34,7 +34,6 @@
     "src/plans.ts",
     "src/print-kit.tsx",
     "src/reveal.tsx",
-    "src/slideshow.tsx",
     "src/stats.tsx",
     "src/wrapper.tsx"
   ]

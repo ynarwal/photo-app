@@ -36,7 +36,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/event-tile.tsx`: one photo tile in the grid.
 - `src/event-viewer.tsx`: the markup of the full-size photo viewer.
 - `src/join.tsx`: the join screen where a guest types their name, with the event's date, photo count and cover.
-- `src/slideshow.tsx`: the slideshow page and its photo feed.
 - `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
 - `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
 - `src/photo-routes.ts`: matches photo paths under `/e/` to their handlers.
@@ -79,6 +78,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, and the note and voice length limits.
+- `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
+- `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
+- `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.
+- `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen.
 
 ## src/pages/
 
