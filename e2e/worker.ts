@@ -1,8 +1,12 @@
-import { execFileSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 // One wrangler dev and local database per Playwright worker, so direct SQL can't lock another worker's server.
 const FIRST_PORT = 8787;
 const FIRST_INSPECTOR_PORT = 9230;
+const D1_FILES_DIR = "v3/d1/miniflare-D1DatabaseObject";
+const BUSY_TIMEOUT_MS = 5000;
 
 export function serverUrl(parallelIndex: number): string {
   return `http://localhost:${FIRST_PORT + parallelIndex}`;
@@ -30,6 +34,40 @@ export function distinct(png: Buffer): Buffer {
   return Buffer.concat([png, Buffer.from(`-${distinctCount}`)]);
 }
 
+function databaseFile(): string {
+  const dir = join(stateDir(PARALLEL_INDEX), D1_FILES_DIR);
+  const databases = readdirSync(dir).filter((name) => name.endsWith(".sqlite") && name !== "metadata.sqlite");
+  if (databases.length !== 1) throw new Error(`Expected one D1 database file in ${dir}, found: ${databases.join(", ") || "none"}`);
+  return join(dir, databases[0]!);
+}
+
+// node:sqlite runs only the first statement it is given, so split the way `wrangler d1 execute` does.
+function splitStatements(sql: string): string[] {
+  const statements: string[] = [];
+  let current = "";
+  let inString = false;
+  for (const char of sql) {
+    if (char === "'") inString = !inString;
+    const endsStatement = char === ";" && !inString;
+    if (endsStatement) {
+      statements.push(current);
+      current = "";
+    } else {
+      current += char;
+    }
+  }
+  statements.push(current);
+  return statements.map((statement) => statement.trim()).filter((statement) => statement !== "");
+}
+
 export function runSql(sql: string): string {
-  return execFileSync("npx", ["wrangler", "d1", "execute", "photo-app", "--local", "--persist-to", stateDir(PARALLEL_INDEX), "--json", "--command", sql], { encoding: "utf8" });
+  const db = new DatabaseSync(databaseFile(), { timeout: BUSY_TIMEOUT_MS });
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    const results = splitStatements(sql).map((statement) => ({ results: db.prepare(statement).all(), success: true, meta: { duration: 0 } }));
+    db.exec("COMMIT");
+    return JSON.stringify(results, null, 2);
+  } finally {
+    db.close();
+  }
 }
