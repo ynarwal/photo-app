@@ -26,8 +26,8 @@ import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "
 import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
 import { errorPage } from "./pages/not-found";
 import { html, installAssetRoute, notFound, withSecurityHeaders } from "./core/html";
-import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
-import { accessRoute } from "./access";
+import { INVITE_LINK_PATH_PATTERN, INVITE_OPEN_PATH_PATTERN, openInvite, requestInviteLink } from "./invites";
+import { accessRoute, inviteGate } from "./core/access";
 import { guestbookRoute } from "./guestbook";
 import {
   DIGEST_PATH_PATTERN,
@@ -75,6 +75,8 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
 
   env = await preloadOpenEvent(rawEnv, request, path);
+  const inviteLinkMatch = INVITE_LINK_PATH_PATTERN.exec(path);
+  if (inviteLinkMatch && request.method === "POST") return requestInviteLink(request, env, inviteLinkMatch[1]!);
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 

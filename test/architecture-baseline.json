@@ -15,7 +15,6 @@
     "src/pages/styles.ts"
   ],
   "storage-outside-queries": [
-    "src/access.ts",
     "src/auth.ts",
     "src/challenges.tsx",
     "src/checkout.tsx",

@@ -6,11 +6,8 @@ const ACCESS_FILE = "../src/core/queries.ts";
 const INVITES_FILE = "../src/invites.ts";
 const LOOKUP_CLAUSE = /WHERE\s+share_token\s*=\s*\?/i;
 const BRAND_BUILD = /<OpenEvent>|as\s+OpenEvent\b|satisfies\s+OpenEvent\b/;
-// The invite gate and the invite link request find invite-only events, which never become an OpenEvent.
-const ALLOWED_INVITE_QUERIES = [
-  '"SELECT id, host_email FROM events WHERE share_token = ? AND invite_only = 1"',
-  "`SELECT id, name, wrapper FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`",
-];
+// The invite link request finds invite-only events, which never become an OpenEvent.
+const ALLOWED_INVITE_QUERIES = ["`SELECT id, name, wrapper FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`"];
 
 function strayLines(files: Record<string, string>): string[] {
   const found: string[] = [];
@@ -31,7 +28,7 @@ describe("open event", () => {
     expect(strayLines(SOURCE_FILES)).toEqual([]);
   });
 
-  it("keeps both allowed invite queries in src/invites.ts, once each", () => {
+  it("keeps the allowed invite query in src/invites.ts, once", () => {
     for (const query of ALLOWED_INVITE_QUERIES) {
       expect(SOURCE_FILES[INVITES_FILE]!.split(query).length - 1, query).toBe(1);
     }

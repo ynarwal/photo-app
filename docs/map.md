@@ -8,9 +8,8 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Matches each request's path to a route handler and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
-- `src/access.ts`: the event password page, and the gate that blocks every other `/e/` route until the password is entered.
 - `src/auth.ts`: host sign-in by email magic link or code, and sign-out.
-- `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, and each guest's own invite link.
+- `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the host's routes under `/host`, and `ownedEvent`, which loads an event only for its own host.
 - `src/host-home.tsx`: the host's home page listing their upcoming and past events.
 - `src/host-layout.tsx`: the app bar shared by host pages.
@@ -57,7 +56,8 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
 - `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan, the share token, the guest's cookie and id, and hashing event passwords.
-- `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, preloading it and a photo for a request, finding a password-protected event, and reading a session.
+- `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, preloading it and a photo for a request, finding a password-protected or invite-only event, checking an invite, counting password attempts, and reading a session.
+- `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, and the password check with the password page and form.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost` and the `OwnedEvent` type that prove a host owns an event, and the name a guest or host acts under.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
 - `src/core/html.ts`: HTML escaping, page responses, security headers, the QR code, web app install files and shared formatting.

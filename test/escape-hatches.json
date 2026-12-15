@@ -1,9 +1,4 @@
 {
-  "src/access.ts": {
-    "non-null-assertion": 4,
-    "unchecked-d1-row": 1,
-    "raw-request-body": 1
-  },
   "src/auth.ts": {
     "non-null-assertion": 2,
     "unchecked-d1-row": 4,
@@ -166,6 +161,10 @@
     "as-cast": 10,
     "non-null-assertion": 29
   },
+  "src/core/access.ts": {
+    "non-null-assertion": 6,
+    "raw-request-body": 1
+  },
   "src/core/client-scripts.ts": {
     "non-null-assertion": 2
   },
@@ -176,8 +175,8 @@
     "as-cast": 2
   },
   "src/core/queries.ts": {
-    "non-null-assertion": 7,
-    "unchecked-d1-row": 5
+    "non-null-assertion": 8,
+    "unchecked-d1-row": 7
   },
   "src/demo.tsx": {
     "as-cast": 1,
@@ -221,11 +220,11 @@
     "unchecked-d1-row": 2
   },
   "src/index.ts": {
-    "non-null-assertion": 7
+    "non-null-assertion": 8
   },
   "src/invites.ts": {
-    "non-null-assertion": 5,
-    "unchecked-d1-row": 5,
+    "non-null-assertion": 1,
+    "unchecked-d1-row": 4,
     "raw-request-body": 4
   },
   "src/join.tsx": {

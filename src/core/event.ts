@@ -55,6 +55,7 @@ export function guestIdSetCookie(token: string, id: string): string {
 
 export const PASSWORD_MIN = 4;
 export const PASSWORD_MAX = 200;
+export const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const PASSWORD_ITERATIONS = 100000;
 
 export async function hashPassword(password: string, salt: string): Promise<string> {

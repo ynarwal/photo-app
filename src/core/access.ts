@@ -1,16 +1,26 @@
-import { eventHost } from "./core/host-session";
-import { findEvent, findLockedEvent, isPreloadedOpen, type LockedEvent } from "./core/queries";
-import { PASSWORD_MAX, getCookie, hashPassword, toHex } from "./core/event";
-import { ATTEMPT_WINDOW_MS } from "./expiry";
-import { badRequest, escapeHtml, notFound, safeHtml } from "./core/html";
-import { joinScreen } from "./join";
-import { guestHead } from "./wrapper";
+import { eventHost } from "./host-session";
+import {
+  countPasswordAttempts,
+  findEvent,
+  findInviteOnlyEvent,
+  findLockedEvent,
+  hasInvite,
+  isPreloadedOpen,
+  recordPasswordAttempt,
+  type LockedEvent,
+} from "./queries";
+import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hashPassword, toHex } from "./event";
+import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
+import { joinScreen } from "../join";
+import { guestHead } from "../wrapper";
 
+export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";
 const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
 const ATTEMPT_LIMIT = 10;
 const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
 const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
+const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
 
 async function accessValue(event: LockedEvent): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
@@ -35,17 +45,15 @@ async function submitPassword(request: Request, env: Env, token: string): Promis
     return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
   }
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
-    .bind(event.id, ip, Date.now() - ATTEMPT_WINDOW_MS)
-    .first<{ n: number }>();
-  if (recent!.n >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
+  const recent = await countPasswordAttempts(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS);
+  if (recent >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
   const form = await request.formData().catch(() => null);
   const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
   const attempt = new TextEncoder().encode(await hashPassword(password, event.password_salt));
   const stored = new TextEncoder().encode(event.password_hash);
   const isCorrect = attempt.byteLength === stored.byteLength && crypto.subtle.timingSafeEqual(attempt, stored);
   if (!isCorrect) {
-    await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(event.id, ip, Date.now()).run();
+    await recordPasswordAttempt(env, event.id, ip);
     return passwordPrompt(event, "That password is wrong. Try again.", 401);
   }
   return new Response(null, {
@@ -74,4 +82,22 @@ export async function accessRoute(request: Request, env: Env, pathname: string):
   const passwordMatch = PASSWORD_PATH_PATTERN.exec(pathname);
   if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
   return passwordGate(request, env, pathname);
+}
+
+// Blocks every /e/ route of an invite-only event unless the visitor holds an invite or is the host.
+export async function inviteGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const match = EVENT_ROUTE_PATTERN.exec(pathname);
+  if (!match) return null;
+  if (isPreloadedOpen(env, match[1]!)) return null;
+  const event = await findInviteOnlyEvent(env, match[1]!);
+  if (!event) return null;
+  if (await hasInvite(env, event.id, getCookie(request, INVITE_COOKIE) ?? "")) return null;
+  if (await eventHost(request, env, event)) return null;
+  const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
+  if (!isEventPage) return notFound();
+  const form = safeHtml`<form method="post" action="/e/${escapeHtml(match[1]!)}/invite-link">
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off" autofocus></label>
+<button type="submit">Email me my link</button>
+</form>`;
+  return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
 }
