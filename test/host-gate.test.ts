@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://example.com";
 const OWNER = "gate-owner@example.com";
@@ -469,5 +469,86 @@ describe("the band colour behind the host event gate", () => {
     }
     expect((await pickColour("abc", owner)).status).toBe(404);
     expect((await pickColour(-1, owner)).status).toBe(404);
+  });
+});
+
+const INVITE_ACTIONS = ["/invite-only", "/invites", "/invites/remove"];
+
+function postInviteForm(path: string, cookie: string, fields: Record<string, string>) {
+  return exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams(fields) });
+}
+
+describe("invites behind the host event gate", () => {
+  it("sends a form to sign in when there is no session", async () => {
+    const id = await makeEvent();
+    for (const action of INVITE_ACTIONS) {
+      const res = await call("POST", `/host/events/${id}${action}`);
+      expect(res.status, action).toBe(302);
+      expect(res.headers.get("location"), action).toBe(`${ORIGIN}/login`);
+    }
+  });
+
+  it("404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    for (const action of INVITE_ACTIONS) {
+      expect((await call("POST", `/host/events/${id}${action}`, other)).status, action).toBe(404);
+      expect((await call("POST", `/host/events/${MISSING_ID}${action}`, owner)).status, action).toBe(404);
+    }
+  });
+
+  it("lets the owner switch invite-only, invite a guest and remove them", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    const sent = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    const switched = await postInviteForm(`/host/events/${id}/invite-only`, owner, { invite_only: "1" });
+    expect(switched.status).toBe(303);
+    expect(switched.headers.get("location")).toBe(`/host/events/${id}`);
+    const invited = await postInviteForm(`/host/events/${id}/invites`, owner, { email: "gate-guest@example.com" });
+    expect(invited.status).toBe(303);
+    expect(invited.headers.get("location")).toBe(`/host/events/${id}`);
+    expect(sent).toHaveBeenCalledTimes(1);
+    sent.mockRestore();
+    const removed = await postInviteForm(`/host/events/${id}/invites/remove`, owner, { email: "gate-guest@example.com" });
+    expect(removed.status).toBe(303);
+    expect(removed.headers.get("location")).toBe(`/host/events/${id}`);
+    expect((await postInviteForm(`/host/events/${id}/invites/remove`, owner, { email: "gate-guest@example.com" })).status).toBe(404);
+  });
+
+  it("404s HEAD, a trailing slash and the wrong method", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const action of INVITE_ACTIONS) {
+        const res = await call("HEAD", `/host/events/${id}${action}`, cookie);
+        expect(res.status, `HEAD ${action}`).toBe(404);
+        expect(await res.text(), `HEAD ${action}`).toBe("");
+        expect((await call("GET", `/host/events/${id}${action}`, cookie)).status, `GET ${action}`).toBe(404);
+        expect((await call("PUT", `/host/events/${id}${action}`, cookie)).status, `PUT ${action}`).toBe(404);
+        expect((await call("POST", `/host/events/${id}${action}/`, cookie)).status, `${action}/`).toBe(404);
+      }
+    }
+  });
+
+  it("404s a percent-encoded path, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const action of INVITE_ACTIONS) {
+        const encoded = `/${encode(action.slice(1))}`;
+        expect((await call("POST", `/host/events/${id}${encoded}`, cookie)).status, encoded).toBe(404);
+        expect((await call("POST", `/host/events/${encode(String(id))}${action}`, cookie)).status, action).toBe(404);
+      }
+      expect((await call("POST", `/host/events/${id}/invites/${encode("remove")}`, cookie)).status).toBe(404);
+    }
+  });
+
+  it("404s an id that isn't digits", async () => {
+    const owner = await signIn(OWNER);
+    for (const action of INVITE_ACTIONS) {
+      expect((await call("POST", `/host/events/abc${action}`, owner)).status, action).toBe(404);
+      expect((await call("POST", `/host/events/-1${action}`, owner)).status, action).toBe(404);
+    }
   });
 });
