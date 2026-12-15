@@ -9,6 +9,7 @@ import { setUpAlbumSheets } from "./_album-sheets";
 import { whileBusy } from "./_busy";
 import { setUpChallenges } from "./_challenges";
 import { checkDelayMs } from "./_check-delay";
+import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./_counter";
 import { setUpGridKeys } from "./_grid-keys";
 import { setUpGuestSheets } from "./_guest-sheets";
@@ -35,7 +36,6 @@ type PageConfig = {
   guestCookie: string;
   guestCookieTtlS: number;
 };
-type WaitingPhoto = { id: string; name: string; album: string };
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
@@ -141,19 +141,13 @@ function gridFigures(): HTMLElement[] {
   return [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE");
 }
 
-// Full-width day rows, only when the loaded photos span several days and the order is by time.
 function renderDays(): void {
   for (const old of grid.querySelectorAll(".day-divider")) old.remove();
-  if (SORT !== "newest" && SORT !== "oldest") return;
   const dated = gridFigures().filter((f) => f.querySelector<HTMLElement>("button.open")?.dataset.at);
-  const labelOf = (f: HTMLElement) => dayLabel(Number(f.querySelector<HTMLElement>("button.open")!.dataset.at));
-  const days = new Set(dated.map(labelOf));
-  if (days.size < 2) return;
-  let previous = "";
-  for (const figure of dated) {
-    const label = labelOf(figure);
-    if (label === previous) continue;
-    previous = label;
+  const labels = dayDividers(SORT, dated.map((f) => dayLabel(Number(f.querySelector<HTMLElement>("button.open")!.dataset.at))));
+  for (const [i, figure] of dated.entries()) {
+    const label = labels[i]!;
+    if (label === "") continue;
     const divider = document.createElement("h2");
     divider.className = "day-divider";
     divider.textContent = label;
@@ -280,7 +274,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
-  const waitingIds = new Set(waitingPhotos.map((p) => p.id));
+  const waitingIds = new Set(checks.waiting.map((p) => p.id));
   for (const b of newGrid.querySelectorAll<HTMLElement>("button.open")) {
     if (waitingIds.has(b.dataset.id!)) b.closest("figure")!.remove();
   }
@@ -550,17 +544,14 @@ function addWaitingTiles(figures: HTMLElement[]): void {
 }
 
 // New photos from other guests
-let emptyChecks = 0;
+let checks = NO_CHECKS_YET;
 let checkTimer: ReturnType<typeof setTimeout> | undefined;
 const newPhotosButton = byId("new-photos");
-let waitingPhotos: WaitingPhoto[] = [];
-let newestChecked = "";
-let hasChecked = false;
 const HIDDEN_CHECK_MS = 30000;
 const BASE_TITLE = document.title;
 let hiddenTimer: ReturnType<typeof setTimeout> | undefined;
 function showTitleCount(): void {
-  const count = waitingPhotos.length;
+  const count = checks.waiting.length;
   document.title = document.hidden && count > 0 ? `(${count}) ${BASE_TITLE}` : BASE_TITLE;
 }
 function onVisibilityChange(): void {
@@ -575,22 +566,18 @@ function onVisibilityChange(): void {
 async function checkNewPhotos(whileHidden = false): Promise<void> {
   if (MINE || !navigator.onLine || (document.hidden && !whileHidden)) return;
   if (whileHidden) hiddenTimer = setTimeout(() => checkNewPhotos(true), HIDDEN_CHECK_MS);
-  const isFirstListing = !hasChecked;
+  const isFirstListing = !checks.hasChecked;
   rememberGrid();
-  const anchor = newestChecked !== "" ? newestChecked : newestSeen;
-  const query = anchor === "" ? "" : "?after=" + encodeURIComponent(anchor);
+  const after = checkAfter(checks, newestSeen);
+  const query = after === "" ? "" : "?after=" + encodeURIComponent(after);
   const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
   if (!res || !res.ok) return;
   rememberGrid();
-  const listed: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
-  hasChecked = true;
-  if (listed.length > 0) newestChecked = listed[listed.length - 1]!.id;
-  const waitingIds = new Set(isFirstListing ? [] : waitingPhotos.map((p) => p.id));
-  const isFullListing = isFirstListing && anchor === "";
+  const photos: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
   const isWholeEventShown = gridAlbum === "" && unloaded === 0;
-  const fresh = isFullListing && !isWholeEventShown ? [] : listed.filter((p) => !seenIds.has(p.id) && !waitingIds.has(p.id) && (BY === "" || p.name === BY));
-  waitingPhotos = isFirstListing ? fresh : [...waitingPhotos, ...fresh];
-  emptyChecks = fresh.length > 0 ? 0 : emptyChecks + 1;
+  const taken = takeListing(checks, { photos, after, isFirstListing, seenIds, isWholeEventShown, by: BY });
+  checks = taken.state;
+  const fresh = taken.fresh;
   showWaiting();
   showTitleCount();
   void prefetchWaitingTiles(fresh);
@@ -602,13 +589,13 @@ async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
   for (const [id, figure] of tiles) waitingTiles.set(id, figure);
 }
 function showWaiting(): void {
-  const inTab = waitingPhotos.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
+  const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
   newPhotosButton.hidden = inTab === 0;
   newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
 }
 newPhotosButton.addEventListener("click", async () => {
-  const photos = waitingPhotos;
-  waitingPhotos = [];
+  const photos = checks.waiting;
+  checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
   const missing = await fetchTiles(photos.filter((p) => !waitingTiles.has(p.id)).map((p) => p.id));
   const figures: HTMLElement[] = [];
@@ -627,11 +614,11 @@ function scheduleCheck(): void {
     } finally {
       scheduleCheck();
     }
-  }, checkDelayMs(emptyChecks));
+  }, checkDelayMs(checks.emptyChecks));
 }
 function resetCheckDelay(): void {
-  const isSlowed = checkDelayMs(emptyChecks) > checkDelayMs(0);
-  emptyChecks = 0;
+  const isSlowed = shouldRescheduleOnTap(checks.emptyChecks);
+  checks = { ...checks, emptyChecks: 0 };
   if (isSlowed) scheduleCheck();
 }
 scheduleCheck();
