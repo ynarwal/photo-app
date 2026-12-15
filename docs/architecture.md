@@ -63,7 +63,7 @@ hostEventPage: {
 
 ## Rules
 
-`test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/`) and fails when one breaks a rule. Type-only imports count as imports.
+`test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/`) and fails when one breaks a rule. Every rule holds for every file, with no list of exceptions. Type-only imports count as imports.
 
 - `import-cycle`: the file imports itself through a chain of other files. The failure shows the shortest loop, so you can see which import to break.
 - `storage-outside-queries`: the file uses `env.DB`, `.prepare(`, `.batch(` or `env.PHOTOS`, and isn't a `queries.ts`.
@@ -72,9 +72,3 @@ hostEventPage: {
 - `feature-imports-feature-internals`: a file in one feature imports a file in another feature other than its `index.ts`.
 - `registry-out-of-sync`: a folder in `src/features/` is missing from `src/features/index.ts`, or the registry imports a feature that has no folder.
 - `registry-imported-outside-index`: a file other than `src/index.ts` imports `src/features/index.ts`.
-
-## The baseline
-
-The code broke some of these rules before the test existed. Those files are listed by rule in `test/architecture-baseline.json`, and the list only shrinks. When you fix a file, delete its entry: the test fails while a listed file no longer breaks its rule, and says which entry to delete.
-
-Never add an entry. `npm test` runs `scripts/architecture-baseline.ts`, which compares the list with main's and fails on any entry main doesn't have. The one exception is a listed file that moved and still breaks its rule: keep its entry under the new path, and add a commit with a trailer line `Baseline-moved: <old path> to <new path>`. Even then, no rule's list may get longer than it is on main.

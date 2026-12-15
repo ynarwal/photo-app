@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { checkBaselineNotGrown, type Baseline, type Git } from "../scripts/architecture-baseline";
 import { codeOnly } from "../scripts/escape-hatches";
 
 const SERVER_FILES: Files = Object.fromEntries(
@@ -11,9 +10,6 @@ const SERVER_FILES: Files = Object.fromEntries(
     }),
   ).map(([path, source]) => [path.replace(/^\.\.\//, ""), source]),
 );
-
-const BASELINE_JSON = Object.values(import.meta.glob<string>("./architecture-baseline.json", { query: "?raw", import: "default", eager: true }))[0] ?? "";
-const BASELINE: Baseline = JSON.parse(BASELINE_JSON);
 
 type Files = Record<string, string>;
 
@@ -30,7 +26,6 @@ type Violation = { rule: Rule; file: string; detail: string };
 
 const ENTRY = "src/index.ts";
 const REGISTRY = "src/features/index.ts";
-const BASELINE_FILE = "test/architecture-baseline.json";
 
 const FIX: Record<Rule, string> = {
   "import-cycle": "Break the cycle: move what both sides need into a file that imports neither, such as one in src/core/",
@@ -199,16 +194,8 @@ function findViolations(files: Files): Violation[] {
   ];
 }
 
-// A violation the baseline doesn't list, or a baseline entry with no violation left behind it.
-function baselineProblems(violations: Violation[], baseline: Baseline): string[] {
-  const isListed = (violation: Violation) => baseline[violation.rule]?.includes(violation.file) ?? false;
-  const unlisted = violations.filter((violation) => !isListed(violation)).map((violation) => `${violation.detail}. ${FIX[violation.rule]}. See "${violation.rule}" in docs/architecture.md.`);
-  const stale = Object.entries(baseline).flatMap(([rule, listed]) =>
-    listed
-      .filter((file) => !violations.some((violation) => violation.rule === rule && violation.file === file))
-      .map((file) => `${file} no longer breaks ${rule}: remove it from "${rule}" in ${BASELINE_FILE}.`),
-  );
-  return [...unlisted, ...stale];
+function ruleProblems(violations: Violation[]): string[] {
+  return violations.map((violation) => `${violation.detail}. ${FIX[violation.rule]}. See "${violation.rule}" in docs/architecture.md.`);
 }
 
 describe("architecture of src", () => {
@@ -222,8 +209,8 @@ describe("architecture of src", () => {
     expect(unresolvedImports(SERVER_FILES)).toEqual([]);
   });
 
-  it(`keeps to the rules, apart from the entries in ${BASELINE_FILE}`, () => {
-    expect(baselineProblems(findViolations(SERVER_FILES), BASELINE)).toEqual([]);
+  it("keeps to every rule, with no exceptions", () => {
+    expect(ruleProblems(findViolations(SERVER_FILES))).toEqual([]);
   });
 });
 
@@ -375,69 +362,15 @@ describe("registry-imported-outside-index", () => {
   });
 });
 
-describe("baseline", () => {
-  const violations: Violation[] = [
-    { rule: "import-cycle", file: "src/a.ts", detail: "src/a.ts is in an import cycle: src/a.ts -> src/b.ts -> src/a.ts" },
-    { rule: "storage-outside-queries", file: "src/b.ts", detail: "src/b.ts uses env.DB outside a queries.ts" },
-  ];
-
-  it("passes violations that the baseline lists", () => {
-    expect(baselineProblems(violations, { "import-cycle": ["src/a.ts"], "storage-outside-queries": ["src/b.ts"] })).toEqual([]);
-  });
-
-  it("fails a violation the baseline doesn't list, naming the rule and the fix", () => {
-    expect(baselineProblems(violations, { "import-cycle": ["src/a.ts"] })).toEqual([
+describe("a broken rule", () => {
+  it("fails, naming the file, the rule and the fix", () => {
+    const violations: Violation[] = [
+      { rule: "import-cycle", file: "src/a.ts", detail: "src/a.ts is in an import cycle: src/a.ts -> src/b.ts -> src/a.ts" },
+      { rule: "storage-outside-queries", file: "src/b.ts", detail: "src/b.ts uses env.DB outside a queries.ts" },
+    ];
+    expect(ruleProblems(violations)).toEqual([
+      `src/a.ts is in an import cycle: src/a.ts -> src/b.ts -> src/a.ts. Break the cycle: move what both sides need into a file that imports neither, such as one in src/core/. See "import-cycle" in docs/architecture.md.`,
       `src/b.ts uses env.DB outside a queries.ts. Move the D1 and R2 calls into the feature's queries.ts. See "storage-outside-queries" in docs/architecture.md.`,
     ]);
-  });
-
-  it("fails an entry that is no longer needed, so the baseline only shrinks", () => {
-    const baseline = { "import-cycle": ["src/a.ts", "src/gone.ts"], "storage-outside-queries": ["src/b.ts", "src/a.ts"] };
-    expect(baselineProblems(violations, baseline)).toEqual([
-      'src/gone.ts no longer breaks import-cycle: remove it from "import-cycle" in test/architecture-baseline.json.',
-      'src/a.ts no longer breaks storage-outside-queries: remove it from "storage-outside-queries" in test/architecture-baseline.json.',
-    ]);
-  });
-});
-
-function fakeGit(main: Baseline | null, branch: Baseline, messages = "Add a thing\n"): Git {
-  return {
-    mergeBase: () => "abc123",
-    commitMessages: () => messages,
-    baselineAt: () => (main === null ? null : JSON.stringify(main)),
-    workingBaseline: () => JSON.stringify(branch),
-  };
-}
-
-describe("the baseline never gains entries compared with main", () => {
-  const main: Baseline = { "import-cycle": ["src/a.ts", "src/b.ts"] };
-
-  it("passes when the baseline stays the same or shrinks", () => {
-    expect(checkBaselineNotGrown(fakeGit(main, main)).exitCode).toBe(0);
-    expect(checkBaselineNotGrown(fakeGit(main, { "import-cycle": ["src/a.ts"] })).exitCode).toBe(0);
-    expect(checkBaselineNotGrown(fakeGit(main, {})).exitCode).toBe(0);
-  });
-
-  it("fails when a rule gains an entry, even with a Baseline-moved trailer", () => {
-    const grown = { "import-cycle": ["src/a.ts", "src/b.ts", "src/c.ts"], "storage-outside-queries": ["src/a.ts"] };
-    const verdict = checkBaselineNotGrown(fakeGit(main, grown, "Move a\n\nBaseline-moved: src/c.ts\n"));
-    expect(verdict.exitCode).toBe(1);
-    expect(verdict.message).toContain("import-cycle: 2 -> 3");
-    expect(verdict.message).toContain("storage-outside-queries: 0 -> 1");
-  });
-
-  it("fails an entry that swaps one file for another, unless a commit has a Baseline-moved trailer", () => {
-    const moved = { "import-cycle": ["src/a.ts", "src/core/b.ts"] };
-    const failed = checkBaselineNotGrown(fakeGit(main, moved));
-    expect(failed.exitCode).toBe(1);
-    expect(failed.message).toContain("import-cycle: src/core/b.ts");
-    const explained = checkBaselineNotGrown(fakeGit(main, moved, "Move b into core\n\nBaseline-moved: src/b.ts to src/core/b.ts\n"));
-    expect(explained.exitCode).toBe(0);
-    expect(explained.message).toContain("src/b.ts to src/core/b.ts");
-  });
-
-  it("skips when main has no baseline or origin/main is missing", () => {
-    expect(checkBaselineNotGrown(fakeGit(null, { "import-cycle": ["src/z.ts"] })).exitCode).toBe(0);
-    expect(checkBaselineNotGrown({ ...fakeGit(main, main), mergeBase: () => null }).exitCode).toBe(0);
   });
 });
