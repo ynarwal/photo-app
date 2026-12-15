@@ -1,6 +1,12 @@
 export const HERO_TITLE = "Everyone’s photos.\nOne link.";
 
-export const HERO_LEAD = "Guests scan a QR code and add the photos they took from their phone. Nothing to install, and free to start.";
+export const HERO_LEAD = "Guests scan a QR code and add the photos they took from their phone. Nothing to install. Free for small events, pay once for bigger ones.";
+
+export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
+
+export const PRICING_TEXT = "You pay per event, by how many guests add photos. No subscription, and guests never pay.";
+
+export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
 export const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
@@ -63,7 +69,7 @@ export const CHAT_POINTS = [
 export const FAQ_TITLE = "Answers before\nyou ask";
 
 export const QUESTIONS = [
-  ["Is it really free?", "Yes. There’s nothing to pay and no cap on photos or guests. Each photo can be up to 25 MB."],
+  ["Is it really free?", "For up to 10 guests, yes, with no cap on photos. A bigger event pays once, with no subscription. Each photo can be up to 25 MB."],
   ["Do guests need an app or an account?", "No. They open the link in their phone’s browser and type their name once."],
   ["Who can see the photos?", "Only people with the event’s link. You can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
   ["Can I see photos before guests do?", "Yes. Turn on approval and new photos wait for you. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],

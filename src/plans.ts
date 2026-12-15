@@ -2,7 +2,7 @@ import { FROM_ADDRESS } from "./auth";
 import { emailBody, type EmailContent } from "./email";
 import { SHARE_ORIGIN, formatCount } from "./html";
 
-const FREE_LIMIT = 10;
+export const FREE_LIMIT = 10;
 const NEAR_FREE_LIMIT = 8;
 
 export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
