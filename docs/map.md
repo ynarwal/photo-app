@@ -13,7 +13,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/host-review.tsx`: approving or deleting photos waiting for review, held photos over the free limit, and reported photos.
 - `src/stats.tsx`: counting an event's photos, guests and busy hours, and the stats card on the host page.
 - `src/messages.tsx`: ready-made messages the host can copy or share: invite, reminder, last call and thank-you.
-- `src/print-kit.tsx`: the printable QR cards, table tent and welcome sign, the QR file and the kit's one-line instruction.
 - `src/wrapper.tsx`: the band colour picker sheet, the colour's CSS, and the head tags of guest pages.
 - `src/reveal.tsx`: the surprise reveal: when guests see each other's photos, the host's form, and the band and waiting page guests see.
 - `src/challenges.tsx`: photo challenges: the host's prompt list, the suggestions, and the strip guests see.
@@ -74,6 +73,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
+- `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
+- `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
+- `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, and the line's length limit.
 - `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
 - `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.

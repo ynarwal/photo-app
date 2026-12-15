@@ -4,7 +4,6 @@ import { challengeHandler } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_PATH_PATTERN, setReveal } from "./reveal";
 import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
-import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsPage, qrFile, setKitLine } from "./print-kit";
 import { renderHostEventPage } from "./features/host-event-page";
 import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
 import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
@@ -17,10 +16,7 @@ function ownedEventHandler(request: Request, env: Env, path: string): OwnedEvent
   const isGet = request.method === "GET";
   const isPost = request.method === "POST";
   if (isGet && UPGRADE_PATH_PATTERN.test(path)) return (event) => renderHostEventPage(request, env, event);
-  if (isGet && CARDS_PATH_PATTERN.test(path)) return (event) => cardsPage(request, event);
-  if (isGet && QR_FILE_PATH_PATTERN.test(path)) return async (event) => qrFile(event);
   if (!isPost) return null;
-  if (KIT_LINE_PATH_PATTERN.test(path)) return (event) => setKitLine(request, env, event);
   if (WRAPPER_PATH_PATTERN.test(path)) return (event) => setWrapper(request, env, event);
   if (INVITE_ONLY_PATH_PATTERN.test(path)) return (event) => setInviteOnly(request, env, event);
   if (INVITES_PATH_PATTERN.test(path)) return (event) => addInvite(request, env, event);

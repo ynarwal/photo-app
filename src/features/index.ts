@@ -6,6 +6,7 @@ import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
 import { photoActions } from "./photo-actions";
 import { photoFiles } from "./photo-files";
+import { printKit } from "./print-kit";
 import { slideshow } from "./slideshow";
 
 export const FEATURES: Feature[] = [
@@ -16,5 +17,6 @@ export const FEATURES: Feature[] = [
   hostHome,
   photoActions,
   photoFiles,
+  printKit,
   slideshow,
 ];

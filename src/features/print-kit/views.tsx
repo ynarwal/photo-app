@@ -1,15 +1,13 @@
-import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg, raw } from "./core/html";
-import { clientScriptUrl } from "./core/client-scripts";
-import { Layout, renderPage, WRAPPERS, parseWrapper } from "./core/layout";
-import type { OwnedEvent } from "./core/host-session";
-import { AppBar } from "./core/host-layout";
-import { attachmentHeader, slug } from "./core/photos";
+import { SHARE_ORIGIN, formatEventDate, qrSvg, raw } from "../../core/html";
+import { clientScriptUrl } from "../../core/client-scripts";
+import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
+import type { OwnedEvent } from "../../core/host-session";
+import { AppBar } from "../../core/host-layout";
 
-export const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
-const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
-type CardLayout = keyof typeof CARD_LAYOUTS;
-const PAPERS = { a4: "A4", letter: "US Letter" } as const;
-type Paper = keyof typeof PAPERS;
+export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
+export type CardLayout = keyof typeof CARD_LAYOUTS;
+export const PAPERS = { a4: "A4", letter: "US Letter" } as const;
+export type Paper = keyof typeof PAPERS;
 const PAGE_SIZE: Record<Paper, Record<CardLayout, string>> = {
   a4: { a6: "A6", tent: "A4 landscape", a4: "A4" },
   letter: { a6: "A6", tent: "letter landscape", a4: "letter" },
@@ -20,16 +18,7 @@ const PAGE_ASPECT: Record<Paper, Record<CardLayout, string>> = {
 };
 const SHORT_LINK_TOKEN_CHARS = 6;
 const LONG_NAME_CHARS = 32;
-const KIT_LINE_MAX = 60;
-export const KIT_LINE_PATH_PATTERN = /^\/host\/events\/(\d+)\/kit-line$/;
-
-function isCardLayout(value: string | null): value is CardLayout {
-  return value !== null && Object.hasOwn(CARD_LAYOUTS, value);
-}
-
-function isPaper(value: string | null): value is Paper {
-  return value !== null && Object.hasOwn(PAPERS, value);
-}
+export const KIT_LINE_MAX = 60;
 
 function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
   return `
@@ -130,7 +119,7 @@ function CardFace({ event, link, layout, flip }: { event: OwnedEvent; link: stri
   );
 }
 
-function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLayout; paper: Paper }) {
+export function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLayout; paper: Paper }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
@@ -179,39 +168,4 @@ function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLa
       <script type="module" src={clientScriptUrl("print")} />
     </Layout>
   );
-}
-
-export const QR_FILE_PATH_PATTERN = /^\/host\/events\/(\d+)\/qr\.svg$/;
-
-export function qrFile(event: OwnedEvent): Response {
-  return new Response(qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`), {
-    headers: {
-      "content-type": "image/svg+xml",
-      "content-disposition": attachmentHeader(`${slug(event.name, "event")}-qr.svg`),
-      "cache-control": "private, no-store",
-      "x-content-type-options": "nosniff",
-    },
-  });
-}
-
-export async function setKitLine(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const form = await request.formData().catch(() => null);
-  if (!form) return badRequest("Invalid form.");
-  const line = String(form.get("line") ?? "").trim();
-  if ([...line].length > KIT_LINE_MAX) return badRequest(`The line must be ${KIT_LINE_MAX} characters or fewer.`);
-  const layout = String(form.get("layout") ?? "");
-  const paper = String(form.get("paper") ?? "");
-  await env.DB.prepare("UPDATE events SET kit_line = ? WHERE id = ?").bind(line || null, event.id).run();
-  const backLayout = isCardLayout(layout) ? layout : "a6";
-  const backPaper = paper === "letter" ? "&paper=letter" : "";
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}/cards?layout=${backLayout}${backPaper}` } });
-}
-
-export function cardsPage(request: Request, event: OwnedEvent): Promise<Response> {
-  const params = new URL(request.url).searchParams;
-  const askedLayout = params.get("layout");
-  const askedPaper = params.get("paper");
-  const layout: CardLayout = isCardLayout(askedLayout) ? askedLayout : "a6";
-  const paper: Paper = isPaper(askedPaper) ? askedPaper : "a4";
-  return renderPage(<CardsPage event={event} layout={layout} paper={paper} />);
 }
