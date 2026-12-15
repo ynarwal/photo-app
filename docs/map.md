@@ -1,0 +1,132 @@
+# Map of the source files
+
+One line per file under `src/`, saying what it is for. `test/source-map.test.ts` fails when a file has no line here or a line names a file that no longer exists, so add, rename or remove lines along with the files.
+
+Each line starts with the file's path in backticks, then a colon. A line may name several files, separated by commas.
+
+## src/
+
+- `src/index.ts`: the Worker's entry point. Matches each request's path to a route handler and runs the scheduled jobs.
+- `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
+- `src/access.ts`: opening an event by its link: finding the event, the guest's cookie and id, event passwords, and preloading the event for a request.
+- `src/auth.ts`: host sign-in by email magic link or code, session cookies, sign-out, and checking that a host owns an event.
+- `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, and each guest's own invite link.
+- `src/host.tsx`: the host's routes under `/host`, and `ownedEvent`, which loads an event only for its own host.
+- `src/host-home.tsx`: the host's home page listing their upcoming and past events.
+- `src/host-layout.tsx`: the app bar shared by host pages.
+- `src/host-new-event.tsx`: the new event form and creating the event.
+- `src/host-event-page.tsx`: the host's page for one event, putting its cards and sheets together.
+- `src/host-event-css.ts`: styles for the host's event page.
+- `src/host-event-actions.ts`: host settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
+- `src/host-settings.tsx`: the host event page's checklist and settings groups and sheets.
+- `src/host-settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, invites, password and extend.
+- `src/host-review.tsx`: approving or deleting photos waiting for review, held photos over the free limit, and reported photos.
+- `src/stats.tsx`: counting an event's photos, guests and busy hours, and the stats card on the host page.
+- `src/messages.tsx`: ready-made messages the host can copy or share: invite, reminder, last call and thank-you.
+- `src/print-kit.tsx`: the printable QR cards, table tent and welcome sign, the QR file and the kit's one-line instruction.
+- `src/wrapper.tsx`: the event's band colour, its picker sheet, and the head tags of guest pages.
+- `src/reveal.tsx`: the surprise reveal: when guests see each other's photos, the host's form, and the band and waiting page guests see.
+- `src/challenges.tsx`: photo challenges: the host's prompt list, the suggestions, and the strip guests see.
+- `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
+- `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
+- `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
+- `src/email.ts`: the shared HTML and plain-text layout of every email.
+- `src/event-page.tsx`: the guest event page route, its web app manifest, upload failure reports and guest faces.
+- `src/event-body.tsx`: the guest event page's document and body, and the props it is built from.
+- `src/event-header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
+- `src/event-sheets.tsx`: the guest page's sheets, the name form, and the sort options.
+- `src/event-grid.ts`: SQL for the photo grid: which photos a guest may see, paging cursors, tabs and sorting.
+- `src/event-tile.tsx`: one photo tile in the grid.
+- `src/event-viewer.tsx`: the markup of the full-size photo viewer.
+- `src/join.tsx`: the join screen where a guest types their name, with the event's date, photo count and cover.
+- `src/guestbook.ts`: the guestbook routes: written notes and voice messages, and their entries in the zip.
+- `src/guestbook-view.tsx`: the Guestbook tab and section on the event page.
+- `src/slideshow.tsx`: the slideshow page and its photo feed.
+- `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
+- `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
+- `src/photo-routes.ts`: matches photo paths under `/e/` to their handlers.
+- `src/photo-upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.
+- `src/photo-files.ts`: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads.
+- `src/photo-actions.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
+- `src/photos.ts`: file extensions and download file names for photos.
+- `src/zip.ts`: streaming a zip file and describing its size.
+- `src/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
+- `src/html.ts`: HTML escaping, page responses, security headers, the QR code, web app install files and shared formatting.
+- `src/layout.tsx`: the page layout, sheet header, and rendering and streaming pages.
+- `src/toast.tsx`: the toast element pages include for short messages.
+- `src/client-scripts.ts`: serving the built browser scripts and the stylesheet at hashed URLs.
+- `src/client-scripts.generated.ts`: generated by `scripts/build-client.ts` from `src/client/`; holds the bundled browser scripts. Not checked in.
+- `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
+- `src/fonts.ts`: the band's font, embedded as base64.
+
+## src/pages/
+
+- `src/pages/landing.ts`: the landing page.
+- `src/pages/landing-copy.ts`: the landing page's words.
+- `src/pages/landing-styles.ts`: the landing page's styles.
+- `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
+- `src/pages/styles.ts`: the shared stylesheet for app pages.
+- `src/pages/not-found.ts`: the "link not working", error and offline pages.
+- `src/pages/privacy.tsx`: the privacy policy page.
+- `src/pages/terms.tsx`: the terms page.
+
+## src/client/
+
+Browser scripts. Files without a leading `_` are the entry points a page loads; `_` modules hold the logic, and the pure ones have unit tests.
+
+- `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
+- `src/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
+- `src/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
+- `src/client/guestbook.ts`: the Guestbook tab: writing notes, recording voice messages and listing them.
+- `src/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
+- `src/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
+- `src/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
+- `src/client/new-event.ts`: the new event page, filling in today's date.
+- `src/client/print.ts`: the print button on the print kit.
+- `src/client/reveal.ts`: pages that show a reveal time in the guest's own words.
+- `src/client/offline.ts`: registers the service worker that shows the offline page.
+- `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
+- `src/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
+- `src/client/_after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
+- `src/client/_album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
+- `src/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
+- `src/client/_busy.ts`: marks a button busy while its work runs.
+- `src/client/_challenges.ts`: starting an upload from a challenge into its album.
+- `src/client/_check-delay.ts`: how long to wait before the next check for new photos.
+- `src/client/_counter.ts`: the rolling photo counter in the band.
+- `src/client/_exif.ts`: reading when a photo was taken from its EXIF data.
+- `src/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
+- `src/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
+- `src/client/_frame-counter.ts`: the slideshow's photo counter.
+- `src/client/_grid-keys.ts`: arrow key movement around the photo grid.
+- `src/client/_guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
+- `src/client/_guestbook-recorder.ts`: recording a voice message for the guestbook.
+- `src/client/_guestbook-row.ts`: one guestbook entry in the list.
+- `src/client/_hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
+- `src/client/_hours.ts`: shifts hourly counts into the local time zone.
+- `src/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
+- `src/client/_prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
+- `src/client/_prepare.ts`: making a photo's thumbnail and display copies.
+- `src/client/_preparer.ts`: picks whether to prepare photos in a worker or on the page.
+- `src/client/_reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
+- `src/client/_reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
+- `src/client/_scroll-restore.ts`: brings a guest back to where they were in the grid.
+- `src/client/_select-mode.ts`: selecting several photos to download or delete.
+- `src/client/_send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
+- `src/client/_sheets.ts`: opening, closing and wiring up a sheet dialog.
+- `src/client/_slide-loader.ts`: loading the slideshow's next photos ahead of time.
+- `src/client/_thumbnails.ts`: fading in and retrying grid thumbnails.
+- `src/client/_tiles.ts`: labelling grid tiles and fetching new ones from the server.
+- `src/client/_toast.ts`: shows a short message for a few seconds.
+- `src/client/_today.ts`: fills date inputs marked `data-default-today` with the local date.
+- `src/client/_unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
+- `src/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
+- `src/client/_upload-status.ts`: the upload status line and its retry button.
+- `src/client/_upload-tile.ts`: the grid tile of a photo while it uploads.
+- `src/client/_viewer-album-pick.ts`: moving the open photo to another album from the viewer.
+- `src/client/_viewer-comments.ts`: the viewer's comments.
+- `src/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
+- `src/client/_viewer-reactions.ts`: likes and highlights in the viewer.
+- `src/client/_viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
+- `src/client/_viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
+- `src/client/_wake-lock.ts`: keeps the screen awake while photos upload.
