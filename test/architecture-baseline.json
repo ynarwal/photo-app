@@ -1,9 +1,7 @@
 {
   "import-cycle": [
-    "src/core/client-scripts.ts",
     "src/core/html.ts",
     "src/fonts.ts",
-    "src/icons.ts",
     "src/pages/not-found.ts",
     "src/pages/styles.ts"
   ],

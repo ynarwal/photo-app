@@ -161,7 +161,7 @@
     "raw-request-body": 1
   },
   "src/core/client-scripts.ts": {
-    "non-null-assertion": 2
+    "non-null-assertion": 1
   },
   "src/core/html.ts": {
     "as-cast": 5
