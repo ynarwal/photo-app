@@ -86,6 +86,10 @@ test("the host page of a Just me event hides print, approval, faces and upload s
     await host.getByLabel("Date").fill("2027-01-15");
     await host.getByLabel(mode).check();
     await host.getByRole("button", { name: "Create event" }).click();
+    await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+    // Approval comes with a paid plan; new events start free.
+    runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
+    await host.reload();
     await expect(host.locator("section.event")).toBeVisible();
   }
 
