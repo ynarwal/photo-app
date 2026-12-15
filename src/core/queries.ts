@@ -170,6 +170,10 @@ export async function findInviteOnlyEvent(env: Env, token: string): Promise<Pick
     .first<Pick<EventsRow, "id" | "host_email">>();
 }
 
+export async function findRevealColumns(env: Env, eventId: number): Promise<Pick<EventsRow, "reveal_mode" | "reveal_at"> | null> {
+  return env.DB.prepare("SELECT reveal_mode, reveal_at FROM events WHERE id = ?").bind(eventId).first<Pick<EventsRow, "reveal_mode" | "reveal_at">>();
+}
+
 export async function hasInvite(env: Env, eventId: number, inviteToken: string): Promise<boolean> {
   const invited = await env.DB.prepare("SELECT 1 AS ok FROM invites WHERE event_id = ? AND token = ?").bind(eventId, inviteToken).first();
   return invited !== null;

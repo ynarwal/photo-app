@@ -10,7 +10,7 @@ import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound 
 import { joinScreen } from "../../core/join-screen";
 import { guestHead, themeColor } from "../../wrapper";
 import { hasPaidFeatures } from "../../plans";
-import { isRevealed, parseReveal, type Reveal } from "../../reveal";
+import { isRevealed, parseReveal, type Reveal } from "../../core/reveal";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
