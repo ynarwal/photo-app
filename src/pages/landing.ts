@@ -1,4 +1,4 @@
-import { PRICE_LIST } from "../checkout";
+import { PRICE_LIST } from "../features/plans";
 import { sampleEvent } from "../demo";
 import { SAMPLE_PHOTOS } from "../demo-photos";
 import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../core/html";

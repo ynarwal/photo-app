@@ -1,31 +1,22 @@
-import { ownedEvent, sessionEmail, type OwnedEvent } from "./core/host-session";
+import { ownedEvent, type OwnedEvent } from "./core/host-session";
 import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
-import { renderHostEventPage } from "./features/host-event-page";
-import type { HostEventPageParts } from "./core/feature";
-import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
 
 const HOST_EVENT_ID = /^\/host\/events\/(\d+)/;
 
 type OwnedEventHandler = (event: OwnedEvent) => Promise<Response>;
 
-function ownedEventHandler(request: Request, env: Env, path: string, parts: HostEventPageParts[]): OwnedEventHandler | null {
-  const isGet = request.method === "GET";
+function ownedEventHandler(request: Request, env: Env, path: string): OwnedEventHandler | null {
   const isPost = request.method === "POST";
-  if (isGet && UPGRADE_PATH_PATTERN.test(path)) return (event) => renderHostEventPage(request, env, event, parts);
   if (!isPost) return null;
   if (EXTEND_PATH_PATTERN.test(path)) return (event) => extendEvent(env, event);
-  if (UPGRADE_PATH_PATTERN.test(path)) return (event) => startCheckout(request, env, event);
   return null;
 }
 
-export async function hostRoute(request: Request, env: Env, parts: HostEventPageParts[]): Promise<Response | null> {
+export async function hostRoute(request: Request, env: Env): Promise<Response | null> {
   const path = new URL(request.url).pathname;
-  const handler = ownedEventHandler(request, env, path, parts);
+  const handler = ownedEventHandler(request, env, path);
   const idMatch = HOST_EVENT_ID.exec(path);
   if (!handler || !idMatch) return null;
-  // The limit emails link here, so a signed-out host signs in and comes back. Any id redirects, so nothing is revealed.
-  const isUpgradeLink = request.method === "GET" && UPGRADE_PATH_PATTERN.test(path);
-  if (isUpgradeLink && !(await sessionEmail(request, env))) return Response.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, request.url).href, 302);
   const event = await ownedEvent(request, env, idMatch[1]!);
   if (event instanceof Response) return event;
   return handler(event);

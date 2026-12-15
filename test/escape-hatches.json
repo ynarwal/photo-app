@@ -1,9 +1,4 @@
 {
-  "src/checkout.tsx": {
-    "as-cast": 1,
-    "non-null-assertion": 2,
-    "raw-request-body": 1
-  },
   "src/client/_after-upload.ts": {
     "as-cast": 4,
     "non-null-assertion": 2,
@@ -254,6 +249,18 @@
   "src/features/photo-files/upload.ts": {
     "raw-request-body": 2
   },
+  "src/features/plans/queries.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 3
+  },
+  "src/features/plans/routes.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 1,
+    "raw-request-body": 1
+  },
+  "src/features/plans/views.tsx": {
+    "non-null-assertion": 1
+  },
   "src/features/print-kit/routes.ts": {
     "raw-request-body": 1
   },
@@ -281,9 +288,5 @@
   },
   "src/index.ts": {
     "non-null-assertion": 2
-  },
-  "src/plans.ts": {
-    "as-cast": 1,
-    "non-null-assertion": 3
   }
 }

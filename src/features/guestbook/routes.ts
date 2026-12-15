@@ -5,7 +5,7 @@ import type { OpenEvent } from "../../core/queries";
 import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
-import { emailHostAtLimits } from "../../plans";
+import { emailHostAtLimits } from "../plans";
 import { attachmentHeader, slug } from "../../core/photos";
 import { zipStream, type ZipEntry } from "../../core/zip";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./views";

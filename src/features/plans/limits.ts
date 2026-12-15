@@ -1,61 +1,17 @@
-import { FROM_ADDRESS, emailBody, type EmailContent } from "./core/email";
-import { SHARE_ORIGIN, formatCount } from "./core/html";
-import type { Plan } from "./core/event";
-
-export const FREE_LIMIT = 10;
-const NEAR_FREE_LIMIT = 8;
-
-export const GUEST_LIMITS: Record<Plan, number | null> = {
-  before_pricing: null,
-  free: FREE_LIMIT,
-  guests_25: 25,
-  guests_50: 50,
-  guests_100: 100,
-  guests_250: 250,
-  guests_500: 500,
-};
-
-// "Free · 3 of 10 guests". Events made before pricing have no limit, so they keep the plain count.
-export function planLine(plan: Plan, counted: number, plainCount: string): string {
-  const limit = GUEST_LIMITS[plan];
-  if (limit === null) return `Made before pricing · ${plainCount}`;
-  const label = plan === "free" ? "Free" : "Paid";
-  return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
-}
-
-// A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
-export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
-  return env.DB.prepare("INSERT OR IGNORE INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now());
-}
+import { FROM_ADDRESS, emailBody, type EmailContent } from "../../core/email";
+import { SHARE_ORIGIN } from "../../core/html";
+import { claimLimitEmails, countAndRankGuest, type LimitEvent } from "./queries";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
 
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
 // already reached when they were first counted. The first guests up to the limit are never held.
 export async function countUploader(env: Env, eventId: number, guestId: string): Promise<"shown" | "held"> {
-  const [, ranked] = await env.DB.batch([
-    countGuest(env, eventId, guestId),
-    env.DB.prepare(
-      `SELECT plan, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1
-          AND rowid < (SELECT rowid FROM event_guests WHERE event_id = ?1 AND guest_id = ?2)) AS ahead
-        FROM events WHERE id = ?1`,
-    ).bind(eventId, guestId),
-  ]);
+  const row = await countAndRankGuest(env, eventId, guestId);
   await emailHostAtLimits(env, eventId);
-  const row = ranked!.results[0] as { plan: Plan; ahead: number } | undefined;
   if (!row) return "shown";
   const limit = GUEST_LIMITS[row.plan] ?? null;
   const isPastLimit = limit !== null && row.ahead >= limit;
   return isPastLimit ? "held" : "shown";
-}
-
-type LimitEvent = { id: number; name: string; wrapper: string; host_email: string };
-
-// Claims the email in the same write that checks the count, so two guests arriving together can't both send it.
-function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_at" | "past_limit_emailed_at", minGuests: number) {
-  return env.DB.prepare(
-    `UPDATE events SET ${column} = ?3 WHERE id = ?1 AND plan = 'free' AND ${column} IS NULL
-      AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) >= ?2
-      RETURNING id, name, wrapper, host_email`,
-  ).bind(eventId, minGuests, Date.now());
 }
 
 type HostEmail = { to: string; subject: string; content: EmailContent };
@@ -105,11 +61,8 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
 // Emails the host of a free event once when it reaches 8 guests and once when it passes 10. Call after counting a guest.
 // A failed send is dropped rather than failing the guest's upload.
 export async function emailHostAtLimits(env: Env, eventId: number): Promise<void> {
-  const [near, past] = await env.DB.batch<LimitEvent>([
-    claimLimitEmail(env, eventId, "near_limit_emailed_at", NEAR_FREE_LIMIT),
-    claimLimitEmail(env, eventId, "past_limit_emailed_at", FREE_LIMIT + 1),
-  ]);
-  const emails = [...near!.results.map(nearLimitEmail), ...past!.results.map(pastLimitEmail)];
+  const { near, past } = await claimLimitEmails(env, eventId);
+  const emails = [...near.map(nearLimitEmail), ...past.map(pastLimitEmail)];
   for (const email of emails) {
     await fetch("https://api.resend.com/emails", {
       method: "POST",

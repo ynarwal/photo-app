@@ -1,15 +1,14 @@
-import { Hono } from "hono";
+import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, HostEventPageParts } from "../../core/feature";
 import { FROM_ADDRESS } from "../../core/email";
 import { badRequest } from "../../core/html";
 import { renderPage } from "../../core/layout";
-import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
+import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
 import { downloadLink } from "../../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { eventStats } from "../stats";
 import { hostChallenges } from "../challenges";
-import { UPGRADE_PATH_PATTERN } from "../../checkout";
 import { CHECKLIST_ITEMS } from "./settings";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";
 import { HostEventPage } from "./views";
@@ -31,7 +30,8 @@ const COVER_PAGE_SIZE = 30;
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts));
+routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, false));
+routes.get("/upgrade", signInFromUpgradeLink, ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, true));
 routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.env, c.var.event));
 routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
 routes.post("/welcome", ownedEventGate(), (c) => setWelcome(c.req.raw, c.env, c.var.event));
@@ -43,8 +43,7 @@ routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, 
 routes.post("/faces", ownedEventGate(), (c) => setFaces(c.req.raw, c.env, c.var.event));
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
 
-// Also renders GET /host/events/:id/upgrade, which opens the upgrade sheet, until checkout moves into a feature.
-export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
+async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[], openUpgrade: boolean): Promise<Response> {
   const { lastPhotoAt, pending, held, reported, invited } = await loadPageData(env, event);
   const stats = await eventStats(env, event.id);
   const url = new URL(request.url);
@@ -61,11 +60,20 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
       lastPhotoAt,
       downloadSent: url.searchParams.get("download") === "sent",
       paymentConfirming: url.searchParams.get("checkout") === "done",
-      openUpgrade: UPGRADE_PATH_PATTERN.test(url.pathname),
+      openUpgrade,
       challenges,
       parts,
     }),
   );
+}
+
+// The limit emails link here, so a signed-out host signs in and comes back. Any id redirects, so nothing is revealed.
+async function signInFromUpgradeLink(c: Context<AppEnv>, next: Next): Promise<Response | void> {
+  const path = new URL(c.req.url).pathname;
+  const wasEncoded = c.req.path !== path;
+  const isLink = c.req.method === "GET" && !wasEncoded;
+  if (!isLink || (await sessionEmail(c.req.raw, c.env))) return next();
+  return Response.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, c.req.url).href, 302);
 }
 
 function backToEvent(event: OwnedEvent): Response {
