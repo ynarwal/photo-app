@@ -64,6 +64,7 @@ export type EventsRow = {
   plan: string;
   near_limit_emailed_at: number | null;
   past_limit_emailed_at: number | null;
+  logo: string | null;
 };
 
 export type FaceOptinsRow = {

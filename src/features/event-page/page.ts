@@ -24,6 +24,7 @@ export type Cursor = { createdAt: number; seq: number; likes: number };
 export type PageProps = {
   event: EventRow;
   name: string;
+  logo: string | null;
   isHost: boolean;
   isPreview: boolean;
   sort: Sort;
