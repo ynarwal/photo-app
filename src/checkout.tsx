@@ -106,3 +106,74 @@ export async function startCheckout(request: Request, env: Env, event: OwnedEven
   if (!session?.url) return badRequest("We couldn’t open the payment page. Please try again.", 502);
   return new Response(null, { status: 303, headers: { location: session.url } });
 }
+
+const SIGNATURE_TOLERANCE_S = 300;
+
+function hexBytes(hex: string): Uint8Array | null {
+  if (!/^([0-9a-f]{2})+$/.test(hex)) return null;
+  return new Uint8Array(hex.match(/../g)!.map((pair) => parseInt(pair, 16)));
+}
+
+// Stripe signs `${timestamp}.${body}` with HMAC-SHA256 and sends "t=...,v1=...[,v1=...]" in Stripe-Signature.
+async function isSignedByStripe(body: string, header: string | null, secret: string | undefined, now: number): Promise<boolean> {
+  if (!header || !secret) return false;
+  const parts = header.split(",").map((part) => part.split("="));
+  const timestamp = parts.find(([key]) => key === "t")?.[1] ?? "";
+  const isFresh = /^\d+$/.test(timestamp) && Math.abs(now / 1000 - Number(timestamp)) <= SIGNATURE_TOLERANCE_S;
+  if (!isFresh) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const signed = new TextEncoder().encode(`${timestamp}.${body}`);
+  for (const [name, value] of parts) {
+    const signature = name === "v1" && value ? hexBytes(value) : null;
+    if (signature && (await crypto.subtle.verify("HMAC", key, signature, signed))) return true;
+  }
+  return false;
+}
+
+type Payment = { eventId: number; tier: Tier };
+
+type StripeEvent = {
+  type?: unknown;
+  data?: { object?: { payment_status?: unknown; metadata?: { event_id?: unknown; plan?: unknown } } };
+};
+
+function parsePayment(body: string): Payment | null {
+  let parsed: StripeEvent;
+  try {
+    parsed = JSON.parse(body) as StripeEvent;
+  } catch {
+    return null;
+  }
+  const session = parsed.data?.object;
+  const isPaidCheckout = parsed.type === "checkout.session.completed" && session?.payment_status === "paid";
+  if (!isPaidCheckout) return null;
+  const eventId = String(session.metadata?.event_id ?? "");
+  const tier = PAID_TIERS.find((candidate) => candidate.plan === session.metadata?.plan);
+  if (!/^\d+$/.test(eventId) || !tier) return null;
+  return { eventId: Number(eventId), tier };
+}
+
+// Moves the event up to the paid tier and shows the held photos of guests who now fit inside it.
+// Only ever moves up, so a repeated or late webhook changes nothing.
+async function upgradeEvent(env: Env, { eventId, tier }: Payment): Promise<void> {
+  const lowerPlans: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
+  const placeholders = lowerPlans.map(() => "?").join(", ");
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE events SET plan = ?2 WHERE id = ?1 AND plan IN (${placeholders})`).bind(eventId, tier.plan, ...lowerPlans),
+    env.DB.prepare(
+      `UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
+        AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
+        AND guest_id IN (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
+          AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)`,
+    ).bind(eventId, tier.plan, tier.guests),
+  ]);
+}
+
+export async function stripeWebhook(request: Request, env: Env): Promise<Response> {
+  const body = await request.text();
+  const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
+  if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
+  const payment = parsePayment(body);
+  if (payment) await upgradeEvent(env, payment);
+  return new Response(null, { status: 204 });
+}
