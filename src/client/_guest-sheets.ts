@@ -1,3 +1,6 @@
+const CLOSE_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
 function targetOf(e: Event): Element {
   return e.target as Element;
 }
@@ -26,7 +29,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       x.type = "button";
       x.className = "sheet-x";
       x.setAttribute("aria-label", "Close");
-      x.textContent = "×";
+      x.innerHTML = CLOSE_SVG;
       x.addEventListener("click", () => sheet.close());
       sheet.prepend(x);
     }

@@ -1,5 +1,5 @@
 import { raw, safeHtml } from "./html";
-import { ALBUM_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
+import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
 
 export const COMMENT_MAX = 500;
 
@@ -13,7 +13,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
     <dialog id="viewer" aria-label="Photo">
       <div class="col">
         <button type="button" id="close" class="round" aria-label="Close">
-          ×
+          {raw(CLOSE_ICON)}
         </button>
         <div id="stage">
           <div class="slide" id="slide-prev" hidden>
@@ -28,10 +28,10 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           </div>
         </div>
         <button type="button" id="prev" class="step" aria-label="Previous photo">
-          ‹
+          {raw(BACK_ICON)}
         </button>
         <button type="button" id="next" class="step" aria-label="Next photo">
-          ›
+          {raw(CHEVRON_ICON)}
         </button>
         <div id="comments-scrim" hidden></div>
         <section id="comments-panel" role="dialog" aria-label="Comments">
@@ -40,7 +40,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
               Comments <span id="comment-count">0</span>
             </h2>
             <button type="button" id="comments-close" class="secondary" aria-label="Close comments">
-              ×
+              {raw(CLOSE_ICON)}
             </button>
           </div>
           <div id="comments"></div>
@@ -112,7 +112,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
       </div>
       <dialog id="delete-sheet" aria-labelledby="delete-title">
         <button type="button" id="delete-x" class="sheet-x" aria-label="Close">
-          ×
+          {raw(CLOSE_ICON)}
         </button>
         <p id="delete-title"></p>
         <button type="button" id="delete-confirm" class="danger">
@@ -127,7 +127,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           <div class="sheet-header">
             <h2 id="album-pick-title">Add to album</h2>
             <button type="button" id="album-pick-close" class="sheet-close" aria-label="Close">
-              ×
+              {raw(CLOSE_ICON)}
             </button>
           </div>
           <p id="album-pick-empty" class="hint" hidden>
@@ -140,7 +140,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
         <div class="sheet-header">
           <h2 id="likers-title">Liked by</h2>
           <button type="button" id="likers-close" class="sheet-close" aria-label="Close">
-            ×
+            {raw(CLOSE_ICON)}
           </button>
         </div>
         <ul id="likers"></ul>

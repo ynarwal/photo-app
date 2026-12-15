@@ -1,6 +1,7 @@
 import type { Child } from "hono/jsx";
 import { DOCTYPE, contentSecurityPolicy, raw, safeHtml, styleText, type SafeHtml } from "./html";
 import { STYLESHEET_URL } from "./pages/styles";
+import { CLOSE_ICON } from "./icons";
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
 
@@ -40,7 +41,7 @@ export function SheetHeader({ children }: { children: Child }) {
     <div class="sheet-header">
       {children}
       <button type="button" class="sheet-close cancel" aria-label="Close">
-        ×
+        {raw(CLOSE_ICON)}
       </button>
     </div>
   );
