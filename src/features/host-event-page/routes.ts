@@ -8,7 +8,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken, randomToken } 
 import { downloadLink } from "../../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { hasPaidFeatures, paidPlanOnly } from "../../plans";
-import { eventStats } from "../../stats";
+import { eventStats } from "../stats";
 import { hostChallenges } from "../../challenges";
 import { UPGRADE_PATH_PATTERN } from "../../checkout";
 import { CHECKLIST_ITEMS } from "./settings";

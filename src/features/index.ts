@@ -8,6 +8,7 @@ import { photoActions } from "./photo-actions";
 import { photoFiles } from "./photo-files";
 import { printKit } from "./print-kit";
 import { slideshow } from "./slideshow";
+import { stats } from "./stats";
 
 export const FEATURES: Feature[] = [
   auth,
@@ -19,4 +20,5 @@ export const FEATURES: Feature[] = [
   photoFiles,
   printKit,
   slideshow,
+  stats,
 ];

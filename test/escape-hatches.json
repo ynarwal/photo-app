@@ -254,6 +254,10 @@
   "src/features/slideshow/queries.ts": {
     "unchecked-d1-row": 3
   },
+  "src/features/stats/queries.ts": {
+    "non-null-assertion": 3,
+    "unchecked-d1-row": 5
+  },
   "src/host.tsx": {
     "non-null-assertion": 5
   },
@@ -272,10 +276,6 @@
   "src/reveal.tsx": {
     "unchecked-d1-row": 1,
     "raw-request-body": 1
-  },
-  "src/stats.tsx": {
-    "non-null-assertion": 3,
-    "unchecked-d1-row": 5
   },
   "src/wrapper.tsx": {
     "as-cast": 1,

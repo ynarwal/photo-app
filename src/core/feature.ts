@@ -21,10 +21,11 @@ export const HOST_EVENT_BASE_PATH = "/host/events/:id{[0-9]+}";
 // Files a feature adds to the host's photos zip, under its own folder.
 export type ZipFiles = (env: Env, event: EventRow) => Promise<ZipEntry[]>;
 
+// A feature with no routes of its own leaves out basePath and routes.
 export type Feature = {
   name: string;
-  basePath: string;
-  routes: Hono<AppEnv>;
+  basePath?: string;
+  routes?: Hono<AppEnv>;
   zipFiles?: ZipFiles;
   scheduled?: (env: Env) => Promise<void>;
 };

@@ -16,7 +16,6 @@
     "src/invites.ts",
     "src/plans.ts",
     "src/reveal.tsx",
-    "src/stats.tsx",
     "src/wrapper.tsx"
   ]
 }

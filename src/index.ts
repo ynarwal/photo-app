@@ -28,7 +28,6 @@ import {
 } from "./expiry";
 
 export { formatEventDate } from "./core/html";
-export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
@@ -128,7 +127,9 @@ app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
 app.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
-for (const feature of FEATURES) app.route(feature.basePath, feature.routes);
+for (const feature of FEATURES) {
+  if (feature.basePath && feature.routes) app.route(feature.basePath, feature.routes);
+}
 app.all("*", (c) => legacyFetch(c.req.raw, c.env));
 
 async function runFeatureJobs(env: Env): Promise<void> {

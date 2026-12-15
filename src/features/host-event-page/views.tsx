@@ -10,7 +10,7 @@ import { REVEAL_CSS } from "../../reveal";
 import type { OwnedEvent } from "../../core/host-session";
 import { WRAPPER_CSS, WrapperSheet } from "../../wrapper";
 import { Toast } from "../../core/toast";
-import { StatsCard, type EventStats } from "../../stats";
+import { StatsCard, type EventStats } from "../stats";
 import { GUEST_LIMITS, hasPaidFeatures, planLine } from "../../plans";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";

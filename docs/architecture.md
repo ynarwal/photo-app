@@ -8,7 +8,7 @@ photo-app is moving from flat files in `src/` to a small core with features that
 
 Each feature lives in `src/features/<name>/`:
 
-- `index.ts` is the feature's only front door. It exports a `Feature` with its name, its Hono routes, its base path, any hooks and any scheduled jobs. Other features import only this file.
+- `index.ts` is the feature's only front door. It exports a `Feature` with its name, its Hono routes, its base path, any hooks and any scheduled jobs. A feature with no routes of its own, like stats, leaves out `basePath` and `routes`. Other features import only this file.
 - `routes.ts` is a `new Hono<AppEnv>()`. It parses input into precise types, calls queries and renders views. The logic lives here or in plain functions beside it. There is no service layer.
 - `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`.
 - `views.tsx` is JSX only, with no `env`, no `Request` and no queries.
