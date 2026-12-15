@@ -42,7 +42,7 @@ export function UpgradeSheet({ event, openOnLoad }: { event: OwnedEvent; openOnL
   if (!offers.length) return null;
   const note =
     event.plan === "free"
-      ? "Pay once for this event. You also get the slideshow, the guestbook, host controls, and a year before it expires. You pay on Stripe."
+      ? "Pay once for this event. You also get the slideshow, the guestbook, host controls, branding (your colour and a logo), and a year before it expires. You pay on Stripe."
       : "Make room for more guests. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>

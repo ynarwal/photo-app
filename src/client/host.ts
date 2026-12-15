@@ -208,16 +208,16 @@ settingsSheets.addEventListener("beforeclose", (e) => {
   updateNoteCount(note);
 });
 
-const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement;
-const wrapperForm = wrapperSheet.querySelector("form")!;
-wrapperForm.addEventListener("submit", (e) => {
+const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement | null;
+const wrapperForm = wrapperSheet?.querySelector("form");
+wrapperForm?.addEventListener("submit", (e) => {
   e.preventDefault();
   const picked = (e.submitter as HTMLButtonElement).dataset.wrapper!;
   (wrapperForm.elements.namedItem("wrapper") as HTMLInputElement).value = picked;
   void saveInPlace(wrapperForm, null, (page) => {
     refreshSettings(page);
     wrapperForm.innerHTML = page.querySelector("#wrapper-sheet form")!.innerHTML;
-    wrapperSheet.close();
+    wrapperSheet!.close();
   });
 });
 

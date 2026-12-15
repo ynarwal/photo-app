@@ -29,6 +29,18 @@ export function WrapperRow({ wrapper }: { wrapper: Wrapper }) {
   );
 }
 
+// A free event keeps the row so the host knows the colour exists; it opens the upgrade sheet instead.
+export function PaidWrapperRow() {
+  return (
+    <button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="wrapper-change">
+      {raw(PALETTE_ICON)}
+      <span class="title">Colour</span>
+      <span class="plan-stamp">Paid plan</span>
+      {raw(CHEVRON_ICON)}
+    </button>
+  );
+}
+
 export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: Wrapper }) {
   return (
     <dialog id="wrapper-sheet" class="sheet" aria-labelledby="wrapper-title">

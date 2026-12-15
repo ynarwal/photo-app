@@ -1,5 +1,5 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
 import { SHARE_ORIGIN } from "../../core/html";
 import { REVEALED_SQL } from "../../core/reveal";
 
@@ -53,7 +53,7 @@ export async function removeSubscriber(env: Env, token: string): Promise<void> {
 
 export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.wrapper, e.share_token, e.password_hash IS NOT NULL AS protected
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, e.password_hash IS NOT NULL AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
   )
     .bind(now - DIGEST_MIN_GAP_MS, now)
@@ -79,7 +79,7 @@ export async function markDigestSent(env: Env, id: number, now: number): Promise
 
 export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.wrapper, e.share_token, e.password_hash IS NOT NULL AS protected
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, e.password_hash IS NOT NULL AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
@@ -105,7 +105,7 @@ export async function markRecapSent(env: Env, id: number, now: number): Promise<
 // Sent once, the morning after the event date, unless the event was created after that morning.
 export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT e.id, e.host_email, e.name, e.wrapper, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
+    `SELECT e.id, e.host_email, e.name, ${EVENT_WRAPPER}, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
       COUNT(p.id) AS photos, COUNT(DISTINCT COALESCE(p.guest_id, p.guest_name)) AS guests,
       COALESCE(SUM(p.approved = 0), 0) AS waiting
     FROM events e JOIN photos p ON p.event_id = e.id
