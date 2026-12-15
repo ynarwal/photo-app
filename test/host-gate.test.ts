@@ -108,3 +108,82 @@ describe("the host event gate", () => {
     expect((await call("POST", "/host/events/-1/faces", owner)).status).toBe(404);
   });
 });
+
+const KIT_PAGES = ["/cards", "/qr.svg"];
+const KIT_ACTIONS = ["/kit-line"];
+
+describe("the print kit behind the host event gate", () => {
+  it("404s a page and sends a form to sign in when there is no session", async () => {
+    const id = await makeEvent();
+    for (const page of KIT_PAGES) {
+      expect((await call("GET", `/host/events/${id}${page}`)).status, page).toBe(404);
+    }
+    for (const action of KIT_ACTIONS) {
+      const res = await call("POST", `/host/events/${id}${action}`);
+      expect(res.status, action).toBe(302);
+      expect(res.headers.get("location"), action).toBe(`${ORIGIN}/login`);
+    }
+  });
+
+  it("404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    for (const [method, suffix] of [...KIT_PAGES.map((page) => ["GET", page]), ...KIT_ACTIONS.map((action) => ["POST", action])]) {
+      expect((await call(method!, `/host/events/${id}${suffix}`, other)).status, `${method} ${suffix}`).toBe(404);
+      expect((await call(method!, `/host/events/${MISSING_ID}${suffix}`, owner)).status, `${method} ${suffix}`).toBe(404);
+    }
+  });
+
+  it("gives the owner the cards, the QR file and the saved line", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    expect((await call("GET", `/host/events/${id}/cards`, owner)).status).toBe(200);
+    expect((await call("GET", `/host/events/${id}/qr.svg`, owner)).headers.get("content-type")).toBe("image/svg+xml");
+    const saved = await exports.default.fetch(`${ORIGIN}/host/events/${id}/kit-line`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie: owner, "content-type": "application/x-www-form-urlencoded" },
+      body: "line=Scan+me",
+    });
+    expect(saved.status).toBe(303);
+    expect(saved.headers.get("location")).toBe(`/host/events/${id}/cards?layout=a6`);
+  });
+
+  it("404s HEAD, a trailing slash, a look-alike file name and the wrong method", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const page of KIT_PAGES) {
+        const res = await call("HEAD", `/host/events/${id}${page}`, cookie);
+        expect(res.status, `HEAD ${page}`).toBe(404);
+        expect(await res.text(), `HEAD ${page}`).toBe("");
+        expect((await call("GET", `/host/events/${id}${page}/`, cookie)).status, `${page}/`).toBe(404);
+        expect((await call("POST", `/host/events/${id}${page}`, cookie)).status, `POST ${page}`).toBe(404);
+      }
+      expect((await call("GET", `/host/events/${id}/qrXsvg`, cookie)).status).toBe(404);
+      expect((await call("GET", `/host/events/${id}/kit-line`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/kit-line/`, cookie)).status).toBe(404);
+      expect((await call("PUT", `/host/events/${id}/kit-line`, cookie)).status).toBe(404);
+    }
+  });
+
+  it("404s a percent-encoded path, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const [method, suffix] of [...KIT_PAGES.map((page) => ["GET", page]), ...KIT_ACTIONS.map((action) => ["POST", action])]) {
+        const encoded = `/${encode(suffix!.slice(1))}`;
+        expect((await call(method!, `/host/events/${id}${encoded}`, cookie)).status, encoded).toBe(404);
+        expect((await call(method!, `/host/events/${encode(String(id))}${suffix}`, cookie)).status, suffix).toBe(404);
+      }
+    }
+  });
+
+  it("404s an id that isn't digits", async () => {
+    const owner = await signIn(OWNER);
+    expect((await call("GET", "/host/events/abc/cards", owner)).status).toBe(404);
+    expect((await call("GET", "/host/events/-1/qr.svg", owner)).status).toBe(404);
+    expect((await call("POST", "/host/events/abc/kit-line", owner)).status).toBe(404);
+  });
+});
