@@ -131,7 +131,7 @@ app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
 app.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 for (const feature of FEATURES) {
-  if (feature.basePath && feature.routes) app.route(feature.basePath, feature.routes);
+  if (feature.routes) app.route(feature.basePath, feature.routes);
 }
 app.all("*", (c) => legacyFetch(c.req.raw, c.env));
 
