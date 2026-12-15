@@ -10,6 +10,7 @@ import { photoActions } from "./photo-actions";
 import { photoFiles } from "./photo-files";
 import { photoReview } from "./photo-review";
 import { printKit } from "./print-kit";
+import { reveal } from "./reveal";
 import { slideshow } from "./slideshow";
 import { stats } from "./stats";
 
@@ -25,6 +26,7 @@ export const FEATURES: Feature[] = [
   photoFiles,
   photoReview,
   printKit,
+  reveal,
   slideshow,
   stats,
 ];

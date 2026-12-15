@@ -253,6 +253,9 @@
   "src/features/print-kit/views.tsx": {
     "as-cast": 2
   },
+  "src/features/reveal/routes.ts": {
+    "raw-request-body": 1
+  },
   "src/features/slideshow/queries.ts": {
     "unchecked-d1-row": 3
   },
@@ -274,9 +277,6 @@
   "src/plans.ts": {
     "as-cast": 1,
     "non-null-assertion": 3
-  },
-  "src/reveal.tsx": {
-    "raw-request-body": 1
   },
   "src/wrapper.tsx": {
     "as-cast": 1,

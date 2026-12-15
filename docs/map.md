@@ -11,7 +11,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
 - `src/wrapper.tsx`: the band colour picker sheet, the colour's CSS, and the head tags of guest pages.
-- `src/reveal.tsx`: the surprise reveal: saving the host's choice, the host's form, and the band and waiting page guests see.
 - `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
@@ -84,6 +83,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
 - `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, and the line's length limit.
+- `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, and the form, band, waiting page and styles the host event page, guest event page and slideshow show.
+- `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
+- `src/features/reveal/queries.ts`: saving the event's reveal setting.
+- `src/features/reveal/views.tsx`: the host's reveal form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
 - `src/features/stats/index.ts`: the stats feature: the event's counts and the stats card, which the host event page loads and places itself, since its header shows the same counts. No routes of its own.
 - `src/features/stats/queries.ts`: counting an event's photos, guests, likes, comments, top uploaders, busy hours, time to first upload and failed uploads.
 - `src/features/stats/views.tsx`: the stats card on the host event page.

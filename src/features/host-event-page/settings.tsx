@@ -3,7 +3,7 @@ import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LO
 import { formatEventDate, raw, type SafeHtml } from "../../core/html";
 import { SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
 import { ChallengeSection } from "../challenges";
-import { RevealForm, RevealTime } from "../../reveal";
+import { RevealForm, RevealTime } from "../reveal";
 import { parseReveal } from "../../core/reveal";
 import type { OwnedEvent } from "../../core/host-session";
 import { hasPaidFeatures } from "../../plans";

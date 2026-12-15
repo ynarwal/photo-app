@@ -30,7 +30,7 @@ function expectWholeWords(html: string, selector: string, isClamped = true) {
 }
 
 it("keeps the reveal waiting page name whole", async () => {
-  const { revealWaitingPage } = await import("../src/reveal");
+  const { revealWaitingPage } = await import("../src/features/reveal");
   const event = { name: LONG_NAME, share_token: "c".repeat(32) } as Parameters<typeof revealWaitingPage>[0];
   const html = await textWithCss(revealWaitingPage(event, { mode: "never" }, ""));
   expectWholeWords(html, ".name");

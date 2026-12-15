@@ -10,7 +10,7 @@ import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { Guestbook } from "../guestbook";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip } from "../challenges";
-import { REVEAL_CSS, RevealBand } from "../../reveal";
+import { REVEAL_CSS, RevealBand } from "../reveal";
 import { PAGE_SIZE, type PageProps } from "./page";
 import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";

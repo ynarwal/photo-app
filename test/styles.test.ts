@@ -244,7 +244,7 @@ it("sets sheet legends in the body face and hides the reveal sheet legend visual
   expect(rule).not.toContain("--font-wrapper");
   expect(rule).not.toContain("uppercase");
   expect(page).toContain("dialog.sheet legend.visually-hidden { position: absolute;");
-  const { RevealForm } = await import("../src/reveal");
+  const { RevealForm } = await import("../src/features/reveal");
   const html = String(RevealForm({ eventId: 1, columns: { reveal_mode: "now", reveal_at: null } }));
   expect(html).toContain('<legend class="visually-hidden">When guests see photos</legend>');
 });
