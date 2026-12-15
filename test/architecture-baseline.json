@@ -5,7 +5,6 @@
     "src/demo.tsx",
     "src/expiry.ts",
     "src/invites.ts",
-    "src/plans.ts",
-    "src/wrapper.tsx"
+    "src/plans.ts"
   ]
 }

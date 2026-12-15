@@ -8,6 +8,7 @@ import type { ZipEntry } from "./zip";
 export type HostEventPageParts = {
   css?: string;
   shareAction?: (event: OwnedEvent) => Child;
+  guestPageSetting?: (event: OwnedEvent) => Child;
   sheet?: (event: OwnedEvent) => Child;
 };
 

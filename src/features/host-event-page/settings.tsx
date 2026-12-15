@@ -1,11 +1,12 @@
 import type { Child } from "hono/jsx";
-import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "../../icons";
+import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDate, raw, type SafeHtml } from "../../core/html";
-import { SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
+import { SheetHeader } from "../../core/layout";
 import { ChallengeSection } from "../challenges";
 import { RevealForm, RevealTime } from "../reveal";
 import { parseReveal } from "../../core/reveal";
 import type { OwnedEvent } from "../../core/host-session";
+import type { HostEventPageParts } from "../../core/feature";
 import { hasPaidFeatures } from "../../plans";
 import { DetailsForm, ExtendForm, InviteSection, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
 
@@ -102,13 +103,13 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
   );
 }
 
-export function GuestPageGroup({ event, challenges }: { event: OwnedEvent; challenges: HostChallenge[] }) {
+export function GuestPageGroup({ event, challenges, parts }: { event: OwnedEvent; challenges: HostChallenge[]; parts: HostEventPageParts[] }) {
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
     <div class="settings-group">
       <h2 class="section-label">Guest page</h2>
       <div class="group" id="guest-card">
-        <SettingRow sheet="wrapper-sheet" id="wrapper-change" icon={PALETTE_ICON} title="Colour" value={<span id="wrapper-name">{WRAPPERS[parseWrapper(event.wrapper)].label}</span>} />
+        {parts.map((part) => part.guestPageSetting?.(event))}
         <SettingRow sheet="welcome-sheet" icon={NOTE_ICON} title="Welcome note" value={hasNote ? "Added" : "None"} />
         {event.just_me === 1 ? null : <SettingRow sheet="challenges-sheet" icon={TARGET_ICON} title="Photo challenges" value={challenges.length ? String(challenges.length) : "None"} />}
       </div>

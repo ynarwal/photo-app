@@ -48,7 +48,7 @@ In `test/access.test.ts`, a moved route's coverage key changes from its `*_PATH_
 
 A contribution is an optional field on `Feature`. The guestbook declares `zipFiles: (env, event) => guestbookEntries(env, event, "guestbook/")`, which adds its notes and voice files to the host's photos zip. `src/index.ts` collects every feature's hook into `ZIP_FILES` and middleware puts it on `c.var.zipFiles`, where the photos zip route in `src/features/photo-files/routes.ts` reads it and decides when the host gets them. Core, legacy files and other features never import the registry, so whatever they need from features is handed to them like this. Scheduled jobs work the same way: a feature sets `scheduled`, and `scheduled()` in `src/index.ts` runs each one after the existing nightly jobs.
 
-The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's styles, `shareAction` is a button in the Share group, and `sheet` is a dialog after the page's own sheets. The functions take the `OwnedEvent`. Messages is the example:
+The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's styles, `shareAction` is a button in the Share group, `guestPageSetting` is a row at the top of the Guest page group, and `sheet` is a dialog after the page's own sheets. The functions take the `OwnedEvent`. Messages is the example:
 
 ```ts
 hostEventPage: {
@@ -58,7 +58,7 @@ hostEventPage: {
 },
 ```
 
-`src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's own route, and `legacyFetch` passes it to `hostRoute` for the upgrade link, which still renders the page from `src/host.tsx`. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
+`src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's own route, and `legacyFetch` passes it to `hostRoute` for the upgrade link, which still renders the page from `src/host.tsx`. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why the band colour (`wrapper`) sits before messages in the registry, out of name order: its styles and sheet come before messages' on the page. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
 
 ## Rules
 

@@ -1,10 +1,9 @@
-import { WRAPPERS, parseWrapper } from "../../core/layout";
+import { NOINDEX_TAG, WRAPPERS, parseWrapper } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
 import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, escapeHtml, html, qrSvg } from "../../core/html";
-import { NOINDEX_TAG } from "../../wrapper";
 
 export const REVEAL_CSS = `
 body.event > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); padding: var(--space-md); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-control); }

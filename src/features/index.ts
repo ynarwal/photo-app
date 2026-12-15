@@ -13,6 +13,7 @@ import { printKit } from "./print-kit";
 import { reveal } from "./reveal";
 import { slideshow } from "./slideshow";
 import { stats } from "./stats";
+import { wrapper } from "./wrapper";
 
 export const FEATURES: Feature[] = [
   auth,
@@ -21,6 +22,7 @@ export const FEATURES: Feature[] = [
   guestbook,
   hostEventPage,
   hostHome,
+  wrapper,
   messages,
   photoActions,
   photoFiles,

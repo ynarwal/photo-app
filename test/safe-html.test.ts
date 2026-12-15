@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { escapeHtml, previewTags, safeHtml, styleText } from "../src/core/html";
-import { guestHead } from "../src/wrapper";
+import { guestHead } from "../src/core/layout";
 import type { EventRow } from "../src/core/event";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });

@@ -1,7 +1,6 @@
 import { ownedEvent, sessionEmail, type OwnedEvent } from "./core/host-session";
 import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
-import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
 import { renderHostEventPage } from "./features/host-event-page";
 import type { HostEventPageParts } from "./core/feature";
 import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
@@ -15,7 +14,6 @@ function ownedEventHandler(request: Request, env: Env, path: string, parts: Host
   const isPost = request.method === "POST";
   if (isGet && UPGRADE_PATH_PATTERN.test(path)) return (event) => renderHostEventPage(request, env, event, parts);
   if (!isPost) return null;
-  if (WRAPPER_PATH_PATTERN.test(path)) return (event) => setWrapper(request, env, event);
   if (INVITE_ONLY_PATH_PATTERN.test(path)) return (event) => setInviteOnly(request, env, event);
   if (INVITES_PATH_PATTERN.test(path)) return (event) => addInvite(request, env, event);
   if (INVITE_REMOVE_PATH_PATTERN.test(path)) return (event) => removeInvite(request, env, event);
