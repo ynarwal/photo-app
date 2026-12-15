@@ -73,6 +73,14 @@ function upload(token: string) {
 const postJson = (path: string, body: unknown, cookie = "guest_name=Bob") =>
   exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
 
+const hostPost = (id: number, path: string, cookie: string, fields: Record<string, string>) =>
+  exports.default.fetch(`${ORIGIN}/host/events/${id}/${path}`, {
+    method: "POST",
+    redirect: "manual",
+    headers: { cookie, "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(fields),
+  });
+
 describe("paid features", () => {
   it("gives a new free event no guestbook and no slideshow", async () => {
     const { id, token, host } = await createFreeEvent("paid-free@example.com");
@@ -113,6 +121,68 @@ describe("paid features", () => {
     expect((await get(`/e/${token}`).then((r) => r.text()))).toContain('id="guestbook-tab"');
     expect((await postNote(token)).status).toBe(201);
     expect((await get(`/e/${token}/slideshow`)).status).toBe(200);
+  });
+
+  it("refuses host controls on a free event, and guests see photos straight away with just the link", async () => {
+    const { id, token, host } = await createFreeEvent("paid-controls-free@example.com");
+    expect((await hostPost(id, "approval", host, { approval: "1" })).status).toBe(403);
+    expect((await hostPost(id, "password", host, { protect: "1", password: "secret" })).status).toBe(403);
+    expect((await hostPost(id, "invite-only", host, { invite_only: "1" })).status).toBe(403);
+    expect((await hostPost(id, "reveal", host, { reveal: "never" })).status).toBe(403);
+    expect((await hostPost(id, "reveal", host, { reveal: "at", reveal_at: String(Date.now() + 86400_000) })).status).toBe(403);
+    expect((await hostPost(id, "reveal", host, { reveal: "now" })).status).toBe(303);
+    expect((await hostPost(id, "approval", host, {})).status).toBe(303);
+    expect((await hostPost(id, "password", host, {})).status).toBe(303);
+    expect((await hostPost(id, "invite-only", host, {})).status).toBe(303);
+    const row = await env.DB.prepare("SELECT approval_required, password_hash, invite_only, reveal_mode FROM events WHERE id = ?").bind(id).first();
+    expect(row).toEqual({ approval_required: 0, password_hash: null, invite_only: 0, reveal_mode: "now" });
+
+    const uploaded = await upload(token);
+    expect(uploaded.status).toBe(201);
+    const { id: photo } = (await uploaded.json()) as { id: string };
+    expect(await (await get(`/e/${token}`, "guest_name=Bob")).text()).toContain(photo);
+    expect((await get(`/e/${token}/photos/${photo}/thumb`, "guest_name=Bob")).status).toBe(200);
+
+    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    for (const sheet of ["join-sheet", "reveal-sheet", "approval-sheet"]) {
+      expect(hostPage, sheet).not.toContain(`data-sheet="${sheet}"`);
+      expect(hostPage, sheet).not.toContain(`id="${sheet}"`);
+    }
+    expect(hostPage).toMatch(/id="paid-host-controls"[^]*Approval, password, invite-only and reveal[^]*Paid plan/);
+  });
+
+  it("lets the host of an event made before pricing turn each control on and off, and keeps ones already on working", async () => {
+    const { id, token, host } = await createOldEvent("paid-controls-old@example.com");
+    await env.DB.prepare("UPDATE events SET approval_required = 1 WHERE id = ?").bind(id).run();
+    const pending = (await (await upload(token)).json()) as { pending: boolean };
+    expect(pending.pending).toBe(true);
+
+    const controls = (await (await get(`/host/events/${id}`, host)).text());
+    for (const sheet of ["join-sheet", "reveal-sheet", "approval-sheet"]) expect(controls, sheet).toContain(`id="${sheet}"`);
+    expect(controls).not.toContain('id="paid-host-controls"');
+
+    const read = () => env.DB.prepare("SELECT approval_required, password_hash IS NOT NULL AS locked, invite_only, reveal_mode FROM events WHERE id = ?").bind(id).first();
+    expect((await hostPost(id, "approval", host, {})).status).toBe(303);
+    expect((await hostPost(id, "approval", host, { approval: "1" })).status).toBe(303);
+    expect((await hostPost(id, "password", host, { protect: "1", password: "secret" })).status).toBe(303);
+    expect((await hostPost(id, "invite-only", host, { invite_only: "1" })).status).toBe(303);
+    expect((await hostPost(id, "reveal", host, { reveal: "never" })).status).toBe(303);
+    expect(await read()).toEqual({ approval_required: 1, locked: 1, invite_only: 1, reveal_mode: "never" });
+
+    expect((await hostPost(id, "approval", host, {})).status).toBe(303);
+    expect((await hostPost(id, "password", host, {})).status).toBe(303);
+    expect((await hostPost(id, "invite-only", host, {})).status).toBe(303);
+    expect((await hostPost(id, "reveal", host, { reveal: "now" })).status).toBe(303);
+    expect(await read()).toEqual({ approval_required: 0, locked: 0, invite_only: 0, reveal_mode: "now" });
+  });
+
+  it("lets the host of a paid event turn on host controls", async () => {
+    const { id, host } = await createFreeEvent("paid-controls-paid@example.com");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    expect((await hostPost(id, "approval", host, { approval: "1" })).status).toBe(303);
+    expect((await hostPost(id, "reveal", host, { reveal: "never" })).status).toBe(303);
+    expect((await hostPost(id, "invite-only", host, { invite_only: "1" })).status).toBe(303);
+    expect((await hostPost(id, "password", host, { protect: "1", password: "secret" })).status).toBe(303);
   });
 
   it("keeps the core on a free event: uploads, likes, comments, albums, downloads and the zip", async () => {

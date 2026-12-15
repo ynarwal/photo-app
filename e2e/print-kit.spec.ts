@@ -116,6 +116,9 @@ test("Messages sheet hides Share when the browser can't share", async ({ browser
 
 test("Messages pick up a password the host just saved, without a reload", async ({ browser }) => {
   const { host } = await hostWithEvent(browser, "pw", "browser");
+  // A password comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
+  await host.reload();
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Password protect this event" }).check();
   await host.getByLabel("Password", { exact: true }).fill("hunter22");

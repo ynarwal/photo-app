@@ -4,6 +4,7 @@ import { emailBody } from "./email";
 import { EVENT_LIVE } from "./expiry";
 import type { OwnedEvent } from "./host";
 import { joinScreen } from "./join";
+import { hasPaidFeatures, paidPlanOnly } from "./plans";
 import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags, safeHtml } from "./html";
 import { STYLES } from "./pages/styles";
 
@@ -25,6 +26,7 @@ export async function setInviteOnly(request: Request, env: Env, event: OwnedEven
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const inviteOnly = form.get("invite_only") === "1" ? 1 : 0;
+  if (inviteOnly === 1 && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await env.DB.prepare("UPDATE events SET invite_only = ? WHERE id = ?").bind(inviteOnly, event.id).run();
   return redirect(`/host/events/${event.id}`);
 }

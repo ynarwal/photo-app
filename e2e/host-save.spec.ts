@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Page } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -7,6 +7,12 @@ const VIEWPORT = { width: 360, height: 740 };
 const APPROVAL = "Approve photos before guests see them";
 
 test.use({ viewport: VIEWPORT });
+
+// Approval and a password come with a paid plan; new events start free.
+async function withPaidPlan(host: Page) {
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
+  await host.reload();
+}
 
 test("saving a setting keeps the page, the scroll position and shows Saved", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
@@ -21,6 +27,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await withPaidPlan(host);
 
   let navigations = 0;
   host.on("framenavigated", () => navigations++);
@@ -73,6 +80,7 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await withPaidPlan(host);
 
   await host.route(/\/host\/events\/\d+\/approval$/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -101,6 +109,7 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await withPaidPlan(host);
 
   await host.getByRole("button", { name: /^Who can join/ }).click();
   const protect = host.getByRole("switch", { name: "Password protect this event" });

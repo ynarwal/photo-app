@@ -5,6 +5,7 @@ import type { EventRow } from "./expiry";
 import type { OwnedEvent } from "./host";
 import { SHARE_ORIGIN, badRequest, escapeHtml, html, qrSvg } from "./html";
 import { NOINDEX_TAG, WRAPPERS, parseWrapper } from "./wrapper";
+import { hasPaidFeatures, paidPlanOnly } from "./plans";
 
 export type Reveal = { mode: "now" } | { mode: "at"; at: number } | { mode: "never" };
 export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
@@ -61,6 +62,7 @@ export async function setReveal(request: Request, env: Env, event: OwnedEvent): 
   const form = await request.formData().catch(() => null);
   const reveal = form ? parseRevealForm(form) : null;
   if (!reveal) return badRequest("Choose when guests see photos, and pick a date and time if you chose one.");
+  if (reveal.mode !== "now" && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await env.DB.prepare("UPDATE events SET reveal_mode = ?, reveal_at = ? WHERE id = ?")
     .bind(reveal.mode, reveal.mode === "at" ? reveal.at : null, event.id)
     .run();

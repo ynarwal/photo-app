@@ -122,14 +122,22 @@ export function DangerGroup({ event }: { event: OwnedEvent }) {
 
 export function SettingsGroup({ event }: { event: OwnedEvent }) {
   const isEveryoneAdding = event.just_me !== 1;
+  const hasHostControls = hasPaidFeatures(event.plan);
   return (
     <div class="settings-group">
       <h2 class="section-label">Settings</h2>
       <div class="group" id="settings-card">
         <SettingRow sheet="details-sheet" icon={EXTEND_ICON} title="Name and date" value={formatEventDate(event.event_date)} />
-        <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} />
-        <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} />
-        {isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
+        {hasHostControls ? <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} /> : null}
+        {hasHostControls ? <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} /> : null}
+        {hasHostControls && isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
+        {hasHostControls ? null : (
+          <div class="setting-row paid-only" id="paid-host-controls">
+            {raw(LOCK_ICON)}
+            <span class="title">Approval, password, invite-only and reveal</span>
+            <span class="plan-stamp">Paid plan</span>
+          </div>
+        )}
         {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they’re in" value={onOff(event.faces_enabled === 1)} /> : null}
         <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
       </div>
@@ -139,6 +147,7 @@ export function SettingsGroup({ event }: { event: OwnedEvent }) {
 
 export function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: OwnedEvent; invited: string[]; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
   const isEveryoneAdding = event.just_me !== 1;
+  const hasHostControls = hasPaidFeatures(event.plan);
   return (
     <div id="settings-sheets">
       <SettingSheet id="details-sheet" title="Name and date">
@@ -152,23 +161,27 @@ export function SettingsSheets({ event, invited, hasPhotos, challenges }: { even
           <ChallengeSection eventId={event.id} challenges={challenges} />
         </SettingSheet>
       ) : null}
-      <SettingSheet id="join-sheet" title="Who can join">
-        <SwitchForm
-          event={event}
-          path="invite-only"
-          cls="invite-only"
-          field="invite_only"
-          label="Invite-only"
-          checked={event.invite_only === 1}
-          note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
-        />
-        {event.invite_only ? <InviteSection event={event} invited={invited} /> : null}
-        <PasswordForm event={event} />
-      </SettingSheet>
-      <SettingSheet id="reveal-sheet" title="When guests see photos">
-        <RevealForm eventId={event.id} columns={event} />
-      </SettingSheet>
-      {isEveryoneAdding ? (
+      {hasHostControls ? (
+        <SettingSheet id="join-sheet" title="Who can join">
+          <SwitchForm
+            event={event}
+            path="invite-only"
+            cls="invite-only"
+            field="invite_only"
+            label="Invite-only"
+            checked={event.invite_only === 1}
+            note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
+          />
+          {event.invite_only ? <InviteSection event={event} invited={invited} /> : null}
+          <PasswordForm event={event} />
+        </SettingSheet>
+      ) : null}
+      {hasHostControls ? (
+        <SettingSheet id="reveal-sheet" title="When guests see photos">
+          <RevealForm eventId={event.id} columns={event} />
+        </SettingSheet>
+      ) : null}
+      {hasHostControls && isEveryoneAdding ? (
         <SettingSheet id="approval-sheet" title="Approve photos first">
           <SwitchForm
             event={event}
