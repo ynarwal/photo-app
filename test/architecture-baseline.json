@@ -12,7 +12,6 @@
     "src/checkout.tsx",
     "src/demo.tsx",
     "src/expiry.ts",
-    "src/host-new-event.tsx",
     "src/host-review.tsx",
     "src/invites.ts",
     "src/photo-files.ts",

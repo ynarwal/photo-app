@@ -1,28 +1,13 @@
 import { ownedEvent, sessionEmail, type OwnedEvent } from "./core/host-session";
-import { findHostEvents } from "./core/queries";
-import { renderPage } from "./core/layout";
 import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
 import { challengeHandler } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_PATH_PATTERN, setReveal } from "./reveal";
 import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
 import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsPage, qrFile, setKitLine } from "./print-kit";
-import { HostHomePage } from "./host-home";
-import { newEventPage } from "./host-new-event";
 import { renderHostEventPage } from "./features/host-event-page";
 import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
 import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
-
-export async function hostHome(request: Request, env: Env): Promise<Response> {
-  const email = await sessionEmail(request, env);
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  return renderPage(<HostHomePage email={email} events={await findHostEvents(env, email)} />);
-}
-
-export async function newEventForm(request: Request, env: Env): Promise<Response> {
-  if (!(await sessionEmail(request, env))) return Response.redirect(new URL("/login", request.url).href, 302);
-  return newEventPage();
-}
 
 const HOST_EVENT_ID = /^\/host\/events\/(\d+)/;
 

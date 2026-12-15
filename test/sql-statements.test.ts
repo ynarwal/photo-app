@@ -91,7 +91,7 @@ describe("SQL statements in src", () => {
 
   it("finds the literal statements", () => {
     expect(statements.length).toBeGreaterThan(100);
-    expect(statements.some((statement) => statement.file === "src/host-new-event.tsx" && statement.sql.startsWith("INSERT INTO events"))).toBe(true);
+    expect(statements.some((statement) => statement.file === "src/features/host-home/queries.ts" && statement.sql.startsWith("INSERT INTO events"))).toBe(true);
   });
 
   it("compiles every literal statement against the migrated schema", async () => {
