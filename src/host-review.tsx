@@ -38,6 +38,25 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
   );
 }
 
+// Photos from guests past the plan's guest limit: only the host and the guest who added each one see them.
+export function HeldCard({ event, held, limit }: { event: OwnedEvent; held: PendingPhoto[]; limit: number }) {
+  return (
+    <div class="card review held">
+      <h2>Held for you ({formatCount(held.length)})</h2>
+      <p class="note">
+        These came from guests who joined after your plan’s {formatCount(limit)} guests. Only you and the guest who added each photo can see it.
+      </p>
+      {held.map((p) => (
+        <div class="pending-photo held-photo">
+          <img src={`/e/${event.share_token}/photos/${p.id}/thumb`} alt="" width="56" height="56" loading="lazy" decoding="async" />
+          <span>{p.guest_name}</span>
+          <strong class="held-stamp">Held</strong>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ReportedCard({ event, reported }: { event: OwnedEvent; reported: ReportedPhoto[] }) {
   return (
     <div class="card review reported">

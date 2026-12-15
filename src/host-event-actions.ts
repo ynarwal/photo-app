@@ -53,7 +53,7 @@ export async function setApproval(request: Request, env: Env, event: OwnedEvent)
 export async function coverPhotos(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const offset = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("offset") ?? "0", 10) || 0);
   const rows = (
-    await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?")
+    await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?")
       .bind(event.id, COVER_PAGE_SIZE + 1, offset)
       .all<{ id: string }>()
   ).results;

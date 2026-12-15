@@ -81,19 +81,19 @@ async function eventBody(event: OpenEvent, name: string, isHost: boolean, isPrev
       "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
     ).bind(gid, event.id),
     env.DB.prepare(
-      "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
+      "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND held = 0 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
     ).bind(event.id, everyone ? 1 : 0, gid),
     photosStatement(env, event, name, gid, everyone, sort, by, mine, null, null),
     metaStatement(env, event, gid, everyone, by, mine, null),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
-      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT COUNT(*) FROM guestbook WHERE event_id = events.id) AS notes, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND (?1 = 1 OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT COUNT(*) FROM guestbook WHERE event_id = events.id) AS notes, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ((?1 = 1 AND held = 0) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
     ).bind(everyone ? 1 : 0, gid, event.id),
     challengesStatement(env, event.id, gid, everyone),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND approved = 1 AND (?2 = 1 OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
+      "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND approved = 1 AND ((?2 = 1 AND held = 0) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
   ]);

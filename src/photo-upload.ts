@@ -3,7 +3,7 @@ import { eventHost } from "./auth";
 import { badRequest, notFound } from "./html";
 import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { downloadName } from "./photos";
-import { countGuest } from "./plans";
+import { countGuest, countUploader } from "./plans";
 
 export const KNOWN_PHOTO_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/known$/;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
@@ -72,6 +72,7 @@ export async function uploadPhoto(request: Request, env: Env, token: string): Pr
 
   const pending = event.approval_required === 1 && !isHost;
   const gid = existingGuestId ?? crypto.randomUUID();
+  const visibility = isHost ? "shown" : await countUploader(env, event.id, gid);
   const findCopy = () =>
     env.DB.prepare("SELECT id, approved, content_type FROM photos WHERE event_id = ? AND content_hash = ?")
       .bind(event.id, contentHash)
@@ -102,8 +103,8 @@ export async function uploadPhoto(request: Request, env: Env, token: string): Pr
       await Promise.all(puts);
       const [inserted] = await env.DB.batch([
         env.DB.prepare(
-          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size, width, height, takenAt),
+          "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).bind(id, event.id, name, original.type, Date.now(), albumId, gid, pending ? 0 : 1, contentHash, original.size, width, height, takenAt, visibility === "held" ? 1 : 0),
         uploaderRow(id),
       ]);
       // Lost the race: our uploader row matched nothing, so the winner needs one.
@@ -123,7 +124,6 @@ export async function uploadPhoto(request: Request, env: Env, token: string): Pr
     }
   }
   if (needsUploaderRow) await uploaderRow(id).run();
-  if (!isHost) await countGuest(env, event.id, gid).run();
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;

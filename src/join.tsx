@@ -9,7 +9,7 @@ export type JoinDetails = { date: string; photos: number; cover: string | null; 
 // The guest's own photos always count; everyone's only once revealed.
 export async function loadJoinDetails(env: Env, event: EventRow, guestId: string): Promise<JoinDetails> {
   const everyone = isRevealed(await loadReveal(env, event.id));
-  const isVisible = "((approved = 1 AND ?1 = 1) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
+  const isVisible = "((approved = 1 AND held = 0 AND ?1 = 1) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
   const row = await env.DB.prepare(
     `SELECT welcome_note AS note,
       (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND ${isVisible}) AS photos,

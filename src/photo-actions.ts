@@ -111,7 +111,7 @@ export async function coverPhoto(request: Request, env: Env, token: string, id: 
   if (!event) return notFound();
   const host = await eventHost(request, env, event);
   if (!host) return badRequest("Only the host can choose the cover photo.", 403);
-  const changed = await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM photos WHERE id = ? AND event_id = ? AND approved = 1)")
+  const changed = await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM photos WHERE id = ? AND event_id = ? AND approved = 1 AND held = 0)")
     .bind(id, host.eventId, id, host.eventId)
     .run();
   if (changed.meta.changes === 0) return notFound();

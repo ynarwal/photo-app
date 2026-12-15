@@ -3,7 +3,7 @@ import { zipLength, zipStream, type ZipEntry } from "./zip";
 import { SELECTION_MAX } from "./event-body";
 import { eventHost } from "./auth";
 import { notFound } from "./html";
-import { findEvent, guestId, takePreloadedPhoto, type OpenEvent } from "./access";
+import { findEvent, guestId, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./access";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./photos";
@@ -21,13 +21,13 @@ export async function canView(request: Request, env: Env, event: OpenEvent, id: 
     preloaded !== undefined
       ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
       : await env.DB.prepare(
-          "SELECT photos.approved, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
+          "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
         )
           .bind(id, event.id, gid)
-          .first<{ approved: number; guest_id: string | null; content_type: string; is_co_uploader: number } & RevealColumns>();
+          .first<PreloadedPhoto & RevealColumns>();
   if (!photo) return null;
   const allowed = { contentType: photo.content_type };
-  const isPublic = photo.approved === 1 && isRevealed(parseReveal(photo));
+  const isPublic = photo.approved === 1 && photo.held === 0 && isRevealed(parseReveal(photo));
   if (isPublic) return allowed;
   const isUploader = gid !== null && gid === photo.guest_id;
   if (isUploader || photo.is_co_uploader === 1) return allowed;
@@ -72,7 +72,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
   }
   const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND (? = 1 OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
+    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND ((? = 1 AND held = 0) OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
   )
     .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
     .all<{ id: string; guest_name: string; content_type: string; at: number }>();

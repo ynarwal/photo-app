@@ -137,7 +137,7 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
     .all<Subscriber>();
   for (const sub of subs.results) {
     const fresh = await env.DB.prepare(
-      `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND created_at > ?2
+      `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND held = 0 AND created_at > ?2
         AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
       ORDER BY created_at DESC, rowid DESC`,
     )
@@ -186,7 +186,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
     .all<RecapSubscriber>();
   for (const sub of subs.results) {
     const starred = await env.DB.prepare(
-      "SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?",
+      "SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?",
     )
       .bind(sub.event_id, RECAP_THUMBS)
       .all<{ id: string }>();

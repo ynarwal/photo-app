@@ -127,6 +127,53 @@ describe("event plans", () => {
     expect(await planText(row!.id, host)).toBe("Made before pricing · 1 guest");
   });
 
+  it("holds photos from guests past a free event's 10 guests for the host", async () => {
+    const { id, token, host } = await createEvent("plans-held@example.com");
+    const firstTen = Array.from({ length: 10 }, (_, i) => guest(token, `First${i}`));
+    for (const cookie of firstTen) expect((await upload(token, cookie)).status).toBe(201);
+    const late = guest(token, "Late");
+    const lateUpload = await upload(token, late);
+    expect(lateUpload.status).toBe(201);
+    const heldId = ((await lateUpload.json()) as { id: string }).id;
+    const early = firstTen[0]!;
+    const laterId = ((await (await upload(token, early)).json()) as { id: string }).id;
+
+    const get = (path: string, cookie: string) => exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } });
+    const page = async (cookie: string) => (await get(`/e/${token}`, cookie)).text();
+    expect(await page(late)).toContain(heldId);
+    expect(await page(early)).not.toContain(heldId);
+    expect(await page(firstTen[1]!)).toContain(laterId);
+    for (const kind of ["thumb", "display", "original", "comments"]) {
+      expect((await get(`/e/${token}/photos/${heldId}/${kind}`, early)).status, kind).toBe(404);
+    }
+    expect((await get(`/e/${token}/photos/${heldId}/thumb`, late)).status).toBe(200);
+    expect((await get(`/e/${token}/photos/${heldId}/thumb`, host)).status).toBe(200);
+    const zip = await (await get(`/e/${token}/photos.zip`, early)).arrayBuffer();
+    expect(new TextDecoder("latin1").decode(zip)).not.toContain(heldId.slice(0, 8));
+    expect(new TextDecoder("latin1").decode(zip)).toContain(laterId.slice(0, 8));
+    expect(await (await get(`/e/${token}/slideshow/photos`, early)).text()).not.toContain(heldId);
+    expect(await (await get(`/e/${token}/slideshow/photos`, host)).text()).not.toContain(heldId);
+
+    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    expect(hostPage).toContain("Held for you (1)");
+    expect(hostPage).toContain(`/e/${token}/photos/${heldId}/thumb`);
+    expect(hostPage).toContain(`<strong class="held-stamp">Held</strong>`);
+  });
+
+  it("never holds photos on an event made before pricing", async () => {
+    const token = crypto.randomUUID().replace(/-/g, "");
+    await env.DB.prepare(
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES ('plans-old-held@example.com', 'Old party', '2026-06-01', ?, ?, ?)",
+    )
+      .bind(token, Date.now(), Date.now() + 86400_000)
+      .run();
+    const guests = Array.from({ length: 11 }, (_, i) => guest(token, `Old${i}`));
+    const ids: string[] = [];
+    for (const cookie of guests) ids.push(((await (await upload(token, cookie)).json()) as { id: string }).id);
+    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: guests[0]! } })).text();
+    for (const photoId of ids) expect(page).toContain(photoId);
+  });
+
   it("forgets counted guests when the event expires", async () => {
     const { id, token } = await createEvent("plans-expiry@example.com");
     expect((await upload(token, guest(token, "Ivy"))).status).toBe(201);
