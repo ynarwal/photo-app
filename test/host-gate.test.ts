@@ -264,3 +264,84 @@ describe("photo review behind the host event gate", () => {
     expect((await call("POST", `/host/events/-1/reports/${PHOTO}/keep`, owner)).status).toBe(404);
   });
 });
+
+const CHALLENGE_ACTIONS = ["/challenges", "/challenges/1/up", "/challenges/1/down", "/challenges/1/remove"];
+
+describe("the photo challenge routes behind the host event gate", () => {
+  it("sends a form to sign in when there is no session", async () => {
+    const id = await makeEvent();
+    for (const action of CHALLENGE_ACTIONS) {
+      const res = await call("POST", `/host/events/${id}${action}`);
+      expect(res.status, action).toBe(302);
+      expect(res.headers.get("location"), action).toBe(`${ORIGIN}/login`);
+    }
+  });
+
+  it("404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    for (const action of CHALLENGE_ACTIONS) {
+      expect((await call("POST", `/host/events/${id}${action}`, other)).status, action).toBe(404);
+      expect((await call("POST", `/host/events/${MISSING_ID}${action}`, owner)).status, action).toBe(404);
+    }
+  });
+
+  it("lets the owner add a prompt and 404s a challenge that isn't there", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    const added = await exports.default.fetch(`${ORIGIN}/host/events/${id}/challenges`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { cookie: owner, "content-type": "application/x-www-form-urlencoded" },
+      body: "name=The+cake",
+    });
+    expect(added.status).toBe(303);
+    expect(added.headers.get("location")).toBe(`/host/events/${id}#challenges`);
+    for (const action of ["up", "down", "remove"]) {
+      expect((await call("POST", `/host/events/${id}/challenges/987654321/${action}`, owner)).status, action).toBe(404);
+    }
+  });
+
+  it("404s a wrong action word and an id that isn't digits, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const suffix of ["/challenges/1/sideways", "/challenges/1/UP", "/challenges/abc/up", "/challenges/-1/remove", "/challenges/1/", "/challenges/1"]) {
+        expect((await call("POST", `/host/events/${id}${suffix}`, cookie)).status, suffix).toBe(404);
+      }
+    }
+  });
+
+  it("404s HEAD, GET, a trailing slash and the wrong method", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const action of CHALLENGE_ACTIONS) {
+        expect((await call("HEAD", `/host/events/${id}${action}`, cookie)).status, `HEAD ${action}`).toBe(404);
+        expect((await call("GET", `/host/events/${id}${action}`, cookie)).status, `GET ${action}`).toBe(404);
+        expect((await call("PUT", `/host/events/${id}${action}`, cookie)).status, `PUT ${action}`).toBe(404);
+        expect((await call("POST", `/host/events/${id}${action}/`, cookie)).status, `${action}/`).toBe(404);
+      }
+    }
+  });
+
+  it("404s a percent-encoded path, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const action of CHALLENGE_ACTIONS) {
+        const encoded = `/${encode(action.slice(1))}`;
+        expect((await call("POST", `/host/events/${id}${encoded}`, cookie)).status, encoded).toBe(404);
+        expect((await call("POST", `/host/events/${encode(String(id))}${action}`, cookie)).status, action).toBe(404);
+      }
+    }
+  });
+
+  it("404s an id that isn't digits", async () => {
+    const owner = await signIn(OWNER);
+    for (const action of CHALLENGE_ACTIONS) {
+      expect((await call("POST", `/host/events/abc${action}`, owner)).status, action).toBe(404);
+    }
+  });
+});
