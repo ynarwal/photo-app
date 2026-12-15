@@ -1,9 +1,7 @@
 {
   "import-cycle": [],
   "storage-outside-queries": [
-    "src/checkout.tsx",
     "src/demo.tsx",
-    "src/expiry.ts",
-    "src/plans.ts"
+    "src/expiry.ts"
   ]
 }

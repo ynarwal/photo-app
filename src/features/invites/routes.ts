@@ -4,7 +4,7 @@ import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { INVITE_COOKIE, inviteLinkGate } from "../../core/access";
 import { EMAIL_PATTERN, FROM_ADDRESS, emailBody } from "../../core/email";
 import { SHARE_ORIGIN, badRequest, notFound } from "../../core/html";
-import { hasPaidFeatures, paidPlanOnly } from "../../plans";
+import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
 import { emailPage } from "./views";
 

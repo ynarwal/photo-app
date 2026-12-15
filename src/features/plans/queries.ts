@@ -1,0 +1,64 @@
+import { DAY_MS, EVENT_LIFETIME_MS, type Plan } from "../../core/event";
+import { FREE_LIMIT, NEAR_FREE_LIMIT, PAID_TIERS, type Tier } from "./tiers";
+
+const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
+
+// A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
+export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
+  return env.DB.prepare("INSERT OR IGNORE INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now());
+}
+
+export async function countAndRankGuest(env: Env, eventId: number, guestId: string): Promise<{ plan: Plan; ahead: number } | undefined> {
+  const [, ranked] = await env.DB.batch([
+    countGuest(env, eventId, guestId),
+    env.DB.prepare(
+      `SELECT plan, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1
+          AND rowid < (SELECT rowid FROM event_guests WHERE event_id = ?1 AND guest_id = ?2)) AS ahead
+        FROM events WHERE id = ?1`,
+    ).bind(eventId, guestId),
+  ]);
+  return ranked!.results[0] as { plan: Plan; ahead: number } | undefined;
+}
+
+export type LimitEvent = { id: number; name: string; wrapper: string; host_email: string };
+
+// Claims the email in the same write that checks the count, so two guests arriving together can't both send it.
+function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_at" | "past_limit_emailed_at", minGuests: number) {
+  return env.DB.prepare(
+    `UPDATE events SET ${column} = ?3 WHERE id = ?1 AND plan = 'free' AND ${column} IS NULL
+      AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) >= ?2
+      RETURNING id, name, wrapper, host_email`,
+  ).bind(eventId, minGuests, Date.now());
+}
+
+export async function claimLimitEmails(env: Env, eventId: number): Promise<{ near: LimitEvent[]; past: LimitEvent[] }> {
+  const [near, past] = await env.DB.batch<LimitEvent>([
+    claimLimitEmail(env, eventId, "near_limit_emailed_at", NEAR_FREE_LIMIT),
+    claimLimitEmail(env, eventId, "past_limit_emailed_at", FREE_LIMIT + 1),
+  ]);
+  return { near: near!.results, past: past!.results };
+}
+
+export type Payment = { eventId: number; tier: Tier };
+
+// Moves the event up to the paid tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
+// Only ever moves up, so a repeated or late webhook changes nothing.
+export async function upgradeEvent(env: Env, { eventId, tier }: Payment): Promise<void> {
+  const lowerPlans: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
+  const placeholders = lowerPlans.map(() => "?").join(", ");
+  await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE events SET plan = ?2,
+        expires_at = MAX(COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}), created_at + ${PAID_EVENT_LIFETIME_MS}),
+        warned_60_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_60_at END,
+        warned_80_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_80_at END
+        WHERE id = ?1 AND plan IN (${placeholders})`,
+    ).bind(eventId, tier.plan, ...lowerPlans),
+    env.DB.prepare(
+      `UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
+        AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
+        AND guest_id IN (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
+          AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)`,
+    ).bind(eventId, tier.plan, tier.guests),
+  ]);
+}

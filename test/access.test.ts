@@ -114,7 +114,8 @@ const COVERED_ROUTES = [
   "DEMO_PATH_PATTERN",
   "POST /host/events/:id{[0-9]+}/reveal",
   "POST /host/events/:id{[0-9]+}/wrapper",
-  "UPGRADE_PATH_PATTERN",
+  "GET /host/events/:id{[0-9]+}/upgrade",
+  "POST /host/events/:id{[0-9]+}/upgrade",
 ];
 
 let aId = 0;

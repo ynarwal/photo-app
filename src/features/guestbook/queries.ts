@@ -1,4 +1,4 @@
-import { countGuest } from "../../plans";
+import { countGuest } from "../plans";
 
 export type AudioType = "audio/webm" | "audio/mp4" | "audio/ogg";
 type MessageRow = { id: string; guest_name: string; body: string | null; audio_type: AudioType | null; duration_s: number | null; created_at: number };

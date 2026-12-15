@@ -1,7 +1,7 @@
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "../../core/event";
 import type { PreloadedPhoto } from "../../core/queries";
 import type { RevealColumns } from "../../core/reveal";
-import { countGuest } from "../../plans";
+import { countGuest } from "../plans";
 
 export type PhotoCopy = { id: string; approved: number; content_type: string };
 export type ZipPhoto = { id: string; guest_name: string; content_type: string; at: number };

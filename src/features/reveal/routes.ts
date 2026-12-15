@@ -3,7 +3,7 @@ import type { AppEnv } from "../../core/feature";
 import { badRequest } from "../../core/html";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import type { Reveal } from "../../core/reveal";
-import { hasPaidFeatures, paidPlanOnly } from "../../plans";
+import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { saveReveal } from "./queries";
 
 export const routes = new Hono<AppEnv>();

@@ -10,12 +10,12 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
-import { GUEST_LIMITS, hasPaidFeatures, planLine } from "../../plans";
+import { GUEST_LIMITS, UPGRADE_CSS, UpgradeCard, UpgradeSheet, planLine } from "../plans";
+import { hasPaidFeatures } from "../../core/event";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
 import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "../photo-review";
-import { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "../../checkout";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {

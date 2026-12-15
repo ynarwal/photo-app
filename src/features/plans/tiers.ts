@@ -1,0 +1,56 @@
+import { formatCount } from "../../core/html";
+import type { Plan } from "../../core/event";
+
+export const FREE_LIMIT = 10;
+export const NEAR_FREE_LIMIT = 8;
+
+export const GUEST_LIMITS: Record<Plan, number | null> = {
+  before_pricing: null,
+  free: FREE_LIMIT,
+  guests_25: 25,
+  guests_50: 50,
+  guests_100: 100,
+  guests_250: 250,
+  guests_500: 500,
+};
+
+type PaidPlan = Exclude<Plan, "before_pricing" | "free">;
+export type Tier = { plan: PaidPlan; guests: number; cents: number };
+
+export const PAID_TIERS: Tier[] = [
+  { plan: "guests_25", guests: 25, cents: 249 },
+  { plan: "guests_50", guests: 50, cents: 749 },
+  { plan: "guests_100", guests: 100, cents: 1749 },
+  { plan: "guests_250", guests: 250, cents: 4499 },
+  { plan: "guests_500", guests: 500, cents: 6999 },
+];
+
+// Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
+export const PRICE_LIST: { guests: number; label: string }[] = [
+  { guests: FREE_LIMIT, label: "Free" },
+  ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.cents) })),
+];
+
+export function price(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+type Offer = Tier & { due: number };
+
+// The tiers above the event's plan, each priced at the difference from what the host already paid.
+// Events made before pricing keep everything free, so they get no offers.
+export function upgradeOffers(plan: Plan): Offer[] {
+  if (plan === "before_pricing") return [];
+  const current = PAID_TIERS.find((tier) => tier.plan === plan);
+  const paidCents = current?.cents ?? 0;
+  const currentGuests = current?.guests ?? 0;
+  return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: tier.cents - paidCents }));
+}
+
+// "Free · 3 of 10 guests". Events made before pricing have no limit, so they keep the plain count.
+export function planLine(plan: Plan, counted: number, plainCount: string): string {
+  const limit = GUEST_LIMITS[plan];
+  if (limit === null) return `Made before pricing · ${plainCount}`;
+  const label = plan === "free" ? "Free" : "Paid";
+  return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
+}

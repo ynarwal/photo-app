@@ -4,7 +4,6 @@ import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
 import { hostRoute } from "./host";
-import { stripeWebhook } from "./checkout";
 import { guestId } from "./core/event";
 import { findEvent, preloadOpenEvent } from "./core/queries";
 import { sessionEmail } from "./core/host-session";
@@ -102,7 +101,7 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response | nu
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 
-  const hostResponse = await hostRoute(request, env, HOST_EVENT_PAGE_PARTS);
+  const hostResponse = await hostRoute(request, env);
   if (hostResponse) return hostResponse;
 
   const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(path);
@@ -165,7 +164,6 @@ app.get("/sitemap.xml", (c) => {
 app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
-app.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 app.all("/", async (c) => html(landingPage((await sessionEmail(c.req.raw, c.env)) !== null, new URL(c.req.url).origin)));
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);

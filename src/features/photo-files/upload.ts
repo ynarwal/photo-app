@@ -4,7 +4,7 @@ import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
-import { countUploader, emailHostAtLimits } from "../../plans";
+import { countUploader, emailHostAtLimits } from "../plans";
 import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
