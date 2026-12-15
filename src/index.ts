@@ -26,7 +26,6 @@ import {
   notFound,
   withSecurityHeaders,
 } from "./core/html";
-import { INVITE_LINK_PATH_PATTERN, INVITE_OPEN_PATH_PATTERN, openInvite, requestInviteLink } from "./invites";
 import { accessRoute, inviteGate } from "./core/access";
 import { FEATURES } from "./features";
 import type { AppEnv } from "./core/feature";
@@ -99,12 +98,7 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response | nu
   const demoMatch = DEMO_PATH_PATTERN.exec(path);
   if (demoMatch) return demoRoute(request, env, demoMatch);
 
-  const inviteOpenMatch = INVITE_OPEN_PATH_PATTERN.exec(path);
-  if (inviteOpenMatch && request.method === "GET") return openInvite(env, inviteOpenMatch[1]!);
-
   env = await preloadOpenEvent(rawEnv, request, path);
-  const inviteLinkMatch = INVITE_LINK_PATH_PATTERN.exec(path);
-  if (inviteLinkMatch && request.method === "POST") return requestInviteLink(request, env, inviteLinkMatch[1]!);
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 

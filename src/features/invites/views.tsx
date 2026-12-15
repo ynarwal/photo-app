@@ -1,0 +1,46 @@
+import type { OwnedEvent } from "../../core/host-session";
+import { escapeHtml, html } from "../../core/html";
+import { STYLES } from "../../pages/styles";
+
+export function emailPage(title: string, lead: string): Response {
+  return html(`<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<body class="host auth">
+<header class="appbar"><h1>${escapeHtml(title)}</h1></header>
+<main>
+<p>${escapeHtml(lead)}</p>
+</main>
+</body>
+</html>`);
+}
+
+export function InviteSection({ event, invited }: { event: OwnedEvent; invited: string[] }) {
+  return (
+    <>
+      <form method="post" action={`/host/events/${event.id}/invites`} class="invite-add">
+        <label>
+          Invite a guest <input type="email" name="email" autocapitalize="off" required autocomplete="off" />
+        </label>
+        <button type="submit">
+          Send invitation
+        </button>
+      </form>
+      {invited.length ? (
+        <ul class="invited">
+          {invited.map((email) => (
+            <li>
+              <span>{email}</span>
+              <form method="post" action={`/host/events/${event.id}/invites/remove`}>
+                <input type="hidden" name="email" value={email} />
+                <button type="submit" class="danger" aria-label={`Remove ${email}`}>
+                  Remove
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </>
+  );
+}

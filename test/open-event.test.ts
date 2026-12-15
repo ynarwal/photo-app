@@ -3,7 +3,7 @@ import type { OpenEvent } from "../src/core/queries";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const ACCESS_FILE = "../src/core/queries.ts";
-const INVITES_FILE = "../src/invites.ts";
+const INVITES_FILE = "../src/features/invites/queries.ts";
 const LOOKUP_CLAUSE = /WHERE\s+share_token\s*=\s*\?/i;
 const BRAND_BUILD = /<OpenEvent>|as\s+OpenEvent\b|satisfies\s+OpenEvent\b/;
 // The invite link request finds invite-only events, which never become an OpenEvent.
@@ -28,7 +28,7 @@ describe("open event", () => {
     expect(strayLines(SOURCE_FILES)).toEqual([]);
   });
 
-  it("keeps the allowed invite query in src/invites.ts, once", () => {
+  it("keeps the allowed invite query in src/features/invites/queries.ts, once", () => {
     for (const query of ALLOWED_INVITE_QUERIES) {
       expect(SOURCE_FILES[INVITES_FILE]!.split(query).length - 1, query).toBe(1);
     }

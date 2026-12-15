@@ -4,7 +4,6 @@
     "src/checkout.tsx",
     "src/demo.tsx",
     "src/expiry.ts",
-    "src/invites.ts",
     "src/plans.ts"
   ]
 }

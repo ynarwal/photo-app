@@ -106,6 +106,18 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
 }
 
+// In front of the invite link request, which inviteGate's form posts to, so no gate stops it.
+// Hono also routes a percent-encoded path there, which the legacy route never matched, so that meets eventGate's gates and 404.
+export function inviteLinkGate(): MiddlewareHandler<{ Bindings: Env }> {
+  return async (c, next) => {
+    const path = new URL(c.req.url).pathname;
+    const wasEncoded = c.req.path !== path;
+    if (!wasEncoded) return next();
+    const env = await preloadOpenEvent(c.env, c.req.raw, path);
+    return (await inviteGate(c.req.raw, env, path)) ?? (await passwordGate(c.req.raw, env, path)) ?? notFound();
+  };
+}
+
 // The same gates legacyFetch runs, in the same order, then the event itself on c.var.event.
 // The token comes from the path as sent, because Hono decodes it and the gates must see what findEvent sees.
 export function eventGate(checks = { password: true }): MiddlewareHandler<EventEnv> {

@@ -157,3 +157,107 @@ describe("the email page of an invite-only event", () => {
     expect(spy).not.toHaveBeenCalled();
   });
 });
+
+const encode = (text: string) => [...text].map((ch) => `%${ch.charCodeAt(0).toString(16)}`).join("");
+const send = (method: string, path: string, cookie = "") => exports.default.fetch(`${ORIGIN}${path}`, { method, headers: { cookie }, redirect: "manual" });
+
+async function inviteGuest(id: number, inviteToken: string) {
+  await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?)").bind(id, "edge@example.com", inviteToken, Date.now()).run();
+  return `invite=${inviteToken}`;
+}
+
+async function lock(id: number) {
+  await env.DB.prepare("UPDATE events SET password_hash = 'x', password_salt = 'y' WHERE id = ?").bind(id).run();
+}
+
+describe("a personal invite link", () => {
+  it("opens only with GET on the path as sent, while the event is live", async () => {
+    const token = "2a".repeat(16);
+    const id = await makeEvent("invites-edge@example.com", token, "aaaaaaaa-2222-0000-0000-000000000001");
+    const inviteToken = "a2".repeat(16);
+    await inviteGuest(id, inviteToken);
+
+    const opened = await get(`/i/${inviteToken}`);
+    expect(opened.status).toBe(303);
+    expect(opened.headers.get("location")).toBe(`/e/${token}`);
+    expect(opened.headers.get("set-cookie")).toBe(`invite=${inviteToken}; Path=/e/${token}; Max-Age=7776000; HttpOnly; Secure; SameSite=Lax`);
+
+    const refused = [
+      ["HEAD", `/i/${inviteToken}`],
+      ["POST", `/i/${inviteToken}`],
+      ["PUT", `/i/${inviteToken}`],
+      ["GET", `/i/${inviteToken}/`],
+      ["GET", `/i/${inviteToken.toUpperCase()}`],
+      ["GET", `/i/${inviteToken.slice(1)}`],
+      ["GET", `/i/${encode(inviteToken)}`],
+      ["GET", `/i/%${inviteToken.charCodeAt(0).toString(16)}${inviteToken.slice(1)}`],
+      ["GET", `/i/${"0".repeat(32)}`],
+    ];
+    for (const [method, path] of refused) {
+      const res = await send(method!, path!);
+      expect(res.status, `${method} ${path}`).toBe(404);
+      expect(res.headers.get("set-cookie"), `${method} ${path}`).toBeNull();
+    }
+
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
+    expect((await get(`/i/${inviteToken}`)).status).toBe(404);
+  });
+});
+
+describe("asking for a personal link again", () => {
+  it("answers only POST on the path as sent, and refuses everything else as the event's other routes do", async () => {
+    const token = "2b".repeat(16);
+    const id = await makeEvent("invites-edge@example.com", token, "bbbbbbbb-2222-0000-0000-000000000002");
+    const invite = await inviteGuest(id, "b2".repeat(16));
+    const sent = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    const ask = (path: string, cookie = "") => post(path, cookie, { email: "edge@example.com" });
+
+    const refused = [
+      ["GET", `/e/${token}/invite-link`],
+      ["HEAD", `/e/${token}/invite-link`],
+      ["PUT", `/e/${token}/invite-link`],
+      ["POST", `/e/${token}/invite-link/`],
+      ["POST", `/e/${token.toUpperCase()}/invite-link`],
+      ["POST", `/e/${encode(token)}/invite-link`],
+      ["POST", `/e/${token}/invite-${encode("link")}`],
+    ];
+    for (const [method, path] of refused) {
+      const res = method === "POST" ? await ask(path!) : await send(method!, path!);
+      expect(res.status, `${method} ${path}`).toBe(404);
+    }
+    expect((await ask(`/e/${token}/invite-${encode("link")}`, invite)).status).toBe(404);
+    expect(sent).not.toHaveBeenCalled();
+
+    await lock(id);
+    expect((await ask(`/e/${token}/invite-link`)).status).toBe(200);
+    expect(sent).toHaveBeenCalledTimes(1);
+    const lockedEncoded = await ask(`/e/${token}/invite-${encode("link")}`, invite);
+    expect(lockedEncoded.status).toBe(401);
+    expect(await lockedEncoded.text()).toBe("Password required.");
+    expect((await ask(`/e/${encode(token)}/invite-link`, invite)).status).toBe(404);
+    expect((await send("GET", `/e/${token}/invite-link`, invite)).status).toBe(401);
+    expect(sent).toHaveBeenCalledTimes(1);
+
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
+    expect((await ask(`/e/${token}/invite-link`)).status).toBe(404);
+    expect(sent).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a password-protected event that isn't invite-only with the password check", async () => {
+    const token = "2c".repeat(16);
+    const id = await makeEvent("invites-edge@example.com", token, "cccccccc-2222-0000-0000-000000000003");
+    await env.DB.prepare("UPDATE events SET invite_only = 0 WHERE id = ?").bind(id).run();
+    const sent = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    expect((await post(`/e/${token}/invite-link`, "", { email: "edge@example.com" })).status).toBe(404);
+    expect((await post(`/e/${token}/invite-${encode("link")}`, "", { email: "edge@example.com" })).status).toBe(404);
+
+    await lock(id);
+    expect((await post(`/e/${token}/invite-link`, "", { email: "edge@example.com" })).status).toBe(404);
+    const encoded = await post(`/e/${token}/invite-${encode("link")}`, "", { email: "edge@example.com" });
+    expect(encoded.status).toBe(401);
+    expect(await encoded.text()).toBe("Password required.");
+    expect((await send("PUT", `/e/${token}/invite-link`)).status).toBe(401);
+    expect((await send("HEAD", `/e/${token}/invite-link`)).status).toBe(401);
+    expect(sent).not.toHaveBeenCalled();
+  });
+});
