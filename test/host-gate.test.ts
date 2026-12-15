@@ -1,0 +1,110 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+
+const ORIGIN = "https://example.com";
+const OWNER = "gate-owner@example.com";
+const MISSING_ID = 987654321;
+
+async function hash(token: string) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function signIn(email: string) {
+  const token = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+    .bind(await hash(token), email, Date.now() + 3600_000)
+    .run();
+  return `session=${token}`;
+}
+
+async function makeEvent() {
+  const row = await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Gate party', '2026-06-01', ?, ?) RETURNING id",
+  )
+    .bind(OWNER, crypto.randomUUID().replace(/-/g, ""), Date.now())
+    .first<{ id: number }>();
+  return row!.id;
+}
+
+function call(method: string, path: string, cookie = "") {
+  return exports.default.fetch(`${ORIGIN}${path}`, { method, redirect: "manual", headers: cookie ? { cookie } : {} });
+}
+
+const PAGES = ["", "/cover-photos"];
+const ACTIONS = ["/details", "/welcome", "/checklist", "/just-me", "/approval", "/download-link", "/password", "/faces", "/revoke"];
+
+const encode = (text: string) => [...text].map((ch) => `%${ch.charCodeAt(0).toString(16)}`).join("");
+
+describe("the host event gate", () => {
+  it("404s a page and sends a form to sign in when there is no session", async () => {
+    const id = await makeEvent();
+    for (const page of PAGES) {
+      expect((await call("GET", `/host/events/${id}${page}`)).status, page).toBe(404);
+    }
+    for (const action of ACTIONS) {
+      const res = await call("POST", `/host/events/${id}${action}`);
+      expect(res.status, action).toBe(302);
+      expect(res.headers.get("location"), action).toBe(`${ORIGIN}/login`);
+    }
+  });
+
+  it("404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    for (const [method, suffix] of [...PAGES.map((page) => ["GET", page]), ...ACTIONS.map((action) => ["POST", action])]) {
+      expect((await call(method!, `/host/events/${id}${suffix}`, other)).status, `${method} ${suffix}`).toBe(404);
+      expect((await call(method!, `/host/events/${MISSING_ID}${suffix}`, owner)).status, `${method} ${suffix}`).toBe(404);
+    }
+  });
+
+  it("gives the owner the page and the cover photos", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    const page = await call("GET", `/host/events/${id}`, owner);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("Gate party");
+    const covers = await call("GET", `/host/events/${id}/cover-photos`, owner);
+    expect(await covers.json()).toEqual({ ids: [], more: false });
+  });
+
+  it("404s HEAD, a trailing slash and the wrong method before looking at the session", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const page of PAGES) {
+        const res = await call("HEAD", `/host/events/${id}${page}`, cookie);
+        expect(res.status, `HEAD ${page}`).toBe(404);
+        expect(await res.text(), `HEAD ${page}`).toBe("");
+      }
+      expect((await call("GET", `/host/events/${id}/`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/details/`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/cover-photos`, cookie)).status).toBe(404);
+      expect((await call("GET", `/host/events/${id}/details`, cookie)).status).toBe(404);
+      expect((await call("PUT", `/host/events/${id}/faces`, cookie)).status).toBe(404);
+    }
+  });
+
+  it("404s a percent-encoded path, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      expect((await call("GET", `/host/events/${encode(String(id))}`, cookie)).status).toBe(404);
+      expect((await call("GET", `/host/events/${id}/cover-${encode("photos")}`, cookie)).status).toBe(404);
+      for (const action of ACTIONS) {
+        const encoded = `/${encode(action.slice(1))}`;
+        expect((await call("POST", `/host/events/${id}${encoded}`, cookie)).status, encoded).toBe(404);
+        expect((await call("POST", `/host/events/${encode(String(id))}${action}`, cookie)).status, action).toBe(404);
+      }
+    }
+  });
+
+  it("404s an id that isn't digits", async () => {
+    const owner = await signIn(OWNER);
+    expect((await call("GET", "/host/events/abc", owner)).status).toBe(404);
+    expect((await call("POST", "/host/events/-1/faces", owner)).status).toBe(404);
+  });
+});
