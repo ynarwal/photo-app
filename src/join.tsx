@@ -1,6 +1,5 @@
-import { raw } from "hono/html";
 import type { EventRow } from "./expiry";
-import { formatEventDate, photoCount } from "./html";
+import { formatEventDate, photoCount, raw, type SafeHtml } from "./html";
 import { Layout, renderPage } from "./layout";
 import { isRevealed, loadReveal } from "./reveal";
 
@@ -33,7 +32,7 @@ body.join main form { border: 0; padding: 0; margin: var(--space-sm) 0 0; text-a
 `;
 
 // One layout for the three screens before a guest is in. Without `details` it shows only a title.
-export function joinScreen(look: { title: string; head: string }, lead: string, form: string, details: JoinDetails | null, status = 200): Promise<Response> {
+export function joinScreen(look: { title: string; head: SafeHtml }, lead: string, form: SafeHtml,details: JoinDetails | null, status = 200): Promise<Response> {
   const lines = (details?.note ?? "").split(/\r?\n/);
   return renderPage(
     <Layout title={look.title} bodyClass="event join" css={JOIN_CSS} head={raw(look.head)}>

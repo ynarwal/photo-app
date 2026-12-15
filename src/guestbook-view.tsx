@@ -1,5 +1,4 @@
-import { raw } from "hono/html";
-import { trusted } from "./html";
+import { raw, styleText, trusted } from "./html";
 import { DELETE_ICON, MIC_ICON, PEN_ICON } from "./icons";
 import { clientScriptUrl } from "./client-scripts";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./guestbook";
@@ -64,7 +63,7 @@ const OPEN_FROM_HASH = trusted('if (location.hash === "#guestbook") document.bod
 export function Guestbook({ token, isHost }: { token: string; isHost: boolean }) {
   return (
     <>
-      <style>{raw(GUESTBOOK_CSS)}</style>
+      <style>{raw(styleText(GUESTBOOK_CSS))}</style>
       <script dangerouslySetInnerHTML={{ __html: OPEN_FROM_HASH }} />
       <section id="guestbook" aria-labelledby="guestbook-title" data-token={token} data-host={isHost ? "1" : "0"} data-voice-max={String(VOICE_MAX_SECONDS)}>
         <div class="gb-head">

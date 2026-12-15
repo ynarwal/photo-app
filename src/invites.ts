@@ -4,7 +4,7 @@ import { emailBody } from "./email";
 import { EVENT_LIVE } from "./expiry";
 import type { OwnedEvent } from "./host";
 import { joinScreen } from "./join";
-import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags } from "./html";
+import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags, safeHtml } from "./html";
 import { STYLES } from "./pages/styles";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;
@@ -102,11 +102,11 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   if (await eventHost(request, env, event)) return null;
   const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
   if (!isEventPage) return notFound();
-  const form = `<form method="post" action="/e/${match[1]}/invite-link">
+  const form = safeHtml`<form method="post" action="/e/${escapeHtml(match[1]!)}/invite-link">
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email" autofocus></label>
 <button type="submit">Email me my link</button>
 </form>`;
-  return joinScreen({ title: APP_NAME, head: `<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
+  return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
 }
 
 function emailPage(title: string, lead: string): Response {

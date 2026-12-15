@@ -1,6 +1,5 @@
-import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
-import { contentSecurityPolicy } from "./html";
+import { DOCTYPE, contentSecurityPolicy, raw, safeHtml, styleText, type SafeHtml } from "./html";
 import { STYLESHEET_URL } from "./pages/styles";
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
@@ -9,7 +8,7 @@ type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: strin
 export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
   return (
     <>
-      {raw("<!DOCTYPE html>")}
+      {raw(DOCTYPE)}
       <html lang="en">
         <head>
           <meta charset="utf-8" />
@@ -18,7 +17,7 @@ export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
           <title>{title}</title>
           {head}
           <link rel="stylesheet" href={STYLESHEET_URL} />
-          {css ? <style>{raw(css)}</style> : null}
+          {css ? <style>{raw(styleText(css))}</style> : null}
         </head>
         <body class={bodyClass}>{children}</body>
       </html>
@@ -52,7 +51,7 @@ export async function renderPage(page: Child, status = 200): Promise<Response> {
   return new Response(pageSyntax(body), { status, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
-const BODY_MARKER = "<!--page-body-->";
+const BODY_MARKER = safeHtml`<!--page-body-->`;
 
 // Sends everything up to the body at once so the browser can fetch styles and scripts while `body` is still being built.
 export async function streamPage(layout: (children: Child) => { toString(): string | Promise<string> }, body: Promise<Child>): Promise<Response> {
@@ -78,27 +77,26 @@ export async function streamPage(layout: (children: Child) => { toString(): stri
   return new Response(stream, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": policy } });
 }
 
-// `lead` and `content` are trusted markup, as the callers have always passed.
-export function renderAuthPage(title: string, heading: string, lead: string, content: string, status = 200): Promise<Response> {
+export function renderAuthPage(title: string, heading: string, lead: string, content: SafeHtml, status = 200): Promise<Response> {
   return renderPage(
     <Layout title={title} bodyClass="auth">
       <p class="wordmark">Photos</p>
       <h1>{heading}</h1>
-      <p>{raw(lead)}</p>
+      <p>{lead}</p>
       {raw(content)}
     </Layout>,
     status,
   );
 }
 
-export function renderHostAuthPage(title: string, lead: string, content: string, status = 200): Promise<Response> {
+export function renderHostAuthPage(title: string, lead: string, content: SafeHtml, status = 200): Promise<Response> {
   return renderPage(
     <Layout title={title} bodyClass="host auth">
       <header class="appbar">
         <h1>{title}</h1>
       </header>
       <main>
-        <p>{raw(lead)}</p>
+        <p>{lead}</p>
         {raw(content)}
       </main>
     </Layout>,

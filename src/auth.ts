@@ -1,5 +1,6 @@
 import { emailBody } from "./email";
 import { renderHostAuthPage } from "./layout";
+import { safeHtml } from "./html";
 
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 const LOGIN_LIMIT_WINDOW_MS = 60 * 60 * 1000;
@@ -68,7 +69,7 @@ async function findSessionEmail(request: Request, env: Env): Promise<string | nu
 }
 
 export function loginPage(): Promise<Response> {
-  return renderHostAuthPage("Sign in", "We’ll email you a link to manage your events.", `<form method="post" action="/login">
+  return renderHostAuthPage("Sign in", "We’ll email you a link to manage your events.", safeHtml`<form method="post" action="/login">
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
@@ -81,7 +82,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
   const popupReply = (status: number, message: string) => Response.json({ ok: status === 200, message }, { status });
   if (!EMAIL_PATTERN.test(email)) {
     if (isPopup) return popupReply(400, "Please enter a valid email address.");
-    return renderHostAuthPage("Sign in", "Please enter a valid email address.", `<p><a href="/login">Try again</a></p>`, 400);
+    return renderHostAuthPage("Sign in", "Please enter a valid email address.", safeHtml`<p><a href="/login">Try again</a></p>`, 400);
   }
 
   const now = Date.now();
@@ -97,7 +98,7 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
   if (isOverLimit) {
     const message = "Too many sign-in emails requested. Please wait an hour and try again.";
     if (isPopup) return popupReply(429, message);
-    return renderHostAuthPage("Sign in", message, `<p><a href="/login">Try again later</a></p>`, 429);
+    return renderHostAuthPage("Sign in", message, safeHtml`<p><a href="/login">Try again later</a></p>`, 429);
   }
   await env.DB.prepare("INSERT INTO login_attempts (ip, attempted_at) VALUES (?, ?)").bind(ip, now).run();
 
@@ -125,10 +126,10 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
   });
   if (!sent.ok) {
     if (isPopup) return popupReply(502, "We couldn’t send the email. Please try again.");
-    return renderHostAuthPage("Sign in", "We couldn’t send the email. Please try again.", `<p><a href="/login">Try again</a></p>`, 502);
+    return renderHostAuthPage("Sign in", "We couldn’t send the email. Please try again.", safeHtml`<p><a href="/login">Try again</a></p>`, 502);
   }
   if (isPopup) return popupReply(200, "We sent you a sign-in link.");
-  return renderHostAuthPage("Check your email", "We sent you a sign-in link.", `<p><a href="/login">Use a different email</a></p>`);
+  return renderHostAuthPage("Check your email", "We sent you a sign-in link.", safeHtml`<p><a href="/login">Use a different email</a></p>`);
 }
 
 export async function verifyLogin(request: Request, env: Env): Promise<Response> {
@@ -139,7 +140,7 @@ export async function verifyLogin(request: Request, env: Env): Promise<Response>
     .bind(Date.now(), await hashToken(token), Date.now())
     .first<{ email: string }>();
   if (!row) {
-    return renderHostAuthPage("Link expired", "This link is invalid, expired or already used.", `<p><a href="/login">Try again</a></p>`, 400);
+    return renderHostAuthPage("Link expired", "This link is invalid, expired or already used.", safeHtml`<p><a href="/login">Try again</a></p>`, 400);
   }
 
   const session = await createSession(env, row.email);

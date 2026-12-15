@@ -1,6 +1,6 @@
 import { eventHost, getCookie, toHex } from "./auth";
 import { EVENT_COLUMNS, EVENT_LIVE, ATTEMPT_WINDOW_MS, type EventRow } from "./expiry";
-import { badRequest, escapeHtml, notFound } from "./html";
+import { badRequest, escapeHtml, notFound, safeHtml } from "./html";
 import { joinScreen } from "./join";
 import { guestHead } from "./wrapper";
 import type { RevealColumns } from "./reveal";
@@ -176,9 +176,10 @@ async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | n
 }
 
 function passwordPrompt(event: LockedEvent, error: string, status: number): Promise<Response> {
-  const form = `<form method="post" action="/e/${event.share_token}/password">
-${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-<label>Password <input type="password" name="password" maxlength="${PASSWORD_MAX}" required autocomplete="current-password" autofocus></label>
+  const alert = error ? safeHtml`<p role="alert">${escapeHtml(error)}</p>` : safeHtml``;
+  const form = safeHtml`<form method="post" action="/e/${escapeHtml(event.share_token)}/password">
+${alert}
+<label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus></label>
 <button type="submit">Continue</button>
 </form>`;
   return joinScreen({ title: event.name, head: guestHead(event) }, "This event is password protected.", form, null, status);

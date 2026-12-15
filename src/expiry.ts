@@ -2,7 +2,7 @@ import { newShareToken, type OpenEvent } from "./access";
 import { EMAIL_PATTERN, FROM_ADDRESS, randomToken } from "./auth";
 import { emailBody } from "./email";
 import type { OwnedEvent } from "./host";
-import { SHARE_ORIGIN, badRequest, formatCount, formatEventDate, notFound, photoCount } from "./html";
+import { SHARE_ORIGIN, badRequest, escapeHtml, formatCount, formatEventDate, notFound, photoCount, safeHtml, type SafeHtml } from "./html";
 import { renderAuthPage } from "./layout";
 import { REVEALED_SQL } from "./reveal";
 
@@ -53,12 +53,12 @@ function expiryDate(event: EventRow): string {
   return new Date(event.expires_at).toISOString().slice(0, 10);
 }
 
-export function expirySheet(event: EventRow, now = Date.now()): string {
-  if (event.expires_at - now > EXPIRY_WARNING_DAYS * DAY_MS) return "";
-  return `<dialog id="expiry-sheet" class="sheet" aria-labelledby="expiry-title">
+export function expirySheet(event: EventRow, now = Date.now()): SafeHtml {
+  if (event.expires_at - now > EXPIRY_WARNING_DAYS * DAY_MS) return safeHtml``;
+  return safeHtml`<dialog id="expiry-sheet" class="sheet" aria-labelledby="expiry-title">
 <div class="sheet-header"><h2 id="expiry-title">Photos will be deleted</h2><button type="button" id="expiry-close" class="text">Close</button></div>
-<p class="hint">These photos will be deleted on ${formatEventDate(expiryDate(event), now)}. Download them before then.</p>
-<a id="expiry-download" class="button" href="/e/${event.share_token}/photos.zip" download>Download all</a>
+<p class="hint">These photos will be deleted on ${escapeHtml(formatEventDate(expiryDate(event), now))}. Download them before then.</p>
+<a id="expiry-download" class="button" href="/e/${escapeHtml(event.share_token)}/photos.zip" download>Download all</a>
 </dialog>`;
 }
 
@@ -123,7 +123,7 @@ export async function subscribeDigest(request: Request, env: Env, event: OpenEve
 export async function unsubscribeDigest(request: Request, env: Env, token: string): Promise<Response> {
   if (request.method !== "GET" && request.method !== "POST") return notFound();
   await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
-  return renderAuthPage("Unsubscribed", "You’re unsubscribed", "You won’t get any more photo emails for this event.", "");
+  return renderAuthPage("Unsubscribed", "You’re unsubscribed", "You won’t get any more photo emails for this event.", safeHtml``);
 }
 
 type Subscriber = { wrapper: string; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };

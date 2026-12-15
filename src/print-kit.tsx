@@ -1,5 +1,4 @@
-import { raw } from "hono/html";
-import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg } from "./html";
+import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg, raw } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage } from "./layout";
 import { WRAPPERS, parseWrapper } from "./wrapper";

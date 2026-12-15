@@ -1,6 +1,5 @@
-import { raw } from "hono/html";
 import { sessionEmail } from "./auth";
-import { HOST_MANIFEST_PATH, installHead } from "./html";
+import { HOST_MANIFEST_PATH, installHead, raw } from "./html";
 import { clientScriptUrl } from "./client-scripts";
 import { Layout, renderPage, SheetHeader } from "./layout";
 import { newShareToken } from "./access";
