@@ -30,6 +30,8 @@ html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family
 #join .hint { margin: 0; font-size: 1.125rem; }
 #join .title { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; }
 #join .title .name { margin: 0; min-width: 0; }
+#join .title .logo { flex: none; display: block; max-width: 96px; max-height: 40px; width: auto; height: auto; object-fit: contain; }
+#empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; object-fit: contain; }
 #frame-counter { flex: none; padding: 6px 10px; border-radius: 6px; background: #000; color: #ffd23f; font: 700 1.125rem/1 ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
 #card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
@@ -51,6 +53,7 @@ export type SlideshowDocumentProps = {
   wrapper: Wrapper;
   samplePhotoIds: string[] | null;
   albums?: { id: number; name: string }[];
+  logoSrc?: string | null;
 };
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
@@ -58,6 +61,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
   const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${WRAPPERS[p.wrapper].fill}; }\n#join { border-left: 8px solid ${WRAPPERS[p.wrapper].fill}; }`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
+  const logo = p.logoSrc ? <img class="logo" src={p.logoSrc} alt="" /> : null;
   return renderPage(
     <>
       {raw(DOCTYPE)}
@@ -77,6 +81,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div class="slide"></div>
           </div>
           <div id="empty" hidden>
+            {logo}
             <p class="name">{p.name}</p>
             <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
             <p class="first">Be the first to add a photo</p>
@@ -91,6 +96,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
               <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
               <div>
                 <div class="title">
+                  {logo}
                   <p class="name">{p.name}</p>
                   <span id="frame-counter" role="img" aria-label="0 photos" hidden>
                     000
@@ -101,6 +107,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             </div>
           </div>
           <div id="card" hidden>
+            {logo}
             <p class="name">{p.name}</p>
             <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
             <p class="scan">{p.hint}</p>
