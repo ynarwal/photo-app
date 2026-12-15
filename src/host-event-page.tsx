@@ -15,7 +15,7 @@ import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 import { HOST_EVENT_CSS } from "./host-event-css";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
 import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "./host-review";
-import { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "./checkout";
+import { UPGRADE_CSS, UPGRADE_PATH_PATTERN, UpgradeCard, UpgradeSheet } from "./checkout";
 import type { OwnedEvent } from "./host";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
@@ -35,6 +35,7 @@ export type HostEventProps = {
   hasPhotos: boolean;
   downloadSent: boolean;
   paymentConfirming: boolean;
+  openUpgrade: boolean;
   challenges: { id: number; name: string }[];
 };
 
@@ -187,7 +188,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
+function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
@@ -215,7 +216,7 @@ function HostEventPage({ event, stats, pending, held, reported, invited, hasPhot
         <div class="cover-grid" id="cover-grid"></div>
       </dialog>
       <QrSheet event={event} />
-      <UpgradeSheet event={event} />
+      <UpgradeSheet event={event} openOnLoad={openUpgrade} />
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {pending.length ? <ReviewSheet event={event} /> : null}
       {pending.length ? <ReviewDeleteSheet event={event} /> : null}
@@ -257,8 +258,9 @@ export async function hostEventPage(request: Request, env: Env, event: OwnedEven
   const query = new URL(request.url).searchParams;
   const downloadSent = query.get("download") === "sent";
   const paymentConfirming = query.get("checkout") === "done";
+  const openUpgrade = UPGRADE_PATH_PATTERN.test(new URL(request.url).pathname);
   const challenges = await hostChallenges(env, event.id);
   return renderPage(
-    <HostEventPage event={event} stats={stats} pending={pending} held={held} reported={reported} invited={invited} hasPhotos={hasPhotos} lastPhotoAt={lastPhotoAt} downloadSent={downloadSent} paymentConfirming={paymentConfirming} challenges={challenges} />,
+    <HostEventPage event={event} stats={stats} pending={pending} held={held} reported={reported} invited={invited} hasPhotos={hasPhotos} lastPhotoAt={lastPhotoAt} downloadSent={downloadSent} paymentConfirming={paymentConfirming} openUpgrade={openUpgrade} challenges={challenges} />,
   );
 }

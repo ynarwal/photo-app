@@ -386,6 +386,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/checklist`],
       ["POST", `/host/events/${aId}/kit-line`],
       ["POST", `/host/events/${aId}/upgrade`],
+      ["GET", `/host/events/${aId}/upgrade`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
@@ -559,6 +560,10 @@ describe("a visitor with no session", () => {
       expect(res.location).toBe(`${ORIGIN}/login`);
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
+    const upgradeLink = await call("GET", `/host/events/${aId}/upgrade`);
+    expect(upgradeLink.status).toBe(302);
+    expect(upgradeLink.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent(`/host/events/${aId}/upgrade`)}`);
+    expect(upgradeLink.text).not.toContain(SECRET_NAME);
     await eventAUnchanged();
   });
 });

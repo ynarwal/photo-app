@@ -67,6 +67,39 @@ describe("upgrading a free event", () => {
     ]);
   });
 
+  it("opens the tier list when the signed-in host follows the link from the limit emails", async () => {
+    const { id, host } = await createFreeEvent("checkout-link@example.com");
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}/upgrade`, { headers: { cookie: host } });
+    expect(res.status).toBe(200);
+    const page = await res.text();
+    expect(page).toMatch(/<dialog id="upgrade-sheet"[^>]* data-open-on-load=""/);
+    expect(page).toContain('<span class="title">Up to 25 guests</span>');
+    const plain = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(plain).not.toContain("data-open-on-load");
+  });
+
+  it("sends a signed-out visitor to sign in and back, without revealing the event", async () => {
+    const { id } = await createFreeEvent("checkout-link-out@example.com");
+    const missing = id + 100000;
+    for (const eventId of [id, missing]) {
+      const res = await exports.default.fetch(`${ORIGIN}/host/events/${eventId}/upgrade`, { redirect: "manual" });
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent(`/host/events/${eventId}/upgrade`)}`);
+      expect(await res.text()).not.toContain("Checkout party");
+    }
+    const login = await (await exports.default.fetch(`${ORIGIN}/login?next=${encodeURIComponent(`/host/events/${id}/upgrade`)}`)).text();
+    expect(login).not.toContain("Checkout party");
+    expect(login).toContain(`<input type="hidden" name="next" value="/host/events/${id}/upgrade">`);
+  });
+
+  it("gives another host 404 on the upgrade link", async () => {
+    const { id } = await createFreeEvent("checkout-link-owner@example.com");
+    const other = await signIn("checkout-link-other@example.com");
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}/upgrade`, { headers: { cookie: other } });
+    expect(res.status).toBe(404);
+    expect(await res.text()).not.toContain("Checkout party");
+  });
+
   it("does not offer the upgrade on an event made before pricing", async () => {
     const host = await signIn("checkout-old@example.com");
     const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, 'Old', '2099-06-01', ?, ?) RETURNING id")

@@ -68,7 +68,7 @@ export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirmi
   );
 }
 
-export function UpgradeSheet({ event }: { event: OwnedEvent }) {
+export function UpgradeSheet({ event, openOnLoad }: { event: OwnedEvent; openOnLoad: boolean }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length) return null;
   const note =
@@ -76,7 +76,7 @@ export function UpgradeSheet({ event }: { event: OwnedEvent }) {
       ? "Pay once for this event. You also get the slideshow, the guestbook, host controls, and a year before it expires. You pay on Stripe."
       : "Make room for more guests. You pay only the difference from your current plan, on Stripe.";
   return (
-    <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">
+    <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
       <SheetHeader>
         <h2 id="upgrade-title">Upgrade</h2>
       </SheetHeader>

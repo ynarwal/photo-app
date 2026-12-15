@@ -62,6 +62,10 @@ export type OwnedEvent = EventRow & {
 export async function ownedEvent(request: Request, env: Env, id: string): Promise<OwnedEvent | Response> {
   const email = await sessionEmail(request, env);
   const isPage = request.method === "GET";
+  const path = new URL(request.url).pathname;
+  // The limit emails link here, so a signed-out host signs in and comes back. Any id redirects, so nothing is revealed.
+  const isUpgradeLink = isPage && UPGRADE_PATH_PATTERN.test(path);
+  if (!email && isUpgradeLink) return Response.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, request.url).href, 302);
   if (!email && isPage) return notFound();
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const event = await env.DB.prepare(
@@ -107,6 +111,7 @@ function ownedEventHandler(request: Request, env: Env, path: string): OwnedEvent
   const isGet = request.method === "GET";
   const isPost = request.method === "POST";
   if (isGet && HOST_EVENT_PATH_PATTERN.test(path)) return (event) => hostEventPage(request, env, event);
+  if (isGet && UPGRADE_PATH_PATTERN.test(path)) return (event) => hostEventPage(request, env, event);
   if (isGet && COVER_PHOTOS_PATH_PATTERN.test(path)) return (event) => coverPhotos(request, env, event);
   if (isGet && CARDS_PATH_PATTERN.test(path)) return (event) => cardsPage(request, event);
   if (isGet && QR_FILE_PATH_PATTERN.test(path)) return async (event) => qrFile(event);

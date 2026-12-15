@@ -1,6 +1,6 @@
 import { emailBody } from "./email";
 import { renderHostAuthPage } from "./layout";
-import { safeHtml } from "./html";
+import { escapeHtml, safeHtml } from "./html";
 
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 const LOGIN_LIMIT_WINDOW_MS = 60 * 60 * 1000;
@@ -68,8 +68,21 @@ async function findSessionEmail(request: Request, env: Env): Promise<string | nu
   return row?.email ?? null;
 }
 
-export function loginPage(): Promise<Response> {
-  return renderHostAuthPage("Sign in", "We’ll email you a link to manage your events.", safeHtml`<form method="post" action="/login">
+const AFTER_SIGN_IN = "/host";
+const UPGRADE_LINK = /^\/host\/events\/\d+\/upgrade$/;
+
+// Only a host page path is allowed back, so the sign-in link can't send anyone to another site.
+function returnPath(value: unknown): string {
+  const isAllowed = typeof value === "string" && UPGRADE_LINK.test(value);
+  return isAllowed ? value : AFTER_SIGN_IN;
+}
+
+export function loginPage(request: Request): Promise<Response> {
+  const next = returnPath(new URL(request.url).searchParams.get("next"));
+  const isUpgrade = next !== AFTER_SIGN_IN;
+  const lead = isUpgrade ? "Sign in to upgrade your event. We’ll email you a link." : "We’ll email you a link to manage your events.";
+  const nextField = isUpgrade ? safeHtml`<input type="hidden" name="next" value="${escapeHtml(next)}">` : safeHtml``;
+  return renderHostAuthPage("Sign in", lead, safeHtml`<form method="post" action="/login">${nextField}
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
@@ -108,7 +121,9 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
     .bind(await hashToken(token), email, Date.now() + LOGIN_TOKEN_TTL_MS, code)
     .run();
 
-  const link = `${new URL(request.url).origin}/login/verify?token=${token}`;
+  const next = returnPath(form.get("next"));
+  const nextParam = next === AFTER_SIGN_IN ? "" : `&next=${encodeURIComponent(next)}`;
+  const link = `${new URL(request.url).origin}/login/verify?token=${token}${nextParam}`;
   const sent = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
@@ -133,7 +148,8 @@ export async function sendLoginEmail(request: Request, env: Env): Promise<Respon
 }
 
 export async function verifyLogin(request: Request, env: Env): Promise<Response> {
-  const token = new URL(request.url).searchParams.get("token") ?? "";
+  const query = new URL(request.url).searchParams;
+  const token = query.get("token") ?? "";
   const row = await env.DB.prepare(
     "UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email",
   )
@@ -146,7 +162,7 @@ export async function verifyLogin(request: Request, env: Env): Promise<Response>
   const session = await createSession(env, row.email);
   return new Response(null, {
     status: 302,
-    headers: { location: "/host", "set-cookie": sessionCookie(session, SESSION_TTL_S) },
+    headers: { location: returnPath(query.get("next")), "set-cookie": sessionCookie(session, SESSION_TTL_S) },
   });
 }
 

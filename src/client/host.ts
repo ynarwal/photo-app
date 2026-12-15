@@ -13,6 +13,12 @@ if (document.cookie.split("; ").includes("event_created=1")) {
   showToast("Event created. Share the link or print the kit.");
 }
 
+const upgradeOnLoad = document.querySelector<HTMLDialogElement>("dialog[data-open-on-load]");
+if (upgradeOnLoad) {
+  history.replaceState(null, "", `/host/events/${EVENT_ID}`);
+  openSheet(upgradeOnLoad);
+}
+
 const welcomeForm = () => document.querySelector<HTMLFormElement>(".welcome-form")!;
 const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputElement;
 
