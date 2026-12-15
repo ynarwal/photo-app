@@ -1,3 +1,4 @@
+import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
 import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
 import { SHARE_ORIGIN } from "../../core/html";
 import { REVEALED_SQL } from "../../core/reveal";
@@ -26,7 +27,7 @@ export async function extendLifetime(env: Env, id: number): Promise<void> {
 }
 
 export async function downloadLink(env: Env, eventId: number): Promise<string> {
-  const row = await env.DB.prepare("SELECT download_token FROM events WHERE id = ?").bind(eventId).first<{ download_token: string | null }>();
+  const row = await env.DB.prepare("SELECT download_token FROM events WHERE id = ?").bind(eventId).first<Pick<EventsRow, "download_token">>();
   const token = row?.download_token ?? newShareToken();
   if (!row?.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ? AND download_token IS NULL").bind(token, eventId).run();
   return `${SHARE_ORIGIN}/download/${token}.zip`;
@@ -61,14 +62,14 @@ export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
 }
 
 // Newest first, leaving out the subscriber's own photos.
-export async function photosSinceDigest(env: Env, sub: Subscriber): Promise<{ id: string }[]> {
+export async function photosSinceDigest(env: Env, sub: Subscriber): Promise<Pick<PhotosRow, "id">[]> {
   const fresh = await env.DB.prepare(
     `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND held = 0 AND created_at > ?2
         AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
       ORDER BY created_at DESC, rowid DESC`,
   )
     .bind(sub.event_id, sub.last_sent_at, sub.id)
-    .all<{ id: string }>();
+    .all<Pick<PhotosRow, "id">>();
   return fresh.results;
 }
 
@@ -88,12 +89,12 @@ export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[
   return subs.results;
 }
 
-export async function starredPhotos(env: Env, eventId: number): Promise<{ id: string }[]> {
+export async function starredPhotos(env: Env, eventId: number): Promise<Pick<PhotosRow, "id">[]> {
   const starred = await env.DB.prepare(
     "SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?",
   )
     .bind(eventId, RECAP_THUMBS)
-    .all<{ id: string }>();
+    .all<Pick<PhotosRow, "id">>();
   return starred.results;
 }
 
@@ -126,7 +127,7 @@ export async function markSummarySent(env: Env, id: number, now: number): Promis
 export async function expiredEventIds(env: Env, now: number): Promise<number[]> {
   const expired = await env.DB.prepare(`SELECT id FROM events WHERE COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) <= ?`)
     .bind(now)
-    .all<{ id: number }>();
+    .all<Pick<EventsRow, "id">>();
   return expired.results.map(({ id }) => id);
 }
 
