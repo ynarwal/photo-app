@@ -11,7 +11,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the host's routes under `/host`, and `ownedEvent`, which loads an event only for its own host.
 - `src/host-home.tsx`: the host's home page listing their upcoming and past events.
-- `src/host-layout.tsx`: the app bar shared by host pages.
 - `src/host-new-event.tsx`: the new event form and creating the event.
 - `src/host-event-page.tsx`: the host's page for one event, putting its cards and sheets together.
 - `src/host-event-css.ts`: styles for the host's event page.
@@ -55,6 +54,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, and `eventGate` and `paidOnly`, the middleware that applies them to a feature's routes.
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv` and `EventEnv` for its Hono routes, the event base path, and the zip hook.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost` and the `OwnedEvent` type that prove a host owns an event, and the name a guest or host acts under.
+- `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
 - `src/core/html.ts`: HTML escaping, page responses, security headers, the QR code, web app install files and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.

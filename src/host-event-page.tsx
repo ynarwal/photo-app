@@ -12,7 +12,7 @@ import { WRAPPER_CSS, WrapperSheet } from "./wrapper";
 import { Toast } from "./core/toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 import { GUEST_LIMITS, hasPaidFeatures, planLine } from "./plans";
-import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
+import { AppBar, HOST_THEME_COLOUR } from "./core/host-layout";
 import { HOST_EVENT_CSS } from "./host-event-css";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
 import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "./host-review";

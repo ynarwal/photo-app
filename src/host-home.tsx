@@ -4,7 +4,7 @@ import { Layout, WRAPPERS, parseWrapper } from "./core/layout";
 import type { EventRow } from "./core/event";
 import { daysLeft } from "./expiry";
 import { Toast } from "./core/toast";
-import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
+import { AppBar, HOST_THEME_COLOUR } from "./core/host-layout";
 import { NewEventSheet } from "./host-new-event";
 
 export type EventCard = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
