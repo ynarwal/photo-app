@@ -10,7 +10,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
-- `src/wrapper.tsx`: the band colour picker sheet and saving the colour the host picks.
 - `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
@@ -94,6 +93,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
 - `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.
 - `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen.
+- `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
+- `src/features/wrapper/routes.ts`: saving the band colour the host picks.
+- `src/features/wrapper/queries.ts`: the D1 update for the band colour.
+- `src/features/wrapper/views.tsx`: the band colour's row in the Guest page group and its picker sheet.
 - `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, and the page, limits and sort options the sample event and the photo routes reuse.
 - `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest, upload failure reports and guest faces.
 - `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details, upload failures and face opt-ins.

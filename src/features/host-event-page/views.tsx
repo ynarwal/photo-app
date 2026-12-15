@@ -2,13 +2,12 @@ import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHAR
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { Layout, SheetHeader, parseWrapper } from "../../core/layout";
+import { Layout, SheetHeader } from "../../core/layout";
 import { daysLeft } from "../../expiry";
 import { CHALLENGE_SECTION_CSS } from "../challenges";
 import { REVEAL_CSS } from "../reveal";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts } from "../../core/feature";
-import { WRAPPER_CSS, WrapperSheet } from "../../wrapper";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
 import { GUEST_LIMITS, hasPaidFeatures, planLine } from "../../plans";
@@ -190,7 +189,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
 export function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges, parts }: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + partsCss + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
@@ -200,7 +199,7 @@ export function HostEventPage({ event, stats, pending, held, reported, invited, 
         <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         {held.length ? <HeldCard event={event} held={held} limit={GUEST_LIMITS[event.plan] ?? 0} /> : null}
-        <GuestPageGroup event={event} challenges={challenges} />
+        <GuestPageGroup event={event} challenges={challenges} parts={parts} />
         <SettingsGroup event={event} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
         <DangerGroup event={event} />
@@ -220,7 +219,6 @@ export function HostEventPage({ event, stats, pending, held, reported, invited, 
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {pending.length ? <ReviewSheet event={event} /> : null}
       {pending.length ? <ReviewDeleteSheet event={event} /> : null}
-      <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />
       {parts.map((part) => part.sheet?.(event))}
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>

@@ -1,12 +1,6 @@
-import { SheetHeader, WRAPPERS, type Wrapper } from "./core/layout";
-import type { OwnedEvent } from "./core/host-session";
-import { badRequest } from "./core/html";
-
-export const WRAPPER_PATH_PATTERN = /^\/host\/events\/(\d+)\/wrapper$/;
-
-function isWrapper(value: unknown): value is Wrapper {
-  return typeof value === "string" && Object.hasOwn(WRAPPERS, value);
-}
+import { CHEVRON_ICON, PALETTE_ICON } from "../../icons";
+import { raw } from "../../core/html";
+import { SheetHeader, WRAPPERS, type Wrapper } from "../../core/layout";
 
 export const WRAPPER_CSS = `
 .swatch { flex: none; display: block; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); }
@@ -19,6 +13,20 @@ export const WRAPPER_CSS = `
 
 function Swatch({ wrapper }: { wrapper: Wrapper }) {
   return <span class="swatch" style={`background: ${WRAPPERS[wrapper].fill}`} aria-hidden="true" />;
+}
+
+// The same markup as the host event page's other setting rows.
+export function WrapperRow({ wrapper }: { wrapper: Wrapper }) {
+  return (
+    <button type="button" class="secondary setting-row" data-sheet="wrapper-sheet" id="wrapper-change">
+      {raw(PALETTE_ICON)}
+      <span class="title">Colour</span>
+      <span class="value">
+        <span id="wrapper-name">{WRAPPERS[wrapper].label}</span>
+      </span>
+      {raw(CHEVRON_ICON)}
+    </button>
+  );
 }
 
 export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: Wrapper }) {
@@ -38,12 +46,4 @@ export function WrapperSheet({ eventId, wrapper }: { eventId: number; wrapper: W
       </form>
     </dialog>
   );
-}
-
-export async function setWrapper(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const form = await request.formData().catch(() => null);
-  const wrapper = form?.get("wrapper");
-  if (!isWrapper(wrapper)) return badRequest("Choose one of the colours.");
-  await env.DB.prepare("UPDATE events SET wrapper = ? WHERE id = ?").bind(wrapper, event.id).run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
