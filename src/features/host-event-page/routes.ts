@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../../core/feature";
+import type { AppEnv, HostEventPageParts } from "../../core/feature";
 import { FROM_ADDRESS } from "../../core/email";
 import { badRequest } from "../../core/html";
 import { renderPage } from "../../core/layout";
@@ -8,7 +8,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken, randomToken } 
 import { downloadLink } from "../../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { hasPaidFeatures, paidPlanOnly } from "../../plans";
-import { eventStats } from "../../stats";
+import { eventStats } from "../stats";
 import { hostChallenges } from "../../challenges";
 import { UPGRADE_PATH_PATTERN } from "../../checkout";
 import { CHECKLIST_ITEMS } from "./settings";
@@ -32,7 +32,7 @@ const COVER_PAGE_SIZE = 30;
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event));
+routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts));
 routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.env, c.var.event));
 routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
 routes.post("/welcome", ownedEventGate(), (c) => setWelcome(c.req.raw, c.env, c.var.event));
@@ -45,7 +45,7 @@ routes.post("/faces", ownedEventGate(), (c) => setFaces(c.req.raw, c.env, c.var.
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
 
 // Also renders GET /host/events/:id/upgrade, which opens the upgrade sheet, until checkout moves into a feature.
-export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
   const { lastPhotoAt, pending, held, reported, invited } = await loadPageData(env, event);
   const stats = await eventStats(env, event.id);
   const url = new URL(request.url);
@@ -64,6 +64,7 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
       paymentConfirming: url.searchParams.get("checkout") === "done",
       openUpgrade: UPGRADE_PATH_PATTERN.test(url.pathname),
       challenges,
+      parts,
     }),
   );
 }

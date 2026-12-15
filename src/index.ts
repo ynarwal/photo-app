@@ -28,11 +28,11 @@ import {
 } from "./expiry";
 
 export { formatEventDate } from "./core/html";
-export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
+const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 
 const ROBOTS_TXT = `User-agent: *
 Allow: /$
@@ -68,7 +68,7 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 
-  const hostResponse = await hostRoute(request, env);
+  const hostResponse = await hostRoute(request, env, HOST_EVENT_PAGE_PARTS);
   if (hostResponse) return hostResponse;
 
   const unsubscribeMatch = UNSUBSCRIBE_PATH_PATTERN.exec(path);
@@ -114,8 +114,10 @@ app.onError((error, c) => {
 
 app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);
+  c.set("hostEventPageParts", HOST_EVENT_PAGE_PARTS);
   await next();
 });
+
 app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/sitemap.xml", (c) => {
@@ -128,7 +130,9 @@ app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
 app.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
-for (const feature of FEATURES) app.route(feature.basePath, feature.routes);
+for (const feature of FEATURES) {
+  if (feature.routes) app.route(feature.basePath, feature.routes);
+}
 app.all("*", (c) => legacyFetch(c.req.raw, c.env));
 
 async function runFeatureJobs(env: Env): Promise<void> {

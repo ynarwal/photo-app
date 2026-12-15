@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StatsCard, type EventStats } from "../src/stats";
+import { StatsCard, type EventStats } from "../src/features/stats";
 import { formatCount, photoCount } from "../src/core/html";
 
 describe("formatCount", () => {

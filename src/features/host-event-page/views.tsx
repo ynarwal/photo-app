@@ -1,16 +1,16 @@
-import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, NOTE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
+import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader, parseWrapper } from "../../core/layout";
 import { daysLeft } from "../../expiry";
-import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "../../messages";
 import { CHALLENGE_SECTION_CSS } from "../../challenges";
 import { REVEAL_CSS } from "../../reveal";
 import type { OwnedEvent } from "../../core/host-session";
+import type { HostEventPageParts } from "../../core/feature";
 import { WRAPPER_CSS, WrapperSheet } from "../../wrapper";
 import { Toast } from "../../core/toast";
-import { StatsCard, type EventStats } from "../../stats";
+import { StatsCard, type EventStats } from "../stats";
 import { GUEST_LIMITS, hasPaidFeatures, planLine } from "../../plans";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
@@ -38,6 +38,7 @@ type HostEventProps = {
   paymentConfirming: boolean;
   openUpgrade: boolean;
   challenges: { id: number; name: string }[];
+  parts: HostEventPageParts[];
 };
 
 function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean }) {
@@ -81,7 +82,7 @@ function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: Ev
   );
 }
 
-function ShareGroup({ event, downloadSent }: { event: OwnedEvent; downloadSent: boolean }) {
+function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloadSent: boolean; parts: HostEventPageParts[] }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <div class="sharecard">
@@ -107,10 +108,7 @@ function ShareGroup({ event, downloadSent }: { event: OwnedEvent; downloadSent: 
           {raw(QR_ICON)}
           Show QR code
         </button>
-        <button type="button" class="secondary action" id="messages">
-          {raw(NOTE_ICON)}
-          Messages
-        </button>
+        {parts.map((part) => part.shareAction?.(event))}
         {hasPaidFeatures(event.plan) ? (
           <button type="button" class="secondary action" id="slideshow-open" data-sheet="slideshow-sheet">
             {raw(SLIDESHOW_ICON)}
@@ -189,16 +187,17 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges }: HostEventProps) {
+export function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges, parts }: HostEventProps) {
+  const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + partsCss + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
         <UpgradeCard event={event} confirming={paymentConfirming} />
         <Checklist event={event} hasPhotos={hasPhotos} />
-        <ShareGroup event={event} downloadSent={downloadSent} />
+        <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         {held.length ? <HeldCard event={event} held={held} limit={GUEST_LIMITS[event.plan] ?? 0} /> : null}
         <GuestPageGroup event={event} challenges={challenges} />
@@ -222,19 +221,8 @@ export function HostEventPage({ event, stats, pending, held, reported, invited, 
       {pending.length ? <ReviewSheet event={event} /> : null}
       {pending.length ? <ReviewDeleteSheet event={event} /> : null}
       <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />
-      <MessagesSheet event={messageEvent(event)} />
+      {parts.map((part) => part.sheet?.(event))}
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>
   );
-}
-
-function messageEvent(event: OwnedEvent): MessageEvent {
-  return {
-    name: event.name,
-    eventDate: event.event_date,
-    link: `${SHARE_ORIGIN}/e/${event.share_token}`,
-    justMe: event.just_me === 1,
-    passwordNeeded: event.protected === 1,
-    inviteOnly: event.invite_only === 1,
-  };
 }

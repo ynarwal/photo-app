@@ -11,9 +11,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
 - `src/host-review.tsx`: approving or deleting photos waiting for review, held photos over the free limit, and reported photos.
-- `src/stats.tsx`: counting an event's photos, guests and busy hours, and the stats card on the host page.
-- `src/messages.tsx`: ready-made messages the host can copy or share: invite, reminder, last call and thank-you.
-- `src/print-kit.tsx`: the printable QR cards, table tent and welcome sign, the QR file and the kit's one-line instruction.
 - `src/wrapper.tsx`: the band colour picker sheet, the colour's CSS, and the head tags of guest pages.
 - `src/reveal.tsx`: the surprise reveal: when guests see each other's photos, the host's form, and the band and waiting page guests see.
 - `src/challenges.tsx`: photo challenges: the host's prompt list, the suggestions, and the strip guests see.
@@ -32,7 +29,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, preloading it and a photo for a request, finding a password-protected or invite-only event, checking an invite, counting password attempts, reading a session, and the only two queries that check a host owns an event: one event as an `OwnedEvent`, and the host's list of events.
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, and `eventGate` and `paidOnly`, the middleware that applies them to a feature's routes.
-- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, and the zip hook.
+- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its own host, and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
@@ -63,7 +60,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id`, and the page itself for the upgrade link, which still lives in `src/host.tsx`.
 - `src/features/host-event-page/routes.ts`: the host's event page and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
-- `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together.
+- `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, invites, password and extend, and the welcome note limits.
 - `src/features/host-event-page/styles.ts`: styles for the host's event page.
@@ -71,9 +68,18 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet.
+- `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
+- `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
+- `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
+- `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
+- `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, and the line's length limit.
+- `src/features/stats/index.ts`: the stats feature: the event's counts and the stats card, which the host event page loads and places itself, since its header shows the same counts. No routes of its own.
+- `src/features/stats/queries.ts`: counting an event's photos, guests, likes, comments, top uploaders, busy hours, time to first upload and failed uploads.
+- `src/features/stats/views.tsx`: the stats card on the host event page.
 - `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
 - `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.

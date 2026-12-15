@@ -1,10 +1,18 @@
 import type { Hono } from "hono";
+import type { Child } from "hono/jsx";
 import type { EventRow } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
 import type { ZipEntry } from "./zip";
 
-// src/index.ts puts every feature's zip files on c.var, since only it may read the registry.
-export type AppEnv = { Bindings: Env; Variables: { zipFiles: ZipFiles[] } };
+// What a feature adds to the host event page. The page places each part in FEATURES order.
+export type HostEventPageParts = {
+  css?: string;
+  shareAction?: (event: OwnedEvent) => Child;
+  sheet?: (event: OwnedEvent) => Child;
+};
+
+// src/index.ts puts every feature's zip files and page parts on c.var, since only it may read the registry.
+export type AppEnv = { Bindings: Env; Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[] } };
 
 // What eventGate puts on c.var for the handlers after it.
 export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent } };
@@ -21,10 +29,12 @@ export const HOST_EVENT_BASE_PATH = "/host/events/:id{[0-9]+}";
 // Files a feature adds to the host's photos zip, under its own folder.
 export type ZipFiles = (env: Env, event: EventRow) => Promise<ZipEntry[]>;
 
-export type Feature = {
+// A feature with no routes of its own leaves out both basePath and routes.
+type FeatureRoutes = { basePath: string; routes: Hono<AppEnv> } | { basePath?: undefined; routes?: undefined };
+
+export type Feature = FeatureRoutes & {
   name: string;
-  basePath: string;
-  routes: Hono<AppEnv>;
   zipFiles?: ZipFiles;
+  hostEventPage?: HostEventPageParts;
   scheduled?: (env: Env) => Promise<void>;
 };

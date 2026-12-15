@@ -1,4 +1,7 @@
-import { SheetHeader } from "./core/layout";
+import { NOTE_ICON } from "../../icons";
+import { SHARE_ORIGIN, raw } from "../../core/html";
+import { SheetHeader } from "../../core/layout";
+import type { OwnedEvent } from "../../core/host-session";
 
 export type MessageEvent = {
   name: string;
@@ -56,7 +59,6 @@ export function readyMessages(event: MessageEvent): ReadyMessage[] {
   ];
 }
 
-
 export const MESSAGES_CSS = `
 #messages-sheet .sheet-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 #messages-sheet .msg { margin: var(--space-md) 0 0; padding: var(--space-md) 0 0; border-top: 1px solid var(--line); }
@@ -95,4 +97,24 @@ export function MessagesSheet({ event }: { event: MessageEvent }) {
       </div>
     </dialog>
   );
+}
+
+export function MessagesButton() {
+  return (
+    <button type="button" class="secondary action" id="messages">
+      {raw(NOTE_ICON)}
+      Messages
+    </button>
+  );
+}
+
+export function messageEvent(event: OwnedEvent): MessageEvent {
+  return {
+    name: event.name,
+    eventDate: event.event_date,
+    link: `${SHARE_ORIGIN}/e/${event.share_token}`,
+    justMe: event.just_me === 1,
+    passwordNeeded: event.protected === 1,
+    inviteOnly: event.invite_only === 1,
+  };
 }
