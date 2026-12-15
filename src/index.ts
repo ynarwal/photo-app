@@ -6,6 +6,7 @@ import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
 import { hostHome, hostRoute, newEventForm } from "./host";
 import { createEvent } from "./host-new-event";
+import { stripeWebhook } from "./checkout";
 import {
   EVENT_MANIFEST_PATH_PATTERN,
   EVENT_PATH_PATTERN,
@@ -163,6 +164,7 @@ app.get("/host", (c) => hostHome(c.req.raw, c.env));
 app.get("/host/new", (c) => newEventForm(c.req.raw, c.env));
 app.post("/host", (c) => createEvent(c.req.raw, c.env));
 app.post("/logout", (c) => logout(c.req.raw, c.env));
+app.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 app.all("*", (c) => legacyFetch(c.req.raw, c.env));
 
 export default {

@@ -31,6 +31,7 @@ const COVERED_ROUTES = [
   "GET /host/new",
   "POST /host",
   "POST /logout",
+  "POST /stripe/webhook",
   "GET ${HOST_MANIFEST_PATH}",
   "GET ${WORKER_PATH}",
   "GET ${OFFLINE_PATH}",
@@ -458,6 +459,65 @@ describe("host A", () => {
     expect(list.text).toContain(A_MESSAGE);
     const audio = await call("GET", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/audio`, "guest_name=Bob");
     expect(audio).toMatchObject({ status: 200, text: "voice-bytes" });
+  });
+});
+
+async function stripeSignature(body: string, secret: string, timestamp = Math.floor(Date.now() / 1000)) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`));
+  return `t=${timestamp},v1=${Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function paidWebhook(eventId: number, plan: string) {
+  return JSON.stringify({ type: "checkout.session.completed", data: { object: { payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
+}
+
+function postWebhook(body: string, signature: string | null) {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (signature !== null) headers["stripe-signature"] = signature;
+  return exports.default.fetch(`${ORIGIN}/stripe/webhook`, { method: "POST", headers, body });
+}
+
+describe("the Stripe webhook", () => {
+  it("changes no event without Stripe's signature, and a signed one changes only the event it names", async () => {
+    const D_TOKEN = "5d".repeat(16);
+    const D_PHOTO = "5d5d5d5d-0000-0000-0000-000000000005";
+    const D_GUEST = "5d5d5d5d-0000-0000-0000-00000000005d";
+    const dId = await makeEvent("access-d@example.com", "Free party D", D_TOKEN, D_PHOTO);
+    await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(dId).run();
+    await env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(dId, D_GUEST, Date.now()).run();
+    await env.DB.prepare("UPDATE photos SET held = 1, guest_id = ? WHERE id = ?").bind(D_GUEST, D_PHOTO).run();
+    const stateOfD = () => env.DB.prepare("SELECT plan, (SELECT held FROM photos WHERE id = ?2) AS held FROM events WHERE id = ?1").bind(dId, D_PHOTO).first();
+
+    const body = paidWebhook(dId, "guests_500");
+    const stale = Math.floor(Date.now() / 1000) - 3600;
+    const refused: [string, string | null][] = [
+      [body, null],
+      [body, ""],
+      [body, "t=1,v1=00"],
+      [body, await stripeSignature(body, "whsec_wrong")],
+      [body, await stripeSignature(body, "whsec_test_stub", stale)],
+      [body, await stripeSignature(paidWebhook(aId, "guests_500"), "whsec_test_stub")],
+      [paidWebhook(aId, "guests_500"), await stripeSignature(body, "whsec_test_stub")],
+    ];
+    for (const [sent, signature] of refused) {
+      const res = await postWebhook(sent, signature);
+      expect(res.status, String(signature)).toBe(400);
+      const text = await res.text();
+      expect(text).not.toContain(SECRET_NAME);
+      expect(text).not.toContain("Free party D");
+    }
+    expect(await stateOfD()).toEqual({ plan: "free", held: 1 });
+    expect((await call("GET", `/e/${D_TOKEN}/photos/${D_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(404);
+
+    const signed = await postWebhook(body, await stripeSignature(body, "whsec_test_stub"));
+    expect(signed.status).toBe(204);
+    expect(await signed.text()).toBe("");
+    expect(await stateOfD()).toEqual({ plan: "guests_500", held: 0 });
+    expect((await call("GET", `/e/${D_TOKEN}/photos/${D_PHOTO}/thumb`, "guest_name=Bob")).status).toBe(200);
+    const planOfA = await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(aId).first<{ plan: string }>();
+    expect(planOfA!.plan).toBe("before_pricing");
+    await eventAUnchanged();
   });
 });
 

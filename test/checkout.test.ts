@@ -143,3 +143,139 @@ describe("upgrading a free event", () => {
     expect(plain).not.toContain('id="payment-confirming"');
   });
 });
+
+const WEBHOOK_SECRET = "whsec_test_stub";
+
+async function stripeSignature(body: string, secret = WEBHOOK_SECRET, timestamp = Math.floor(Date.now() / 1000)) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`));
+  return `t=${timestamp},v1=${Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function paidWebhook(eventId: number, plan: string, type = "checkout.session.completed", paymentStatus = "paid") {
+  return JSON.stringify({ id: `evt_${eventId}_${plan}`, type, data: { object: { id: "cs_test_123", payment_status: paymentStatus, metadata: { event_id: String(eventId), plan } } } });
+}
+
+async function sendWebhook(body: string, signature?: string | null) {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const sig = signature === undefined ? await stripeSignature(body) : signature;
+  if (sig !== null) headers["stripe-signature"] = sig;
+  return exports.default.fetch(`${ORIGIN}/stripe/webhook`, { method: "POST", headers, body });
+}
+
+function guest(token: string, name: string) {
+  return `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}`;
+}
+
+let bytesCount = 0;
+async function uploadPhoto(token: string, cookie: string) {
+  const body = new FormData();
+  body.append("original", new File([new Uint8Array(20 + ++bytesCount)], "a.jpg", { type: "image/jpeg" }));
+  body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
+  const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
+  expect(res.status).toBe(201);
+  return ((await res.json()) as { id: string }).id;
+}
+
+async function heldOf(photoId: string) {
+  return (await env.DB.prepare("SELECT held FROM photos WHERE id = ?").bind(photoId).first<{ held: number }>())!.held;
+}
+
+describe("the Stripe webhook", () => {
+  it("upgrades the event when Stripe confirms the payment, and shows held photos to everyone", async () => {
+    const { id, token, host } = await createFreeEvent("webhook-paid@example.com");
+    stubStripe();
+    const firstTen = Array.from({ length: 10 }, (_, i) => guest(token, `First${i}`));
+    for (const cookie of firstTen) await uploadPhoto(token, cookie);
+    const heldId = await uploadPhoto(token, guest(token, "Late"));
+    expect(await heldOf(heldId)).toBe(1);
+    const grid = async () => (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: firstTen[0]! } })).text();
+    expect(await grid()).not.toContain(heldId);
+
+    const res = await sendWebhook(paidWebhook(id, "guests_25"));
+    expect(res.status).toBe(204);
+    expect(await planOf(id)).toBe("guests_25");
+    expect(await heldOf(heldId)).toBe(0);
+    expect(await grid()).toContain(heldId);
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(page).toContain("Paid · 11 of 25 guests");
+    expect(page).not.toContain("Held for you");
+    expect(page).not.toContain('id="upgrade"');
+  });
+
+  it("rejects a webhook with a missing, wrong or stale signature, and changes nothing", async () => {
+    const { id, token } = await createFreeEvent("webhook-unsigned@example.com");
+    stubStripe();
+    for (let i = 0; i < 10; i++) await uploadPhoto(token, guest(token, `G${i}`));
+    const heldId = await uploadPhoto(token, guest(token, "Late"));
+    const body = paidWebhook(id, "guests_25");
+    const stale = Math.floor(Date.now() / 1000) - 3600;
+    for (const signature of [null, "", "v1=abc", "t=123", await stripeSignature(body, "whsec_other"), await stripeSignature(body, WEBHOOK_SECRET, stale), await stripeSignature(`${body} `)]) {
+      expect((await sendWebhook(body, signature)).status, String(signature)).toBe(400);
+    }
+    expect(await planOf(id)).toBe("free");
+    expect(await heldOf(heldId)).toBe(1);
+  });
+
+  it("upgrades once when Stripe sends the same payment twice", async () => {
+    const { id, host } = await createFreeEvent("webhook-twice@example.com");
+    const spy = stubStripe();
+    const body = paidWebhook(id, "guests_50");
+    expect((await sendWebhook(body)).status).toBe(204);
+    const before = await env.DB.prepare("SELECT * FROM events WHERE id = ?").bind(id).first();
+    expect((await sendWebhook(body)).status).toBe(204);
+    expect(await env.DB.prepare("SELECT * FROM events WHERE id = ?").bind(id).first()).toEqual(before);
+    expect(await planOf(id)).toBe("guests_50");
+    expect(spy).not.toHaveBeenCalled();
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(page).toContain("Paid · 0 of 50 guests");
+  });
+
+  it("never moves an event down or off the before-pricing plan", async () => {
+    const { id } = await createFreeEvent("webhook-down@example.com");
+    expect((await sendWebhook(paidWebhook(id, "guests_100"))).status).toBe(204);
+    expect((await sendWebhook(paidWebhook(id, "guests_25"))).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_100");
+    const old = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('webhook-old@example.com', 'Old', '2099-06-01', ?, ?) RETURNING id")
+      .bind(crypto.randomUUID().replace(/-/g, ""), Date.now())
+      .first<{ id: number }>();
+    expect((await sendWebhook(paidWebhook(old!.id, "guests_500"))).status).toBe(204);
+    expect(await planOf(old!.id)).toBe("before_pricing");
+  });
+
+  it("ignores signed events that aren't a paid checkout for a known tier", async () => {
+    const { id } = await createFreeEvent("webhook-other@example.com");
+    for (const body of [
+      paidWebhook(id, "guests_25", "checkout.session.expired"),
+      paidWebhook(id, "guests_25", "checkout.session.completed", "unpaid"),
+      paidWebhook(id, "guests_1000"),
+      paidWebhook(id, "free"),
+      "not json",
+    ]) {
+      expect((await sendWebhook(body)).status, body).toBe(204);
+    }
+    expect(await planOf(id)).toBe("free");
+  });
+
+  it("keeps holding photos of guests who are still past the new tier", async () => {
+    const { id } = await createFreeEvent("webhook-tier@example.com");
+    const guests = Array.from({ length: 26 }, () => crypto.randomUUID());
+    for (const [i, gid] of guests.entries()) {
+      await env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, gid, Date.now() + i).run();
+    }
+    const photoOf = async (gid: string) => {
+      const photoId = crypto.randomUUID();
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, held) VALUES (?, ?, 'G', 'image/jpeg', ?, ?, 1)")
+        .bind(photoId, id, Date.now(), gid)
+        .run();
+      return photoId;
+    };
+    const eleventh = await photoOf(guests[10]!);
+    const twentySixth = await photoOf(guests[25]!);
+    expect((await sendWebhook(paidWebhook(id, "guests_25"))).status).toBe(204);
+    expect(await heldOf(eleventh)).toBe(0);
+    expect(await heldOf(twentySixth)).toBe(1);
+    expect((await sendWebhook(paidWebhook(id, "guests_50"))).status).toBe(204);
+    expect(await heldOf(twentySixth)).toBe(0);
+  });
+});
