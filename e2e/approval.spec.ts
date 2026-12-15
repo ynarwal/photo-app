@@ -23,6 +23,9 @@ test("a pending photo is hidden from other guests until the host approves it", a
   await host.getByRole("button", { name: "Create event" }).click();
   const hostPage = host.url();
   const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+  // Approval comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
+  await host.reload();
   await host.getByRole("button", { name: /^Approve photos first/ }).click();
   await host.getByRole("switch", { name: "Approve photos before guests see them" }).check();
   await expect(host.getByRole("switch", { name: "Approve photos before guests see them" })).toBeChecked();
@@ -78,4 +81,32 @@ test("the host's event list shows how many photos are waiting", async ({ browser
   const host = await context.newPage();
   await host.goto("/host");
   await expect(host.locator("a.row", { hasText: `Waiting party ${RUN}` }).locator("small.waiting")).toHaveText("1 waiting");
+});
+
+test("a free event shows approval, password, invite-only and reveal as part of a paid plan", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'free-controls-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Free controls ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
+
+  await expect(host.locator("#paid-host-controls")).toContainText("Paid plan");
+  for (const row of [/^Who can join/, /^When guests see photos/, /^Approve photos first/]) await expect(host.getByRole("button", { name: row })).toHaveCount(0);
+
+  const guest = await browser.newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Ivy");
+  await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(guest.locator("button.open")).toHaveCount(1);
+  const other = await browser.newPage();
+  await other.goto(path);
+  await joinAs(other, "Jo");
+  await expect(other.locator("button.open")).toHaveCount(1);
 });

@@ -28,6 +28,9 @@ test("an invite-only event opens only through a guest's personal link", async ({
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const eventPath = new URL(link).pathname;
   const eventId = new URL(host.url()).pathname.split("/").pop();
+  // Invite-only comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${eventId}`);
+  await host.reload();
 
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Invite-only" }).check();

@@ -26,6 +26,9 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
+  // A password comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
+  await host.reload();
 
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Password protect this event" }).check();

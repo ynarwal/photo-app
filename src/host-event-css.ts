@@ -69,7 +69,7 @@ button.view-pending img { display: block; width: 56px; height: 56px; border-radi
 .held-photo .held-stamp { flex: none; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-counter); color: var(--muted); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .held-photo span { flex: 1 1 auto; }
 .sharecard .action, #qr-sheet .action, #slideshow-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
-.sharecard .action.paid-only { color: var(--muted); }
+.sharecard .action.paid-only, .settings-group .setting-row.paid-only { color: var(--muted); }
 .paid-only span:first-of-type { flex: 1 1 auto; }
 .paid-only .plan-stamp { flex: none; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-counter); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 #qr-sheet .action { margin-top: 8px; border-top: 0; }

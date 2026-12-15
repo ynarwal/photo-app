@@ -3,6 +3,7 @@ import { badRequest } from "./html";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./access";
 import { downloadLink } from "./expiry";
 import { EVENT_NAME_MAX, isRealDate } from "./host-new-event";
+import { hasPaidFeatures, paidPlanOnly } from "./plans";
 import type { OwnedEvent } from "./host";
 
 export const DETAILS_PATH_PATTERN = /^\/host\/events\/(\d+)\/details$/;
@@ -46,6 +47,7 @@ export async function setApproval(request: Request, env: Env, event: OwnedEvent)
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   const required = form.get("approval") === "1" ? 1 : 0;
+  if (required === 1 && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await env.DB.prepare("UPDATE events SET approval_required = ? WHERE id = ?").bind(required, event.id).run();
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
@@ -112,6 +114,7 @@ export async function setPassword(request: Request, env: Env, event: OwnedEvent)
   }
   const password = String(form.get("password") ?? "");
   if (password.length === 0) return done;
+  if (!hasPaidFeatures(event.plan)) return paidPlanOnly();
   if (password.length < PASSWORD_MIN) return badRequest(`The password must be at least ${PASSWORD_MIN} characters.`);
   if (password.length > PASSWORD_MAX) return badRequest(`The password must be ${PASSWORD_MAX} characters or fewer.`);
   const salt = randomToken();

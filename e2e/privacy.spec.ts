@@ -192,6 +192,9 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   expect((await request.get(thumb)).status()).toBe(200);
   expect((await request.get(display)).status()).toBe(200);
 
+  // A password comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${anaPath.split("/").pop()}'`);
+  await ana.reload();
   await ana.getByRole("button", { name: /^Who can join/ }).click();
   await ana.getByRole("switch", { name: "Password protect this event" }).check();
   await ana.getByLabel("Password", { exact: true }).fill("hunter22");
