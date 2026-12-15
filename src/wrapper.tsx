@@ -1,26 +1,10 @@
-import { SheetHeader } from "./layout";
-import type { EventRow } from "./expiry";
-import type { OwnedEvent } from "./host";
+import { SheetHeader, WRAPPERS, parseWrapper, type Wrapper } from "./core/layout";
+import type { OwnedEvent } from "./core/host-session";
+import type { EventRow } from "./core/event";
 import { WRAPPER_FONT_PRELOAD } from "./fonts";
 import { badRequest, installHead, previewTags, safeHtml, styleText, type SafeHtml } from "./html";
 
-export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
-
 export const WRAPPER_PATH_PATTERN = /^\/host\/events\/(\d+)\/wrapper$/;
-
-// `fill` is the band and primary buttons; `deep` is the band's bottom edge.
-export const WRAPPERS: Record<Wrapper, { label: string; fill: string; deep: string }> = {
-  cobalt: { label: "Cobalt", fill: "#1f4fd8", deep: "#163a9e" },
-  forest: { label: "Forest", fill: "#1f6b4a", deep: "#14503a" },
-  plum: { label: "Plum", fill: "#6d2f7a", deep: "#4f1f59" },
-  rose: { label: "Rose", fill: "#c2335f", deep: "#8f2347" },
-  terracotta: { label: "Terracotta", fill: "#b4532a", deep: "#8a3d1d" },
-  ink: { label: "Ink", fill: "#2b2f38", deep: "#14161b" },
-};
-
-export function parseWrapper(value: unknown): Wrapper {
-  return typeof value === "string" && Object.hasOwn(WRAPPERS, value) ? (value as Wrapper) : "cobalt";
-}
 
 function isWrapper(value: unknown): value is Wrapper {
   return typeof value === "string" && Object.hasOwn(WRAPPERS, value);

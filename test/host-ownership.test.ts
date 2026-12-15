@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EventHost } from "../src/auth";
-import type { OwnedEvent } from "../src/host";
+import type { EventHost, OwnedEvent } from "../src/core/host-session";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const HOST_FILE = "../src/host.tsx";

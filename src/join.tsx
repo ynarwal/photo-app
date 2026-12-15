@@ -1,6 +1,6 @@
-import type { EventRow } from "./expiry";
+import type { EventRow } from "./core/event";
 import { formatEventDate, photoCount, raw, type SafeHtml } from "./html";
-import { Layout, renderPage } from "./layout";
+import { Layout, renderPage } from "./core/layout";
 import { isRevealed, loadReveal } from "./reveal";
 
 // What only a guest who is already allowed in may see on the join screen.

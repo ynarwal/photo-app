@@ -1,9 +1,8 @@
-import { PASSWORD_MAX, PASSWORD_MIN } from "./access";
-import { EVENT_LIFETIME_MS } from "./expiry";
+import type { OwnedEvent } from "./core/host-session";
+import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS } from "./core/event";
 import { formatEventDate } from "./html";
 import { EVENT_NAME_MAX } from "./host-new-event";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./host-event-actions";
-import type { OwnedEvent } from "./host";
 
 const WELCOME_NOTE_NEAR = 250;
 

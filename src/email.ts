@@ -1,5 +1,5 @@
 import { APP_NAME, escapeHtml } from "./html";
-import { WRAPPERS, parseWrapper } from "./wrapper";
+import { WRAPPERS, parseWrapper } from "./core/layout";
 
 const THUMB_SIZE = 130;
 const MAX_THUMBS = 4;

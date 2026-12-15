@@ -1,4 +1,4 @@
-import { SheetHeader } from "./layout";
+import { SheetHeader } from "./core/layout";
 
 export type MessageEvent = {
   name: string;

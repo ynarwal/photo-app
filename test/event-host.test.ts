@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { eventHost } from "../src/auth";
+import { eventHost } from "../src/core/host-session";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
 
@@ -41,6 +41,6 @@ describe("eventHost", () => {
     const comparing = Object.entries(SOURCE_FILES)
       .filter(([, source]) => /(===|!==)\s*\w+(\.\w+)*\.host_email|host_email\s*(===|!==)/.test(source))
       .map(([path]) => path);
-    expect(comparing).toEqual(["../src/auth.ts"]);
+    expect(comparing).toEqual(["../src/core/host-session.ts"]);
   });
 });

@@ -1,7 +1,8 @@
 import { DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "./icons";
 import { SORT_LABELS, type Sort } from "./event-sheets";
 import { trusted, photoCount, raw } from "./html";
-import { daysLeft, type EventRow } from "./expiry";
+import type { EventRow } from "./core/event";
+import { daysLeft } from "./expiry";
 import { GuestbookTab } from "./guestbook-view";
 import type { PageProps } from "./event-body";
 

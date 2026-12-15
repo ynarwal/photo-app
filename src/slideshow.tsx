@@ -1,11 +1,11 @@
-import { findEvent, guestId } from "./access";
+import { WRAPPERS, parseWrapper, renderPage, type Wrapper } from "./core/layout";
+import { guestId } from "./core/event";
+import { findEvent } from "./core/queries";
 import { isRevealed, parseReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import { DOCTYPE, SHARE_ORIGIN, notFound, qrSvg, raw, styleText } from "./html";
-import { renderPage } from "./layout";
 import { hasPaidFeatures } from "./plans";
-import { WRAPPERS, parseWrapper, type Wrapper } from "./wrapper";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
 

@@ -18,13 +18,16 @@ import {
   setGuestFaces,
 } from "./event-page";
 import { SLIDESHOW_PATH_PATTERN, slideshowRoute } from "./slideshow";
-import { loginPage, logout, sendLoginEmail, sessionEmail, verifyCode, verifyLogin } from "./auth";
+import { guestId } from "./core/event";
+import { findEvent, preloadOpenEvent } from "./core/queries";
+import { sessionEmail } from "./core/host-session";
+import { loginPage, logout, sendLoginEmail, verifyCode, verifyLogin } from "./auth";
 import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./client-scripts";
 import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
 import { errorPage } from "./pages/not-found";
 import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
-import { accessRoute, findEvent, guestId, preloadOpenEvent } from "./access";
+import { accessRoute } from "./access";
 import { guestbookRoute } from "./guestbook";
 import {
   DIGEST_PATH_PATTERN,

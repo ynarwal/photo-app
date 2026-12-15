@@ -1,7 +1,8 @@
-import { sessionEmail } from "./auth";
+import { EVENT_COLUMNS } from "./core/event";
+import { sessionEmail, type OwnedEvent } from "./core/host-session";
 import { notFound } from "./html";
-import { renderPage } from "./layout";
-import { EVENT_COLUMNS, EXTEND_PATH_PATTERN, extendEvent, type EventRow } from "./expiry";
+import { renderPage } from "./core/layout";
+import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
 import { challengeHandler } from "./challenges";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
 import { REVEAL_PATH_PATTERN, setReveal } from "./reveal";
@@ -10,7 +11,6 @@ import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsP
 import { HostHomePage, type EventCard } from "./host-home";
 import { newEventPage } from "./host-new-event";
 import { hostEventPage } from "./host-event-page";
-import type { Plan } from "./plans";
 import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
 import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
 import {
@@ -37,26 +37,6 @@ import {
 } from "./host-event-actions";
 
 const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
-
-declare const OWNED: unique symbol;
-
-export type OwnedEvent = EventRow & {
-  readonly [OWNED]: true;
-  extended: number;
-  kit_line: string | null;
-  faces_enabled: number;
-  protected: number;
-  cover_photo_id: string | null;
-  welcome_note: string | null;
-  welcome_signature: string | null;
-  checklist_done: string;
-  approval_required: number;
-  just_me: number;
-  invite_only: number;
-  reveal_mode: string;
-  reveal_at: number | null;
-  plan: Plan;
-};
 
 // The only place that builds an OwnedEvent: handlers that take one never check ownership again.
 export async function ownedEvent(request: Request, env: Env, id: string): Promise<OwnedEvent | Response> {

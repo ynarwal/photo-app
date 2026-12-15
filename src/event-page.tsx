@@ -1,11 +1,12 @@
 import { NameForm, SORTS, type Sort } from "./event-sheets";
-import { eventHost } from "./auth";
+import { findEvent, type OpenEvent } from "./core/queries";
+import { parseWrapper, renderPage, streamPage } from "./core/layout";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie } from "./core/event";
+import { eventHost, actingName } from "./core/host-session";
 import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
-import { guestHead, parseWrapper, themeColor } from "./wrapper";
+import { guestHead, themeColor } from "./wrapper";
 import type { Child } from "hono/jsx";
-import { renderPage, streamPage } from "./layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
 import { challengesStatement, type Challenge } from "./challenges";
 import { UNKNOWN_PHOTO_BYTES } from "./zip";
 import { hasPaidFeatures } from "./plans";

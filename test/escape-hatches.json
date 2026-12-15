@@ -1,12 +1,12 @@
 {
   "src/access.ts": {
-    "non-null-assertion": 11,
-    "unchecked-d1-row": 5,
+    "non-null-assertion": 4,
+    "unchecked-d1-row": 1,
     "raw-request-body": 1
   },
   "src/auth.ts": {
     "non-null-assertion": 2,
-    "unchecked-d1-row": 5,
+    "unchecked-d1-row": 4,
     "raw-request-body": 2
   },
   "src/challenges.tsx": {
@@ -169,6 +169,13 @@
     "as-cast": 10,
     "non-null-assertion": 29
   },
+  "src/core/layout.tsx": {
+    "as-cast": 2
+  },
+  "src/core/queries.ts": {
+    "non-null-assertion": 7,
+    "unchecked-d1-row": 5
+  },
   "src/demo.tsx": {
     "as-cast": 1,
     "non-null-assertion": 2,
@@ -224,9 +231,6 @@
   "src/join.tsx": {
     "unchecked-d1-row": 1
   },
-  "src/layout.tsx": {
-    "as-cast": 1
-  },
   "src/photo-actions.ts": {
     "as-cast": 3,
     "non-null-assertion": 7,
@@ -267,7 +271,7 @@
     "unchecked-d1-row": 5
   },
   "src/wrapper.tsx": {
-    "as-cast": 2,
+    "as-cast": 1,
     "raw-request-body": 1
   },
   "src/zip.ts": {

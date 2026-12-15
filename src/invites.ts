@@ -1,9 +1,9 @@
-import { isPreloadedOpen, newShareToken } from "./access";
-import { EMAIL_PATTERN, FROM_ADDRESS, eventHost, getCookie } from "./auth";
+import { eventHost, type OwnedEvent } from "./core/host-session";
+import { newShareToken, getCookie, EVENT_LIVE } from "./core/event";
+import { isPreloadedOpen } from "./core/queries";
+import { EMAIL_PATTERN, FROM_ADDRESS } from "./auth";
 import type { EventsRow, InvitesRow } from "./db-rows.generated";
 import { emailBody } from "./email";
-import { EVENT_LIVE } from "./expiry";
-import type { OwnedEvent } from "./host";
 import { joinScreen } from "./join";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
 import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags, safeHtml } from "./html";

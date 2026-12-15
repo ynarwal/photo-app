@@ -1,9 +1,9 @@
 import { SELECTION_MAX } from "./event-body";
 import { COMMENT_MAX } from "./event-viewer";
-import { eventHost, type EventHost } from "./auth";
+import { guestId, type EventRow } from "./core/event";
+import { findEvent, type OpenEvent } from "./core/queries";
+import { eventHost, actingName, type EventHost } from "./core/host-session";
 import { badRequest, notFound } from "./html";
-import { actingName, findEvent, guestId, type OpenEvent } from "./access";
-import type { EventRow } from "./expiry";
 import { canView } from "./photo-files";
 
 export const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;

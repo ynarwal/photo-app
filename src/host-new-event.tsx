@@ -1,9 +1,8 @@
-import { sessionEmail } from "./auth";
+import { newShareToken, EVENT_LIFETIME_MS } from "./core/event";
+import { sessionEmail } from "./core/host-session";
 import { HOST_MANIFEST_PATH, installHead, raw } from "./html";
 import { clientScriptUrl } from "./client-scripts";
-import { Layout, renderPage, SheetHeader } from "./layout";
-import { newShareToken } from "./access";
-import { EVENT_LIFETIME_MS } from "./expiry";
+import { Layout, renderPage, SheetHeader } from "./core/layout";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 
 export const EVENT_NAME_MAX = 200;

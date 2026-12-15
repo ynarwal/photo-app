@@ -1,71 +1,19 @@
 import { emailBody } from "./email";
-import { renderHostAuthPage } from "./layout";
+import { renderHostAuthPage } from "./core/layout";
 import { escapeHtml, safeHtml } from "./html";
+import { toHex, getCookie } from "./core/event";
+import { SESSION_COOKIE, SESSION_TTL_S, hashToken, sessionCookie } from "./core/host-session";
 
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 const LOGIN_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const LOGIN_LIMIT_PER_EMAIL = 5;
 const LOGIN_LIMIT_PER_IP = 20;
 const LOGIN_CODE_MAX_ATTEMPTS = 5;
-const SESSION_TTL_S = 30 * 24 * 60 * 60;
-const SESSION_COOKIE = "session";
 export const FROM_ADDRESS = "photos@ynarwal.com";
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function toHex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 export function randomToken(): string {
   return toHex(crypto.getRandomValues(new Uint8Array(32)));
-}
-
-async function hashToken(token: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
-  return toHex(new Uint8Array(digest));
-}
-
-export function getCookie(request: Request, name: string): string | null {
-  for (const part of (request.headers.get("cookie") ?? "").split(";")) {
-    const [key, ...value] = part.trim().split("=");
-    if (key === name) return value.join("=");
-  }
-  return null;
-}
-
-function sessionCookie(value: string, maxAge: number): string {
-  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
-}
-
-const SESSION_LOOKUPS = new WeakMap<Request, Promise<string | null>>();
-
-export function sessionEmail(request: Request, env: Env): Promise<string | null> {
-  const cached = SESSION_LOOKUPS.get(request);
-  if (cached) return cached;
-  const lookup = findSessionEmail(request, env);
-  SESSION_LOOKUPS.set(request, lookup);
-  return lookup;
-}
-
-declare const HOSTS: unique symbol;
-
-export type EventHost = { readonly [HOSTS]: true; role: "host"; eventId: number };
-
-// The only place that decides whether the signed-in person hosts this event, and the only place that builds an EventHost.
-export async function eventHost(request: Request, env: Env, event: { id: number; host_email: string }): Promise<EventHost | null> {
-  const email = await sessionEmail(request, env);
-  const isHost = email !== null && email === event.host_email;
-  if (!isHost) return null;
-  return { role: "host", eventId: event.id } as EventHost;
-}
-
-async function findSessionEmail(request: Request, env: Env): Promise<string | null> {
-  const token = getCookie(request, SESSION_COOKIE);
-  if (!token) return null;
-  const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?")
-    .bind(await hashToken(token), Date.now())
-    .first<{ email: string }>();
-  return row?.email ?? null;
 }
 
 const AFTER_SIGN_IN = "/host";

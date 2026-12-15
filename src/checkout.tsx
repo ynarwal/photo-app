@@ -1,9 +1,9 @@
 import { CHEVRON_ICON, LOCK_ICON } from "./icons";
 import { badRequest, raw } from "./html";
-import { SheetHeader } from "./layout";
-import { FREE_LIMIT, type Plan } from "./plans";
-import { DAY_MS, EVENT_LIFETIME_MS } from "./expiry";
-import type { OwnedEvent } from "./host";
+import { SheetHeader } from "./core/layout";
+import type { OwnedEvent } from "./core/host-session";
+import { DAY_MS, EVENT_LIFETIME_MS, type Plan } from "./core/event";
+import { FREE_LIMIT } from "./plans";
 
 export const UPGRADE_PATH_PATTERN = /^\/host\/events\/(\d+)\/upgrade$/;
 const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;

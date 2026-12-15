@@ -1,7 +1,8 @@
 import { PHOTO_MAX_BYTES } from "./event-body";
-import { eventHost } from "./auth";
+import { guestId, guestIdSetCookie } from "./core/event";
+import { findEvent } from "./core/queries";
+import { eventHost, actingName } from "./core/host-session";
 import { badRequest, notFound } from "./html";
-import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { downloadName } from "./photos";
 import { countGuest, countUploader, emailHostAtLimits } from "./plans";
 

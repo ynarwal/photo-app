@@ -1,7 +1,23 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, contentSecurityPolicy, raw, safeHtml, styleText, type SafeHtml } from "./html";
-import { STYLESHEET_URL } from "./pages/styles";
-import { CLOSE_ICON } from "./icons";
+import { DOCTYPE, contentSecurityPolicy, raw, safeHtml, styleText, type SafeHtml } from "../html";
+import { STYLESHEET_URL } from "../pages/styles";
+import { CLOSE_ICON } from "../icons";
+
+export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
+
+// `fill` is the band and primary buttons; `deep` is the band's bottom edge.
+export const WRAPPERS: Record<Wrapper, { label: string; fill: string; deep: string }> = {
+  cobalt: { label: "Cobalt", fill: "#1f4fd8", deep: "#163a9e" },
+  forest: { label: "Forest", fill: "#1f6b4a", deep: "#14503a" },
+  plum: { label: "Plum", fill: "#6d2f7a", deep: "#4f1f59" },
+  rose: { label: "Rose", fill: "#c2335f", deep: "#8f2347" },
+  terracotta: { label: "Terracotta", fill: "#b4532a", deep: "#8a3d1d" },
+  ink: { label: "Ink", fill: "#2b2f38", deep: "#14161b" },
+};
+
+export function parseWrapper(value: unknown): Wrapper {
+  return typeof value === "string" && Object.hasOwn(WRAPPERS, value) ? (value as Wrapper) : "cobalt";
+}
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
 

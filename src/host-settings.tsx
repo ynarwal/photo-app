@@ -1,15 +1,14 @@
 import type { Child } from "hono/jsx";
 import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "./icons";
 import { formatEventDate, raw, type SafeHtml } from "./html";
-import { SheetHeader } from "./layout";
+import { SheetHeader, WRAPPERS, parseWrapper } from "./core/layout";
 import { ChallengeSection } from "./challenges";
 import { RevealForm, RevealTime, parseReveal } from "./reveal";
-import { WRAPPERS, parseWrapper } from "./wrapper";
+import type { OwnedEvent } from "./core/host-session";
 import { CHECKLIST_ITEMS } from "./host-event-actions";
 import { hasPaidFeatures } from "./plans";
 import { DetailsForm, ExtendForm, InviteSection, PasswordForm, SwitchForm, WelcomeForm } from "./host-settings-forms";
 import type { HostEventProps } from "./host-event-page";
-import type { OwnedEvent } from "./host";
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 

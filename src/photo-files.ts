@@ -1,10 +1,10 @@
 import { guestbookEntries } from "./guestbook";
 import { zipLength, zipStream, type ZipEntry } from "./zip";
 import { SELECTION_MAX } from "./event-body";
-import { eventHost } from "./auth";
+import { guestId, EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./core/event";
+import { findEvent, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./core/queries";
+import { eventHost } from "./core/host-session";
 import { notFound } from "./html";
-import { findEvent, guestId, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./access";
-import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./expiry";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./photos";
 
