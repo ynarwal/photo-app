@@ -3,7 +3,7 @@ import { SORT_LABELS, type Sort } from "./event-sheets";
 import { trusted, photoCount, raw } from "./core/html";
 import type { EventRow } from "./core/event";
 import { daysLeft } from "./expiry";
-import { GuestbookTab } from "./guestbook-view";
+import { GuestbookTab } from "./features/guestbook";
 import type { PageProps } from "./event-body";
 
 function counterDigits(n: number): string {

@@ -1,8 +1,9 @@
-import { raw, styleText, trusted } from "./core/html";
-import { DELETE_ICON, MIC_ICON, PEN_ICON } from "./icons";
-import { clientScriptUrl } from "./core/client-scripts";
-import { NOTE_MAX, VOICE_MAX_SECONDS } from "./guestbook";
+import { raw, styleText, trusted } from "../../core/html";
+import { DELETE_ICON, MIC_ICON, PEN_ICON } from "../../icons";
+import { clientScriptUrl } from "../../core/client-scripts";
 
+export const NOTE_MAX = 1000;
+export const VOICE_MAX_SECONDS = 60;
 
 const GUESTBOOK_CSS = `
 #guestbook { display: none; }

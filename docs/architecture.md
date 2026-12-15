@@ -1,6 +1,6 @@
 # Architecture
 
-photo-app is moving from flat files in `src/` to a small core with features that plug into it, like Simon Willison's `llm` and Datasette, but with a static registry: a plain array, with no dynamic loading. This page describes that target and the rules `test/architecture.test.ts` checks on the way there. Today most of the code still sits flat in `src/`, and most routes still go through `legacyFetch` in `src/index.ts`; it moves over one feature at a time.
+photo-app is moving from flat files in `src/` to a small core with features that plug into it, like Simon Willison's `llm` and Datasette, but with a static registry: a plain array, with no dynamic loading. This page describes that target and the rules `test/architecture.test.ts` checks on the way there. Today most of the code still sits flat in `src/`, and most routes still go through `legacyFetch` in `src/index.ts`; it moves over one feature at a time, following the guestbook's example below.
 
 ## Target
 
@@ -13,11 +13,39 @@ Each feature lives in `src/features/<name>/`:
 - `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`.
 - `views.tsx` is JSX only, with no `env`, no `Request` and no queries.
 
-`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Through middleware, it puts `emit` and the loaded event on the context (`c.var`).
+`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), and will put `emit` there too once a feature has something to announce.
 
-Middleware takes the place of the order in today's regex router. Event routes under `/e/:token` share middleware that loads the event and applies the link, password, invite-only and reveal rules. Host routes under `/host` share host-session middleware that checks the host owns the event. A feature can set `paidOnly`, and one paid-plan check then sits in front of its routes.
+Middleware takes the place of the order in today's regex router. Event routes under `/e/:token` share middleware that loads the event and applies the link, password, invite-only and reveal rules. Host routes under `/host` share host-session middleware that checks the host owns the event. A route that needs the paid plan puts the one paid-plan check, `paidOnly`, in front of its handler.
 
 Features talk to each other through hooks, of two kinds. Contributions are things the core builds from every feature, such as cards on the host event page, files in the zip and nightly jobs. Events are announcements: a feature calls `c.var.emit("photoUploaded", …)` and other features react, so a feature never imports another just to tell it something happened. Add a hook only when a move needs it, and don't design hooks that nothing calls yet.
+
+## Moving a feature: the guestbook
+
+The guestbook was the first feature to move, so copy it. Its four files are in `src/features/guestbook/`:
+
+- `index.ts` exports `guestbook`, a `Feature` with its name, `EVENT_BASE_PATH` as its base path, its routes and its `zipFiles` hook. It also re-exports the Guestbook tab and section from `views.tsx`, because the guest event page still lives in `src/` and may import only this file.
+- `routes.ts` is the Hono sub-app. Each route lists its gates and then a short handler that passes parsed values (the event, the request, a message id) to a plain function.
+- `queries.ts` holds every D1 and R2 call, and turns rows into precise types like `Note` and `Voice`.
+- `views.tsx` is the JSX, plus the note and voice limits it shows. `routes.ts` imports the limits from it, since a view may not import routes.
+
+To move a feature, add its line to `src/features/index.ts` and take its routes out of `legacyFetch`. `src/index.ts` mounts every feature before the `legacyFetch` catch-all. `EVENT_BASE_PATH` only matches a 32-character share token, so other `/e/` paths, like the sample event at `/e/demo`, still reach their own routes.
+
+### How a route picks its gates
+
+Attach gates to each route, as in `routes.get("/guestbook", eventGate(), handler)`. Never use `routes.use()`: mounted under `/e/:token`, it would also run on every legacy event route.
+
+- `eventGate()` from `src/core/access.ts` runs the gates `legacyFetch` runs, in the same order: it preloads an open event, refuses an invite-only event without an invite (404), and refuses a password-protected one without the password (401). Then it answers 404 to HEAD and to a percent-encoded path, which the legacy routes never matched, loads the event and puts it on `c.var.event`. It reads the token from the path as sent, not from `c.req.param("token")`, because Hono decodes the path and the gates must check the same token that loads the event. Handlers use `c.var.event` and never look the event up again.
+- `eventGate({ password: false })` keeps the invite check but skips the password, which is what the event manifest needs.
+- Routes that run before any event gate today, like `/e/demo` and `/i/:token`, or that sit outside `/e/`, like `/unsubscribe/:token`, take no `eventGate` at all.
+- `paidOnly(refusal)` goes after `eventGate()`, only on the routes that checked the plan before the move, and takes the feature's own refusal. Paid features refuse differently today: the guestbook answers 403 "This event has no guestbook." to new notes and voice messages but still lists, plays and zips the old ones, while the slideshow answers 404.
+
+Register only the methods the legacy code answered. Any other method finds no Hono route, falls through to `legacyFetch`, passes the same gates there and ends at its `notFound()`, just as before.
+
+In `test/access.test.ts`, a moved route's coverage key changes from its `*_PATH_PATTERN` name to the method and path that `app.routes` reports, such as `GET /e/:token{[0-9a-f]{32}}/guestbook`. Its requests and expectations stay as they are.
+
+### How a contribution is declared and collected
+
+A contribution is an optional field on `Feature`. The guestbook declares `zipFiles: (env, event) => guestbookEntries(env, event, "guestbook/")`, which adds its notes and voice files to the host's photos zip. `src/index.ts` collects every feature's hook into `ZIP_FILES` and passes it down as an argument, through `photoRoute` to `downloadAll` in `src/photo-files.ts`, which decides when the host gets them. Core and legacy files never import the registry, so whatever they need from features is handed to them like this. Scheduled jobs work the same way: a feature sets `scheduled`, and `scheduled()` in `src/index.ts` runs each one after the existing nightly jobs.
 
 ## Rules
 

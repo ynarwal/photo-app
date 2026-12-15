@@ -1,12 +1,11 @@
-import { eventHost, type OwnedEvent } from "./core/host-session";
-import { newShareToken, getCookie, EVENT_LIVE } from "./core/event";
-import { isPreloadedOpen } from "./core/queries";
+import type { OwnedEvent } from "./core/host-session";
+import { newShareToken, EVENT_LIVE } from "./core/event";
+import { INVITE_COOKIE } from "./core/access";
 import { EMAIL_PATTERN, FROM_ADDRESS } from "./auth";
 import type { EventsRow, InvitesRow } from "./core/db-rows.generated";
 import { emailBody } from "./core/email";
-import { joinScreen } from "./join";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
-import { APP_NAME, SHARE_ORIGIN, badRequest, escapeHtml, html, notFound, previewTags, safeHtml } from "./core/html";
+import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./core/html";
 import { STYLES } from "./pages/styles";
 
 export const INVITE_ONLY_PATH_PATTERN = /^\/host\/events\/(\d+)\/invite-only$/;
@@ -14,8 +13,6 @@ export const INVITES_PATH_PATTERN = /^\/host\/events\/(\d+)\/invites$/;
 export const INVITE_REMOVE_PATH_PATTERN = /^\/host\/events\/(\d+)\/invites\/remove$/;
 export const INVITE_LINK_PATH_PATTERN = /^\/e\/([0-9a-f]{32})\/invite-link$/;
 export const INVITE_OPEN_PATH_PATTERN = /^\/i\/([0-9a-f]{32})$/;
-const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
-const INVITE_COOKIE = "invite";
 const INVITE_COOKIE_TTL_S = 90 * 24 * 60 * 60;
 const INVITE_EMAIL_MAX = 254;
 
@@ -87,31 +84,6 @@ export async function openInvite(env: Env, inviteToken: string): Promise<Respons
   return redirect(`/e/${row.share_token}`, { "set-cookie": cookie });
 }
 
-// Blocks every /e/ route of an invite-only event unless the visitor holds an invite or is the host.
-export async function inviteGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
-  const linkMatch = INVITE_LINK_PATH_PATTERN.exec(pathname);
-  if (linkMatch && request.method === "POST") return requestInviteLink(request, env, linkMatch[1]!);
-
-  const match = EVENT_ROUTE_PATTERN.exec(pathname);
-  if (!match) return null;
-  if (isPreloadedOpen(env, match[1]!)) return null;
-  const event = await env.DB.prepare("SELECT id, host_email FROM events WHERE share_token = ? AND invite_only = 1")
-    .bind(match[1]!)
-    .first<Pick<EventsRow, "id" | "host_email">>();
-  if (!event) return null;
-  const inviteToken = getCookie(request, INVITE_COOKIE) ?? "";
-  const invited = await env.DB.prepare("SELECT 1 AS ok FROM invites WHERE event_id = ? AND token = ?").bind(event.id, inviteToken).first();
-  if (invited) return null;
-  if (await eventHost(request, env, event)) return null;
-  const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
-  if (!isEventPage) return notFound();
-  const form = safeHtml`<form method="post" action="/e/${escapeHtml(match[1]!)}/invite-link">
-<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off" autofocus></label>
-<button type="submit">Email me my link</button>
-</form>`;
-  return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
-}
-
 function emailPage(title: string, lead: string): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
@@ -126,7 +98,7 @@ function emailPage(title: string, lead: string): Response {
 }
 
 // Answers the same for every address, so the page never reveals who is invited.
-async function requestInviteLink(request: Request, env: Env, shareToken: string): Promise<Response> {
+export async function requestInviteLink(request: Request, env: Env, shareToken: string): Promise<Response> {
   const event = await env.DB.prepare(`SELECT id, name, wrapper FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`)
     .bind(shareToken, Date.now())
     .first<Pick<EventsRow, "id" | "name" | "wrapper">>();

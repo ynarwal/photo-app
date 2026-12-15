@@ -1,4 +1,5 @@
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow, type Plan } from "./event";
+import type { EventsRow } from "./db-rows.generated";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -113,4 +114,27 @@ export async function findSessionEmail(env: Env, tokenHash: string): Promise<str
     .bind(tokenHash, Date.now())
     .first<{ email: string }>();
   return row?.email ?? null;
+}
+
+// Invite-only events never become an OpenEvent, so this finds only what the invite gate needs.
+export async function findInviteOnlyEvent(env: Env, token: string): Promise<Pick<EventsRow, "id" | "host_email"> | null> {
+  return env.DB.prepare("SELECT id, host_email FROM events WHERE share_token = ? AND invite_only = 1")
+    .bind(token)
+    .first<Pick<EventsRow, "id" | "host_email">>();
+}
+
+export async function hasInvite(env: Env, eventId: number, inviteToken: string): Promise<boolean> {
+  const invited = await env.DB.prepare("SELECT 1 AS ok FROM invites WHERE event_id = ? AND token = ?").bind(eventId, inviteToken).first();
+  return invited !== null;
+}
+
+export async function countPasswordAttempts(env: Env, eventId: number, ip: string, since: number): Promise<number> {
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
+    .bind(eventId, ip, since)
+    .first<{ n: number }>();
+  return recent!.n;
+}
+
+export async function recordPasswordAttempt(env: Env, eventId: number, ip: string): Promise<void> {
+  await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(eventId, ip, Date.now()).run();
 }

@@ -15,7 +15,6 @@
     "src/pages/styles.ts"
   ],
   "storage-outside-queries": [
-    "src/access.ts",
     "src/auth.ts",
     "src/challenges.tsx",
     "src/checkout.tsx",
@@ -23,7 +22,6 @@
     "src/event-grid.ts",
     "src/event-page.tsx",
     "src/expiry.ts",
-    "src/guestbook.ts",
     "src/host-event-actions.ts",
     "src/host-event-page.tsx",
     "src/host-new-event.tsx",

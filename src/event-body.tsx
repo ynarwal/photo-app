@@ -8,7 +8,7 @@ import type { Child } from "hono/jsx";
 import { Layout } from "./core/layout";
 import { Toast } from "./core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "./core/event";
-import { Guestbook } from "./guestbook-view";
+import { Guestbook } from "./features/guestbook";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip, type Challenge } from "./challenges";
 import { REVEAL_CSS, RevealBand, type Reveal } from "./reveal";
 import { PAGE_SIZE, type PhotoRow } from "./event-grid";

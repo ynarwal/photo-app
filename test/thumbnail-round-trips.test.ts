@@ -45,7 +45,7 @@ it("serves a public thumbnail with at most two D1 queries", async () => {
   const counter = { queries: 0 };
   const countingEnv = { ...env, DB: countQueries(env.DB, counter) } as Env;
   const request = new Request(`https://example.com/e/${TOKEN}/photos/${PHOTO_ID}/thumb`);
-  const response = await photoRoute(request, countingEnv, new URL(request.url));
+  const response = await photoRoute(request, countingEnv, new URL(request.url), []);
 
   expect(response!.status).toBe(200);
   expect(await response!.text()).toBe("thumb-bytes");

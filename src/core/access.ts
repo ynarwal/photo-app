@@ -1,0 +1,136 @@
+import type { MiddlewareHandler } from "hono";
+import { eventHost } from "./host-session";
+import {
+  countPasswordAttempts,
+  findEvent,
+  findInviteOnlyEvent,
+  findLockedEvent,
+  hasInvite,
+  isPreloadedOpen,
+  preloadOpenEvent,
+  recordPasswordAttempt,
+  type LockedEvent,
+} from "./queries";
+import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hashPassword, toHex } from "./event";
+import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
+import type { EventEnv } from "./feature";
+import { joinScreen } from "../join";
+import { guestHead } from "../wrapper";
+import { hasPaidFeatures } from "../plans";
+
+export const INVITE_COOKIE = "invite";
+const PASSWORD_COOKIE = "event_access";
+const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
+const ATTEMPT_LIMIT = 10;
+const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
+const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
+const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
+
+async function accessValue(event: LockedEvent): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${event.password_hash}:${event.password_version}`));
+  return toHex(new Uint8Array(digest));
+}
+
+function passwordPrompt(event: LockedEvent, error: string, status: number): Promise<Response> {
+  const alert = error ? safeHtml`<p role="alert">${escapeHtml(error)}</p>` : safeHtml``;
+  const form = safeHtml`<form method="post" action="/e/${escapeHtml(event.share_token)}/password">
+${alert}
+<label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus></label>
+<button type="submit">Continue</button>
+</form>`;
+  return joinScreen({ title: event.name, head: guestHead(event) }, "This event is password protected.", form, null, status);
+}
+
+async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
+  if (request.method !== "POST") return notFound();
+  const event = await findLockedEvent(token, env);
+  if (!event) {
+    const open = await findEvent(token, env);
+    return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
+  }
+  const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+  const recent = await countPasswordAttempts(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS);
+  if (recent >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
+  const form = await request.formData().catch(() => null);
+  const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
+  const attempt = new TextEncoder().encode(await hashPassword(password, event.password_salt));
+  const stored = new TextEncoder().encode(event.password_hash);
+  const isCorrect = attempt.byteLength === stored.byteLength && crypto.subtle.timingSafeEqual(attempt, stored);
+  if (!isCorrect) {
+    await recordPasswordAttempt(env, event.id, ip);
+    return passwordPrompt(event, "That password is wrong. Try again.", 401);
+  }
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: `/e/${event.share_token}`,
+      "set-cookie": `${PASSWORD_COOKIE}=${await accessValue(event)}; Path=/e/${event.share_token}; Max-Age=${PASSWORD_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`,
+    },
+  });
+}
+
+async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
+  if (!match || match[2] === "/manifest.webmanifest") return null;
+  if (isPreloadedOpen(env, match[1]!)) return null;
+  const event = await findLockedEvent(match[1]!, env);
+  if (!event) return null;
+  if (getCookie(request, PASSWORD_COOKIE) === (await accessValue(event))) return null;
+  if (await eventHost(request, env, event)) return null;
+  if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
+  return badRequest("Password required.", 401);
+}
+
+// Handles the password form, and blocks every other /e/ route until the password is entered.
+export async function accessRoute(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const passwordMatch = PASSWORD_PATH_PATTERN.exec(pathname);
+  if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
+  return passwordGate(request, env, pathname);
+}
+
+// Blocks every /e/ route of an invite-only event unless the visitor holds an invite or is the host.
+export async function inviteGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
+  const match = EVENT_ROUTE_PATTERN.exec(pathname);
+  if (!match) return null;
+  if (isPreloadedOpen(env, match[1]!)) return null;
+  const event = await findInviteOnlyEvent(env, match[1]!);
+  if (!event) return null;
+  if (await hasInvite(env, event.id, getCookie(request, INVITE_COOKIE) ?? "")) return null;
+  if (await eventHost(request, env, event)) return null;
+  const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
+  if (!isEventPage) return notFound();
+  const form = safeHtml`<form method="post" action="/e/${escapeHtml(match[1]!)}/invite-link">
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off" autofocus></label>
+<button type="submit">Email me my link</button>
+</form>`;
+  return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
+}
+
+// The same gates legacyFetch runs, in the same order, then the event itself on c.var.event.
+// The token comes from the path as sent, because Hono decodes it and the gates must see what findEvent sees.
+export function eventGate(checks = { password: true }): MiddlewareHandler<EventEnv> {
+  return async (c, next) => {
+    const path = new URL(c.req.url).pathname;
+    const env = await preloadOpenEvent(c.env, c.req.raw, path);
+    const notInvited = await inviteGate(c.req.raw, env, path);
+    if (notInvited) return notInvited;
+    const locked = checks.password ? await passwordGate(c.req.raw, env, path) : null;
+    if (locked) return locked;
+    // Hono also routes HEAD and percent-decoded paths here, which the legacy event routes never matched.
+    const isHead = c.req.method === "HEAD";
+    const wasEncoded = c.req.path !== path;
+    if (isHead || wasEncoded) return notFound();
+    const event = await findEvent(path.split("/")[2] ?? "", env);
+    if (!event) return notFound();
+    c.set("event", event);
+    return next();
+  };
+}
+
+// Goes after eventGate. The refusal is the feature's own, because paid features refuse in different ways.
+export function paidOnly(refusal: () => Response): MiddlewareHandler<EventEnv> {
+  return async (c, next) => {
+    if (!hasPaidFeatures(c.var.event.plan)) return refusal();
+    return next();
+  };
+}

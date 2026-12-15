@@ -1,0 +1,23 @@
+import type { Hono } from "hono";
+import type { EventRow } from "./event";
+import type { OpenEvent } from "./queries";
+import type { ZipEntry } from "../zip";
+
+export type AppEnv = { Bindings: Env };
+
+// What eventGate puts on c.var for the handlers after it.
+export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent } };
+
+// Only share tokens reach event features, so other /e/ paths like the sample event at /e/demo stay with their own routes.
+export const EVENT_BASE_PATH = "/e/:token{[0-9a-f]{32}}";
+
+// Files a feature adds to the host's photos zip, under its own folder.
+export type ZipFiles = (env: Env, event: EventRow) => Promise<ZipEntry[]>;
+
+export type Feature = {
+  name: string;
+  basePath: string;
+  routes: Hono<AppEnv>;
+  zipFiles?: ZipFiles;
+  scheduled?: (env: Env) => Promise<void>;
+};
