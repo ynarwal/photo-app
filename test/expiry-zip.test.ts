@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { runExpiry } from "../src/expiry";
+import { runExpiry } from "../src/features/expiry";
 
 const DAY = 24 * 60 * 60 * 1000;
 

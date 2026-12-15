@@ -158,3 +158,48 @@ describe("guest new-photos digest", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 });
+
+const encode = (text: string) => [...text].map((ch) => `%${ch.charCodeAt(0).toString(16)}`).join("");
+
+async function addSubscriber(eventId: number, token: string) {
+  await env.DB.prepare("INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, 'keep@example.com', NULL, ?, ?, ?)")
+    .bind(eventId, token, Date.now(), Date.now())
+    .run();
+}
+
+describe("the unsubscribe link", () => {
+  it("shows the same page for a well-formed token nobody holds", async () => {
+    for (const method of ["GET", "POST"]) {
+      const res = await exports.default.fetch(`${ORIGIN}/unsubscribe/${"0".repeat(32)}`, { method });
+      expect(res.status, method).toBe(200);
+      expect(await res.text(), method).toContain("You’re unsubscribed");
+    }
+  });
+
+  it("404s HEAD, other methods, a trailing slash and malformed or encoded tokens, and keeps the subscriber", async () => {
+    const id = await makeEvent("d9".repeat(16));
+    const token = "ab".repeat(16);
+    await addSubscriber(id, token);
+    const head = await exports.default.fetch(`${ORIGIN}/unsubscribe/${token}`, { method: "HEAD" });
+    expect(head.status).toBe(404);
+    expect(await head.text()).toBe("");
+    for (const method of ["PUT", "DELETE", "PATCH"]) {
+      expect((await exports.default.fetch(`${ORIGIN}/unsubscribe/${token}`, { method })).status, method).toBe(404);
+    }
+    const paths = [
+      `/unsubscribe/${token}/`,
+      `/unsubscribe/${token.toUpperCase()}`,
+      `/unsubscribe/${token.slice(1)}`,
+      `/unsubscribe/${token}0`,
+      `/unsubscribe/${encode(token)}`,
+      `/unsubscribe/%61${token.slice(1)}`,
+      `/${encode("unsubscribe")}/${token}`,
+    ];
+    for (const path of paths) {
+      for (const method of ["GET", "POST"]) {
+        expect((await exports.default.fetch(`${ORIGIN}${path}`, { method })).status, `${method} ${path}`).toBe(404);
+      }
+    }
+    expect((await subscribers(id)).map((s) => s.token)).toEqual([token]);
+  });
+});

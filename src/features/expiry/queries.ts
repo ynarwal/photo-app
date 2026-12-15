@@ -1,0 +1,169 @@
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
+import { SHARE_ORIGIN } from "../../core/html";
+import { REVEALED_SQL } from "../../core/reveal";
+
+// The column names date from when every event lived 90 days: 30 days before expiry was day 60.
+export const WARNINGS = [{ daysBefore: 30, column: "warned_60_at" }, { daysBefore: 10, column: "warned_80_at" }] as const;
+
+type Warning = (typeof WARNINGS)[number];
+
+const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
+const RECAP_DELAY_DAYS = 3;
+const RECAP_THUMBS = 8;
+
+export type Subscriber = { wrapper: string; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+export type RecapSubscriber = { wrapper: string; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+export type SummaryEvent = EventRow & { photos: number; guests: number; waiting: number };
+
+const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts"];
+
+export async function extendLifetime(env: Env, id: number): Promise<void> {
+  await env.DB.prepare(
+    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1 WHERE id = ? AND extended = 0`,
+  )
+    .bind(id)
+    .run();
+}
+
+export async function downloadLink(env: Env, eventId: number): Promise<string> {
+  const row = await env.DB.prepare("SELECT download_token FROM events WHERE id = ?").bind(eventId).first<{ download_token: string | null }>();
+  const token = row?.download_token ?? newShareToken();
+  if (!row?.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ? AND download_token IS NULL").bind(token, eventId).run();
+  return `${SHARE_ORIGIN}/download/${token}.zip`;
+}
+
+export async function countSubscribers(env: Env, eventId: number): Promise<number> {
+  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(eventId).first<{ n: number }>();
+  return count!.n;
+}
+
+export async function addSubscriber(env: Env, eventId: number, email: string, guestId: string | null): Promise<void> {
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO digest_subscribers (event_id, email, guest_id, token, created_at, last_sent_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (event_id, email) DO NOTHING",
+  )
+    .bind(eventId, email, guestId, randomToken().slice(0, 32), now, now)
+    .run();
+}
+
+export async function removeSubscriber(env: Env, token: string): Promise<void> {
+  await env.DB.prepare("DELETE FROM digest_subscribers WHERE token = ?").bind(token).run();
+}
+
+export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
+  const subs = await env.DB.prepare(
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.wrapper, e.share_token, e.password_hash IS NOT NULL AS protected
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
+  )
+    .bind(now - DIGEST_MIN_GAP_MS, now)
+    .all<Subscriber>();
+  return subs.results;
+}
+
+// Newest first, leaving out the subscriber's own photos.
+export async function photosSinceDigest(env: Env, sub: Subscriber): Promise<{ id: string }[]> {
+  const fresh = await env.DB.prepare(
+    `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND held = 0 AND created_at > ?2
+        AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
+      ORDER BY created_at DESC, rowid DESC`,
+  )
+    .bind(sub.event_id, sub.last_sent_at, sub.id)
+    .all<{ id: string }>();
+  return fresh.results;
+}
+
+export async function markDigestSent(env: Env, id: number, now: number): Promise<void> {
+  await env.DB.prepare("UPDATE digest_subscribers SET last_sent_at = ? WHERE id = ?").bind(now, id).run();
+}
+
+export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[]> {
+  const subs = await env.DB.prepare(
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.wrapper, e.share_token, e.password_hash IS NOT NULL AS protected
+    FROM digest_subscribers s JOIN events e ON e.id = s.event_id
+    WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
+  )
+    .bind(RECAP_DELAY_DAYS * DAY_MS, now, now, now)
+    .all<RecapSubscriber>();
+  return subs.results;
+}
+
+export async function starredPhotos(env: Env, eventId: number): Promise<{ id: string }[]> {
+  const starred = await env.DB.prepare(
+    "SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?",
+  )
+    .bind(eventId, RECAP_THUMBS)
+    .all<{ id: string }>();
+  return starred.results;
+}
+
+export async function markRecapSent(env: Env, id: number, now: number): Promise<void> {
+  await env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = ? WHERE id = ?").bind(now, id).run();
+}
+
+// Sent once, the morning after the event date, unless the event was created after that morning.
+export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
+  const due = await env.DB.prepare(
+    `SELECT e.id, e.host_email, e.name, e.wrapper, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
+      COUNT(p.id) AS photos, COUNT(DISTINCT COALESCE(p.guest_id, p.guest_name)) AS guests,
+      COALESCE(SUM(p.approved = 0), 0) AS waiting
+    FROM events e JOIN photos p ON p.event_id = e.id
+    WHERE e.summary_sent_at IS NULL
+      AND strftime('%s', e.event_date) * 1000 + ?1 <= ?2
+      AND e.created_at < strftime('%s', e.event_date) * 1000 + ?1
+      AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ?2
+    GROUP BY e.id`,
+  )
+    .bind(DAY_MS, now)
+    .all<SummaryEvent>();
+  return due.results;
+}
+
+export async function markSummarySent(env: Env, id: number, now: number): Promise<void> {
+  await env.DB.prepare("UPDATE events SET summary_sent_at = ? WHERE id = ? AND summary_sent_at IS NULL").bind(now, id).run();
+}
+
+export async function expiredEventIds(env: Env, now: number): Promise<number[]> {
+  const expired = await env.DB.prepare(`SELECT id FROM events WHERE COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) <= ?`)
+    .bind(now)
+    .all<{ id: number }>();
+  return expired.results.map(({ id }) => id);
+}
+
+export async function deleteEvent(env: Env, id: number): Promise<void> {
+  const prefix = `events/${id}/`;
+  let page: R2Objects | null = null;
+  do {
+    page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
+    if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
+  } while (page.truncated);
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    env.DB.prepare("DELETE FROM photo_reports WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
+    ...EVENT_TABLES.map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE event_id = ?`).bind(id)),
+    env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
+  ]);
+}
+
+// Old password tries, sign-in tries, sessions and sign-in links.
+export async function deleteStaleSignIns(env: Env, now: number): Promise<void> {
+  await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
+  await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at <= ?").bind(now - 60 * 60 * 1000).run();
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
+  await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();
+}
+
+export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number): Promise<EventRow[]> {
+  const due = await env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+  )
+    .bind(daysBefore * DAY_MS, now, now)
+    .all<EventRow>();
+  return due.results;
+}
+
+export async function markWarned(env: Env, { column }: Warning, id: number, now: number): Promise<void> {
+  await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, id).run();
+}

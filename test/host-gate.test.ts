@@ -612,3 +612,57 @@ describe("the upgrade routes behind the host event gate", () => {
     expect((await call("POST", "/stripe/webhook")).status).toBe(400);
   });
 });
+
+describe("extending behind the host event gate", () => {
+  it("sends a host with no session to sign in, and 404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const res = await call("POST", `/host/events/${id}/extend`);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/login`);
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    expect((await call("POST", `/host/events/${id}/extend`, other)).status).toBe(404);
+    expect((await call("POST", `/host/events/${MISSING_ID}/extend`, owner)).status).toBe(404);
+  });
+
+  it("extends the owner's event once, then refuses", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    const extended = await call("POST", `/host/events/${id}/extend`, owner);
+    expect(extended.status).toBe(303);
+    expect(extended.headers.get("location")).toBe(`/host/events/${id}`);
+    expect((await call("POST", `/host/events/${id}/extend`, owner)).status).toBe(409);
+  });
+
+  it("404s HEAD, a trailing slash and the wrong method, signed in or not, without extending", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      const head = await call("HEAD", `/host/events/${id}/extend`, cookie);
+      expect(head.status).toBe(404);
+      expect(await head.text()).toBe("");
+      expect((await call("GET", `/host/events/${id}/extend`, cookie)).status).toBe(404);
+      expect((await call("PUT", `/host/events/${id}/extend`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/extend/`, cookie)).status).toBe(404);
+    }
+    const row = await env.DB.prepare("SELECT extended FROM events WHERE id = ?").bind(id).first<{ extended: number }>();
+    expect(row!.extended).toBe(0);
+  });
+
+  it("404s a percent-encoded path, signed in or not, without extending", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      expect((await call("POST", `/host/events/${id}/${encode("extend")}`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${encode(String(id))}/extend`, cookie)).status).toBe(404);
+    }
+    const row = await env.DB.prepare("SELECT extended FROM events WHERE id = ?").bind(id).first<{ extended: number }>();
+    expect(row!.extended).toBe(0);
+  });
+
+  it("404s an id that isn't digits", async () => {
+    const owner = await signIn(OWNER);
+    expect((await call("POST", "/host/events/abc/extend", owner)).status).toBe(404);
+    expect((await call("POST", "/host/events/-1/extend", owner)).status).toBe(404);
+  });
+});

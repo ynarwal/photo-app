@@ -3,7 +3,7 @@ import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader } from "../../core/layout";
-import { daysLeft } from "../../expiry";
+import { daysLeft } from "../expiry";
 import { CHALLENGE_SECTION_CSS } from "../challenges";
 import { REVEAL_CSS } from "../reveal";
 import type { OwnedEvent } from "../../core/host-session";

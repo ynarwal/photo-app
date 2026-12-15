@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft } from "../src/expiry";
+import { daysLeft } from "../src/features/expiry";
 import { formatEventDate, formatExpiry } from "../src/index";
 import { untilEvent } from "../src/core/html";
 
