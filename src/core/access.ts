@@ -125,7 +125,7 @@ export function eventGate(checks = { password: true }): MiddlewareHandler<EventE
   };
 }
 
-// Goes after eventGate. Each feature refuses in its own words, as it did before the paid plan check moved here.
+// Goes after eventGate. The refusal is the feature's own, because paid features refuse in different ways.
 export function paidOnly(refusal: () => Response): MiddlewareHandler<EventEnv> {
   return async (c, next) => {
     if (!hasPaidFeatures(c.var.event.plan)) return refusal();
