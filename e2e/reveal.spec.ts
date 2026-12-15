@@ -26,8 +26,10 @@ async function createEvent(host: Page, name: string): Promise<{ path: string; id
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const id = Number(new URL(host.url()).pathname.split("/").pop());
-  // The slideshow comes with a paid plan; new events start free.
+  // The reveal and the slideshow come with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${id}`);
+  await host.reload();
+  await expect(host.locator("section.event")).toBeVisible();
   return { path: new URL(link).pathname, id };
 }
 
