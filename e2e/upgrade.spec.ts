@@ -31,6 +31,36 @@ test("the host of a free event sees the Upgrade button and every paid tier", asy
   await context.close();
 });
 
+test("the link in the limit emails signs the host in and opens the tier list, and shows a stranger nothing", async ({ browser }) => {
+  const email = `upgrade-link-${RUN}@example.com`;
+  const name = `Email upgrade party ${RUN}`;
+  const shareToken = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, plan) VALUES ('${email}', '${name}', '2027-01-15', '${shareToken}', ${Date.now()}, ${Date.now() + 90 * 86400_000}, 'free')`,
+  );
+  const id = runSql(`SELECT id FROM events WHERE share_token = '${shareToken}'`).match(/"id":\s*(\d+)/)![1];
+  const upgradePath = `/host/events/${id}/upgrade`;
+
+  const stranger = await browser.newPage({ viewport: VIEWPORT });
+  await stranger.goto(upgradePath);
+  await expect(stranger).toHaveURL(/\/login\?next=/);
+  await expect(stranger.getByText("Sign in to upgrade your event.")).toBeVisible();
+  await expect(stranger.locator("body")).not.toContainText(name);
+  await stranger.close();
+
+  const loginToken = randomBytes(32).toString("hex");
+  const loginHash = createHash("sha256").update(loginToken).digest("hex");
+  runSql(`INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES ('${loginHash}', '${email}', ${Date.now() + 600_000}, '000000')`);
+  const host = await browser.newPage({ viewport: VIEWPORT });
+  await host.goto(`/login/verify?token=${loginToken}&next=${encodeURIComponent(upgradePath)}`);
+  await expect(host).toHaveURL(new RegExp(`/host/events/${id}$`));
+  const sheet = host.locator("#upgrade-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator("button.tier")).toHaveCount(5);
+  await expect(sheet.locator("button.tier").first()).toHaveText(/Up to 25 guests\s*\$2\.49/);
+  await host.close();
+});
+
 test("the host of a 25-guest event sees only bigger tiers, priced at the difference", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

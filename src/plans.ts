@@ -72,6 +72,12 @@ function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_
 
 type HostEmail = { to: string; subject: string; content: EmailContent };
 
+const UPGRADE_LINE = "Upgrade from your phone and everyone sees every photo, and the event is kept for a year. You pay once, with no subscription.";
+
+function upgradeButton(event: LimitEvent): EmailContent["button"] {
+  return { label: "Upgrade your event", url: `${SHARE_ORIGIN}/host/events/${event.id}/upgrade` };
+}
+
 function nearLimitEmail(event: LimitEvent): HostEmail {
   return {
     to: event.host_email,
@@ -83,8 +89,9 @@ function nearLimitEmail(event: LimitEvent): HostEmail {
       paragraphs: [
         `${NEAR_FREE_LIMIT} guests have now added photos or notes to "${event.name}". A free event includes ${FREE_LIMIT} guests.`,
         `Nobody is turned away after that. Guests past the ${FREE_LIMIT}th can still join and add photos, but their photos are held for you, and other guests won't see them.`,
+        UPGRADE_LINE,
       ],
-      button: { label: "Open your event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
+      button: upgradeButton(event),
     },
   };
 }
@@ -100,8 +107,9 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
       paragraphs: [
         `More than ${FREE_LIMIT} guests have now added photos to "${event.name}", which is past the free limit.`,
         "New guests can still join and add photos. Their photos are held for you: only you can see them, along with the guest who took each one.",
+        UPGRADE_LINE,
       ],
-      button: { label: "Open your event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
+      button: upgradeButton(event),
     },
   };
 }

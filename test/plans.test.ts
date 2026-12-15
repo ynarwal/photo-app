@@ -200,6 +200,9 @@ describe("event plans", () => {
     expect(near.subject).toBe("Plan party has 8 guests, close to the free limit");
     expect(near.text).toContain("A free event includes 10 guests.");
     expect(near.text).toContain(`https://photos.ynarwal.com/host/events/${id}`);
+    expect(near.text).toContain(`https://photos.ynarwal.com/host/events/${id}/upgrade`);
+    expect(near.html).toContain(`href="https://photos.ynarwal.com/host/events/${id}/upgrade"`);
+    expect(near.text).toContain("everyone sees every photo, and the event is kept for a year");
 
     expect((await upload(token, guests[0]!)).status).toBe(201);
     expect((await upload(token, guests[7]!)).status).toBe(201);
@@ -212,6 +215,9 @@ describe("event plans", () => {
     expect(past.subject).toBe("New guests' photos at Plan party are being held for you");
     expect(past.text).toContain("only you can see them");
     expect(past.text).toContain(`https://photos.ynarwal.com/host/events/${id}`);
+    expect(past.text).toContain(`https://photos.ynarwal.com/host/events/${id}/upgrade`);
+    expect(past.html).toContain(`href="https://photos.ynarwal.com/host/events/${id}/upgrade"`);
+    expect(past.text).toContain("everyone sees every photo, and the event is kept for a year");
 
     expect((await upload(token, guests[10]!)).status).toBe(201);
     expect((await upload(token, guests[11]!)).status).toBe(201);

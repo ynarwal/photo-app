@@ -132,6 +132,39 @@ describe("login", () => {
     expect(response.status).toBe(400);
   });
 
+  it("returns the host to the upgrade link they came from after signing in", async () => {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    await exports.default.fetch(`${ORIGIN}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email: "next@example.com", next: "/host/events/42/upgrade" }),
+    });
+    const sent = JSON.parse(String(spy.mock.calls[0]![1]?.body));
+    const link = sent.text.match(/https:\/\/\S+/)?.[0] as string;
+    vi.restoreAllMocks();
+    const response = await exports.default.fetch(link, { redirect: "manual" });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("location")).toBe("/host/events/42/upgrade");
+  });
+
+  it("ignores a return path that isn't a host upgrade link", async () => {
+    for (const next of ["https://evil.example/host/events/1/upgrade", "//evil.example", "/host/events/1/upgrade/../../x", "/e/abc"]) {
+      const page = await (await exports.default.fetch(`${ORIGIN}/login?next=${encodeURIComponent(next)}`)).text();
+      expect(page, next).not.toContain('name="next"');
+      const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+      await exports.default.fetch(`${ORIGIN}/login`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email: "next-bad@example.com", next }),
+      });
+      const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)?.[0] as string;
+      vi.restoreAllMocks();
+      expect(link, next).not.toContain("next=");
+      const response = await exports.default.fetch(`${link}&next=${encodeURIComponent(next)}`, { redirect: "manual" });
+      expect(response.headers.get("location"), next).toBe("/host");
+    }
+  });
+
   it("rejects an unknown token", async () => {
     const response = await exports.default.fetch(`${ORIGIN}/login/verify?token=nope`, { redirect: "manual" });
     expect(response.status).toBe(400);
