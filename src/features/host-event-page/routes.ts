@@ -1,0 +1,174 @@
+import { Hono } from "hono";
+import type { AppEnv } from "../../core/feature";
+import { FROM_ADDRESS } from "../../core/email";
+import { badRequest } from "../../core/html";
+import { renderPage } from "../../core/layout";
+import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
+import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken, randomToken } from "../../core/event";
+import { downloadLink } from "../../expiry";
+import { EVENT_NAME_MAX, isRealDate } from "../../host-new-event";
+import { hasPaidFeatures, paidPlanOnly } from "../../plans";
+import { eventStats } from "../../stats";
+import { hostChallenges } from "../../challenges";
+import { UPGRADE_PATH_PATTERN } from "../../checkout";
+import { CHECKLIST_ITEMS } from "./settings";
+import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";
+import { HostEventPage } from "./views";
+import {
+  clearPassword,
+  coverPhotoIds,
+  loadPageData,
+  replaceShareToken,
+  saveApproval,
+  saveChecklist,
+  saveDetails,
+  saveFaces,
+  saveJustMe,
+  savePassword,
+  saveWelcome,
+} from "./queries";
+
+const COVER_PAGE_SIZE = 30;
+
+export const routes = new Hono<AppEnv>();
+
+routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event));
+routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.env, c.var.event));
+routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
+routes.post("/welcome", ownedEventGate(), (c) => setWelcome(c.req.raw, c.env, c.var.event));
+routes.post("/checklist", ownedEventGate(), (c) => setChecklist(c.req.raw, c.env, c.var.event));
+routes.post("/just-me", ownedEventGate(), (c) => setJustMe(c.req.raw, c.env, c.var.event));
+routes.post("/approval", ownedEventGate(), (c) => setApproval(c.req.raw, c.env, c.var.event));
+routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, c.var.event));
+routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
+routes.post("/faces", ownedEventGate(), (c) => setFaces(c.req.raw, c.env, c.var.event));
+routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
+
+// Also renders GET /host/events/:id/upgrade, which opens the upgrade sheet, until checkout moves into a feature.
+export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const { lastPhotoAt, pending, held, reported, invited } = await loadPageData(env, event);
+  const stats = await eventStats(env, event.id);
+  const url = new URL(request.url);
+  const challenges = await hostChallenges(env, event.id);
+  return renderPage(
+    HostEventPage({
+      event,
+      stats,
+      pending,
+      held,
+      reported,
+      invited,
+      hasPhotos: lastPhotoAt !== null,
+      lastPhotoAt,
+      downloadSent: url.searchParams.get("download") === "sent",
+      paymentConfirming: url.searchParams.get("checkout") === "done",
+      openUpgrade: UPGRADE_PATH_PATTERN.test(url.pathname),
+      challenges,
+    }),
+  );
+}
+
+function backToEvent(event: OwnedEvent): Response {
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+}
+
+async function setFaces(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  await saveFaces(env, event.id, form.get("faces") === "1" ? 1 : 0);
+  return backToEvent(event);
+}
+
+async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  await saveJustMe(env, event.id, form.get("just_me") === "1" ? 1 : 0);
+  return backToEvent(event);
+}
+
+async function setApproval(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const required = form.get("approval") === "1" ? 1 : 0;
+  if (required === 1 && !hasPaidFeatures(event.plan)) return paidPlanOnly();
+  await saveApproval(env, event.id, required);
+  return backToEvent(event);
+}
+
+async function coverPhotos(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const offset = Math.max(0, Number.parseInt(new URL(request.url).searchParams.get("offset") ?? "0", 10) || 0);
+  const ids = await coverPhotoIds(env, event.id, COVER_PAGE_SIZE + 1, offset);
+  return Response.json({ ids: ids.slice(0, COVER_PAGE_SIZE), more: ids.length > COVER_PAGE_SIZE });
+}
+
+async function setDetails(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const name = String(form.get("name") ?? "").trim();
+  const date = String(form.get("date") ?? "").trim();
+  if (!name) return badRequest("Please enter an event name.");
+  if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
+  if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
+  await saveDetails(env, event.id, name, date);
+  return backToEvent(event);
+}
+
+async function setChecklist(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const item = CHECKLIST_ITEMS.find((candidate) => candidate.key === form.get("item") && !candidate.auto);
+  if (!item) return badRequest("Unknown checklist item.");
+  const others = event.checklist_done.split(",").filter((key) => key !== "" && key !== item.key);
+  const next = form.get("done") === "1" ? [...others, item.key] : others;
+  await saveChecklist(env, event.id, next.join(","));
+  return backToEvent(event);
+}
+
+async function setWelcome(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  const note = String(form.get("note") ?? "").trim();
+  if ([...note].length > WELCOME_NOTE_MAX) return badRequest(`The welcome note must be ${WELCOME_NOTE_MAX} characters or fewer.`);
+  const signature = String(form.get("signature") ?? "").trim();
+  if ([...signature].length > WELCOME_SIGNATURE_MAX) return badRequest(`The signature must be ${WELCOME_SIGNATURE_MAX} characters or fewer.`);
+  await saveWelcome(env, event.id, note || null, signature || null, String(form.get("cover") ?? ""));
+  return backToEvent(event);
+}
+
+async function setPassword(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const form = await request.formData().catch(() => null);
+  if (!form) return badRequest("Invalid form.");
+  if (form.get("protect") !== "1") {
+    await clearPassword(env, event.id);
+    return backToEvent(event);
+  }
+  const password = String(form.get("password") ?? "");
+  if (password.length === 0) return backToEvent(event);
+  if (!hasPaidFeatures(event.plan)) return paidPlanOnly();
+  if (password.length < PASSWORD_MIN) return badRequest(`The password must be at least ${PASSWORD_MIN} characters.`);
+  if (password.length > PASSWORD_MAX) return badRequest(`The password must be ${PASSWORD_MAX} characters or fewer.`);
+  const salt = randomToken();
+  await savePassword(env, event.id, await hashPassword(password, salt), salt);
+  return backToEvent(event);
+}
+
+async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response> {
+  const link = await downloadLink(env, event.id);
+  const sent = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      from: FROM_ADDRESS,
+      to: event.host_email,
+      subject: `Download all photos from ${event.name}`,
+      text: `Download every photo from "${event.name}" as a zip:\n\n${link}\n\nThe link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.`,
+    }),
+  });
+  if (!sent.ok) return badRequest("We couldn’t send the email. Please try again.", 502);
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
+}
+
+async function revokeLink(env: Env, event: OwnedEvent): Promise<Response> {
+  await replaceShareToken(env, event.id, newShareToken());
+  return backToEvent(event);
+}

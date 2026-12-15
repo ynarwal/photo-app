@@ -1,5 +1,10 @@
-import { getCookie, guestName, toHex, type EventRow, type Plan } from "./event";
-import { findSessionEmail } from "./queries";
+import type { MiddlewareHandler } from "hono";
+import { getCookie, guestName, toHex, type EventRow } from "./event";
+import { findOwnedEvent, findSessionEmail, type OwnedEvent } from "./queries";
+import { notFound } from "./html";
+import type { HostEnv } from "./feature";
+
+export type { OwnedEvent };
 
 export const SESSION_COOKIE = "session";
 export const SESSION_TTL_S = 30 * 24 * 60 * 60;
@@ -42,26 +47,29 @@ export async function eventHost(request: Request, env: Env, event: { id: number;
   return { role: "host", eventId: event.id } as EventHost;
 }
 
-declare const OWNED: unique symbol;
+// The only place that builds an OwnedEvent: handlers that take one never check ownership again.
+export async function ownedEvent(request: Request, env: Env, id: string): Promise<OwnedEvent | Response> {
+  const email = await sessionEmail(request, env);
+  const isPage = request.method === "GET";
+  if (!email && isPage) return notFound();
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  return (await findOwnedEvent(env, id, email)) ?? notFound();
+}
 
-// Built only by ownedEvent in src/host.tsx, so handlers that take one never check ownership again.
-export type OwnedEvent = EventRow & {
-  readonly [OWNED]: true;
-  extended: number;
-  kit_line: string | null;
-  faces_enabled: number;
-  protected: number;
-  cover_photo_id: string | null;
-  welcome_note: string | null;
-  welcome_signature: string | null;
-  checklist_done: string;
-  approval_required: number;
-  just_me: number;
-  invite_only: number;
-  reveal_mode: string;
-  reveal_at: number | null;
-  plan: Plan;
-};
+// The gate in front of every route under HOST_EVENT_BASE_PATH: the signed-in host's own event, then that event on c.var.event.
+export function ownedEventGate(): MiddlewareHandler<HostEnv> {
+  return async (c, next) => {
+    // Hono also routes HEAD and percent-decoded paths here, which the legacy host routes never matched.
+    const isHead = c.req.method === "HEAD";
+    const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
+    const id = c.req.param("id");
+    if (isHead || wasEncoded || id === undefined) return notFound();
+    const event = await ownedEvent(c.req.raw, c.env, id);
+    if (event instanceof Response) return event;
+    c.set("event", event);
+    return next();
+  };
+}
 
 export async function actingName(request: Request, env: Env, event: EventRow): Promise<string | null> {
   const name = guestName(request);

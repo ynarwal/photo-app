@@ -1,9 +1,10 @@
-import type { OwnedEvent } from "./core/host-session";
-import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS } from "./core/event";
-import { formatEventDate } from "./core/html";
-import { EVENT_NAME_MAX } from "./host-new-event";
-import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./host-event-actions";
+import type { OwnedEvent } from "../../core/host-session";
+import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS } from "../../core/event";
+import { formatEventDate } from "../../core/html";
+import { EVENT_NAME_MAX } from "../../host-new-event";
 
+export const WELCOME_NOTE_MAX = 280;
+export const WELCOME_SIGNATURE_MAX = 40;
 const WELCOME_NOTE_NEAR = 250;
 
 function CoverPicker({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {

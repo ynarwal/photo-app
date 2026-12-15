@@ -3,7 +3,7 @@ import { sessionEmail } from "./core/host-session";
 import { HOST_MANIFEST_PATH, installHead, raw } from "./core/html";
 import { clientScriptUrl } from "./core/client-scripts";
 import { Layout, renderPage, SheetHeader } from "./core/layout";
-import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
+import { AppBar, HOST_THEME_COLOUR } from "./core/host-layout";
 
 export const EVENT_NAME_MAX = 200;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

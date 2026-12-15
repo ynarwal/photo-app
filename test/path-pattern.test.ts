@@ -1,5 +1,6 @@
+import { inspectRoutes } from "hono/dev";
 import { describe, expect, it } from "vitest";
-import { pathPattern } from "../src/index";
+import { app, pathPattern } from "../src/index";
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const source = Object.values(SOURCE_FILES).join("\n");
@@ -24,10 +25,27 @@ type Random = () => number;
 type Generated = { text: string; secrets: string[] };
 type Leak = { seed: number; path: string; logged: string; secret: string };
 
-const PATTERNS = [...source.matchAll(/(\w+_PATH_PATTERN)\s*=\s*\/([^\n]+)\/[a-z]*;/g)].map((match) => ({
+const SOURCE_PATTERNS = [...source.matchAll(/(\w+_PATH_PATTERN)\s*=\s*\/([^\n]+)\/[a-z]*;/g)].map((match) => ({
   name: match[1]!,
   source: match[2]!,
 }));
+
+function honoSegmentSource(segment: string): string {
+  const param = /^:\w+(?:\{(.+)\})?$/.exec(segment);
+  if (param) return `(${param[1] ?? "[^/]+"})`;
+  return segment.replace(/[.\\]/g, "\\$&");
+}
+
+function honoPathSource(path: string): string {
+  const segments = path.split("/").slice(1).map(honoSegmentSource);
+  return `^\\/${segments.join("\\/")}$`;
+}
+
+const ROUTE_PATTERNS = inspectRoutes(app)
+  .filter((route) => !route.isMiddleware && !route.path.includes("*"))
+  .map((route) => ({ name: `${route.method} ${route.path}`, source: honoPathSource(route.path) }));
+
+const PATTERNS = [...SOURCE_PATTERNS, ...ROUTE_PATTERNS];
 
 function seededRandom(seed: number): Random {
   let state = seed >>> 0;
@@ -68,7 +86,8 @@ function uuid(random: Random): string {
 function valueFor(atom: string, random: Random): Generated {
   if (atom === "[^/]+") return secret(unicode(random));
   if (atom === ".*") return secret(unicode(random));
-  if (atom === "\\d+") return secret(String(integer(random, 0, 1_000_000_000)));
+  const isNumber = atom === "\\d+" || atom === "[0-9]+";
+  if (isNumber) return secret(String(integer(random, 0, 1_000_000_000)));
   if (atom === "[0-9a-f-]{36}") return secret(uuid(random));
   if (atom === "[0-9a-f]{32}") return secret(hex(random, 32));
   // Asset file names and content hashes are public: every page links to them.
@@ -164,6 +183,12 @@ describe("pathPattern", () => {
     expect(names).toContain("EVENT_ANY_PATH_PATTERN");
     expect(names).toContain("REVIEW_PATH_PATTERN");
     expect(PATTERNS.length * ROUNDS).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("also builds cases from the routes Hono serves, so a route that leaves legacyFetch stays covered", () => {
+    expect(honoPathSource("/e/:token{[0-9a-f]{32}}/photos.zip")).toBe("^\\/e\\/([0-9a-f]{32})\\/photos\\.zip$");
+    expect(honoPathSource("/host/events/:id")).toBe("^\\/host\\/events\\/([^/]+)$");
+    expect(PATTERNS.map((pattern) => pattern.name)).toContain("GET /e/:token{[0-9a-f]{32}}/guestbook");
   });
 
   it("never logs a share token, id or guest-typed segment", () => {

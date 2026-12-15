@@ -1,14 +1,22 @@
 import type { Child } from "hono/jsx";
-import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "./icons";
-import { formatEventDate, raw, type SafeHtml } from "./core/html";
-import { SheetHeader, WRAPPERS, parseWrapper } from "./core/layout";
-import { ChallengeSection } from "./challenges";
-import { RevealForm, RevealTime, parseReveal } from "./reveal";
-import type { OwnedEvent } from "./core/host-session";
-import { CHECKLIST_ITEMS } from "./host-event-actions";
-import { hasPaidFeatures } from "./plans";
-import { DetailsForm, ExtendForm, InviteSection, PasswordForm, SwitchForm, WelcomeForm } from "./host-settings-forms";
-import type { HostEventProps } from "./host-event-page";
+import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "../../icons";
+import { formatEventDate, raw, type SafeHtml } from "../../core/html";
+import { SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
+import { ChallengeSection } from "../../challenges";
+import { RevealForm, RevealTime, parseReveal } from "../../reveal";
+import type { OwnedEvent } from "../../core/host-session";
+import { hasPaidFeatures } from "../../plans";
+import { DetailsForm, ExtendForm, InviteSection, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
+
+export const CHECKLIST_ITEMS = [
+  { key: "note", label: "Add a welcome note", auto: true },
+  { key: "kit", label: "Print the kit", auto: false },
+  { key: "invite", label: "Send the invite message", auto: false },
+  { key: "upload", label: "Try an upload", auto: true },
+  { key: "slideshow", label: "Test the slideshow on the venue screen", auto: false },
+] as const;
+
+type HostChallenge = { id: number; name: string };
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 
@@ -93,7 +101,7 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
   );
 }
 
-export function GuestPageGroup({ event, challenges }: { event: OwnedEvent; challenges: HostEventProps["challenges"] }) {
+export function GuestPageGroup({ event, challenges }: { event: OwnedEvent; challenges: HostChallenge[] }) {
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
     <div class="settings-group">
@@ -144,7 +152,7 @@ export function SettingsGroup({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: OwnedEvent; invited: string[]; hasPhotos: boolean; challenges: HostEventProps["challenges"] }) {
+export function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: OwnedEvent; invited: string[]; hasPhotos: boolean; challenges: HostChallenge[] }) {
   const isEveryoneAdding = event.just_me !== 1;
   const hasHostControls = hasPaidFeatures(event.plan);
   return (
