@@ -143,6 +143,24 @@ describe("login", () => {
     expect(response.status).toBe(400);
     expect(spy).not.toHaveBeenCalled();
   });
+
+  it("answers a browser form post with a page, not JSON", async () => {
+    const response = await exports.default.fetch(`${ORIGIN}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded", accept: "text/html,application/xhtml+xml,*/*;q=0.8" },
+      body: new URLSearchParams({ email: "not-an-email" }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.headers.get("content-type")).toContain("text/html");
+  });
+
+  it("ignores spaces around the email", async () => {
+    const { response, sent } = await requestLink("  padded@example.com ");
+
+    expect(response.status).toBe(200);
+    expect(sent.to).toBe("padded@example.com");
+  });
 });
 
 describe("/host", () => {
@@ -163,6 +181,8 @@ describe("/host", () => {
 
     const out = await exports.default.fetch(`${ORIGIN}/logout`, { method: "POST", headers: { cookie }, redirect: "manual" });
     expect(out.status).toBe(302);
+    expect(out.headers.get("location")).toBe("/login");
+    expect(out.headers.get("set-cookie")).toMatch(/^session=; .*Max-Age=0;/);
     const after = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie }, redirect: "manual" });
     expect(after.status).toBe(302);
   });

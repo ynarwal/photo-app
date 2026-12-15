@@ -4,8 +4,11 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": [
     "src/access.ts",
+    "src/auth.ts",
     "src/expiry.ts",
-    "src/zip.ts"
+    "src/host.tsx",
+    "src/zip.ts:1-21",
+    "src/zip.ts:34-10000"
   ],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "html", "json"],

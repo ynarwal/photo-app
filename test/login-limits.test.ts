@@ -25,8 +25,20 @@ it("allows 5 links per email an hour, then asks to wait without sending", async 
   vi.restoreAllMocks();
   const { response, spy } = await request("limit-email@example.com", "10.0.1.99");
   expect(response.status).toBe(429);
+  expect(response.headers.get("content-type")).toContain("text/html");
   expect(await response.text()).toContain("wait");
   expect(spy).not.toHaveBeenCalled();
+});
+
+it("counts only links from the last hour toward the email limit", async () => {
+  const now = Date.now();
+  vi.spyOn(Date, "now").mockReturnValue(now - 70 * 60 * 1000);
+  for (let i = 0; i < 5; i++) await request("limit-window@example.com", `10.0.4.${i}`);
+  vi.spyOn(Date, "now").mockReturnValue(now);
+
+  const { response } = await request("limit-window@example.com", "10.0.4.99");
+
+  expect(response.status).toBe(200);
 });
 
 it("allows 20 links per IP an hour, then asks to wait without sending", async () => {
