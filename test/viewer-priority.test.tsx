@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Viewer } from "../src/event-viewer";
+import { Viewer } from "../src/features/event-page/viewer";
 import viewerClient from "../src/client/viewer.ts?raw";
 
 function imgTag(html: string, id: string) {

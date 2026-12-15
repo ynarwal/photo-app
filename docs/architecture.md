@@ -23,7 +23,7 @@ Features talk to each other through hooks, of two kinds. Contributions are thing
 
 The guestbook was the first feature to move, so copy it. Its four files are in `src/features/guestbook/`:
 
-- `index.ts` exports `guestbook`, a `Feature` with its name, `EVENT_BASE_PATH` as its base path, its routes and its `zipFiles` hook. It also re-exports the Guestbook tab and section from `views.tsx`, because the guest event page still lives in `src/` and may import only this file.
+- `index.ts` exports `guestbook`, a `Feature` with its name, `EVENT_BASE_PATH` as its base path, its routes and its `zipFiles` hook. It also re-exports the Guestbook tab and section from `views.tsx`, because the guest event page, in its own feature, may import only this file.
 - `routes.ts` is the Hono sub-app. Each route lists its gates and then a short handler that passes parsed values (the event, the request, a message id) to a plain function.
 - `queries.ts` holds every D1 and R2 call, and turns rows into precise types like `Note` and `Voice`.
 - `views.tsx` is the JSX, plus the note and voice limits it shows. `routes.ts` imports the limits from it, since a view may not import routes.

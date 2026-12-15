@@ -7,16 +7,6 @@ import { termsPage } from "./pages/terms";
 import { hostHome, hostRoute, newEventForm } from "./host";
 import { createEvent } from "./host-new-event";
 import { stripeWebhook } from "./checkout";
-import {
-  EVENT_MANIFEST_PATH_PATTERN,
-  EVENT_PATH_PATTERN,
-  GUEST_FACES_PATH_PATTERN,
-  UPLOAD_FAILED_PATH_PATTERN,
-  reportUploadFailure,
-  eventManifest,
-  guestEvent,
-  setGuestFaces,
-} from "./event-page";
 import { guestId } from "./core/event";
 import { findEvent, preloadOpenEvent } from "./core/queries";
 import { sessionEmail } from "./core/host-session";
@@ -79,9 +69,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const notInvited = await inviteGate(request, env, path);
   if (notInvited) return notInvited;
 
-  const eventManifestMatch = EVENT_MANIFEST_PATH_PATTERN.exec(path);
-  if (eventManifestMatch && request.method === "GET") return eventManifest(env, eventManifestMatch[1]!);
-
   const hostResponse = await hostRoute(request, env);
   if (hostResponse) return hostResponse;
 
@@ -91,12 +78,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const blocked = await accessRoute(request, env, path);
   if (blocked) return blocked;
 
-  const guestFacesMatch = GUEST_FACES_PATH_PATTERN.exec(path);
-  if (guestFacesMatch) return setGuestFaces(request, env, guestFacesMatch[1]!);
-
-  const uploadFailedMatch = UPLOAD_FAILED_PATH_PATTERN.exec(path);
-  if (uploadFailedMatch) return reportUploadFailure(request, env, uploadFailedMatch[1]!);
-
   const digestMatch = DIGEST_PATH_PATTERN.exec(path);
   if (digestMatch) {
     const token = digestMatch[1]!;
@@ -105,14 +86,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
 
   const photoResponse = await photoRoute(request, env, url, ZIP_FILES);
   if (photoResponse) return photoResponse;
-
-  const eventMatch = EVENT_PATH_PATTERN.exec(path);
-  if (eventMatch) {
-    const isNameSubmit = eventMatch[2] !== undefined;
-    if (request.method === (isNameSubmit ? "POST" : "GET")) {
-      return guestEvent(request, env, eventMatch[1]!, isNameSubmit);
-    }
-  }
 
   if (path !== "/") return notFound();
 
