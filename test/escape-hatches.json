@@ -227,6 +227,13 @@
   "src/features/host-event-page/routes.ts": {
     "raw-request-body": 7
   },
+  "src/features/invites/queries.ts": {
+    "non-null-assertion": 1,
+    "unchecked-d1-row": 3
+  },
+  "src/features/invites/routes.ts": {
+    "raw-request-body": 4
+  },
   "src/features/photo-actions/queries.ts": {
     "non-null-assertion": 6,
     "unchecked-d1-row": 4
@@ -273,12 +280,7 @@
     "non-null-assertion": 1
   },
   "src/index.ts": {
-    "non-null-assertion": 4
-  },
-  "src/invites.ts": {
-    "non-null-assertion": 1,
-    "unchecked-d1-row": 4,
-    "raw-request-body": 4
+    "non-null-assertion": 2
   },
   "src/plans.ts": {
     "as-cast": 1,

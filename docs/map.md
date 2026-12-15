@@ -8,7 +8,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and stylesheet, matches each request's path to a route handler, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
-- `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
 - `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
@@ -25,7 +24,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, preloading it and a photo for a request, finding a password-protected or invite-only event, checking an invite, counting password attempts, reading a session, reading an event's reveal setting, and the only two queries that check a host owns an event: one event as an `OwnedEvent`, and the host's list of events.
 - `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
-- `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, and `eventGate` and `paidOnly`, the middleware that applies them to a feature's routes.
+- `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, and `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes.
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its own host, and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
@@ -63,12 +62,16 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
-- `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, invites, password and extend, and the welcome note limits.
+- `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
 - `src/features/host-event-page/styles.ts`: styles for the host's event page.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet.
+- `src/features/invites/index.ts`: the invites feature: its routes, and the invite list the host event page shows in its "Who can join" sheet.
+- `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
+- `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch.
+- `src/features/invites/views.tsx`: the host's invite form and list, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.

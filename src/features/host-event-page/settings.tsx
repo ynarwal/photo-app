@@ -8,7 +8,8 @@ import { parseReveal } from "../../core/reveal";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts } from "../../core/feature";
 import { hasPaidFeatures } from "../../plans";
-import { DetailsForm, ExtendForm, InviteSection, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
+import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
+import { InviteSection } from "../invites";
 
 export const CHECKLIST_ITEMS = [
   { key: "note", label: "Add a welcome note", auto: true },

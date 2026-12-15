@@ -85,36 +85,6 @@ export function SwitchForm({ event, path, cls, field, label, checked, note }: { 
   );
 }
 
-export function InviteSection({ event, invited }: { event: OwnedEvent; invited: string[] }) {
-  return (
-    <>
-      <form method="post" action={`/host/events/${event.id}/invites`} class="invite-add">
-        <label>
-          Invite a guest <input type="email" name="email" autocapitalize="off" required autocomplete="off" />
-        </label>
-        <button type="submit">
-          Send invitation
-        </button>
-      </form>
-      {invited.length ? (
-        <ul class="invited">
-          {invited.map((email) => (
-            <li>
-              <span>{email}</span>
-              <form method="post" action={`/host/events/${event.id}/invites/remove`}>
-                <input type="hidden" name="email" value={email} />
-                <button type="submit" class="danger" aria-label={`Remove ${email}`}>
-                  Remove
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </>
-  );
-}
-
 export function PasswordForm({ event }: { event: OwnedEvent }) {
   const isProtected = event.protected === 1;
   return (
