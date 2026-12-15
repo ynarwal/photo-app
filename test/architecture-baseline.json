@@ -1,6 +1,4 @@
 {
   "import-cycle": [],
-  "storage-outside-queries": [
-    "src/demo.tsx"
-  ]
+  "storage-outside-queries": []
 }
