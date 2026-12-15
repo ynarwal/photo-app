@@ -76,3 +76,6 @@ export function emailText(content: EmailContent): string {
 export function emailBody(content: EmailContent): { text: string; html: string } {
   return { text: emailText(content), html: emailHtml(content) };
 }
+
+export const FROM_ADDRESS = "photos@ynarwal.com";
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

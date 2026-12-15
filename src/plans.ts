@@ -1,5 +1,4 @@
-import { FROM_ADDRESS } from "./auth";
-import { emailBody, type EmailContent } from "./core/email";
+import { FROM_ADDRESS, emailBody, type EmailContent } from "./core/email";
 import { SHARE_ORIGIN, formatCount } from "./core/html";
 import type { Plan } from "./core/event";
 
