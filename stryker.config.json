@@ -6,6 +6,7 @@
     "src/access.ts",
     "src/auth.ts",
     "src/client/_new-photo-check.ts",
+    "src/client/_viewer-loading.ts",
     "src/expiry.ts",
     "src/host.tsx",
     "src/zip.ts:1-21",

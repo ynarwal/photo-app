@@ -11,6 +11,7 @@ import { setUpAlbumPick } from "./_viewer-album-pick";
 import { setUpComments } from "./_viewer-comments";
 import { setUpReactions } from "./_viewer-reactions";
 import { setUpSave } from "./_viewer-save";
+import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
 import { setUpZoom } from "./_viewer-zoom";
 
 type ViewerHost = {
@@ -54,6 +55,7 @@ function byId<T extends HTMLElement>(id: string): T {
 
 const host = window.viewerHost;
 const photoUrl = (id: string) => `/e/${host.token}/photos/${id}`;
+const displayUrl = (id: string) => `${photoUrl(id)}/display`;
 
 const viewer = byId<HTMLDialogElement>("viewer");
 const stage = byId("stage");
@@ -71,7 +73,8 @@ const wide = matchMedia("(min-width: 900px)");
 
 let current: HTMLElement | undefined;
 let opener: HTMLElement | null = null;
-let warmed: HTMLImageElement | null = null;
+// Holds the images that only preload, so they are not dropped before they finish.
+const preloads: { warmed?: HTMLImageElement; touched?: HTMLImageElement } = {};
 
 function figureOf(button: HTMLElement): HTMLElement {
   return button.closest("figure")!;
@@ -85,56 +88,56 @@ function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
 
 // ---- Opening, closing and moving between photos
 
-function warmAhead(figure: HTMLElement, key: Sibling) {
-  const next = neighbour(figure, key);
-  const target = next && neighbour(figureOf(next), key);
-  if (!target) return;
-  warmed = new Image();
-  warmed.fetchPriority = "low";
-  warmed.src = `${photoUrl(target.dataset.id!)}/display`;
+const idOf = (button: HTMLElement | null) => button?.dataset.id ?? null;
+
+function fetchImage(fetch: PhotoFetch): HTMLImageElement {
+  const img = new Image();
+  img.fetchPriority = fetch.priority;
+  img.src = displayUrl(fetch.id);
+  return img;
 }
 
-function fillSlide(side: "prev" | "next", button: HTMLElement | null) {
-  const slide = byId(`slide-${side}`);
+// A side with no photo hides both its slide and its arrow button.
+function showSlide(side: "prev" | "next", fetch: PhotoFetch | null) {
   const img = byId<HTMLImageElement>(`${side}-img`);
-  slide.hidden = !button;
-  if (button) img.src = `${photoUrl(button.dataset.id!)}/display`;
-  else img.removeAttribute("src");
+  byId(side).hidden = !fetch;
+  byId(`slide-${side}`).hidden = !fetch;
+  if (fetch) {
+    img.fetchPriority = fetch.priority;
+    img.src = displayUrl(fetch.id);
+  } else img.removeAttribute("src");
 }
 
-const DISPLAY_RETRY_MS = 2000;
-const DISPLAY_COPY_PX = 1600;
-
-// Phones (coarse pointer) keep the display copy; pinch-zoom already fetches the original there.
-function isStageBiggerThanDisplayCopy(): boolean {
-  if (matchMedia("(pointer: coarse)").matches) return false;
-  const longSide = Math.max(stage.clientWidth, stage.clientHeight) * devicePixelRatio;
-  return longSide > DISPLAY_COPY_PX;
+function startFetches(fetches: PhotoFetch[]) {
+  for (const fetch of fetches) {
+    if (fetch.slot === "centre") swapFullWhenDecoded(fetch, DISPLAY_RETRIES);
+    else if (fetch.slot === "prev" || fetch.slot === "next") showSlide(fetch.slot, fetch);
+    else preloads.warmed = fetchImage(fetch);
+  }
 }
 
 // The centre image changes source only once the new one is decoded; the placeholder covers the wait.
-// If the display copy fails, the placeholder stays and it is tried once more, after a delay or when back online.
-function swapFullWhenDecoded(id: string, src: string, retriesLeft = 1) {
-  const loader = new Image();
-  loader.fetchPriority = "high";
-  loader.src = src;
+function swapFullWhenDecoded(fetch: PhotoFetch, retriesLeft: number) {
+  const loader = fetchImage(fetch);
   const swap = () => {
-    if (current?.dataset.id !== id) return;
-    full.src = src;
+    if (current?.dataset.id !== fetch.id) return;
+    full.src = displayUrl(fetch.id);
     byId("slide-full").classList.remove("loading");
-    if (isStageBiggerThanDisplayCopy()) loadFullSize();
+    const screen = { isCoarsePointer: matchMedia("(pointer: coarse)").matches, width: stage.clientWidth, height: stage.clientHeight, pixelRatio: devicePixelRatio };
+    if (needsFullSize(screen)) loadFullSize();
   };
   const retry = () => {
-    if (retriesLeft === 0) return;
+    const next = retryAfterFailure(retriesLeft);
+    if (next === "give up") return;
     let isRetried = false;
     const retryOnce = () => {
       if (isRetried) return;
       isRetried = true;
       window.removeEventListener("online", retryOnce);
-      if (current?.dataset.id === id) swapFullWhenDecoded(id, src, retriesLeft - 1);
+      if (current?.dataset.id === fetch.id) swapFullWhenDecoded(fetch, next.retriesLeft);
     };
     window.addEventListener("online", retryOnce);
-    setTimeout(retryOnce, DISPLAY_RETRY_MS);
+    setTimeout(retryOnce, next.waitMs);
   };
   loader.decode().then(swap, retry);
 }
@@ -170,7 +173,6 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   }
   fullSlide.classList.add("loading");
   full.alt = thumb.alt;
-  swapFullWhenDecoded(id, `${photoUrl(id)}/display`);
   byId("who").textContent = button.dataset.name!;
   byId("when").textContent = recentTime(Number(button.dataset.taken ?? button.dataset.at), Date.now());
   const figure = figureOf(button);
@@ -184,18 +186,16 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   saveLink.download = button.dataset.saveName ?? "";
   const before = neighbour(figure, "previousElementSibling");
   const after = neighbour(figure, "nextElementSibling");
-  byId("prev").hidden = !before;
-  byId("next").hidden = !after;
-  fillSlide("prev", before);
-  fillSlide("next", after);
-  warmAhead(figure, isGoingBack ? "previousElementSibling" : "nextElementSibling");
-  const isNearEnd = !after || !neighbour(figureOf(after), "nextElementSibling");
-  if (isNearEnd && host.unloaded() > 0) {
+  const beyondBefore = before && neighbour(figureOf(before), "previousElementSibling");
+  const beyondAfter = after && neighbour(figureOf(after), "nextElementSibling");
+  if (!before) showSlide("prev", null);
+  if (!after) showSlide("next", null);
+  startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }));
+  if (!beyondAfter && host.unloaded() > 0) {
     host.loadMore().then(() => {
       if (current !== button) return;
-      const more = neighbour(figure, "nextElementSibling");
-      byId("next").hidden = !more;
-      fillSlide("next", more);
+      const more = idOf(neighbour(figure, "nextElementSibling"));
+      showSlide("next", more ? slideFetch("next", more) : null);
     });
   }
   if (viewer.open) centerStage();
@@ -403,13 +403,11 @@ async function closeViewer(release: Point = { x: 0, y: 0 }) {
 }
 
 // Start fetching the display copy as the finger lands, about 100 ms before the click.
-let touched: HTMLImageElement | null = null;
 grid.addEventListener("pointerdown", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLElement>("button.open");
   const isSelecting = document.body.classList.contains("selecting");
   if (!button || isSelecting) return;
-  touched = new Image();
-  touched.src = `${photoUrl(button.dataset.id!)}/display`;
+  preloads.touched = fetchImage(pressedFetch(button.dataset.id!));
 }, { passive: true });
 
 document.addEventListener("open-photo", (e) => openViewer((e as CustomEvent<HTMLElement>).detail));
