@@ -1,6 +1,6 @@
 import { eventHost } from "./auth";
 import { actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
-import { countGuest } from "./plans";
+import { countGuest, emailHostAtLimits } from "./plans";
 import type { EventRow } from "./expiry";
 import { badRequest, notFound } from "./html";
 import { attachmentHeader, slug } from "./photos";
@@ -84,7 +84,8 @@ function authorWrites(env: Env, author: Author, insert: D1PreparedStatement): D1
   return author.guestId ? [insert, countGuest(env, author.event.id, author.guestId)] : [insert];
 }
 
-function created(author: Author, message: Message): Response {
+async function created(env: Env, author: Author, message: Message): Promise<Response> {
+  if (author.guestId) await emailHostAtLimits(env, author.event.id);
   const response = Response.json(message, { status: 201 });
   if (author.setCookie) response.headers.append("set-cookie", author.setCookie);
   return response;
@@ -107,7 +108,7 @@ async function postNote(request: Request, env: Env, token: string): Promise<Resp
     message.created_at,
   );
   await env.DB.batch(authorWrites(env, author, insert));
-  return created(author, message);
+  return await created(env, author, message);
 }
 
 function parseAudioType(header: string | null): AudioType | null {
@@ -184,7 +185,7 @@ async function postVoice(request: Request, env: Env, token: string): Promise<Res
     await env.PHOTOS.delete(key);
     throw err;
   }
-  return created(author, message);
+  return await created(env, author, message);
 }
 
 function parseRange(header: string | null): R2Range | null {

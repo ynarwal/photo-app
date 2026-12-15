@@ -1,7 +1,17 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
+
+let sent: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
+beforeEach(() => {
+  sent = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}"));
+});
+afterEach(() => vi.restoreAllMocks());
+
+function sentTo(email: string): { subject: string; text: string; html: string }[] {
+  return sent.mock.calls.map((call) => JSON.parse(String((call[1] as RequestInit).body))).filter((mail) => mail.to === email);
+}
 
 const ORIGIN = "https://example.com";
 const WEBM = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
@@ -172,6 +182,55 @@ describe("event plans", () => {
     for (const cookie of guests) ids.push(((await (await upload(token, cookie)).json()) as { id: string }).id);
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: guests[0]! } })).text();
     for (const photoId of ids) expect(page).toContain(photoId);
+  });
+
+  it("emails the host once when a free event reaches 8 guests and once when it passes 10", async () => {
+    const email = "plans-emails@example.com";
+    const { id, token } = await createEvent(email);
+    const guests = Array.from({ length: 12 }, (_, i) => guest(token, `Mail${i}`));
+    for (const cookie of guests.slice(0, 7)) expect((await upload(token, cookie)).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(0);
+
+    expect((await postNote(token, guests[7]!)).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(1);
+    const near = sentTo(email)[0]!;
+    expect(near.subject).toBe("Plan party has 8 guests, close to the free limit");
+    expect(near.text).toContain("A free event includes 10 guests.");
+    expect(near.text).toContain(`https://photos.ynarwal.com/host/events/${id}`);
+
+    expect((await upload(token, guests[0]!)).status).toBe(201);
+    expect((await upload(token, guests[7]!)).status).toBe(201);
+    for (const cookie of guests.slice(8, 10)) expect((await upload(token, cookie)).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(1);
+
+    expect((await upload(token, guests[10]!)).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+    const past = sentTo(email)[1]!;
+    expect(past.subject).toBe("New guests' photos at Plan party are being held for you");
+    expect(past.text).toContain("only you can see them");
+    expect(past.text).toContain(`https://photos.ynarwal.com/host/events/${id}`);
+
+    expect((await upload(token, guests[10]!)).status).toBe(201);
+    expect((await upload(token, guests[11]!)).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+  });
+
+  it("never emails the host of an event made before pricing about the limit", async () => {
+    const email = "plans-old-emails@example.com";
+    const token = crypto.randomUUID().replace(/-/g, "");
+    await env.DB.prepare(
+      "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at) VALUES (?, 'Old party', '2026-06-01', ?, ?, ?)",
+    )
+      .bind(email, token, Date.now(), Date.now() + 86400_000)
+      .run();
+    for (let i = 0; i < 12; i++) expect((await upload(token, guest(token, `OldMail${i}`))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(0);
+  });
+
+  it("keeps the guest's upload when the limit email fails to send", async () => {
+    sent.mockRejectedValue(new Error("offline"));
+    const { token } = await createEvent("plans-email-fails@example.com");
+    for (let i = 0; i < 8; i++) expect((await upload(token, guest(token, `Fail${i}`))).status).toBe(201);
   });
 
   it("forgets counted guests when the event expires", async () => {
