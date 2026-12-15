@@ -1,9 +1,10 @@
 import { formatCount } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
+import type { PhotosRow } from "../../core/db-rows.generated";
 
-export type PendingPhoto = { id: string; guest_name: string };
-export type ReportedPhoto = { id: string; guest_name: string; reports: number };
+export type PendingPhoto = Pick<PhotosRow, "id" | "guest_name">;
+export type ReportedPhoto = PendingPhoto & { reports: number };
 
 export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: PendingPhoto[] }) {
   return (

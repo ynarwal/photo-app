@@ -1,7 +1,9 @@
+import type { AlbumsRow, CommentsRow, LikesRow, PhotosRow } from "../../core/db-rows.generated";
+
 export async function saveAlbum(env: Env, eventId: number, name: string): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
     .bind(eventId, name, Date.now())
-    .first<{ id: number }>();
+    .first<Pick<AlbumsRow, "id">>();
   return row!.id;
 }
 
@@ -46,7 +48,7 @@ export async function saveLike(env: Env, photoId: string, guestName: string, lik
 export async function loadLikers(env: Env, photoId: string): Promise<string[]> {
   const rows = await env.DB.prepare("SELECT guest_name FROM likes WHERE photo_id = ? ORDER BY created_at DESC, rowid DESC")
     .bind(photoId)
-    .all<{ guest_name: string }>();
+    .all<Pick<LikesRow, "guest_name">>();
   return rows.results.map((row) => row.guest_name);
 }
 
@@ -87,7 +89,7 @@ export async function loadComments(env: Env, photoId: string): Promise<Record<st
 export async function saveComment(env: Env, photoId: string, guestName: string, body: string, createdAt: number): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
     .bind(photoId, guestName, body, createdAt)
-    .first<{ id: number }>();
+    .first<Pick<CommentsRow, "id">>();
   return row!.id;
 }
 
@@ -99,7 +101,7 @@ export async function deleteComment(env: Env, eventId: number, photoId: string, 
 }
 
 export async function loadPhotoIdsBy(env: Env, eventId: number, guestName: string): Promise<string[]> {
-  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND guest_name = ?").bind(eventId, guestName).all<{ id: string }>();
+  const rows = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND guest_name = ?").bind(eventId, guestName).all<Pick<PhotosRow, "id">>();
   return rows.results.map((row) => row.id);
 }
 

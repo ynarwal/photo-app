@@ -1,5 +1,8 @@
-export type FeedPhoto = { id: string; guest_name: string; album_id: number | null; created_at: number; taken_at: number | null; starred_at: number | null; width: number | null; height: number | null };
-type Anchor = { created_at: number; row: number };
+import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
+
+export type FeedPhoto = Pick<PhotosRow, "id" | "guest_name" | "album_id" | "created_at" | "taken_at" | "starred_at" | "width" | "height">;
+type Anchor = Pick<PhotosRow, "created_at"> & { row: number };
+type Album = Pick<AlbumsRow, "id" | "name">;
 
 export async function findAnchor(env: Env, eventId: number, photoId: string): Promise<Anchor | null> {
   if (photoId === "") return null;
@@ -15,7 +18,7 @@ export async function loadFeed(env: Env, eventId: number, viewer: Viewer, anchor
   return rows.results;
 }
 
-export async function loadAlbums(env: Env, eventId: number): Promise<{ id: number; name: string }[]> {
-  const albums = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(eventId).all<{ id: number; name: string }>();
+export async function loadAlbums(env: Env, eventId: number): Promise<Album[]> {
+  const albums = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(eventId).all<Album>();
   return albums.results;
 }
