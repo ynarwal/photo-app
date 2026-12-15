@@ -9,7 +9,7 @@ import { downloadLink } from "../../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { hasPaidFeatures, paidPlanOnly } from "../../plans";
 import { eventStats } from "../stats";
-import { hostChallenges } from "../../challenges";
+import { hostChallenges } from "../challenges";
 import { UPGRADE_PATH_PATTERN } from "../../checkout";
 import { CHECKLIST_ITEMS } from "./settings";
 import { WELCOME_NOTE_MAX, WELCOME_SIGNATURE_MAX } from "./settings-forms";

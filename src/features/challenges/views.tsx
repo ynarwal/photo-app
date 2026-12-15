@@ -1,13 +1,10 @@
-import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "./icons";
-import type { OwnedEvent } from "./core/host-session";
-import { badRequest, notFound, raw } from "./core/html";
+import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "../../icons";
+import { raw } from "../../core/html";
 
-const CHALLENGES_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges$/;
-const CHALLENGE_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges\/(\d+)\/(up|down|remove)$/;
 export const CHALLENGES_MAX = 12;
-const CHALLENGE_NAME_MAX = 50;
+export const CHALLENGE_NAME_MAX = 50;
 
-export const CHALLENGE_SUGGESTIONS = [
+const CHALLENGE_SUGGESTIONS = [
   "The first dance",
   "A selfie with the hosts",
   "Someone laughing",
@@ -20,17 +17,7 @@ export const CHALLENGE_SUGGESTIONS = [
 ];
 
 export type Challenge = { id: number; name: string; done: number; photos: number };
-type ChallengeAction = "up" | "down" | "remove";
-type HostChallenge = { id: number; name: string };
-
-
-export function challengesStatement(env: Env, eventId: number, gid: string, everyone: boolean): D1PreparedStatement {
-  return env.DB.prepare(
-    `SELECT id, name, (SELECT COUNT(*) FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND ((approved = 1 AND held = 0 AND ?3 = 1) OR guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS photos, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND (guest_id = ?1 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?1))) AS done
-    FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL ORDER BY challenge_position`,
-  ).bind(gid, eventId, everyone ? 1 : 0);
-}
-
+export type HostChallenge = { id: number; name: string };
 
 export const CHALLENGE_STRIP_CSS = `
 body.event > #challenges { margin: var(--space-sm) 0 0; }
@@ -168,84 +155,4 @@ export function ChallengeSection({ eventId, challenges }: { eventId: number; cha
       )}
     </div>
   );
-}
-
-export async function hostChallenges(env: Env, eventId: number): Promise<HostChallenge[]> {
-  const result = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL ORDER BY challenge_position")
-    .bind(eventId)
-    .all<HostChallenge>();
-  return result.results;
-}
-
-function backToEvent(eventId: number): Response {
-  return new Response(null, { status: 303, headers: { location: `/host/events/${eventId}#challenges` } });
-}
-
-function parseAction(text: string | undefined): ChallengeAction | null {
-  if (text === "up" || text === "down" || text === "remove") return text;
-  return null;
-}
-
-// The handler for a POST to a challenge path, run once the ownership check has passed.
-export function challengeHandler(request: Request, env: Env, path: string): ((event: OwnedEvent) => Promise<Response>) | null {
-  if (CHALLENGES_PATH_PATTERN.test(path)) return (event) => addChallenge(request, env, event.id);
-  const changeMatch = CHALLENGE_PATH_PATTERN.exec(path);
-  const action = parseAction(changeMatch?.[3]);
-  if (!changeMatch || !action) return null;
-  return (event) => changeChallenge(env, event.id, changeMatch[2]!, action);
-}
-
-async function addChallenge(request: Request, env: Env, eventId: number): Promise<Response> {
-  const form = await request.formData().catch(() => null);
-  const name = String(form?.get("name") ?? "").trim();
-  if (!name) return badRequest("Enter a challenge.");
-  if (name.length > CHALLENGE_NAME_MAX) return badRequest(`Challenges must be ${CHALLENGE_NAME_MAX} characters or fewer.`);
-
-  const existing = await env.DB.prepare("SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND lower(name) = lower(?) ORDER BY id LIMIT 1")
-    .bind(eventId, name)
-    .first<{ id: number; position: number | null }>();
-  const isAlreadyChallenge = existing !== null && existing.position !== null;
-  if (isAlreadyChallenge) return backToEvent(eventId);
-  const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL").bind(eventId).first<{ n: number }>();
-  if (count!.n >= CHALLENGES_MAX) return badRequest(`You can have up to ${CHALLENGES_MAX} photo challenges.`);
-
-  const nextPosition = "(SELECT COALESCE(MAX(challenge_position), 0) + 1 FROM albums WHERE event_id = ?)";
-  if (existing) {
-    await env.DB.prepare(`UPDATE albums SET challenge_position = ${nextPosition} WHERE id = ? AND event_id = ?`).bind(eventId, existing.id, eventId).run();
-    return backToEvent(eventId);
-  }
-  await env.DB.prepare(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, ?, ?, ${nextPosition})`)
-    .bind(eventId, name, Date.now(), eventId)
-    .run();
-  return backToEvent(eventId);
-}
-
-async function changeChallenge(env: Env, eventId: number, albumId: string, action: ChallengeAction): Promise<Response> {
-  const challenge = await env.DB.prepare("SELECT id, challenge_position AS position FROM albums WHERE id = ? AND event_id = ? AND challenge_position IS NOT NULL")
-    .bind(albumId, eventId)
-    .first<{ id: number; position: number }>();
-  if (!challenge) return notFound();
-
-  if (action === "remove") {
-    // An album that already holds photos stays as a plain album, so guests' photos stay sorted.
-    await env.DB.batch([
-      env.DB.prepare("DELETE FROM albums WHERE id = ? AND NOT EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id)").bind(challenge.id),
-      env.DB.prepare("UPDATE albums SET challenge_position = NULL WHERE id = ?").bind(challenge.id),
-    ]);
-    return backToEvent(eventId);
-  }
-
-  const neighbour = await env.DB.prepare(
-    action === "up"
-      ? "SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND challenge_position < ? ORDER BY challenge_position DESC LIMIT 1"
-      : "SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND challenge_position > ? ORDER BY challenge_position ASC LIMIT 1",
-  )
-    .bind(eventId, challenge.position)
-    .first<{ id: number; position: number }>();
-  if (!neighbour) return backToEvent(eventId);
-  await env.DB.batch([
-    env.DB.prepare("UPDATE albums SET challenge_position = ? WHERE id = ?").bind(neighbour.position, challenge.id),
-    env.DB.prepare("UPDATE albums SET challenge_position = ? WHERE id = ?").bind(challenge.position, neighbour.id),
-  ]);
-  return backToEvent(eventId);
 }

@@ -1,5 +1,5 @@
 import type { EventRow } from "../../core/event";
-import type { Challenge } from "../../challenges";
+import type { Challenge } from "../challenges";
 import type { Reveal } from "../../reveal";
 
 export const SORTS = ["newest", "oldest", "liked"] as const;
