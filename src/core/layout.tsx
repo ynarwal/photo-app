@@ -1,5 +1,6 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, contentSecurityPolicy, raw, safeHtml, styleText, type SafeHtml } from "./html";
+import { DOCTYPE, WRAPPER_FONT_PRELOAD, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type SafeHtml } from "./html";
+import type { EventRow } from "./event";
 import { STYLESHEET_URL } from "../pages/styles";
 import { CLOSE_ICON } from "../icons";
 
@@ -17,6 +18,39 @@ export const WRAPPERS: Record<Wrapper, { label: string; fill: string; deep: stri
 
 export function parseWrapper(value: unknown): Wrapper {
   return typeof value === "string" && Object.hasOwn(WRAPPERS, value) ? (value as Wrapper) : "cobalt";
+}
+
+// Cobalt is what the stylesheet already says, so it adds nothing. The `html` prefix wins over the base styles that come later.
+// On the dark body only regions with white on them take the colour; rings, focus borders and outlines stay Print White.
+function wrapperCss(wrapper: Wrapper): string {
+  if (wrapper === "cobalt") return "";
+  const { fill, deep } = WRAPPERS[wrapper];
+  return `html:root { --wrapper-cobalt: ${fill}; --wrapper-cobalt-deep: ${deep}; }
+@media (prefers-color-scheme: dark) {
+html input:focus, html dialog.sheet input:focus, html #gb-sheet textarea:focus, html textarea:focus { border-color: var(--print-white); }
+html input[role="switch"]:focus-visible { outline-color: var(--print-white); }
+html button.secondary, html button.copy, html button.share { border-color: var(--print-white); }
+html dialog.sheet input[type="radio"] { accent-color: var(--print-white); }
+}`;
+}
+
+function wrapperStyle(wrapper: Wrapper): SafeHtml {
+  const css = wrapperCss(wrapper);
+  return css ? safeHtml`<style>${styleText(css)}</style>` : safeHtml``;
+}
+
+export function themeColor(wrapper: Wrapper): string | null {
+  return wrapper === "cobalt" ? null : WRAPPERS[wrapper].fill;
+}
+
+export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
+
+// Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles.
+export function guestHead(event: EventRow): SafeHtml {
+  const wrapper = parseWrapper(event.wrapper);
+  const preview = previewTags(event.name, `Add your photos to ${event.name}`);
+  const install = installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper));
+  return safeHtml`${NOINDEX_TAG}${install}${preview}${WRAPPER_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
 }
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };

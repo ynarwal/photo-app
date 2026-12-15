@@ -10,7 +10,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
-- `src/wrapper.tsx`: the band colour picker sheet, the colour's CSS, and the head tags of guest pages.
+- `src/wrapper.tsx`: the band colour picker sheet and saving the colour the host picks.
 - `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
@@ -30,7 +30,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its own host, and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
-- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
+- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/html.ts`: HTML escaping, page responses including not-found and the error page, security headers, the QR code, the install head and manifest, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.

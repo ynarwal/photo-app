@@ -15,7 +15,7 @@ import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hashPassword, toHex } from 
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
-import { guestHead } from "../wrapper";
+import { guestHead } from "./layout";
 import { hasPaidFeatures } from "../plans";
 
 export const INVITE_COOKIE = "invite";
