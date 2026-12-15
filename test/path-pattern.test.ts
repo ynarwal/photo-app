@@ -2,9 +2,6 @@ import { inspectRoutes } from "hono/dev";
 import { describe, expect, it } from "vitest";
 import { app, pathPattern } from "../src/index";
 
-const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
-const source = Object.values(SOURCE_FILES).join("\n");
-
 const ROUNDS = 25;
 // Set this to the seed from a failure message to replay it.
 const REPLAY_SEED: number | undefined = undefined;
@@ -25,12 +22,8 @@ type Random = () => number;
 type Generated = { text: string; secrets: string[] };
 type Leak = { seed: number; path: string; logged: string; secret: string };
 
-const SOURCE_PATTERNS = [...source.matchAll(/(\w+_PATH_PATTERN)\s*=\s*\/([^\n]+)\/[a-z]*;/g)].map((match) => ({
-  name: match[1]!,
-  source: match[2]!,
-}));
-
 function honoSegmentSource(segment: string): string {
+  if (segment === "*") return "(.*)";
   const param = /^:\w+(?:\{(.+)\})?$/.exec(segment);
   if (param) return `(${param[1] ?? "[^/]+"})`;
   return segment.replace(/[.\\]/g, "\\$&");
@@ -41,11 +34,9 @@ function honoPathSource(path: string): string {
   return `^\\/${segments.join("\\/")}$`;
 }
 
-const ROUTE_PATTERNS = inspectRoutes(app)
-  .filter((route) => !route.isMiddleware && !route.path.includes("*"))
+const PATTERNS = inspectRoutes(app)
+  .filter((route) => !route.isMiddleware)
   .map((route) => ({ name: `${route.method} ${route.path}`, source: honoPathSource(route.path) }));
-
-const PATTERNS = [...SOURCE_PATTERNS, ...ROUTE_PATTERNS];
 
 function seededRandom(seed: number): Random {
   let state = seed >>> 0;
@@ -85,7 +76,7 @@ function uuid(random: Random): string {
 // Every value a route captures must be listed here, so a new kind of value gets a decision.
 function valueFor(atom: string, random: Random): Generated {
   if (atom === "[^/]+") return secret(unicode(random));
-  if (atom === ".*") return secret(unicode(random));
+  if (atom === ".*") return wildcard(random);
   const isNumber = atom === "\\d+" || atom === "[0-9]+";
   if (isNumber) return secret(String(integer(random, 0, 1_000_000_000)));
   if (atom === "[0-9a-f-]{36}") return secret(uuid(random));
@@ -98,6 +89,12 @@ function valueFor(atom: string, random: Random): Generated {
 
 function secret(text: string): Generated {
   return { text, secrets: [text] };
+}
+
+// A wildcard can span segments, and any of them may be a secret.
+function wildcard(random: Random): Generated {
+  const segments = Array.from({ length: integer(random, 1, 2) }, () => unicode(random));
+  return { text: segments.join("/"), secrets: segments };
 }
 
 function generatePath(pattern: string, random: Random): Generated {
@@ -180,14 +177,16 @@ function findLeak(redact: (path: string) => string, seed: number): Leak | undefi
 describe("pathPattern", () => {
   it("finds the route patterns in src", () => {
     const names = PATTERNS.map((pattern) => pattern.name);
-    expect(names).toContain("EVENT_ANY_PATH_PATTERN");
+    expect(names).toContain("ALL /e/*");
+    expect(names).toContain("ALL /e/:token/password");
     expect(names).toContain("POST /host/events/:id{[0-9]+}/review/:target{all|[0-9a-f-]{36}}/:action{approve|delete}");
     expect(PATTERNS.length * ROUNDS).toBeGreaterThanOrEqual(1000);
   });
 
-  it("also builds cases from the routes Hono serves, so a route that leaves legacyFetch stays covered", () => {
+  it("builds cases from the routes Hono serves, wildcards included", () => {
     expect(honoPathSource("/e/:token{[0-9a-f]{32}}/photos.zip")).toBe("^\\/e\\/([0-9a-f]{32})\\/photos\\.zip$");
     expect(honoPathSource("/host/events/:id")).toBe("^\\/host\\/events\\/([^/]+)$");
+    expect(honoPathSource("/e/*")).toBe("^\\/e\\/(.*)$");
     expect(PATTERNS.map((pattern) => pattern.name)).toContain("GET /e/:token{[0-9a-f]{32}}/guestbook");
   });
 
