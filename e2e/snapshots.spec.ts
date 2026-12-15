@@ -31,8 +31,11 @@ for (const scheme of ["light", "dark"] as const) {
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
 
     const anon = await context.newPage();
+    // A full-page shot never scrolls, so sections that fade in on scroll would stay hidden.
+    await anon.emulateMedia({ reducedMotion: "reduce" });
     await anon.goto("/");
     await shot(anon, "landing", scheme);
+    await anon.emulateMedia({ reducedMotion: null });
     await anon.goto("/login");
     await shot(anon, "login", scheme);
 
