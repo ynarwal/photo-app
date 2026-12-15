@@ -1,7 +1,8 @@
 import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
+import { WRAPPER_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
-import { NOT_FOUND_PAGE } from "../pages/not-found";
+import { NOT_FOUND_PAGE, messagePage } from "../pages/not-found";
 
 declare const SAFE_HTML: unique symbol;
 // Markup the app wrote itself, with any event or guest text escaped. Only this reaches `raw`.
@@ -72,6 +73,8 @@ export function installHead(manifestHref: string, wrapperColour: string | null =
     : safeHtml`<meta name="theme-color" content="${escapeHtml(THEME_LIGHT)}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${escapeHtml(THEME_DARK)}" media="(prefers-color-scheme: dark)">`;
   return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
+
+export const WRAPPER_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(WRAPPER_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 
 // Link-preview tags. The image is always the static app image, never an event photo.
 export function previewTags(title: string, description: string): SafeHtml {
@@ -168,6 +171,11 @@ export const SHARE_ORIGIN = "https://photos.ynarwal.com";
 
 export function notFound(): Response {
   return new Response(NOT_FOUND_PAGE, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
+export function errorPage(): string {
+  const reload = `<button class="home" type="button" onclick="${trusted("location.reload()")}">Reload</button>`;
+  return messagePage("Something went wrong", "Something went wrong", "Try again in a moment.", reload);
 }
 
 export function badRequest(message: string, status = 400): Response {

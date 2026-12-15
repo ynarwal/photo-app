@@ -11,7 +11,7 @@ import { sessionEmail } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
 import { STYLESHEET_CSS, STYLESHEET_URL } from "./pages/styles";
-import { OFFLINE_PAGE, errorPage } from "./pages/not-found";
+import { OFFLINE_PAGE } from "./pages/not-found";
 import { WRAPPER_FONT_BASE64, WRAPPER_FONT_PATH } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import {
@@ -20,6 +20,7 @@ import {
   OFFLINE_PATH,
   WORKER_PATH,
   WORKER_SCRIPT,
+  errorPage,
   html,
   manifestResponse,
   notFound,

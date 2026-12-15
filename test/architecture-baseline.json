@@ -1,10 +1,5 @@
 {
-  "import-cycle": [
-    "src/core/html.ts",
-    "src/fonts.ts",
-    "src/pages/not-found.ts",
-    "src/pages/styles.ts"
-  ],
+  "import-cycle": [],
   "storage-outside-queries": [
     "src/challenges.tsx",
     "src/checkout.tsx",

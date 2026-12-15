@@ -33,7 +33,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its own host, and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the event's band colours.
-- `src/core/html.ts`: HTML escaping, page responses, security headers, the QR code, the install head and manifest, and shared formatting.
+- `src/core/html.ts`: HTML escaping, page responses including not-found and the error page, security headers, the QR code, the install head and manifest, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email.
@@ -105,7 +105,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
 - `src/pages/styles.ts`: the shared stylesheet for app pages.
-- `src/pages/not-found.ts`: the "link not working", error and offline pages.
+- `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.
 

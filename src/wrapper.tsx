@@ -1,8 +1,7 @@
 import { SheetHeader, WRAPPERS, parseWrapper, type Wrapper } from "./core/layout";
 import type { OwnedEvent } from "./core/host-session";
 import type { EventRow } from "./core/event";
-import { WRAPPER_FONT_PRELOAD } from "./fonts";
-import { badRequest, installHead, previewTags, safeHtml, styleText, type SafeHtml } from "./core/html";
+import { WRAPPER_FONT_PRELOAD, badRequest, installHead, previewTags, safeHtml, styleText, type SafeHtml } from "./core/html";
 
 export const WRAPPER_PATH_PATTERN = /^\/host\/events\/(\d+)\/wrapper$/;
 
