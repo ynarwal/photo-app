@@ -552,3 +552,63 @@ describe("invites behind the host event gate", () => {
     }
   });
 });
+
+const UPGRADE = "/upgrade";
+
+describe("the upgrade routes behind the host event gate", () => {
+  it("sends a signed-out visitor to sign in and back from the upgrade link for any id, and a form to sign in", async () => {
+    const id = await makeEvent();
+    for (const target of [id, MISSING_ID]) {
+      const link = await call("GET", `/host/events/${target}${UPGRADE}`);
+      expect(link.status, `${target}`).toBe(302);
+      expect(link.headers.get("location"), `${target}`).toBe(`${ORIGIN}/login?next=${encodeURIComponent(`/host/events/${target}${UPGRADE}`)}`);
+    }
+    const form = await call("POST", `/host/events/${id}${UPGRADE}`);
+    expect(form.status).toBe(302);
+    expect(form.headers.get("location")).toBe(`${ORIGIN}/login`);
+  });
+
+  it("404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    for (const method of ["GET", "POST"]) {
+      expect((await call(method, `/host/events/${id}${UPGRADE}`, other)).status, method).toBe(404);
+      expect((await call(method, `/host/events/${MISSING_ID}${UPGRADE}`, owner)).status, method).toBe(404);
+    }
+  });
+
+  it("gives the owner the page with the upgrade sheet open, and refuses a form with no tier", async () => {
+    const id = await makeEvent();
+    await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(id).run();
+    const owner = await signIn(OWNER);
+    const page = await call("GET", `/host/events/${id}${UPGRADE}`, owner);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toMatch(/<dialog id="upgrade-sheet"[^>]* data-open-on-load=""/);
+    expect((await call("POST", `/host/events/${id}${UPGRADE}`, owner)).status).toBe(400);
+  });
+
+  it("404s HEAD, a trailing slash, the wrong method, an id that isn't digits and a percent-encoded path, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      const head = await call("HEAD", `/host/events/${id}${UPGRADE}`, cookie);
+      expect(head.status).toBe(404);
+      expect(await head.text()).toBe("");
+      expect((await call("PUT", `/host/events/${id}${UPGRADE}`, cookie)).status).toBe(404);
+      for (const method of ["GET", "POST"]) {
+        expect((await call(method, `/host/events/${id}${UPGRADE}/`, cookie)).status, `${method} trailing slash`).toBe(404);
+        expect((await call(method, `/host/events/abc${UPGRADE}`, cookie)).status, `${method} abc`).toBe(404);
+        expect((await call(method, `/host/events/${id}/${encode("upgrade")}`, cookie)).status, `${method} encoded segment`).toBe(404);
+        expect((await call(method, `/host/events/${encode(String(id))}${UPGRADE}`, cookie)).status, `${method} encoded id`).toBe(404);
+      }
+    }
+  });
+
+  it("answers the Stripe webhook only to a POST at its exact path", async () => {
+    for (const [method, path] of [["GET", "/stripe/webhook"], ["HEAD", "/stripe/webhook"], ["PUT", "/stripe/webhook"], ["POST", "/stripe/webhook/"]]) {
+      expect((await call(method!, path!)).status, `${method} ${path}`).toBe(404);
+    }
+    expect((await call("POST", "/stripe/webhook")).status).toBe(400);
+  });
+});
