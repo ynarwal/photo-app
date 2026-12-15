@@ -159,7 +159,7 @@ function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLa
         <input type="hidden" name="paper" value={paper} />
         <label for="kit-line-input">Line telling guests what to do</label>
         <div class="row">
-          <input id="kit-line-input" name="line" type="text" maxlength={KIT_LINE_MAX} value={howLine(event)} />
+          <input id="kit-line-input" name="line" type="text" autocomplete="off" maxlength={KIT_LINE_MAX} value={howLine(event)} />
           <button type="submit" class="secondary">
             Save
           </button>

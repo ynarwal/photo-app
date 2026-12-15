@@ -58,6 +58,7 @@ function NewEventPage({ error, field, values }: { error: string; field: "name" |
             value={values.name}
             maxlength={EVENT_NAME_MAX}
             required
+            autocomplete="off"
             aria-invalid={nameError ? "true" : undefined}
             aria-describedby={nameError ? "name-error" : undefined}
           />
@@ -76,6 +77,7 @@ function NewEventPage({ error, field, values }: { error: string; field: "name" |
             data-default-today={error ? undefined : ""}
             autofocus={field === "date" && !!error}
             required
+            autocomplete="off"
             aria-invalid={dateError ? "true" : undefined}
             aria-describedby={dateError ? "date-error" : undefined}
           />
@@ -122,10 +124,10 @@ export function NewEventSheet() {
         </SheetHeader>
         <p class="new-sheet-hint">You’ll get a link and a QR code to share.</p>
         <label>
-          Event name <input type="text" name="name" autocapitalize="words" enterkeyhint="next" maxlength={EVENT_NAME_MAX} required />
+          Event name <input type="text" name="name" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
-          Date <input type="date" name="date" value={new Date().toISOString().slice(0, 10)} data-default-today required />
+          Date <input type="date" name="date" autocomplete="off" value={new Date().toISOString().slice(0, 10)} data-default-today required />
         </label>
         <ModeChoice />
         <button type="submit">Create event</button>
