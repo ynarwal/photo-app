@@ -66,6 +66,8 @@ button.view-pending { width: auto; min-height: 0; margin: 0; padding: 0; border:
 button.view-pending img { display: block; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
 #review-photo { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
 #review-sheet form, #review-delete-sheet form { margin-top: 8px; }
+.held-photo .held-stamp { flex: none; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-counter); color: var(--muted); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.held-photo span { flex: 1 1 auto; }
 .sharecard .action, #qr-sheet .action, #slideshow-sheet .action { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--link); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.3; text-align: left; text-decoration: none; }
 #qr-sheet .action { margin-top: 8px; border-top: 0; }
 #qr-sheet .action + .action { margin-top: 0; border-top: 1px solid var(--line); }

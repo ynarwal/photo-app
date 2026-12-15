@@ -10,11 +10,11 @@ import { REVEAL_CSS } from "./reveal";
 import { WRAPPER_CSS, WrapperSheet, parseWrapper } from "./wrapper";
 import { Toast } from "./toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
-import { planLine } from "./plans";
+import { GUEST_LIMITS, planLine } from "./plans";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 import { HOST_EVENT_CSS } from "./host-event-css";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
-import { ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "./host-review";
+import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "./host-review";
 import type { OwnedEvent } from "./host";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
@@ -28,6 +28,7 @@ export type HostEventProps = {
   event: OwnedEvent;
   stats: EventStats;
   pending: PendingPhoto[];
+  held: PendingPhoto[];
   reported: ReportedPhoto[];
   invited: string[];
   hasPhotos: boolean;
@@ -176,7 +177,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, lastPhotoAt, downloadSent, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
+function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
@@ -186,6 +187,7 @@ function HostEventPage({ event, stats, pending, reported, invited, hasPhotos, la
         <Checklist event={event} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
+        {held.length ? <HeldCard event={event} held={held} limit={GUEST_LIMITS[event.plan] ?? 0} /> : null}
         <GuestPageGroup event={event} challenges={challenges} />
         <SettingsGroup event={event} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
@@ -228,6 +230,7 @@ export async function hostEventPage(request: Request, env: Env, event: OwnedEven
   const lastPhotoAt = latest?.at ?? null;
   const hasPhotos = lastPhotoAt !== null;
   const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
+  const held = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND held = 1 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
   const reported = (
     await env.DB.prepare(
       "SELECT photos.id, photos.guest_name, COUNT(*) AS reports FROM photo_reports JOIN photos ON photos.id = photo_reports.photo_id WHERE photos.event_id = ? AND photo_reports.resolved_at IS NULL GROUP BY photos.id ORDER BY MIN(photo_reports.created_at)",
@@ -241,5 +244,5 @@ export async function hostEventPage(request: Request, env: Env, event: OwnedEven
   const stats = await eventStats(env, event.id);
   const downloadSent = new URL(request.url).searchParams.get("download") === "sent";
   const challenges = await hostChallenges(env, event.id);
-  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} reported={reported} invited={invited} hasPhotos={hasPhotos} lastPhotoAt={lastPhotoAt} downloadSent={downloadSent} challenges={challenges} />);
+  return renderPage(<HostEventPage event={event} stats={stats} pending={pending} held={held} reported={reported} invited={invited} hasPhotos={hasPhotos} lastPhotoAt={lastPhotoAt} downloadSent={downloadSent} challenges={challenges} />);
 }

@@ -16,7 +16,7 @@ export type PageRow = PhotoRow;
 export type PageMeta = { total: number; highlights: number };
 
 const IS_OWN = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
-export const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ((approved = 1 AND ?4 = 1) OR ${IS_OWN}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
+export const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ((approved = 1 AND held = 0 AND ?4 = 1) OR ${IS_OWN}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
 
 // The tab whose photos the grid holds: an album's id, Highlights, or null for every photo.
 export type Tab = number | "starred" | null;
