@@ -13,6 +13,8 @@ import {
   HERO_TITLE,
   HOW,
   ORIGINALS,
+  PAID_MARK,
+  PRICING_FEATURES,
   PRICING_NOTE,
   PRICING_TEXT,
   PRICING_TITLE,
@@ -109,9 +111,13 @@ tabs.addEventListener("click", (event) => {
 })();
 `)}</script>`;
 
-type Split = { name: string; title: string; text: string; frame: string; noteClass?: string };
+type Split = { name: string; title: string; text: string; frame: string; noteClass?: string; paid?: boolean };
 
-function splitSection({ name, title, text, frame, noteClass }: Split, flipped: boolean): string {
+function paidMark(paid: boolean | undefined): string {
+  return paid ? `<span class="paid-mark">${PAID_MARK}</span>` : "";
+}
+
+function splitSection({ name, title, text, frame, noteClass, paid }: Split, flipped: boolean): string {
   const layout = flipped ? "split flip" : "split";
   const stage = flipped ? "stage raised" : "stage cobalt";
   const note = noteClass ? `<p class="${noteClass}">` : "<p>";
@@ -119,7 +125,7 @@ function splitSection({ name, title, text, frame, noteClass }: Split, flipped: b
 <div class="${layout}">
 <h2 id="${name}-title">${title}</h2>
 <div class="${stage}">${frame}</div>
-${note}${text}</p>
+${note}${paidMark(paid)}${text}</p>
 </div>
 </section>`;
 }
@@ -193,7 +199,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
     { name: "reveal", ...REVEAL, frame: revealScreen },
   ];
   const splitSections = splits.map((split, i) => splitSection(split, i % 2 === 1)).join("\n");
-  const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${tile.text}</p></div>`).join("");
+  const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${paidMark(tile.paid)}${tile.text}</p></div>`).join("");
   const demoTile = `<a class="tile link" href="/demo" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
   const prices = PRICE_LIST.map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
@@ -251,6 +257,7 @@ ${splitSections}
 <h2 id="pricing-title">${PRICING_TITLE}</h2>
 <p>${PRICING_TEXT}</p>
 <ul class="price-list">${prices}</ul>
+<p class="price-features">${PRICING_FEATURES}</p>
 <p class="price-note">${PRICING_NOTE}</p>
 </section>
 <section class="faq" aria-labelledby="faq-title">

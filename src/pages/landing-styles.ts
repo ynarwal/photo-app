@@ -133,7 +133,9 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; border-top: 1px solid var(--line); font-weight: 600; }
 .landing .price-list li:last-child { border-bottom: 1px solid var(--line); }
 .landing .price-list .price { font-variant-numeric: tabular-nums; }
+.landing .pricing > .price-features { margin-bottom: var(--space-md); }
 .landing .pricing > .price-note { font-size: 1rem; }
+.landing .paid-mark { display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
 .landing .faq details { border-top: 1px solid var(--line); }
 .landing .faq details:last-child { border-bottom: 1px solid var(--line); }
 .landing .faq summary { display: flex; justify-content: space-between; gap: var(--space-md); min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }

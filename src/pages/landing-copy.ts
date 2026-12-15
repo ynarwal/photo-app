@@ -6,7 +6,11 @@ export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 
 export const PRICING_TEXT = "You pay per event, by how many guests add photos. No subscription, and guests never pay.";
 
+export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook and host controls (approval, a password or invite-only, and the surprise reveal), and is kept for a year.";
+
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
+
+export const PAID_MARK = "With paid events";
 
 export const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
@@ -26,6 +30,7 @@ export const ORIGINALS = {
 
 export const SLIDESHOW = {
   title: "Put it on\nthe big screen",
+  paid: true,
   text: "Open the slideshow on any TV or projector at the venue. New photos appear as they arrive, with the QR code in the corner so the room can join.",
 };
 
@@ -36,11 +41,13 @@ export const PRINT = {
 
 export const GUESTBOOK = {
   title: "Hear them say it,\nnot just write it",
+  paid: true,
   text: "Guests can leave the hosts a written note or a voice message of up to a minute from the event page. Everyone in the event sees them on the Guestbook tab.",
 };
 
 export const REVEAL = {
   title: "Keep it a surprise\nuntil you’re ready",
+  paid: true,
   text: "Let guests see each other’s photos right away, from a time you pick, or never. They always see their own.",
 };
 
@@ -50,8 +57,8 @@ export const TILES = [
   { title: "Bad signal?\nNothing’s lost.", text: "Photos wait on the guest’s phone and send themselves when the signal comes back." },
   { title: "Find the photos\nyou’re in", text: "When the host turns it on, guests can opt in to see every photo they appear in." },
   { title: "Everything\nin one zip", text: "Download every photo at full size in one go, or just the ones you like." },
-  { title: "Approve photos\nbefore they show", text: "Turn on approval and nothing appears until you’ve seen it." },
-  { title: "A password,\nor invite-only", text: "Add a password, or send each guest their own link by email." },
+  { title: "Approve photos\nbefore they show", text: "Turn on approval and nothing appears until you’ve seen it.", paid: true },
+  { title: "A password,\nor invite-only", text: "Add a password, or send each guest their own link by email.", paid: true },
   { title: "Photo challenges\nfor every table", text: "Add challenges like “the first dance”, and each photo lands in that challenge’s album." },
   { title: "Invites written\nfor you", text: "Copy a ready-made invite, a day-of reminder and a last call for the MC." },
 ];
@@ -69,13 +76,13 @@ export const CHAT_POINTS = [
 export const FAQ_TITLE = "Answers before\nyou ask";
 
 export const QUESTIONS = [
-  ["Is it really free?", "For up to 10 guests, yes, with no cap on photos. A bigger event pays once, with no subscription. Each photo can be up to 25 MB."],
+  ["Is it really free?", "For up to 10 guests, yes. A bigger event pays once, from $2.49, with no subscription. If a free event passes 10 guests, no guest is stopped: new guests still join and add photos, which wait for you until you upgrade. Each photo can be up to 25 MB."],
   ["Do guests need an app or an account?", "No. They open the link in their phone’s browser and type their name once."],
-  ["Who can see the photos?", "Only people with the event’s link. You can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
-  ["Can I see photos before guests do?", "Yes. Turn on approval and new photos wait for you. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
+  ["Who can see the photos?", "Only people with the event’s link. On a paid event you can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
+  ["Can I see photos before guests do?", "Yes, on a paid event. Turn on approval and new photos wait for you. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
   ["Do I get the original files?", "Yes. Downloads are the file the guest added. iPhone HEIC photos are saved as full-size JPEGs so they open everywhere."],
-  ["Can I set it up before the day?", "Yes. An event is kept for 90 days from when you make it, and you can extend it once by another 90 days."],
-  ["How long are photos kept?", "Events and their photos are deleted after 90 days. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
+  ["Can I set it up before the day?", "Yes. A free event is kept for 90 days from when you make it and a paid event for a year, and you can extend either once by another 90 days."],
+  ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
   ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
   ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Turn on Just me to share only your own photos: only you can add them, and everyone with the link can view, download, like and comment."],
   ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
