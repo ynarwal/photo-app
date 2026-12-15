@@ -16,7 +16,7 @@ export const routes = new Hono<AppEnv>();
 routes.post(`${HOST_EVENT_BASE_PATH}/extend`, ownedEventGate(), (c) => extendEvent(c.env, c.var.event));
 routes.post(`${EVENT_BASE_PATH}/digest`, eventGate(), (c) => subscribeDigest(c.req.raw, c.env, c.var.event));
 routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
-  // Hono also routes HEAD and percent-decoded paths here, which the legacy route never matched.
+  // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
   const isHead = c.req.method === "HEAD";
   const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
   if (isHead || wasEncoded) return notFound();

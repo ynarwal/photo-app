@@ -59,7 +59,7 @@ export async function ownedEvent(request: Request, env: Env, id: string): Promis
 // The gate in front of every route under HOST_EVENT_BASE_PATH: the signed-in host's own event, then that event on c.var.event.
 export function ownedEventGate(): MiddlewareHandler<HostEnv> {
   return async (c, next) => {
-    // Hono also routes HEAD and percent-decoded paths here, which the legacy host routes never matched.
+    // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
     const isHead = c.req.method === "HEAD";
     const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
     const id = c.req.param("id");

@@ -37,7 +37,7 @@ routes.get(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|ori
   return photoFile(c.req.raw, c.env, c.var.event, c.req.param("id"), c.req.param("kind"), download);
 });
 routes.get("/download/:file{[0-9a-f]{32}\\.zip}", (c) => {
-  // Hono also routes HEAD and percent-decoded paths here, which the legacy route never matched.
+  // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
   const isHead = c.req.method === "HEAD";
   const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
   if (isHead || wasEncoded) return notFound();
