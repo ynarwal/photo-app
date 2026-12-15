@@ -2,9 +2,11 @@ import { CHEVRON_ICON, LOCK_ICON } from "./icons";
 import { badRequest, raw } from "./html";
 import { SheetHeader } from "./layout";
 import type { Plan } from "./plans";
+import { DAY_MS, EVENT_LIFETIME_MS } from "./expiry";
 import type { OwnedEvent } from "./host";
 
 export const UPGRADE_PATH_PATTERN = /^\/host\/events\/(\d+)\/upgrade$/;
+const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
 
 type PaidPlan = Exclude<Plan, "before_pricing" | "free">;
 type Tier = { plan: PaidPlan; guests: number; cents: number };
@@ -153,13 +155,19 @@ function parsePayment(body: string): Payment | null {
   return { eventId: Number(eventId), tier };
 }
 
-// Moves the event up to the paid tier and shows the held photos of guests who now fit inside it.
+// Moves the event up to the paid tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
 // Only ever moves up, so a repeated or late webhook changes nothing.
 async function upgradeEvent(env: Env, { eventId, tier }: Payment): Promise<void> {
   const lowerPlans: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
   const placeholders = lowerPlans.map(() => "?").join(", ");
   await env.DB.batch([
-    env.DB.prepare(`UPDATE events SET plan = ?2 WHERE id = ?1 AND plan IN (${placeholders})`).bind(eventId, tier.plan, ...lowerPlans),
+    env.DB.prepare(
+      `UPDATE events SET plan = ?2,
+        expires_at = MAX(COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}), created_at + ${PAID_EVENT_LIFETIME_MS}),
+        warned_60_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_60_at END,
+        warned_80_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_80_at END
+        WHERE id = ?1 AND plan IN (${placeholders})`,
+    ).bind(eventId, tier.plan, ...lowerPlans),
     env.DB.prepare(
       `UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
         AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
