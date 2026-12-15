@@ -1,5 +1,5 @@
 import type { OwnedEvent } from "../../core/host-session";
-import type { PendingPhoto, ReportedPhoto } from "../../host-review";
+import type { PendingPhoto, ReportedPhoto } from "../photo-review";
 
 export type PageData = { lastPhotoAt: number | null; pending: PendingPhoto[]; held: PendingPhoto[]; reported: ReportedPhoto[]; invited: string[] };
 

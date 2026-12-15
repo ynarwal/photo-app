@@ -15,7 +15,7 @@ import { GUEST_LIMITS, hasPaidFeatures, planLine } from "../../plans";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
-import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "../../host-review";
+import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "../photo-review";
 import { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "../../checkout";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e

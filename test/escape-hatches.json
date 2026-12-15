@@ -259,7 +259,7 @@
     "unchecked-d1-row": 5
   },
   "src/host.tsx": {
-    "non-null-assertion": 5
+    "non-null-assertion": 1
   },
   "src/index.ts": {
     "non-null-assertion": 4

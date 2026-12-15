@@ -187,3 +187,80 @@ describe("the print kit behind the host event gate", () => {
     expect((await call("POST", "/host/events/abc/kit-line", owner)).status).toBe(404);
   });
 });
+
+const PHOTO = "bbbbbbbb-0000-0000-0000-000000000001";
+const REVIEW_ACTIONS = [
+  "/review/all/approve",
+  `/review/${PHOTO}/approve`,
+  `/review/${PHOTO}/delete`,
+  `/reports/${PHOTO}/keep`,
+  `/reports/${PHOTO}/delete`,
+];
+
+describe("photo review behind the host event gate", () => {
+  it("sends a form to sign in when there is no session", async () => {
+    const id = await makeEvent();
+    for (const action of REVIEW_ACTIONS) {
+      const res = await call("POST", `/host/events/${id}${action}`);
+      expect(res.status, action).toBe(302);
+      expect(res.headers.get("location"), action).toBe(`${ORIGIN}/login`);
+    }
+  });
+
+  it("404s another host's event and a missing one", async () => {
+    const id = await makeEvent();
+    const other = await signIn("gate-other@example.com");
+    const owner = await signIn(OWNER);
+    for (const action of REVIEW_ACTIONS) {
+      expect((await call("POST", `/host/events/${id}${action}`, other)).status, action).toBe(404);
+      expect((await call("POST", `/host/events/${MISSING_ID}${action}`, owner)).status, action).toBe(404);
+    }
+  });
+
+  it("sends the owner back to the event page when there is nothing to change", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    const approved = await call("POST", `/host/events/${id}/review/all/approve`, owner);
+    expect(approved.status).toBe(303);
+    expect(approved.headers.get("location")).toBe(`/host/events/${id}`);
+    for (const action of REVIEW_ACTIONS.slice(1)) {
+      expect((await call("POST", `/host/events/${id}${action}`, owner)).status, action).toBe(404);
+    }
+    expect((await call("POST", `/host/events/${id}/review/all/delete`, owner)).status).toBe(404);
+  });
+
+  it("404s HEAD, GET, a trailing slash, other methods and paths that don't match, before looking at the session", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const action of REVIEW_ACTIONS) {
+        for (const method of ["HEAD", "GET", "PUT"]) {
+          expect((await call(method, `/host/events/${id}${action}`, cookie)).status, `${method} ${action}`).toBe(404);
+        }
+        expect((await call("POST", `/host/events/${id}${action}/`, cookie)).status, `${action}/`).toBe(404);
+      }
+      expect((await call("POST", `/host/events/${id}/review/${PHOTO}/keep`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/review/not-a-photo/approve`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/reports/all/keep`, cookie)).status).toBe(404);
+      expect((await call("POST", `/host/events/${id}/reports/${PHOTO}/approve`, cookie)).status).toBe(404);
+    }
+  });
+
+  it("404s a percent-encoded path, signed in or not", async () => {
+    const id = await makeEvent();
+    const owner = await signIn(OWNER);
+    for (const cookie of ["", owner]) {
+      for (const action of REVIEW_ACTIONS) {
+        const encoded = `/${encode(action.slice(1))}`;
+        expect((await call("POST", `/host/events/${id}${encoded}`, cookie)).status, encoded).toBe(404);
+        expect((await call("POST", `/host/events/${encode(String(id))}${action}`, cookie)).status, action).toBe(404);
+      }
+    }
+  });
+
+  it("404s an id that isn't digits", async () => {
+    const owner = await signIn(OWNER);
+    expect((await call("POST", "/host/events/abc/review/all/approve", owner)).status).toBe(404);
+    expect((await call("POST", `/host/events/-1/reports/${PHOTO}/keep`, owner)).status).toBe(404);
+  });
+});

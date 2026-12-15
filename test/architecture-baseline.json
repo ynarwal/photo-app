@@ -5,7 +5,6 @@
     "src/checkout.tsx",
     "src/demo.tsx",
     "src/expiry.ts",
-    "src/host-review.tsx",
     "src/invites.ts",
     "src/plans.ts",
     "src/reveal.tsx",

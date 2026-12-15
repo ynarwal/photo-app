@@ -7,7 +7,6 @@ import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
 import { renderHostEventPage } from "./features/host-event-page";
 import type { HostEventPageParts } from "./core/feature";
 import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
-import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
 
 const HOST_EVENT_ID = /^\/host\/events\/(\d+)/;
 
@@ -25,10 +24,6 @@ function ownedEventHandler(request: Request, env: Env, path: string, parts: Host
   if (REVEAL_PATH_PATTERN.test(path)) return (event) => setReveal(request, env, event);
   if (EXTEND_PATH_PATTERN.test(path)) return (event) => extendEvent(env, event);
   if (UPGRADE_PATH_PATTERN.test(path)) return (event) => startCheckout(request, env, event);
-  const reviewMatch = REVIEW_PATH_PATTERN.exec(path);
-  if (reviewMatch) return (event) => reviewPhoto(env, event, reviewMatch[2]!, reviewMatch[3]!);
-  const reportMatch = HOST_REPORT_PATH_PATTERN.exec(path);
-  if (reportMatch) return (event) => resolveReport(env, event, reportMatch[2]!, reportMatch[3]!);
   return challengeHandler(request, env, path);
 }
 
