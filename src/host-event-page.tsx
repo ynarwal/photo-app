@@ -10,6 +10,7 @@ import { REVEAL_CSS } from "./reveal";
 import { WRAPPER_CSS, WrapperSheet, parseWrapper } from "./wrapper";
 import { Toast } from "./toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
+import { planLine } from "./plans";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 import { HOST_EVENT_CSS } from "./host-event-css";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
@@ -66,7 +67,7 @@ function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: Ev
             Extend by 90 days
           </button>
         ) : null}
-        <span class="guest-count">{guests}</span>
+        <span class="guest-count">{planLine(event.plan, stats.counted, guests)}</span>
         <a class="pill" href={`/e/${event.share_token}`}>
           Open event
         </a>

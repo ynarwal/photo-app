@@ -3,6 +3,7 @@ import { eventHost } from "./auth";
 import { badRequest, notFound } from "./html";
 import { actingName, findEvent, guestId, guestIdSetCookie } from "./access";
 import { downloadName } from "./photos";
+import { countGuest } from "./plans";
 
 export const KNOWN_PHOTO_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/known$/;
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
@@ -122,6 +123,7 @@ export async function uploadPhoto(request: Request, env: Env, token: string): Pr
     }
   }
   if (needsUploaderRow) await uploaderRow(id).run();
+  if (!isHost) await countGuest(env, event.id, gid).run();
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
@@ -147,11 +149,10 @@ export async function claimKnownPhoto(request: Request, env: Env, token: string)
 
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  await env.DB.prepare(
+  const claim = env.DB.prepare(
     "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
-  )
-    .bind(gid, copy.id, event.id, gid)
-    .run();
+  ).bind(gid, copy.id, event.id, gid);
+  await env.DB.batch(isHost ? [claim] : [claim, countGuest(env, event.id, gid)]);
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;

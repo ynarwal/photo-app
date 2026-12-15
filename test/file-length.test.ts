@@ -14,7 +14,7 @@ const CEILINGS: Record<string, number> = {
   "../src/client/viewer.ts": 684,
   "../src/pages/styles.ts": 520,
   "../src/client/upload.ts": 385,
-  "../src/expiry.ts": 312,
+  "../src/expiry.ts": 306,
 };
 
 function lineCount(source: string): number {

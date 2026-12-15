@@ -1,5 +1,6 @@
 import { eventHost } from "./auth";
-import { actingName, findEvent, type OpenEvent } from "./access";
+import { actingName, findEvent, guestId, guestIdSetCookie, type OpenEvent } from "./access";
+import { countGuest } from "./plans";
 import type { EventRow } from "./expiry";
 import { badRequest, notFound } from "./html";
 import { attachmentHeader, slug } from "./photos";
@@ -64,7 +65,8 @@ async function listMessages(env: Env, token: string): Promise<Response> {
   return Response.json({ messages: await loadMessages(env, event.id) }, { headers: { "cache-control": "private, no-store" } });
 }
 
-type Author = { event: OpenEvent; name: string };
+// guestId is null for the host, who never counts as a guest; setCookie is set when the guest had no id yet.
+type Author = { event: OpenEvent; name: string; guestId: string | null; setCookie: string | null };
 
 async function findAuthor(request: Request, env: Env, token: string): Promise<Author | Response> {
   const event = await findEvent(token, env);
@@ -72,7 +74,20 @@ async function findAuthor(request: Request, env: Env, token: string): Promise<Au
   if (event.just_me === 1) return badRequest("This event has no guestbook.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  return { event, name };
+  if (await eventHost(request, env, event)) return { event, name, guestId: null, setCookie: null };
+  const existing = guestId(request, token);
+  const id = existing ?? crypto.randomUUID();
+  return { event, name, guestId: id, setCookie: existing ? null : guestIdSetCookie(token, id) };
+}
+
+function authorWrites(env: Env, author: Author, insert: D1PreparedStatement): D1PreparedStatement[] {
+  return author.guestId ? [insert, countGuest(env, author.event.id, author.guestId)] : [insert];
+}
+
+function created(author: Author, message: Message): Response {
+  const response = Response.json(message, { status: 201 });
+  if (author.setCookie) response.headers.append("set-cookie", author.setCookie);
+  return response;
 }
 
 async function postNote(request: Request, env: Env, token: string): Promise<Response> {
@@ -84,10 +99,15 @@ async function postNote(request: Request, env: Env, token: string): Promise<Resp
   if (!body) return badRequest("Write a note first.");
   if (body.length > NOTE_MAX) return badRequest(`Notes must be ${NOTE_MAX} characters or fewer.`);
   const message: Message = { id: crypto.randomUUID(), guest_name: author.name, created_at: Date.now(), kind: "note", body };
-  await env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, body, created_at) VALUES (?, ?, ?, ?, ?)")
-    .bind(message.id, author.event.id, message.guest_name, body, message.created_at)
-    .run();
-  return Response.json(message, { status: 201 });
+  const insert = env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, body, created_at) VALUES (?, ?, ?, ?, ?)").bind(
+    message.id,
+    author.event.id,
+    message.guest_name,
+    body,
+    message.created_at,
+  );
+  await env.DB.batch(authorWrites(env, author, insert));
+  return created(author, message);
 }
 
 function parseAudioType(header: string | null): AudioType | null {
@@ -151,14 +171,20 @@ async function postVoice(request: Request, env: Env, token: string): Promise<Res
   const key = audioKey(author.event.id, message.id);
   await env.PHOTOS.put(key, bytes, { httpMetadata: { contentType: type } });
   try {
-    await env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .bind(message.id, author.event.id, message.guest_name, type, duration, message.created_at)
-      .run();
+    const insert = env.DB.prepare("INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(
+      message.id,
+      author.event.id,
+      message.guest_name,
+      type,
+      duration,
+      message.created_at,
+    );
+    await env.DB.batch(authorWrites(env, author, insert));
   } catch (err) {
     await env.PHOTOS.delete(key);
     throw err;
   }
-  return Response.json(message, { status: 201 });
+  return created(author, message);
 }
 
 function parseRange(header: string | null): R2Range | null {

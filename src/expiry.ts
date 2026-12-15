@@ -263,6 +263,8 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
   }
 }
 
+const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts"];
+
 async function deleteEvent(env: Env, id: number): Promise<void> {
   const prefix = `events/${id}/`;
   let page: R2Objects | null = null;
@@ -275,15 +277,7 @@ async function deleteEvent(env: Env, id: number): Promise<void> {
     env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
     env.DB.prepare("DELETE FROM photo_reports WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    env.DB.prepare("DELETE FROM photos WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM albums WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM digest_subscribers WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM face_optins WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM upload_failures WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM invites WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM guest_opens WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM guestbook WHERE event_id = ?").bind(id),
-    env.DB.prepare("DELETE FROM password_attempts WHERE event_id = ?").bind(id),
+    ...EVENT_TABLES.map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE event_id = ?`).bind(id)),
     env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
   ]);
 }

@@ -32,7 +32,7 @@ export async function createEvent(request: Request, env: Env): Promise<Response>
   const justMe = form.get("mode") === "just-me" ? 1 : 0;
   const now = Date.now();
   const created = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan) VALUES (?, ?, ?, ?, ?, ?, ?, 'free') RETURNING id",
   )
     .bind(email, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS, justMe)
     .first<{ id: number }>();
