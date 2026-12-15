@@ -1,22 +1,22 @@
-import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, NOTE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "./icons";
-import { slug } from "./photos";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "./core/html";
-import { clientScriptUrl } from "./core/client-scripts";
-import { Layout, renderPage, SheetHeader, parseWrapper } from "./core/layout";
-import { daysLeft } from "./expiry";
-import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "./messages";
-import { CHALLENGE_SECTION_CSS, hostChallenges } from "./challenges";
-import { REVEAL_CSS } from "./reveal";
-import type { OwnedEvent } from "./core/host-session";
-import { WRAPPER_CSS, WrapperSheet } from "./wrapper";
-import { Toast } from "./core/toast";
-import { StatsCard, eventStats, type EventStats } from "./stats";
-import { GUEST_LIMITS, hasPaidFeatures, planLine } from "./plans";
-import { AppBar, HOST_THEME_COLOUR } from "./core/host-layout";
-import { HOST_EVENT_CSS } from "./host-event-css";
-import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
-import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "./host-review";
-import { UPGRADE_CSS, UPGRADE_PATH_PATTERN, UpgradeCard, UpgradeSheet } from "./checkout";
+import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, NOTE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
+import { slug } from "../../photos";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
+import { clientScriptUrl } from "../../core/client-scripts";
+import { Layout, SheetHeader, parseWrapper } from "../../core/layout";
+import { daysLeft } from "../../expiry";
+import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "../../messages";
+import { CHALLENGE_SECTION_CSS } from "../../challenges";
+import { REVEAL_CSS } from "../../reveal";
+import type { OwnedEvent } from "../../core/host-session";
+import { WRAPPER_CSS, WrapperSheet } from "../../wrapper";
+import { Toast } from "../../core/toast";
+import { StatsCard, type EventStats } from "../../stats";
+import { GUEST_LIMITS, hasPaidFeatures, planLine } from "../../plans";
+import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
+import { HOST_EVENT_CSS } from "./styles";
+import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
+import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "../../host-review";
+import { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "../../checkout";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {
@@ -25,7 +25,7 @@ function shortLink(link: string): string {
   return `${bare.slice(0, tokenStart + 4)}…${bare.slice(-3)}`;
 }
 
-export type HostEventProps = {
+type HostEventProps = {
   event: OwnedEvent;
   stats: EventStats;
   pending: PendingPhoto[];
@@ -33,6 +33,7 @@ export type HostEventProps = {
   reported: ReportedPhoto[];
   invited: string[];
   hasPhotos: boolean;
+  lastPhotoAt: number | null;
   downloadSent: boolean;
   paymentConfirming: boolean;
   openUpgrade: boolean;
@@ -188,7 +189,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges }: HostEventProps & { lastPhotoAt: number | null }) {
+export function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges }: HostEventProps) {
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + WRAPPER_CSS + MESSAGES_CSS + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
@@ -236,31 +237,4 @@ function messageEvent(event: OwnedEvent): MessageEvent {
     passwordNeeded: event.protected === 1,
     inviteOnly: event.invite_only === 1,
   };
-}
-
-export async function hostEventPage(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const latest = await env.DB.prepare("SELECT MAX(created_at) AS at FROM photos WHERE event_id = ? AND approved = 1").bind(event.id).first<{ at: number | null }>();
-  const lastPhotoAt = latest?.at ?? null;
-  const hasPhotos = lastPhotoAt !== null;
-  const pending = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND approved = 0 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
-  const held = (await env.DB.prepare("SELECT id, guest_name FROM photos WHERE event_id = ? AND held = 1 ORDER BY created_at, rowid").bind(event.id).all<PendingPhoto>()).results;
-  const reported = (
-    await env.DB.prepare(
-      "SELECT photos.id, photos.guest_name, COUNT(*) AS reports FROM photo_reports JOIN photos ON photos.id = photo_reports.photo_id WHERE photos.event_id = ? AND photo_reports.resolved_at IS NULL GROUP BY photos.id ORDER BY MIN(photo_reports.created_at)",
-    )
-      .bind(event.id)
-      .all<ReportedPhoto>()
-  ).results;
-  const invited = event.invite_only
-    ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<{ email: string }>()).results.map((i) => i.email)
-    : [];
-  const stats = await eventStats(env, event.id);
-  const query = new URL(request.url).searchParams;
-  const downloadSent = query.get("download") === "sent";
-  const paymentConfirming = query.get("checkout") === "done";
-  const openUpgrade = UPGRADE_PATH_PATTERN.test(new URL(request.url).pathname);
-  const challenges = await hostChallenges(env, event.id);
-  return renderPage(
-    <HostEventPage event={event} stats={stats} pending={pending} held={held} reported={reported} invited={invited} hasPhotos={hasPhotos} lastPhotoAt={lastPhotoAt} downloadSent={downloadSent} paymentConfirming={paymentConfirming} openUpgrade={openUpgrade} challenges={challenges} />,
-  );
 }

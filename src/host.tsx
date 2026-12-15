@@ -9,33 +9,9 @@ import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
 import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsPage, qrFile, setKitLine } from "./print-kit";
 import { HostHomePage } from "./host-home";
 import { newEventPage } from "./host-new-event";
-import { hostEventPage } from "./host-event-page";
+import { renderHostEventPage } from "./features/host-event-page";
 import { UPGRADE_PATH_PATTERN, startCheckout } from "./checkout";
 import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
-import {
-  APPROVAL_PATH_PATTERN,
-  CHECKLIST_PATH_PATTERN,
-  COVER_PHOTOS_PATH_PATTERN,
-  DETAILS_PATH_PATTERN,
-  DOWNLOAD_LINK_PATH_PATTERN,
-  FACES_PATH_PATTERN,
-  HOST_PASSWORD_PATH_PATTERN,
-  JUST_ME_PATH_PATTERN,
-  REVOKE_PATH_PATTERN,
-  WELCOME_PATH_PATTERN,
-  coverPhotos,
-  emailDownloadLink,
-  revokeLink,
-  setApproval,
-  setChecklist,
-  setDetails,
-  setFaces,
-  setJustMe,
-  setPassword,
-  setWelcome,
-} from "./host-event-actions";
-
-const HOST_EVENT_PATH_PATTERN = /^\/host\/events\/(\d+)$/;
 
 export async function hostHome(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
@@ -55,9 +31,7 @@ type OwnedEventHandler = (event: OwnedEvent) => Promise<Response>;
 function ownedEventHandler(request: Request, env: Env, path: string): OwnedEventHandler | null {
   const isGet = request.method === "GET";
   const isPost = request.method === "POST";
-  if (isGet && HOST_EVENT_PATH_PATTERN.test(path)) return (event) => hostEventPage(request, env, event);
-  if (isGet && UPGRADE_PATH_PATTERN.test(path)) return (event) => hostEventPage(request, env, event);
-  if (isGet && COVER_PHOTOS_PATH_PATTERN.test(path)) return (event) => coverPhotos(request, env, event);
+  if (isGet && UPGRADE_PATH_PATTERN.test(path)) return (event) => renderHostEventPage(request, env, event);
   if (isGet && CARDS_PATH_PATTERN.test(path)) return (event) => cardsPage(request, event);
   if (isGet && QR_FILE_PATH_PATTERN.test(path)) return async (event) => qrFile(event);
   if (!isPost) return null;
@@ -68,15 +42,6 @@ function ownedEventHandler(request: Request, env: Env, path: string): OwnedEvent
   if (INVITE_REMOVE_PATH_PATTERN.test(path)) return (event) => removeInvite(request, env, event);
   if (REVEAL_PATH_PATTERN.test(path)) return (event) => setReveal(request, env, event);
   if (EXTEND_PATH_PATTERN.test(path)) return (event) => extendEvent(env, event);
-  if (REVOKE_PATH_PATTERN.test(path)) return (event) => revokeLink(env, event);
-  if (FACES_PATH_PATTERN.test(path)) return (event) => setFaces(request, env, event);
-  if (JUST_ME_PATH_PATTERN.test(path)) return (event) => setJustMe(request, env, event);
-  if (APPROVAL_PATH_PATTERN.test(path)) return (event) => setApproval(request, env, event);
-  if (DETAILS_PATH_PATTERN.test(path)) return (event) => setDetails(request, env, event);
-  if (CHECKLIST_PATH_PATTERN.test(path)) return (event) => setChecklist(request, env, event);
-  if (WELCOME_PATH_PATTERN.test(path)) return (event) => setWelcome(request, env, event);
-  if (DOWNLOAD_LINK_PATH_PATTERN.test(path)) return (event) => emailDownloadLink(env, event);
-  if (HOST_PASSWORD_PATH_PATTERN.test(path)) return (event) => setPassword(request, env, event);
   if (UPGRADE_PATH_PATTERN.test(path)) return (event) => startCheckout(request, env, event);
   const reviewMatch = REVIEW_PATH_PATTERN.exec(path);
   if (reviewMatch) return (event) => reviewPhoto(env, event, reviewMatch[2]!, reviewMatch[3]!);

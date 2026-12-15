@@ -12,11 +12,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/host.tsx`: the host's home and new event routes, and the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
 - `src/host-home.tsx`: the host's home page listing their upcoming and past events.
 - `src/host-new-event.tsx`: the new event form and creating the event.
-- `src/host-event-page.tsx`: the host's page for one event, putting its cards and sheets together.
-- `src/host-event-css.ts`: styles for the host's event page.
-- `src/host-event-actions.ts`: host settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
-- `src/host-settings.tsx`: the host event page's checklist and settings groups and sheets.
-- `src/host-settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, invites, password and extend.
 - `src/host-review.tsx`: approving or deleting photos waiting for review, held photos over the free limit, and reported photos.
 - `src/stats.tsx`: counting an event's photos, guests and busy hours, and the stats card on the host page.
 - `src/messages.tsx`: ready-made messages the host can copy or share: invite, reminder, last call and thank-you.
@@ -77,6 +72,13 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, and the note and voice length limits.
+- `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id`, and the page itself for the upgrade link, which still lives in `src/host.tsx`.
+- `src/features/host-event-page/routes.ts`: the host's event page and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
+- `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
+- `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together.
+- `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
+- `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, invites, password and extend, and the welcome note limits.
+- `src/features/host-event-page/styles.ts`: styles for the host's event page.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.

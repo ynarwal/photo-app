@@ -8,8 +8,6 @@
     "src/event-sheets.tsx",
     "src/event-tile.tsx",
     "src/fonts.ts",
-    "src/host-event-page.tsx",
-    "src/host-settings.tsx",
     "src/icons.ts",
     "src/pages/not-found.ts",
     "src/pages/styles.ts"
@@ -21,8 +19,6 @@
     "src/event-grid.ts",
     "src/event-page.tsx",
     "src/expiry.ts",
-    "src/host-event-actions.ts",
-    "src/host-event-page.tsx",
     "src/host-new-event.tsx",
     "src/host-review.tsx",
     "src/invites.ts",
