@@ -16,9 +16,9 @@ describe("home page", () => {
     expect(page).toContain('<header class="band">\n<div class="brand"><strong>Photos</strong><a href="/login">Sign in</a></div>');
   });
 
-  it("shows four feature rows instead of the guest and host bullet lists", async () => {
+  it("shows eight tiles instead of the guest and host bullet lists", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    expect(page.match(/class="feature-row"/g)).toHaveLength(4);
+    expect(page.match(/class="tile[" ]/g)).toHaveLength(8);
     expect(page).not.toContain("What guests get");
     expect(page).not.toContain("What hosts get");
   });
@@ -29,7 +29,7 @@ describe("home page", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/html");
     const page = await response.text();
-    expect(page).toContain("<h1>One link for everyone’s photos.</h1>");
+    expect(page).toContain("<h1>Everyone’s photos.\nOne link.</h1>");
     expect(page).toContain('<a class="cta" href="/login">Create an event</a>');
     expect(page).toContain("<title>Photos: one link for everyone’s photos</title>");
     expect(page).toContain('<meta name="description"');

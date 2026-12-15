@@ -1,0 +1,81 @@
+export const HERO_TITLE = "Everyone’s photos.\nOne link.";
+
+export const HERO_LEAD = "Guests scan a QR code and add the photos they took from their phone. Nothing to install, and free to start.";
+
+export const STEP_TEXTS = [
+  "Guests scan the QR code and type their name once.",
+  "They tap the shutter and pick photos from their camera roll.",
+  "Every photo lands in the grid for everyone to see and download.",
+];
+
+export const HOW = {
+  title: "Guests don’t\ninstall anything",
+  text: "They scan the code, type their name once and tap the shutter to add photos from their camera roll. No app, no account, no password.",
+};
+
+export const ORIGINALS = {
+  title: "Photos stay as\nthey were taken",
+  text: "No shot limits and no filters. Guests share photos from their own camera, and every download is full size: the file they added, or a full-size JPEG for iPhone photos.",
+};
+
+export const SLIDESHOW = {
+  title: "Put it on\nthe big screen",
+  text: "Open the slideshow on any TV or projector at the venue. New photos appear as they arrive, with the QR code in the corner so the room can join.",
+};
+
+export const PRINT = {
+  title: "Print it.\nPut it on the tables.",
+  text: "Print QR cards, table tents and a welcome sign from your event’s print kit, each with the event name, the code and the link typed out.",
+};
+
+export const GUESTBOOK = {
+  title: "Hear them say it,\nnot just write it",
+  text: "Guests can leave the hosts a written note or a voice message of up to a minute from the event page. Everyone in the event sees them on the Guestbook tab.",
+};
+
+export const REVEAL = {
+  title: "Keep it a surprise\nuntil you’re ready",
+  text: "Let guests see each other’s photos right away, from a time you pick, or never. They always see their own.",
+};
+
+export const TILES_TITLE = "The small things,\nalready handled";
+
+export const TILES = [
+  { title: "Bad signal?\nNothing’s lost.", text: "Photos wait on the guest’s phone and send themselves when the signal comes back." },
+  { title: "Find the photos\nyou’re in", text: "When the host turns it on, guests can opt in to see every photo they appear in." },
+  { title: "Everything\nin one zip", text: "Download every photo at full size in one go, or just the ones you like." },
+  { title: "Approve photos\nbefore they show", text: "Turn on approval and nothing appears until you’ve seen it." },
+  { title: "A password,\nor invite-only", text: "Add a password, or send each guest their own link by email." },
+  { title: "Photo challenges\nfor every table", text: "Add challenges like “the first dance”, and each photo lands in that challenge’s album." },
+  { title: "Invites written\nfor you", text: "Copy a ready-made invite, a day-of reminder and a last call for the MC." },
+];
+
+export const DEMO_TILE = { title: "See it on\nyour phone", text: "Open the sample event. Nothing you do there is saved." };
+
+export const CHAT_TITLE = "Better than\na group chat";
+
+export const CHAT_POINTS = [
+  "Group chats usually shrink photos when they send them. Here, a download is the file the guest added.",
+  "Guests don’t join a group or share their phone number. They open the link and type their name.",
+  "Every photo is in one grid, and you can download them all as a zip.",
+];
+
+export const FAQ_TITLE = "Answers before\nyou ask";
+
+export const QUESTIONS = [
+  ["Is it really free?", "Yes. There’s nothing to pay and no cap on photos or guests. Each photo can be up to 25 MB."],
+  ["Do guests need an app or an account?", "No. They open the link in their phone’s browser and type their name once."],
+  ["Who can see the photos?", "Only people with the event’s link. You can add a password, or make the event invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
+  ["Can I see photos before guests do?", "Yes. Turn on approval and new photos wait for you. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
+  ["Do I get the original files?", "Yes. Downloads are the file the guest added. iPhone HEIC photos are saved as full-size JPEGs so they open everywhere."],
+  ["Can I set it up before the day?", "Yes. An event is kept for 90 days from when you make it, and you can extend it once by another 90 days."],
+  ["How long are photos kept?", "Events and their photos are deleted after 90 days. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
+  ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
+  ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Turn on Just me to share only your own photos: only you can add them, and everyone with the link can view, download, like and comment."],
+  ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
+  ["Does it take videos?", "No, photos only."],
+  ["Is there a limit on uploads?", "One guest can add up to 500 photos an hour to an event. Real guests never reach it. It only stops a script or a stuck phone."],
+  ["Can a guest take a photo back?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
+];
+
+export const CLOSING_TITLE = "Every photo from\nthe day, in one place.";
