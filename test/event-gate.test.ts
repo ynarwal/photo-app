@@ -198,3 +198,81 @@ describe("the paid-plan check", () => {
     expect((await call("POST", `/e/${token}/guestbook/${message}/delete`, host)).status).toBe(204);
   });
 });
+
+function signUp(method: string, path: string, cookie = "guest_name=Bob") {
+  const body = method === "POST" ? JSON.stringify({ email: "pin@example.com" }) : null;
+  return call(method, path, cookie, { body });
+}
+
+async function subscriberCount(id: number) {
+  const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM digest_subscribers WHERE event_id = ?").bind(id).first<{ n: number }>();
+  return row!.n;
+}
+
+describe("the digest sign-up behind the event gate", () => {
+  it("takes an email by POST only, and 404s other methods and a trailing slash", async () => {
+    const { id, token } = await makeEvent();
+    for (const method of ["GET", "PUT", "DELETE", "PATCH"]) {
+      expect((await signUp(method, `/e/${token}/digest`)).status, method).toBe(404);
+    }
+    const head = await signUp("HEAD", `/e/${token}/digest`);
+    expect(head.status).toBe(404);
+    expect(await head.text()).toBe("");
+    expect((await signUp("POST", `/e/${token}/digest/`)).status).toBe(404);
+    expect(await subscriberCount(id)).toBe(0);
+    expect((await signUp("POST", `/e/${token}/digest`)).status).toBe(204);
+    expect(await subscriberCount(id)).toBe(1);
+  });
+
+  it("404s an unknown, malformed or encoded token, and an encoded path", async () => {
+    const { id, token } = await makeEvent();
+    const paths = [
+      `/e/${"0".repeat(32)}/digest`,
+      `/e/${token.toUpperCase()}/digest`,
+      `/e/${token.slice(1)}/digest`,
+      `/e/${token}0/digest`,
+      "/e/not-a-token/digest",
+      `/e/${encode(token)}/digest`,
+      `/e/${token}/%64igest`,
+    ];
+    for (const path of paths) {
+      expect((await signUp("POST", path)).status, path).toBe(404);
+    }
+    expect(await subscriberCount(id)).toBe(0);
+  });
+
+  it("asks for the password before looking at the method or path, and takes the email once the host is in", async () => {
+    const { id, token } = await makeEvent();
+    await protect(id);
+    const refused = await signUp("POST", `/e/${token}/digest`);
+    expect(refused.status).toBe(401);
+    expect(await refused.text()).toBe("Password required.");
+    for (const method of ["GET", "PUT", "HEAD"]) {
+      expect((await signUp(method, `/e/${token}/digest`)).status, method).toBe(401);
+    }
+    expect((await signUp("POST", `/e/${token}/%64igest`)).status).toBe(401);
+    expect((await signUp("POST", `/e/${token}/digest/`)).status).toBe(401);
+    expect((await signUp("POST", `/e/${encode(token)}/digest`)).status).toBe(404);
+    expect(await subscriberCount(id)).toBe(0);
+    expect((await signUp("POST", `/e/${token}/digest`, await hostCookie())).status).toBe(204);
+    expect(await subscriberCount(id)).toBe(1);
+  });
+
+  it("404s an invite-only event without an invite, and takes the email with one", async () => {
+    const { id, token } = await makeEvent();
+    const invite = await inviteOnly(id);
+    expect((await signUp("POST", `/e/${token}/digest`)).status).toBe(404);
+    expect((await signUp("GET", `/e/${token}/digest`)).status).toBe(404);
+    expect((await signUp("POST", `/e/${encode(token)}/digest`)).status).toBe(404);
+    expect(await subscriberCount(id)).toBe(0);
+    expect((await signUp("POST", `/e/${token}/digest`, `guest_name=Bob; ${invite}`)).status).toBe(204);
+    expect(await subscriberCount(id)).toBe(1);
+  });
+
+  it("404s an expired event", async () => {
+    const { id, token } = await makeEvent();
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, id).run();
+    expect((await signUp("POST", `/e/${token}/digest`)).status).toBe(404);
+    expect(await subscriberCount(id)).toBe(0);
+  });
+});
