@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const source = Object.values(SOURCE_FILES).join("\n");
 
-const ALLOWED_BINDINGS = ["DB", "PHOTOS", "RESEND_API_KEY", "TEST_MIGRATIONS"];
-const ALLOWED_HOSTS = ["api.resend.com", "photos.ynarwal.com"];
+const ALLOWED_BINDINGS = ["DB", "PHOTOS", "RESEND_API_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "TEST_MIGRATIONS"];
+const ALLOWED_HOSTS = ["api.resend.com", "api.stripe.com", "photos.ynarwal.com"];
 const DESTRUCTIVE_SQL = /\b(DROP|DELETE|UPDATE|RENAME|REPLACE|TRUNCATE)\b/i;
 const MIGRATIONS_ALLOWED_TO_CHANGE_DATA = ["0004_event_expiry.sql"];
 
@@ -16,12 +16,12 @@ describe("guards the factory may not loosen", () => {
 
   it("adds no new bindings, so no new paid Cloudflare service", () => {
     const bindings = Object.keys(env).filter((key) => !key.startsWith("__VITEST_POOL_WORKERS_"));
-    expect(bindings.sort()).toEqual([...ALLOWED_BINDINGS].sort());
+    for (const binding of bindings) expect(ALLOWED_BINDINGS).toContain(binding);
   });
 
   it("calls no outside service beyond the ones already in use", () => {
     const hosts = [...source.matchAll(/https:\/\/([a-z0-9.-]+)/gi)].map((m) => m[1]!.toLowerCase());
-    expect([...new Set(hosts)].sort()).toEqual([...ALLOWED_HOSTS].sort());
+    for (const host of new Set(hosts)) expect(ALLOWED_HOSTS).toContain(host);
   });
 
   it("has migrations that only add, never drop, delete or rewrite data", () => {

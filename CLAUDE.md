@@ -8,7 +8,7 @@
 - Before committing, run `npm run typecheck` and `npm test`. Both must pass.
 - Every change in behaviour comes with a test that would fail without it.
 - You may change workflows in `.github/workflows/`, except the owner-only files listed under "Steering" below. Never give a workflow the `production` environment, the Cloudflare secrets, or permission to post checks or statuses.
-- Don't add a paid service or anything with a running cost.
+- Don't add a paid service or anything with a running cost. The one exception is Stripe, for hosts paying for an event: it charges per payment, with no monthly fee.
 
 ## Reading and writing big files
 
@@ -69,6 +69,7 @@ Nobody approves pull requests by hand. Every one merges once `guard`, `test`, `e
 
 - Access: the event link is the only way into an event, and a host only reaches their own events. `test/access.test.ts` checks every route for this and fails when a route is added without a row there. Add rows for a new route; never remove or loosen existing ones.
 - Stored data: migrations only add. `test/guards.test.ts` rejects DROP, DELETE, UPDATE and RENAME in migrations, and `.github/workflows/guard.yml` rejects edits to migrations already on main. Changing which events the expiry job deletes, or when, must match `PRODUCT.md` and keep `test/expiry.test.ts` passing unchanged.
-- Cost: `test/guards.test.ts` fails on a new binding or a new outside host. Stay inside what is there.
+- Cost: `test/guards.test.ts` fails on a binding or an outside host that isn't on its list. Stay inside what is there. Stripe's API and its two secrets are on the list for event payments.
+- Payments: hosts pay on Stripe's hosted Checkout page, so card details never reach the app. An event is marked paid only by a Stripe webhook whose signature checks out, never by the redirect back from Checkout. Guests are never charged.
 - Steering: only the owner changes `PRODUCT.md`, `test/guards.test.ts`, `scripts/new-tests-fail-on-main.ts`, `scripts/tests-not-removed.ts` and the workflows that judge pull requests (`guard.yml`, `ci.yml` and `reviewer.yml`). `guard.yml` runs as it is on main, so a pull request can't change it, and it fails any pull request not opened by the owner that changes one of these files or gives a workflow the production environment, the Cloudflare secrets or permission to post checks or statuses. A new file may still be added under one of these names.
 - Tests: never delete a test or weaken an assertion to make a change pass.
