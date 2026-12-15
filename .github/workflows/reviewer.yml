@@ -38,8 +38,8 @@ jobs:
           while [ "$SECONDS" -lt "$deadline" ]; do
             run=$(gh api "repos/${REPO}/commits/${SHA}/check-runs?check_name=test" --jq '.check_runs | sort_by(.id) | last // empty | "\(.status) \(.conclusion)"' || true)
             if [ "$run" = "completed success" ]; then
-              gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing"
               echo "tested=true" >> "$GITHUB_OUTPUT"
+              gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing" || true
               exit 0
             fi
             if [[ "$run" == completed* ]]; then
