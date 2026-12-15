@@ -1,7 +1,6 @@
 import { ownedEvent, sessionEmail, type OwnedEvent } from "./core/host-session";
 import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
 import { INVITES_PATH_PATTERN, INVITE_ONLY_PATH_PATTERN, INVITE_REMOVE_PATH_PATTERN, addInvite, removeInvite, setInviteOnly } from "./invites";
-import { REVEAL_PATH_PATTERN, setReveal } from "./reveal";
 import { WRAPPER_PATH_PATTERN, setWrapper } from "./wrapper";
 import { renderHostEventPage } from "./features/host-event-page";
 import type { HostEventPageParts } from "./core/feature";
@@ -20,7 +19,6 @@ function ownedEventHandler(request: Request, env: Env, path: string, parts: Host
   if (INVITE_ONLY_PATH_PATTERN.test(path)) return (event) => setInviteOnly(request, env, event);
   if (INVITES_PATH_PATTERN.test(path)) return (event) => addInvite(request, env, event);
   if (INVITE_REMOVE_PATH_PATTERN.test(path)) return (event) => removeInvite(request, env, event);
-  if (REVEAL_PATH_PATTERN.test(path)) return (event) => setReveal(request, env, event);
   if (EXTEND_PATH_PATTERN.test(path)) return (event) => extendEvent(env, event);
   if (UPGRADE_PATH_PATTERN.test(path)) return (event) => startCheckout(request, env, event);
   return null;

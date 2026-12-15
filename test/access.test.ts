@@ -112,7 +112,7 @@ const COVERED_ROUTES = [
   "POST /e/:token{[0-9a-f]{32}}/photos/:id{[0-9a-f-]{36}}/like",
   "DELETE /e/:token{[0-9a-f]{32}}/photos/:id{[0-9a-f-]{36}}/like",
   "DEMO_PATH_PATTERN",
-  "REVEAL_PATH_PATTERN",
+  "POST /host/events/:id{[0-9]+}/reveal",
   "WRAPPER_PATH_PATTERN",
   "UPGRADE_PATH_PATTERN",
 ];

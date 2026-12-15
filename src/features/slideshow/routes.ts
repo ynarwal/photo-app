@@ -5,7 +5,8 @@ import { guestId } from "../../core/event";
 import { SHARE_ORIGIN, notFound } from "../../core/html";
 import { parseWrapper } from "../../core/layout";
 import type { OpenEvent } from "../../core/queries";
-import { isRevealed, parseReveal, revealWaitingPage, seesEveryone } from "../../reveal";
+import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
+import { revealWaitingPage } from "../reveal";
 import { findAnchor, loadAlbums, loadFeed } from "./queries";
 import { slideshowDocument } from "./views";
 

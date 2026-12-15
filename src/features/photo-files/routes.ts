@@ -8,7 +8,7 @@ import { notFound } from "../../core/html";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/photos";
 import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
 import { SELECTION_MAX } from "../event-page";
-import { isRevealed, parseReveal, seesEveryone } from "../../reveal";
+import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
   findEventByDownloadToken,

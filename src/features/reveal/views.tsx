@@ -1,17 +1,11 @@
-import { WRAPPERS, parseWrapper } from "./core/layout";
-import type { EventRow } from "./core/event";
-import { eventHost, type OwnedEvent } from "./core/host-session";
-import { clientScriptUrl } from "./core/client-scripts";
-import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "./fonts";
-import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, badRequest, escapeHtml, html, qrSvg } from "./core/html";
-import { NOINDEX_TAG } from "./wrapper";
-import { hasPaidFeatures, paidPlanOnly } from "./plans";
+import { WRAPPERS, parseWrapper } from "../../core/layout";
+import type { EventRow } from "../../core/event";
+import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
+import { clientScriptUrl } from "../../core/client-scripts";
+import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
+import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, escapeHtml, html, qrSvg } from "../../core/html";
+import { NOINDEX_TAG } from "../../wrapper";
 
-export type Reveal = { mode: "now" } | { mode: "at"; at: number } | { mode: "never" };
-export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
-
-export const REVEAL_PATH_PATTERN = /^\/host\/events\/(\d+)\/reveal$/;
-export const REVEALED_SQL = "(reveal_mode = 'now' OR (reveal_mode = 'at' AND reveal_at <= ?))";
 export const REVEAL_CSS = `
 body.event > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); padding: var(--space-md); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-control); }
 body.event > #reveal[hidden] { display: none; }
@@ -23,51 +17,6 @@ form.reveal fieldset.mode .reveal-time label { display: block; margin: 0 0 var(-
 form.reveal fieldset.mode .reveal-time input { width: 100%; height: auto; min-height: 48px; margin-top: var(--space-xs); padding: 8px 12px; }
 form.reveal .reveal-status { margin: 0 0 var(--space-sm); color: var(--muted); font-size: 0.875rem; }
 `;
-
-// An unreadable setting stays hidden rather than showing photos by mistake.
-export function parseReveal(row: RevealColumns): Reveal {
-  if (row.reveal_mode === "now") return { mode: "now" };
-  if (row.reveal_mode === "at" && row.reveal_at !== null) return { mode: "at", at: row.reveal_at };
-  return { mode: "never" };
-}
-
-export function isRevealed(reveal: Reveal, now = Date.now()): boolean {
-  if (reveal.mode === "now") return true;
-  if (reveal.mode === "never") return false;
-  return reveal.at <= now;
-}
-
-export async function loadReveal(env: Env, eventId: number): Promise<Reveal> {
-  const row = await env.DB.prepare("SELECT reveal_mode, reveal_at FROM events WHERE id = ?").bind(eventId).first<RevealColumns>();
-  return parseReveal(row ?? { reveal_mode: "never", reveal_at: null });
-}
-
-// True when this visitor may see photos other guests added: the host always, guests once the reveal time has passed.
-export async function seesEveryone(request: Request, env: Env, event: EventRow & RevealColumns): Promise<boolean> {
-  if (isRevealed(parseReveal(event))) return true;
-  return (await eventHost(request, env, event)) !== null;
-}
-
-function parseRevealForm(form: FormData): Reveal | null {
-  const mode = form.get("reveal");
-  if (mode === "now") return { mode: "now" };
-  if (mode === "never") return { mode: "never" };
-  if (mode !== "at") return null;
-  const at = Number(form.get("reveal_at"));
-  const isTime = Number.isSafeInteger(at) && at > 0;
-  return isTime ? { mode: "at", at } : null;
-}
-
-export async function setReveal(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const form = await request.formData().catch(() => null);
-  const reveal = form ? parseRevealForm(form) : null;
-  if (!reveal) return badRequest("Choose when guests see photos, and pick a date and time if you chose one.");
-  if (reveal.mode !== "now" && !hasPaidFeatures(event.plan)) return paidPlanOnly();
-  await env.DB.prepare("UPDATE events SET reveal_mode = ?, reveal_at = ? WHERE id = ?")
-    .bind(reveal.mode, reveal.mode === "at" ? reveal.at : null, event.id)
-    .run();
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
-}
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.
 export function RevealTime({ at }: { at: number }) {

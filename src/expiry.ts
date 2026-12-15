@@ -4,7 +4,7 @@ import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, E
 import { EMAIL_PATTERN, FROM_ADDRESS, emailBody } from "./core/email";
 import { SHARE_ORIGIN, badRequest, escapeHtml, formatCount, formatEventDate, notFound, photoCount, safeHtml, type SafeHtml } from "./core/html";
 import { renderAuthPage } from "./core/layout";
-import { REVEALED_SQL } from "./reveal";
+import { REVEALED_SQL } from "./core/reveal";
 
 export const EXPIRY_WARNING_DAYS = 14;
 

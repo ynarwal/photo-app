@@ -1,6 +1,6 @@
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "../../core/event";
 import type { PreloadedPhoto } from "../../core/queries";
-import type { RevealColumns } from "../../reveal";
+import type { RevealColumns } from "../../core/reveal";
 import { countGuest } from "../../plans";
 
 export type PhotoCopy = { id: string; approved: number; content_type: string };
