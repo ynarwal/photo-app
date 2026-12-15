@@ -57,6 +57,7 @@ describe("host ownership", () => {
       welcome_note: null,
       welcome_signature: null,
       checklist_done: "",
+      plan: "free",
       approval_required: 0,
       just_me: 0,
       invite_only: 0,

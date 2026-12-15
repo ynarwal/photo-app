@@ -10,6 +10,7 @@ import { CARDS_PATH_PATTERN, KIT_LINE_PATH_PATTERN, QR_FILE_PATH_PATTERN, cardsP
 import { HostHomePage, type EventCard } from "./host-home";
 import { newEventPage } from "./host-new-event";
 import { hostEventPage } from "./host-event-page";
+import type { Plan } from "./plans";
 import { HOST_REPORT_PATH_PATTERN, REVIEW_PATH_PATTERN, resolveReport, reviewPhoto } from "./host-review";
 import {
   APPROVAL_PATH_PATTERN,
@@ -53,6 +54,7 @@ export type OwnedEvent = EventRow & {
   invite_only: number;
   reveal_mode: string;
   reveal_at: number | null;
+  plan: Plan;
 };
 
 // The only place that builds an OwnedEvent: handlers that take one never check ownership again.
@@ -62,7 +64,7 @@ export async function ownedEvent(request: Request, env: Env, id: string): Promis
   if (!email && isPage) return notFound();
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at FROM events WHERE id = ? AND host_email = ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, invite_only, just_me, reveal_mode, reveal_at, plan FROM events WHERE id = ? AND host_email = ?`,
   )
     .bind(id, email)
     .first<OwnedEvent>();

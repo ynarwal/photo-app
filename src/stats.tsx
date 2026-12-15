@@ -2,6 +2,7 @@ import { formatCount, photoCount } from "./html";
 
 export type EventStats = {
   guests: number;
+  counted: number;
   photos: number;
   likes: number;
   comments: number;
@@ -15,11 +16,12 @@ export async function eventStats(env: Env, eventId: number): Promise<EventStats>
   const totals = await env.DB.prepare(
     `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos,
       (SELECT COUNT(*) FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS likes,
-      (SELECT COUNT(*) FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS comments
+      (SELECT COUNT(*) FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS comments,
+      (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) AS counted
     FROM photos WHERE event_id = ?1 AND approved = 1`,
   )
     .bind(eventId)
-    .first<{ guests: number; photos: number; likes: number; comments: number }>();
+    .first<{ guests: number; counted: number; photos: number; likes: number; comments: number }>();
   const top = (
     await env.DB.prepare("SELECT guest_name AS name, COUNT(*) AS photos FROM photos WHERE event_id = ? AND approved = 1 GROUP BY guest_name ORDER BY photos DESC, name LIMIT 5")
       .bind(eventId)
