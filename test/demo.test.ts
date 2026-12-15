@@ -140,7 +140,7 @@ describe("the landing page", () => {
     expect(page).not.toContain('class="promises"');
     expect(page).toContain("Each photo can be up to 25 MB.");
     expect(page).toContain("Nothing is sent to analytics or ad services.");
-    expect(page).toContain("Events and their photos are deleted after 90 days.");
+    expect(page).toContain("A free event and its photos are deleted after 90 days, and a paid event after a year.");
     expect(page).toContain("No, photos only.");
     for (const shipped of ["guestbook", "photo challenges", "surprise reveal", "print kit"]) {
       expect(page.toLowerCase()).toContain(shipped);
