@@ -1,5 +1,8 @@
 import { hashToken, SESSION_TTL_S } from "../../core/host-session";
 import { randomToken } from "../../core/event";
+import type { LoginTokensRow } from "../../core/db-rows.generated";
+
+type TokenEmail = Pick<LoginTokensRow, "email">;
 
 export const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
 const LOGIN_LIMIT_WINDOW_MS = 60 * 60 * 1000;
@@ -33,7 +36,7 @@ export async function useLoginToken(env: Env, token: string): Promise<string | n
     "UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email",
   )
     .bind(Date.now(), await hashToken(token), Date.now())
-    .first<{ email: string }>();
+    .first<TokenEmail>();
   return row?.email ?? null;
 }
 
@@ -43,7 +46,7 @@ export async function useLoginCode(env: Env, email: string, code: string): Promi
     "UPDATE login_tokens SET used_at = ? WHERE email = ? AND code = ? AND used_at IS NULL AND expires_at > ? AND code_attempts < ? RETURNING email",
   )
     .bind(now, email, code, now, LOGIN_CODE_MAX_ATTEMPTS)
-    .first<{ email: string }>();
+    .first<TokenEmail>();
   if (row) return row.email;
   await env.DB.prepare("UPDATE login_tokens SET code_attempts = code_attempts + 1 WHERE email = ? AND used_at IS NULL AND expires_at > ?")
     .bind(email, now)

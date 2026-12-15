@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "../test";
 import { RUN, runSqlForEvent, signedInHost } from "./helpers";
 
@@ -10,7 +11,7 @@ test("the To review rows keep the guest name on one line at 360px", async ({ bro
   await host.getByRole("button", { name: "Create event" }).click();
   runSqlForEvent(name, (id) => [
     `UPDATE events SET approval_required = 1 WHERE id = ${id}`,
-    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES ('00000000-0000-4000-8000-${RUN}000001', ${id}, 'Chloe Martin', 'image/png', ${Date.now()}, 0)`,
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES ('${randomUUID()}', ${id}, 'Chloe Martin', 'image/png', ${Date.now()}, 0)`,
   ]);
   await host.reload();
 

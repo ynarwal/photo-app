@@ -1,5 +1,6 @@
 import type { OwnedEvent } from "../../core/host-session";
 import type { PendingPhoto, ReportedPhoto } from "../photo-review";
+import type { InvitesRow, PhotosRow } from "../../core/db-rows.generated";
 
 export type PageData = { lastPhotoAt: number | null; pending: PendingPhoto[]; held: PendingPhoto[]; reported: ReportedPhoto[]; invited: string[] };
 
@@ -15,7 +16,7 @@ export async function loadPageData(env: Env, event: OwnedEvent): Promise<PageDat
       .all<ReportedPhoto>()
   ).results;
   const invited = event.invite_only
-    ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<{ email: string }>()).results.map((i) => i.email)
+    ? (await env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(event.id).all<Pick<InvitesRow, "email">>()).results.map((i) => i.email)
     : [];
   return { lastPhotoAt: latest?.at ?? null, pending, held, reported, invited };
 }
@@ -24,7 +25,7 @@ export async function coverPhotoIds(env: Env, eventId: number, limit: number, of
   const rows = (
     await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?")
       .bind(eventId, limit, offset)
-      .all<{ id: string }>()
+      .all<Pick<PhotosRow, "id">>()
   ).results;
   return rows.map((row) => row.id);
 }
