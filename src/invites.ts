@@ -105,7 +105,7 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   const isEventPage = pathname === `/e/${match[1]}` && request.method === "GET";
   if (!isEventPage) return notFound();
   const form = safeHtml`<form method="post" action="/e/${escapeHtml(match[1]!)}/invite-link">
-<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email" autofocus></label>
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off" autofocus></label>
 <button type="submit">Email me my link</button>
 </form>`;
   return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);

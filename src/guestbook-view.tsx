@@ -95,7 +95,7 @@ export function Guestbook({ token, isHost }: { token: string; isHost: boolean })
         </div>
         <form id="gb-note-form" novalidate>
           <label for="gb-note">For the hosts</label>
-          <textarea id="gb-note" maxlength={NOTE_MAX} rows={5} placeholder="Write something they’ll want to keep…" aria-describedby="gb-count"></textarea>
+          <textarea id="gb-note" autocomplete="off" maxlength={NOTE_MAX} rows={5} placeholder="Write something they’ll want to keep…" aria-describedby="gb-count"></textarea>
           <p id="gb-count" aria-live="polite">
             0 / {NOTE_MAX}
           </p>

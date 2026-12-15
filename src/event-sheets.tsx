@@ -13,7 +13,7 @@ export function NameForm({ event, value, error, button, autofocus, showPrivacy }
     <form method="post" action={`/e/${event.share_token}/name`}>
       {error ? <p role="alert">{error}</p> : null}
       <label>
-        Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus={autofocus} />
+        Your name <input type="text" name="name" value={value} maxlength={GUEST_NAME_MAX} required autocomplete="off" autocapitalize="words" enterkeyhint="done" autofocus={autofocus} />
       </label>
       {showPrivacy ? (
         <p class="join-privacy">
@@ -207,7 +207,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           <p class="hint">Your name shows next to your photos, likes and comments.</p>
           <p id="name-error" class="error" role="alert" hidden></p>
           <label>
-            Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="name" autocapitalize="words" enterkeyhint="done" autofocus />
+            Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="off" autocapitalize="words" enterkeyhint="done" autofocus />
           </label>
           <button type="submit">Save</button>
         </form>

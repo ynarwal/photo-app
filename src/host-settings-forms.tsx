@@ -32,7 +32,7 @@ export function WelcomeForm({ event, hasPhotos }: { event: OwnedEvent; hasPhotos
     <form method="post" action={`/host/events/${event.id}/welcome`} class="welcome-form">
       <label>
         Welcome note{" "}
-        <textarea name="note" maxlength={WELCOME_NOTE_MAX} rows={3}>
+        <textarea name="note" autocomplete="off" maxlength={WELCOME_NOTE_MAX} rows={3}>
           {event.welcome_note ?? ""}
         </textarea>
       </label>
@@ -42,7 +42,7 @@ export function WelcomeForm({ event, hasPhotos }: { event: OwnedEvent; hasPhotos
       <p class="note">Guests see it at the top of the event page. Up to {WELCOME_NOTE_MAX} characters.</p>
       <label>
         Signed{" "}
-        <input type="text" name="signature" maxlength={WELCOME_SIGNATURE_MAX} value={event.welcome_signature ?? ""} placeholder="Maya & Theo" />
+        <input type="text" name="signature" autocomplete="off" maxlength={WELCOME_SIGNATURE_MAX} value={event.welcome_signature ?? ""} placeholder="Maya & Theo" />
       </label>
       <p class="note">Optional. The note’s label reads “From Maya & Theo” instead of “From the hosts”.</p>
       <CoverPicker event={event} hasPhotos={hasPhotos} />
@@ -57,10 +57,10 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
   return (
     <form method="post" action={`/host/events/${event.id}/details`} class="details">
       <label>
-        Event name <input type="text" name="name" value={event.name} autocapitalize="words" maxlength={EVENT_NAME_MAX} required />
+        Event name <input type="text" name="name" autocomplete="off" value={event.name} autocapitalize="words" maxlength={EVENT_NAME_MAX} required />
       </label>
       <label>
-        Date <input type="date" name="date" value={event.event_date} required />
+        Date <input type="date" name="date" value={event.event_date} autocomplete="off" required />
       </label>
       <p class="note">Guests, emails and the print kit use the new name. The expiry date stays the same.</p>
       <button type="submit">Save</button>

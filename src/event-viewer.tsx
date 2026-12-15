@@ -45,7 +45,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           </div>
           <div id="comments"></div>
           <form id="comment-form">
-            <input type="text" id="comment-input" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
+            <input type="text" id="comment-input" autocomplete="off" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
             <span id="comment-chars" hidden></span>
             <button type="submit">Post</button>
           </form>

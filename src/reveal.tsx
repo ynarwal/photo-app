@@ -104,7 +104,7 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
         <RevealChoice value="at" checked={reveal.mode === "at"} label="At a time I pick" note="A surprise: until then each guest sees only their own photos." />
         <div class="reveal-time" hidden={reveal.mode !== "at"}>
           <label>
-            Date and time <input type="datetime-local" name="reveal_local" data-reveal-at={at ?? undefined} required={reveal.mode === "at"} />
+            Date and time <input type="datetime-local" name="reveal_local" autocomplete="off" data-reveal-at={at ?? undefined} required={reveal.mode === "at"} />
           </label>
           <input type="hidden" name="reveal_at" value={at === null ? "" : String(at)} />
           <button type="submit">

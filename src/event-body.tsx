@@ -155,7 +155,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
         <div class="row">
-          <input type="email" id="digest-email" autocapitalize="off" required autocomplete="email" maxlength={254} />
+          <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
           <button type="submit">Notify me</button>
         </div>
         <p id="digest-status" role="status"></p>
