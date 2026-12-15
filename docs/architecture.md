@@ -13,7 +13,7 @@ Each feature lives in `src/features/<name>/`:
 - `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`.
 - `views.tsx` is JSX only, with no `env`, no `Request` and no queries.
 
-`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), and will put `emit` there too once a feature has something to announce.
+`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. Its lines are sorted by name, except where a feature's parts on a page need another place: registry order decides where parts appear within a spot. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), and will put `emit` there too once a feature has something to announce.
 
 Middleware takes the place of the order in today's regex router. Event routes under `/e/:token` share middleware that loads the event and applies the link, password, invite-only and reveal rules. Host routes under `/host` share host-session middleware that checks the host owns the event. A route that needs the paid plan puts the one paid-plan check, `paidOnly`, in front of its handler.
 
@@ -47,6 +47,18 @@ In `test/access.test.ts`, a moved route's coverage key changes from its `*_PATH_
 ### How a contribution is declared and collected
 
 A contribution is an optional field on `Feature`. The guestbook declares `zipFiles: (env, event) => guestbookEntries(env, event, "guestbook/")`, which adds its notes and voice files to the host's photos zip. `src/index.ts` collects every feature's hook into `ZIP_FILES` and middleware puts it on `c.var.zipFiles`, where the photos zip route in `src/features/photo-files/routes.ts` reads it and decides when the host gets them. Core, legacy files and other features never import the registry, so whatever they need from features is handed to them like this. Scheduled jobs work the same way: a feature sets `scheduled`, and `scheduled()` in `src/index.ts` runs each one after the existing nightly jobs.
+
+The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's styles, `shareAction` is a button in the Share group, and `sheet` is a dialog after the page's own sheets. The functions take the `OwnedEvent`. Messages is the example:
+
+```ts
+hostEventPage: {
+  css: MESSAGES_CSS,
+  shareAction: () => MessagesButton(),
+  sheet: (event) => MessagesSheet({ event: messageEvent(event) }),
+},
+```
+
+`src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's own route, and `legacyFetch` passes it to `hostRoute` for the upgrade link, which still renders the page from `src/host.tsx`. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { readyMessages, type MessageEvent } from "../src/messages";
+import { readyMessages, type MessageEvent } from "../src/features/messages/views";
 
 const ORIGIN = "https://example.com";
 const LINK = `https://photos.ynarwal.com/e/${"ab".repeat(16)}`;
@@ -78,6 +78,22 @@ describe("ready-made messages", () => {
     for (const noun of ["invite", "reminder", "last call"]) {
       expect(text).toContain(`Copy<span class="vh"> ${noun}</span>`);
       expect(text).toContain(`Share<span class="vh"> ${noun}</span>`);
+    }
+  });
+
+  it("puts the messages button, sheet and styles on the page the upgrade link opens too", async () => {
+    await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
+      .bind(await hash("tok-messages-upgrade"), "messages-upgrade@example.com", Date.now() + 3600_000)
+      .run();
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id")
+      .bind("messages-upgrade@example.com", "Upgrade party", "2026-06-13", "d5".repeat(16), Date.now())
+      .first<{ id: number }>();
+    for (const path of [`/host/events/${row!.id}`, `/host/events/${row!.id}/upgrade`]) {
+      const res = await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie: "session=tok-messages-upgrade" } });
+      const text = await res.text();
+      expect(text, path).toContain('<button type="button" class="secondary action" id="messages">');
+      expect(text, path).toContain('<dialog id="messages-sheet"');
+      expect(text, path).toContain("#messages-sheet .msg-scroll { max-height: 70vh; overflow-y: auto; }");
     }
   });
 });
