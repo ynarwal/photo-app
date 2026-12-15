@@ -20,7 +20,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
 
 test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "One link for everyone’s photos." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
@@ -49,12 +49,13 @@ test("a group chat comparison lists three plain claims and no table", async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("a trips section mentions weekends away and the Just me mode", async ({ page }) => {
+test("the FAQ says it works for trips and birthdays, with the Just me mode", async ({ page }) => {
   await page.goto("/");
-  const section = page.locator("section.trips");
-  await expect(section.getByRole("heading", { name: "Not just weddings" })).toBeVisible();
-  await expect(section).toContainText("weekend away");
-  await expect(section).toContainText("Just me");
+  const section = page.locator("section.faq");
+  await expect(section.getByRole("heading", { name: "Answers before you ask" })).toBeVisible();
+  await section.getByText("Does it work for trips or birthdays?").click();
+  await expect(section).toContainText("a group of people and a lot of phones");
+  await expect(section.getByText("Turn on Just me")).toBeVisible();
   await expect(section).toContainText("only you can add them");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -71,17 +72,18 @@ test("the steps section shows three phone screens that fit a 360px screen", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("four feature rows show the app and the old bullet lists are gone", async ({ page }) => {
+test("eight flush tiles cover the small things and the old bullet lists are gone", async ({ page }) => {
   await page.goto("/");
-  const rows = page.locator(".feature-row");
-  await expect(rows).toHaveCount(4);
-  for (const title of ["Slideshow", "Print kit", "Guestbook", "Surprise reveal"]) {
-    await expect(page.locator(".feature-row h3", { hasText: title })).toBeVisible();
+  const tiles = page.locator(".tile-grid > .tile");
+  await expect(tiles).toHaveCount(8);
+  for (const title of ["Bad signal?", "Find the photos", "Approve photos", "See it on"]) {
+    await expect(page.locator(".tile h3", { hasText: title })).toBeVisible();
   }
-  for (let i = 0; i < 4; i++) {
-    await expect(rows.nth(i).locator("figure.mini")).toBeVisible();
-    await expect(rows.nth(i).locator(":scope > div > p")).toHaveCount(1);
+  for (let i = 0; i < 8; i++) {
+    await expect(tiles.nth(i).locator("h3")).toBeVisible();
+    await expect(tiles.nth(i).locator(":scope > p")).toHaveCount(1);
   }
+  await expect(page.getByRole("link", { name: "See it on your phone" })).toHaveAttribute("href", "/demo");
   await expect(page.getByRole("heading", { name: "What guests get" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "What hosts get" })).toHaveCount(0);
   await expect(page.locator(".gets")).toHaveCount(0);
@@ -118,7 +120,7 @@ test("a bar with both actions shows after the hero and hides over the closing ca
   await page.goto("/");
   const bar = page.locator(".sticky-bar");
   await expect(bar).toBeHidden();
-  await page.locator("main > .top").scrollIntoViewIfNeeded();
+  await page.locator(".hero-phone .phone").scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height + 200));
   await expect(bar).toBeVisible();
   await expect(bar.getByRole("link", { name: "Create an event" })).toBeVisible();
@@ -144,9 +146,9 @@ test("the Create an event pill is visible without scrolling on a phone", async (
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
 });
 
-test("the hero says photos download as the original file, with HEIC saved as JPEG", async ({ page }) => {
+test("the originals section says downloads are full size, with iPhone photos as JPEGs", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".hero .lead")).toContainText("original file, with iPhone HEIC photos saved as JPEGs");
+  await expect(page.locator("section.originals")).toContainText("the file they added, or a full-size JPEG for iPhone photos");
 });
 
 test("the cobalt band is at the top and the mock-up comes before the steps", async ({ page }) => {
@@ -179,11 +181,11 @@ for (const width of [360, 1280]) {
     const box = await band.boundingBox();
     expect(box!.x).toBe(0);
     expect(box!.width).toBe(width);
-    await expect(band.getByRole("heading", { name: "One link for everyone’s photos." })).toBeVisible();
+    await expect(band.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
     await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(band.getByText("Free, with no cap on photos or guests. Guests don’t install or sign up for anything.")).toBeVisible();
+    await expect(band.getByText("Guests scan a QR code and add the photos they took from their phone. Nothing to install, and free to start.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
@@ -193,7 +195,7 @@ for (const [width, size] of [[360, 48], [1280, 72]]) {
   test(`the headline is uppercase Wrapper at ${size}px at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
-    const h1 = page.locator("header.band h1");
+    const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
     const style = await h1.evaluate((el) => {
       const css = getComputedStyle(el);
       return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
@@ -320,7 +322,7 @@ test("the footer opens the terms page", async ({ page }) => {
 test("the headline stays whole at 320px",async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/");
-  const h1 = page.locator("header.band h1");
+  const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
   const fits = await h1.evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(fits).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -349,9 +351,9 @@ test("a QR code to the sample event shows at 1280px and not at 390px", async ({ 
   await expect(scan).toBeHidden();
 });
 
-test("the hero says photos are kept for 90 days with a zip download", async ({ page }) => {
+test("the FAQ says photos are kept for 90 days with a zip download", async ({ page }) => {
   await page.goto("/");
-  const line = page.locator(".landing .promise.keep");
-  await expect(line).toContainText("kept for 90 days");
+  const line = page.locator("section.faq details", { hasText: "How long are photos kept?" });
+  await expect(line).toContainText("deleted after 90 days");
   await expect(line).toContainText("zip");
 });
