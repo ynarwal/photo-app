@@ -147,7 +147,7 @@
     "non-null-assertion": 29
   },
   "src/core/access.ts": {
-    "non-null-assertion": 6,
+    "non-null-assertion": 5,
     "raw-request-body": 1
   },
   "src/core/client-scripts.ts": {

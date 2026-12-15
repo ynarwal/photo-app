@@ -14,7 +14,7 @@ const INVITE_EMAIL_MAX = 254;
 export const routes = new Hono<AppEnv>();
 
 routes.get("/i/:token{[0-9a-f]{32}}", (c) => {
-  // Hono also routes HEAD and percent-decoded paths here, which the legacy route never matched.
+  // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
   const isHead = c.req.method === "HEAD";
   const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
   if (isHead || wasEncoded) return notFound();

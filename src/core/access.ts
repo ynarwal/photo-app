@@ -1,4 +1,4 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { eventHost } from "./host-session";
 import {
   countPasswordAttempts,
@@ -21,8 +21,6 @@ export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";
 const PASSWORD_COOKIE_TTL_S = 30 * 24 * 60 * 60;
 const ATTEMPT_LIMIT = 10;
-const PASSWORD_PATH_PATTERN = /^\/e\/([^/]+)\/password$/;
-const EVENT_ANY_PATH_PATTERN = /^\/e\/([^/]+)(\/.*)?$/;
 const EVENT_ROUTE_PATTERN = /^\/e\/([0-9a-f]{32})(\/.*)?$/;
 
 async function accessValue(event: LockedEvent): Promise<string> {
@@ -69,7 +67,7 @@ async function submitPassword(request: Request, env: Env, token: string): Promis
 }
 
 async function passwordGate(request: Request, env: Env, pathname: string): Promise<Response | null> {
-  const match = EVENT_ANY_PATH_PATTERN.exec(pathname);
+  const match = EVENT_ROUTE_PATTERN.exec(pathname);
   if (!match || match[2] === "/manifest.webmanifest") return null;
   if (isPreloadedOpen(env, match[1]!)) return null;
   const event = await findLockedEvent(match[1]!, env);
@@ -78,13 +76,6 @@ async function passwordGate(request: Request, env: Env, pathname: string): Promi
   if (await eventHost(request, env, event)) return null;
   if (match[2] === undefined && request.method === "GET") return passwordPrompt(event, "", 401);
   return badRequest("Password required.", 401);
-}
-
-// Handles the password form, and blocks every other /e/ route until the password is entered.
-export async function accessRoute(request: Request, env: Env, pathname: string): Promise<Response | null> {
-  const passwordMatch = PASSWORD_PATH_PATTERN.exec(pathname);
-  if (passwordMatch) return submitPassword(request, env, passwordMatch[1]!);
-  return passwordGate(request, env, pathname);
 }
 
 // Blocks every /e/ route of an invite-only event unless the visitor holds an invite or is the host.
@@ -105,19 +96,36 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
   return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
 }
 
+// For an /e/ path no route answers: the invite or password refusal it would meet on a route, otherwise not found.
+export async function refusedOrNotFound(c: Context<{ Bindings: Env }>): Promise<Response> {
+  const path = new URL(c.req.url).pathname;
+  const env = await preloadOpenEvent(c.env, c.req.raw, path);
+  return (await inviteGate(c.req.raw, env, path)) ?? (await passwordGate(c.req.raw, env, path)) ?? notFound();
+}
+
+// The password page's form posts here. Other methods are not found, once the invite check passes.
+// Hono also routes a percent-encoded path here, which the form never posts to, so that gets refusedOrNotFound.
+export async function passwordForm(c: Context<{ Bindings: Env }>): Promise<Response> {
+  const path = new URL(c.req.url).pathname;
+  const wasEncoded = c.req.path !== path;
+  if (wasEncoded) return refusedOrNotFound(c);
+  const env = await preloadOpenEvent(c.env, c.req.raw, path);
+  const notInvited = await inviteGate(c.req.raw, env, path);
+  if (notInvited) return notInvited;
+  return submitPassword(c.req.raw, env, path.split("/")[2] ?? "");
+}
+
 // In front of the invite link request, which inviteGate's form posts to, so no gate stops it.
-// Hono also routes a percent-encoded path there, which the legacy route never matched, so that meets eventGate's gates and 404.
+// Hono also routes a percent-encoded path there, which the route never answered, so that gets refusedOrNotFound.
 export function inviteLinkGate(): MiddlewareHandler<{ Bindings: Env }> {
   return async (c, next) => {
-    const path = new URL(c.req.url).pathname;
-    const wasEncoded = c.req.path !== path;
+    const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
     if (!wasEncoded) return next();
-    const env = await preloadOpenEvent(c.env, c.req.raw, path);
-    return (await inviteGate(c.req.raw, env, path)) ?? (await passwordGate(c.req.raw, env, path)) ?? notFound();
+    return refusedOrNotFound(c);
   };
 }
 
-// The same gates legacyFetch runs, in the same order, then the event itself on c.var.event.
+// The invite and password gates, in that order, then the event itself on c.var.event.
 // The token comes from the path as sent, because Hono decodes it and the gates must see what findEvent sees.
 export function eventGate(checks = { password: true }): MiddlewareHandler<EventEnv> {
   return async (c, next) => {
@@ -129,7 +137,7 @@ export function eventGate(checks = { password: true }): MiddlewareHandler<EventE
     if (notInvited) return notInvited;
     const locked = checks.password ? await passwordGate(c.req.raw, env, path) : null;
     if (locked) return locked;
-    // Hono also routes HEAD and percent-decoded paths here, which the legacy event routes never matched.
+    // Hono also routes HEAD and percent-decoded paths here, which no event route answers.
     const isHead = c.req.method === "HEAD";
     const wasEncoded = c.req.path !== path;
     if (isHead || wasEncoded) return notFound();

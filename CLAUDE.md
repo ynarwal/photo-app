@@ -32,7 +32,7 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 
 ## Architecture
 
-The code is moving from flat files in `src/` to a small core in `src/core/` and feature folders in `src/features/<name>/`. `docs/architecture.md` describes the target and the rules `test/architecture.test.ts` checks: no import cycles, D1 and R2 only in a `queries.ts`, JSX only in a `views.tsx`, and features that meet only through their `index.ts` and the registry. Files that broke a rule before the test existed are listed in `test/architecture-baseline.json`. When you fix one, delete its entry. Never add one.
+The code is a small core in `src/core/` and feature folders in `src/features/<name>/`. `docs/architecture.md` describes the shape and the rules `test/architecture.test.ts` checks: no import cycles, D1 and R2 only in a `queries.ts`, JSX only in a `views.tsx`, and features that meet only through their `index.ts` and the registry. Every file keeps every rule; there is no list of exceptions.
 
 ## Code style
 

@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { landingPage } from "./pages/landing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
-import { preloadOpenEvent } from "./core/queries";
 import { sessionEmail } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
@@ -22,7 +21,7 @@ import {
   notFound,
   withSecurityHeaders,
 } from "./core/html";
-import { accessRoute, inviteGate } from "./core/access";
+import { passwordForm, refusedOrNotFound } from "./core/access";
 import { FEATURES } from "./features";
 import type { AppEnv } from "./core/feature";
 
@@ -76,22 +75,6 @@ function staticFile(request: Request, files: Record<string, () => Response>): Re
   return respond();
 }
 
-async function legacyFetch(request: Request, rawEnv: Env): Promise<Response | null> {
-  let env = rawEnv;
-  const url = new URL(request.url);
-  const path = url.pathname;
-
-
-  env = await preloadOpenEvent(rawEnv, request, path);
-  const notInvited = await inviteGate(request, env, path);
-  if (notInvited) return notInvited;
-
-  const blocked = await accessRoute(request, env, path);
-  if (blocked) return blocked;
-
-  return null;
-}
-
 export const app = new Hono<AppEnv>();
 
 // Share tokens, ids and guest names never reach the log.
@@ -140,7 +123,9 @@ app.all("/", async (c) => html(landingPage((await sessionEmail(c.req.raw, c.env)
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }
-app.all("*", async (c) => (await legacyFetch(c.req.raw, c.env)) ?? c.notFound());
+// Last, so every feature's routes answer first.
+app.all("/e/:token/password", passwordForm);
+app.all("/e/*", refusedOrNotFound);
 
 async function runFeatureJobs(env: Env): Promise<void> {
   for (const feature of FEATURES) {
