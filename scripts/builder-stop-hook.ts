@@ -1,4 +1,4 @@
-// The builder's Claude Code Stop hook (see .claude/builder-settings.json): keeps it working until the type check and tests pass.
+// The builder's Claude Code Stop hook (see .github/builder-settings.json): keeps it working until the type check and tests pass.
 // Exit code 2 sends stderr back to Claude and it carries on; any other exit lets it stop.
 
 import { spawnSync } from "node:child_process";
