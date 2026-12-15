@@ -21,10 +21,8 @@ export const EXTEND_PATH_PATTERN = /^\/host\/events\/(\d+)\/extend$/;
 export const DIGEST_PATH_PATTERN = /^\/e\/([^/]+)\/digest$/;
 export const UNSUBSCRIBE_PATH_PATTERN = /^\/unsubscribe\/([0-9a-f]{32})$/;
 
-const WARNINGS = [
-  { days: 60, column: "warned_60_at" },
-  { days: 80, column: "warned_80_at" },
-] as const;
+// The column names date from when every event lived 90 days: 30 days before expiry was day 60.
+const WARNINGS = [{ daysBefore: 30, column: "warned_60_at" }, { daysBefore: 10, column: "warned_80_at" }] as const;
 
 const DIGEST_MAX_SUBSCRIBERS = 200;
 const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
@@ -79,7 +77,8 @@ export async function downloadLink(env: Env, eventId: number): Promise<string> {
   return `${SHARE_ORIGIN}/download/${token}.zip`;
 }
 
-async function sendWarning(env: Env, event: EventRow, days: number): Promise<boolean> {
+async function sendWarning(env: Env, event: EventRow, now: number): Promise<boolean> {
+  const days = calendarDaysLeft(event.expires_at, now);
   const zip = await downloadLink(env, event.id);
   const sent = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -92,7 +91,7 @@ async function sendWarning(env: Env, event: EventRow, days: number): Promise<boo
         preheader: `Extend ${event.name} or download its photos before ${expiryDate(event)}`,
         eventName: event.name,
         wrapper: event.wrapper,
-        paragraphs: [`Your event "${event.name}" is ${days} days old and expires on ${expiryDate(event)}. After that the event and all its photos are deleted for good.`, "You can extend it once by another 90 days."],
+        paragraphs: [`Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDate(event)}. After that the event and all its photos are deleted for good.`, "You can extend it once by another 90 days."],
         button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host` },
         secondary: { intro: "Or download every photo first:", label: "Download a zip", url: zip },
       }),
@@ -292,14 +291,14 @@ export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
   await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();
 
-  for (const { days, column } of WARNINGS) {
+  for (const { daysBefore, column } of WARNINGS) {
     const due = await env.DB.prepare(
-      `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND created_at + ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
     )
-      .bind(days * DAY_MS, now, now)
+      .bind(daysBefore * DAY_MS, now, now)
       .all<EventRow>();
     for (const event of due.results) {
-      if (!(await sendWarning(env, event, days))) continue;
+      if (!(await sendWarning(env, event, now))) continue;
       await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, event.id).run();
     }
   }
