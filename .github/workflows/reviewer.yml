@@ -18,7 +18,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       (github.event.pull_request.user.login == vars.FACTORY_BOT || github.event.pull_request.user.login == github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     steps:
       - id: app
         uses: actions/create-github-app-token@v3
@@ -26,18 +26,39 @@ jobs:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
-      - env:
+      - id: wait
+        env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
           REPO: ${{ github.repository }}
+          WAIT_MINUTES: 20
         run: |
-          gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing"
+          gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Waiting for the test check"
+          deadline=$((SECONDS + WAIT_MINUTES * 60))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            run=$(gh api "repos/${REPO}/commits/${SHA}/check-runs?check_name=test" --jq '.check_runs | sort_by(.id) | last // empty | "\(.status) \(.conclusion)"' || true)
+            if [ "$run" = "completed success" ]; then
+              gh api "repos/${REPO}/statuses/${SHA}" -f state=pending -f context=factory/review -f description="Reviewing"
+              echo "tested=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [[ "$run" == completed* ]]; then
+              conclusion=${run#completed }
+              if [ "$conclusion" = "failure" ]; then conclusion=failed; fi
+              gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Not reviewed: test ${conclusion//_/ }"
+              exit 0
+            fi
+            sleep 15
+          done
+          gh api "repos/${REPO}/statuses/${SHA}" -f state=error -f context=factory/review -f description="Not reviewed: no test result after ${WAIT_MINUTES} minutes"
 
-      - uses: actions/checkout@v7
+      - if: steps.wait.outputs.tested == 'true'
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - id: claude
+        if: steps.wait.outputs.tested == 'true'
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -64,7 +85,7 @@ jobs:
             --allowedTools "Read,Glob,Grep,Bash(git diff:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh issue view:*),Bash(gh pr comment:*)"
             --json-schema '{"type":"object","properties":{"pass":{"type":"boolean"},"summary":{"type":"string"}},"required":["pass","summary"]}'
 
-      - if: always()
+      - if: always() && steps.wait.outputs.tested == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           SHA: ${{ github.event.pull_request.head.sha }}
