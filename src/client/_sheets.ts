@@ -1,4 +1,6 @@
 const SWIPE_CLOSE = 60;
+const CLOSE_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 let opener: Element | null = null;
 
 export function openSheet(sheet: HTMLDialogElement) {
@@ -24,7 +26,7 @@ export function setUpSheet(sheet: HTMLDialogElement) {
     x.type = "button";
     x.className = "sheet-x";
     x.setAttribute("aria-label", "Close");
-    x.textContent = "×";
+    x.innerHTML = CLOSE_SVG;
     x.addEventListener("click", () => closeSheet(sheet));
     sheet.prepend(x);
   }

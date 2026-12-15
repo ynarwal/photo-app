@@ -181,7 +181,7 @@ export function EventBody({ p }: { p: PageProps }) {
       </div>
       <dialog id="bulk-delete-sheet" class="sheet" aria-labelledby="bulk-delete-title">
         <button type="button" id="bulk-delete-x" class="sheet-x" aria-label="Close">
-          ×
+          {raw(CLOSE_ICON)}
         </button>
         <p id="bulk-delete-title"></p>
         <button type="button" id="bulk-delete-confirm" class="danger">

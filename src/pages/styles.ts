@@ -110,7 +110,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #comments-scrim[hidden] { display: none; }
 #comments-panel .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-md) var(--space-sm); }
 #comments-panel h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
-#comments-panel .panel-head button { width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 50%; font-size: 24px; }
+#comments-panel .panel-head button { width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 #comments { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-md); font-size: 14px; overflow-wrap: anywhere; }
 #comments-btn-count { margin-left: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
 #viewer #comments-btn { width: auto; min-width: 44px; padding: 0 12px; }
@@ -190,7 +190,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; color: var(--print-white); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
-#viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--counter-black); color: var(--print-white); font-size: 32px; line-height: 1; transition: opacity 180ms ease-out; }
+#viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--counter-black); color: var(--print-white); transition: opacity 180ms ease-out; }
 #viewer .step[hidden], #viewer.bar-away .step { display: none; }
 @media (pointer: coarse) {
   #viewer .step { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; opacity: 0; }
@@ -210,7 +210,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #delete-sheet .danger { background: var(--counter-black); color: var(--void-red); border: 1px solid var(--void-red); }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } #viewer-bar { transition: none; } }
-#viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: var(--print-white); font-size: 28px; line-height: 1; }
+#viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: var(--print-white); display: flex; align-items: center; justify-content: center; }
 #viewer .info { overflow-wrap: normal; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 #viewer #who { flex: 1; font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #viewer .actions { flex: none; display: flex; gap: 4px; align-items: center; }
@@ -220,7 +220,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
   #viewer .actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
 }
 #viewer .pill { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--print-white); }
-#viewer .pill svg { width: 22px; height: 22px; }
+#viewer .pill svg, #viewer .round svg, #viewer .step svg, #comments-panel .panel-head button svg, dialog.sheet button.sheet-close svg, button.sheet-x svg { width: 22px; height: 22px; }
 #viewer .pill.busy { opacity: 0.5; cursor: progress; }
 button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }
 button.open:active img { filter: brightness(0.8); }
@@ -269,7 +269,7 @@ dialog.sheet .hint { margin: 0; color: var(--muted); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
 dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
-dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); font-size: 1.5rem; line-height: 1; }
+dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--danger-text); }
 dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
@@ -482,7 +482,7 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
   dialog.sheet::before, #delete-sheet::before { display: none; }
   dialog.sheet, #delete-sheet { inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 2 * var(--space-lg)); overflow: auto; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding: var(--space-lg); border-radius: var(--radius-sheet); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); animation: none; }
   dialog.sheet:has(> button.sheet-x), #delete-sheet { position: fixed; padding-top: calc(var(--space-lg) + 32px); }
-  dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: flex; align-items: center; justify-content: center; position: absolute; top: var(--space-sm); right: var(--space-sm); width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); font-size: 1.5rem; line-height: 1; }
+  dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: flex; align-items: center; justify-content: center; position: absolute; top: var(--space-sm); right: var(--space-sm); width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); }
   #delete-sheet button.sheet-x { color: var(--print-white); }
 }
 @media (min-width: 600px) and (max-width: 899px) {
