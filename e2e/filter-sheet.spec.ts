@@ -28,7 +28,7 @@ test("the tab row, filter button and shutter fit a 390px phone for a host", asyn
   await expect(host.locator("#grid figure")).toHaveCount(1);
   await expect(host.getByRole("button", { name: "Mine" })).toBeVisible();
   await host.goto(path);
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", ...ALBUMS, /^Guestbook/]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", ...ALBUMS]);
 
   const viewport = host.viewportSize()!;
   const filterBox = (await host.locator("#filter-btn").boundingBox())!;

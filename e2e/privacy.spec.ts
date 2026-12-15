@@ -241,6 +241,8 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
   const ben = await signedInHost(browser, `ss-ben-${RUN}@example.com`);
   const anaPath = await createEvent(ana, `Slide A ${RUN}`);
   const benPath = await createEvent(ben, `Slide B ${RUN}`);
+  // The slideshow comes with a paid plan.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${anaPath.split("/").pop()}'`);
   await page.goto(benPath);
   await joinAs(page, "Bruno");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });

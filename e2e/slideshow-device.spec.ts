@@ -19,6 +19,9 @@ test("the slideshow sheet shows the slideshow URL and a QR code", async ({ brows
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  // The slideshow comes with a paid plan; new events start free.
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE host_email = 'ssdev-${RUN}@example.com'`);
+  await host.reload();
 
   await host.getByRole("button", { name: "Slideshow", exact: true }).click();
   const row = host.locator("#slideshow-sheet #slideshow-device");

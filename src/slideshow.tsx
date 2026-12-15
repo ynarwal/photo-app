@@ -4,6 +4,7 @@ import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
 import { DOCTYPE, SHARE_ORIGIN, notFound, qrSvg, raw, styleText } from "./html";
 import { renderPage } from "./layout";
+import { hasPaidFeatures } from "./plans";
 import { WRAPPERS, parseWrapper, type Wrapper } from "./wrapper";
 
 export const SLIDESHOW_PATH_PATTERN = /^\/e\/([^/]+)\/slideshow(\/photos)?$/;
@@ -78,7 +79,7 @@ async function slideshowPhotos(request: Request, env: Env, token: string): Promi
 
 async function slideshowPage(env: Env, token: string): Promise<Response> {
   const event = await findEvent(token, env);
-  if (!event) return notFound();
+  if (!event || !hasPaidFeatures(event.plan)) return notFound();
   const base = `/e/${event.share_token}`;
   const hint = event.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   const reveal = parseReveal(event);

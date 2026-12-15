@@ -10,7 +10,7 @@ import { REVEAL_CSS } from "./reveal";
 import { WRAPPER_CSS, WrapperSheet, parseWrapper } from "./wrapper";
 import { Toast } from "./toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
-import { GUEST_LIMITS, planLine } from "./plans";
+import { GUEST_LIMITS, hasPaidFeatures, planLine } from "./plans";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 import { HOST_EVENT_CSS } from "./host-event-css";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./host-settings";
@@ -107,10 +107,18 @@ function ShareGroup({ event, downloadSent }: { event: OwnedEvent; downloadSent: 
           {raw(NOTE_ICON)}
           Messages
         </button>
-        <button type="button" class="secondary action" id="slideshow-open" data-sheet="slideshow-sheet">
-          {raw(SLIDESHOW_ICON)}
-          Slideshow
-        </button>
+        {hasPaidFeatures(event.plan) ? (
+          <button type="button" class="secondary action" id="slideshow-open" data-sheet="slideshow-sheet">
+            {raw(SLIDESHOW_ICON)}
+            Slideshow
+          </button>
+        ) : (
+          <div class="action paid-only" id="paid-features">
+            {raw(SLIDESHOW_ICON)}
+            <span>Slideshow and guestbook</span>
+            <span class="plan-stamp">Paid plan</span>
+          </div>
+        )}
         <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
           {raw(EYE_ICON)}
           See it as a guest
@@ -204,7 +212,7 @@ function HostEventPage({ event, stats, pending, held, reported, invited, hasPhot
         <div class="cover-grid" id="cover-grid"></div>
       </dialog>
       <QrSheet event={event} />
-      <SlideshowSheet event={event} />
+      {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {pending.length ? <ReviewSheet event={event} /> : null}
       {pending.length ? <ReviewDeleteSheet event={event} /> : null}
       <WrapperSheet eventId={event.id} wrapper={parseWrapper(event.wrapper)} />

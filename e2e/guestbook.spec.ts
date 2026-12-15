@@ -4,6 +4,11 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
+// The guestbook comes with a paid plan; new events start free.
+function usePaidPlan(path: string) {
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
+}
+
 test("a guest leaves a written note, everyone sees it and the host deletes it", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -17,6 +22,7 @@ test("a guest leaves a written note, everyone sees it and the host deletes it", 
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
+  usePaidPlan(path);
 
   await page.goto(path);
   await expect(page.locator("#guestbook-tab-count")).toBeHidden();
@@ -75,6 +81,7 @@ test("a note from another guest shows up in the count without a reload", async (
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const shareToken = path.split("/").pop()!;
+  usePaidPlan(path);
 
   await page.goto(path);
   await expect(page.locator("#guestbook-tab-count")).toBeHidden();
@@ -99,6 +106,7 @@ test("a guest sets the voice note speed and it is remembered", async ({ browser,
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
   const shareToken = path.split("/").pop()!;
+  usePaidPlan(path);
   runSql(
     `INSERT INTO guestbook (id, event_id, guest_name, audio_type, duration_s, created_at) SELECT 'speed-${RUN}', id, 'Eli', 'audio/webm', 30, ${Date.now()} FROM events WHERE share_token = '${shareToken}'`,
   );
