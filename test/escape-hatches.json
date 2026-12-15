@@ -167,7 +167,7 @@
   },
   "src/client/viewer.ts": {
     "as-cast": 10,
-    "non-null-assertion": 31
+    "non-null-assertion": 29
   },
   "src/demo.tsx": {
     "as-cast": 1,

@@ -15,9 +15,10 @@ describe("viewer image priority", () => {
     expect(tag).toContain('decoding="async"');
   });
 
-  it("fetches the centre photo at high priority, since the loader image does the fetching", () => {
-    const body = viewerClient.match(/function swapFullWhenDecoded[\s\S]*?\n}\n/)![0];
-    expect(body).toMatch(/loader\.fetchPriority = "high";\s*loader\.src = /);
+  it("fetches the centre photo at the priority the plan gives it, setting it before the source", () => {
+    const body = viewerClient.match(/function fetchImage[\s\S]*?\n}\n/)![0];
+    expect(body).toMatch(/img\.fetchPriority = fetch\.priority;\s*img\.src = /);
+    expect(viewerClient).toMatch(/function swapFullWhenDecoded[\s\S]*?const loader = fetchImage\(fetch\);/);
   });
 
   it("loads the neighbours at low priority", () => {
