@@ -11,12 +11,11 @@ import {
   recordPasswordAttempt,
   type LockedEvent,
 } from "./queries";
-import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hashPassword, toHex } from "./event";
+import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hasPaidFeatures, hashPassword, toHex } from "./event";
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
 import { guestHead } from "./layout";
-import { hasPaidFeatures } from "../plans";
 
 export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";

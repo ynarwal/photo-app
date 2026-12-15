@@ -9,7 +9,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and stylesheet, matches each request's path to a route handler, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/host.tsx`: the routes under `/host/events/` that haven't moved into features yet, behind `ownedEvent`.
-- `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit, paid-only features and the limit emails.
+- `src/plans.ts`: plans and guest limits: counting guests, holding photos past the limit and the limit emails.
 - `src/checkout.tsx`: upgrading an event: the upgrade card and sheet, starting Stripe Checkout and the Stripe webhook that marks it paid.
 - `src/expiry.ts`: event lifetimes and the scheduled emails: extending, expiry warnings and deletion, guest digests, recaps and host summaries.
 - `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
@@ -21,7 +21,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 What every feature shares. Core never imports a feature: `docs/architecture.md` has the rules.
 
-- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan, the share token, the guest's cookie and id, and hashing event passwords.
+- `src/core/event.ts`: what every feature knows about an event: `EventRow`, `EVENT_COLUMNS` and the event's lifetime, its plan and whether it has the paid features, the share token, the guest's cookie and id, and hashing event passwords.
 - `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, preloading it and a photo for a request, finding a password-protected or invite-only event, checking an invite, counting password attempts, reading a session, reading an event's reveal setting, and the only two queries that check a host owns an event: one event as an `OwnedEvent`, and the host's list of events.
 - `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, and `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes.

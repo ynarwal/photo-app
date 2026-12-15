@@ -2,6 +2,16 @@ export type EventRow = { id: number; host_email: string; name: string; event_dat
 
 export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
 
+// The slideshow, the guestbook and the host controls (approval, a password or invite-only, and the surprise reveal)
+// come with a paid plan. Events made before pricing keep them.
+export function hasPaidFeatures(plan: Plan): boolean {
+  return plan !== "free";
+}
+
+export function paidPlanOnly(): Response {
+  return new Response("Approval, a password, invite-only and the surprise reveal come with a paid plan.", { status: 403, headers: { "content-type": "text/plain" } });
+}
+
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const EVENT_LIFETIME_MS = 90 * DAY_MS;
 export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;

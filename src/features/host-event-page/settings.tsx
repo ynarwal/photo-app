@@ -7,7 +7,7 @@ import { RevealForm, RevealTime } from "../reveal";
 import { parseReveal } from "../../core/reveal";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts } from "../../core/feature";
-import { hasPaidFeatures } from "../../plans";
+import { hasPaidFeatures } from "../../core/event";
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
 import { InviteSection } from "../invites";
 
