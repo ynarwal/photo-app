@@ -185,7 +185,7 @@ for (const width of [360, 1280]) {
     await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(band.getByText("Guests scan a QR code and add the photos they took from their phone. Nothing to install, and free to start.")).toBeVisible();
+    await expect(band.getByText("Guests scan a QR code and add the photos they took from their phone. Nothing to install. Free for small events, pay once for bigger ones.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
@@ -356,4 +356,14 @@ test("the FAQ says photos are kept for 90 days with a zip download", async ({ pa
   const line = page.locator("section.faq details", { hasText: "How long are photos kept?" });
   await expect(line).toContainText("deleted after 90 days");
   await expect(line).toContainText("zip");
+});
+
+test("the price list shows every tier with its price and fits the phone", async ({ page }) => {
+  await page.goto("/");
+  const section = page.locator("section.pricing");
+  await expect(section.getByRole("heading", { name: "Small events are free. Bigger ones pay once." })).toBeVisible();
+  const rows = section.locator(".price-list li");
+  await expect(rows).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
+  await expect(section).toContainText("Just looking never counts.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

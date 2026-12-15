@@ -1,7 +1,7 @@
 import { CHEVRON_ICON, LOCK_ICON } from "./icons";
 import { badRequest, raw } from "./html";
 import { SheetHeader } from "./layout";
-import type { Plan } from "./plans";
+import { FREE_LIMIT, type Plan } from "./plans";
 import { DAY_MS, EVENT_LIFETIME_MS } from "./expiry";
 import type { OwnedEvent } from "./host";
 
@@ -29,6 +29,12 @@ export const UPGRADE_CSS = `
 #upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .upgrade-card .action .value { margin-left: auto; color: var(--muted); font-weight: 400; }
 `;
+
+// Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
+export const PRICE_LIST: { guests: number; label: string }[] = [
+  { guests: FREE_LIMIT, label: "Free" },
+  ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.cents) })),
+];
 
 function price(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;

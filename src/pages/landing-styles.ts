@@ -2,7 +2,7 @@ export const LANDING_CSS = `
 body.landing { --pad: max(var(--space-md), calc((100% - 60rem) / 2 + var(--space-md))); --house-curve: cubic-bezier(0.165, 0.84, 0.44, 1); --lift: 0 8px 24px rgba(0, 0, 0, 0.35); --block-raised: var(--body-raised); max-width: none; padding: 0; }
 @media (prefers-color-scheme: light) { body.landing { --lift: 0 8px 24px rgba(89, 102, 132, 0.12); --block-raised: color-mix(in srgb, var(--line-light) 40%, var(--print-white)); } }
 .landing .band, .landing .stage.cobalt { --lift: 0 8px 24px rgba(0, 0, 0, 0.35); }
-body.landing > footer, .landing main > :is(.chat, .faq) { margin-inline: var(--pad); }
+body.landing > footer, .landing main > :is(.chat, .pricing, .faq) { margin-inline: var(--pad); }
 .landing .band { padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--pad) 48px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); }
 .landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 .landing .brand strong { font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
@@ -50,7 +50,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
   .scan-qr svg { width: 100%; height: auto; }
 }
 .landing main h2 { margin: 0 0 var(--space-md); font-size: 2.5rem; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; white-space: pre-line; text-wrap: balance; }
-.landing main > :is(.tiles, .chat, .faq, .closing) { margin-top: 56px; }
+.landing main > :is(.tiles, .chat, .pricing, .faq, .closing) { margin-top: 56px; }
 .landing section.fade { opacity: 0; transform: translateY(16px); }
 .landing section.fade.shown { opacity: 1; transform: none; transition: opacity 400ms var(--house-curve), transform 400ms var(--house-curve); }
 .landing .split { display: grid; grid-template-columns: var(--pad) 1fr var(--pad); grid-template-areas: ". title ." ". text ." "stage stage stage"; }
@@ -128,6 +128,12 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 }
 .landing .chat-points { display: grid; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; }
 .landing .chat-points li { padding-top: var(--space-md); border-top: 1px solid var(--line); }
+.landing .pricing > p { max-width: 28rem; margin: 0; font-size: 1.125rem; }
+.landing .price-list { max-width: 40rem; margin: var(--space-lg) 0 var(--space-md); padding: 0; list-style: none; }
+.landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; border-top: 1px solid var(--line); font-weight: 600; }
+.landing .price-list li:last-child { border-bottom: 1px solid var(--line); }
+.landing .price-list .price { font-variant-numeric: tabular-nums; }
+.landing .pricing > .price-note { font-size: 1rem; }
 .landing .faq details { border-top: 1px solid var(--line); }
 .landing .faq details:last-child { border-bottom: 1px solid var(--line); }
 .landing .faq summary { display: flex; justify-content: space-between; gap: var(--space-md); min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
@@ -152,7 +158,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 @media (min-width: 48rem) {
   .phone { width: 18rem; }
   .phone .frame { zoom: 0.7556; }
-  .landing main > :is(.tiles, .chat, .faq, .closing) { margin-top: 88px; }
+  .landing main > :is(.tiles, .chat, .pricing, .faq, .closing) { margin-top: 88px; }
   .landing .closing { padding-block: 64px; }
   .landing .closing h2 { font-size: 2.25rem; }
 }

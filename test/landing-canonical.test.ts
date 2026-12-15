@@ -10,7 +10,9 @@ describe("landing search tags", () => {
     expect(description.length).toBeGreaterThan(120);
     expect(description.length).toBeLessThan(180);
     expect(description).toMatch(/free/i);
-    expect(description).toContain("No cap on photos or guests");
+    expect(description).toContain("free for small events");
+    expect(description).toContain("No cap on photos");
+    expect(description).not.toContain("No cap on photos or guests");
     expect(description).toContain("no app");
   });
 

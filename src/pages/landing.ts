@@ -1,3 +1,4 @@
+import { PRICE_LIST } from "../checkout";
 import { sampleEvent } from "../demo";
 import { SAMPLE_PHOTOS } from "../demo-photos";
 import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../html";
@@ -13,6 +14,9 @@ import {
   HERO_TITLE,
   HOW,
   ORIGINALS,
+  PRICING_NOTE,
+  PRICING_TEXT,
+  PRICING_TITLE,
   PRINT,
   QUESTIONS,
   REVEAL,
@@ -24,7 +28,7 @@ import {
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { STYLES } from "./styles";
 
-const LANDING_DESCRIPTION = "Free photo sharing for weddings, trips and parties. No cap on photos or guests, and no app to install. Guests scan a QR code and add photos.";
+const LANDING_DESCRIPTION = "Photo sharing for weddings, trips and parties, free for small events. No cap on photos, and no app to install. Guests scan a QR code and add photos.";
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
 const PREVIEW_TILE_COUNT = 12;
 
@@ -192,6 +196,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
   const splitSections = splits.map((split, i) => splitSection(split, i % 2 === 1)).join("\n");
   const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${tile.text}</p></div>`).join("");
   const demoTile = `<a class="tile link" href="/demo" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
+  const prices = PRICE_LIST.map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -242,6 +247,12 @@ ${splitSections}
 <section class="chat" aria-labelledby="chat-title">
 <h2 id="chat-title">${CHAT_TITLE}</h2>
 <ul class="chat-points">${items(CHAT_POINTS)}</ul>
+</section>
+<section class="pricing" aria-labelledby="pricing-title">
+<h2 id="pricing-title">${PRICING_TITLE}</h2>
+<p>${PRICING_TEXT}</p>
+<ul class="price-list">${prices}</ul>
+<p class="price-note">${PRICING_NOTE}</p>
 </section>
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
