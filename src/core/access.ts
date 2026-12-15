@@ -1,3 +1,4 @@
+import type { MiddlewareHandler } from "hono";
 import { eventHost } from "./host-session";
 import {
   countPasswordAttempts,
@@ -6,13 +7,16 @@ import {
   findLockedEvent,
   hasInvite,
   isPreloadedOpen,
+  preloadOpenEvent,
   recordPasswordAttempt,
   type LockedEvent,
 } from "./queries";
 import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hashPassword, toHex } from "./event";
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
+import type { EventEnv } from "./feature";
 import { joinScreen } from "../join";
 import { guestHead } from "../wrapper";
+import { hasPaidFeatures } from "../plans";
 
 export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";
@@ -100,4 +104,31 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 <button type="submit">Email me my link</button>
 </form>`;
   return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
+}
+
+// The same gates legacyFetch runs, in the same order, then the event itself on c.var.event.
+// The token comes from the path as sent, because Hono decodes it and the gates must see what findEvent sees.
+export function eventGate(checks = { password: true }): MiddlewareHandler<EventEnv> {
+  return async (c, next) => {
+    const path = new URL(c.req.url).pathname;
+    const env = await preloadOpenEvent(c.env, c.req.raw, path);
+    const notInvited = await inviteGate(c.req.raw, env, path);
+    if (notInvited) return notInvited;
+    const locked = checks.password ? await passwordGate(c.req.raw, env, path) : null;
+    if (locked) return locked;
+    // Hono answers HEAD with the GET route, but the legacy event routes answered only GET.
+    if (c.req.method === "HEAD") return notFound();
+    const event = await findEvent(path.split("/")[2] ?? "", env);
+    if (!event) return notFound();
+    c.set("event", event);
+    return next();
+  };
+}
+
+// Goes after eventGate. Each feature refuses in its own words, as it did before the paid plan check moved here.
+export function paidOnly(refusal: () => Response): MiddlewareHandler<EventEnv> {
+  return async (c, next) => {
+    if (!hasPaidFeatures(c.var.event.plan)) return refusal();
+    return next();
+  };
 }

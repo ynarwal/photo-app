@@ -22,7 +22,6 @@
     "src/event-grid.ts",
     "src/event-page.tsx",
     "src/expiry.ts",
-    "src/guestbook.ts",
     "src/host-event-actions.ts",
     "src/host-event-page.tsx",
     "src/host-new-event.tsx",

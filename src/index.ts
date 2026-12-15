@@ -28,7 +28,7 @@ import { errorPage } from "./pages/not-found";
 import { html, installAssetRoute, notFound, withSecurityHeaders } from "./core/html";
 import { INVITE_LINK_PATH_PATTERN, INVITE_OPEN_PATH_PATTERN, openInvite, requestInviteLink } from "./invites";
 import { accessRoute, inviteGate } from "./core/access";
-import { guestbookRoute } from "./guestbook";
+import { FEATURES } from "./features";
 import {
   DIGEST_PATH_PATTERN,
   UNSUBSCRIBE_PATH_PATTERN,
@@ -45,6 +45,7 @@ export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
+const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 
 const ROBOTS_TXT = `User-agent: *
 Allow: /$
@@ -92,9 +93,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const blocked = await accessRoute(request, env, path);
   if (blocked) return blocked;
 
-  const guestbookResponse = await guestbookRoute(request, env, path);
-  if (guestbookResponse) return guestbookResponse;
-
   const guestFacesMatch = GUEST_FACES_PATH_PATTERN.exec(path);
   if (guestFacesMatch) return setGuestFaces(request, env, guestFacesMatch[1]!);
 
@@ -110,7 +108,7 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
   const slideshowMatch = SLIDESHOW_PATH_PATTERN.exec(path);
   if (slideshowMatch) return slideshowRoute(request, env, slideshowMatch);
 
-  const photoResponse = await photoRoute(request, env, url);
+  const photoResponse = await photoRoute(request, env, url, ZIP_FILES);
   if (photoResponse) return photoResponse;
 
   const eventMatch = EVENT_PATH_PATTERN.exec(path);
@@ -170,11 +168,18 @@ app.get("/host/new", (c) => newEventForm(c.req.raw, c.env));
 app.post("/host", (c) => createEvent(c.req.raw, c.env));
 app.post("/logout", (c) => logout(c.req.raw, c.env));
 app.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
+for (const feature of FEATURES) app.route(feature.basePath, feature.routes);
 app.all("*", (c) => legacyFetch(c.req.raw, c.env));
+
+async function runFeatureJobs(env: Env): Promise<void> {
+  for (const feature of FEATURES) {
+    if (feature.scheduled) await feature.scheduled(env);
+  }
+}
 
 export default {
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)).then(() => runRecaps(env)).then(() => runHostSummaries(env)));
+    ctx.waitUntil(runExpiry(env).then(() => runDigests(env)).then(() => runRecaps(env)).then(() => runHostSummaries(env)).then(() => runFeatureJobs(env)));
   },
   async fetch(request, env, ctx) {
     return await withSecurityHeaders(await app.fetch(request, env, ctx));

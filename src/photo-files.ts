@@ -1,10 +1,10 @@
-import { guestbookEntries } from "./guestbook";
 import { zipLength, zipStream, type ZipEntry } from "./zip";
 import { SELECTION_MAX } from "./event-body";
 import { guestId, EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./core/event";
 import { findEvent, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./core/queries";
 import { eventHost } from "./core/host-session";
 import { notFound } from "./core/html";
+import type { ZipFiles } from "./core/feature";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./photos";
 
@@ -42,13 +42,13 @@ export async function downloadByToken(env: Env, token: string): Promise<Response
   return zipResponse(env, event, null, { everyone: true, guestId: null });
 }
 
-export async function downloadAll(request: Request, env: Env, token: string, ids: string | null): Promise<Response> {
+export async function downloadAll(request: Request, env: Env, token: string, ids: string | null, zipFiles: ZipFiles[]): Promise<Response> {
   const event = await findEvent(token, env);
   if (!event) return notFound();
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
   const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, token) };
   const host = await eventHost(request, env, event);
-  const extras = host && selected === null ? await guestbookEntries(env, event, "guestbook/") : [];
+  const extras = host && selected === null ? (await Promise.all(zipFiles.map((files) => files(env, event)))).flat() : [];
   return zipResponse(env, event, selected, viewer, extras);
 }
 

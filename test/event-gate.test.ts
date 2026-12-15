@@ -1,6 +1,9 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
+import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
+import { eventGate } from "../src/core/access";
+import type { AppEnv } from "../src/core/feature";
 
 const ORIGIN = "https://example.com";
 const HOST = "gate-host@example.com";
@@ -125,6 +128,23 @@ describe("the event gate", () => {
     const locked = await makeEvent();
     await protect(locked.id);
     expect((await call("HEAD", `/e/${locked.token}/guestbook`)).status).toBe(401);
+  });
+
+  it("can leave out the password check but keep the invite check, as the manifest needs", async () => {
+    const routes = new Hono<AppEnv>();
+    routes.get("/e/:token/name", eventGate({ password: false }), (c) => c.text(c.var.event.name));
+    const fetchName = (token: string, cookie = "") => routes.request(`${ORIGIN}/e/${token}/name`, { headers: { cookie } }, env);
+
+    const locked = await makeEvent();
+    await protect(locked.id);
+    const unlocked = await fetchName(locked.token);
+    expect(unlocked.status).toBe(200);
+    expect(await unlocked.text()).toBe("Gate party");
+
+    const invited = await makeEvent();
+    const invite = await inviteOnly(invited.id);
+    expect((await fetchName(invited.token)).status).toBe(404);
+    expect((await fetchName(invited.token, invite)).status).toBe(200);
   });
 });
 
