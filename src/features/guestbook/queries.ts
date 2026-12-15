@@ -1,7 +1,8 @@
 import { countGuest } from "../plans";
+import type { GuestbookRow } from "../../core/db-rows.generated";
 
 export type AudioType = "audio/webm" | "audio/mp4" | "audio/ogg";
-type MessageRow = { id: string; guest_name: string; body: string | null; audio_type: AudioType | null; duration_s: number | null; created_at: number };
+type MessageRow = Pick<GuestbookRow, "id" | "guest_name" | "body" | "duration_s" | "created_at"> & { audio_type: AudioType | null };
 export type Note = { id: string; guest_name: string; created_at: number; kind: "note"; body: string };
 export type Voice = { id: string; guest_name: string; created_at: number; kind: "voice"; audio_type: AudioType; duration_s: number };
 export type Message = Note | Voice;

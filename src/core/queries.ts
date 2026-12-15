@@ -1,5 +1,5 @@
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow, type Plan } from "./event";
-import type { EventsRow } from "./db-rows.generated";
+import type { EventsRow, SessionsRow } from "./db-rows.generated";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -160,7 +160,7 @@ export async function findHostEvents(env: Env, email: string): Promise<HostEvent
 export async function findSessionEmail(env: Env, tokenHash: string): Promise<string | null> {
   const row = await env.DB.prepare("SELECT email FROM sessions WHERE token_hash = ? AND expires_at > ?")
     .bind(tokenHash, Date.now())
-    .first<{ email: string }>();
+    .first<Pick<SessionsRow, "email">>();
   return row?.email ?? null;
 }
 
