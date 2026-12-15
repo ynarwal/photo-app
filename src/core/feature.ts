@@ -1,9 +1,10 @@
 import type { Hono } from "hono";
 import type { EventRow } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
-import type { ZipEntry } from "../zip";
+import type { ZipEntry } from "./zip";
 
-export type AppEnv = { Bindings: Env };
+// src/index.ts puts every feature's zip files on c.var, since only it may read the registry.
+export type AppEnv = { Bindings: Env; Variables: { zipFiles: ZipFiles[] } };
 
 // What eventGate puts on c.var for the handlers after it.
 export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent } };

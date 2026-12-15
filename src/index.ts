@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { photoRoute } from "./photo-routes";
 import { landingPage } from "./pages/landing";
 import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";
@@ -16,6 +15,7 @@ import { html, installAssetRoute, notFound, withSecurityHeaders } from "./core/h
 import { INVITE_LINK_PATH_PATTERN, INVITE_OPEN_PATH_PATTERN, openInvite, requestInviteLink } from "./invites";
 import { accessRoute, inviteGate } from "./core/access";
 import { FEATURES } from "./features";
+import type { AppEnv } from "./core/feature";
 import {
   DIGEST_PATH_PATTERN,
   UNSUBSCRIBE_PATH_PATTERN,
@@ -83,15 +83,12 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response> {
     return subscribeDigest(request, env, await findEvent(token, env), guestId(request, token));
   }
 
-  const photoResponse = await photoRoute(request, env, url, ZIP_FILES);
-  if (photoResponse) return photoResponse;
-
   if (path !== "/") return notFound();
 
   return html(landingPage((await sessionEmail(request, env)) !== null, url.origin));
 }
 
-export const app = new Hono<{ Bindings: Env }>();
+export const app = new Hono<AppEnv>();
 
 // Share tokens, ids and guest names never reach the log.
 export function pathPattern(path: string): string {
@@ -115,6 +112,10 @@ app.onError((error, c) => {
   return new Response(errorPage(), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 
+app.use(async (c, next) => {
+  c.set("zipFiles", ZIP_FILES);
+  await next();
+});
 app.get("/health", () => Response.json({ status: "ok" }));
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/sitemap.xml", (c) => {

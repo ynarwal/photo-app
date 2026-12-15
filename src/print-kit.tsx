@@ -3,7 +3,7 @@ import { clientScriptUrl } from "./core/client-scripts";
 import { Layout, renderPage, WRAPPERS, parseWrapper } from "./core/layout";
 import type { OwnedEvent } from "./core/host-session";
 import { AppBar } from "./core/host-layout";
-import { attachmentHeader, slug } from "./photos";
+import { attachmentHeader, slug } from "./core/photos";
 
 export const CARDS_PATH_PATTERN = /^\/host\/events\/(\d+)\/cards$/;
 const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;

@@ -14,8 +14,6 @@
     "src/expiry.ts",
     "src/host-review.tsx",
     "src/invites.ts",
-    "src/photo-files.ts",
-    "src/photo-upload.ts",
     "src/plans.ts",
     "src/print-kit.tsx",
     "src/reveal.tsx",

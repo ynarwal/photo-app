@@ -1,18 +1,48 @@
-import { zipLength, zipStream, type ZipEntry } from "./zip";
-import { SELECTION_MAX } from "./features/event-page";
-import { guestId, EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./core/event";
-import { findEvent, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./core/queries";
-import { eventHost } from "./core/host-session";
-import { notFound } from "./core/html";
-import type { ZipFiles } from "./core/feature";
-import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
-import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./photos";
-
-export const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
-export const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
-export const DOWNLOAD_PATH_PATTERN = /^\/download\/([0-9a-f]{32})\.zip$/;
+import { Hono } from "hono";
+import { EVENT_BASE_PATH, type AppEnv, type ZipFiles } from "../../core/feature";
+import { eventGate } from "../../core/access";
+import { guestId, type EventRow } from "../../core/event";
+import { takePreloadedPhoto, type OpenEvent } from "../../core/queries";
+import { eventHost } from "../../core/host-session";
+import { notFound } from "../../core/html";
+import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/photos";
+import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
+import { SELECTION_MAX } from "../event-page";
+import { isRevealed, parseReveal, seesEveryone } from "../../reveal";
+import { claimKnownPhoto, uploadPhoto } from "./upload";
+import {
+  findEventByDownloadToken,
+  findPhotoAccess,
+  getOriginalRange,
+  getPhotoFile,
+  headOriginal,
+  listZipPhotos,
+  originalSizes,
+  readOriginal,
+  type ZipViewer,
+} from "./queries";
 
 const NOINDEX = "noindex, noimageindex";
+
+export const routes = new Hono<AppEnv>();
+
+routes.post(`${EVENT_BASE_PATH}/photos`, eventGate(), (c) => uploadPhoto(c.req.raw, c.env, c.var.event));
+routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event));
+routes.get(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), (c) => {
+  const ids = new URL(c.req.url).searchParams.get("ids");
+  return downloadAll(c.req.raw, c.env, c.var.event, ids, c.var.zipFiles);
+});
+routes.get(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|original}`, eventGate(), (c) => {
+  const download = new URL(c.req.url).searchParams.has("download");
+  return photoFile(c.req.raw, c.env, c.var.event, c.req.param("id"), c.req.param("kind"), download);
+});
+routes.get("/download/:file{[0-9a-f]{32}\\.zip}", (c) => {
+  // Hono also routes HEAD and percent-decoded paths here, which the legacy route never matched.
+  const isHead = c.req.method === "HEAD";
+  const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
+  if (isHead || wasEncoded) return notFound();
+  return downloadByToken(c.env, c.req.param("file").slice(0, 32));
+});
 
 export async function canView(request: Request, env: Env, event: OpenEvent, id: string): Promise<{ contentType: string } | null> {
   const gid = guestId(request, event.share_token);
@@ -20,11 +50,7 @@ export async function canView(request: Request, env: Env, event: OpenEvent, id: 
   const photo =
     preloaded !== undefined
       ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
-      : await env.DB.prepare(
-          "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
-        )
-          .bind(id, event.id, gid)
-          .first<PreloadedPhoto & RevealColumns>();
+      : await findPhotoAccess(env, event.id, id, gid);
   if (!photo) return null;
   const allowed = { contentType: photo.content_type };
   const isPublic = photo.approved === 1 && photo.held === 0 && isRevealed(parseReveal(photo));
@@ -34,56 +60,33 @@ export async function canView(request: Request, env: Env, event: OpenEvent, id: 
   return (await eventHost(request, env, event)) ? allowed : null;
 }
 
-export async function downloadByToken(env: Env, token: string): Promise<Response> {
-  const event = await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE download_token = ? AND ${EVENT_LIVE}`)
-    .bind(token, Date.now())
-    .first<EventRow>();
+async function downloadByToken(env: Env, token: string): Promise<Response> {
+  const event = await findEventByDownloadToken(env, token);
   if (!event) return notFound();
   return zipResponse(env, event, null, { everyone: true, guestId: null });
 }
 
-export async function downloadAll(request: Request, env: Env, token: string, ids: string | null, zipFiles: ZipFiles[]): Promise<Response> {
-  const event = await findEvent(token, env);
-  if (!event) return notFound();
+async function downloadAll(request: Request, env: Env, event: OpenEvent, ids: string | null, zipFiles: ZipFiles[]): Promise<Response> {
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
-  const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, token) };
+  const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, event.share_token) };
   const host = await eventHost(request, env, event);
   const extras = host && selected === null ? (await Promise.all(zipFiles.map((files) => files(env, event)))).flat() : [];
   return zipResponse(env, event, selected, viewer, extras);
 }
 
-async function originalSizes(env: Env, eventId: number): Promise<Map<string, number>> {
-  const prefix = `events/${eventId}/`;
-  const sizes = new Map<string, number>();
-  let page: R2Objects | null = null;
-  do {
-    page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
-    for (const object of page.objects) {
-      const [id, kind] = object.key.slice(prefix.length).split("/");
-      if (kind === "original" && id) sizes.set(id, object.size);
-    }
-  } while (page.truncated);
-  return sizes;
-}
-
-async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: { everyone: boolean; guestId: string | null }, extras: ZipEntry[] = []): Promise<Response> {
+async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: ZipViewer, extras: ZipEntry[] = []): Promise<Response> {
   if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
   }
-  const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
-  const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND ((? = 1 AND held = 0) OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
-  )
-    .bind(event.id, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
-    .all<{ id: string; guest_name: string; content_type: string; at: number }>();
+  const photos = await listZipPhotos(env, event.id, viewer, selected);
   const sizes = await originalSizes(env, event.id);
-  const entries = photos.results.map((p): ZipEntry => {
+  const entries = photos.map((p): ZipEntry => {
     const size = sizes.get(p.id);
     return {
       ...(size === undefined ? {} : { size }),
       name: `${slug(p.guest_name, "guest")}-${new Date(p.at).toISOString().replace(/[-:]/g, "").slice(0, 15)}-${p.id.slice(0, 8)}.${EXTENSIONS[p.content_type] ?? "jpg"}`,
       time: p.at,
-      open: async () => (await env.PHOTOS.get(`events/${event.id}/${p.id}/original`))?.body ?? null,
+      open: () => readOriginal(env, event.id, p.id),
     };
   });
   const all = [...entries, ...extras];
@@ -111,7 +114,7 @@ function fileHeaders(object: R2Object, attachment: string | null): Record<string
   };
 }
 
-type ByteRange ={ offset: number; length: number };
+type ByteRange = { offset: number; length: number };
 
 // Single "bytes=a-b", "bytes=a-" or "bytes=-n" ranges. Anything else is ignored (null) or unsatisfiable.
 function parseRange(header: string, size: number): ByteRange | "unsatisfiable" | null {
@@ -132,9 +135,9 @@ function parseRange(header: string, size: number): ByteRange | "unsatisfiable" |
   return { offset: start, length: end - start + 1 };
 }
 
-export async function photoFile(request: Request, env: Env, token: string, id: string, kind: string, download: boolean): Promise<Response> {
+async function photoFile(request: Request, env: Env, event: OpenEvent, id: string, kind: string, download: boolean): Promise<Response> {
   const timings = { db: 0, r2: 0 };
-  const response = await photoFileTimed(request, env, token, id, kind, download, timings);
+  const response = await photoFileTimed(request, env, event, id, kind, download, timings);
   response.headers.set("server-timing", `db;dur=${timings.db}, r2;dur=${timings.r2}`);
   return response;
 }
@@ -142,22 +145,20 @@ export async function photoFile(request: Request, env: Env, token: string, id: s
 async function photoFileTimed(
   request: Request,
   env: Env,
-  token: string,
+  event: OpenEvent,
   id: string,
   kind: string,
   download: boolean,
   timings: { db: number; r2: number },
 ): Promise<Response> {
   const dbStart = Date.now();
-  const event = await findEvent(token, env);
-  const photo = event ? await canView(request, env, event, id) : null;
+  const photo = await canView(request, env, event, id);
   timings.db = Date.now() - dbStart;
-  if (!event || !photo) return notFound();
+  if (!photo) return notFound();
   const rangeHeader = request.headers.get("range");
   if (kind === "original" && rangeHeader) {
-    const originalKey = `events/${event.id}/${id}/original`;
     const headStart = Date.now();
-    const head = await env.PHOTOS.head(originalKey);
+    const head = await headOriginal(env, event.id, id);
     timings.r2 += Date.now() - headStart;
     if (!head) return notFound();
     const range = parseRange(rangeHeader, head.size);
@@ -166,7 +167,7 @@ async function photoFileTimed(
     }
     if (range) {
       const rangedStart = Date.now();
-      const ranged = await env.PHOTOS.get(originalKey, { range, onlyIf: request.headers });
+      const ranged = await getOriginalRange(env, event.id, id, range, request.headers);
       timings.r2 += Date.now() - rangedStart;
       if (!ranged) return notFound();
       const rangedHeaders = fileHeaders(ranged, download ? attachmentHeader(downloadName(event.name, id, photo.contentType)) : null);
@@ -183,10 +184,8 @@ async function photoFileTimed(
     }
   }
   const getStart = Date.now();
-  const displayObject = kind === "display" ? await env.PHOTOS.get(`events/${event.id}/${id}/display`, { onlyIf: request.headers }) : null;
-  const object =
-    displayObject ??
-    (await env.PHOTOS.get(`events/${event.id}/${id}/${kind === "display" ? "original" : kind}`, { onlyIf: request.headers }));
+  const displayObject = kind === "display" ? await getPhotoFile(env, event.id, id, "display", request.headers) : null;
+  const object = displayObject ?? (await getPhotoFile(env, event.id, id, kind === "display" ? "original" : kind, request.headers));
   timings.r2 += Date.now() - getStart;
   if (!object) return notFound();
   const isJpegCopy = kind === "thumb" || displayObject !== null;

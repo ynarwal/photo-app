@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { zipStream, type ZipEntry } from "../src/zip";
+import { zipStream, type ZipEntry } from "../src/core/zip";
 
 const ZERO_CHUNK = new Uint8Array(16 * 1024 * 1024);
 const FILE_BYTES = 1024 * 1024 * 1024;

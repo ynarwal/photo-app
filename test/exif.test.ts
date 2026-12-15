@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { readTakenAt } from "../src/client/_exif";
-import { takenAtMillis } from "../src/photo-upload";
+import { takenAtMillis } from "../src/features/photo-files/upload";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e".repeat(32);

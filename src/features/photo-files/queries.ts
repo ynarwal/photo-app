@@ -1,0 +1,150 @@
+import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "../../core/event";
+import type { PreloadedPhoto } from "../../core/queries";
+import type { RevealColumns } from "../../reveal";
+import { countGuest } from "../../plans";
+
+export type PhotoCopy = { id: string; approved: number; content_type: string };
+export type ZipPhoto = { id: string; guest_name: string; content_type: string; at: number };
+export type ZipViewer = { everyone: boolean; guestId: string | null };
+export type UploadChecks = { recent: { n: number }; album: { id: number } | undefined; copy: PhotoCopy | undefined };
+
+export type NewPhoto = {
+  id: string;
+  eventId: number;
+  guestName: string;
+  guestId: string;
+  original: File;
+  thumb: File;
+  display: File | null;
+  albumId: number | null;
+  pending: boolean;
+  held: boolean;
+  contentHash: string | null;
+  width: number | null;
+  height: number | null;
+  takenAt: number | null;
+};
+
+export function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
+  return env.DB.prepare(
+    "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
+  )
+    .bind(id, eventId, guestId)
+    .first<PreloadedPhoto & RevealColumns>();
+}
+
+export function findEventByDownloadToken(env: Env, token: string): Promise<EventRow | null> {
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE download_token = ? AND ${EVENT_LIVE}`)
+    .bind(token, Date.now())
+    .first<EventRow>();
+}
+
+export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer, selected: string[] | null): Promise<ZipPhoto[]> {
+  const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
+  const photos = await env.DB.prepare(
+    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND ((? = 1 AND held = 0) OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
+  )
+    .bind(eventId, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
+    .all<ZipPhoto>();
+  return photos.results;
+}
+
+export async function originalSizes(env: Env, eventId: number): Promise<Map<string, number>> {
+  const prefix = `events/${eventId}/`;
+  const sizes = new Map<string, number>();
+  let page: R2Objects | null = null;
+  do {
+    page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
+    for (const object of page.objects) {
+      const [id, kind] = object.key.slice(prefix.length).split("/");
+      if (kind === "original" && id) sizes.set(id, object.size);
+    }
+  } while (page.truncated);
+  return sizes;
+}
+
+export async function readOriginal(env: Env, eventId: number, id: string): Promise<ReadableStream<Uint8Array> | null> {
+  return (await env.PHOTOS.get(`events/${eventId}/${id}/original`))?.body ?? null;
+}
+
+export function headOriginal(env: Env, eventId: number, id: string): Promise<R2Object | null> {
+  return env.PHOTOS.head(`events/${eventId}/${id}/original`);
+}
+
+export function getOriginalRange(env: Env, eventId: number, id: string, range: R2Range, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
+  return env.PHOTOS.get(`events/${eventId}/${id}/original`, { range, onlyIf });
+}
+
+export function getPhotoFile(env: Env, eventId: number, id: string, kind: string, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
+  return env.PHOTOS.get(`events/${eventId}/${id}/${kind}`, { onlyIf });
+}
+
+function copyStatement(env: Env, eventId: number, contentHash: string | null): D1PreparedStatement {
+  return env.DB.prepare("SELECT id, approved, content_type FROM photos WHERE event_id = ? AND content_hash = ?").bind(eventId, contentHash);
+}
+
+function uploaderStatement(env: Env, photoId: string, eventId: number, guestId: string): D1PreparedStatement {
+  return env.DB.prepare(
+    "INSERT OR IGNORE INTO photo_uploaders (photo_id, guest_id) SELECT id, ? FROM photos WHERE id = ? AND event_id = ? AND guest_id IS NOT ?",
+  ).bind(guestId, photoId, eventId, guestId);
+}
+
+export function findCopy(env: Env, eventId: number, contentHash: string | null): Promise<PhotoCopy | null> {
+  return copyStatement(env, eventId, contentHash).first<PhotoCopy>();
+}
+
+// A NULL parameter makes a read match nothing, so all three always run in one batch.
+export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
+  const [recentRows, albumRows, copyRows] = await env.DB.batch([
+    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?").bind(eventId, limitGuestId, since),
+    env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(albumId, eventId),
+    copyStatement(env, eventId, contentHash),
+  ]);
+  return {
+    recent: recentRows!.results[0] as { n: number },
+    album: albumRows!.results[0] as { id: number } | undefined,
+    copy: copyRows!.results[0] as PhotoCopy | undefined,
+  };
+}
+
+// Null when the new photo went in. Otherwise a parallel upload of the same file won, and this is its copy.
+export async function storeNewPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null> {
+  const originalKey = `events/${photo.eventId}/${photo.id}/original`;
+  const thumbKey = `events/${photo.eventId}/${photo.id}/thumb`;
+  const displayKey = `events/${photo.eventId}/${photo.id}/display`;
+  const { original, thumb, display, contentHash } = photo;
+  const puts = [
+    env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type }, ...(contentHash === null ? {} : { sha256: contentHash }) }),
+    env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
+    display ? env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } }) : null,
+  ];
+  try {
+    await Promise.all(puts);
+    const [inserted] = await env.DB.batch([
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, photo.pending ? 0 : 1, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0),
+      uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
+    ]);
+    // Lost the race: our uploader row matched nothing, so the winner needs one.
+    const lostRace = inserted!.meta.changes === 0;
+    if (!lostRace) return null;
+    await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
+    const winner = await findCopy(env, photo.eventId, contentHash);
+    return { id: winner!.id, approved: winner!.approved, content_type: winner!.content_type };
+  } catch (err) {
+    // Promise.all rejects early; let the other writes land so the delete removes them.
+    await Promise.allSettled(puts);
+    await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
+    throw err;
+  }
+}
+
+export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string): Promise<void> {
+  await uploaderStatement(env, photoId, eventId, guestId).run();
+}
+
+export async function claimCopy(env: Env, photoId: string, eventId: number, guestId: string, isHost: boolean): Promise<void> {
+  const claim = uploaderStatement(env, photoId, eventId, guestId);
+  await env.DB.batch(isHost ? [claim] : [claim, countGuest(env, eventId, guestId)]);
+}

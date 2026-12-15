@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { crc32 } from "../src/zip";
+import { crc32 } from "../src/core/zip";
 
 function patterned(length: number): Uint8Array {
   return Uint8Array.from({ length }, (_, i) => (i * 31 + (i >> 3) * 7) & 0xff);

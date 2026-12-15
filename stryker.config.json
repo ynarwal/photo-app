@@ -13,8 +13,8 @@
     "src/features/auth/queries.ts",
     "src/features/auth/routes.ts",
     "src/host.tsx",
-    "src/zip.ts:1-21",
-    "src/zip.ts:34-10000"
+    "src/core/zip.ts:1-21",
+    "src/core/zip.ts:34-10000"
   ],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "html", "json"],

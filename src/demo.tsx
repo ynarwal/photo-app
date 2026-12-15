@@ -6,7 +6,7 @@ import { SHARE_ORIGIN, notFound, trusted } from "./core/html";
 import { renderPage } from "./core/layout";
 import { slideshowDocument } from "./features/slideshow";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./pages/signin-sheet";
-import { UNKNOWN_PHOTO_BYTES, zipStream } from "./zip";
+import { UNKNOWN_PHOTO_BYTES, zipStream } from "./core/zip";
 
 export const DEMO_PATH_PATTERN = /^\/e\/demo(\/.*)?$/;
 

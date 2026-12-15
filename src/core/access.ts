@@ -112,6 +112,8 @@ export function eventGate(checks = { password: true }): MiddlewareHandler<EventE
   return async (c, next) => {
     const path = new URL(c.req.url).pathname;
     const env = await preloadOpenEvent(c.env, c.req.raw, path);
+    // Handlers get the preloaded env too, so a photo file reuses the photo row fetched with its event.
+    c.env = env;
     const notInvited = await inviteGate(c.req.raw, env, path);
     if (notInvited) return notInvited;
     const locked = checks.password ? await passwordGate(c.req.raw, env, path) : null;
