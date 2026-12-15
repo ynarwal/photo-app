@@ -1,6 +1,5 @@
 import { PRICE_LIST } from "../features/plans";
-import { sampleEvent } from "../demo";
-import { SAMPLE_PHOTOS } from "../demo-photos";
+import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
 import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../core/html";
 import { ARROW_ICON, CAMERA_PLUS_ICON, DOWNLOAD_ICON } from "../icons";
 import {

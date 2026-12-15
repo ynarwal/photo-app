@@ -1,6 +1,5 @@
 import { Hono } from "hono";
 import { landingPage } from "./pages/landing";
-import { DEMO_PATH_PATTERN, demoPage, demoRoute } from "./demo";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
 import { preloadOpenEvent } from "./core/queries";
@@ -82,8 +81,6 @@ async function legacyFetch(request: Request, rawEnv: Env): Promise<Response | nu
   const url = new URL(request.url);
   const path = url.pathname;
 
-  const demoMatch = DEMO_PATH_PATTERN.exec(path);
-  if (demoMatch) return demoRoute(request, env, demoMatch);
 
   env = await preloadOpenEvent(rawEnv, request, path);
   const notInvited = await inviteGate(request, env, path);
@@ -137,7 +134,6 @@ app.get("/sitemap.xml", (c) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
   return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
 });
-app.get("/demo", (c) => demoPage(c.req.raw, c.env));
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
 app.all("/", async (c) => html(landingPage((await sessionEmail(c.req.raw, c.env)) !== null, new URL(c.req.url).origin)));

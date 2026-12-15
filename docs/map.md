@@ -8,8 +8,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and stylesheet, matches each request's path to a route handler, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
-- `src/demo.tsx`: the sample event a visitor can try from the landing page, where nothing is saved.
-- `src/demo-photos.tsx`: the drawn sample photos the demo event shows.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
 - `src/fonts.ts`: the band's font, embedded as base64.
 
@@ -49,6 +47,11 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
 - `src/features/challenges/queries.ts`: the challenge prompts in D1, and the guest's progress through them.
 - `src/features/challenges/views.tsx`: the host's prompt list with its suggestions, and the strip guests see.
+- `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
+- `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
+- `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
+- `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
+- `src/features/demo/sample-photos.tsx`: the drawn sample photos the demo event shows.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, and the Guestbook tab and section for the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
