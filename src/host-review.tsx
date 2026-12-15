@@ -1,6 +1,6 @@
 import { formatCount, notFound } from "./core/html";
 import { SheetHeader } from "./core/layout";
-import { removePhoto } from "./photo-actions";
+import { removePhoto } from "./features/photo-actions";
 import type { OwnedEvent } from "./core/host-session";
 
 export const REVIEW_PATH_PATTERN = /^\/host\/events\/(\d+)\/review\/(all|[0-9a-f-]{36})\/(approve|delete)$/;

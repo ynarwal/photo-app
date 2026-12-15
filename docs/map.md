@@ -41,7 +41,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/photo-routes.ts`: matches photo paths under `/e/` to their handlers.
 - `src/photo-upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.
 - `src/photo-files.ts`: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads.
-- `src/photo-actions.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/photos.ts`: file extensions and download file names for photos.
 - `src/zip.ts`: streaming a zip file and describing its size.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
@@ -78,6 +77,9 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, and the note and voice length limits.
+- `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
+- `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
+- `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
 - `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
 - `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.

@@ -1,0 +1,221 @@
+import { Hono } from "hono";
+import type { AppEnv } from "../../core/feature";
+import { eventGate } from "../../core/access";
+import type { OpenEvent } from "../../core/queries";
+import { guestId, type EventRow } from "../../core/event";
+import { eventHost, actingName, type EventHost } from "../../core/host-session";
+import { badRequest, notFound } from "../../core/html";
+import { SELECTION_MAX } from "../../event-body";
+import { COMMENT_MAX } from "../../event-viewer";
+import { canView } from "../../photo-files";
+import {
+  albumExists,
+  deleteAlbum,
+  deleteComment,
+  deletePhotoAndFiles,
+  dropUploaderClaim,
+  isFirstUploader,
+  isOwnPhoto,
+  loadComments,
+  loadLikers,
+  loadPhotoIdsBy,
+  photoExists,
+  saveAlbum,
+  saveAlbumName,
+  saveComment,
+  saveCover,
+  saveLike,
+  savePhotoAlbum,
+  saveReport,
+  saveStar,
+} from "./queries";
+
+const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
+const ALBUM_NAME_MAX = 50;
+
+export const routes = new Hono<AppEnv>();
+
+routes.post("/photos/delete", eventGate(), (c) => deleteSelectedPhotos(c.req.raw, c.env, c.var.event));
+routes.post("/photos/delete-by", eventGate(), (c) => deleteAllBy(c.req.raw, c.env, c.var.event));
+routes.post("/photos/:id{[0-9a-f-]{36}}/delete", eventGate(), (c) => deletePhoto(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/albums", eventGate(), (c) => createAlbum(c.req.raw, c.env, c.var.event));
+routes.post("/albums/:id{[0-9]+}/rename", eventGate(), (c) => renameAlbum(c.req.raw, c.env, c.var.event, Number(c.req.param("id"))));
+routes.post("/albums/:id{[0-9]+}/delete", eventGate(), (c) => removeAlbum(c.req.raw, c.env, c.var.event, Number(c.req.param("id"))));
+routes.get("/photos/:id{[0-9a-f-]{36}}/comments", eventGate(), (c) => listComments(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/photos/:id{[0-9a-f-]{36}}/comments", eventGate(), (c) => addComment(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/photos/:id{[0-9a-f-]{36}}/comments/:commentId{[0-9]+}/delete", eventGate(), (c) =>
+  removeComment(c.req.raw, c.env, c.var.event, c.req.param("id"), Number(c.req.param("commentId"))),
+);
+routes.post("/photos/:id{[0-9a-f-]{36}}/star", eventGate(), (c) => starPhoto(c.req.raw, c.env, c.var.event, c.req.param("id"), true));
+routes.delete("/photos/:id{[0-9a-f-]{36}}/star", eventGate(), (c) => starPhoto(c.req.raw, c.env, c.var.event, c.req.param("id"), false));
+routes.post("/photos/:id{[0-9a-f-]{36}}/cover", eventGate(), (c) => coverPhoto(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/photos/:id{[0-9a-f-]{36}}/album", eventGate(), (c) => moveToAlbum(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/photos/:id{[0-9a-f-]{36}}/report", eventGate(), (c) => reportPhoto(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.get("/photos/:id{[0-9a-f-]{36}}/like", eventGate(), (c) => listLikers(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post("/photos/:id{[0-9a-f-]{36}}/like", eventGate(), (c) => likePhoto(c.req.raw, c.env, c.var.event, c.req.param("id"), true));
+routes.delete("/photos/:id{[0-9a-f-]{36}}/like", eventGate(), (c) => likePhoto(c.req.raw, c.env, c.var.event, c.req.param("id"), false));
+
+const noAlbumAccess = () => badRequest("Only the host can manage albums.", 403);
+
+async function readAlbumName(request: Request): Promise<string | Response> {
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "name" in data ? data.name : null;
+  const name = typeof raw === "string" ? raw.trim() : "";
+  if (!name) return badRequest("Enter an album name.");
+  if (name.length > ALBUM_NAME_MAX) return badRequest(`Album names must be ${ALBUM_NAME_MAX} characters or fewer.`);
+  return name;
+}
+
+async function createAlbum(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return noAlbumAccess();
+  const name = await readAlbumName(request);
+  if (name instanceof Response) return name;
+  const id = await saveAlbum(env, host.eventId, name);
+  return Response.json({ id, name }, { status: 201 });
+}
+
+async function renameAlbum(request: Request, env: Env, event: OpenEvent, id: number): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return noAlbumAccess();
+  const name = await readAlbumName(request);
+  if (name instanceof Response) return name;
+  const renamed = await saveAlbumName(env, host.eventId, id, name);
+  return renamed ? Response.json({ id, name }) : notFound();
+}
+
+async function removeAlbum(request: Request, env: Env, event: OpenEvent, id: number): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return noAlbumAccess();
+  const deleted = await deleteAlbum(env, host.eventId, id);
+  return deleted ? new Response(null, { status: 204 }) : notFound();
+}
+
+async function likePhoto(request: Request, env: Env, event: OpenEvent, id: string, liked: boolean): Promise<Response> {
+  const name = await actingName(request, env, event);
+  if (!name) return badRequest("Enter your name first.", 403);
+  if (!(await canView(request, env, event, id))) return notFound();
+  const count = await saveLike(env, id, name, liked);
+  return Response.json({ liked, count });
+}
+
+async function reportPhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (!(await canView(request, env, event, id))) return notFound();
+  const name = await actingName(request, env, event);
+  const gid = guestId(request, event.share_token);
+  if (!name || !gid) return badRequest("Enter your name first.", 403);
+  if (await isOwnPhoto(env, id, gid)) return badRequest("You can’t report your own photo.");
+  await saveReport(env, id, gid);
+  return new Response(null, { status: 204 });
+}
+
+async function listLikers(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (!(await canView(request, env, event, id))) return notFound();
+  const names = (await loadLikers(env, id)).map((name) => name.trim().split(/\s+/)[0]!);
+  return Response.json({ names });
+}
+
+async function starPhoto(request: Request, env: Env, event: OpenEvent, id: string, starred: boolean): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can highlight photos.", 403);
+  const changed = await saveStar(env, host.eventId, id, starred ? Date.now() : null);
+  if (!changed) return notFound();
+  return Response.json({ starred });
+}
+
+async function coverPhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can choose the cover photo.", 403);
+  const changed = await saveCover(env, host.eventId, id);
+  if (!changed) return notFound();
+  return new Response(null, { status: 204 });
+}
+
+async function moveToAlbum(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can move photos between albums.", 403);
+  if (!(await photoExists(env, host.eventId, id))) return notFound();
+  const data: unknown = await request.json().catch(() => null);
+  const album = data && typeof data === "object" && "album" in data ? data.album : undefined;
+  const isAlbumId = typeof album === "number" && Number.isInteger(album);
+  if (!isAlbumId && album !== null) return badRequest("Choose an album.");
+  const albumId = isAlbumId ? album : null;
+  if (albumId !== null && !(await albumExists(env, host.eventId, albumId))) return notFound();
+  await savePhotoAlbum(env, host.eventId, id, albumId);
+  return Response.json({ album: albumId });
+}
+
+async function listComments(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (!(await canView(request, env, event, id))) return notFound();
+  return Response.json({ comments: await loadComments(env, id) });
+}
+
+async function addComment(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (!(await canView(request, env, event, id))) return notFound();
+  const name = await actingName(request, env, event);
+  if (!name) return badRequest("Enter your name first.", 403);
+  const data: unknown = await request.json().catch(() => null);
+  const raw = data && typeof data === "object" && "body" in data ? data.body : null;
+  const body = typeof raw === "string" ? raw.trim() : "";
+  if (!body) return badRequest("Write a comment first.");
+  if (body.length > COMMENT_MAX) return badRequest(`Comments must be ${COMMENT_MAX} characters or fewer.`);
+  const createdAt = Date.now();
+  const commentId = await saveComment(env, id, name, body, createdAt);
+  return Response.json({ id: commentId, guest_name: name, body, created_at: createdAt }, { status: 201 });
+}
+
+async function removeComment(request: Request, env: Env, event: OpenEvent, id: string, commentId: number): Promise<Response> {
+  if (!(await canView(request, env, event, id))) return notFound();
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can delete comments.", 403);
+  if (!(await deleteComment(env, host.eventId, id, commentId))) return notFound();
+  return new Response(null, { status: 204 });
+}
+
+async function deleteSelectedPhotos(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+  const body = await request.json().catch(() => null);
+  const ids: unknown = body && typeof body === "object" ? (body as { ids?: unknown }).ids : null;
+  const isValid = Array.isArray(ids) && ids.length > 0 && ids.length <= SELECTION_MAX && ids.every((id) => typeof id === "string" && PHOTO_ID_PATTERN.test(id));
+  if (!isValid) return badRequest(`Select between 1 and ${SELECTION_MAX} photos.`);
+  const host = await eventHost(request, env, event);
+  const gid = guestId(request, event.share_token);
+
+  const deleted: string[] = [];
+  for (const id of new Set(ids as string[])) {
+    const res = await deleteAllowed(env, event, host, gid, id);
+    if (res.status === 204) deleted.push(id);
+  }
+  return Response.json({ deleted });
+}
+
+async function deleteAllBy(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  if (!host) return badRequest("Only the host can delete a guest’s photos.", 403);
+  const body = await request.json().catch(() => null);
+  const name = body && typeof body === "object" ? (body as { name?: unknown }).name : null;
+  if (typeof name !== "string" || name === "") return badRequest("Say whose photos to delete.");
+
+  const ids = await loadPhotoIdsBy(env, host.eventId, name);
+  for (const id of ids) await deletePhotoAndFiles(env, event.id, id);
+  return Response.json({ deleted: ids.length });
+}
+
+async function deletePhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  const host = await eventHost(request, env, event);
+  return deleteAllowed(env, event, host, guestId(request, event.share_token), id);
+}
+
+async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null, gid: string | null, id: string): Promise<Response> {
+  if (host) return removePhoto(env, event, id);
+  const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
+  if (!gid) return denied();
+  if (await isFirstUploader(env, event.id, id, gid)) return removePhoto(env, event, id);
+  const dropped = await dropUploaderClaim(env, event.id, id, gid);
+  if (!dropped) return denied();
+  return new Response(null, { status: 204 });
+}
+
+export async function removePhoto(env: Env, event: EventRow, id: string): Promise<Response> {
+  const deleted = await deletePhotoAndFiles(env, event.id, id);
+  return deleted ? new Response(null, { status: 204 }) : notFound();
+}
