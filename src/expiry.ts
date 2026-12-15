@@ -1,8 +1,7 @@
 import type { OwnedEvent } from "./core/host-session";
 import type { OpenEvent } from "./core/queries";
-import { newShareToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, type EventRow } from "./core/event";
-import { EMAIL_PATTERN, FROM_ADDRESS, randomToken } from "./auth";
-import { emailBody } from "./core/email";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, type EventRow } from "./core/event";
+import { EMAIL_PATTERN, FROM_ADDRESS, emailBody } from "./core/email";
 import { SHARE_ORIGIN, badRequest, escapeHtml, formatCount, formatEventDate, notFound, photoCount, safeHtml, type SafeHtml } from "./core/html";
 import { renderAuthPage } from "./core/layout";
 import { REVEALED_SQL } from "./reveal";

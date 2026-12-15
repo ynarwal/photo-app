@@ -1,9 +1,8 @@
 import type { OwnedEvent } from "./core/host-session";
 import { newShareToken, EVENT_LIVE } from "./core/event";
 import { INVITE_COOKIE } from "./core/access";
-import { EMAIL_PATTERN, FROM_ADDRESS } from "./auth";
 import type { EventsRow, InvitesRow } from "./core/db-rows.generated";
-import { emailBody } from "./core/email";
+import { EMAIL_PATTERN, FROM_ADDRESS, emailBody } from "./core/email";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";
 import { SHARE_ORIGIN, badRequest, escapeHtml, html, notFound } from "./core/html";
 import { STYLES } from "./pages/styles";

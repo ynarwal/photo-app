@@ -1,7 +1,7 @@
-import { FROM_ADDRESS, randomToken } from "./auth";
+import { FROM_ADDRESS } from "./core/email";
 import { badRequest } from "./core/html";
 import type { OwnedEvent } from "./core/host-session";
-import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./core/event";
+import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken, randomToken } from "./core/event";
 import { downloadLink } from "./expiry";
 import { EVENT_NAME_MAX, isRealDate } from "./host-new-event";
 import { hasPaidFeatures, paidPlanOnly } from "./plans";

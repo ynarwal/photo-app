@@ -8,7 +8,6 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Matches each request's path to a route handler and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
-- `src/auth.ts`: host sign-in by email magic link or code, and sign-out.
 - `src/invites.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link, and emailing it on request.
 - `src/host.tsx`: the host's routes under `/host`, and `ownedEvent`, which loads an event only for its own host.
 - `src/host-home.tsx`: the host's home page listing their upcoming and past events.
@@ -72,6 +71,10 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 One folder per feature, each listed in the registry. `docs/architecture.md` describes the pattern.
 
 - `src/features/index.ts`: the registry, a plain array of every feature. Only `src/index.ts` imports it.
+- `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
+- `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
+- `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
+- `src/features/auth/views.tsx`: the sign-in page and its message pages.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, and the Guestbook tab and section for the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
