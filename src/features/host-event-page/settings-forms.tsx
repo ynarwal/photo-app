@@ -1,7 +1,7 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS } from "../../core/event";
 import { formatEventDate } from "../../core/html";
-import { EVENT_NAME_MAX } from "../../host-new-event";
+import { EVENT_NAME_MAX } from "../host-home";
 
 export const WELCOME_NOTE_MAX = 280;
 export const WELCOME_SIGNATURE_MAX = 40;

@@ -209,6 +209,13 @@
     "non-null-assertion": 1,
     "raw-request-body": 1
   },
+  "src/features/host-home/queries.ts": {
+    "non-null-assertion": 1,
+    "unchecked-d1-row": 1
+  },
+  "src/features/host-home/routes.ts": {
+    "raw-request-body": 1
+  },
   "src/features/host-event-page/queries.ts": {
     "unchecked-d1-row": 6
   },
@@ -226,11 +233,6 @@
   },
   "src/features/slideshow/queries.ts": {
     "unchecked-d1-row": 3
-  },
-  "src/host-new-event.tsx": {
-    "non-null-assertion": 2,
-    "unchecked-d1-row": 1,
-    "raw-request-body": 1
   },
   "src/host.tsx": {
     "non-null-assertion": 5

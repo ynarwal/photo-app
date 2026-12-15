@@ -6,7 +6,7 @@ import { renderPage } from "../../core/layout";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken, randomToken } from "../../core/event";
 import { downloadLink } from "../../expiry";
-import { EVENT_NAME_MAX, isRealDate } from "../../host-new-event";
+import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { hasPaidFeatures, paidPlanOnly } from "../../plans";
 import { eventStats } from "../../stats";
 import { hostChallenges } from "../../challenges";
