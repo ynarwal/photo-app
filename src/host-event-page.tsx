@@ -1,7 +1,7 @@
 import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, NOTE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "./icons";
 import { slug } from "./photos";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "./html";
-import { clientScriptUrl } from "./client-scripts";
+import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "./core/html";
+import { clientScriptUrl } from "./core/client-scripts";
 import { Layout, renderPage, SheetHeader, parseWrapper } from "./core/layout";
 import { daysLeft } from "./expiry";
 import { MESSAGES_CSS, MessagesSheet, type MessageEvent } from "./messages";
@@ -9,7 +9,7 @@ import { CHALLENGE_SECTION_CSS, hostChallenges } from "./challenges";
 import { REVEAL_CSS } from "./reveal";
 import type { OwnedEvent } from "./core/host-session";
 import { WRAPPER_CSS, WrapperSheet } from "./wrapper";
-import { Toast } from "./toast";
+import { Toast } from "./core/toast";
 import { StatsCard, eventStats, type EventStats } from "./stats";
 import { GUEST_LIMITS, hasPaidFeatures, planLine } from "./plans";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";

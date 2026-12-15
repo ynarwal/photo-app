@@ -1,6 +1,6 @@
 import { FROM_ADDRESS } from "./auth";
-import { emailBody, type EmailContent } from "./email";
-import { SHARE_ORIGIN, formatCount } from "./html";
+import { emailBody, type EmailContent } from "./core/email";
+import { SHARE_ORIGIN, formatCount } from "./core/html";
 import type { Plan } from "./core/event";
 
 export const FREE_LIMIT = 10;

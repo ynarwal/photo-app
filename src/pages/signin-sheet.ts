@@ -1,4 +1,4 @@
-import { trusted } from "../html";
+import { trusted } from "../core/html";
 // A sign-in pop-up for pages with a link to /login. Without JavaScript the link still goes there.
 export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labelledby="signin-title">
 <div class="sheet-header"><h2 id="signin-title">Sign in</h2><button type="button" id="signin-close" class="text">Close</button></div>

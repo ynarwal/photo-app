@@ -3,7 +3,7 @@ import { findEvent, type OpenEvent } from "./core/queries";
 import { parseWrapper, renderPage, streamPage } from "./core/layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie } from "./core/event";
 import { eventHost, actingName } from "./core/host-session";
-import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound } from "./html";
+import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound } from "./core/html";
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, themeColor } from "./wrapper";
 import type { Child } from "hono/jsx";

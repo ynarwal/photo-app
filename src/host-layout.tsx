@@ -1,6 +1,6 @@
 import type { Child } from "hono/jsx";
 import { BACK_ICON } from "./icons";
-import { photoCount, raw } from "./html";
+import { photoCount, raw } from "./core/html";
 import { WRAPPERS } from "./core/layout";
 
 export const HOST_THEME_COLOUR = WRAPPERS.cobalt.fill;

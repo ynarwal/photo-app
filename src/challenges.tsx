@@ -1,6 +1,6 @@
 import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "./icons";
 import type { OwnedEvent } from "./core/host-session";
-import { badRequest, notFound, raw } from "./html";
+import { badRequest, notFound, raw } from "./core/html";
 
 const CHALLENGES_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges$/;
 const CHALLENGE_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges\/(\d+)\/(up|down|remove)$/;

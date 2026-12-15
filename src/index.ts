@@ -22,10 +22,10 @@ import { guestId } from "./core/event";
 import { findEvent, preloadOpenEvent } from "./core/queries";
 import { sessionEmail } from "./core/host-session";
 import { loginPage, logout, sendLoginEmail, verifyCode, verifyLogin } from "./auth";
-import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./client-scripts";
+import { CLIENT_SCRIPT_PATH_PATTERN, clientScriptRoute, stylesheetRoute } from "./core/client-scripts";
 import { STYLESHEET_PATH_PATTERN } from "./pages/styles";
 import { errorPage } from "./pages/not-found";
-import { html, installAssetRoute, notFound, withSecurityHeaders } from "./html";
+import { html, installAssetRoute, notFound, withSecurityHeaders } from "./core/html";
 import { INVITE_OPEN_PATH_PATTERN, inviteGate, openInvite } from "./invites";
 import { accessRoute } from "./access";
 import { guestbookRoute } from "./guestbook";
@@ -40,7 +40,7 @@ import {
   unsubscribeDigest,
 } from "./expiry";
 
-export { formatEventDate } from "./html";
+export { formatEventDate } from "./core/html";
 export { eventStats } from "./stats";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./expiry";
 

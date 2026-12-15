@@ -1,7 +1,7 @@
 import { PRICE_LIST } from "../checkout";
 import { sampleEvent } from "../demo";
 import { SAMPLE_PHOTOS } from "../demo-photos";
-import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../html";
+import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../core/html";
 import { ARROW_ICON, CAMERA_PLUS_ICON, DOWNLOAD_ICON } from "../icons";
 import {
   CHAT_POINTS,

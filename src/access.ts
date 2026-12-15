@@ -2,7 +2,7 @@ import { eventHost } from "./core/host-session";
 import { findEvent, findLockedEvent, isPreloadedOpen, type LockedEvent } from "./core/queries";
 import { PASSWORD_MAX, getCookie, hashPassword, toHex } from "./core/event";
 import { ATTEMPT_WINDOW_MS } from "./expiry";
-import { badRequest, escapeHtml, notFound, safeHtml } from "./html";
+import { badRequest, escapeHtml, notFound, safeHtml } from "./core/html";
 import { joinScreen } from "./join";
 import { guestHead } from "./wrapper";
 

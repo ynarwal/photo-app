@@ -1,6 +1,6 @@
 import { EVENT_COLUMNS } from "./core/event";
 import { sessionEmail, type OwnedEvent } from "./core/host-session";
-import { notFound } from "./html";
+import { notFound } from "./core/html";
 import { renderPage } from "./core/layout";
 import { EXTEND_PATH_PATTERN, extendEvent } from "./expiry";
 import { challengeHandler } from "./challenges";

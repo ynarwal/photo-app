@@ -33,7 +33,7 @@ const INSTEAD: Record<Pattern, string> = {
   "as-cast": "a parse function that returns a precise type, or a proof type",
   "non-null-assertion": "a check with an early return, or a parse function that returns a precise type",
   "unchecked-d1-row": "a parse function that checks the row and returns a precise type",
-  "html-write": "the escaping helper (safeHtml and escapeHtml in src/html.ts) or DOM methods like textContent",
+  "html-write": "the escaping helper (safeHtml and escapeHtml in src/core/html.ts) or DOM methods like textContent",
   "raw-request-body": "a parse function that reads the body and returns a precise type",
 };
 

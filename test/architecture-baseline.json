@@ -1,6 +1,7 @@
 {
   "import-cycle": [
-    "src/client-scripts.ts",
+    "src/core/client-scripts.ts",
+    "src/core/html.ts",
     "src/event-body.tsx",
     "src/event-grid.ts",
     "src/event-header.tsx",
@@ -9,7 +10,6 @@
     "src/fonts.ts",
     "src/host-event-page.tsx",
     "src/host-settings.tsx",
-    "src/html.ts",
     "src/icons.ts",
     "src/pages/not-found.ts",
     "src/pages/styles.ts"

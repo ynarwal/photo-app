@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, recentTime } from "../src/comment-format";
+import { dayLabel, recentTime } from "../src/core/comment-format";
 
 describe("dayLabel", () => {
   it("shows the weekday, day and month in capitals", () => {

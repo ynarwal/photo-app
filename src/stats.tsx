@@ -1,4 +1,4 @@
-import { formatCount, photoCount } from "./html";
+import { formatCount, photoCount } from "./core/html";
 
 export type EventStats = {
   guests: number;

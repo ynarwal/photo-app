@@ -1,5 +1,5 @@
-import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg, raw } from "./html";
-import { clientScriptUrl } from "./client-scripts";
+import { SHARE_ORIGIN, badRequest, formatEventDate, qrSvg, raw } from "./core/html";
+import { clientScriptUrl } from "./core/client-scripts";
 import { Layout, renderPage, WRAPPERS, parseWrapper } from "./core/layout";
 import type { OwnedEvent } from "./core/host-session";
 import { AppBar } from "./host-layout";

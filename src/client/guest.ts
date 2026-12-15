@@ -3,7 +3,7 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
-import { dayLabel } from "../comment-format";
+import { dayLabel } from "../core/comment-format";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./_after-upload";
 import { setUpAlbumSheets } from "./_album-sheets";
 import { whileBusy } from "./_busy";

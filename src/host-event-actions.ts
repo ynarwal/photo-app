@@ -1,5 +1,5 @@
 import { FROM_ADDRESS, randomToken } from "./auth";
-import { badRequest } from "./html";
+import { badRequest } from "./core/html";
 import type { OwnedEvent } from "./core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, hashPassword, newShareToken } from "./core/event";
 import { downloadLink } from "./expiry";

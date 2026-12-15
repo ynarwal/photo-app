@@ -1,12 +1,12 @@
 import { CAMERA_PLUS_ICON, CLOSE_ICON } from "./icons";
 import { Viewer } from "./event-viewer";
 import { NameForm, Sheets, type Sort } from "./event-sheets";
-import { clientScriptUrl } from "./client-scripts";
-import { SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "./html";
+import { clientScriptUrl } from "./core/client-scripts";
+import { SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "./core/html";
 import { guestHead } from "./wrapper";
 import type { Child } from "hono/jsx";
 import { Layout } from "./core/layout";
-import { Toast } from "./toast";
+import { Toast } from "./core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "./core/event";
 import { Guestbook } from "./guestbook-view";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip, type Challenge } from "./challenges";

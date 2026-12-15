@@ -3,7 +3,7 @@ import { COMMENT_MAX } from "./event-viewer";
 import { guestId, type EventRow } from "./core/event";
 import { findEvent, type OpenEvent } from "./core/queries";
 import { eventHost, actingName, type EventHost } from "./core/host-session";
-import { badRequest, notFound } from "./html";
+import { badRequest, notFound } from "./core/html";
 import { canView } from "./photo-files";
 
 export const PHOTO_DELETE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/delete$/;

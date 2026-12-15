@@ -1,5 +1,5 @@
 import { CHEVRON_ICON, LOCK_ICON } from "./icons";
-import { badRequest, raw } from "./html";
+import { badRequest, raw } from "./core/html";
 import { SheetHeader } from "./core/layout";
 import type { OwnedEvent } from "./core/host-session";
 import { DAY_MS, EVENT_LIFETIME_MS, type Plan } from "./core/event";

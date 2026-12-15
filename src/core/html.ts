@@ -1,9 +1,9 @@
 import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
-import { WRAPPER_FONT_BASE64 } from "./fonts";
-import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
+import { WRAPPER_FONT_BASE64 } from "../fonts";
+import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "../icons";
 import { clientScriptUrl } from "./client-scripts";
-import { NOT_FOUND_PAGE, OFFLINE_PAGE } from "./pages/not-found";
+import { NOT_FOUND_PAGE, OFFLINE_PAGE } from "../pages/not-found";
 
 declare const SAFE_HTML: unique symbol;
 // Markup the app wrote itself, with any event or guest text escaped. Only this reaches `raw`.

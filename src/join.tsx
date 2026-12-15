@@ -1,5 +1,5 @@
 import type { EventRow } from "./core/event";
-import { formatEventDate, photoCount, raw, type SafeHtml } from "./html";
+import { formatEventDate, photoCount, raw, type SafeHtml } from "./core/html";
 import { Layout, renderPage } from "./core/layout";
 import { isRevealed, loadReveal } from "./reveal";
 

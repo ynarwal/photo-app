@@ -1,6 +1,6 @@
-import { emailBody } from "./email";
+import { emailBody } from "./core/email";
 import { renderHostAuthPage } from "./core/layout";
-import { escapeHtml, safeHtml } from "./html";
+import { escapeHtml, safeHtml } from "./core/html";
 import { toHex, getCookie } from "./core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, hashToken, sessionCookie } from "./core/host-session";
 

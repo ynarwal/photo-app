@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daysLeft } from "../src/expiry";
 import { formatEventDate, formatExpiry } from "../src/index";
-import { untilEvent } from "../src/html";
+import { untilEvent } from "../src/core/html";
 
 const NOW = Date.UTC(2026, 11, 9, 15, 0);
 const DAY = 24 * 60 * 60 * 1000;

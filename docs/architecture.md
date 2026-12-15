@@ -4,7 +4,7 @@ photo-app is moving from flat files in `src/` to a small core with features that
 
 ## Target
 
-`src/core/` holds what every feature shares: the row types (`src/db-rows.generated.ts`), `EventRow` and `EVENT_COLUMNS`, finding an event and checking access, host sessions, the HTML helpers, the layout and the email layout. It also holds `feature.ts`, which defines the `Feature` type and the hook names. Core never imports a feature.
+`src/core/` holds what every feature shares: the row types (`src/core/db-rows.generated.ts`), `EventRow` and `EVENT_COLUMNS`, finding an event and checking access, host sessions, the HTML helpers, the layout and the email layout. It also holds `feature.ts`, which defines the `Feature` type and the hook names. Core never imports a feature.
 
 Each feature lives in `src/features/<name>/`:
 

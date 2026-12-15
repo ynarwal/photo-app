@@ -19,9 +19,6 @@
     "non-null-assertion": 2,
     "raw-request-body": 1
   },
-  "src/client-scripts.ts": {
-    "non-null-assertion": 2
-  },
   "src/client/_after-upload.ts": {
     "as-cast": 4,
     "non-null-assertion": 2,
@@ -169,6 +166,12 @@
     "as-cast": 10,
     "non-null-assertion": 29
   },
+  "src/core/client-scripts.ts": {
+    "non-null-assertion": 2
+  },
+  "src/core/html.ts": {
+    "as-cast": 5
+  },
   "src/core/layout.tsx": {
     "as-cast": 2
   },
@@ -216,9 +219,6 @@
   "src/host.tsx": {
     "non-null-assertion": 5,
     "unchecked-d1-row": 2
-  },
-  "src/html.ts": {
-    "as-cast": 5
   },
   "src/index.ts": {
     "non-null-assertion": 7

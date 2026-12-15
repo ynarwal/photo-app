@@ -1,5 +1,5 @@
 import { EVENT_PATH_PATTERN } from "./event-page";
-import { notFound } from "./html";
+import { notFound } from "./core/html";
 import { KNOWN_PHOTO_PATH_PATTERN, claimKnownPhoto, uploadPhoto } from "./photo-upload";
 import { DOWNLOAD_PATH_PATTERN, PHOTO_FILE_PATH_PATTERN, ZIP_PATH_PATTERN, downloadAll, downloadByToken, photoFile } from "./photo-files";
 import {

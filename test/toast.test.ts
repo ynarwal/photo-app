@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { Toast } from "../src/toast";
+import { Toast } from "../src/core/toast";
 
 it("the shared toast markup is a status popover", () => {
   const html = String(Toast());

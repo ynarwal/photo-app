@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { commentInitials, keyboardOffset, photoAlt } from "../src/comment-format";
+import { commentInitials, keyboardOffset, photoAlt } from "../src/core/comment-format";
 
 const ORIGIN = "https://example.com";
 

@@ -1,4 +1,4 @@
-import type { SafeHtml } from "./html";
+import type { SafeHtml } from "./core/html";
 
 export const WRAPPER_FONT_PATH = "/fonts/wrapper-800.woff2";
 export const WRAPPER_FONT_FACE = `@font-face { font-family: "Wrapper"; src: url("${WRAPPER_FONT_PATH}") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }`;

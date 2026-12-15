@@ -1,4 +1,4 @@
-import { raw, safeHtml } from "./html";
+import { raw, safeHtml } from "./core/html";
 import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "./icons";
 
 export const COMMENT_MAX = 500;

@@ -4,7 +4,7 @@
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
-import { recentTime } from "../comment-format";
+import { recentTime } from "../core/comment-format";
 import { whileBusy } from "./_busy";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
 import { setUpAlbumPick } from "./_viewer-album-pick";

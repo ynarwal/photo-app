@@ -1,6 +1,6 @@
 import type { Child } from "hono/jsx";
 import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "./icons";
-import { formatEventDate, raw, type SafeHtml } from "./html";
+import { formatEventDate, raw, type SafeHtml } from "./core/html";
 import { SheetHeader, WRAPPERS, parseWrapper } from "./core/layout";
 import { ChallengeSection } from "./challenges";
 import { RevealForm, RevealTime, parseReveal } from "./reveal";

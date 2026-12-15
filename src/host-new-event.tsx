@@ -1,7 +1,7 @@
 import { newShareToken, EVENT_LIFETIME_MS } from "./core/event";
 import { sessionEmail } from "./core/host-session";
-import { HOST_MANIFEST_PATH, installHead, raw } from "./html";
-import { clientScriptUrl } from "./client-scripts";
+import { HOST_MANIFEST_PATH, installHead, raw } from "./core/html";
+import { clientScriptUrl } from "./core/client-scripts";
 import { Layout, renderPage, SheetHeader } from "./core/layout";
 import { AppBar, HOST_THEME_COLOUR } from "./host-layout";
 

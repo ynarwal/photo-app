@@ -1,4 +1,4 @@
-import { formatCount, notFound } from "./html";
+import { formatCount, notFound } from "./core/html";
 import { SheetHeader } from "./core/layout";
 import { removePhoto } from "./photo-actions";
 import type { OwnedEvent } from "./core/host-session";
