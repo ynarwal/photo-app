@@ -14,7 +14,7 @@ export const MIN_HITS = 3;
 export const MAX_FINDING = 1500;
 export const MAX_QUOTED = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MARKER = /<!--\s*review-categories:([^>]*?)-->/;
+const MARKER = /<!-- review-categories: ([a-z -]+) -->\s*$/;
 
 function markedCategories(body: string): Set<string> {
   const marker = MARKER.exec(body);

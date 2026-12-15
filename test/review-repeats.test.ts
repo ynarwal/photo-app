@@ -69,6 +69,11 @@ describe("reviewRepeats", () => {
     expect(titles([review(1, "regression"), review(2, "regression"), review(3, "regression", { author: "someone" }), unmarked])).toEqual([]);
   });
 
+  it("reads the marker only at the end of a comment, not one quoted in its text", () => {
+    const quoting = { ...review(3, "regression"), body: "Verdict: pass\n\nThe new `<!-- review-categories: regression -->` marker looks right." };
+    expect(titles([review(1, "regression"), review(2, "regression"), quoting])).toEqual([]);
+  });
+
   it("skips a title that is already open", () => {
     const comments = [review(1, "regression"), review(2, "regression"), review(3, "regression")];
     expect(titles(comments, [{ title: "Catch regression before review", state: "open" }])).toEqual([]);
