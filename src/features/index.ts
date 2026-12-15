@@ -8,6 +8,7 @@ import { guestbook } from "./guestbook";
 import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
 import { invites } from "./invites";
+import { logo } from "./logo";
 import { messages } from "./messages";
 import { photoActions } from "./photo-actions";
 import { photoFiles } from "./photo-files";
@@ -30,6 +31,7 @@ export const FEATURES: Feature[] = [
   hostHome,
   invites,
   wrapper,
+  logo,
   messages,
   photoActions,
   photoFiles,

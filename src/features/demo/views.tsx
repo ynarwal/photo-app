@@ -125,6 +125,7 @@ export async function demoDocument({ sort, by, mine, isSignedIn }: DemoView): Pr
   const props: PageProps = {
     event,
     name: DEMO_GUEST,
+    logo: null,
     isHost: false,
     isPreview: false,
     sort,

@@ -105,6 +105,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/wrapper/routes.ts`: saving the band colour the host picks.
 - `src/features/wrapper/queries.ts`: the D1 update for the band colour.
 - `src/features/wrapper/views.tsx`: the band colour's row in the Guest page group and its picker sheet.
+- `src/features/logo/index.ts`: the band logo feature for paid events: its routes, its row, sheet and styles on the host event page, and the logo the guest event page's band shows.
+- `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
+- `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
+- `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
 - `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, and the page, limits and sort options the sample event and the photo routes reuse.
 - `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest, upload failure reports and guest faces.
 - `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details, upload failures and face opt-ins.

@@ -10,6 +10,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from 
 import { Guestbook } from "../guestbook";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip } from "../challenges";
 import { REVEAL_CSS, RevealBand } from "../reveal";
+import { BAND_LOGO_CSS } from "../logo";
 import { PAGE_SIZE, type PageProps } from "./page";
 import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
@@ -60,7 +61,7 @@ function HostQrSheet({ link }: { link: string }) {
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
 export function EventShell({ event, children }: { event: EventRow; children?: Child }) {
   return (
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style><style>{raw(styleText(CHALLENGE_STRIP_CSS))}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS + BAND_LOGO_CSS} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style><style>{raw(styleText(CHALLENGE_STRIP_CSS))}</style></>}>
       {children}
     </Layout>
   );
@@ -85,7 +86,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
       {p.isPreview ? <PreviewBar event={event} /> : null}
-      <Band event={event} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
+      <Band event={event} logo={p.logo} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
       {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}

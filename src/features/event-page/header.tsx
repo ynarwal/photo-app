@@ -4,6 +4,7 @@ import { trusted, photoCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
 import { daysLeft } from "../expiry";
 import { GuestbookTab } from "../guestbook";
+import { BandLogo } from "../logo";
 
 function counterDigits(n: number): string {
   return String(n).padStart(3, "0");
@@ -30,10 +31,13 @@ export function AdminBar({ event }: { event: EventRow }) {
 
 const LONG_NAME_LENGTH = 60;
 
-export function Band({ event, eventDate, count, ownCount, isHost, name, hasPhotos }: { event: EventRow; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean }) {
+type BandProps = { event: EventRow; logo: string | null; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean };
+
+export function Band({ event, logo, eventDate, count, ownCount, isHost, name, hasPhotos }: BandProps) {
   const left = daysLeft(event.expires_at);
   return (
-    <header id="top">
+    <header id="top" class={logo ? "has-logo" : undefined}>
+      {logo ? <BandLogo shareToken={event.share_token} logo={logo} /> : null}
       <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
       <span id="counter" role="img" aria-label={photoCount(count)}>
         {counterDigits(count)}

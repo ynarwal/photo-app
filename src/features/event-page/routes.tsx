@@ -92,6 +92,7 @@ async function eventBody(event: OpenEvent, name: string, isHost: boolean, isPrev
   const props: PageProps = {
     event,
     name,
+    logo: welcome?.logo ?? null,
     isHost,
     isPreview,
     sort,
