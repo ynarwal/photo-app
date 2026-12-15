@@ -1,4 +1,4 @@
-import { DAY_MS, EVENT_LIFETIME_MS, type Plan } from "../../core/event";
+import { DAY_MS, EVENT_LIFETIME_MS, EVENT_WRAPPER, type Plan } from "../../core/event";
 import { FREE_LIMIT, NEAR_FREE_LIMIT, PAID_TIERS, type Tier } from "./tiers";
 
 const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
@@ -27,7 +27,7 @@ function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_
   return env.DB.prepare(
     `UPDATE events SET ${column} = ?3 WHERE id = ?1 AND plan = 'free' AND ${column} IS NULL
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) >= ?2
-      RETURNING id, name, wrapper, host_email`,
+      RETURNING id, name, ${EVENT_WRAPPER}, host_email`,
   ).bind(eventId, minGuests, Date.now());
 }
 

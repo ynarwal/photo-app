@@ -16,8 +16,11 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 export const EVENT_LIFETIME_MS = 90 * DAY_MS;
 export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
 
+// The colour is branding: a free event shows the default, and its saved choice comes back once it is paid.
+export const EVENT_WRAPPER = "CASE WHEN plan = 'free' THEN 'cobalt' ELSE wrapper END AS wrapper";
+
 // Rows created by code from before the expiry migration have no expires_at.
-export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, wrapper, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
+export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, ${EVENT_WRAPPER}, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
 
 export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

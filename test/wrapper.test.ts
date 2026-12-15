@@ -125,6 +125,58 @@ describe("event wrapper colour", () => {
   });
 });
 
+describe("the band colour follows the plan", () => {
+  const setPlan = (id: number, plan: string) => env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
+
+  it("shows a free event's saved colour nowhere, refuses a new one, and brings it back once paid", async () => {
+    const { id, token, host } = await makeEvent("free1", "rose");
+    await setPlan(id, "free");
+
+    const guestPage = await (await get(`/e/${token}`)).text();
+    expect(guestPage).not.toContain("html:root");
+    expect(guestPage).not.toContain(ROSE);
+    const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
+    expect(manifest.theme_color).toBe("#111214");
+    expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).not.toContain(ROSE);
+    expect(await (await get("/host", host)).text()).not.toContain(ROSE);
+
+    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    expect(hostPage).not.toContain('id="wrapper-sheet"');
+    expect(hostPage).toMatch(/<button[^>]*data-sheet="upgrade-sheet" id="wrapper-change">.*Colour.*Paid plan/s);
+
+    const refused = await pick(id, host, "forest");
+    expect(refused.status).toBe(403);
+    expect(await refused.text()).toBe("The colour comes with a paid plan.");
+    expect(await wrapperOf(id)).toBe("rose");
+
+    await setPlan(id, "guests_25");
+    expect(await (await get(`/e/${token}`)).text()).toContain(`html:root { --wrapper-cobalt: ${ROSE}`);
+    expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-left: 8px solid ${ROSE}`);
+    expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).toContain(`background: ${ROSE}`);
+    expect(await (await get("/host", host)).text()).toContain(ROSE);
+    expect(await (await get(`/host/events/${id}`, host)).text()).toContain('id="wrapper-name">Rose<');
+  });
+
+  it("lets a paid event and an event made before pricing pick and show a colour", async () => {
+    for (const [suffix, plan] of [["paid1", "guests_50"], ["old1", "before_pricing"]] as const) {
+      const { id, token, host } = await makeEvent(suffix);
+      await setPlan(id, plan);
+      expect((await pick(id, host, "forest")).status, plan).toBe(303);
+      expect(await wrapperOf(id), plan).toBe("forest");
+      expect(await (await get(`/e/${token}`)).text(), plan).toContain(`html:root { --wrapper-cobalt: ${WRAPPERS.forest.fill}`);
+      expect(await (await get(`/host/events/${id}`, host)).text(), plan).toContain('id="wrapper-sheet"');
+    }
+  });
+
+  it("names branding in what a free event's upgrade gets", async () => {
+    const { id, host } = await makeEvent("free2");
+    await setPlan(id, "free");
+    const page = await (await get(`/host/events/${id}`, host)).text();
+    const sheet = page.slice(page.indexOf('id="upgrade-sheet"'));
+    expect(sheet).toContain("branding (your colour and a logo)");
+  });
+});
+
 describe("host page theme colour", () => {
   it("sets the browser top bar to Wrapper Cobalt on the host home, new event and event pages", async () => {
     const { id, host } = await makeEvent("hosttheme");
