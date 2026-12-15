@@ -34,8 +34,21 @@ function price(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+type Offer = Tier & { due: number };
+
+// The tiers above the event's plan, each priced at the difference from what the host already paid.
+// Events made before pricing keep everything free, so they get no offers.
+function upgradeOffers(plan: Plan): Offer[] {
+  if (plan === "before_pricing") return [];
+  const current = PAID_TIERS.find((tier) => tier.plan === plan);
+  const paidCents = current?.cents ?? 0;
+  const currentGuests = current?.guests ?? 0;
+  return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: tier.cents - paidCents }));
+}
+
 export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirming: boolean }) {
-  if (event.plan !== "free") return null;
+  const offers = upgradeOffers(event.plan);
+  if (!offers.length) return null;
   return (
     <div class="sharecard upgrade-card">
       <h2 class="section-label">Plan</h2>
@@ -43,7 +56,7 @@ export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirmi
         <button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">
           {raw(LOCK_ICON)}
           <span>Upgrade</span>
-          <span class="value">From {price(PAID_TIERS[0]!.cents)}</span>
+          <span class="value">From {price(offers[0]!.due)}</span>
         </button>
         {confirming ? (
           <p class="note" role="status" id="payment-confirming">
@@ -56,19 +69,24 @@ export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirmi
 }
 
 export function UpgradeSheet({ event }: { event: OwnedEvent }) {
-  if (event.plan !== "free") return null;
+  const offers = upgradeOffers(event.plan);
+  if (!offers.length) return null;
+  const note =
+    event.plan === "free"
+      ? "Pay once for this event. You also get the slideshow, the guestbook, host controls, and a year before it expires. You pay on Stripe."
+      : "Make room for more guests. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">
       <SheetHeader>
         <h2 id="upgrade-title">Upgrade</h2>
       </SheetHeader>
-      <p class="note">Pay once for this event. You also get the slideshow, the guestbook, host controls, and a year before it expires. You pay on Stripe.</p>
-      {PAID_TIERS.map((tier) => (
+      <p class="note">{note}</p>
+      {offers.map((tier) => (
         <form method="post" action={`/host/events/${event.id}/upgrade`}>
           <input type="hidden" name="tier" value={tier.plan} />
           <button type="submit" class="tier">
             <span class="title">Up to {tier.guests} guests</span>
-            <span class="price">{price(tier.cents)}</span>
+            <span class="price">{price(tier.due)}</span>
             {raw(CHEVRON_ICON)}
           </button>
         </form>
@@ -82,9 +100,8 @@ type CheckoutSession = { url?: string };
 // Only Stripe's hosted page sees card details. The plan changes later, when Stripe's signed webhook confirms payment.
 export async function startCheckout(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
-  const tier = PAID_TIERS.find((candidate) => candidate.plan === form?.get("tier"));
-  if (!tier) return badRequest("Please pick a guest tier.");
-  if (event.plan !== "free") return badRequest("Only a free event can upgrade here.");
+  const tier = upgradeOffers(event.plan).find((offer) => offer.plan === form?.get("tier"));
+  if (!tier) return badRequest("Please pick a guest tier above this event’s plan.");
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const params = new URLSearchParams({
     mode: "payment",
@@ -96,7 +113,7 @@ export async function startCheckout(request: Request, env: Env, event: OwnedEven
     "metadata[plan]": tier.plan,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "usd",
-    "line_items[0][price_data][unit_amount]": String(tier.cents),
+    "line_items[0][price_data][unit_amount]": String(tier.due),
     "line_items[0][price_data][product_data][name]": `Photo event for up to ${tier.guests} guests`,
   });
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {

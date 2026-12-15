@@ -200,7 +200,7 @@ describe("the Stripe webhook", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
     expect(page).toContain("Paid · 11 of 25 guests");
     expect(page).not.toContain("Held for you");
-    expect(page).not.toContain('id="upgrade"');
+    expect(page).not.toContain('<span class="title">Up to 25 guests</span>');
   });
 
   it("rejects a webhook with a missing, wrong or stale signature, and changes nothing", async () => {
@@ -277,5 +277,78 @@ describe("the Stripe webhook", () => {
     expect(await heldOf(twentySixth)).toBe(1);
     expect((await sendWebhook(paidWebhook(id, "guests_50"))).status).toBe(204);
     expect(await heldOf(twentySixth)).toBe(0);
+  });
+});
+
+async function setPlan(id: number, plan: string) {
+  await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
+}
+
+function tiersOn(page: string) {
+  return [...page.matchAll(/<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g)].map((m) => [m[1], m[2]]);
+}
+
+describe("upgrading a paid event", () => {
+  it("offers only the bigger tiers, each priced at the difference", async () => {
+    const { id, host } = await createFreeEvent("paid-tiers@example.com");
+    await setPlan(id, "guests_25");
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(page).toContain('id="upgrade"');
+    expect(page).toContain("From $5.00");
+    expect(tiersOn(page)).toEqual([
+      ["50", "$5.00"],
+      ["100", "$15.00"],
+      ["250", "$42.50"],
+      ["500", "$67.50"],
+    ]);
+  });
+
+  it("charges only the difference at checkout, then moves the event up and releases held photos", async () => {
+    const { id, host } = await createFreeEvent("paid-difference@example.com");
+    await setPlan(id, "guests_25");
+    const guests = Array.from({ length: 26 }, () => crypto.randomUUID());
+    for (const [i, gid] of guests.entries()) {
+      await env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, gid, Date.now() + i).run();
+    }
+    const heldId = crypto.randomUUID();
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, held) VALUES (?, ?, 'G', 'image/jpeg', ?, ?, 1)")
+      .bind(heldId, id, Date.now(), guests[25]!)
+      .run();
+
+    const spy = stubStripe();
+    const res = await upgrade(id, host, "guests_100");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(CHECKOUT_URL);
+    const sent = new URLSearchParams(String(spy.mock.calls[0]![1]!.body));
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("1500");
+    expect(sent.get("metadata[plan]")).toBe("guests_100");
+    expect(await planOf(id)).toBe("guests_25");
+    expect(await heldOf(heldId)).toBe(1);
+
+    expect((await sendWebhook(paidWebhook(id, "guests_100"))).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_100");
+    expect(await heldOf(heldId)).toBe(0);
+  });
+
+  it("refuses the current tier or a smaller one without calling Stripe", async () => {
+    const { id, host } = await createFreeEvent("paid-same@example.com");
+    await setPlan(id, "guests_50");
+    const spy = stubStripe();
+    for (const tier of ["guests_25", "guests_50"]) {
+      expect((await upgrade(id, host, tier)).status, tier).toBe(400);
+    }
+    expect(spy).not.toHaveBeenCalled();
+    expect(await planOf(id)).toBe("guests_50");
+  });
+
+  it("offers no upgrade on a 500-guest event", async () => {
+    const { id, host } = await createFreeEvent("paid-top@example.com");
+    await setPlan(id, "guests_500");
+    const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(page).not.toContain('id="upgrade"');
+    expect(page).not.toContain('id="upgrade-sheet"');
+    const spy = stubStripe();
+    expect((await upgrade(id, host, "guests_500")).status).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
   });
 });
