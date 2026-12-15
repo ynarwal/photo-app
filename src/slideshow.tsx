@@ -2,8 +2,7 @@ import { findEvent, guestId } from "./access";
 import { isRevealed, parseReveal, revealWaitingPage, seesEveryone } from "./reveal";
 import { clientScriptUrl } from "./client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_PRELOAD, WRAPPER_FONT_STACK } from "./fonts";
-import { raw } from "hono/html";
-import { SHARE_ORIGIN, notFound, qrSvg } from "./html";
+import { DOCTYPE, SHARE_ORIGIN, notFound, qrSvg, raw, styleText } from "./html";
 import { renderPage } from "./layout";
 import { WRAPPERS, parseWrapper, type Wrapper } from "./wrapper";
 
@@ -105,7 +104,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
   const albums = p.albums ?? [];
   return renderPage(
     <>
-      {raw("<!DOCTYPE html>")}
+      {raw(DOCTYPE)}
       <html lang="en" data-base={p.base} data-sample-ids={p.samplePhotoIds?.join(",")}>
         <head>
           <meta charset="utf-8" />
@@ -114,7 +113,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.name}</title>
           {raw(WRAPPER_FONT_PRELOAD)}
-          <style>{raw(styles)}</style>
+          <style>{raw(styleText(styles))}</style>
         </head>
         <body>
           <div id="stage">

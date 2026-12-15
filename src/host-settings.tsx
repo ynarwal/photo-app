@@ -1,7 +1,6 @@
-import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PALETTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "./icons";
-import { formatEventDate } from "./html";
+import { formatEventDate, raw, type SafeHtml } from "./html";
 import { SheetHeader } from "./layout";
 import { ChallengeSection } from "./challenges";
 import { RevealForm, RevealTime, parseReveal } from "./reveal";
@@ -13,7 +12,7 @@ import type { OwnedEvent } from "./host";
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 
-function SettingRow({ sheet, icon, title, value, id, destructive }: { sheet: string; icon: string; title: string; value: Child; id?: string; destructive?: boolean }) {
+function SettingRow({ sheet, icon, title, value, id, destructive }: { sheet: string; icon: SafeHtml; title: string; value: Child; id?: string; destructive?: boolean }) {
   return (
     <button type="button" class={destructive ? "secondary setting-row destructive" : "secondary setting-row"} data-sheet={sheet} id={id}>
       {raw(icon)}

@@ -1,6 +1,6 @@
 import { NameForm, SORTS, type Sort } from "./event-sheets";
 import { eventHost } from "./auth";
-import { badRequest, formatEventDate, manifestResponse, notFound } from "./html";
+import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound } from "./html";
 import { joinScreen, loadJoinDetails } from "./join";
 import { guestHead, parseWrapper, themeColor } from "./wrapper";
 import type { Child } from "hono/jsx";
@@ -19,14 +19,9 @@ export const UPLOAD_FAILED_PATH_PATTERN = /^\/e\/([^/]+)\/upload-failed$/;
 export const EVENT_MANIFEST_PATH_PATTERN = /^\/e\/([^/]+)\/manifest\.webmanifest$/;
 export const EVENT_PATH_PATTERN = /^\/e\/([^/]+)(\/name|\/photos)?$/;
 
-// Components become a string only where authPage or the inline script needs markup.
-function markup(node: unknown): string {
-  return String(node);
-}
-
 async function namePrompt(request: Request, env: Env, event: OpenEvent, value = "", error = "", status = 200): Promise<Response> {
   const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
-  const form = markup(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
+  const form = await componentHtml(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
   return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
 }
 

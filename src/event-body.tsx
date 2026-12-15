@@ -1,9 +1,8 @@
-import { raw } from "hono/html";
 import { CAMERA_PLUS_ICON, CLOSE_ICON } from "./icons";
 import { Viewer } from "./event-viewer";
 import { NameForm, Sheets, type Sort } from "./event-sheets";
 import { clientScriptUrl } from "./client-scripts";
-import { SHARE_ORIGIN, trusted, qrSvg } from "./html";
+import { SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "./html";
 import { guestHead } from "./wrapper";
 import type { Child } from "hono/jsx";
 import { Layout } from "./layout";
@@ -22,11 +21,7 @@ export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
 export type AlbumRow = { id: number; name: string };
 
-const ICON_SPRITE =
-  '<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">' +
-  '<symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol>' +
-  '<symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>' +
-  "</svg>";
+const ICON_SPRITE = safeHtml`<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol><symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol></svg>`;
 
 const SKIP_TO_PHOTOS = trusted(
   "var t=document.querySelector('#grid button.open');if(t){event.preventDefault();t.focus();}",
@@ -97,7 +92,7 @@ function HostQrSheet({ link }: { link: string }) {
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
 export function EventShell({ event, children }: { event: EventRow; children?: Child }) {
   return (
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw("@view-transition { navigation: auto; }")}</style><style>{raw(CHALLENGE_STRIP_CSS)}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style><style>{raw(styleText(CHALLENGE_STRIP_CSS))}</style></>}>
       {children}
     </Layout>
   );

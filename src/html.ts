@@ -1,14 +1,52 @@
 import qrcode from "qrcode-generator";
+import { raw as honoRaw } from "hono/html";
 import { WRAPPER_FONT_BASE64 } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import { clientScriptUrl } from "./client-scripts";
 import { NOT_FOUND_PAGE, OFFLINE_PAGE } from "./pages/not-found";
 
-export function qrSvg(text: string): string {
+declare const SAFE_HTML: unique symbol;
+// Markup the app wrote itself, with any event or guest text escaped. Only this reaches `raw`.
+export type SafeHtml = string & { readonly [SAFE_HTML]: true };
+
+// The app's only way to put markup into a page unescaped.
+export function raw(markup: SafeHtml) {
+  return honoRaw(markup);
+}
+
+// The literal parts are the app's own markup. Each value must be SafeHtml already, so text goes through escapeHtml first.
+export function safeHtml(strings: TemplateStringsArray, ...values: SafeHtml[]): SafeHtml {
+  let markup = strings[0] ?? "";
+  values.forEach((value, i) => {
+    markup += value + (strings[i + 1] ?? "");
+  });
+  return markup as SafeHtml;
+}
+
+export function escapeHtml(text: string): SafeHtml {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as SafeHtml;
+}
+
+// Inside <style> only "</style" ends the element, so "</" is written as the CSS escape "<\/".
+export function styleText(css: string): SafeHtml {
+  return css.replaceAll("</", "<\\/") as SafeHtml;
+}
+
+type HonoHtml = ReturnType<typeof honoRaw>;
+
+// Hono has already escaped every value inside a rendered component.
+export async function componentHtml(node: HonoHtml | Promise<HonoHtml>): Promise<SafeHtml> {
+  return String(await node) as SafeHtml;
+}
+
+export const DOCTYPE = safeHtml`<!DOCTYPE html>`;
+
+// The text is drawn as the code's squares, never written out.
+export function qrSvg(text: string): SafeHtml {
   const qr = qrcode(0, "M");
   qr.addData(text);
   qr.make();
-  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+  return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) as SafeHtml;
 }
 
 export const APP_NAME = "Photos";
@@ -30,19 +68,19 @@ self.addEventListener("fetch", (event) => {
 `;
 
 // `wrapperColour` is an event's own colour (null for cobalt, which keeps the app's theme).
-export function installHead(manifestHref: string, wrapperColour: string | null = null): string {
+export function installHead(manifestHref: string, wrapperColour: string | null = null): SafeHtml {
   const themes = wrapperColour
-    ? `<meta name="theme-color" content="${wrapperColour}">`
-    : `<meta name="theme-color" content="${THEME_LIGHT}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${THEME_DARK}" media="(prefers-color-scheme: dark)">`;
-  return `${themes}<script type="module" src="${clientScriptUrl("offline")}"></script><link rel="manifest" href="${manifestHref}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+    ? safeHtml`<meta name="theme-color" content="${escapeHtml(wrapperColour)}">`
+    : safeHtml`<meta name="theme-color" content="${escapeHtml(THEME_LIGHT)}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${escapeHtml(THEME_DARK)}" media="(prefers-color-scheme: dark)">`;
+  return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 }
 
 // Link-preview tags. The image is always the static app image, never an event photo.
-export function previewTags(title: string, description: string): string {
+export function previewTags(title: string, description: string): SafeHtml {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
-  const image = `${SHARE_ORIGIN}/preview.png`;
-  return `<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
+  const image = escapeHtml(`${SHARE_ORIGIN}/preview.png`);
+  return safeHtml`<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
 }
 
 export function html(body: string, status = 200): Response {
@@ -126,10 +164,6 @@ export async function withSecurityHeaders(response: Response): Promise<Response>
   for (const [name, value] of Object.entries(HTML_SECURITY_HEADERS)) secured.headers.set(name, value);
   secured.headers.set("content-security-policy", await contentSecurityPolicy(page));
   return secured;
-}
-
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 export const SHARE_ORIGIN = "https://photos.ynarwal.com";

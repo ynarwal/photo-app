@@ -2,7 +2,7 @@ import { SheetHeader } from "./layout";
 import type { EventRow } from "./expiry";
 import type { OwnedEvent } from "./host";
 import { WRAPPER_FONT_PRELOAD } from "./fonts";
-import { badRequest, installHead, previewTags } from "./html";
+import { badRequest, installHead, previewTags, safeHtml, styleText, type SafeHtml } from "./html";
 
 export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
 
@@ -40,9 +40,9 @@ html dialog.sheet input[type="radio"] { accent-color: var(--print-white); }
 }`;
 }
 
-export function wrapperStyle(wrapper: Wrapper): string {
+export function wrapperStyle(wrapper: Wrapper): SafeHtml {
   const css = wrapperCss(wrapper);
-  return css ? `<style>${css}</style>` : "";
+  return css ? safeHtml`<style>${styleText(css)}</style>` : safeHtml``;
 }
 
 export function themeColor(wrapper: Wrapper): string | null {
@@ -50,12 +50,13 @@ export function themeColor(wrapper: Wrapper): string | null {
 }
 
 // Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles.
-export const NOINDEX_TAG = `<meta name="robots" content="noindex, nofollow">`;
+export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
 
-export function guestHead(event: EventRow): string {
+export function guestHead(event: EventRow): SafeHtml {
   const wrapper = parseWrapper(event.wrapper);
   const preview = previewTags(event.name, `Add your photos to ${event.name}`);
-  return NOINDEX_TAG + installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper)) + preview + WRAPPER_FONT_PRELOAD + wrapperStyle(wrapper);
+  const install = installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper));
+  return safeHtml`${NOINDEX_TAG}${install}${preview}${WRAPPER_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
 }
 
 export const WRAPPER_CSS = `

@@ -1,7 +1,6 @@
-import { raw } from "hono/html";
 import { CHECK_ICON, CLOCK_ICON } from "./icons";
 import { HEART, STAR } from "./event-viewer";
-import { formatCount } from "./html";
+import { formatCount, raw } from "./html";
 import type { EventRow } from "./expiry";
 import { downloadName } from "./photos";
 import type { PhotoRow } from "./event-grid";

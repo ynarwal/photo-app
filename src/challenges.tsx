@@ -1,7 +1,6 @@
-import { raw } from "hono/html";
 import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "./icons";
 import type { OwnedEvent } from "./host";
-import { badRequest, notFound } from "./html";
+import { badRequest, notFound, raw } from "./html";
 
 const CHALLENGES_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges$/;
 const CHALLENGE_PATH_PATTERN = /^\/host\/events\/(\d+)\/challenges\/(\d+)\/(up|down|remove)$/;
