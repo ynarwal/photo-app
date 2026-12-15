@@ -6,8 +6,8 @@ import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { emailHostAtLimits } from "../../plans";
-import { attachmentHeader, slug } from "../../photos";
-import { zipStream, type ZipEntry } from "../../zip";
+import { attachmentHeader, slug } from "../../core/photos";
+import { zipStream, type ZipEntry } from "../../core/zip";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./views";
 import { deleteMessage, findVoiceType, loadMessages, messageExists, readVoice, saveNote, saveVoice, type AudioType, type Message, type Note, type Voice } from "./queries";
 

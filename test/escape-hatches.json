@@ -173,6 +173,9 @@
     "non-null-assertion": 8,
     "unchecked-d1-row": 9
   },
+  "src/core/zip.ts": {
+    "non-null-assertion": 22
+  },
   "src/demo.tsx": {
     "as-cast": 1,
     "non-null-assertion": 2,
@@ -277,8 +280,5 @@
   "src/wrapper.tsx": {
     "as-cast": 1,
     "raw-request-body": 1
-  },
-  "src/zip.ts": {
-    "non-null-assertion": 22
   }
 }

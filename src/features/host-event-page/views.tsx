@@ -1,5 +1,5 @@
 import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, NOTE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
-import { slug } from "../../photos";
+import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader, parseWrapper } from "../../core/layout";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { zipStream, type ZipEntry } from "../src/zip";
+import { zipStream, type ZipEntry } from "../src/core/zip";
 
 describe("zip prefetch", () => {
   it("opens the next entry while the current one is still streaming, and no further", async () => {

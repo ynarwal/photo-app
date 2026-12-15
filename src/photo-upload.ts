@@ -3,7 +3,7 @@ import { guestId, guestIdSetCookie } from "./core/event";
 import { findEvent } from "./core/queries";
 import { eventHost, actingName } from "./core/host-session";
 import { badRequest, notFound } from "./core/html";
-import { downloadName } from "./photos";
+import { downloadName } from "./core/photos";
 import { countGuest, countUploader, emailHostAtLimits } from "./plans";
 
 export const KNOWN_PHOTO_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/known$/;

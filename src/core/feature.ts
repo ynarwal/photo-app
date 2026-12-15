@@ -1,7 +1,7 @@
 import type { Hono } from "hono";
 import type { EventRow } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
-import type { ZipEntry } from "../zip";
+import type { ZipEntry } from "./zip";
 
 export type AppEnv = { Bindings: Env };
 

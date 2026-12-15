@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { crc32 } from "../src/zip";
+import { crc32 } from "../src/core/zip";
 
 function slowCrc32(data: Uint8Array): number {
   let c = 0xffffffff;

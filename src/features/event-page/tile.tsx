@@ -2,7 +2,7 @@ import { CHECK_ICON, CLOCK_ICON } from "../../icons";
 import { HEART, STAR } from "./viewer";
 import { formatCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
-import { downloadName } from "../../photos";
+import { downloadName } from "../../core/photos";
 import type { PhotoRow } from "./page";
 
 function likeLabel(name: string, count: number): string {

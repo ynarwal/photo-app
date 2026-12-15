@@ -2,7 +2,7 @@ import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { expirySheet } from "../../expiry";
 import { SORTS, SORT_LABELS, type PageProps } from "./page";
 import { SHARE_ORIGIN, raw } from "../../core/html";
-import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../zip";
+import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../core/zip";
 
 export function NameForm({ event, value, error, button, autofocus, showPrivacy }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean; showPrivacy?: boolean }) {
   return (

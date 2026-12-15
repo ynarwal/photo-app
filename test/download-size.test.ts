@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { UNKNOWN_PHOTO_BYTES, downloadSummary, formatBytes } from "../src/zip";
+import { UNKNOWN_PHOTO_BYTES, downloadSummary, formatBytes } from "../src/core/zip";
 
 const ORIGIN = "https://example.com";
 const MB = 1024 * 1024;

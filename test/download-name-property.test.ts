@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { attachmentHeader, downloadName, slug } from "../src/photos";
+import { attachmentHeader, downloadName, slug } from "../src/core/photos";
 
 const RUNS = 3000;
 const SEED = 1105;

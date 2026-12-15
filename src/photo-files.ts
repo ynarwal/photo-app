@@ -1,4 +1,4 @@
-import { zipLength, zipStream, type ZipEntry } from "./zip";
+import { zipLength, zipStream, type ZipEntry } from "./core/zip";
 import { SELECTION_MAX } from "./features/event-page";
 import { guestId, EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "./core/event";
 import { findEvent, takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "./core/queries";
@@ -6,7 +6,7 @@ import { eventHost } from "./core/host-session";
 import { notFound } from "./core/html";
 import type { ZipFiles } from "./core/feature";
 import { isRevealed, parseReveal, seesEveryone, type RevealColumns } from "./reveal";
-import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./photos";
+import { EXTENSIONS, attachmentHeader, downloadName, slug } from "./core/photos";
 
 export const PHOTO_FILE_PATH_PATTERN = /^\/e\/([^/]+)\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 export const ZIP_PATH_PATTERN = /^\/e\/([^/]+)\/photos\.zip$/;
