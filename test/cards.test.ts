@@ -159,4 +159,16 @@ describe("print kit instruction line", () => {
     expect((await saveLine("x".repeat(60))).status).toBe(303);
     await saveLine("");
   });
+
+  it("sends the host back to the layout and paper they were on, or to the cards", async () => {
+    const back = async (fields: Record<string, string>) => {
+      const body = new URLSearchParams({ line: "", ...fields });
+      const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}/kit-line`, { method: "POST", headers: { cookie: COOKIE, "content-type": "application/x-www-form-urlencoded" }, body, redirect: "manual" });
+      return res.headers.get("location");
+    };
+    expect(await back({ layout: "a4", paper: "letter" })).toBe(`/host/events/${id}/cards?layout=a4&paper=letter`);
+    expect(await back({ layout: "tent", paper: "a4" })).toBe(`/host/events/${id}/cards?layout=tent`);
+    expect(await back({ layout: "poster", paper: "letter" })).toBe(`/host/events/${id}/cards?layout=a6&paper=letter`);
+    expect(await back({})).toBe(`/host/events/${id}/cards?layout=a6`);
+  });
 });
