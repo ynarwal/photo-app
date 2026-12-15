@@ -99,8 +99,8 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/stats/views.tsx`: the stats card on the host event page.
 - `src/features/slideshow/index.ts`: the slideshow feature, and the page builder the sample event reuses.
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
-- `src/features/slideshow/queries.ts`: the photo feed and album rows the slideshow reads.
-- `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen.
+- `src/features/slideshow/queries.ts`: the photo feed, album rows and logo the slideshow reads.
+- `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, with the event's logo when it has one.
 - `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
 - `src/features/wrapper/routes.ts`: saving the band colour the host picks.
 - `src/features/wrapper/queries.ts`: the D1 update for the band colour.

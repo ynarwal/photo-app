@@ -112,6 +112,29 @@ describe("the band logo", () => {
     expect(hostPage).toContain(`action="/host/events/${id}/logo"`);
   });
 
+  it("shows a paid event's logo on its slideshow's waiting screen, join card and QR card", async () => {
+    const token = "16".repeat(16);
+    const id = await addEvent(token, "guests_25");
+    await uploadLogo(id, pngFile());
+    const logo = await storedLogo(id);
+    const page = await (await get(`/e/${token}/slideshow`)).text();
+    const img = `<img class="logo" src="/e/${token}/logo/${logo}" alt="">`;
+    expect(page.split(img)).toHaveLength(4);
+    const between = (start: string, end: string) => page.slice(page.indexOf(start), page.indexOf(end));
+    expect(between('<div id="empty"', 'id="highlights-fallback"')).toContain(img);
+    expect(between('<div id="join"', 'id="card"')).toContain(img);
+    expect(between('<div id="card"', 'id="controls"')).toContain(img);
+  });
+
+  it("leaves the logo off the slideshow of a paid event without one", async () => {
+    const token = "17".repeat(16);
+    await addEvent(token, "guests_25");
+    const page = await (await get(`/e/${token}/slideshow`)).text();
+    expect(page).toContain('<div id="join">');
+    expect(page).not.toContain('class="logo"');
+    expect(page).not.toContain("/logo/");
+  });
+
   it("refuses files that aren't a PNG, JPEG, WebP or GIF image", async () => {
     const id = await addEvent("15".repeat(16), "guests_25");
     const svg = new File(["<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>"], "logo.svg", { type: "image/svg+xml" });

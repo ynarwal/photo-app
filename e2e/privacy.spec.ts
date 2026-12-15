@@ -257,9 +257,17 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
   const benList = (await (await request.get(`${benPath}/slideshow/photos`)).json()) as { ids: string[] };
   expect(benList.ids).toEqual([benPhoto]);
 
+  const anaLogo = randomBytes(16).toString("hex");
+  const benLogo = randomBytes(16).toString("hex");
+  runSql(`UPDATE events SET logo = '${anaLogo}' WHERE share_token = '${anaPath.split("/").pop()}'`);
+  runSql(`UPDATE events SET logo = '${benLogo}' WHERE share_token = '${benPath.split("/").pop()}'`);
+
   await ana.goto(`${anaPath}/slideshow`);
   await expect(ana.getByText("Waiting for photos")).toBeVisible();
   await expect(ana.locator("#stage img.on")).toHaveCount(0);
+  await expect(ana.locator("#empty .logo")).toHaveAttribute("src", `${anaPath}/logo/${anaLogo}`);
   expect(await ana.content()).not.toContain(benPhoto);
+  expect(await ana.content()).not.toContain(benLogo);
+  expect((await request.get(`${anaPath}/logo/${benLogo}`)).status()).toBe(404);
   expect((await request.get(`/e/${randomBytes(16).toString("hex")}/slideshow/photos`)).status()).toBe(404);
 });

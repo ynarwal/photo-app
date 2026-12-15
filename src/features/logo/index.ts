@@ -3,7 +3,7 @@ import { hasPaidFeatures } from "../../core/event";
 import { routes } from "./routes";
 import { LOGO_CSS, LogoRow, LogoSheet } from "./views";
 
-export { BAND_LOGO_CSS, BandLogo } from "./views";
+export { BAND_LOGO_CSS, BandLogo, logoUrl } from "./views";
 
 // A free event gets no logo setting; the upload route refuses it too.
 export const logo: Feature = {

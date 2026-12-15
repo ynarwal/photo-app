@@ -7,7 +7,8 @@ import { parseWrapper } from "../../core/layout";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
 import { revealWaitingPage } from "../reveal";
-import { findAnchor, loadAlbums, loadFeed } from "./queries";
+import { logoUrl } from "../logo";
+import { findAnchor, loadAlbums, loadFeed, loadLogo } from "./queries";
 import { slideshowDocument } from "./views";
 
 export const routes = new Hono<AppEnv>();
@@ -39,6 +40,7 @@ async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   const hint = event.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   const reveal = parseReveal(event);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
-  const albums = await loadAlbums(env, event.id);
-  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums });
+  const [albums, logo] = await Promise.all([loadAlbums(env, event.id), loadLogo(env, event.id)]);
+  const logoSrc = logo ? logoUrl(event.share_token, logo) : null;
+  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums, logoSrc });
 }
