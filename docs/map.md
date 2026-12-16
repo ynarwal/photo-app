@@ -53,6 +53,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-photos.tsx`: the drawn sample photos the demo event shows.
+- `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
+- `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
+- `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
+- `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles.
+- `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows, their count for the event page's batch, and the voice recordings in R2.
@@ -62,7 +67,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
-- `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
+- `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
@@ -127,8 +132,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
 - `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
 - `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, its styles for the site's stylesheet, the page, limits and sort options the sample event and the photo routes reuse, and the setter that hands `guestEvent` the page's parts.
-- `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest, upload failure reports and guest faces.
-- `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, along with the statements its parts add, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details, upload failures and face opt-ins.
+- `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest and upload failure reports.
+- `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, along with the statements its parts add, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details and upload failures.
 - `src/features/event-page/page.ts`: the props the guest page is built from, the styles its parts add, and the sort options, tabs and paging cursors the photo grid is read with.
 - `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
 - `src/features/event-page/header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
@@ -218,4 +223,5 @@ Browser code that several features share, and `offline.ts`, the page script ever
 
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
+- `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files, comments on or labels `ready` their "Flaky e2e test" issues.
 - `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.

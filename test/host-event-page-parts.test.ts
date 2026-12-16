@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { HostEventPageParts } from "../src/core/feature";
 import { findOwnedEvent, type OwnedEvent } from "../src/core/queries";
 import { challenges } from "../src/features/challenges";
+import { faces } from "../src/features/faces";
 import { renderHostEventPage } from "../src/features/host-event-page/routes";
 import { invites } from "../src/features/invites";
 import { logo } from "../src/features/logo";
@@ -139,6 +140,23 @@ describe("host event page parts", () => {
     expect(String(part.sheetAfterJoin!(beforePricing))).toContain('<form method="post" action="/host/events/');
     expect(part.settingAfterJoin!(free)).toBeNull();
     expect(part.sheetAfterJoin!(free)).toBeNull();
+  });
+
+  it("lets faces add its row before Just me and its sheet before the Just me sheet, except for a Just me event", async () => {
+    const event = await makeEvent("free");
+    const justMe = await makeEvent("free", { justMe: true });
+    const part = faces.hostEventPage!;
+    const render = async (parts: HostEventPageParts[]) => (await renderHostEventPage(new Request(`https://example.com/host/events/${event.id}`), env, event, parts)).text();
+
+    expect(String(part.settingBeforeJustMe!(event))).toContain('<span class="value">Off</span>');
+    expect(String(part.sheetBeforeJustMe!(event))).toContain(`<form method="post" action="/host/events/${event.id}/faces" class="faces">`);
+    expect(part.settingBeforeJustMe!(justMe)).toBeNull();
+    expect(part.sheetBeforeJustMe!(justMe)).toBeNull();
+    expect(await render(PARTS)).not.toContain("faces-sheet");
+    const html = await render([...PARTS, part]);
+    expect(html.indexOf('data-sheet="faces-sheet"')).toBeLessThan(html.indexOf('data-sheet="just-me-sheet"'));
+    expect(html.indexOf('<dialog id="faces-sheet"')).toBeLessThan(html.indexOf('<dialog id="just-me-sheet"'));
+    expect(html.indexOf('<dialog id="faces-sheet"')).toBeGreaterThan(0);
   });
 
   it("lets plans add the upgrade card and sheet, opening the sheet from the upgrade link and noting a payment back from Checkout", async () => {

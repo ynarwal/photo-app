@@ -6,7 +6,7 @@ import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
-import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
+import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal, type Reveal } from "../../core/reveal";
 import { NameForm } from "./sheets";
@@ -14,14 +14,13 @@ import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
 import { Tile } from "./tile";
 import { PAGE_SIZE, PAGE_SIZE_MAX, SORTS, nextCursor, parseCursor, parseLimit, parseTab, partsCss, type Cursor, type PageProps, type Sort, type Tab } from "./page";
-import { hasFacesEnabled, loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure, saveFaceOptin } from "./queries";
+import { loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure } from "./queries";
 
 export const routes = new Hono<AppEnv>();
 
 routes.get("/", eventGate(), (c) => withServerTiming(() => showEvent(c.req.raw, c.env, c.var.event, c.var.eventPageParts)));
 routes.post("/name", eventGate(), (c) => withServerTiming(() => submitName(c.req.raw, c.env, c.var.event)));
 routes.get("/manifest.webmanifest", eventGate({ password: false }), (c) => eventManifest(c.var.event));
-routes.post("/faces", eventGate(), (c) => setGuestFaces(c.req.raw, c.env, c.var.event));
 routes.post("/upload-failed", eventGate(), (c) => reportUploadFailure(c.env, c.var.event));
 
 async function withServerTiming(respond: () => Promise<Response>): Promise<Response> {
@@ -114,7 +113,6 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
     uploaders: data.uploaders.map((u) => ({ name: u.guest_name, count: u.n })),
     eventDate: formatEventDate(event.event_date),
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
-    faces: { enabled: data.faces?.enabled === 1, opted: data.faces?.opted === 1 },
     viewOnly: welcome?.just_me === 1 && !isHost,
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     hasHiddenPhotos: !revealed && data.othersCount > 0,
@@ -123,6 +121,7 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
     logos: spots.flatMap((spot) => spot.logo ?? []),
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: spots.flatMap((spot) => spot.strip ?? []),
+    settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
   };
@@ -173,16 +172,5 @@ function eventManifest(event: OpenEvent): Response {
 
 async function reportUploadFailure(env: Env, event: OpenEvent): Promise<Response> {
   await recordUploadFailure(env, event.id);
-  return new Response(null, { status: 204 });
-}
-
-async function setGuestFaces(request: Request, env: Env, event: OpenEvent): Promise<Response> {
-  if (!(await hasFacesEnabled(env, event.id))) return notFound();
-  const gid = guestId(request, event.share_token);
-  if (!gid) return badRequest("Open the event page first.", 403);
-  const data: unknown = await request.json().catch(() => null);
-  const optin = data && typeof data === "object" && "optin" in data ? data.optin : null;
-  if (typeof optin !== "boolean") return badRequest("Say whether to opt in.");
-  await saveFaceOptin(env, event.id, gid, optin);
   return new Response(null, { status: 204 });
 }

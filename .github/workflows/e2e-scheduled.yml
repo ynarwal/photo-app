@@ -70,11 +70,13 @@ jobs:
       - run: npx playwright test --shard=${{ matrix.shard }}/8 --retries=1 --reporter=list,blob
         env:
           WRANGLER_SEND_METRICS: "false"
-      - if: failure()
+      # Also after a pass, so a test that passed only on its retry keeps the failed attempt's trace.
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: e2e-traces-${{ matrix.shard }}
           path: test-results/
+          if-no-files-found: ignore
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
@@ -160,6 +162,14 @@ jobs:
             closed=$((closed + 1))
           done < open-failures.tsv
           echo "Closed $closed issues."
+
+      - if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BOT: ${{ vars.FACTORY_BOT }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/flaky-tests.ts results.json "$REPO" "$BOT" "$RUN_URL"
 
       - if: steps.merge.outputs.reports != '8'
         env:

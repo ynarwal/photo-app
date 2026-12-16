@@ -34,7 +34,6 @@ export type PageProps = {
   uploaders: { name: string; count: number }[];
   eventDate: string;
   welcome: { note: string | null; signature: string | null; cover: string | null };
-  faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
   shareable: boolean;
   hasHiddenPhotos: boolean;
@@ -43,6 +42,7 @@ export type PageProps = {
   logos: Child[];
   tabs: Child[];
   strips: Child[];
+  settingsInYourName: Child[];
   sections: Child[];
   sheetsAfterYourName: Child[];
   total: number;

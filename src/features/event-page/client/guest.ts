@@ -681,18 +681,6 @@ window.viewerHost = {
 };
 selectAlbum(location.hash.startsWith("#album-") ? location.hash.slice("#album-".length) : "");
 
-// Face opt-in, present only when the host turned faces on and the guest has a name
-const optinSwitch = document.getElementById("optin-switch") as HTMLInputElement | null;
-optinSwitch?.addEventListener("change", async () => {
-  const want = optinSwitch.checked;
-  const status = byId("optin-status");
-  status.textContent = "";
-  const res = await fetch(`/e/${TOKEN}/faces`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ optin: want }) }).catch(() => null);
-  if (res && res.ok) return;
-  optinSwitch.checked = !want;
-  status.textContent = "Couldn’t save your choice. Try again.";
-});
-
 const offerDigest = setUpDigest(TOKEN);
 
 // Uploads

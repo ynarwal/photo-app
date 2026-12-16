@@ -28,10 +28,6 @@ export async function coverPhotoIds(env: Env, eventId: number, limit: number, of
   return rows.map((row) => row.id);
 }
 
-export async function saveFaces(env: Env, eventId: number, enabled: number): Promise<void> {
-  await env.DB.prepare("UPDATE events SET faces_enabled = ? WHERE id = ?").bind(enabled, eventId).run();
-}
-
 export async function saveJustMe(env: Env, eventId: number, justMe: number): Promise<void> {
   await env.DB.prepare("UPDATE events SET just_me = ? WHERE id = ?").bind(justMe, eventId).run();
 }

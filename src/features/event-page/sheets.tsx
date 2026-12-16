@@ -51,17 +51,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
             Invite someone
           </button>
         ) : null}
-        {name && p.faces.enabled ? (
-          <>
-            <label class="switch-row" id="optin-row">
-              <span>
-                Find photos I’m in<small>Your face will be matched in this event’s photos. Optional, and you can turn it off any time.</small>
-              </span>
-              <input type="checkbox" role="switch" id="optin-switch" checked={p.faces.opted} />
-            </label>
-            <p id="optin-status" role="status"></p>
-          </>
-        ) : null}
+        {name ? p.settingsInYourName : null}
       </dialog>
       {p.sheetsAfterYourName}
       <dialog id="download-sheet" class="sheet" aria-labelledby="download-title" data-count={p.download.n}>

@@ -1,5 +1,4 @@
 export const EVENT_PAGE_CSS = `
-#optin-row { margin-top: 16px; }
 button.open { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--raised); margin: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 button.open img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 figure[data-pending] { position: relative; }
