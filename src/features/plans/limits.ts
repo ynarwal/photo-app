@@ -1,6 +1,6 @@
 import { FROM_ADDRESS, emailBody, type EmailContent } from "../../core/email";
 import { SHARE_ORIGIN } from "../../core/html";
-import { claimLimitEmails, countAndRankGuest, type LimitEvent } from "./queries";
+import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
 
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
@@ -58,11 +58,29 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
   };
 }
 
-// Emails the host of a free event once when it reaches 8 guests and once when it passes 10. Call after counting a guest.
-// A failed send is dropped rather than failing the guest's upload.
+function pastTierEmail(event: TierLimitEvent): HostEmail {
+  return {
+    to: event.host_email,
+    subject: `New guests' photos at ${event.name} are being held for you`,
+    content: {
+      preheader: `${event.name} has passed its plan's ${event.guests} guests.`,
+      eventName: event.name,
+      wrapper: event.wrapper,
+      paragraphs: [
+        `More than ${event.guests} guests have now added photos or notes to "${event.name}". Your plan includes ${event.guests} guests.`,
+        "Nobody was turned away. Photos from the newer guests are held for you: only you can see them, along with the guest who took each one. Other guests can't see them yet.",
+        "Move up to a bigger plan from your phone and everyone sees every photo. You pay only the difference from what you've already paid.",
+      ],
+      button: upgradeButton(event),
+    },
+  };
+}
+
+// Emails the host of a free event once when it reaches 8 guests and once when it passes 10, and the host of a paid event
+// once each time it passes its tier's limit. Call after counting a guest. A failed send is dropped rather than failing the guest's upload.
 export async function emailHostAtLimits(env: Env, eventId: number): Promise<void> {
-  const { near, past } = await claimLimitEmails(env, eventId);
-  const emails = [...near.map(nearLimitEmail), ...past.map(pastLimitEmail)];
+  const { near, past, pastTier } = await claimLimitEmails(env, eventId);
+  const emails = [...near.map(nearLimitEmail), ...past.map(pastLimitEmail), ...pastTier.map(pastTierEmail)];
   for (const email of emails) {
     await fetch("https://api.resend.com/emails", {
       method: "POST",

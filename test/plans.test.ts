@@ -224,6 +224,57 @@ describe("event plans", () => {
     expect(sentTo(email)).toHaveLength(2);
   });
 
+  it("emails the host of a paid event once each time it passes its tier's limit", async () => {
+    const email = "plans-tier-emails@example.com";
+    const { id, token, host } = await createEvent(email);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    const addGuests = (from: number, to: number) =>
+      env.DB.batch(
+        Array.from({ length: to - from }, (_, i) =>
+          env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `seeded-${from + i}`, Date.now()),
+        ),
+      );
+    await addGuests(0, 24);
+    expect((await upload(token, guest(token, "Tier25"))).status).toBe(201);
+    expect((await upload(token, host)).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(0);
+
+    expect((await postNote(token, guest(token, "Tier26"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(1);
+    const mail = sentTo(email)[0]!;
+    expect(mail.subject).toBe("New guests' photos at Plan party are being held for you");
+    expect(mail.text).toContain("Your plan includes 25 guests.");
+    expect(mail.text).toContain("Nobody was turned away.");
+    expect(mail.text).toContain("Other guests can't see them yet.");
+    expect(mail.text).toContain("You pay only the difference");
+    expect(mail.html).toContain(`href="https://photos.ynarwal.com/host/events/${id}/upgrade"`);
+
+    expect((await upload(token, guest(token, "Tier27"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(1);
+
+    await env.DB.prepare("UPDATE events SET plan = 'guests_50' WHERE id = ?").bind(id).run();
+    await addGuests(27, 50);
+    expect((await upload(token, guest(token, "Tier51"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+    expect(sentTo(email)[1]!.text).toContain("Your plan includes 50 guests.");
+    expect((await upload(token, guest(token, "Tier52"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+  });
+
+  it("sends the paid tier email only once when two guests pass the limit together", async () => {
+    const email = "plans-tier-race@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    await env.DB.batch(
+      Array.from({ length: 25 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `race-${i}`, Date.now()),
+      ),
+    );
+    const results = await Promise.all([upload(token, guest(token, "RaceA")), upload(token, guest(token, "RaceB"))]);
+    for (const result of results) expect(result.status).toBe(201);
+    expect(sentTo(email)).toHaveLength(1);
+  });
+
   it("never emails the host of an event made before pricing about the limit", async () => {
     const email = "plans-old-emails@example.com";
     const token = crypto.randomUUID().replace(/-/g, "");

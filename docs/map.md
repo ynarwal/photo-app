@@ -84,7 +84,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/plans/routes.ts`: starting Stripe Checkout for a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails and moving an event up to a paid tier, releasing the photos that now fit.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
-- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit.
+- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit.
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.

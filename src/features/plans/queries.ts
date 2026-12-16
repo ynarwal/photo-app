@@ -1,5 +1,5 @@
 import { DAY_MS, EVENT_LIFETIME_MS, EVENT_WRAPPER, type Plan } from "../../core/event";
-import { FREE_LIMIT, NEAR_FREE_LIMIT, PAID_TIERS, type Tier } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, type Tier } from "./tiers";
 
 const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
 
@@ -31,12 +31,27 @@ function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_
   ).bind(eventId, minGuests, Date.now());
 }
 
-export async function claimLimitEmails(env: Env, eventId: number): Promise<{ near: LimitEvent[]; past: LimitEvent[] }> {
+export type TierLimitEvent = LimitEvent & { guests: number };
+
+// Remembers which tier was emailed, so the host hears once per tier and again only after moving up and outgrowing that one.
+function claimTierLimitEmail(env: Env, eventId: number) {
+  return env.DB.prepare(
+    `UPDATE events SET tier_limit_emailed_plan = plan WHERE id = ?1
+      AND tier_limit_emailed_plan IS NOT plan
+      AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1)
+        > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END
+      RETURNING id, name, wrapper, host_email,
+        CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END AS guests`,
+  ).bind(eventId, GUEST_LIMITS.guests_25, GUEST_LIMITS.guests_50, GUEST_LIMITS.guests_100, GUEST_LIMITS.guests_250, GUEST_LIMITS.guests_500);
+}
+
+export async function claimLimitEmails(env: Env, eventId: number): Promise<{ near: LimitEvent[]; past: LimitEvent[]; pastTier: TierLimitEvent[] }> {
   const [near, past] = await env.DB.batch<LimitEvent>([
     claimLimitEmail(env, eventId, "near_limit_emailed_at", NEAR_FREE_LIMIT),
     claimLimitEmail(env, eventId, "past_limit_emailed_at", FREE_LIMIT + 1),
   ]);
-  return { near: near!.results, past: past!.results };
+  const [pastTier] = await env.DB.batch<TierLimitEvent>([claimTierLimitEmail(env, eventId)]);
+  return { near: near!.results, past: past!.results, pastTier: pastTier?.results ?? [] };
 }
 
 export type Payment = { eventId: number; tier: Tier };
