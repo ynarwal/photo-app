@@ -67,18 +67,7 @@ small.pending svg { width: 18px; height: 18px; }
 #album-tools button { width: auto; margin: 0; min-height: 44px; padding: 4px 14px; font-size: 14px; }
 #toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #toolbar #tabs { padding: 0; max-width: 100%; }
-figure > button.like, figure > button.star { display: none; }
-button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 400; }
 svg.sprite { position: absolute; }
-button.like svg { width: 16px; height: 16px; }
-button.like[aria-pressed="true"] { color: var(--fg); }
-button.like[aria-pressed="true"] svg { fill: currentColor; animation: like-pop 200ms ease-out; }
-@keyframes like-pop { 50% { transform: scale(1.35); } }
-@media (prefers-reduced-motion: reduce) { button.like[aria-pressed="true"] svg { animation: none; } }
-button.star { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); }
-button.star svg { width: 16px; height: 16px; }
-button.star[aria-pressed="true"] { color: var(--fg); }
-button.star[aria-pressed="true"] svg { fill: currentColor; }
 #viewer .pill.star { color: var(--print-white); }
 #highlight-note { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--print-white); color: var(--ink); font-size: 14px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 5; }
 #highlight-note.show { opacity: 1; }
@@ -159,7 +148,6 @@ button.open img.thumb:not(.loaded) { opacity: 0; }
 button.open img.thumb.fade { transition: transform 0.1s, opacity 150ms ease-out; }
 button.open[aria-pressed="true"] img { transform: scale(0.88); }
 @media (prefers-reduced-motion: reduce) { button.open img, button.open img.thumb.fade { transition: none; } }
-body.selecting figure button.like, body.selecting figure button.star { display: none; }
 @media (pointer: fine) {
   #grid button.open { cursor: zoom-in; }
   body.selecting #grid button.open { cursor: default; }
