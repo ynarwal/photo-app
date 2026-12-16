@@ -47,7 +47,12 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
+          MERGED_FACTORY_BODY: ${{ github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'factory/issue-') && github.event.pull_request.body || '' }}
         run: |
+          partly_built=$(sed -nE 's/^Part of #([0-9]+)\r?$/\1/p' <<<"$MERGED_FACTORY_BODY" | tail -n 1)
+          if [ -n "$partly_built" ]; then
+            gh issue edit "$partly_built" --repo "$REPO" --remove-label in-progress --add-label ready
+          fi
           in_flight=$(gh pr list --repo "$REPO" --label factory --state open --json number,labels --jq '[.[] | select(all(.labels[]; .name != "needs-human"))] | length')
           if [ "$in_flight" != "0" ]; then
             echo "A factory pull request is already open, waiting for it."
