@@ -104,6 +104,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
 - `src/features/reveal/queries.ts`: saving the event's reveal setting.
 - `src/features/reveal/views.tsx`: the host's reveal form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
+- `src/features/reveal/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/features/stats/index.ts`: the stats feature: the event's counts and the stats card, which the host event page loads and places itself, since its header shows the same counts. No routes of its own.
 - `src/features/stats/queries.ts`: counting an event's photos, guests, likes, comments, top uploaders, busy hours, time to first upload and failed uploads.
 - `src/features/stats/views.tsx`: the stats card on the host event page.
@@ -161,7 +162,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
 - `src/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
-- `src/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
 - `src/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
