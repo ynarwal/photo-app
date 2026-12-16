@@ -31,6 +31,9 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
+      issues: write
     concurrency:
       group: builder
       cancel-in-progress: false
@@ -191,9 +194,40 @@ jobs:
           if [ "$(jq -r .closes_issue <<<"$RESULT")" = "true" ]; then link="Closes"; fi
           gh pr create --head "factory/issue-${ISSUE}" --title "$title" --label factory --body "$(printf '%s\n\n%s #%s' "$body" "$link" "$ISSUE")"
 
+      - if: always() && steps.claude.outputs.execution_file && fromJSON(steps.claude.outputs.structured_output || '{}').done != true
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          path: main
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - id: limit
+        if: always() && steps.claude.outputs.execution_file && fromJSON(steps.claude.outputs.structured_output || '{}').done != true
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: echo "hit=$(node main/scripts/usage-limit.ts "$EXECUTION_FILE")" >> "$GITHUB_OUTPUT"
+
+      - if: always() && steps.limit.outputs.hit == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          WORKFLOW_TOKEN: ${{ github.token }}
+          ISSUE: ${{ steps.pick.outputs.issue }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BOT: ${{ vars.FACTORY_BOT }}
+        run: |
+          branch="heads/factory/issue-${ISSUE}"
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/${branch}" --silent; then gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/${branch}"; fi
+          notices=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${ISSUE}/comments" --jq "[.[] | select(.user.login == \"${BOT}\" and (.body | contains(\"<!-- builder-usage-limit -->\")))] | length" | jq -s add)
+          if [ "$notices" = 0 ]; then
+            gh issue comment "$ISSUE" --body "$(printf 'The builder is waiting for the usage limit to reset. This issue is labelled ready again without using an attempt, and the hourly run will pick it up.\n\nRun: %s\n\n<!-- builder-usage-limit -->' "$RUN_URL")"
+          fi
+          # A label change made with GITHUB_TOKEN starts no workflow run, so the next try waits for the hourly run.
+          GH_TOKEN="$WORKFLOW_TOKEN" gh issue edit "$ISSUE" --remove-label in-progress --add-label ready
+
       - if: >-
           always() && steps.pick.outputs.issue && steps.recheck.outputs.passed != 'true' &&
-          fromJSON(steps.claude.outputs.structured_output || '{}').done != true
+          fromJSON(steps.claude.outputs.structured_output || '{}').done != true && steps.limit.outputs.hit != 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           ISSUE: ${{ steps.pick.outputs.issue }}
