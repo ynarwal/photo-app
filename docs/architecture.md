@@ -71,7 +71,7 @@ Code that runs in the browser lives in two kinds of folder. A feature's own brow
 - A `_` module, such as `src/client/_flight.ts`, holds pure logic. It works only on the values it is given and never touches a browser global, and a unit test in `test/` imports it, so it can be tested without a browser.
 - A file in the `dom/` folder touches the page: it reads `document`, `window` or another browser global, or calls methods on elements. It has no `_` because the build doesn't look inside the folder. Unit tests can't reach it, so when it starts deciding something, move that decision into a `_` module and test it there.
 
-`src/client/tsconfig.json` typechecks every client folder with the browser's DOM types, and the root `tsconfig.json` leaves them all out, so server code is checked without them. Server code never imports browser code: the rules below read server files only, so such an import fails the test that resolves every import between server files.
+`src/client/tsconfig.json` typechecks every client folder with the browser's DOM types, and the root `tsconfig.json` leaves them all out, so server code is checked without them. Server code never imports browser code: the server rules below read only server files, which leave out every client folder, so such an import fails the test that resolves every import between server files.
 
 ## Rules
 
