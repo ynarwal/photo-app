@@ -1,3 +1,5 @@
+import { CONNECTION_DROPPED, bytesPerSecond, isStalled, responseOutcome, stallTiming, type SendFailure } from "../_send-photo";
+
 export type Saved = { id: string; pending: boolean; saveName: string };
 export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
 
@@ -7,12 +9,17 @@ type SendWatch = {
   measured(bytesPerSecond: number): void;
 };
 
-const STALL_ABORT_MS = 30000;
-
 export function permanent(message: string, final = false): UploadError {
   const err: UploadError = new Error(message);
   err.permanent = true;
   err.final = final;
+  return err;
+}
+
+function errorFor(failure: SendFailure): UploadError {
+  if (failure.kind === "turned-down") return permanent(failure.message);
+  const err: UploadError = new Error(failure.message);
+  if (failure.kind === "limited") err.limited = true;
   return err;
 }
 
@@ -22,16 +29,13 @@ export function sendPhoto(token: string, body: FormData, { activity, progress, m
     xhr.open("POST", "/e/" + token + "/photos");
     const startedAt = Date.now();
     let lastMoveAt = startedAt;
-    const stallMs = (window as { uploadStallMs?: number }).uploadStallMs ?? STALL_ABORT_MS;
-    const watchdog = setInterval(
-      () => {
-        if (Date.now() - lastMoveAt < stallMs) return;
-        clearInterval(watchdog);
-        xhr.abort();
-        reject(new Error("The connection dropped."));
-      },
-      Math.min(1000, stallMs),
-    );
+    const { stallMs, checkEveryMs } = stallTiming((window as { uploadStallMs?: number }).uploadStallMs);
+    const watchdog = setInterval(() => {
+      if (!isStalled(Date.now(), lastMoveAt, stallMs)) return;
+      clearInterval(watchdog);
+      xhr.abort();
+      reject(errorFor(CONNECTION_DROPPED));
+    }, checkEveryMs);
     xhr.onloadend = () => clearInterval(watchdog);
     xhr.upload.onprogress = (p) => {
       lastMoveAt = Date.now();
@@ -40,22 +44,16 @@ export function sendPhoto(token: string, body: FormData, { activity, progress, m
     };
     xhr.onload = () => {
       activity();
-      if (xhr.status === 201) {
-        const sentBytes = [...body.values()].reduce((sum, part) => sum + (part instanceof Blob ? part.size : 0), 0);
-        measured(sentBytes / Math.max(0.001, (Date.now() - startedAt) / 1000));
-        resolve(JSON.parse(xhr.responseText) as Saved);
+      const outcome = responseOutcome(xhr.status, xhr.responseText);
+      if (outcome.kind !== "saved") {
+        reject(errorFor(outcome));
         return;
       }
-      if (xhr.status === 429) {
-        const err: UploadError = new Error((xhr.responseText || "Too many photos.") + " Try again in a while.");
-        err.limited = true;
-        reject(err);
-        return;
-      }
-      const isTemporary = xhr.status >= 500 || xhr.status === 408;
-      reject(isTemporary ? new Error("The server was busy.") : permanent(xhr.responseText || "The server turned it down."));
+      const sentBytes = [...body.values()].reduce((sum, part) => sum + (part instanceof Blob ? part.size : 0), 0);
+      measured(bytesPerSecond(sentBytes, Date.now() - startedAt));
+      resolve(JSON.parse(xhr.responseText) as Saved);
     };
-    xhr.onerror = () => reject(new Error("The connection dropped."));
+    xhr.onerror = () => reject(errorFor(CONNECTION_DROPPED));
     xhr.send(body);
   });
 }
