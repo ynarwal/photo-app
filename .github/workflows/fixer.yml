@@ -107,7 +107,6 @@ jobs:
             echo "branch=$branch"
             echo "sha=$sha"
             echo "failed=$failed"
-            echo "e2e=$e2e_failed"
             echo "attempt=$((attempts + 1))"
             echo "context=$context"
           } >> "$GITHUB_OUTPUT"
@@ -135,18 +134,31 @@ jobs:
       - if: steps.decide.outputs.pr
         run: npm ci
 
-      - if: steps.decide.outputs.e2e == 'true'
+      - id: playwright
+        if: steps.decide.outputs.pr
+        run: echo "version=$(jq -r '.packages["node_modules/@playwright/test"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
+      - id: browsers
+        if: steps.decide.outputs.pr
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.decide.outputs.pr && steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+      - if: steps.decide.outputs.pr && steps.browsers.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       - id: claude
         if: steps.decide.outputs.pr
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          WRANGLER_SEND_METRICS: "false"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT }}
+          settings: ${{ github.workspace }}/.github/builder-settings.json
           bot_id: ${{ steps.bot.outputs.id }}
           bot_name: ${{ vars.FACTORY_BOT }}
           restrict_untrusted_prs: "false"
@@ -156,7 +168,7 @@ jobs:
 
             Read ${{ steps.decide.outputs.context }} for the failure: the CI log, the reviewer's comment, or both. Read CLAUDE.md and PRODUCT.md and follow them.
             You are on the branch ${{ steps.decide.outputs.branch }}. Fix what failed and nothing else. Address each problem the reviewer raised, or explain in your summary why you didn't.
-            Don't run e2e tests, except when e2e failed: then Chromium is installed, the failing tests are listed in that file, and you rerun only their spec files (`npx playwright test e2e/<file>.spec.ts`) until they pass, adding `--update-snapshots` only when a screenshot changed because of an intended design change. Run `npm run typecheck` and `npm test`. Both must pass before you commit and push to origin.
+            Chromium is installed. Never run the whole e2e suite. When e2e failed, the failing tests are listed in that file: rerun only their spec files (`npx playwright test e2e/<file>.spec.ts`) until they pass, adding `--update-snapshots` only when a screenshot changed because of an intended design change. When you add or change specs, run only those spec files until they pass, then run `node scripts/new-tests-fail-on-main.ts --e2e`, which fails if they all pass on main too. Run `npm run typecheck` and `npm test`. All of these must pass before you commit and push to origin.
             Don't change the owner-only files listed under "Steering" in CLAUDE.md; the Guard check fails any pull request that does.
             If the problem is in the pull request description, read it with `gh pr view ${{ steps.decide.outputs.pr }} --json body`, write the fixed body to a file with the Write tool, and apply it with `gh pr edit ${{ steps.decide.outputs.pr }} --body-file <file>`. That reruns the reviewer, so you don't need to push a commit for it.
             Change files with the Edit and Write tools, not with python, heredocs or temp files.
@@ -164,7 +176,7 @@ jobs:
             --model claude-opus-5-5
             --max-turns 60
             --permission-mode acceptEdits
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(gh pr view ${{ steps.decide.outputs.pr }} --json body),Bash(gh pr edit ${{ steps.decide.outputs.pr }} --body-file:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(node scripts/new-tests-fail-on-main.ts:*),Bash(git:*),Bash(ls:*),Bash(mkdir:*),Bash(cat:*),Bash(grep:*),Bash(sed:*),Bash(head:*),Bash(wc:*),Bash(gh pr view ${{ steps.decide.outputs.pr }} --json body),Bash(gh pr edit ${{ steps.decide.outputs.pr }} --body-file:*)"
             --json-schema '{"type":"object","properties":{"pushed":{"type":"boolean"},"summary":{"type":"string"}},"required":["pushed","summary"]}'
 
       - if: always() && steps.decide.outputs.pr
