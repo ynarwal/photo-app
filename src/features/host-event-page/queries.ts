@@ -1,5 +1,6 @@
 import type { OwnedEvent } from "../../core/host-session";
 import type { PhotosRow } from "../../core/db-rows.generated";
+import { SHARED_SQL } from "../../core/reveal";
 
 export type PageData = { lastPhotoAt: number | null; partResults: D1Result[] };
 
@@ -21,7 +22,7 @@ function lastPhotoAt(result: D1Result): number | null {
 
 export async function coverPhotoIds(env: Env, eventId: number, limit: number, offset: number): Promise<string[]> {
   const rows = (
-    await env.DB.prepare("SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?")
+    await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`)
       .bind(eventId, limit, offset)
       .all<Pick<PhotosRow, "id">>()
   ).results;

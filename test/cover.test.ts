@@ -49,6 +49,22 @@ describe("use as cover", () => {
     expect((await coverOf(other))!.cover_photo_id).toBeNull();
   });
 
+  it("keeps held and unapproved photos out of the cover picker and off the cover", async () => {
+    const token = "c5".repeat(16);
+    const { id: shared, host } = await setup(token);
+    const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
+    for (const [id, approved, held] of [["held-cover", 1, 1], ["pending-cover", 0, 0]] as const) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved, held) VALUES (?, ?, 'Bo', 'image/jpeg', ?, ?, ?)")
+        .bind(id, event!.id, Date.now(), approved, held)
+        .run();
+    }
+    const picker = await exports.default.fetch(`${ORIGIN}/host/events/${event!.id}/cover-photos`, { headers: { cookie: host } });
+    expect(((await picker.json()) as { ids: string[] }).ids).toEqual([shared]);
+    expect((await setCover(token, "held-cover", host)).status).toBe(404);
+    expect((await setCover(token, "pending-cover", host)).status).toBe(404);
+    expect((await coverOf(token))!.cover_photo_id).toBeNull();
+  });
+
   it("shows the button only to the host", async () => {
     const token = "c4".repeat(16);
     const { host } = await setup(token);

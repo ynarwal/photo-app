@@ -1,5 +1,6 @@
 import type { AlbumsRow, CommentsRow, LikesRow, PhotosRow } from "../../core/db-rows.generated";
 import { PHOTO_TABLES } from "../../core/photos";
+import { SHARED_SQL } from "../../core/reveal";
 
 export async function saveAlbum(env: Env, eventId: number, name: string): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
@@ -76,7 +77,7 @@ export async function saveStar(env: Env, eventId: number, photoId: string, starr
 }
 
 export async function saveCover(env: Env, eventId: number, photoId: string): Promise<boolean> {
-  const changed = await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM photos WHERE id = ? AND event_id = ? AND approved = 1 AND held = 0)")
+  const changed = await env.DB.prepare(`UPDATE events SET cover_photo_id = ? WHERE id = ? AND EXISTS (SELECT 1 FROM photos WHERE id = ? AND event_id = ? AND ${SHARED_SQL})`)
     .bind(photoId, eventId, photoId, eventId)
     .run();
   return changed.meta.changes !== 0;
