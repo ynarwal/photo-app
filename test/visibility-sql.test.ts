@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { approvedVisibleSql, gridVisibleSql } from "../src/core/reveal";
+import { approvedVisibleSql, gridVisibleSql, othersSharedSql } from "../src/core/reveal";
 
 const VIEWER_ID = "88888888-0000-0000-0000-000000000001";
 const OTHER_ID = "88888888-0000-0000-0000-000000000002";
@@ -62,5 +62,19 @@ describe("the photo visibility rule", () => {
   it("the approved shape leaves out pending photos, own ones too", async () => {
     expect(await visible(approvedVisibleSql("?3", "?2"), false)).toEqual([OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
     expect(await visible(approvedVisibleSql("?3", "?2"), true)).toEqual([OTHER_APPROVED, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
+  });
+
+  it("others' shared photos are approved, unheld and neither added nor co-uploaded by the guest", async () => {
+    const rows = await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ?2 AND ${othersSharedSql("?1")} ORDER BY id`)
+      .bind(VIEWER_ID, eventId)
+      .all<{ id: string }>();
+    expect(rows.results.map((r) => r.id)).toEqual([OTHER_APPROVED]);
+  });
+
+  it("others' shared photos include a photo with no guest id", async () => {
+    const rows = await env.DB.prepare(`SELECT ${othersSharedSql("?1")} AS shared FROM (SELECT 'x' AS id, NULL AS guest_id, 1 AS approved, 0 AS held)`)
+      .bind(VIEWER_ID)
+      .first<{ shared: number }>();
+    expect(rows!.shared).toBe(1);
   });
 });
