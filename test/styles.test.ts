@@ -1,6 +1,7 @@
 import { textWithCss } from "./stylesheet";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
+import { SHARED_CSS } from "../src/pages/styles";
 
 it("scales down and darkens the shutter when pressed, without scaling for reduced motion", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
@@ -83,6 +84,15 @@ it("serves the shared CSS from a hashed URL with a forever cache, and pages link
 
   const stale = await exports.default.fetch("https://example.com/assets/styles.00000000.css");
   expect(stale.status).toBe(404);
+});
+
+it("serves each feature's rules in the same stylesheet, after the shared rules", async () => {
+  const page = await (await exports.default.fetch("https://example.com/login")).text();
+  const href = /<link rel="stylesheet" href="(\/assets\/styles\.[0-9a-f]+\.css)">/.exec(page)?.[1];
+  const css = await (await exports.default.fetch(`https://example.com${href}`)).text();
+  expect(css.startsWith(SHARED_CSS)).toBe(true);
+  const featureCss = css.slice(SHARED_CSS.length);
+  expect(featureCss).toContain("#gb-list li {");
 });
 
 it("serves the shared stylesheet on the login page",async () => {

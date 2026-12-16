@@ -52,10 +52,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-photos.tsx`: the drawn sample photos the demo event shows.
-- `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, and the Guestbook tab and section for the event page.
+- `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and the Guestbook tab and section for the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
-- `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, and the note and voice length limits.
+- `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id`.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.

@@ -1,11 +1,11 @@
-import { raw, styleText, trusted } from "../../core/html";
+import { raw, trusted } from "../../core/html";
 import { DELETE_ICON, MIC_ICON, PEN_ICON } from "../../icons";
 import { clientScriptUrl } from "../../core/client-scripts";
 
 export const NOTE_MAX = 1000;
 export const VOICE_MAX_SECONDS = 60;
 
-const GUESTBOOK_CSS = `
+export const GUESTBOOK_CSS = `
 #guestbook { display: none; }
 body.guestbook-open #guestbook { display: block; max-width: var(--column); margin: 0 auto; padding: var(--space-md) var(--space-md) 0; }
 body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome, .event-cover) { display: none; }
@@ -64,7 +64,6 @@ const OPEN_FROM_HASH = trusted('if (location.hash === "#guestbook") document.bod
 export function Guestbook({ token, isHost }: { token: string; isHost: boolean }) {
   return (
     <>
-      <style>{raw(styleText(GUESTBOOK_CSS))}</style>
       <script dangerouslySetInnerHTML={{ __html: OPEN_FROM_HASH }} />
       <section id="guestbook" aria-labelledby="guestbook-title" data-token={token} data-host={isHost ? "1" : "0"} data-voice-max={String(VOICE_MAX_SECONDS)}>
         <div class="gb-head">
