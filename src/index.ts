@@ -25,6 +25,7 @@ import {
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
+import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
@@ -127,7 +128,7 @@ app.use(async (c, next) => {
 for (const path of Object.keys(INSTALL_FILES)) app.get(path, (c) => staticFile(c.req.raw, INSTALL_FILES));
 app.get(CLIENT_SCRIPT_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
-app.get("/health", () => Response.json({ status: "ok", version: DEPLOYED_VERSION }));
+app.get("/health", async (c) => Response.json({ status: "ok", version: DEPLOYED_VERSION, nightly_finished_at: await nightlyFinishedAt(c.env) }));
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/sitemap.xml", (c) => {
   const origin = new URL(c.req.url).origin;
@@ -163,6 +164,7 @@ async function runFeatureJobs(env: Env): Promise<void> {
 export default {
   async scheduled(_controller, env) {
     await runFeatureJobs(env);
+    await recordNightlyFinished(env, Date.now());
   },
   async fetch(request, env, ctx) {
     return await withSecurityHeaders(await app.fetch(request, env, ctx));

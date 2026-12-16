@@ -97,6 +97,11 @@ export type InvitesRow = {
   created_at: number;
 };
 
+export type JobRunsRow = {
+  name: string;
+  finished_at: number | null;
+};
+
 export type LikesRow = {
   photo_id: string;
   guest_name: string;

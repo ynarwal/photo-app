@@ -61,7 +61,7 @@ describe("health check", () => {
     const response = await exports.default.fetch("https://example.com/health");
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: "ok", version: "dev" });
+    expect(await response.json()).toEqual({ status: "ok", version: "dev", nightly_finished_at: expect.any(Number) });
   });
 
   it("keeps serving the landing page on other paths", async () => {

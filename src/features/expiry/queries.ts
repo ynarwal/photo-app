@@ -168,3 +168,14 @@ export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now
 export async function markWarned(env: Env, { column }: Warning, id: number, now: number): Promise<void> {
   await env.DB.prepare(`UPDATE events SET ${column} = ? WHERE id = ?`).bind(now, id).run();
 }
+
+export async function recordNightlyFinished(env: Env, now: number): Promise<void> {
+  await env.DB.prepare("INSERT INTO job_runs (name, finished_at) VALUES ('nightly', ?) ON CONFLICT (name) DO UPDATE SET finished_at = excluded.finished_at")
+    .bind(now)
+    .run();
+}
+
+export async function nightlyFinishedAt(env: Env): Promise<number | null> {
+  const finishedAt = await env.DB.prepare("SELECT finished_at FROM job_runs WHERE name = 'nightly'").first("finished_at");
+  return typeof finishedAt === "number" ? finishedAt : null;
+}
