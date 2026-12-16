@@ -1,4 +1,4 @@
-import { FROM_ADDRESS, emailBody, type EmailContent } from "../../core/email";
+import { emailBody, sendEmail, type EmailContent } from "../../core/email";
 import { SHARE_ORIGIN } from "../../core/html";
 import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
@@ -82,10 +82,6 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
   const { near, past, pastTier } = await claimLimitEmails(env, eventId);
   const emails = [...near.map(nearLimitEmail), ...past.map(pastLimitEmail), ...pastTier.map(pastTierEmail)];
   for (const email of emails) {
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: FROM_ADDRESS, to: email.to, subject: email.subject, ...emailBody(email.content) }),
-    }).catch(() => null);
+    await sendEmail(env, "guest-limit", { to: email.to, subject: email.subject, ...emailBody(email.content) }).catch(() => false);
   }
 }

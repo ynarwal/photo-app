@@ -27,7 +27,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/html.ts`: HTML escaping, page responses including not-found and the error page, security headers, the QR code, the install head and manifest, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
-- `src/core/email.ts`: the shared HTML and plain-text layout of every email.
+- `src/core/email.ts`: the shared HTML and plain-text layout of every email, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
 - `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.

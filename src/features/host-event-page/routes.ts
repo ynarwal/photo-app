@@ -1,6 +1,6 @@
 import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, HostEventPageParts } from "../../core/feature";
-import { FROM_ADDRESS } from "../../core/email";
+import { sendEmail } from "../../core/email";
 import { badRequest } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
@@ -165,17 +165,12 @@ async function setPassword(request: Request, env: Env, event: OwnedEvent): Promi
 
 async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response> {
   const link = await downloadLink(env, event.id);
-  const sent = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: event.host_email,
-      subject: `Download all photos from ${event.name}`,
-      text: `Download every photo from "${event.name}" as a zip:\n\n${link}\n\nThe link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.`,
-    }),
+  const sent = await sendEmail(env, "download-link", {
+    to: event.host_email,
+    subject: `Download all photos from ${event.name}`,
+    text: `Download every photo from "${event.name}" as a zip:\n\n${link}\n\nThe link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.`,
   });
-  if (!sent.ok) return badRequest("We couldn’t send the email. Please try again.", 502);
+  if (!sent) return badRequest("We couldn’t send the email. Please try again.", 502);
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
 }
 
