@@ -1,3 +1,5 @@
+import { dragOffset, shouldCloseSheet } from "../_sheet-swipe";
+
 const CLOSE_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -21,7 +23,6 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     });
   }
 
-  const SWIPE_CLOSE = 60;
   for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
     let startY: number | null = null;
     if (!sheet.querySelector(".sheet-header")) {
@@ -52,15 +53,15 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     };
     const moveDrag = (y: number): boolean => {
       if (startY === null) return false;
-      const dy = y - startY;
-      sheet.style.transform = dy > 0 ? "translateY(" + dy + "px)" : "";
-      return dy > 0;
+      const offset = dragOffset(y - startY);
+      sheet.style.transform = offset > 0 ? "translateY(" + offset + "px)" : "";
+      return offset > 0;
     };
     const endDrag = (y: number, isCancelled: boolean): void => {
       if (startY === null) return;
       const dy = y - startY;
       startY = null;
-      if (!isCancelled && dy > SWIPE_CLOSE) {
+      if (shouldCloseSheet(dy, isCancelled)) {
         sheet.style.transform = "";
         sheet.close();
         return;
