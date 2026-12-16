@@ -70,6 +70,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet.
+- `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
+- `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
+- `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and the invite list the host event page shows in its "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch.
@@ -154,8 +157,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
 - `src/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
-- `src/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
-- `src/client/new-event.ts`: the new event page, filling in today's date.
 - `src/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
@@ -193,7 +194,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
 - `src/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/client/dom/toast.ts`: shows a short message for a few seconds.
-- `src/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
 - `src/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
