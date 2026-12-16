@@ -65,7 +65,7 @@ hostEventPage: {
 
 ## Browser code
 
-Code that runs in the browser lives in two kinds of folder. A feature's own browser code is in `src/features/<name>/client/`, and code that several features share stays in `src/client/`. Features move their browser code there one at a time, starting with the guestbook, so `src/client/` still holds some page scripts that only one feature uses. A page script and the helpers only it uses live together in its feature's folder; when a second feature needs one of those helpers, move the helper to `src/client/`. Both kinds of folder have the same layout:
+Code that runs in the browser lives in two kinds of folder. A feature's own browser code is in `src/features/<name>/client/`, and code that several features share stays in `src/client/`. Features are moving their browser code into their own folders one at a time, starting with the guestbook, so `src/client/` still holds some page scripts that only one feature uses. A page script and the helpers only it uses live together in its feature's folder; when a second feature needs one of those helpers, move the helper to `src/client/`. A feature's browser code never imports another feature's, so `feature-client-imports-feature-client` below fails until the helper moves. Both kinds of folder have the same layout:
 
 - Each top-level file without a leading `_` is a page script. `scripts/build-client.ts` bundles each one on its own, and a page asks for it by its file name, as in `clientScriptUrl("guest")`. Two page scripts with the same name, in any folders, fail the build.
 - A `_` module, such as `src/client/_flight.ts`, holds pure logic. It works only on the values it is given and never touches a browser global, and a unit test in `test/` imports it, so it can be tested without a browser.
@@ -86,3 +86,4 @@ Code that runs in the browser lives in two kinds of folder. A feature's own brow
 - `registry-imported-outside-index`: a file other than `src/index.ts` imports `src/features/index.ts`.
 - `pure-module-uses-browser-global`: a `_` file at the top of `src/client/` or of a feature's `client/` uses a browser global such as `document`, `window`, `navigator`, `location` or `localStorage`. Comments, strings, properties like `page.location`, and the file's own parameters and variables don't count.
 - `pure-module-untested`: no file in `test/` imports a `_` file at the top of `src/client/` or of a feature's `client/`. A page script importing it, or a test reading its text with `?raw`, doesn't count.
+- `feature-client-imports-feature-client`: a file in one feature's `client/` folder imports a file in another feature's `client/` folder. Browser code that two features need belongs in `src/client/`.
