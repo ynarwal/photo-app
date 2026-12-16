@@ -1,4 +1,5 @@
 import type { Point } from "../_flight";
+import { doubleTapZoom, isDoubleTap, isSingleTap, needsFullSize, type PinchStart, panZoom, pinchZoom, shouldSnapBack, type Tap, type Zoom } from "../_zoom";
 
 type ZoomHost = {
   stage: HTMLElement;
@@ -8,21 +9,13 @@ type ZoomHost = {
   cancelDrag(): void;
 };
 
-const MAX_ZOOM = 4;
-const FULL_SIZE_ZOOM = 1.5;
-const ZOOM_SNAP_BACK = 1.05;
-const DOUBLE_TAP_ZOOM = 2.5;
-const DOUBLE_TAP_MS = 300;
-const DOUBLE_TAP_DISTANCE = 40;
-const TAP_SLOP = 10;
-
 export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHost) {
-  let zoom = { scale: 1, x: 0, y: 0 };
-  let pinch: { distance: number; scale: number; x: number; y: number; mid: Point } | null = null;
+  let zoom: Zoom = { scale: 1, x: 0, y: 0 };
+  let pinch: PinchStart | null = null;
   let panStart: { touch: Point; x: number; y: number } | null = null;
   let fullSizeFor = "";
   let tapStart: Point | null = null;
-  let lastTap: (Point & { at: number }) | null = null;
+  let lastTap: Tap | null = null;
 
   function applyZoom() {
     const isZoomed = zoom.scale > 1;
@@ -39,10 +32,8 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
     applyZoom();
   }
 
-  function clampPan(scale: number, x: number, y: number): Point {
-    const maxX = (stage.clientWidth * (scale - 1)) / 2;
-    const maxY = (stage.clientHeight * (scale - 1)) / 2;
-    return { x: Math.min(maxX, Math.max(-maxX, x)), y: Math.min(maxY, Math.max(-maxY, y)) };
+  function stageSize() {
+    return { width: stage.clientWidth, height: stage.clientHeight };
   }
 
   function loadFullSize() {
@@ -98,20 +89,16 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
       if (pinch && e.touches.length === 2) {
         e.preventDefault();
         const [a, b] = touchPoints(e);
-        const scale = Math.min(MAX_ZOOM, Math.max(1, (pinch.scale * Math.hypot(a.x - b.x, a.y - b.y)) / pinch.distance));
         const mid = fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-        const ratio = scale / pinch.scale;
-        const pan = clampPan(scale, mid.x - (pinch.mid.x - pinch.x) * ratio, mid.y - (pinch.mid.y - pinch.y) * ratio);
-        zoom = { scale, ...pan };
+        zoom = pinchZoom(pinch, Math.hypot(a.x - b.x, a.y - b.y), mid, stageSize());
         applyZoom();
-        if (scale > FULL_SIZE_ZOOM) loadFullSize();
+        if (needsFullSize(zoom.scale)) loadFullSize();
         return;
       }
       if (!panStart || e.touches.length !== 1) return;
       e.preventDefault();
       const t = e.touches[0]!;
-      const pan = clampPan(zoom.scale, panStart.x + t.clientX - panStart.touch.x, panStart.y + t.clientY - panStart.touch.y);
-      zoom = { scale: zoom.scale, ...pan };
+      zoom = panZoom(zoom, panStart, { x: t.clientX, y: t.clientY }, stageSize());
       applyZoom();
     },
     { passive: false },
@@ -122,9 +109,7 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
       resetZoom();
       return;
     }
-    const spot = fromStageCentre(p);
-    const pan = clampPan(DOUBLE_TAP_ZOOM, spot.x * (1 - DOUBLE_TAP_ZOOM), spot.y * (1 - DOUBLE_TAP_ZOOM));
-    zoom = { scale: DOUBLE_TAP_ZOOM, ...pan };
+    zoom = doubleTapZoom(fromStageCentre(p), stageSize());
     applyZoom();
     loadFullSize();
   }
@@ -133,16 +118,16 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
     pinch = null;
     panStart = null;
     const t = e.changedTouches[0]!;
-    const isSingleTap = e.type === "touchend" && e.touches.length === 0 && tapStart !== null && Math.hypot(t.clientX - tapStart.x, t.clientY - tapStart.y) < TAP_SLOP;
+    const isTouchEnd = e.type === "touchend" && e.touches.length === 0;
+    const isTap = isTouchEnd && isSingleTap(tapStart, { x: t.clientX, y: t.clientY });
     const previous = lastTap;
     tapStart = null;
     lastTap = null;
-    if (isSingleTap) {
-      const isDoubleTap = previous !== null && e.timeStamp - previous.at < DOUBLE_TAP_MS && Math.hypot(t.clientX - previous.x, t.clientY - previous.y) < DOUBLE_TAP_DISTANCE;
-      if (isDoubleTap) toggleZoomAt({ x: t.clientX, y: t.clientY });
+    if (isTap) {
+      if (isDoubleTap(previous, { x: t.clientX, y: t.clientY }, e.timeStamp)) toggleZoomAt({ x: t.clientX, y: t.clientY });
       else lastTap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
     }
-    if (e.touches.length === 0 && zoom.scale < ZOOM_SNAP_BACK) resetZoom();
+    if (e.touches.length === 0 && shouldSnapBack(zoom.scale)) resetZoom();
   }
   stage.addEventListener("touchend", endTouch);
   stage.addEventListener("touchcancel", endTouch);
