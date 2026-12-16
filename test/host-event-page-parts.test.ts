@@ -1,0 +1,182 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { describe, expect, it } from "vitest";
+import type { HostEventPageParts } from "../src/core/feature";
+import { findOwnedEvent, type OwnedEvent } from "../src/core/queries";
+import { challenges } from "../src/features/challenges";
+import { renderHostEventPage } from "../src/features/host-event-page/routes";
+import { invites } from "../src/features/invites";
+import { logo } from "../src/features/logo";
+import { messages } from "../src/features/messages";
+import { UPGRADE_CSS } from "../src/features/plans";
+import { reveal } from "../src/features/reveal";
+import { wrapper } from "../src/features/wrapper";
+
+const HOST = "host-parts@example.com";
+const LATER = Date.now() + 86_400_000;
+const PARTS = [invites, wrapper, logo, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
+const MAX_ROUND_TRIPS = 6;
+
+type EventOptions = { justMe?: boolean; inviteOnly?: boolean; revealAt?: number };
+
+async function makeEvent(plan: string, options: EventOptions = {}): Promise<OwnedEvent> {
+  const row = await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, just_me, invite_only, reveal_mode, reveal_at) VALUES (?, 'Parts', '2030-06-01', ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+  )
+    .bind(HOST, crypto.randomUUID().replace(/-/g, ""), Date.now(), plan, options.justMe ? 1 : 0, options.inviteOnly ? 1 : 0, options.revealAt ? "at" : "now", options.revealAt ?? null)
+    .first<{ id: number }>();
+  const event = await findOwnedEvent(env, String(row!.id), HOST);
+  if (!event) throw new Error("The test event wasn't saved");
+  return event;
+}
+
+async function addChallenge(eventId: number, name: string, position: number) {
+  await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, ?, ?, ?)").bind(eventId, name, Date.now(), position).run();
+}
+
+async function invite(eventId: number, email: string, at: number) {
+  await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?)").bind(eventId, email, crypto.randomUUID().replace(/-/g, ""), at).run();
+}
+
+async function renderSpots(parts: HostEventPageParts, event: OwnedEvent) {
+  const load = parts.load!(env, event);
+  if (!load) throw new Error("The part added no statement");
+  const [result] = await env.DB.batch([load.statement]);
+  const spots = load.render(result!);
+  const text = (spot: unknown) => (spot === undefined ? undefined : String(spot));
+  return { settingAfterWelcome: text(spots.settingAfterWelcome), sheetAfterWelcome: text(spots.sheetAfterWelcome), joinSheetSection: text(spots.joinSheetSection) };
+}
+
+async function signIn(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(hash, HOST, Date.now() + 3600_000).run();
+  return `session=${token}`;
+}
+
+function countRoundTrips(db: D1Database, counter: { trips: number; batches: number[] }): D1Database {
+  const countedMethods = ["first", "all", "run", "raw"];
+  const wrapStatement = (statement: D1PreparedStatement): D1PreparedStatement =>
+    new Proxy(statement, {
+      get(target, property) {
+        const value = Reflect.get(target, property);
+        if (property === "bind") return (...args: unknown[]) => wrapStatement(target.bind(...args));
+        if (typeof property === "string" && countedMethods.includes(property)) {
+          return (...args: unknown[]) => {
+            counter.trips += 1;
+            return value.apply(target, args);
+          };
+        }
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  return new Proxy(db, {
+    get(target, property) {
+      if (property === "prepare") return (sql: string) => wrapStatement(target.prepare(sql));
+      if (property === "batch") {
+        return (statements: D1PreparedStatement[]) => {
+          counter.trips += 1;
+          counter.batches.push(statements.length);
+          return target.batch(statements);
+        };
+      }
+      const value = Reflect.get(target, property);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+describe("host event page parts", () => {
+  it("lets challenges add their row and sheet, in order, from a statement in the page's batch", async () => {
+    const event = await makeEvent("free");
+    await addChallenge(event.id, "The cake", 2);
+    await addChallenge(event.id, "First dance", 1);
+
+    const spots = await renderSpots(challenges.hostEventPage!, event);
+
+    expect(challenges.hostEventPage!.css).toContain("#challenges li");
+    expect(spots.settingAfterWelcome).toContain('<button type="button" class="secondary setting-row" data-sheet="challenges-sheet">');
+    expect(spots.settingAfterWelcome).toContain('<span class="value">2</span>');
+    expect(spots.sheetAfterWelcome).toContain('<dialog id="challenges-sheet" class="sheet" aria-labelledby="challenges-sheet-title">');
+    expect(spots.sheetAfterWelcome!.indexOf("First dance")).toBeLessThan(spots.sheetAfterWelcome!.indexOf("The cake"));
+    expect(spots.joinSheetSection).toBeUndefined();
+  });
+
+  it("shows None for an event with no challenges, and adds no statement for a Just me event", async () => {
+    const empty = await makeEvent("guests_50");
+    const justMe = await makeEvent("guests_50", { justMe: true });
+    await addChallenge(justMe.id, "The cake", 1);
+
+    expect((await renderSpots(challenges.hostEventPage!, empty)).settingAfterWelcome).toContain('<span class="value">None</span>');
+    expect(challenges.hostEventPage!.load!(env, justMe)).toBeNull();
+  });
+
+  it("lets invites list the invited guests in the Who can join sheet, only for an invite-only event", async () => {
+    const open = await makeEvent("guests_50");
+    const closed = await makeEvent("guests_50", { inviteOnly: true });
+    await invite(closed.id, "zed@example.com", 1);
+    await invite(closed.id, "amy@example.com", 2);
+
+    const spots = await renderSpots(invites.hostEventPage!, closed);
+
+    expect(invites.hostEventPage!.load!(env, open)).toBeNull();
+    expect(spots.joinSheetSection).toContain('class="invite-add"');
+    expect(spots.joinSheetSection!.indexOf("zed@example.com")).toBeLessThan(spots.joinSheetSection!.indexOf("amy@example.com"));
+    expect(spots.settingAfterWelcome).toBeUndefined();
+  });
+
+  it("lets reveal add its row and sheet after Who can join, only for an event with paid features", async () => {
+    const paid = await makeEvent("guests_50", { revealAt: LATER });
+    const beforePricing = await makeEvent("before_pricing");
+    const free = await makeEvent("free", { revealAt: LATER });
+    const part = reveal.hostEventPage!;
+
+    expect(part.css).toContain("form.reveal fieldset.mode .reveal-time");
+    expect(String(part.settingAfterJoin!(paid))).toContain(`<span class="value"><time datetime="${new Date(LATER).toISOString()}" data-reveal-time="">`);
+    expect(String(part.sheetAfterJoin!(paid))).toContain('<dialog id="reveal-sheet" class="sheet" aria-labelledby="reveal-sheet-title">');
+    expect(String(part.settingAfterJoin!(beforePricing))).toContain('<span class="value">Right away</span>');
+    expect(String(part.sheetAfterJoin!(beforePricing))).toContain('<form method="post" action="/host/events/');
+    expect(part.settingAfterJoin!(free)).toBeNull();
+    expect(part.sheetAfterJoin!(free)).toBeNull();
+  });
+});
+
+describe("the host event page with parts", () => {
+  it("places the challenges, invites and reveal parts where the page put them, with their styles after messages' and before the upgrade's", async () => {
+    const event = await makeEvent("guests_50", { inviteOnly: true, revealAt: LATER });
+    await addChallenge(event.id, "The cake", 1);
+    await invite(event.id, "amy@example.com", 1);
+    const cookie = await signIn("host-parts-token");
+
+    const html = await (await exports.default.fetch(`https://example.com/host/events/${event.id}`, { headers: { cookie } })).text();
+    const at = (text: string) => html.indexOf(text);
+    const inOrder = (texts: string[]) => texts.map(at).every((index, i, all) => index > 0 && (i === 0 || index > all[i - 1]!));
+
+    expect(inOrder(['data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"', 'id="settings-card"'])).toBe(true);
+    expect(inOrder(['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"'])).toBe(true);
+    expect(inOrder(['<dialog id="welcome-sheet"', '<dialog id="challenges-sheet"', '<dialog id="join-sheet"', 'class="invite-add"', "amy@example.com", 'class="protect"', '<dialog id="reveal-sheet"', '<dialog id="approval-sheet"'])).toBe(true);
+    expect(inOrder([messages.hostEventPage!.css!, challenges.hostEventPage!.css!, reveal.hostEventPage!.css!, UPGRADE_CSS])).toBe(true);
+  });
+
+  it("loads the page in one batch that carries the parts' statements, plus the stats queries", async () => {
+    const full = await makeEvent("guests_50", { inviteOnly: true, revealAt: LATER });
+    await addChallenge(full.id, "The cake", 1);
+    await invite(full.id, "amy@example.com", 1);
+    const justMe = await makeEvent("guests_50", { justMe: true });
+
+    const load = async (event: OwnedEvent) => {
+      const counter = { trips: 0, batches: [] as number[] };
+      const request = new Request(`https://example.com/host/events/${event.id}`);
+      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS, false);
+      expect(response.status).toBe(200);
+      await response.text();
+      return counter;
+    };
+    const fullLoad = await load(full);
+    const justMeLoad = await load(justMe);
+
+    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2]);
+    expect(fullLoad.trips).toBeLessThanOrEqual(MAX_ROUND_TRIPS);
+    expect(justMeLoad.trips).toBe(fullLoad.trips);
+  });
+});

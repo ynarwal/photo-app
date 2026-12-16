@@ -1,5 +1,4 @@
 import type { Challenge, HostChallenge } from "./views";
-import type { AlbumsRow } from "../../core/db-rows.generated";
 
 export type Direction = "up" | "down";
 type Album = { id: number; position: number | null };
@@ -25,11 +24,21 @@ export function guestChallenges(result: D1Result): Challenge[] {
   return result.results.map(toChallenge);
 }
 
-export async function hostChallenges(env: Env, eventId: number): Promise<HostChallenge[]> {
-  const result = await env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL ORDER BY challenge_position")
-    .bind(eventId)
-    .all<Pick<AlbumsRow, "id" | "name">>();
-  return result.results;
+export function hostChallengesStatement(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? AND challenge_position IS NOT NULL ORDER BY challenge_position").bind(eventId);
+}
+
+function toHostChallenge(row: unknown): HostChallenge {
+  const hasColumns = typeof row === "object" && row !== null && "id" in row && "name" in row;
+  if (!hasColumns) throw new Error("A host's challenge row is missing a column");
+  const { id, name } = row;
+  const hasTypes = typeof id === "number" && typeof name === "string";
+  if (!hasTypes) throw new Error("A host's challenge row has a column of the wrong type");
+  return { id, name };
+}
+
+export function hostChallenges(result: D1Result): HostChallenge[] {
+  return result.results.map(toHostChallenge);
 }
 
 export function findAlbumByName(env: Env, eventId: number, name: string): Promise<Album | null> {

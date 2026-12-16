@@ -44,10 +44,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
 - `src/features/auth/views.tsx`: the sign-in page and its message pages.
-- `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, what the host event page imports, and its strip on the guest event page.
+- `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its strip on the guest event page.
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
-- `src/features/challenges/queries.ts`: the challenge prompts in D1, and the guest's progress through them for the event page's batch.
-- `src/features/challenges/views.tsx`: the host's prompt list with its suggestions, and the strip guests see.
+- `src/features/challenges/queries.ts`: the challenge prompts in D1, the host's list of them for the host event page's batch, and the guest's progress through them for the event page's batch.
+- `src/features/challenges/views.tsx`: the host's row and sheet with the prompt list and its suggestions, and the strip guests see.
 - `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
@@ -62,7 +62,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
-- `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
+- `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page, with its parts' statements, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
@@ -77,9 +77,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
-- `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and the invite list the host event page shows in its "Who can join" sheet.
+- `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
-- `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch.
+- `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, and the invited guests for the host event page's batch.
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
@@ -101,10 +101,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
 - `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign with the event's logo when it has one, and the line's length limit.
 - `src/features/print-kit/client/print.ts`: the print button on the print kit.
-- `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its band on the guest event page, and the form, waiting page and styles the host event page and slideshow show.
+- `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its row, sheet and styles on the host event page, its band on the guest event page, and the waiting page the slideshow shows.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
 - `src/features/reveal/queries.ts`: saving the event's reveal setting, and counting other guests' photos for the band.
-- `src/features/reveal/views.tsx`: the host's reveal form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
+- `src/features/reveal/views.tsx`: the host's reveal row, sheet and form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
 - `src/features/reveal/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/features/stats/index.ts`: the stats feature: the event's counts and the stats card, which the host event page loads and places itself, since its header shows the same counts. No routes of its own.
 - `src/features/stats/queries.ts`: counting an event's photos, guests, likes, comments, top uploaders, busy hours, time to first upload and failed uploads.

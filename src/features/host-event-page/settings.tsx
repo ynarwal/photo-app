@@ -1,15 +1,11 @@
 import type { Child } from "hono/jsx";
-import { CHECK_CIRCLE_ICON, CHEVRON_ICON, CLOCK_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, TARGET_ICON, UNLINK_ICON } from "../../icons";
+import { CHECK_CIRCLE_ICON, CHEVRON_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDate, raw, type SafeHtml } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
-import { ChallengeSection } from "../challenges";
-import { RevealForm, RevealTime } from "../reveal";
-import { parseReveal } from "../../core/reveal";
 import type { OwnedEvent } from "../../core/host-session";
-import type { HostEventPageParts } from "../../core/feature";
+import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { hasPaidFeatures } from "../../core/event";
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
-import { InviteSection } from "../invites";
 
 export const CHECKLIST_ITEMS = [
   { key: "note", label: "Add a welcome note", auto: true },
@@ -18,8 +14,6 @@ export const CHECKLIST_ITEMS = [
   { key: "upload", label: "Try an upload", auto: true },
   { key: "slideshow", label: "Test the slideshow on the venue screen", auto: false },
 ] as const;
-
-type HostChallenge = { id: number; name: string };
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
 
@@ -49,13 +43,6 @@ function joinValue(event: OwnedEvent): string {
   if (event.invite_only) return "Invite-only";
   if (event.protected) return "Password";
   return "Link";
-}
-
-function revealValue(event: OwnedEvent): Child {
-  const reveal = parseReveal(event);
-  if (reveal.mode === "now") return "Right away";
-  if (reveal.mode === "never") return "Only me";
-  return <RevealTime at={reveal.at} />;
 }
 
 export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
@@ -104,7 +91,7 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
   );
 }
 
-export function GuestPageGroup({ event, challenges, parts }: { event: OwnedEvent; challenges: HostChallenge[]; parts: HostEventPageParts[] }) {
+export function GuestPageGroup({ event, parts, spots }: { event: OwnedEvent; parts: HostEventPageParts[]; spots: HostEventPageSpots[] }) {
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
     <div class="settings-group">
@@ -112,7 +99,7 @@ export function GuestPageGroup({ event, challenges, parts }: { event: OwnedEvent
       <div class="group" id="guest-card">
         {parts.map((part) => part.guestPageSetting?.(event))}
         <SettingRow sheet="welcome-sheet" icon={NOTE_ICON} title="Welcome note" value={hasNote ? "Added" : "None"} />
-        {event.just_me === 1 ? null : <SettingRow sheet="challenges-sheet" icon={TARGET_ICON} title="Photo challenges" value={challenges.length ? String(challenges.length) : "None"} />}
+        {spots.map((spot) => spot.settingAfterWelcome)}
       </div>
     </div>
   );
@@ -130,7 +117,7 @@ export function DangerGroup({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function SettingsGroup({ event }: { event: OwnedEvent }) {
+export function SettingsGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageParts[] }) {
   const isEveryoneAdding = event.just_me !== 1;
   const hasHostControls = hasPaidFeatures(event.plan);
   return (
@@ -139,7 +126,7 @@ export function SettingsGroup({ event }: { event: OwnedEvent }) {
       <div class="group" id="settings-card">
         <SettingRow sheet="details-sheet" icon={EXTEND_ICON} title="Name and date" value={formatEventDate(event.event_date)} />
         {hasHostControls ? <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} /> : null}
-        {hasHostControls ? <SettingRow sheet="reveal-sheet" icon={CLOCK_ICON} title="When guests see photos" value={revealValue(event)} /> : null}
+        {parts.map((part) => part.settingAfterJoin?.(event))}
         {hasHostControls && isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
         {hasHostControls ? null : (
           <div class="setting-row paid-only" id="paid-host-controls">
@@ -155,7 +142,7 @@ export function SettingsGroup({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function SettingsSheets({ event, invited, hasPhotos, challenges }: { event: OwnedEvent; invited: string[]; hasPhotos: boolean; challenges: HostChallenge[] }) {
+export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: OwnedEvent; hasPhotos: boolean; parts: HostEventPageParts[]; spots: HostEventPageSpots[] }) {
   const isEveryoneAdding = event.just_me !== 1;
   const hasHostControls = hasPaidFeatures(event.plan);
   return (
@@ -166,11 +153,7 @@ export function SettingsSheets({ event, invited, hasPhotos, challenges }: { even
       <SettingSheet id="welcome-sheet" title="Welcome note">
         <WelcomeForm event={event} hasPhotos={hasPhotos} />
       </SettingSheet>
-      {isEveryoneAdding ? (
-        <SettingSheet id="challenges-sheet" title="Photo challenges">
-          <ChallengeSection eventId={event.id} challenges={challenges} />
-        </SettingSheet>
-      ) : null}
+      {spots.map((spot) => spot.sheetAfterWelcome)}
       {hasHostControls ? (
         <SettingSheet id="join-sheet" title="Who can join">
           <SwitchForm
@@ -182,15 +165,11 @@ export function SettingsSheets({ event, invited, hasPhotos, challenges }: { even
             checked={event.invite_only === 1}
             note="Only guests you invite by email get in, each through their own link. The shared link and QR code stop working."
           />
-          {event.invite_only ? <InviteSection event={event} invited={invited} /> : null}
+          {spots.map((spot) => spot.joinSheetSection)}
           <PasswordForm event={event} />
         </SettingSheet>
       ) : null}
-      {hasHostControls ? (
-        <SettingSheet id="reveal-sheet" title="When guests see photos">
-          <RevealForm eventId={event.id} columns={event} />
-        </SettingSheet>
-      ) : null}
+      {parts.map((part) => part.sheetAfterJoin?.(event))}
       {hasHostControls && isEveryoneAdding ? (
         <SettingSheet id="approval-sheet" title="Approve photos first">
           <SwitchForm

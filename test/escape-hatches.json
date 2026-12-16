@@ -40,7 +40,7 @@
   },
   "src/features/challenges/queries.ts": {
     "non-null-assertion": 1,
-    "unchecked-d1-row": 5
+    "unchecked-d1-row": 4
   },
   "src/features/challenges/routes.ts": {
     "raw-request-body": 1
@@ -209,7 +209,7 @@
     "html-write": 6
   },
   "src/features/host-event-page/queries.ts": {
-    "unchecked-d1-row": 6
+    "unchecked-d1-row": 1
   },
   "src/features/host-event-page/routes.ts": {
     "raw-request-body": 7

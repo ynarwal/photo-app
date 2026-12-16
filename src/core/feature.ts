@@ -9,7 +9,16 @@ export type HostEventPageParts = {
   css?: string;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageSetting?: (event: OwnedEvent) => Child;
+  settingAfterJoin?: (event: OwnedEvent) => Child;
+  sheetAfterJoin?: (event: OwnedEvent) => Child;
   sheet?: (event: OwnedEvent) => Child;
+  load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
+};
+
+export type HostEventPageSpots = {
+  settingAfterWelcome?: Child;
+  sheetAfterWelcome?: Child;
+  joinSheetSection?: Child;
 };
 
 export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean };

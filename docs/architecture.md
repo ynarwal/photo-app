@@ -53,7 +53,7 @@ Styles work the same way. The site serves one stylesheet at one hashed URL: the 
 
 `styles.ts` keeps what more than one feature or page uses: tokens, base elements, layout, sheets, the host pages' look, and the parts of the event page that the landing page's phone mock or the join screen also show, such as the band, the toolbar and the shutter. Rules that only one feature uses live in that feature, except where a later shared rule with the same specificity must still override them. The forced-colours block overrides the event page's focus outlines, the reduced-motion rule for sheets stops a new photo's fade-in, and the wide-screen sheet rule overrides the delete sheet, so those rules stay in `styles.ts`, and the rest of the delete sheet stays with them. Before moving a rule out of `styles.ts`, check that no later shared rule with the same specificity matches the same element and sets the same property; if one does, the move would change which rule wins, so leave it in `styles.ts`.
 
-The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's own inline styles, after the stylesheet, `shareAction` is a button in the Share group, `guestPageSetting` is a row at the top of the Guest page group, and `sheet` is a dialog after the page's own sheets. The functions take the `OwnedEvent`. Messages is the example:
+The host event page takes parts from other features the same way. A feature sets `hostEventPage` to what it adds there, and each field is one fixed spot on the page: `css` joins the page's own inline styles, after the stylesheet, `shareAction` is a button in the Share group, `guestPageSetting` is a row at the top of the Guest page group, `settingAfterJoin` is a row in the Settings group after "Who can join", `sheetAfterJoin` is a sheet after the "Who can join" sheet, and `sheet` is a dialog after the page's own sheets. The functions take the `OwnedEvent`. Messages is the example:
 
 ```ts
 hostEventPage: {
@@ -63,7 +63,9 @@ hostEventPage: {
 },
 ```
 
-`src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's routes. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why the band colour (`wrapper`) sits before messages in the registry, out of name order: its styles and sheet come before messages' on the page. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
+`src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's routes. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why the band colour (`wrapper`) sits before messages in the registry, out of name order: its styles and sheet come before messages' on the page. Challenges sits after messages for the same reason: its styles come after messages' and before reveal's. When a move needs a spot the page doesn't offer yet, add a field for it, named for where it lands. The stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
+
+A host part that needs data sets `load`, like a guest page part (see below). The page reads its own data, the time of the last photo and the photos waiting for review, held or reported, in one `env.DB.batch`. `load` gets the env and the `OwnedEvent`, and adds one statement to the end of that batch, or returns null when the part has nothing to show. When the batch is back, the page calls `render` with that statement's result, and it returns the spots to fill: `settingAfterWelcome`, a row in the Guest page group after the welcome note, `sheetAfterWelcome`, a sheet after the welcome note's sheet, and `joinSheetSection`, inside the "Who can join" sheet after the invite-only switch. Challenges fills the first two with its row and its list of prompts, and returns null for a Just me event, where only the host adds photos. Invites fills `joinSheetSection` with the invited guests, and returns null unless the event is invite-only; the "Who can join" sheet shows only on a paid plan, so the list does too. Reveal needs no data, so it sets `settingAfterJoin` and `sheetAfterJoin`, and shows them only on a paid plan. `renderHostEventPage` in the page's `routes.ts` takes the parts as an argument, so `test/host-event-page-parts.test.ts` can count its D1 round trips.
 
 The guest event page takes parts the same way, from `eventPage`. Its styles have two places, named for where they land. `cssBeforeStylesheet` joins the page's inline styles in their own `<style>` in the head, before the stylesheet, so a shared rule still wins a tie with it. `cssAfterStylesheet` goes in the `<style>` after the stylesheet, so it wins a tie with a shared rule. `section` is placed below the photos and before the digest form. It takes the `OpenEvent` and whether the viewer is the host, and returns nothing when the feature has nothing to show there.
 
@@ -129,7 +131,16 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `css`: rules for the host event page.
 - `shareAction`: an action shown with the share link.
 - `guestPageSetting`: a setting for what guests see.
+- `settingAfterJoin`: a row in the Settings group, after "Who can join".
+- `sheetAfterJoin`: a sheet after the "Who can join" sheet.
 - `sheet`: a sheet the host opens from the page.
+- `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
+
+### HostEventPageSpots
+
+- `settingAfterWelcome`: a row in the Guest page group, after the welcome note.
+- `sheetAfterWelcome`: a sheet after the welcome note's sheet.
+- `joinSheetSection`: a section of the "Who can join" sheet, after the invite-only switch.
 
 ### EventPageParts
 

@@ -22,7 +22,6 @@ import { wrapper } from "./wrapper";
 
 export const FEATURES: Feature[] = [
   auth,
-  challenges,
   demo,
   eventPage,
   expiry,
@@ -33,6 +32,7 @@ export const FEATURES: Feature[] = [
   wrapper,
   logo,
   messages,
+  challenges,
   photoActions,
   photoFiles,
   photoReview,

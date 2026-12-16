@@ -1,5 +1,6 @@
-import { CAMERA_PLUS_ICON, CHECK_ICON, CLOSE_ICON, DOWN_ICON, UP_ICON } from "../../icons";
+import { CAMERA_PLUS_ICON, CHECK_ICON, CHEVRON_ICON, CLOSE_ICON, DOWN_ICON, TARGET_ICON, UP_ICON } from "../../icons";
 import { raw } from "../../core/html";
+import { SheetHeader } from "../../core/layout";
 
 export const CHALLENGES_MAX = 12;
 export const CHALLENGE_NAME_MAX = 50;
@@ -101,7 +102,7 @@ export const CHALLENGE_SECTION_CSS = `
 #challenges .suggestions button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 `;
 
-export function ChallengeSection({ eventId, challenges }: { eventId: number; challenges: HostChallenge[] }) {
+function ChallengeSection({ eventId, challenges }: { eventId: number; challenges: HostChallenge[] }) {
   const taken = new Set(challenges.map((c) => c.name.toLowerCase()));
   const suggestions = CHALLENGE_SUGGESTIONS.filter((s) => !taken.has(s.toLowerCase()));
   const isFull = challenges.length >= CHALLENGES_MAX;
@@ -154,5 +155,27 @@ export function ChallengeSection({ eventId, challenges }: { eventId: number; cha
         </>
       )}
     </div>
+  );
+}
+
+export function ChallengesRow({ count }: { count: number }) {
+  return (
+    <button type="button" class="secondary setting-row" data-sheet="challenges-sheet">
+      {raw(TARGET_ICON)}
+      <span class="title">Photo challenges</span>
+      <span class="value">{count ? String(count) : "None"}</span>
+      {raw(CHEVRON_ICON)}
+    </button>
+  );
+}
+
+export function ChallengesSheet({ eventId, challenges }: { eventId: number; challenges: HostChallenge[] }) {
+  return (
+    <dialog id="challenges-sheet" class="sheet" aria-labelledby="challenges-sheet-title">
+      <SheetHeader>
+        <h2 id="challenges-sheet-title">Photo challenges</h2>
+      </SheetHeader>
+      <ChallengeSection eventId={eventId} challenges={challenges} />
+    </dialog>
   );
 }

@@ -38,3 +38,17 @@ export async function findLiveInviteOnlyEvent(env: Env, shareToken: string): Pro
     .bind(shareToken, Date.now())
     .first<InviteOnlyEvent>();
 }
+
+export function invitedStatement(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare("SELECT email FROM invites WHERE event_id = ? ORDER BY created_at, email").bind(eventId);
+}
+
+function toEmail(row: unknown): string {
+  const email = typeof row === "object" && row !== null && "email" in row ? row.email : null;
+  if (typeof email !== "string") throw new Error("An invite row has no email");
+  return email;
+}
+
+export function invitedEmails(result: D1Result): string[] {
+  return result.results.map(toEmail);
+}
