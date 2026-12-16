@@ -2,7 +2,7 @@ import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
 import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
 import { SHARE_ORIGIN } from "../../core/html";
 import { PHOTO_TABLES } from "../../core/photos";
-import { REVEALED_SQL } from "../../core/reveal";
+import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
 export const WARNINGS = [{ daysBefore: 30, column: "warned_60_at" }, { daysBefore: 10, column: "warned_80_at" }] as const;
@@ -66,7 +66,7 @@ export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
 // Newest first, leaving out the subscriber's own photos.
 export async function photosSinceDigest(env: Env, sub: Subscriber): Promise<Pick<PhotosRow, "id">[]> {
   const fresh = await env.DB.prepare(
-    `SELECT id FROM photos WHERE event_id = ?1 AND approved = 1 AND held = 0 AND created_at > ?2
+    `SELECT id FROM photos WHERE event_id = ?1 AND ${SHARED_SQL} AND created_at > ?2
         AND (guest_id IS NULL OR guest_id IS NOT (SELECT guest_id FROM digest_subscribers WHERE id = ?3))
       ORDER BY created_at DESC, rowid DESC`,
   )
@@ -93,7 +93,7 @@ export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[
 
 export async function starredPhotos(env: Env, eventId: number): Promise<Pick<PhotosRow, "id">[]> {
   const starred = await env.DB.prepare(
-    "SELECT id FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?",
+    `SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL} AND starred_at IS NOT NULL ORDER BY starred_at DESC, rowid DESC LIMIT ?`,
   )
     .bind(eventId, RECAP_THUMBS)
     .all<Pick<PhotosRow, "id">>();

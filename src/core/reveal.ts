@@ -7,6 +7,9 @@ export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
 
 export const REVEALED_SQL = "(reveal_mode = 'now' OR (reveal_mode = 'at' AND reveal_at <= ?))";
 
+// A photo every guest may see once revealed: approved by the host and not held for an upgrade.
+export const SHARED_SQL = "(approved = 1 AND held = 0)";
+
 // The photo visibility rule, as SQL over `photos`. `everyone` and `guestId` are placeholders such as "?2":
 // `everyone` is bound to 1 when the viewer may see other guests' photos, and `guestId` to the viewer's guest id.
 export function ownPhotoSql(guestId: string): string {
@@ -15,7 +18,7 @@ export function ownPhotoSql(guestId: string): string {
 
 // The grid: shared photos, plus the viewer's own even while they wait for approval.
 export function gridVisibleSql(everyone: string, guestId: string): string {
-  return `((approved = 1 AND held = 0 AND ${everyone} = 1) OR ${ownPhotoSql(guestId)})`;
+  return `((${SHARED_SQL} AND ${everyone} = 1) OR ${ownPhotoSql(guestId)})`;
 }
 
 // The zip, slideshow and cover: the same, but only approved photos, own ones included.
@@ -26,7 +29,7 @@ export function approvedVisibleSql(everyone: string, guestId: string): string {
 // Other guests' shared photos: approved, not held, and not added or co-uploaded by this guest.
 // `IS NOT` keeps photos with no guest id in, which `NOT (guest_id = ...)` would drop.
 export function othersSharedSql(guestId: string): string {
-  return `(approved = 1 AND held = 0 AND guest_id IS NOT ${guestId} AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ${guestId}))`;
+  return `(${SHARED_SQL} AND guest_id IS NOT ${guestId} AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ${guestId}))`;
 }
 
 // An unreadable setting stays hidden rather than showing photos by mistake.

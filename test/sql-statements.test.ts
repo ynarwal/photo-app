@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql } from "../src/core/reveal";
+import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql, SHARED_SQL } from "../src/core/reveal";
 
 const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/icons.ts", "!../src/fonts.ts", "!../src/**/*.generated.ts"], {
   query: "?raw",
@@ -36,7 +36,8 @@ const GUEST_RULES = { ownPhotoSql, othersSharedSql };
 
 function expandRules(raw: string): string {
   const expanded = raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));
-  return expanded.replace(GUEST_RULE_CALL, (_, name: keyof typeof GUEST_RULES, guestId: string) => GUEST_RULES[name](guestId));
+  const guestExpanded = expanded.replace(GUEST_RULE_CALL, (_, name: keyof typeof GUEST_RULES, guestId: string) => GUEST_RULES[name](guestId));
+  return guestExpanded.replaceAll("${SHARED_SQL}", SHARED_SQL);
 }
 
 function readLiteral(source: string, start: number): { text: string; end: number } | null {
@@ -141,6 +142,13 @@ describe("SQL statements in src", () => {
 
   it("compiles a statement that uses a one-guest rule with a literal placeholder", async () => {
     const source = 'env.DB.prepare(`SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")} AND ${ownPhotoSql("?2")}`);';
+    const found = findStatements("src/fake.ts", source);
+    expect(found.statements).toHaveLength(1);
+    expect(await problems(found.statements)).toEqual([]);
+  });
+
+  it("compiles a statement that uses the shared-photo rule", async () => {
+    const source = "env.DB.prepare(`SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL}`);";
     const found = findStatements("src/fake.ts", source);
     expect(found.statements).toHaveLength(1);
     expect(await problems(found.statements)).toEqual([]);
