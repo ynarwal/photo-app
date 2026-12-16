@@ -86,6 +86,17 @@ it("serves the shared CSS from a hashed URL with a forever cache, and pages link
   expect(stale.status).toBe(404);
 });
 
+it("links the served stylesheet from the landing, sign-in, offline and not-found pages", async () => {
+  for (const path of ["/", "/login", "/offline", "/no-such-page"]) {
+    const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
+    const href = /<link rel="stylesheet" href="(\/assets\/styles\.[0-9a-f]+\.css)">/.exec(page)?.[1];
+    expect(href, path).toBeDefined();
+    const css = await exports.default.fetch(`https://example.com${href}`);
+    expect(css.status, path).toBe(200);
+    await css.arrayBuffer();
+  }
+});
+
 it("serves each feature's rules in the same stylesheet, after the shared rules", async () => {
   const page = await (await exports.default.fetch("https://example.com/login")).text();
   const href = /<link rel="stylesheet" href="(\/assets\/styles\.[0-9a-f]+\.css)">/.exec(page)?.[1];
