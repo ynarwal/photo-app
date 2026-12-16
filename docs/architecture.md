@@ -65,14 +65,17 @@ hostEventPage: {
 
 ## Browser code
 
-`src/client/` holds the code that runs in the browser. `scripts/build-client.ts` bundles each top-level file without a leading `_` into its own page script. The other files come in two kinds, and neither is built on its own:
+Code that runs in the browser lives in two kinds of folder. A feature's own browser code is in `src/features/<name>/client/`, and code that several features share stays in `src/client/`. A page script and the helpers only it uses live together in its feature's folder; when a second feature needs one of those helpers, move the helper to `src/client/`. Both kinds of folder have the same layout:
 
+- Each top-level file without a leading `_` is a page script. `scripts/build-client.ts` bundles each one on its own, and a page asks for it by its file name, as in `clientScriptUrl("guest")`. Two page scripts with the same name, in any folders, fail the build.
 - A `_` module, such as `src/client/_flight.ts`, holds pure logic. It works only on the values it is given and never touches a browser global, and a unit test in `test/` imports it, so it can be tested without a browser.
-- A file in `src/client/dom/` touches the page: it reads `document`, `window` or another browser global, or calls methods on elements. It has no `_` because the build doesn't look inside the folder. Unit tests can't reach it, so when it starts deciding something, move that decision into a `_` module and test it there.
+- A file in the `dom/` folder touches the page: it reads `document`, `window` or another browser global, or calls methods on elements. It has no `_` because the build doesn't look inside the folder. Unit tests can't reach it, so when it starts deciding something, move that decision into a `_` module and test it there.
+
+`src/client/tsconfig.json` typechecks every client folder with the browser's DOM types, and the root `tsconfig.json` leaves them all out, so server code is checked without them. Server code never imports browser code: the rules below read server files only, so such an import fails the test that resolves every import between server files.
 
 ## Rules
 
-`test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/`), the browser code and the tests, and fails when one breaks a rule. Every rule holds for every file, with no list of exceptions. Type-only imports count as imports.
+`test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/` and `src/features/*/client/`), the browser code and the tests, and fails when one breaks a rule. Every rule holds for every file, with no list of exceptions. Type-only imports count as imports.
 
 - `import-cycle`: the file imports itself through a chain of other files. The failure shows the shortest loop, so you can see which import to break.
 - `storage-outside-queries`: the file uses `env.DB`, `.prepare(`, `.batch(` or `env.PHOTOS`, and isn't a `queries.ts`.
@@ -81,5 +84,5 @@ hostEventPage: {
 - `feature-imports-feature-internals`: a file in one feature imports a file in another feature other than its `index.ts`.
 - `registry-out-of-sync`: a folder in `src/features/` is missing from `src/features/index.ts`, or the registry imports a feature that has no folder.
 - `registry-imported-outside-index`: a file other than `src/index.ts` imports `src/features/index.ts`.
-- `pure-module-uses-browser-global`: a top-level `_` file in `src/client/` uses a browser global such as `document`, `window`, `navigator`, `location` or `localStorage`. Comments, strings, properties like `page.location`, and the file's own parameters and variables don't count.
-- `pure-module-untested`: no file in `test/` imports a top-level `_` file in `src/client/`. A page script importing it, or a test reading its text with `?raw`, doesn't count.
+- `pure-module-uses-browser-global`: a `_` file at the top of `src/client/` or of a feature's `client/` uses a browser global such as `document`, `window`, `navigator`, `location` or `localStorage`. Comments, strings, properties like `page.location`, and the file's own parameters and variables don't count.
+- `pure-module-untested`: no file in `test/` imports a `_` file at the top of `src/client/` or of a feature's `client/`. A page script importing it, or a test reading its text with `?raw`, doesn't count.

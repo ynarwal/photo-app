@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { contentSecurityPolicy, trusted } from "../src/core/html";
 
-const SERVER_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/client/**"], { query: "?raw", import: "default", eager: true });
+const SERVER_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/client/**", "!../src/features/*/client/**"], { query: "?raw", import: "default", eager: true });
 const SERVER_SOURCE = Object.values(SERVER_FILES).join("\n");
 const INLINE_CODE_IN_SOURCE = /<script(?![^>]*\ssrc)[\s>]|\son[a-z]+=["{]/gi;
 const INLINE_SCRIPT = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/gi;

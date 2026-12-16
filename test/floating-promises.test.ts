@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 // typescript-eslint's no-floating-promises refuses to run under TypeScript 7, so this scan stands in for it.
-const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/client/**", "!../src/icons.ts", "!../src/fonts.ts"], {
+const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/client/**", "!../src/features/*/client/**", "!../src/icons.ts", "!../src/fonts.ts"], {
   query: "?raw",
   import: "default",
   eager: true,
@@ -54,6 +54,7 @@ describe("storage promises", () => {
     const files = Object.keys(SOURCE_FILES);
     expect(files).toContain("../src/index.ts");
     expect(files.some((file) => file.startsWith("../src/client/"))).toBe(false);
+    expect(files.some((file) => /^\.\.\/src\/features\/[^/]+\/client\//.test(file))).toBe(false);
   });
 
   it("flags a D1 write or R2 put that is never awaited", () => {
