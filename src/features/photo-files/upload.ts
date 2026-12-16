@@ -1,4 +1,3 @@
-import { PHOTO_MAX_BYTES } from "../event-page";
 import { guestId, guestIdSetCookie } from "../../core/event";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
@@ -7,6 +6,8 @@ import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { countUploader, emailHostAtLimits } from "../plans";
 import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
+
+export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 const PIXEL_MAX = 100_000;

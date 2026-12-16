@@ -5,8 +5,7 @@ import type { OpenEvent } from "../../core/queries";
 import { guestId, type EventRow } from "../../core/event";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
-import { COMMENT_MAX, SELECTION_MAX } from "../event-page";
-import { canView } from "../photo-files";
+import { SELECTION_MAX, canView } from "../photo-files";
 import {
   albumExists,
   deleteAlbum,
@@ -31,6 +30,7 @@ import {
 
 const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
 const ALBUM_NAME_MAX = 50;
+export const COMMENT_MAX = 500;
 
 export const routes = new Hono<AppEnv>();
 

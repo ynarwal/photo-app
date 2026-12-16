@@ -7,7 +7,6 @@ import { eventHost } from "../../core/host-session";
 import { notFound } from "../../core/html";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/photos";
 import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
-import { SELECTION_MAX } from "../event-page";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
@@ -23,6 +22,7 @@ import {
 } from "./queries";
 
 const NOINDEX = "noindex, noimageindex";
+export const SELECTION_MAX = 50;
 
 export const routes = new Hono<AppEnv>();
 
