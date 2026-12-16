@@ -1,3 +1,4 @@
+import type { Child } from "hono/jsx";
 import type { EventRow } from "../../core/event";
 import type { Challenge } from "../challenges";
 import type { Reveal } from "../../core/reveal";
@@ -44,6 +45,7 @@ export type PageProps = {
   reveal: { reveal: Reveal; othersCount: number } | null;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
+  sections: Child[];
   total: number;
   ownCount: number;
   hasHighlights: boolean;

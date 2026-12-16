@@ -32,6 +32,7 @@ export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, run
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
+const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
 const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
 const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
 
@@ -111,6 +112,7 @@ app.notFound(() => notFound());
 app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);
   c.set("hostEventPageParts", HOST_EVENT_PAGE_PARTS);
+  c.set("eventPageParts", EVENT_PAGE_PARTS);
   await next();
 });
 

@@ -52,7 +52,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-photos.tsx`: the drawn sample photos the demo event shows.
-- `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and the Guestbook tab and section for the event page.
+- `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, its section on the event page, and the Guestbook tab the event page imports.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.

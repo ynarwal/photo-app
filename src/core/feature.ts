@@ -12,8 +12,12 @@ export type HostEventPageParts = {
   sheet?: (event: OwnedEvent) => Child;
 };
 
+export type EventPageParts = {
+  section?: (event: OpenEvent, isHost: boolean) => Child;
+};
+
 // src/index.ts puts every feature's zip files and page parts on c.var, since only it may read the registry.
-export type AppEnv = { Bindings: Env; Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[] } };
+export type AppEnv = { Bindings: Env; Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[] } };
 
 // What eventGate puts on c.var for the handlers after it.
 export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent } };
@@ -39,5 +43,6 @@ export type Feature = FeatureRoutes & {
   // Rules for the site's one stylesheet. They follow the shared rules, in FEATURES order.
   css?: string;
   hostEventPage?: HostEventPageParts;
+  eventPage?: EventPageParts;
   scheduled?: (env: Env) => Promise<void>;
 };

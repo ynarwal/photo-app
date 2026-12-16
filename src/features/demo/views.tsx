@@ -145,6 +145,7 @@ export async function demoDocument({ sort, by, mine, isSignedIn }: DemoView): Pr
     reveal: null,
     hasPendingOthers: false,
     download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },
+    sections: [],
     total: photoRowsList.length,
     ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
