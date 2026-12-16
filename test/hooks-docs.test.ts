@@ -4,7 +4,7 @@ const FEATURE_SOURCE = Object.values(import.meta.glob<string>("../src/core/featu
 const ARCHITECTURE = Object.values(import.meta.glob<string>("../docs/architecture.md", { query: "?raw", import: "default", eager: true }))[0]!;
 
 const NOT_HOOKS = ["name"];
-const TYPE_NAMES = ["Feature", "HostEventPageParts", "EventPageParts", "EventPageSpots", "Announcements"];
+const TYPE_NAMES = ["Feature", "HostEventPageParts", "HostEventPageSpots", "EventPageParts", "EventPageSpots", "Announcements"];
 
 function fieldsOf(source: string, typeName: string): string[] {
   const lines = source.split("\n");

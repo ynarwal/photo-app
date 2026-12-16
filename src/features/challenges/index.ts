@@ -1,15 +1,25 @@
 import { HOST_EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { routes } from "./routes";
-import { challengesStatement, guestChallenges } from "./queries";
-import { CHALLENGE_STRIP_CSS, ChallengeStrip } from "./views";
-
-export { hostChallenges } from "./queries";
-export { CHALLENGE_SECTION_CSS, ChallengeSection } from "./views";
+import { challengesStatement, guestChallenges, hostChallenges, hostChallengesStatement } from "./queries";
+import { CHALLENGE_SECTION_CSS, CHALLENGE_STRIP_CSS, ChallengeStrip, ChallengesRow, ChallengesSheet } from "./views";
 
 export const challenges: Feature = {
   name: "challenges",
   basePath: HOST_EVENT_BASE_PATH,
   routes,
+  hostEventPage: {
+    css: CHALLENGE_SECTION_CSS,
+    load: (env, event) => {
+      if (event.just_me === 1) return null;
+      return {
+        statement: hostChallengesStatement(env, event.id),
+        render: (result) => {
+          const list = hostChallenges(result);
+          return { settingAfterWelcome: ChallengesRow({ count: list.length }), sheetAfterWelcome: ChallengesSheet({ eventId: event.id, challenges: list }) };
+        },
+      };
+    },
+  },
   eventPage: {
     cssBeforeStylesheet: CHALLENGE_STRIP_CSS,
     load: (env, { event, isHost, guestId, seesEveryone }) => ({

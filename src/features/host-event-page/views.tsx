@@ -4,10 +4,8 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, install
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader } from "../../core/layout";
 import { daysLeft } from "../expiry";
-import { CHALLENGE_SECTION_CSS } from "../challenges";
-import { REVEAL_CSS } from "../reveal";
 import type { OwnedEvent } from "../../core/host-session";
-import type { HostEventPageParts } from "../../core/feature";
+import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
 import { GUEST_LIMITS, UPGRADE_CSS, UpgradeCard, UpgradeSheet, planLine } from "../plans";
@@ -30,14 +28,13 @@ type HostEventProps = {
   pending: PendingPhoto[];
   held: PendingPhoto[];
   reported: ReportedPhoto[];
-  invited: string[];
   hasPhotos: boolean;
   lastPhotoAt: number | null;
   downloadSent: boolean;
   paymentConfirming: boolean;
   openUpgrade: boolean;
-  challenges: { id: number; name: string }[];
   parts: HostEventPageParts[];
+  spots: HostEventPageSpots[];
 };
 
 function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean }) {
@@ -186,10 +183,10 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function HostEventPage({ event, stats, pending, held, reported, invited, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, challenges, parts }: HostEventProps) {
+export function HostEventPage({ event, stats, pending, held, reported, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, parts, spots }: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss + CHALLENGE_SECTION_CSS + REVEAL_CSS + UPGRADE_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss + UPGRADE_CSS} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
@@ -199,11 +196,11 @@ export function HostEventPage({ event, stats, pending, held, reported, invited, 
         <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
         {held.length ? <HeldCard event={event} held={held} limit={GUEST_LIMITS[event.plan] ?? 0} /> : null}
-        <GuestPageGroup event={event} challenges={challenges} parts={parts} />
-        <SettingsGroup event={event} />
+        <GuestPageGroup event={event} parts={parts} spots={spots} />
+        <SettingsGroup event={event} parts={parts} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
         <DangerGroup event={event} />
-        <SettingsSheets event={event} invited={invited} hasPhotos={hasPhotos} challenges={challenges} />
+        <SettingsSheets event={event} hasPhotos={hasPhotos} parts={parts} spots={spots} />
       </section>
       <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
         <SheetHeader>

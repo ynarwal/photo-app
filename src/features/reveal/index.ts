@@ -1,16 +1,22 @@
 import { HOST_EVENT_BASE_PATH, type Feature } from "../../core/feature";
+import { hasPaidFeatures } from "../../core/event";
 import { parseReveal } from "../../core/reveal";
 import { routes } from "./routes";
 import { othersCount, othersCountStatement } from "./queries";
-import { REVEAL_CSS, REVEAL_STYLESHEET_CSS, RevealBand } from "./views";
+import { REVEAL_CSS, REVEAL_STYLESHEET_CSS, RevealBand, RevealRow, RevealSheet } from "./views";
 
-export { REVEAL_CSS, RevealForm, RevealTime, revealWaitingPage } from "./views";
+export { RevealForm, revealWaitingPage } from "./views";
 
 export const reveal: Feature = {
   name: "reveal",
   basePath: HOST_EVENT_BASE_PATH,
   routes,
   css: REVEAL_STYLESHEET_CSS,
+  hostEventPage: {
+    css: REVEAL_CSS,
+    settingAfterJoin: (event) => (hasPaidFeatures(event.plan) ? RevealRow({ columns: event }) : null),
+    sheetAfterJoin: (event) => (hasPaidFeatures(event.plan) ? RevealSheet({ eventId: event.id, columns: event }) : null),
+  },
   eventPage: {
     cssAfterStylesheet: REVEAL_CSS,
     load: (env, { event, isHost, guestId, revealed }) => {

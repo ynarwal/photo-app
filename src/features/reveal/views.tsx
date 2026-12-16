@@ -1,9 +1,11 @@
-import { NOINDEX_TAG, WRAPPERS, parseWrapper } from "../../core/layout";
+import type { Child } from "hono/jsx";
+import { NOINDEX_TAG, SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
-import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, escapeHtml, html, qrSvg } from "../../core/html";
+import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
 export const REVEAL_STYLESHEET_CSS = `
 dialog.sheet legend.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -22,7 +24,7 @@ form.reveal .reveal-status { margin: 0 0 var(--space-sm); color: var(--muted); f
 `;
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.
-export function RevealTime({ at }: { at: number }) {
+function RevealTime({ at }: { at: number }) {
   const iso = new Date(at).toISOString();
   return (
     <time datetime={iso} data-reveal-time="">
@@ -78,6 +80,34 @@ export function RevealForm({ eventId, columns }: { eventId: number; columns: Rev
         </button>
       </noscript>
     </form>
+  );
+}
+
+function revealValue(reveal: Reveal): Child {
+  if (reveal.mode === "now") return "Right away";
+  if (reveal.mode === "never") return "Only me";
+  return <RevealTime at={reveal.at} />;
+}
+
+export function RevealRow({ columns }: { columns: RevealColumns }) {
+  return (
+    <button type="button" class="secondary setting-row" data-sheet="reveal-sheet">
+      {raw(CLOCK_ICON)}
+      <span class="title">When guests see photos</span>
+      <span class="value">{revealValue(parseReveal(columns))}</span>
+      {raw(CHEVRON_ICON)}
+    </button>
+  );
+}
+
+export function RevealSheet({ eventId, columns }: { eventId: number; columns: RevealColumns }) {
+  return (
+    <dialog id="reveal-sheet" class="sheet" aria-labelledby="reveal-sheet-title">
+      <SheetHeader>
+        <h2 id="reveal-sheet-title">When guests see photos</h2>
+      </SheetHeader>
+      <RevealForm eventId={eventId} columns={columns} />
+    </dialog>
   );
 }
 
