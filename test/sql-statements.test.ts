@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { approvedVisibleSql, gridVisibleSql } from "../src/core/reveal";
 
 const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/icons.ts", "!../src/fonts.ts", "!../src/**/*.generated.ts"], {
   query: "?raw",
@@ -8,7 +9,7 @@ const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/
 });
 
 // prepare() calls whose SQL is built at runtime, so this test can't compile them. This number only goes down.
-const MAX_RUNTIME_SQL = 27;
+const MAX_RUNTIME_SQL = 26;
 const MAX_PARAMETERS = 20;
 const WRONG_BINDINGS = "Wrong number of parameter bindings";
 
@@ -27,12 +28,20 @@ function skipSpace(source: string, index: number): number {
   return at;
 }
 
+// Calls to the visibility rule with literal placeholders are expanded, so statements built from it still compile here.
+const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql)\("(\?\d+)", "(\?\d+)"\)\}/g;
+const RULES = { gridVisibleSql, approvedVisibleSql };
+
+function expandRules(raw: string): string {
+  return raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));
+}
+
 function readLiteral(source: string, start: number): { text: string; end: number } | null {
   const quote = source[start];
   if (quote !== '"' && quote !== "`") return null;
   let at = start + 1;
   while (at < source.length && source[at] !== quote) at += source[at] === "\\" ? 2 : 1;
-  const raw = source.slice(start + 1, at);
+  const raw = quote === "`" ? expandRules(source.slice(start + 1, at)) : source.slice(start + 1, at);
   const hasSubstitution = quote === "`" && raw.includes("${");
   if (hasSubstitution) return null;
   const text = quote === '"' ? JSON.parse(`"${raw}"`) : raw.replace(/\\(.)/g, "$1");
@@ -116,6 +125,14 @@ describe("SQL statements in src", () => {
     const source = "env.DB.prepare(`SELECT id, name\n  FROM events WHERE id = ?`).bind(1);";
     const found = findStatements("src/fake.ts", source);
     expect(found.statements).toHaveLength(1);
+    expect(await problems(found.statements)).toEqual([]);
+  });
+
+  it("compiles a statement that uses the visibility rule with literal placeholders", async () => {
+    const source = 'env.DB.prepare(`SELECT id FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}`);\nenv.DB.prepare(`SELECT id FROM photos WHERE ${gridVisibleSql(a, "?2")}`);';
+    const found = findStatements("src/fake.ts", source);
+    expect(found.statements.map((statement) => statement.line)).toEqual([1]);
+    expect(found.runtime.map((statement) => statement.line)).toEqual([2]);
     expect(await problems(found.statements)).toEqual([]);
   });
 

@@ -1,7 +1,7 @@
 import type { EventRow } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
-import { isRevealed, loadReveal } from "../../core/reveal";
+import { approvedVisibleSql, gridVisibleSql, isRevealed, loadReveal, ownPhotoSql } from "../../core/reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { PAGE_SIZE, type AlbumRow, type Cursor, type PageMeta, type PageRow, type Sort, type Tab } from "./page";
 
@@ -11,8 +11,8 @@ const SORT_ORDER: Record<Sort, string> = {
   liked: "likes DESC, created_at DESC, rowid DESC",
 };
 
-const IS_OWN = "(guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
-const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ((approved = 1 AND held = 0 AND ?4 = 1) OR ${IS_OWN}) AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
+const IS_OWN = ownPhotoSql("?2");
+const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ${gridVisibleSql("?4", "?2")} AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
 
 const IN_TAB = "(?7 IS NULL OR album_id = ?7) AND (?8 = 0 OR starred_at IS NOT NULL)";
 
@@ -93,18 +93,18 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
   const [, uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isCounted ? 0 : 1),
     env.DB.prepare(
-      "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND held = 0 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
+      `SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${gridVisibleSql("?2", "?3")} GROUP BY guest_name ORDER BY guest_name`,
     ).bind(event.id, everyone ? 1 : 0, gid),
     photosStatement(env, event, name, gid, everyone, sort, by, mine, null, null),
     metaStatement(env, event, gid, everyone, by, mine, null),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
-      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ((?1 = 1 AND held = 0) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+      `SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND ${approvedVisibleSql("?1", "?2")}) AS cover FROM events WHERE id = ?3`,
     ).bind(everyone ? 1 : 0, gid, event.id),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
-      "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND approved = 1 AND ((?2 = 1 AND held = 0) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
+      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}`,
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
     ...partStatements,
@@ -129,11 +129,10 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
 // The guest's own photos always count; everyone's only once revealed.
 export async function loadJoinDetails(env: Env, event: EventRow, guestId: string): Promise<JoinDetails> {
   const everyone = isRevealed(await loadReveal(env, event.id));
-  const isVisible = "((approved = 1 AND held = 0 AND ?1 = 1) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))";
   const row = await env.DB.prepare(
     `SELECT welcome_note AS note,
-      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND ${isVisible}) AS photos,
-      (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ${isVisible}) AS cover
+      (SELECT COUNT(*) FROM photos WHERE event_id = events.id AND ${gridVisibleSql("?1", "?2")}) AS photos,
+      (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND ${approvedVisibleSql("?1", "?2")}) AS cover
     FROM events WHERE id = ?3`,
   )
     .bind(everyone ? 1 : 0, guestId, event.id)

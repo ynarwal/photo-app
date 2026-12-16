@@ -7,6 +7,22 @@ export type RevealColumns = { reveal_mode: string; reveal_at: number | null };
 
 export const REVEALED_SQL = "(reveal_mode = 'now' OR (reveal_mode = 'at' AND reveal_at <= ?))";
 
+// The photo visibility rule, as SQL over `photos`. `everyone` and `guestId` are placeholders such as "?2":
+// `everyone` is bound to 1 when the viewer may see other guests' photos, and `guestId` to the viewer's guest id.
+export function ownPhotoSql(guestId: string): string {
+  return `(guest_id = ${guestId} OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ${guestId}))`;
+}
+
+// The grid: shared photos, plus the viewer's own even while they wait for approval.
+export function gridVisibleSql(everyone: string, guestId: string): string {
+  return `((approved = 1 AND held = 0 AND ${everyone} = 1) OR ${ownPhotoSql(guestId)})`;
+}
+
+// The zip, slideshow and cover: the same, but only approved photos, own ones included.
+export function approvedVisibleSql(everyone: string, guestId: string): string {
+  return `(approved = 1 AND ((${everyone} = 1 AND held = 0) OR ${ownPhotoSql(guestId)}))`;
+}
+
 // An unreadable setting stays hidden rather than showing photos by mistake.
 export function parseReveal(row: RevealColumns): Reveal {
   if (row.reveal_mode === "now") return { mode: "now" };
