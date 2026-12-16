@@ -25,6 +25,14 @@ describe("the Playwright Docker image in workflows", () => {
     }
   });
 
+  it("is named by every workflow that runs Playwright, including the builder and fixer", () => {
+    const runningPlaywright = Object.keys(WORKFLOWS).filter((file) => WORKFLOWS[file]?.includes("npx playwright test"));
+    expect(runningPlaywright).toEqual(expect.arrayContaining(["../.github/workflows/builder.yml", "../.github/workflows/fixer.yml"]));
+    for (const file of runningPlaywright) {
+      expect(WORKFLOWS[file], file).toContain(`mcr.microsoft.com/playwright:v${version}-noble`);
+    }
+  });
+
   it("matches the @playwright/test version in package-lock.json", () => {
     expect(mismatchedImages(WORKFLOWS, version)).toEqual([]);
   });
@@ -46,6 +54,12 @@ describe("the Playwright Docker image in workflows", () => {
   it("leaves the suite's workflows without a browser install step", () => {
     for (const file of WORKFLOWS_RUNNING_THE_SUITE) {
       expect(WORKFLOWS[file], file).not.toMatch(/playwright install|install-deps|ms-playwright/);
+    }
+  });
+
+  it("leaves every workflow without a browser install step or browser cache", () => {
+    for (const [file, source] of Object.entries(WORKFLOWS)) {
+      expect(source, file).not.toMatch(/playwright install|install-deps|ms-playwright/);
     }
   });
 });

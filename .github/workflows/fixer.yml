@@ -22,11 +22,29 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository &&
         startsWith(github.event.workflow_run.head_branch, 'factory/issue-')))
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
     timeout-minutes: 45
     concurrency:
       group: fixer-${{ github.event.workflow_run.head_branch || inputs.pr }}
       cancel-in-progress: false
     steps:
+      # The Playwright image has no gh or jq, and no unzip for setup-bun, so fetch pinned builds.
+      - id: tools
+        env:
+          GH_VERSION: 2.63.0
+          JQ_VERSION: 1.7.1
+        run: |
+          set -o pipefail
+          tools="$HOME/.local/bin"
+          mkdir -p "$tools"
+          curl -fsSL "https://github.com/cli/cli/releases/download/v${GH_VERSION}/gh_${GH_VERSION}_linux_amd64.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/gh_${GH_VERSION}_linux_amd64/bin/gh" "$tools/gh"
+          curl -fsSL -o "$tools/jq" "https://github.com/jqlang/jq/releases/download/jq-${JQ_VERSION}/jq-linux-amd64"
+          chmod +x "$tools/jq"
+          echo "$tools" >> "$GITHUB_PATH"
+
       - id: app
         uses: actions/create-github-app-token@v3
         with:
@@ -134,19 +152,14 @@ jobs:
       - if: steps.decide.outputs.pr
         run: npm ci
 
-      - id: playwright
+      - id: bun
         if: steps.decide.outputs.pr
-        run: echo "version=$(jq -r '.packages["node_modules/@playwright/test"].version' package-lock.json)" >> "$GITHUB_OUTPUT"
-      - id: browsers
-        if: steps.decide.outputs.pr
-        uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - if: steps.decide.outputs.pr && steps.browsers.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-      - if: steps.decide.outputs.pr && steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/bun" --no-save --no-package-lock @oven/bun-linux-x64@1.4.4
+          bun="$RUNNER_TEMP/bun/node_modules/@oven/bun-linux-x64/bin/bun"
+          chmod +x "$bun"
+          "$bun" --version
+          echo "path=$bun" >> "$GITHUB_OUTPUT"
 
       - id: claude
         if: steps.decide.outputs.pr
@@ -158,7 +171,9 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT }}
-          settings: ${{ github.workspace }}/.github/builder-settings.json
+          # Relative, because github.workspace is the runner's path, not the container's.
+          settings: .github/builder-settings.json
+          path_to_bun_executable: ${{ steps.bun.outputs.path }}
           bot_id: ${{ steps.bot.outputs.id }}
           bot_name: ${{ vars.FACTORY_BOT }}
           restrict_untrusted_prs: "false"
