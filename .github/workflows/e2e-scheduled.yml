@@ -4,17 +4,27 @@ on:
   schedule:
     - cron: "41 */6 * * *"
   workflow_dispatch:
+    inputs:
+      spec:
+        description: "Run only this spec, e.g. e2e/viewer.spec.ts, and file no issues"
+        required: false
+        default: ""
+      repeat:
+        description: "With a spec, how many times to run each of its tests (1 to 50)"
+        required: false
+        default: "1"
 
 permissions:
   contents: read
 
 concurrency:
-  group: e2e-scheduled
+  # A repeat run has its own group, so it neither waits for nor displaces the scheduled suite.
+  group: e2e-scheduled-${{ github.ref }}-${{ inputs.spec || 'suite' }}
   cancel-in-progress: false
 
 jobs:
   nightly:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.spec
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -67,9 +77,26 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright test --shard=${{ matrix.shard }}/8 --retries=1 --reporter=list,blob
+      - shell: bash
         env:
           WRANGLER_SEND_METRICS: "false"
+          SHARD: ${{ matrix.shard }}
+          SPEC: ${{ inputs.spec }}
+          REPEAT: ${{ inputs.repeat || '1' }}
+        run: |
+          if [ -z "$SPEC" ] && [ "$REPEAT" = "1" ]; then
+            npx playwright test --shard="$SHARD/8" --retries=1 --reporter=list,blob
+            exit
+          fi
+          if [ -z "$SPEC" ]; then echo "::error::repeat needs a spec."; exit 1; fi
+          if ! [[ "$SPEC" =~ ^e2e/[A-Za-z0-9._/-]+\.spec\.ts$ ]] || [ ! -f "$SPEC" ]; then
+            echo "::error::spec must name a spec file such as e2e/viewer.spec.ts, not '$SPEC'."; exit 1
+          fi
+          # Capped because every repeat costs Actions minutes on eight runners.
+          if ! [[ "$REPEAT" =~ ^[0-9]+$ ]] || [ "$REPEAT" -lt 1 ] || [ "$REPEAT" -gt 50 ]; then
+            echo "::error::repeat must be a whole number from 1 to 50, not '$REPEAT'."; exit 1
+          fi
+          npx playwright test "$SPEC" --shard="$SHARD/8" --repeat-each="$REPEAT" --retries=0 --pass-with-no-tests --reporter=list,blob
       # Also after a pass, so a test that passed only on its retry keeps the failed attempt's trace.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -114,13 +141,13 @@ jobs:
           fi
 
       - id: app
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && !inputs.spec
         uses: actions/create-github-app-token@v3
         with:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
-      - if: github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && !inputs.spec
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
@@ -143,7 +170,7 @@ jobs:
           done < failures.jsonl
           echo "Created $created issues."
 
-      - if: github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && !inputs.spec
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
@@ -163,13 +190,22 @@ jobs:
           done < open-failures.tsv
           echo "Closed $closed issues."
 
-      - if: github.ref == 'refs/heads/main'
+      - if: github.ref == 'refs/heads/main' && !inputs.spec
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
           BOT: ${{ vars.FACTORY_BOT }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: node scripts/flaky-tests.ts results.json "$REPO" "$BOT" "$RUN_URL"
+
+      - if: inputs.spec
+        env:
+          SPEC: ${{ inputs.spec }}
+        run: |
+          jq -r '[.. | objects | select(has("specs")) | .specs[].tests[].results[].status]
+            | group_by(.) | map("\(length) \(.[0])") | .[]' results.json
+          failed=$(jq '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false)] | length' results.json)
+          if [ "$failed" -gt 0 ]; then echo "::error::$failed tests in $SPEC failed at least once."; exit 1; fi
 
       - if: steps.merge.outputs.reports != '8'
         env:
