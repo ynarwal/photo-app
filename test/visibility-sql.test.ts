@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { approvedVisibleSql, gridVisibleSql, othersSharedSql } from "../src/core/reveal";
+import { approvedVisibleSql, gridVisibleSql, othersSharedSql, SHARED_SQL } from "../src/core/reveal";
+import { photosSinceDigest, starredPhotos, type Subscriber } from "../src/features/expiry/queries";
 
 const VIEWER_ID = "88888888-0000-0000-0000-000000000001";
 const OTHER_ID = "88888888-0000-0000-0000-000000000002";
@@ -62,6 +63,37 @@ describe("the photo visibility rule", () => {
   it("the approved shape leaves out pending photos, own ones too", async () => {
     expect(await visible(approvedVisibleSql("?3", "?2"), false)).toEqual([OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
     expect(await visible(approvedVisibleSql("?3", "?2"), true)).toEqual([OTHER_APPROVED, OWN_APPROVED, OWN_HELD, CO_UPLOADED].sort());
+  });
+
+  it("shared photos are approved and not held, whoever added them", async () => {
+    const rows = await env.DB.prepare(`SELECT id FROM photos WHERE event_id = ? AND ${SHARED_SQL} ORDER BY id`)
+      .bind(eventId)
+      .all<{ id: string }>();
+    expect(rows.results.map((r) => r.id)).toEqual([OTHER_APPROVED, OWN_APPROVED].sort());
+  });
+
+  it("the digest and recap mail only shared photos, never pending or held ones", async () => {
+    await env.DB.prepare("UPDATE photos SET starred_at = 1 WHERE event_id = ?").bind(eventId).run();
+    const sub = await env.DB.prepare(
+      "INSERT INTO digest_subscribers (event_id, email, token, created_at, last_sent_at) VALUES (?, 'd@example.com', ?, 0, 0) RETURNING id",
+    )
+      .bind(eventId, "d8".repeat(16))
+      .first<{ id: number }>();
+    const subscriber: Subscriber = {
+      wrapper: "",
+      id: sub!.id,
+      email: "d@example.com",
+      token: "d8".repeat(16),
+      last_sent_at: 0,
+      event_id: eventId,
+      name: "Rule",
+      share_token: "e8".repeat(16),
+      protected: 0,
+    };
+    const digest = (await photosSinceDigest(env, subscriber)).map((r) => r.id).sort();
+    const recap = (await starredPhotos(env, eventId)).map((r) => r.id).sort();
+    expect(digest).toEqual([OTHER_APPROVED, OWN_APPROVED].sort());
+    expect(recap).toEqual([OTHER_APPROVED, OWN_APPROVED].sort());
   });
 
   it("others' shared photos are approved, unheld and neither added nor co-uploaded by the guest", async () => {
