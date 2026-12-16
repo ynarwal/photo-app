@@ -1,4 +1,4 @@
-const WIDE_ASPECT = 2.4;
+import { afterLoad, beforeLoad, isPortrait, maxAcrossScreen } from "../_slide-pairing";
 
 type SlideQueue = {
   BASE: string;
@@ -6,10 +6,6 @@ type SlideQueue = {
   nextId(): string | undefined;
   putBack(id: string): void;
 };
-
-function isPortrait(img: HTMLImageElement) {
-  return img.naturalHeight > img.naturalWidth;
-}
 
 export function setUpSlideLoader({ BASE, portraitOf, nextId, putBack }: SlideQueue): () => Promise<HTMLImageElement[]> {
   async function loadPhoto(id: string): Promise<HTMLImageElement | null> {
@@ -27,23 +23,22 @@ export function setUpSlideLoader({ BASE, portraitOf, nextId, putBack }: SlideQue
 
   // Portrait photos share a landscape screen; a landscape photo always gets a slide to itself.
   async function loadSlide(): Promise<HTMLImageElement[]> {
-    const isLandscapeScreen = innerWidth > innerHeight;
-    const isVeryWide = innerWidth / innerHeight >= WIDE_ASPECT;
-    const maxAcross = !isLandscapeScreen ? 1 : isVeryWide ? 3 : 2;
+    const maxAcross = maxAcrossScreen(innerWidth, innerHeight);
     const photos: HTMLImageElement[] = [];
     const used = new Set<string>();
     const failed = new Set<string>();
     while (photos.length < maxAcross) {
       const id = nextId();
       if (!id) break;
-      if (failed.has(id)) break;
-      if (used.has(id)) {
-        putBack(id);
-        break;
-      }
       const isFirst = photos.length === 0;
-      const isKnownLandscape = portraitOf.get(id) === false;
-      if (!isFirst && isKnownLandscape) {
+      const before = beforeLoad({
+        isFirst,
+        isFailed: failed.has(id),
+        isUsed: used.has(id),
+        isKnownLandscape: portraitOf.get(id) === false,
+      });
+      if (before === "stop") break;
+      if (before === "put-back") {
         putBack(id);
         break;
       }
@@ -52,13 +47,14 @@ export function setUpSlideLoader({ BASE, portraitOf, nextId, putBack }: SlideQue
         failed.add(id);
         continue;
       }
-      if (!isFirst && !isPortrait(img)) {
+      const after = afterLoad(isFirst, isPortrait(img.naturalWidth, img.naturalHeight));
+      if (after === "put-back") {
         putBack(id);
         break;
       }
       used.add(id);
       photos.push(img);
-      if (!isPortrait(img)) break;
+      if (after === "keep-and-stop") break;
     }
     return photos;
   }

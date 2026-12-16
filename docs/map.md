@@ -115,6 +115,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/slideshow/queries.ts`: the photo feed, album rows and logo the slideshow reads.
 - `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, with the event's logo when it has one.
 - `src/features/slideshow/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
+- `src/features/slideshow/client/_slide-pairing.ts`: which photos share a slide: how many fit across the screen and when a photo joins, waits or ends it.
 - `src/features/slideshow/client/dom/frame-counter.ts`: the slideshow's photo counter.
 - `src/features/slideshow/client/dom/slide-loader.ts`: loading the slideshow's next photos ahead of time.
 - `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
