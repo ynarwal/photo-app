@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { mapFewAtATime } from "../src/client/_few-at-a-time";
+import { mapFewAtATime } from "../src/features/event-page/client/_few-at-a-time";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 

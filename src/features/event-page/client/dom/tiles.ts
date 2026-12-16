@@ -1,4 +1,4 @@
-import { photoAlt } from "../../core/comment-format";
+import { photoAlt } from "../../../../core/comment-format";
 
 // The server doesn't know the guest's time zone, so the time joins the alt text here.
 export function labelTiles(tiles: Iterable<Element>): void {

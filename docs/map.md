@@ -155,6 +155,21 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
+- `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
+- `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
+- `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
+- `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
+- `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
+- `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
+- `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
+- `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
+- `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
+- `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
+- `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
+- `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
+- `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
+- `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
+- `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
@@ -179,25 +194,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 ## src/client/
 
-Browser code that several features share, and the page scripts not yet moved into a feature's `client/` folder. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
+Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
-- `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
-- `src/client/_check-delay.ts`: how long to wait before the next check for new photos.
-- `src/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
-- `src/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
-- `src/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
-- `src/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs.
-- `src/client/dom/challenges.ts`: starting an upload from a challenge into its album.
-- `src/client/dom/counter.ts`: the rolling photo counter in the band.
-- `src/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
-- `src/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
-- `src/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
-- `src/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
-- `src/client/dom/select-mode.ts`: selecting several photos to download or delete.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
-- `src/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
-- `src/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/client/dom/toast.ts`: shows a short message for a few seconds.

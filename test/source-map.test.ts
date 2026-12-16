@@ -24,7 +24,7 @@ const files = Object.keys(SOURCE_FILES).map((file) => file.replace(/^\.\.\//, ""
 describe("docs/map.md", () => {
   it("reads the source files and the map", () => {
     expect(files).toContain("src/index.ts");
-    expect(files).toContain("src/client/guest.ts");
+    expect(files).toContain("src/features/event-page/client/guest.ts");
     expect(mappedFiles(MAP)).toContain("src/index.ts");
   });
 

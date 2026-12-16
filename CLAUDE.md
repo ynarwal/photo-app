@@ -12,7 +12,7 @@
 
 ## Reading and writing big files
 
-Read only what the task needs. To find where something lives, start with `docs/map.md`: one line per source file saying what it is for. Add, rename or remove its lines along with the files; a test checks it. These files are too long to read whole: `src/pages/styles.ts`, `src/client/guest.ts` and `src/features/event-page/client/viewer.ts`. The same goes for any file over about 500 lines. Find the spot with `grep -n`, then read at most 80 lines around it.
+Read only what the task needs. To find where something lives, start with `docs/map.md`: one line per source file saying what it is for. Add, rename or remove its lines along with the files; a test checks it. These files are too long to read whole: `src/pages/styles.ts`, `src/features/event-page/client/guest.ts` and `src/features/event-page/client/viewer.ts`. The same goes for any file over about 500 lines. Find the spot with `grep -n`, then read at most 80 lines around it.
 
 `src/icons.ts` and `src/fonts.ts` have single lines tens of thousands of characters long. Leave them out of searches with `--exclude=icons.ts --exclude=fonts.ts`.
 
