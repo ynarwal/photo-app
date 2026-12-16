@@ -178,7 +178,18 @@ jobs:
             echo "Attempt $attempt failed (version $version, unknown event returned $unknown_event)"
           done
           exit 1
-      - if: failure() && steps.smoke.outcome == 'failure'
+      - id: upload-smoke
+        run: |
+          if [ -z "$SMOKE_EVENT_LINK" ]; then
+            echo "::warning::SMOKE_EVENT_LINK is not set in the production environment, so the upload smoke test was skipped"
+            exit 0
+          fi
+          npm run smoke
+        env:
+          SMOKE_SITE_URL: https://photos.ynarwal.com
+          SMOKE_EVENT_LINK: ${{ secrets.SMOKE_EVENT_LINK }}
+          SMOKE_OTHER_EVENT_LINK: ${{ secrets.SMOKE_OTHER_EVENT_LINK }}
+      - if: failure() && (steps.smoke.outcome == 'failure' || steps.upload-smoke.outcome == 'failure')
         run: npx wrangler rollback -y -m "Smoke test failed for ${{ github.sha }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
