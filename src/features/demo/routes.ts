@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv, EventPageParts } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { SHARE_ORIGIN, notFound } from "../../core/html";
-import { COMMENT_MAX, SORTS } from "../event-page";
+import { COMMENT_MAX, SORTS, partsCss } from "../event-page";
 import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
 import { findUploadedSample, type PhotoKind } from "./queries";
@@ -31,8 +31,7 @@ async function demoPage(request: Request, env: Env, parts: EventPageParts[]): Pr
   const by = SAMPLE_PHOTOS.some((p) => p.guest === params.get("by")) ? params.get("by")! : "";
   const mine = params.get("mine") === "1";
   const isSignedIn = (await sessionEmail(request, env)) !== null;
-  const partsCss = parts.map((part) => part.css ?? "").join("");
-  return demoDocument({ sort, by, mine, isSignedIn, partsCss });
+  return demoDocument({ sort, by, mine, isSignedIn, css: partsCss(parts) });
 }
 
 async function photoFile(request: Request, env: Env, photo: SamplePhoto, kind: PhotoKind, download: boolean): Promise<Response> {

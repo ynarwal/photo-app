@@ -7,9 +7,7 @@ import type { Child } from "hono/jsx";
 import { Layout, guestHead } from "../../core/layout";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
-import { REVEAL_CSS, RevealBand } from "../reveal";
-import { BAND_LOGO_CSS } from "../logo";
-import { PAGE_SIZE, type PageProps } from "./page";
+import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
 import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
 
@@ -57,17 +55,17 @@ function HostQrSheet({ link }: { link: string }) {
 }
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
-export function EventShell({ event, partsCss, children }: { event: EventRow; partsCss: string; children?: Child }) {
+export function EventShell({ event, css, children }: { event: EventRow; css: PartsCss; children?: Child }) {
   return (
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS + BAND_LOGO_CSS} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style>{partsCss ? <style>{raw(styleText(partsCss))}</style> : null}</>}>
+    <Layout title={event.name} bodyClass="event" css={css.afterStylesheet} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style>{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
       {children}
     </Layout>
   );
 }
 
-export function EventDocument({ p, partsCss }: { p: PageProps; partsCss: string }) {
+export function EventDocument({ p, css }: { p: PageProps; css: PartsCss }) {
   return (
-    <EventShell event={p.event} partsCss={partsCss}>
+    <EventShell event={p.event} css={css}>
       <EventBody p={p} />
     </EventShell>
   );
@@ -76,18 +74,16 @@ export function EventDocument({ p, partsCss }: { p: PageProps; partsCss: string 
 export function EventBody({ p }: { p: PageProps }) {
   const { event, isHost, photos } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
-  const hasHiddenPhotos = p.reveal !== null && p.reveal.othersCount > 0;
-  const isWaiting = !isHost && !p.viewOnly && (hasHiddenPhotos || p.hasPendingOthers);
+  const isWaiting = !isHost && !p.viewOnly && (p.hasHiddenPhotos || p.hasPendingOthers);
   return (
     <>
       {raw(ICON_SPRITE)}
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
       {p.isPreview ? <PreviewBar event={event} /> : null}
-      <Band event={event} logo={p.logo} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
+      <Band event={event} logos={p.logos} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
       {p.strips}
-      {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>
         Highlights are photos picked by the host.

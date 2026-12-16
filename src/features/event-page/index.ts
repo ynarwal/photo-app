@@ -4,7 +4,7 @@ import { EVENT_PAGE_CSS } from "./styles";
 
 export { EventDocument, PHOTO_MAX_BYTES, SELECTION_MAX } from "./views";
 export { COMMENT_MAX } from "./viewer";
-export { SORTS, type PageProps, type PhotoRow } from "./page";
+export { SORTS, partsCss, type PageProps, type PartsCss, type PhotoRow } from "./page";
 
 export const eventPage: Feature = {
   name: "event-page",

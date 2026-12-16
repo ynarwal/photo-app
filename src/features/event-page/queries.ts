@@ -72,7 +72,7 @@ export async function loadArrivedPhotos(env: Env, event: EventRow, name: string,
   return result.results;
 }
 
-export type WelcomeRow = { note: string | null; signature: string | null; cover: string | null; logo: string | null; just_me: number; shareable: number };
+export type WelcomeRow = { note: string | null; signature: string | null; cover: string | null; just_me: number; shareable: number };
 
 // Everything on the guest page besides the event itself, read in one round trip.
 export type PageData = {
@@ -103,7 +103,7 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
     metaStatement(env, event, gid, everyone, by, mine, null),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
-      "SELECT welcome_note AS note, welcome_signature AS signature, logo, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ((?1 = 1 AND held = 0) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+      "SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ((?1 = 1 AND held = 0) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
     ).bind(everyone ? 1 : 0, gid, event.id),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),

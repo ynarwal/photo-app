@@ -18,3 +18,15 @@ export async function removeLogo(env: Env, eventId: number, previous: string | n
 export function readLogo(env: Env, eventId: number, logo: string): Promise<R2ObjectBody | null> {
   return env.PHOTOS.get(logoKey(eventId, logo));
 }
+
+export function logoStatement(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare("SELECT logo FROM events WHERE id = ?").bind(eventId);
+}
+
+export function eventLogo(result: D1Result): string | null {
+  const row = result.results[0];
+  const logo = typeof row === "object" && row !== null && "logo" in row ? row.logo : undefined;
+  const isLogo = typeof logo === "string" || logo === null;
+  if (!isLogo) throw new Error("The event's logo row has no logo column");
+  return logo;
+}

@@ -13,7 +13,7 @@ import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
 import { Tile } from "./tile";
-import { PAGE_SIZE, PAGE_SIZE_MAX, SORTS, nextCursor, parseCursor, parseLimit, parseTab, type Cursor, type PageProps, type Sort, type Tab } from "./page";
+import { PAGE_SIZE, PAGE_SIZE_MAX, SORTS, nextCursor, parseCursor, parseLimit, parseTab, partsCss, type Cursor, type PageProps, type Sort, type Tab } from "./page";
 import { hasFacesEnabled, loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure, saveFaceOptin } from "./queries";
 
 export const routes = new Hono<AppEnv>();
@@ -80,15 +80,15 @@ async function arrivedTiles(event: OpenEvent, name: string, isHost: boolean, env
 
 function eventPage(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const body = eventBody(event, parts, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
-  const partsCss = parts.map((part) => part.css ?? "").join("");
-  return streamPage((children) => <EventShell event={event} partsCss={partsCss}>{children}</EventShell>, body);
+  const css = partsCss(parts);
+  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, body);
 }
 
 async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
   const isCounted = !isHost && !isPreview;
-  const viewer: EventPageViewer = { event, isHost, guestId: gid, seesEveryone: everyone };
+  const viewer: EventPageViewer = { event, isHost, guestId: gid, seesEveryone: everyone, revealed };
   const loads = parts.flatMap((part) => part.load?.(env, viewer) ?? []);
   const data = await loadPage(env, event, name, gid, isCounted, everyone, sort, by, mine, loads.map((load) => load.statement));
   const spots = loads.map((load, index) => {
@@ -100,7 +100,6 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
   const props: PageProps = {
     event,
     name,
-    logo: welcome?.logo ?? null,
     isHost,
     isPreview,
     sort,
@@ -118,9 +117,10 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
     faces: { enabled: data.faces?.enabled === 1, opted: data.faces?.opted === 1 },
     viewOnly: welcome?.just_me === 1 && !isHost,
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
-    reveal: revealed ? null : { reveal, othersCount: data.othersCount },
+    hasHiddenPhotos: !revealed && data.othersCount > 0,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
+    logos: spots.flatMap((spot) => spot.logo ?? []),
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: spots.flatMap((spot) => spot.strip ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),

@@ -1,6 +1,6 @@
 import type { Child } from "hono/jsx";
 import type { EventRow } from "../../core/event";
-import type { Reveal } from "../../core/reveal";
+import type { EventPageParts } from "../../core/feature";
 
 export const SORTS = ["newest", "oldest", "liked"] as const;
 export type Sort = (typeof SORTS)[number];
@@ -24,7 +24,6 @@ export type Cursor = { createdAt: number; seq: number; likes: number };
 export type PageProps = {
   event: EventRow;
   name: string;
-  logo: string | null;
   isHost: boolean;
   isPreview: boolean;
   sort: Sort;
@@ -38,9 +37,10 @@ export type PageProps = {
   faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
   shareable: boolean;
-  reveal: { reveal: Reveal; othersCount: number } | null;
+  hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
+  logos: Child[];
   tabs: Child[];
   strips: Child[];
   sections: Child[];
@@ -49,6 +49,15 @@ export type PageProps = {
   hasHighlights: boolean;
   cursor: string;
 };
+
+export type PartsCss = { beforeStylesheet: string; afterStylesheet: string };
+
+export function partsCss(parts: EventPageParts[]): PartsCss {
+  return {
+    beforeStylesheet: parts.map((part) => part.cssBeforeStylesheet ?? "").join(""),
+    afterStylesheet: parts.map((part) => part.cssAfterStylesheet ?? "").join(""),
+  };
+}
 
 export function parseTab(params: URLSearchParams): Tab {
   if (params.get("starred") === "1") return "starred";
