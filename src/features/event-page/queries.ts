@@ -1,7 +1,7 @@
 import type { EventRow } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
-import { approvedVisibleSql, gridVisibleSql, isRevealed, loadReveal, ownPhotoSql } from "../../core/reveal";
+import { approvedVisibleSql, gridVisibleSql, isRevealed, loadReveal, othersSharedSql, ownPhotoSql } from "../../core/reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { PAGE_SIZE, type AlbumRow, type Cursor, type PageMeta, type PageRow, type Sort, type Tab } from "./page";
 
@@ -101,7 +101,7 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
     env.DB.prepare(
       `SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND ${approvedVisibleSql("?1", "?2")}) AS cover FROM events WHERE id = ?3`,
     ).bind(everyone ? 1 : 0, gid, event.id),
-    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}`).bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
       `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}`,

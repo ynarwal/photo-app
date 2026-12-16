@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { approvedVisibleSql, gridVisibleSql } from "../src/core/reveal";
+import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql } from "../src/core/reveal";
 
 const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/icons.ts", "!../src/fonts.ts", "!../src/**/*.generated.ts"], {
   query: "?raw",
@@ -31,9 +31,12 @@ function skipSpace(source: string, index: number): number {
 // Calls to the visibility rule with literal placeholders are expanded, so statements built from it still compile here.
 const RULE_CALL = /\$\{(gridVisibleSql|approvedVisibleSql)\("(\?\d+)", "(\?\d+)"\)\}/g;
 const RULES = { gridVisibleSql, approvedVisibleSql };
+const GUEST_RULE_CALL = /\$\{(ownPhotoSql|othersSharedSql)\("(\?\d+)"\)\}/g;
+const GUEST_RULES = { ownPhotoSql, othersSharedSql };
 
 function expandRules(raw: string): string {
-  return raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));
+  const expanded = raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));
+  return expanded.replace(GUEST_RULE_CALL, (_, name: keyof typeof GUEST_RULES, guestId: string) => GUEST_RULES[name](guestId));
 }
 
 function readLiteral(source: string, start: number): { text: string; end: number } | null {
@@ -133,6 +136,13 @@ describe("SQL statements in src", () => {
     const found = findStatements("src/fake.ts", source);
     expect(found.statements.map((statement) => statement.line)).toEqual([1]);
     expect(found.runtime.map((statement) => statement.line)).toEqual([2]);
+    expect(await problems(found.statements)).toEqual([]);
+  });
+
+  it("compiles a statement that uses a one-guest rule with a literal placeholder", async () => {
+    const source = 'env.DB.prepare(`SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")} AND ${ownPhotoSql("?2")}`);';
+    const found = findStatements("src/fake.ts", source);
+    expect(found.statements).toHaveLength(1);
     expect(await problems(found.statements)).toEqual([]);
   });
 

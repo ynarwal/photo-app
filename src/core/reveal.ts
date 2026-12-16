@@ -23,6 +23,12 @@ export function approvedVisibleSql(everyone: string, guestId: string): string {
   return `(approved = 1 AND ((${everyone} = 1 AND held = 0) OR ${ownPhotoSql(guestId)}))`;
 }
 
+// Other guests' shared photos: approved, not held, and not added or co-uploaded by this guest.
+// `IS NOT` keeps photos with no guest id in, which `NOT (guest_id = ...)` would drop.
+export function othersSharedSql(guestId: string): string {
+  return `(approved = 1 AND held = 0 AND guest_id IS NOT ${guestId} AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ${guestId}))`;
+}
+
 // An unreadable setting stays hidden rather than showing photos by mistake.
 export function parseReveal(row: RevealColumns): Reveal {
   if (row.reveal_mode === "now") return { mode: "now" };

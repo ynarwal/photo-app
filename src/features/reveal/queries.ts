@@ -1,4 +1,4 @@
-import type { Reveal } from "../../core/reveal";
+import { othersSharedSql, type Reveal } from "../../core/reveal";
 
 export async function saveReveal(env: Env, eventId: number, reveal: Reveal): Promise<void> {
   await env.DB.prepare("UPDATE events SET reveal_mode = ?, reveal_at = ? WHERE id = ?")
@@ -7,7 +7,7 @@ export async function saveReveal(env: Env, eventId: number, reveal: Reveal): Pro
 }
 
 export function othersCountStatement(env: Env, eventId: number, guestId: string): D1PreparedStatement {
-  return env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND approved = 1 AND held = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(eventId, guestId);
+  return env.DB.prepare(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}`).bind(eventId, guestId);
 }
 
 export function othersCount(result: D1Result): number {
