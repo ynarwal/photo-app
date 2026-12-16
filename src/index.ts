@@ -115,10 +115,15 @@ app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);
   c.set("hostEventPageParts", HOST_EVENT_PAGE_PARTS);
   c.set("eventPageParts", EVENT_PAGE_PARTS);
-  const emit: Emit = async (name, payload) => {
+  // Reactions run after the response, so one that throws is logged and never fails the request.
+  const emit: Emit = (name, payload) => {
     for (const reactions of REACTIONS) {
       const react = reactions[name];
-      if (react) await react(c.env, payload);
+      if (!react) continue;
+      const reaction = Promise.resolve()
+        .then(() => react(c.env, payload))
+        .catch((error: unknown) => console.error(`reaction ${name} failed: ${error instanceof Error ? error.message : "unknown error"}`));
+      c.executionCtx.waitUntil(reaction);
     }
   };
   c.set("emit", emit);

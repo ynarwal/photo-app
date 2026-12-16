@@ -5,7 +5,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
-import { countUploader } from "../plans";
+import { countUploader, emailHostAtLimits } from "../plans";
 import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
@@ -20,7 +20,11 @@ const FORM_OVERHEAD_BYTES = 64 * 1024;
 const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 
-export async function uploadPhoto(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+function logLimitEmailFailure(error: unknown): void {
+  console.error(`limit emails failed: ${error instanceof Error ? error.message : "unknown error"}`);
+}
+
+export async function uploadPhoto(request: Request, env: Env, ctx: Pick<ExecutionContext, "waitUntil">, event: OpenEvent): Promise<Response> {
   const token = event.share_token;
   const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
@@ -62,7 +66,9 @@ export async function uploadPhoto(request: Request, env: Env, event: OpenEvent):
 
   const pending = event.approval_required === 1 && !isHost;
   const gid = existingGuestId ?? crypto.randomUUID();
-  const visibility = isHost ? "shown" : await countUploader(env, event.id, gid);
+  const counted = isHost ? null : await countUploader(env, event.id, gid);
+  const visibility = counted?.visibility ?? "shown";
+  if (counted?.canTripLimitEmail) ctx.waitUntil(emailHostAtLimits(env, event.id).catch(logLimitEmailFailure));
   const newId = crypto.randomUUID();
   const stored =
     checks.copy ??
@@ -109,7 +115,7 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
   await claimCopy(env, copy.id, event.id, gid, isHost);
-  if (!isHost) await emit("guestContributed", { eventId: event.id });
+  if (!isHost) emit("guestContributed", { eventId: event.id });
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;

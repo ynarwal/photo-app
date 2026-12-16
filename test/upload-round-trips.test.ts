@@ -1,4 +1,4 @@
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { app } from "../src/index";
 import { expect, it } from "vitest";
 
@@ -47,9 +47,12 @@ async function uploadCountingTrips(): Promise<number> {
   const request = new Request(`https://example.com/e/${TOKEN}/photos`, { method: "POST", body, headers: { cookie } });
   const counter = { trips: 0 };
   const countingEnv = { ...env, DB: countRoundTrips(env.DB, counter) } as Env;
-  const response = await app.fetch(request, countingEnv);
+  const ctx = createExecutionContext();
+  const response = await app.fetch(request, countingEnv, ctx);
   expect(response!.status).toBe(201);
-  return counter.trips;
+  const tripsBeforeResponse = counter.trips;
+  await waitOnExecutionContext(ctx);
+  return tripsBeforeResponse;
 }
 
 it("stores a guest's first and second photo in a fixed number of D1 round trips", async () => {

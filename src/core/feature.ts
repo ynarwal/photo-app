@@ -40,7 +40,7 @@ export type Announcements = {
   guestContributed: { eventId: number };
 };
 
-export type Emit = <Name extends keyof Announcements>(name: Name, payload: Announcements[Name]) => Promise<void>;
+export type Emit = <Name extends keyof Announcements>(name: Name, payload: Announcements[Name]) => void;
 
 export type Reactions = { [Name in keyof Announcements]?: (env: Env, payload: Announcements[Name]) => Promise<void> };
 

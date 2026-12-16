@@ -6,14 +6,14 @@ import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
 // already reached when they were first counted. The first guests up to the limit are never held.
 // Only a newly counted guest changes the count, so only they can trip a limit email, and only on a plan with a limit.
-export async function countUploader(env: Env, eventId: number, guestId: string): Promise<"shown" | "held"> {
+// The caller sends the emails with emailHostAtLimits after the response when canTripLimitEmail is true.
+export async function countUploader(env: Env, eventId: number, guestId: string): Promise<{ visibility: "shown" | "held"; canTripLimitEmail: boolean }> {
   const row = await countAndRankGuest(env, eventId, guestId);
-  if (!row) return "shown";
+  if (!row) return { visibility: "shown", canTripLimitEmail: false };
   const limit = GUEST_LIMITS[row.plan] ?? null;
   const canTripLimitEmail = row.isNew && limit !== null;
-  if (canTripLimitEmail) await emailHostAtLimits(env, eventId);
   const isPastLimit = limit !== null && row.ahead >= limit;
-  return isPastLimit ? "held" : "shown";
+  return { visibility: isPastLimit ? "held" : "shown", canTripLimitEmail };
 }
 
 type HostEmail = { to: string; subject: string; content: EmailContent };

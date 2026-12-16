@@ -1,7 +1,7 @@
-import { env } from "cloudflare:test";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
-import { runExpiry } from "../src/index";
+import { describe, expect, it, vi } from "vitest";
+import { app, runExpiry } from "../src/index";
 import { findEvent } from "../src/core/queries";
 import { guestbook } from "../src/features/guestbook";
 
@@ -80,6 +80,35 @@ describe("guestbook notes", () => {
     await postNote(token, "Two");
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } });
     expect(await res.text()).toMatch(/id="guestbook-tab-count" class="tab-count">2</);
+  });
+
+  it("keeps a note and answers 201 when a reaction to it throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id, token } = await makeEvent();
+    const claimsFail = new Proxy(env.DB, {
+      get(target, property) {
+        const prepare = (sql: string) => {
+          if (sql.includes("limit_emailed")) throw new Error("claim failed");
+          return target.prepare(sql);
+        };
+        if (property === "prepare") return prepare;
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const request = new Request(`${ORIGIN}/e/${token}/guestbook`, {
+      method: "POST",
+      headers: { cookie: "guest_name=Ann", "content-type": "application/json" },
+      body: JSON.stringify({ body: "Still here" }),
+    });
+    const ctx = createExecutionContext();
+    const response = await app.fetch(request, { ...env, DB: claimsFail }, ctx);
+    await waitOnExecutionContext(ctx);
+    expect(response.status).toBe(201);
+    const notes = await env.DB.prepare("SELECT body FROM guestbook WHERE event_id = ?").bind(id).all<{ body: string }>();
+    expect(notes.results).toEqual([{ body: "Still here" }]);
+    expect(log).toHaveBeenCalledWith("reaction guestContributed failed: claim failed");
+    log.mockRestore();
   });
 
   it("signs the host's note as Host", async () => {

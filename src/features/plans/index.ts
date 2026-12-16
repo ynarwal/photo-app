@@ -3,7 +3,7 @@ import { emailHostAtLimits } from "./limits";
 import { routes } from "./routes";
 
 export { countGuest } from "./queries";
-export { countUploader } from "./limits";
+export { countUploader, emailHostAtLimits } from "./limits";
 export { GUEST_LIMITS, PRICE_LIST, planLine } from "./tiers";
 export { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "./views";
 
