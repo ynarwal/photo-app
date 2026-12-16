@@ -24,6 +24,27 @@ jobs:
           ISSUE: ${{ github.event.issue.number }}
         run: gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label in-progress
 
+  resume:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.event.pull_request.head.ref, 'factory/issue-')
+    runs-on: ubuntu-latest
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          partly_built=$(sed -nE 's/^Part of #([0-9]+)\r?$/\1/p' <<<"$BODY" | tail -n 1)
+          if [ -z "$partly_built" ]; then exit 0; fi
+          gh issue edit "$partly_built" --repo "$GITHUB_REPOSITORY" --remove-label in-progress --add-label ready
+
   build:
     if: >-
       vars.FACTORY_ENABLED == 'true' &&
@@ -71,12 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
-          MERGED_FACTORY_BODY: ${{ github.event.pull_request.merged && startsWith(github.event.pull_request.head.ref, 'factory/issue-') && github.event.pull_request.body || '' }}
         run: |
-          partly_built=$(sed -nE 's/^Part of #([0-9]+)\r?$/\1/p' <<<"$MERGED_FACTORY_BODY" | tail -n 1)
-          if [ -n "$partly_built" ]; then
-            gh issue edit "$partly_built" --repo "$REPO" --remove-label in-progress --add-label ready
-          fi
           in_flight=$(gh pr list --repo "$REPO" --label factory --state open --json number,labels --jq '[.[] | select(all(.labels[]; .name != "needs-human"))] | length')
           if [ "$in_flight" != "0" ]; then
             echo "A factory pull request is already open, waiting for it."
