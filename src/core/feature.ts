@@ -17,6 +17,9 @@ export type HostEventPageParts = {
 };
 
 export type HostEventPageSpots = {
+  cardBeforeHeader?: Child;
+  cardAfterShare?: Child;
+  sheetAtEnd?: Child;
   settingAfterWelcome?: Child;
   sheetAfterWelcome?: Child;
   joinSheetSection?: Child;

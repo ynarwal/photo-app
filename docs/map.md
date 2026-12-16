@@ -63,7 +63,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
-- `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page, with its parts' statements, and the updates its settings make.
+- `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
@@ -87,9 +87,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
-- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and the review cards and sheets the host event page places.
+- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and its host event page part, which places the review, held and reported cards and the review sheets.
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
-- `src/features/photo-review/queries.ts`: the D1 rows for approving, checking pending and resolving reports.
+- `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
 - `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, and the guest limits and price list that other features and the landing page show.
 - `src/features/plans/routes.ts`: starting Stripe Checkout for a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out.

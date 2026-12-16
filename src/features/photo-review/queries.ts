@@ -1,3 +1,41 @@
+import type { PendingPhoto, ReportedPhoto } from "./views";
+
+export type ReviewLists = { pending: PendingPhoto[]; held: PendingPhoto[]; reported: ReportedPhoto[] };
+type ListName = keyof ReviewLists;
+
+// One statement for the host page's batch: each row says which list it belongs to, in that list's order.
+export function reviewListsStatement(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare(
+    `SELECT 'pending' AS list, id, guest_name, 0 AS reports, created_at AS at, rowid AS seq FROM photos WHERE event_id = ?1 AND approved = 0
+    UNION ALL
+    SELECT 'held', id, guest_name, 0, created_at, rowid FROM photos WHERE event_id = ?1 AND held = 1
+    UNION ALL
+    SELECT 'reported', photos.id, photos.guest_name, COUNT(*), MIN(photo_reports.created_at), 0
+      FROM photo_reports JOIN photos ON photos.id = photo_reports.photo_id
+      WHERE photos.event_id = ?1 AND photo_reports.resolved_at IS NULL GROUP BY photos.id
+    ORDER BY at, seq`,
+  ).bind(eventId);
+}
+
+function toRow(row: unknown): ReportedPhoto & { list: ListName } {
+  const hasColumns = typeof row === "object" && row !== null && "list" in row && "id" in row && "guest_name" in row && "reports" in row;
+  if (!hasColumns) throw new Error("A photo row for review is missing a column");
+  const { list, id, guest_name, reports } = row;
+  const isList = list === "pending" || list === "held" || list === "reported";
+  const hasTypes = isList && typeof id === "string" && typeof guest_name === "string" && typeof reports === "number";
+  if (!hasTypes) throw new Error("A photo row for review has a column of the wrong type");
+  return { list, id, guest_name, reports };
+}
+
+export function reviewLists(result: D1Result): ReviewLists {
+  const lists: ReviewLists = { pending: [], held: [], reported: [] };
+  for (const { list, id, guest_name, reports } of result.results.map(toRow)) {
+    if (list === "reported") lists.reported.push({ id, guest_name, reports });
+    else lists[list].push({ id, guest_name });
+  }
+  return lists;
+}
+
 export async function approvePhotos(env: Env, eventId: number, target: string): Promise<number> {
   const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ? AND approved = 0 AND (? = 'all' OR id = ?)")
     .bind(eventId, target, target)
