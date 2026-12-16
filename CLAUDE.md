@@ -32,7 +32,7 @@ End-to-end tests in `e2e/` drive a phone-sized Chromium against `wrangler dev` w
 
 ## Architecture
 
-The code is a small core in `src/core/` and feature folders in `src/features/<name>/`. `docs/architecture.md` describes the shape and the rules `test/architecture.test.ts` checks: no import cycles, D1 and R2 only in a `queries.ts`, JSX only in a `views.tsx`, and features that meet only through their `index.ts` and the registry. Every file keeps every rule; there is no list of exceptions.
+The code is a small core in `src/core/` and feature folders in `src/features/<name>/`. `docs/architecture.md` describes the shape and the rules `test/architecture.test.ts` checks: no import cycles, D1 and R2 only in a `queries.ts`, JSX only in a `views.tsx`, features that meet only through their `index.ts` and the registry, and `_` modules in `src/client/` that are pure and tested. Every file keeps every rule; there is no list of exceptions.
 
 ## Code style
 
@@ -41,7 +41,7 @@ Write code for human brains, not machines. People can hold about four things in 
 - TypeScript, strict. Keep code simple and flat: early returns, plain functions, no layers that only forward calls.
 - Don't write comments that restate the code. One short line is fine for a constraint that would otherwise be lost.
 - Constants are `UPPER_CASE` with no leading underscore.
-- Logic in `src/client` that decides something goes in a pure `_` module with a unit test, and the DOM files only wire it up.
+- Logic in `src/client` that decides something goes in a pure `_` module that a unit test imports and that uses no browser globals (`document`, `window` and the like). Helpers that touch the page go in `src/client/dom/`, with no `_`, and only wire that logic up.
 - Parse input at the edge into precise types, and pass those types inward. Don't re-check them later.
 - Pull complex conditions into named variables, so the `if` reads as a sentence:
 
