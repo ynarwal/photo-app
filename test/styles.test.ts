@@ -94,6 +94,7 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   const featureCss = css.slice(SHARED_CSS.length);
   expect(featureCss).toContain("#gb-list li {");
   expect(featureCss).toContain(".invited li {");
+  expect(featureCss).toContain(".pending-photo span {");
 });
 
 it("serves the shared stylesheet on the login page",async () => {

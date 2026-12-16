@@ -76,10 +76,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
-- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, and the review cards and sheets the host event page places.
+- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and the review cards and sheets the host event page places.
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
 - `src/features/photo-review/queries.ts`: the D1 rows for approving, checking pending and resolving reports.
-- `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos, and the sheets to review or delete one.
+- `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
 - `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, and the guest limits, upgrade card and sheet, and price list that other features and the landing page show.
 - `src/features/plans/routes.ts`: starting Stripe Checkout for a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails and moving an event up to a paid tier, releasing the photos that now fit.

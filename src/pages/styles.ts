@@ -60,11 +60,6 @@ figure[data-pending] { position: relative; }
 figure[data-pending] button.open img { opacity: 0.5; }
 small.pending { position: absolute; bottom: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: var(--print-white); pointer-events: none; }
 small.pending svg { width: 18px; height: 18px; }
-.pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
-.pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
-.pending-photo span { flex: 1 1 calc(100% - 64px); min-width: 0; }
-.pending-photo form { flex: 1; }
-.pending-photo form button { margin: 0; }
 #tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
 .tab { flex: none; width: auto; margin: 0; min-height: 44px; padding: 4px 14px; background: transparent; color: var(--fg); border-color: var(--line); font-size: 14px; }
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }

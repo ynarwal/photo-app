@@ -6,6 +6,14 @@ import type { PhotosRow } from "../../core/db-rows.generated";
 export type PendingPhoto = Pick<PhotosRow, "id" | "guest_name">;
 export type ReportedPhoto = PendingPhoto & { reports: number };
 
+export const PHOTO_REVIEW_CSS = `
+.pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
+.pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
+.pending-photo span { flex: 1 1 calc(100% - 64px); min-width: 0; }
+.pending-photo form { flex: 1; }
+.pending-photo form button { margin: 0; }
+`;
+
 export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: PendingPhoto[] }) {
   return (
     <div class="card review">
