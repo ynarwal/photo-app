@@ -59,20 +59,20 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/client/guestbook.ts`: the Guestbook tab in the browser: writing notes, recording voice messages and listing them.
 - `src/features/guestbook/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
-- `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id`.
+- `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
-- `src/features/host-event-page/styles.ts`: styles for the host's event page.
+- `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
 - `src/features/host-event-page/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
-- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, and the event name limit and date check the host event page reuses.
+- `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
-- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet.
+- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet, with their styles.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
@@ -100,7 +100,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
 - `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign with the event's logo when it has one, and the line's length limit.
 - `src/features/print-kit/client/print.ts`: the print button on the print kit.
-- `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, and the form, band, waiting page and styles the host event page, guest event page and slideshow show.
+- `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, and the form, band, waiting page and styles the host event page, guest event page and slideshow show.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
 - `src/features/reveal/queries.ts`: saving the event's reveal setting.
 - `src/features/reveal/views.tsx`: the host's reveal form, the band guests see before the reveal, the waiting page the slideshow shows until then, and their styles.
@@ -132,7 +132,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
-- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the email digest form, the selection bar, the like and highlight buttons, and the photo viewer with its comments panel.
+- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode and the selection bar, the empty state, upload progress, the shutter's pressed state, flash and hint, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
@@ -174,7 +174,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
-- `src/features/expiry/views.tsx`: days left, the expiry date and the guest page's expiry sheet with its styles.
+- `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `canView` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads, with the files other features add.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.

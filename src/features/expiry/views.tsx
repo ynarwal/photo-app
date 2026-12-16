@@ -4,6 +4,7 @@ import { escapeHtml, formatEventDate, safeHtml, type SafeHtml } from "../../core
 const EXPIRY_WARNING_DAYS = 14;
 
 export const EXPIRY_CSS = `
+.warn { color: var(--fg); font-weight: 700; }
 #expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 `;
 

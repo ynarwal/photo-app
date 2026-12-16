@@ -5,6 +5,10 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
 import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, escapeHtml, html, qrSvg } from "../../core/html";
 
+export const REVEAL_STYLESHEET_CSS = `
+dialog.sheet legend.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+`;
+
 export const REVEAL_CSS = `
 body.event > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); padding: var(--space-md); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-control); }
 body.event > #reveal[hidden] { display: none; }
