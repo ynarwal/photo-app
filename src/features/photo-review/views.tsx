@@ -12,6 +12,8 @@ export const PHOTO_REVIEW_CSS = `
 .pending-photo span { flex: 1 1 calc(100% - 64px); min-width: 0; }
 .pending-photo form { flex: 1; }
 .pending-photo form button { margin: 0; }
+.held-photo .held-stamp { flex: none; padding: 0 var(--space-sm); border: 1px solid var(--line); border-radius: var(--radius-counter); color: var(--muted); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.held-photo span { flex: 1 1 auto; }
 `;
 
 export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: PendingPhoto[] }) {
