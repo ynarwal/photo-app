@@ -1,4 +1,5 @@
 import { whileBusy } from "../../../../client/dom/busy";
+import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
 
 type FirstUploadHost = {
   TOKEN: string;
@@ -39,11 +40,9 @@ export function setUpHomeScreenOffer(TOKEN: string): () => void {
   function offerHomeScreen(): void {
     const installSheet = document.getElementById("install-sheet") as HTMLDialogElement | null;
     if (!installSheet || installSheet.open) return;
-    const isIPhone = /iPhone/.test(navigator.userAgent);
-    const isOtherBrowser = /CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(navigator.userAgent);
     const isStandalone = (navigator as { standalone?: boolean }).standalone === true;
-    if (!isIPhone || isOtherBrowser || isStandalone) return;
-    if (localStorage.getItem(installKey)) return;
+    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(localStorage.getItem(installKey)) });
+    if (!shouldOffer) return;
     localStorage.setItem(installKey, "1");
     installSheet.showModal();
   }
@@ -61,7 +60,7 @@ export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: Fi
     const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
     const total = ready.length + unloaded();
     const hint = byId("shutter-hint");
-    hint.textContent = `You're in the album. ${mineCount} of ${total} ${total === 1 ? "photo" : "photos"}.`;
+    hint.textContent = firstUploadHint(mineCount, total);
     hint.classList.add("shown");
     clearTimeout(firstUploadTimer);
     firstUploadTimer = window.setTimeout(() => {
