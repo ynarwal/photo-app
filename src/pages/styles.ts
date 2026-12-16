@@ -67,12 +67,6 @@ small.pending svg { width: 18px; height: 18px; }
 #album-tools button { width: auto; margin: 0; min-height: 44px; padding: 4px 14px; font-size: 14px; }
 #toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #toolbar #tabs { padding: 0; max-width: 100%; }
-#digest { display: block; margin: 16px 0; padding: 12px 16px; }
-#digest label { margin: 0 0 4px; }
-#digest .row { display: flex; gap: 8px; align-items: center; }
-#digest input { flex: 1; min-width: 0; max-width: none; margin: 0; }
-#digest button { flex: none; width: auto; margin: 0; }
-#digest p { margin: 4px 0 0; }
 figure > button.like, figure > button.star { display: none; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 400; }
 svg.sprite { position: absolute; }
