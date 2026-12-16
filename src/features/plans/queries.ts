@@ -8,8 +8,10 @@ export function countGuest(env: Env, eventId: number, guestId: string): D1Prepar
   return env.DB.prepare("INSERT OR IGNORE INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(eventId, guestId, Date.now());
 }
 
-export async function countAndRankGuest(env: Env, eventId: number, guestId: string): Promise<{ plan: Plan; ahead: number } | undefined> {
-  const [, ranked] = await env.DB.batch([
+export type RankedGuest = { plan: Plan; ahead: number; isNew: boolean };
+
+export async function countAndRankGuest(env: Env, eventId: number, guestId: string): Promise<RankedGuest | undefined> {
+  const [counted, ranked] = await env.DB.batch([
     countGuest(env, eventId, guestId),
     env.DB.prepare(
       `SELECT plan, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1
@@ -17,7 +19,9 @@ export async function countAndRankGuest(env: Env, eventId: number, guestId: stri
         FROM events WHERE id = ?1`,
     ).bind(eventId, guestId),
   ]);
-  return ranked!.results[0] as { plan: Plan; ahead: number } | undefined;
+  const row = ranked!.results[0] as { plan: Plan; ahead: number } | undefined;
+  if (!row) return undefined;
+  return { ...row, isNew: (counted?.meta.changes ?? 0) > 0 };
 }
 
 export type LimitEvent = { id: number; name: string; wrapper: string; host_email: string };
@@ -46,12 +50,13 @@ function claimTierLimitEmail(env: Env, eventId: number) {
 }
 
 export async function claimLimitEmails(env: Env, eventId: number): Promise<{ near: LimitEvent[]; past: LimitEvent[]; pastTier: TierLimitEvent[] }> {
-  const [near, past] = await env.DB.batch<LimitEvent>([
+  // The free claims return only the LimitEvent columns; only the tier claim adds guests and plan.
+  const [near, past, pastTier] = await env.DB.batch<TierLimitEvent>([
     claimLimitEmail(env, eventId, "near_limit_emailed_at", NEAR_FREE_LIMIT),
     claimLimitEmail(env, eventId, "past_limit_emailed_at", FREE_LIMIT + 1),
+    claimTierLimitEmail(env, eventId),
   ]);
-  const [pastTier] = await env.DB.batch<TierLimitEvent>([claimTierLimitEmail(env, eventId)]);
-  return { near: near!.results, past: past!.results, pastTier: pastTier?.results ?? [] };
+  return { near: near?.results ?? [], past: past?.results ?? [], pastTier: pastTier?.results ?? [] };
 }
 
 export type LimitEmailClaim =

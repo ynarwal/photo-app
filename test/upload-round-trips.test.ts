@@ -2,8 +2,8 @@ import { env } from "cloudflare:test";
 import { app } from "../src/index";
 import { expect, it } from "vitest";
 
-const FIRST_PHOTO_ROUND_TRIPS = 6;
-const SECOND_PHOTO_ROUND_TRIPS = 6;
+const FIRST_PHOTO_ROUND_TRIPS = 5;
+const SECOND_PHOTO_ROUND_TRIPS = 4;
 const TOKEN = "e".repeat(32);
 const GUEST = "33333333-3333-3333-3333-333333333333";
 
