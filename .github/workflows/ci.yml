@@ -187,7 +187,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: npx wrangler deploy
+      - run: npx wrangler deploy --define DEPLOYED_VERSION:'"${{ github.sha }}"'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -197,8 +197,9 @@ jobs:
           for attempt in 1 2 3 4 5 6; do
             sleep 10
             unknown_event=$(curl -s -o /dev/null -w '%{http_code}' "$site/e/00000000000000000000000000000000")
-            if curl -fsS -o /dev/null "$site/health" && curl -fsS -o /dev/null "$site/login" && [ "$unknown_event" = 404 ]; then exit 0; fi
-            echo "Attempt $attempt failed (unknown event returned $unknown_event)"
+            version=$(curl -fsS "$site/health" | jq -r .version || true)
+            if [ "$version" = "${{ github.sha }}" ] && curl -fsS -o /dev/null "$site/login" && [ "$unknown_event" = 404 ]; then exit 0; fi
+            echo "Attempt $attempt failed (version $version, unknown event returned $unknown_event)"
           done
           exit 1
       - if: failure() && steps.smoke.outcome == 'failure'

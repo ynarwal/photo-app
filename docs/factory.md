@@ -30,7 +30,7 @@ Instead of an owner sign-off, the things that used to need one are checked on ev
 
 The e2e tests run on a local copy of the Worker, D1 and R2 rather than a preview deploy. A preview would need the Cloudflare token inside pull request jobs that run the bot's code, and that token can deploy production. The required `e2e` check is a small last job in `ci.yml` that waits for the e2e jobs and passes only when none of them failed and a suite really ran. GitHub counts a skipped required job as passing, so the check can't be one of the jobs that is sometimes skipped.
 
-After each deploy, CI checks `/health`, `/login` and that an unknown event link returns 404, which queries the production database. If that still fails after a minute, it runs `wrangler rollback` to the previous version and the run goes red. Rollback restores code only. Migrations stay applied, which is why a migration must work with the code that is already running.
+After each deploy, CI checks that `/health` reports the commit just deployed (the deploy passes the sha with `--define`, so a stale version fails the check), that `/login` loads and that an unknown event link returns 404, which queries the production database. If that still fails after a minute, it runs `wrangler rollback` to the previous version and the run goes red. Rollback restores code only. Migrations stay applied, which is why a migration must work with the code that is already running.
 
 ## Stage 4: fixer and planner
 

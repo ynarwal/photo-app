@@ -14,6 +14,7 @@
   ],
   "placement": { "mode": "smart" },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
+  "define": { "DEPLOYED_VERSION": "\"dev\"" },
   "triggers": { "crons": ["0 3 * * *"] },
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-app-photos" }]
 }
