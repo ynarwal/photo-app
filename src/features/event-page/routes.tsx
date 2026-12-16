@@ -124,6 +124,7 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: spots.flatMap((spot) => spot.strip ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),
+    sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
   };
   return <EventBody p={props} />;
 }

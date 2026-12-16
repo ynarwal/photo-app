@@ -1,7 +1,6 @@
 import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
-import { expirySheet } from "../expiry";
 import { SORTS, SORT_LABELS, type PageProps } from "./page";
-import { SHARE_ORIGIN, raw } from "../../core/html";
+import { SHARE_ORIGIN } from "../../core/html";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../core/zip";
 
 export function NameForm({ event, value, error, button, autofocus, showPrivacy }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean; showPrivacy?: boolean }) {
@@ -64,7 +63,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           </>
         ) : null}
       </dialog>
-      {raw(expirySheet(event))}
+      {p.sheetsAfterYourName}
       <dialog id="download-sheet" class="sheet" aria-labelledby="download-title" data-count={p.download.n}>
         <h2 id="download-title">Download all photos</h2>
         <p class="hint" id="download-summary">

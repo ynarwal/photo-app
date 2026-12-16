@@ -6,6 +6,7 @@ import { isRevealed, parseReveal } from "../src/core/reveal";
 import { raw, safeHtml } from "../src/core/html";
 import { challenges } from "../src/features/challenges";
 import { guestEvent } from "../src/features/event-page/routes";
+import { expiry } from "../src/features/expiry";
 import { guestbook } from "../src/features/guestbook";
 import { logo } from "../src/features/logo";
 import { reveal } from "../src/features/reveal";
@@ -231,6 +232,19 @@ describe("the guest event page with parts", () => {
     expect(html).toContain('<header id="top"><h1');
     expect(html).not.toContain("band-logo");
     expect(html).not.toContain('id="reveal"');
+  });
+
+  it("shows the expiry sheet after the Your name sheet only when the expiry part is given", async () => {
+    const { id, token } = await makeEvent("free", false);
+    await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() + 3 * 86_400_000, id).run();
+
+    const withPart = await page(token, [expiry.eventPage!]);
+    const withoutPart = await page(token, []);
+
+    expect(withPart).toContain('id="expiry-sheet"');
+    expect(withPart.indexOf('id="me-sheet"')).toBeLessThan(withPart.indexOf('id="expiry-sheet"'));
+    expect(withPart.indexOf('id="expiry-sheet"')).toBeLessThan(withPart.indexOf('id="download-sheet"'));
+    expect(withoutPart).not.toContain('id="expiry-sheet"');
   });
 
   it("shows the challenges strip, then the reveal band, with the logo in the band, from the real parts", async () => {

@@ -44,6 +44,7 @@ export type PageProps = {
   tabs: Child[];
   strips: Child[];
   sections: Child[];
+  sheetsAfterYourName: Child[];
   total: number;
   ownCount: number;
   hasHighlights: boolean;
