@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stopHookActive, tail, TAIL_LINES, verdict } from "../scripts/builder-stop-hook";
+import { CHECKS, checksFor, stopHookActive, tail, TAIL_LINES, verdict } from "../scripts/builder-stop-hook";
 
 const LONG_OUTPUT = Array.from({ length: 100 }, (_, i) => `line ${i + 1}`).join("\n");
 
@@ -33,6 +33,24 @@ describe("builder stop hook", () => {
 
   it("keeps only the last lines, ignoring a trailing newline", () => {
     expect(tail("a\nb\nc\n", 2)).toBe("b\nc");
+  });
+
+  it("runs only the type check and tests when no e2e spec changed", () => {
+    expect(checksFor([])).toEqual(CHECKS);
+    expect(checksFor(["src/features/upload/views.tsx", "e2e/worker.ts", "test/upload.test.ts"])).toEqual(CHECKS);
+  });
+
+  it("then runs only the changed e2e specs and checks they fail on main", () => {
+    const checks = checksFor(["src/features/upload/views.tsx", "e2e/upload.spec.ts", "e2e/worker.ts", "e2e/host/logo.spec.ts"]);
+    expect(checks).toEqual([
+      ...CHECKS,
+      "npx playwright test e2e/upload.spec.ts e2e/host/logo.spec.ts --retries=1 --reporter=list",
+      "node scripts/new-tests-fail-on-main.ts --e2e",
+    ]);
+  });
+
+  it("skips spec paths that aren't safe to pass to a shell", () => {
+    expect(checksFor(["e2e/odd name.spec.ts", "e2e/x.spec.ts; rm -rf ."])).toEqual(CHECKS);
   });
 
   it("reads stop_hook_active from the hook's input", () => {
