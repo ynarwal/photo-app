@@ -19,7 +19,6 @@ import {
   saveApproval,
   saveChecklist,
   saveDetails,
-  saveFaces,
   saveJustMe,
   savePassword,
   saveWelcome,
@@ -39,7 +38,6 @@ routes.post("/just-me", ownedEventGate(), (c) => setJustMe(c.req.raw, c.env, c.v
 routes.post("/approval", ownedEventGate(), (c) => setApproval(c.req.raw, c.env, c.var.event));
 routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, c.var.event));
 routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
-routes.post("/faces", ownedEventGate(), (c) => setFaces(c.req.raw, c.env, c.var.event));
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
 
 export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
@@ -78,13 +76,6 @@ async function signInFromUpgradeLink(c: Context<AppEnv>, next: Next): Promise<Re
 
 function backToEvent(event: OwnedEvent): Response {
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
-}
-
-async function setFaces(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const form = await request.formData().catch(() => null);
-  if (!form) return badRequest("Invalid form.");
-  await saveFaces(env, event.id, form.get("faces") === "1" ? 1 : 0);
-  return backToEvent(event);
 }
 
 async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise<Response> {

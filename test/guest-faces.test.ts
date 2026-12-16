@@ -69,6 +69,15 @@ describe("guest opt-in to photos I'm in", () => {
     expect(await count(id)).toBe(0);
   });
 
+  it("puts the switch and its own script in the Your name sheet, from the faces part", async () => {
+    const token = "f".repeat(32);
+    await makeEvent(token, true);
+    const html = await page(token, GID_1);
+    const sheet = html.slice(html.indexOf('<dialog id="me-sheet"'), html.indexOf("</dialog>", html.indexOf('<dialog id="me-sheet"')));
+    expect(sheet).toContain(`<label class="switch-row" id="optin-row" data-token="${token}">`);
+    expect(sheet).toMatch(/<script type="module" src="\/assets\/faces\.[0-9a-f]+\.js"><\/script>/);
+  });
+
   it("does not let one event's link change another event's opt-in", async () => {
     const a = await makeEvent("d".repeat(32), true);
     const b = await makeEvent("e".repeat(32), true);

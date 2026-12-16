@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CHECK_CIRCLE_ICON, CHEVRON_ICON, EXTEND_ICON, FACE_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
+import { CHECK_CIRCLE_ICON, CHEVRON_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDate, raw, type SafeHtml } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
@@ -135,7 +135,7 @@ export function SettingsGroup({ event, parts }: { event: OwnedEvent; parts: Host
             <span class="plan-stamp">Paid plan</span>
           </div>
         )}
-        {isEveryoneAdding ? <SettingRow sheet="faces-sheet" icon={FACE_ICON} title="Let guests find photos they’re in" value={onOff(event.faces_enabled === 1)} /> : null}
+        {parts.map((part) => part.settingBeforeJustMe?.(event))}
         <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
       </div>
     </div>
@@ -183,19 +183,7 @@ export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: Owne
           />
         </SettingSheet>
       ) : null}
-      {isEveryoneAdding ? (
-        <SettingSheet id="faces-sheet" title="Let guests find photos they’re in">
-          <SwitchForm
-            event={event}
-            path="faces"
-            cls="faces"
-            field="faces"
-            label="Let guests find photos they’re in"
-            checked={event.faces_enabled === 1}
-            note="Guests can choose to find photos of themselves. Nobody is matched unless they turn it on."
-          />
-        </SettingSheet>
-      ) : null}
+      {parts.map((part) => part.sheetBeforeJustMe?.(event))}
       <SettingSheet id="just-me-sheet" title="Just me">
         <SwitchForm
           event={event}

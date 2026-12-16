@@ -78,7 +78,6 @@ export type WelcomeRow = { note: string | null; signature: string | null; cover:
 export type PageData = {
   photos: PageRow[];
   meta: PageMeta;
-  faces: { enabled: number; opted: number } | undefined;
   welcome: WelcomeRow | undefined;
   uploaders: { guest_name: string; n: number }[];
   albums: AlbumRow[];
@@ -91,11 +90,8 @@ export type PageData = {
 
 // Also records that a guest opened the page; hosts and previews don't count.
 export async function loadPage(env: Env, event: EventRow, name: string, gid: string, isCounted: boolean, everyone: boolean, sort: Sort, by: string, mine: boolean, partStatements: D1PreparedStatement[]): Promise<PageData> {
-  const [, faces, uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
+  const [, uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isCounted ? 0 : 1),
-    env.DB.prepare(
-      "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
-    ).bind(gid, event.id),
     env.DB.prepare(
       "SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ((approved = 1 AND held = 0 AND ?2 = 1) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3)) GROUP BY guest_name ORDER BY guest_name",
     ).bind(event.id, everyone ? 1 : 0, gid),
@@ -113,13 +109,12 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
     ...partStatements,
   ]);
-  if (!faces || !uploaders || !photos || !photoMeta || !albums || !welcome || !others || !pending) {
+  if (!uploaders || !photos || !photoMeta || !albums || !welcome || !others || !pending) {
     throw new Error("D1 batch returned fewer results than statements");
   }
   return {
     photos: photos.results as PageRow[],
     meta: photoMeta.results[0] as PageMeta,
-    faces: faces.results[0] as { enabled: number; opted: number } | undefined,
     welcome: welcome.results[0] as WelcomeRow | undefined,
     uploaders: uploaders.results as { guest_name: string; n: number }[],
     albums: albums.results as AlbumRow[],
@@ -149,16 +144,4 @@ export async function loadJoinDetails(env: Env, event: EventRow, guestId: string
 
 export async function recordUploadFailure(env: Env, eventId: number): Promise<void> {
   await env.DB.prepare("INSERT INTO upload_failures (event_id, created_at) VALUES (?, ?)").bind(eventId, Date.now()).run();
-}
-
-export async function hasFacesEnabled(env: Env, eventId: number): Promise<boolean> {
-  const enabled = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ? AND faces_enabled = 1").bind(eventId).first();
-  return enabled !== null;
-}
-
-export async function saveFaceOptin(env: Env, eventId: number, guestId: string, optin: boolean): Promise<void> {
-  const statement = optin
-    ? env.DB.prepare("INSERT INTO face_optins (event_id, guest_id, created_at) VALUES (?, ?, ?) ON CONFLICT (event_id, guest_id) DO NOTHING").bind(eventId, guestId, Date.now())
-    : env.DB.prepare("DELETE FROM face_optins WHERE event_id = ? AND guest_id = ?").bind(eventId, guestId);
-  await statement.run();
 }
