@@ -128,7 +128,7 @@ test("comments sheet stays off the photo on a phone", async ({ browser, page }) 
   await page.locator("#comments-btn").click();
   await expect(page.locator("#comments-panel")).toBeVisible();
   await expect(page.locator("#comment-input")).toBeFocused();
-  await page.waitForTimeout(400);
+  await page.locator("#comments-panel").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const panel = (await page.locator("#comments-panel").boundingBox())!;
   expect(panel.y + panel.height).toBeLessThanOrEqual(710);
   const form = (await page.locator("#comment-form").boundingBox())!;

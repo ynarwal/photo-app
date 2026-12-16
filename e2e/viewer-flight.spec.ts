@@ -10,6 +10,8 @@ const PNG = Buffer.from(
 
 type Box = { x: number; y: number; width: number; height: number };
 
+test.use({ reducedMotion: "no-preference" });
+
 // Every animation of the flying photo starts paused, so the test can look at its first and last frames.
 async function pauseFlights(page: Page) {
   await page.evaluate(() => {

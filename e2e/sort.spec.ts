@@ -26,9 +26,11 @@ test("switching to Oldest reverses the grid and the uploader filter narrows it",
 
   await page.goto(path);
   await joinAs(page, "Cleo");
+  // The second photo is sent only once the first is stored, so the two get different upload times.
+  const firstStored = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === `${path}/photos`);
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
-  await page.waitForTimeout(20);
+  expect((await firstStored).ok()).toBe(true);
   await page.locator("#pick").setInputFiles([{ name: "b.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(2);
   await page.reload();

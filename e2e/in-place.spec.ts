@@ -27,6 +27,20 @@ async function watch(page: Page) {
   };
 }
 
+// The band collapsing moves the page; it has stopped once two frames pass at the same position.
+async function settledScrollY(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const frame = () => new Promise(requestAnimationFrame);
+    let last = -1;
+    while (window.scrollY !== last) {
+      last = window.scrollY;
+      await frame();
+      await frame();
+    }
+    return last;
+  });
+}
+
 // Playwright's own click scrolls the target into view, which would hide a lost scroll position.
 async function tap(page: Page, selector: string) {
   await page.locator(selector).evaluate((el) => (el as HTMLElement).click());
@@ -64,8 +78,7 @@ test("sort, filter, Mine, albums and the name sheet update the page in place", a
   const scrollY = () => host.evaluate(() => window.scrollY);
   await host.evaluate(() => window.scrollTo(0, 400));
   await expect(host.locator("#top")).toHaveClass(/compact/);
-  await host.waitForTimeout(500);
-  const before = await scrollY();
+  const before = await settledScrollY(host);
   expect(before).toBeGreaterThan(100);
   // A chip row appearing or going away moves the tiles by its own height, and the browser follows them.
   const held = async (slack = SCROLL_SLACK) => expect(Math.abs((await scrollY()) - before)).toBeLessThan(slack);

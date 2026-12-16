@@ -37,7 +37,7 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
     }, type);
 
   await touch("touchstart", 0);
-  await page.waitForTimeout(700);
+  await expect(page.locator("#selected-count")).toHaveText("1 selected");
   await touch("touchend", 0);
   await page.locator("button.open").nth(0).dispatchEvent("click");
   await expect(page.locator("#selected-count")).toHaveText("1 selected");
@@ -46,7 +46,6 @@ test("holding a photo for half a second starts selecting it; a tap still opens i
 
   await page.locator("#select-cancel").click();
   await touch("touchstart", 1);
-  await page.waitForTimeout(100);
   await touch("touchend", 1);
   await page.locator("button.open").nth(1).click();
   await expect(page.locator("#selectbar")).toBeHidden();

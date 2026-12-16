@@ -1,15 +1,14 @@
 import { expect, test } from "./test";
 
 const throwUncaughtError = (page: import("./test").Page) =>
-  page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        setTimeout(() => {
-          resolve();
-          throw new Error("unexpected page failure");
-        });
-      }),
-  );
+  Promise.all([
+    page.waitForEvent("pageerror"),
+    page.evaluate(() => {
+      setTimeout(() => {
+        throw new Error("unexpected page failure");
+      });
+    }),
+  ]);
 
 // test.fail() passes only when the failOnBrowserErrors fixture really fails the test.
 test.describe("a test that does not expect browser errors", () => {
@@ -23,7 +22,6 @@ test.describe("a test that does not expect browser errors", () => {
     test.fail();
     await page.goto("/health");
     await throwUncaughtError(page);
-    await page.waitForTimeout(100);
   });
 
   test("fails on console.error in a browser.newContext() context", async ({ browser }) => {
@@ -41,7 +39,6 @@ test.describe("a test that does not expect browser errors", () => {
     const page = await context.newPage();
     await page.goto("/health");
     await throwUncaughtError(page);
-    await page.waitForTimeout(100);
     await context.close();
   });
 });

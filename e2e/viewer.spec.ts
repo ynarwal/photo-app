@@ -75,6 +75,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
+  await page.clock.install();
   await page.goto(new URL(link).pathname);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([
@@ -103,7 +104,7 @@ test("guests open photos full size, step through them and download", async ({ br
   await page.locator("#stage").evaluate((el) => el.scrollBy({ left: -el.clientWidth, behavior: "instant" }));
   await expect.poll(() => page.locator("#full").getAttribute("src")).toBe(first);
   // Let the strip's scroll-settle timer fire; a swipe that starts during it is dropped.
-  await page.waitForTimeout(500);
+  await page.clock.runFor(500);
   await touchSwipe(page, 0, 200);
   await expect(page.locator("#viewer")).toBeHidden();
   await expect(page.locator("button.open").first()).toBeFocused();

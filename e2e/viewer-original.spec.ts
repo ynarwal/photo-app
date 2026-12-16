@@ -47,6 +47,8 @@ test("a phone does not request the original just by opening a photo", async ({ p
   });
   await page.locator("button.open").first().click();
   await expect(page.locator("#full")).toHaveAttribute("src", /\/display$/);
-  await page.waitForTimeout(1000);
+  // The original would be asked for once the display copy is on screen.
+  await expect.poll(() => page.locator("#full").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(page.locator("#slide-full")).not.toHaveClass(/loading/);
   expect(originalRequests).toEqual([]);
 });
