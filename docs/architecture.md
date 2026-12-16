@@ -129,11 +129,12 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 ### HostEventPageParts
 
 - `css`: rules for the host event page.
+- `cardAfterHeader`: a card after the event header, above the checklist. It gets the page's URL too.
 - `shareAction`: an action shown with the share link.
 - `guestPageSetting`: a setting for what guests see.
 - `settingAfterJoin`: a row in the Settings group, after "Who can join".
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
-- `sheet`: a sheet the host opens from the page.
+- `sheet`: a sheet the host opens from the page. It gets the page's URL too.
 - `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
 
 ### HostEventPageSpots
