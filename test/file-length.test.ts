@@ -12,7 +12,7 @@ const MAX_LINES = 300;
 const CEILINGS: Record<string, number> = {
   "../src/client/guest.ts": 805,
   "../src/client/viewer.ts": 682,
-  "../src/pages/styles.ts": 470,
+  "../src/pages/styles.ts": 441,
   "../src/client/upload.ts": 385,
 };
 

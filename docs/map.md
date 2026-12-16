@@ -118,7 +118,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
-- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet, such as the email digest form, the selection bar and the like and highlight buttons.
+- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet, such as the email digest form, the selection bar, the like and highlight buttons and the comments panel.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.

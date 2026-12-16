@@ -109,6 +109,7 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain("#digest .row {");
   expect(featureCss).toContain("#selectbar span {");
   expect(featureCss).toContain("button.star svg {");
+  expect(featureCss).toContain("#comments .avatar {");
 });
 
 it("serves the shared stylesheet on the login page",async () => {

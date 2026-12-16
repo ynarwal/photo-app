@@ -76,31 +76,10 @@ svg.sprite { position: absolute; }
 #likers li { padding: var(--space-sm) 0; }
 #like-full .n { padding: 12px 4px; margin: -12px -4px; }
 #viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; gap: var(--space-xs); color: var(--print-white); font-size: 14px; font-variant-numeric: tabular-nums; }
-#comments-panel { position: fixed; inset: auto 0 0 0; z-index: 5; display: none; flex-direction: column; max-height: 70vh; max-height: 70dvh; padding: var(--space-md) 0 env(safe-area-inset-bottom); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); }
-#comments-panel.open { display: flex; animation: sheet-up 220ms ease-out; touch-action: none; }
-#comments-panel.springing { transition: transform 200ms ease-out; }
-@media (prefers-reduced-motion: reduce) { #comments-panel.springing { transition: none; } }
-#comments-panel #comments { touch-action: pan-y; }
-#comments-scrim { position: fixed; inset: 0; z-index: 4; background: rgba(0, 0, 0, 0.6); }
-#comments-scrim[hidden] { display: none; }
-#comments-panel .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-md) var(--space-sm); }
-#comments-panel h2 { margin: 0; font-size: 1.0625rem; font-weight: 600; }
-#comments-panel .panel-head button { width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-#comments { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--space-md); font-size: 14px; overflow-wrap: anywhere; }
-#comments-btn-count { margin-left: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
 #viewer #comments-btn { width: auto; min-width: 44px; padding: 0 12px; }
 @media (min-width: 900px) {
   #viewer > div.col { flex-direction: row; }
-  #comments-panel, #comments-panel.open { position: static; display: flex; flex: none; width: 22rem; max-height: none; border-radius: 0; box-shadow: none; animation: none; border-left: 1px solid var(--line); padding-top: calc(12px + env(safe-area-inset-top)); }
-  #comments-scrim { display: none; }
-  #comments-panel .panel-head button, #comments-btn { display: none !important; }
 }
-#comments .comment { display: grid; grid-template-columns: 32px 1fr auto; column-gap: var(--space-sm); align-items: start; padding: var(--space-sm) 0; }
-#comments .avatar { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; background: var(--body-raised); border: 1px solid var(--line-dark); color: var(--muted-dark); font-size: 0.8125rem; font-weight: 700; }
-#comments p { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 1rem; line-height: 1.5; }
-#comments .by { display: block; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-#comments time { grid-column: 3; grid-row: 1; color: var(--muted-dark); font-size: 0.8125rem; line-height: 1.6; }
-#comments button { grid-column: 2 / span 2; justify-self: start; width: auto; min-height: 44px; margin: 4px 0 0; padding: 0 10px; font-size: 12px; background: transparent; color: var(--muted-dark); border-color: var(--muted-dark); }
 #viewer .who-box { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #viewer #when { color: var(--muted-dark); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #viewer #position { display: none; color: var(--muted-dark); font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -111,11 +90,6 @@ svg.sprite { position: absolute; }
   #viewer .pill:has(.label) { width: auto; padding: 0 16px; gap: var(--space-sm); }
   #viewer .pill .label { display: inline; order: 2; }
 }
-#comment-form { display: flex; gap: 8px; padding: var(--space-sm) var(--space-md); }
-#comment-form input { flex: 1; min-width: 0; min-height: 44px; margin: 0; background: var(--body-raised); color: var(--print-white); border: 1px solid var(--muted-dark); }
-#comment-form input::placeholder { color: var(--muted-dark); }
-#comment-form #comment-chars { flex: none; align-self: center; font-size: 13px; color: var(--muted-dark); }
-#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
 #viewer a.pill { text-decoration: none; }
 #viewer #delete { color: var(--void-red); border-color: var(--void-red); }
 img { max-width: 100%; }
@@ -450,9 +424,6 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
   dialog.sheet:has(> button.sheet-x), #delete-sheet { position: fixed; padding-top: calc(var(--space-lg) + 32px); }
   dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: flex; align-items: center; justify-content: center; position: absolute; top: var(--space-sm); right: var(--space-sm); width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); }
   #delete-sheet button.sheet-x { color: var(--print-white); }
-}
-@media (min-width: 600px) and (max-width: 899px) {
-  #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
 }
 @media (forced-colors: active) {
   .phone #add, body.event #add { background: ButtonFace; color: ButtonText; border: 4px solid ButtonText; forced-color-adjust: none; }
