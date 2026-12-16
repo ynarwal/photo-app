@@ -32,7 +32,7 @@ async function makeFreeEvent(host: string, createdAt: number) {
 }
 
 async function pay(eventId: number, plan = "guests_25") {
-  const body = JSON.stringify({ id: `evt_${eventId}_${plan}`, type: "checkout.session.completed", data: { object: { payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
+  const body = JSON.stringify({ id: `evt_${eventId}_${plan}`, type: "checkout.session.completed", data: { object: { id: `cs_${eventId}_${plan}`, amount_total: 249, payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
   const timestamp = Math.floor(Date.now() / 1000);
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${timestamp}.${body}`));
@@ -88,6 +88,21 @@ describe("paid event expiry", () => {
     expect(await exists(id)).toBe(true);
     await runExpiry(env, created + 366 * DAY);
     expect(await exists(id)).toBe(false);
+  });
+
+  it("deletes the event's payment records along with the event", async () => {
+    const created = Date.now();
+    const id = await makeFreeEvent("paid-expiry-payments@example.com", created);
+    const other = await makeFreeEvent("paid-expiry-payments-other@example.com", created + 200 * DAY);
+    await pay(id);
+    await pay(other);
+    const paymentsOf = async (eventId: number) => (await env.DB.prepare("SELECT stripe_session_id FROM payments WHERE event_id = ?").bind(eventId).all()).results.length;
+    expect(await paymentsOf(id)).toBe(1);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 200 }));
+    await runExpiry(env, created + 366 * DAY);
+    expect(await exists(id)).toBe(false);
+    expect(await paymentsOf(id)).toBe(0);
+    expect(await paymentsOf(other)).toBe(1);
   });
 
   it("warns the host of a paid event at 335 and 355 days, not at 60 and 80", async () => {

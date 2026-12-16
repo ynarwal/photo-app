@@ -533,7 +533,7 @@ async function stripeSignature(body: string, secret: string, timestamp = Math.fl
 }
 
 function paidWebhook(eventId: number, plan: string) {
-  return JSON.stringify({ type: "checkout.session.completed", data: { object: { payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
+  return JSON.stringify({ type: "checkout.session.completed", data: { object: { id: `cs_access_${eventId}_${plan}`, amount_total: 6999, payment_status: "paid", metadata: { event_id: String(eventId), plan } } } });
 }
 
 function postWebhook(body: string, signature: string | null) {

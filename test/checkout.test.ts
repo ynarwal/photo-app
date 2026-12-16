@@ -185,8 +185,21 @@ async function stripeSignature(body: string, secret = WEBHOOK_SECRET, timestamp 
   return `t=${timestamp},v1=${Array.from(new Uint8Array(mac), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 }
 
-function paidWebhook(eventId: number, plan: string, type = "checkout.session.completed", paymentStatus = "paid") {
-  return JSON.stringify({ id: `evt_${eventId}_${plan}`, type, data: { object: { id: "cs_test_123", payment_status: paymentStatus, metadata: { event_id: String(eventId), plan } } } });
+function paidWebhook(eventId: number, plan: string, type = "checkout.session.completed", paymentStatus = "paid", amount = 249, sessionId = `cs_${eventId}_${plan}`) {
+  return JSON.stringify({
+    id: `evt_${eventId}_${plan}`,
+    type,
+    data: { object: { id: sessionId, amount_total: amount, payment_status: paymentStatus, metadata: { event_id: String(eventId), plan } } },
+  });
+}
+
+type PaymentRow = { stripe_session_id: string; event_id: number; plan: string; amount: number; applied: number };
+
+async function paymentsOf(eventId: number) {
+  const rows = await env.DB.prepare("SELECT stripe_session_id, event_id, plan, amount, applied FROM payments WHERE event_id = ? ORDER BY created_at, rowid")
+    .bind(eventId)
+    .all<PaymentRow>();
+  return rows.results;
 }
 
 async function sendWebhook(body: string, signature?: string | null) {
@@ -383,5 +396,70 @@ describe("upgrading a paid event", () => {
     const spy = stubStripe();
     expect((await upgrade(id, host, "guests_500")).status).toBe(400);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("recording Stripe payments", () => {
+  it("keeps only the session, event, plan, amount, whether it applied and when, with no email or card data", async () => {
+    const columns = await env.DB.prepare("SELECT name FROM pragma_table_info('payments') ORDER BY cid").all<{ name: string }>();
+    expect(columns.results.map(({ name }) => name)).toEqual(["stripe_session_id", "event_id", "plan", "amount", "applied", "created_at"]);
+  });
+
+  it("records a payment that moved the plan as applied, without logging it", async () => {
+    const { id } = await createFreeEvent("payments-applied@example.com");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await sendWebhook(paidWebhook(id, "guests_50", undefined, undefined, 749, "cs_applied"))).status).toBe(204);
+    expect(await paymentsOf(id)).toEqual([{ stripe_session_id: "cs_applied", event_id: id, plan: "guests_50", amount: 749, applied: 1 }]);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("records a second payment for a lower tier as not applied, leaves the plan, and logs it", async () => {
+    const { id } = await createFreeEvent("payments-lower@example.com");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await sendWebhook(paidWebhook(id, "guests_50", undefined, undefined, 749, "cs_lower_first"))).status).toBe(204);
+    expect((await sendWebhook(paidWebhook(id, "guests_25", undefined, undefined, 249, "cs_lower_second"))).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_50");
+    expect(await paymentsOf(id)).toEqual([
+      { stripe_session_id: "cs_lower_first", event_id: id, plan: "guests_50", amount: 749, applied: 1 },
+      { stripe_session_id: "cs_lower_second", event_id: id, plan: "guests_25", amount: 249, applied: 0 },
+    ]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toBe(`payment cs_lower_second for event ${id} paid $2.49 for guests_25, but the plan stayed guests_50`);
+  });
+
+  it("records and logs an upgrade paid at the full price when only the difference was due", async () => {
+    const { id } = await createFreeEvent("payments-overpaid@example.com");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await sendWebhook(paidWebhook(id, "guests_25", undefined, undefined, 249, "cs_over_first"))).status).toBe(204);
+    expect((await sendWebhook(paidWebhook(id, "guests_50", undefined, undefined, 749, "cs_over_second"))).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_50");
+    expect((await paymentsOf(id)).map(({ stripe_session_id, applied }) => [stripe_session_id, applied])).toEqual([
+      ["cs_over_first", 1],
+      ["cs_over_second", 1],
+    ]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toBe(`payment cs_over_second for event ${id} paid $7.49 for guests_50, more than the $5.00 due from guests_25`);
+  });
+
+  it("keeps one row and logs once when Stripe resends the same session", async () => {
+    const { id } = await createFreeEvent("payments-resent@example.com");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await setPlan(id, "guests_100");
+    const body = paidWebhook(id, "guests_50", undefined, undefined, 749, "cs_resent");
+    expect((await sendWebhook(body)).status).toBe(204);
+    expect((await sendWebhook(body)).status).toBe(204);
+    expect(await paymentsOf(id)).toEqual([{ stripe_session_id: "cs_resent", event_id: id, plan: "guests_50", amount: 749, applied: 0 }]);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a paid checkout without a session id or a whole amount", async () => {
+    const { id } = await createFreeEvent("payments-malformed@example.com");
+    const withSession = (object: Record<string, unknown>) =>
+      JSON.stringify({ type: "checkout.session.completed", data: { object: { payment_status: "paid", metadata: { event_id: String(id), plan: "guests_25" }, ...object } } });
+    for (const body of [withSession({ amount_total: 249 }), withSession({ id: "cs_no_amount" }), withSession({ id: "cs_cents", amount_total: 2.49 }), withSession({ id: 7, amount_total: 249 })]) {
+      expect((await sendWebhook(body)).status, body).toBe(204);
+    }
+    expect(await planOf(id)).toBe("free");
+    expect(await paymentsOf(id)).toEqual([]);
   });
 });
