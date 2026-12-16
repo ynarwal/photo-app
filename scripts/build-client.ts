@@ -1,21 +1,32 @@
-import { createHash } from "node:crypto";
-import { readdirSync, writeFileSync } from "node:fs";
-import { build } from "esbuild";
-
-const CLIENT_DIR = `${import.meta.dirname}/../src/client/`;
-const OUTPUT_FILE = `${import.meta.dirname}/../src/core/client-scripts.generated.ts`;
+const ROOT = `${import.meta.dirname}/../`;
+const CLIENT_FOLDERS = ["src/client/*.ts", "src/features/*/client/*.ts"];
+const OUTPUT_FILE = `${ROOT}src/core/client-scripts.generated.ts`;
 const HASH_LENGTH = 16;
+const PAGE_SCRIPT = /\/([^/_][^/]*)\.ts$/;
 
-// One entry file per page in src/client/; files starting with "_" are shared helpers.
+// Each top-level file in a client folder is a page script, named after its file; files starting with "_" are helpers.
+export function pageScripts(paths: string[]): Record<string, string> {
+  const scripts: Record<string, string> = {};
+  for (const path of paths) {
+    const name = PAGE_SCRIPT.exec(path)?.[1];
+    if (name === undefined) continue;
+    const taken = scripts[name];
+    if (taken !== undefined) throw new Error(`Two page scripts are named "${name}": ${taken} and ${path}. Pages ask for a script by name, so rename one.`);
+    scripts[name] = path;
+  }
+  return scripts;
+}
+
 export async function buildClient(): Promise<void> {
-  const names = readdirSync(CLIENT_DIR)
-    .filter((file) => file.endsWith(".ts") && !file.startsWith("_"))
-    .map((file) => file.slice(0, -".ts".length));
+  const { createHash } = await import("node:crypto");
+  const { globSync, writeFileSync } = await import("node:fs");
+  const { build } = await import("esbuild");
 
+  const paths = globSync(CLIENT_FOLDERS, { cwd: ROOT }).sort();
   const scripts: Record<string, { hash: string; code: string }> = {};
-  for (const name of names) {
+  for (const [name, path] of Object.entries(pageScripts(paths))) {
     const result = await build({
-      entryPoints: [`${CLIENT_DIR}${name}.ts`],
+      entryPoints: [`${ROOT}${path}`],
       bundle: true,
       minify: true,
       format: "esm",
@@ -31,4 +42,4 @@ export async function buildClient(): Promise<void> {
   writeFileSync(OUTPUT_FILE, `${header}export const CLIENT_SCRIPTS: Record<string, { hash: string; code: string }> = ${JSON.stringify(scripts)};\n`);
 }
 
-if (process.argv[1] === import.meta.filename) await buildClient();
+if (process.argv[1]?.endsWith("build-client.ts")) await buildClient();

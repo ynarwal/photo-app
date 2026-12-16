@@ -3,7 +3,7 @@ import { codeOnly } from "../scripts/escape-hatches";
 
 const SERVER_FILES: Files = Object.fromEntries(
   Object.entries(
-    import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/client/**"], {
+    import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/client/**", "!../src/features/*/client/**"], {
       query: "?raw",
       import: "default",
       eager: true,
@@ -11,7 +11,7 @@ const SERVER_FILES: Files = Object.fromEntries(
   ).map(([path, source]) => [path.replace(/^\.\.\//, ""), source]),
 );
 
-const BROWSER_FILES = import.meta.glob<string>("../src/client/**/*.ts", { query: "?raw", import: "default", eager: true });
+const BROWSER_FILES = import.meta.glob<string>(["../src/client/**/*.ts", "../src/features/*/client/**/*.ts"], { query: "?raw", import: "default", eager: true });
 const TEST_FILES = import.meta.glob<string>("./**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
 const BROWSER_AND_TEST_FILES: Files = Object.fromEntries([
   ...Object.entries(BROWSER_FILES).map(([path, source]) => [path.replace(/^\.\.\//, ""), source]),
@@ -29,7 +29,8 @@ type Rule =
   | "registry-out-of-sync"
   | "registry-imported-outside-index"
   | "pure-module-uses-browser-global"
-  | "pure-module-untested";
+  | "pure-module-untested"
+  | "feature-client-imports-feature-client";
 
 type Violation = { rule: Rule; file: string; detail: string };
 
@@ -44,8 +45,9 @@ const FIX: Record<Rule, string> = {
   "feature-imports-feature-internals": "Import the other feature only through its index.ts, or use a hook",
   "registry-out-of-sync": `List every folder in src/features/ in ${REGISTRY}, and nothing else`,
   "registry-imported-outside-index": `Only ${ENTRY} imports the registry: take what you need from c.var or a hook`,
-  "pure-module-uses-browser-global": "Pass the value in from the caller, or move the file into src/client/dom/ without the _",
-  "pure-module-untested": "Import it from a unit test in test/ that checks what it decides, or move it into src/client/dom/ if it only wires up the page",
+  "pure-module-uses-browser-global": "Pass the value in from the caller, or move the file into the dom/ folder beside it without the _",
+  "pure-module-untested": "Import it from a unit test in test/ that checks what it decides, or move it into the dom/ folder beside it if it only wires up the page",
+  "feature-client-imports-feature-client": "Move what both features use into src/client/, which every feature's browser code may import",
 };
 
 const IMPORT_PATTERNS = [/^(?:import|export)\s[^;=(]*?\bfrom\s*["']([^"']+)["']/gm, /^import\s*["']([^"']+)["']/gm, /\bimport\(\s*["']([^"']+)["']/g];
@@ -54,7 +56,8 @@ const STORAGE_CALL = /\benv\.DB\b|\.prepare\(|\.batch\(|\benv\.PHOTOS\b/g;
 const SERVER_NAME = /\benv\b|\bRequest\b/g;
 const QUERIES_OR_ROUTES = /\/(?:queries|routes)\.tsx?$/;
 const FEATURE_PATH = /^src\/features\/([^/]+)\//;
-const PURE_MODULE = /^src\/client\/_[^/]+\.ts$/;
+const FEATURE_CLIENT_PATH = /^src\/features\/([^/]+)\/client\//;
+const PURE_MODULE = /^src\/(?:features\/[^/]+\/)?client\/_[^/]+\.ts$/;
 const BROWSER_GLOBALS = [
   "self", "document", "window", "navigator", "location", "history", "screen", "visualViewport",
   "localStorage", "sessionStorage", "indexedDB",
@@ -230,6 +233,19 @@ function pureModulesWithoutTest(files: Files): Violation[] {
   });
 }
 
+function featureClientsImportingFeatureClients(files: Files): Violation[] {
+  return Object.keys(files).flatMap((file): Violation[] => {
+    const own = FEATURE_CLIENT_PATH.exec(file)?.[1];
+    if (own === undefined) return [];
+    const others = importsOf(file, files).filter((path) => {
+      const other = FEATURE_CLIENT_PATH.exec(path)?.[1];
+      return other !== undefined && other !== own;
+    });
+    if (others.length === 0) return [];
+    return [{ rule: "feature-client-imports-feature-client", file, detail: `${file} imports ${others.join(", ")}` }];
+  });
+}
+
 function findViolations(files: Files): Violation[] {
   return [
     ...importCycles(files),
@@ -243,7 +259,7 @@ function findViolations(files: Files): Violation[] {
 }
 
 function findBrowserViolations(files: Files): Violation[] {
-  return [...pureModulesUsingBrowserGlobals(files), ...pureModulesWithoutTest(files)];
+  return [...pureModulesUsingBrowserGlobals(files), ...pureModulesWithoutTest(files), ...featureClientsImportingFeatureClients(files)];
 }
 
 function ruleProblems(violations: Violation[]): string[] {
@@ -255,6 +271,7 @@ describe("architecture of src", () => {
     const files = Object.keys(SERVER_FILES);
     expect(files).toContain("src/index.ts");
     expect(files.filter((file) => file.startsWith("src/client/"))).toEqual([]);
+    expect(files.filter((file) => FEATURE_CLIENT_PATH.test(file))).toEqual([]);
   });
 
   it("resolves every relative import between server files", () => {
@@ -271,10 +288,11 @@ describe("architecture of src/client", () => {
     const files = Object.keys(BROWSER_AND_TEST_FILES);
     expect(files).toContain("src/client/_flight.ts");
     expect(files).toContain("src/client/dom/busy.ts");
+    expect(files).toContain("src/features/guestbook/client/guestbook.ts");
     expect(files).toContain("test/flight.test.ts");
   });
 
-  it("keeps every top-level _ module pure and tested, with no exceptions", () => {
+  it("keeps every _ module pure and tested, and each feature's browser code out of the others', with no exceptions", () => {
     expect(ruleProblems(findBrowserViolations(BROWSER_AND_TEST_FILES))).toEqual([]);
   });
 });
@@ -447,6 +465,15 @@ describe("pure-module-uses-browser-global", () => {
       "src/client/_b.ts uses Image, innerWidth",
     ]);
   });
+
+  it("flags a top-level _ module in a feature's client folder too, but not a file in its dom/ folder", () => {
+    const files = {
+      "src/features/x/client/_a.ts": "export const back = () => history.back();",
+      "src/features/x/client/dom/_b.ts": "document.title = text;",
+      "src/features/x/client/page.ts": "window.scrollTo(0, 0);",
+    };
+    expect(pureModulesUsingBrowserGlobals(files).map((violation) => violation.detail)).toEqual(["src/features/x/client/_a.ts uses history"]);
+  });
 });
 
 describe("pure-module-untested", () => {
@@ -462,6 +489,46 @@ describe("pure-module-untested", () => {
       "test/raw.test.ts": 'import page from "../src/client/_b.ts?raw";',
     };
     expect(pureModulesWithoutTest(files).map((violation) => violation.detail)).toEqual(["src/client/_b.ts isn't imported by any file in test/"]);
+  });
+
+  it("flags an untested top-level _ module in a feature's client folder too", () => {
+    const files = {
+      "src/features/x/client/_a.ts": "",
+      "src/features/x/client/_b.ts": "",
+      "src/features/x/client/page.ts": 'import { b } from "./_b";',
+      "src/features/x/client/dom/_c.ts": "",
+      "test/a.test.ts": 'import { a } from "../src/features/x/client/_a";',
+    };
+    expect(pureModulesWithoutTest(files).map((violation) => violation.detail)).toEqual(["src/features/x/client/_b.ts isn't imported by any file in test/"]);
+  });
+});
+
+describe("feature-client-imports-feature-client", () => {
+  it("flags a feature's browser code that imports another feature's, but not its own or src/client's", () => {
+    const files = {
+      "src/features/gallery/client/gallery.ts": [
+        'import { setUpRows } from "../../guestbook/client/dom/guestbook-row";',
+        'import { whileBusy } from "../../../client/dom/busy";',
+        'import { tile } from "./dom/tile";',
+      ].join("\n"),
+      "src/features/gallery/client/dom/tile.ts": 'import { setUpRecorder } from "../../../guestbook/client/dom/guestbook-recorder";',
+      "src/features/guestbook/client/dom/guestbook-row.ts": "",
+      "src/features/guestbook/client/dom/guestbook-recorder.ts": 'import { formatSeconds } from "./guestbook-row";',
+      "src/client/dom/busy.ts": "",
+      "test/gallery.test.ts": 'import { tile } from "../src/features/gallery/client/dom/tile";',
+    };
+    expect(featureClientsImportingFeatureClients(files)).toEqual([
+      {
+        rule: "feature-client-imports-feature-client",
+        file: "src/features/gallery/client/gallery.ts",
+        detail: "src/features/gallery/client/gallery.ts imports src/features/guestbook/client/dom/guestbook-row.ts",
+      },
+      {
+        rule: "feature-client-imports-feature-client",
+        file: "src/features/gallery/client/dom/tile.ts",
+        detail: "src/features/gallery/client/dom/tile.ts imports src/features/guestbook/client/dom/guestbook-recorder.ts",
+      },
+    ]);
   });
 });
 

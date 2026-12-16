@@ -41,7 +41,7 @@ Write code for human brains, not machines. People can hold about four things in 
 - TypeScript, strict. Keep code simple and flat: early returns, plain functions, no layers that only forward calls.
 - Don't write comments that restate the code. One short line is fine for a constraint that would otherwise be lost.
 - Constants are `UPPER_CASE` with no leading underscore.
-- Logic in `src/client` that decides something goes in a pure `_` module that a unit test imports and that uses no browser globals (`document`, `window` and the like). Helpers that touch the page go in `src/client/dom/`, with no `_`, and only wire that logic up.
+- Browser code that only one feature uses lives in `src/features/<name>/client/`, and code that several features share in `src/client/`. In either folder, logic that decides something goes in a pure `_` module that a unit test imports and that uses no browser globals (`document`, `window` and the like). Helpers that touch the page go in the `dom/` folder beside it, with no `_`, and only wire that logic up.
 - Parse input at the edge into precise types, and pass those types inward. Don't re-check them later.
 - Pull complex conditions into named variables, so the `if` reads as a sentence:
 
