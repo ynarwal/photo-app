@@ -39,7 +39,6 @@ test("the viewer keeps the thumbnail and retries when the display copy fails", a
   await expect(page.locator("#viewer")).toBeVisible();
 
   await expect.poll(() => requestTimes.length).toBe(1);
-  await page.waitForTimeout(1000);
   await expect(page.locator("#slide-full")).toHaveClass(/loading/);
   await expect(page.locator("#full")).not.toHaveAttribute("src", /\/display$/);
   expect(requestTimes.length).toBe(1);

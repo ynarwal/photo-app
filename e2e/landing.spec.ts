@@ -228,14 +228,18 @@ async function servedSampleCount(page: { request: { get(url: string): Promise<{ 
   return html.match(/id="counter"[^>]*>(\d{3})</)![1]!;
 }
 
-test("the landing frame counter rolls up and ends on the sample count", async ({ page }) => {
-  const count = await servedSampleCount(page);
-  const start = String(Math.max(0, Number(count) - 5)).padStart(3, "0");
-  await page.clock.install();
-  await page.goto("/");
-  await expect(page.locator(".phone #counter")).toHaveText(start);
-  await page.clock.runFor(900);
-  await expect(page.locator(".phone #counter")).toHaveText(count);
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("the landing frame counter rolls up and ends on the sample count", async ({ page }) => {
+    const count = await servedSampleCount(page);
+    const start = String(Math.max(0, Number(count) - 5)).padStart(3, "0");
+    await page.clock.install();
+    await page.goto("/");
+    await expect(page.locator(".phone #counter")).toHaveText(start);
+    await page.clock.runFor(900);
+    await expect(page.locator(".phone #counter")).toHaveText(count);
+  });
 });
 
 test.describe("with reduced motion", () => {

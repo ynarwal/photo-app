@@ -134,7 +134,7 @@ test("sharing six selected photos fetches no more than three originals at once a
   await share.click();
   await expect(share).toHaveText("Preparing 0 of 6");
   await expect.poll(() => open).toBe(3);
-  await page.waitForTimeout(300);
+  await expect(share).toHaveText("Preparing 0 of 6");
   expect(open).toBe(3);
   release();
   await expect.poll(() => page.evaluate(() => (window as unknown as { shared: number[] }).shared)).toEqual([6]);

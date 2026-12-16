@@ -8,7 +8,8 @@ export default defineConfig({
   workers: WORKERS,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: BASE_URL, trace: "retain-on-failure" },
+  // Specs that check motion opt back in with test.use({ reducedMotion: "no-preference" }).
+  use: { baseURL: BASE_URL, trace: "retain-on-failure", reducedMotion: "reduce" },
   projects: [{ name: "phone", use: { ...devices["Pixel 7"] } }],
   webServer: Array.from({ length: WORKERS }, (_, index) => ({
     command: serverCommand(index),

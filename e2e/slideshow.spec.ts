@@ -136,6 +136,7 @@ test("slideshow drops a photo the host deleted within five polls, asking only fo
 
   const requested: string[] = [];
   host.on("request", (req) => requested.push(req.url()));
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   await expect(host.locator("#stage img.on")).toHaveAttribute("src", /\/display$/);
 
@@ -160,7 +161,7 @@ test("slideshow drops a photo the host deleted within five polls, asking only fo
 
   requested.length = 0;
   for (let i = 0; i < 3; i++) {
-    await host.waitForTimeout(5_000);
+    await host.clock.runFor(SLIDE_MS);
     expect(await shown.getAttribute("src")).not.toBe(goneUrl);
     expect(await host.locator(`#stage img.on[data-id="${gone}"]`).count()).toBe(0);
   }
@@ -185,19 +186,23 @@ test("tapping the slideshow shows the controls, then hides them", async ({ brows
   await expect(controls).toHaveJSProperty("hidden", true, { timeout: 8_000 });
 });
 
-test("slideshow photos zoom slowly, and not with reduced motion", async ({ browser, page }) => {
-  test.setTimeout(60_000);
-  const host = await signedInHost(browser, `show-zoom-${RUN}@example.com`);
-  const path = await createEvent(host, `Show Zoom ${RUN}`);
-  await addPhoto(page, path, "Alma");
+test.describe("with motion allowed", () => {
+  test.use({ reducedMotion: "no-preference" });
 
-  await host.goto(`${path}/slideshow`);
-  await expect(host.locator("#stage img.on")).toHaveCount(1);
-  const slide = host.locator("#stage .slide.zoom");
-  await expect(slide).toHaveCSS("animation-name", "slide-zoom");
+  test("slideshow photos zoom slowly, and not with reduced motion", async ({ browser, page }) => {
+    test.setTimeout(60_000);
+    const host = await signedInHost(browser, `show-zoom-${RUN}@example.com`);
+    const path = await createEvent(host, `Show Zoom ${RUN}`);
+    await addPhoto(page, path, "Alma");
 
-  await host.emulateMedia({ reducedMotion: "reduce" });
-  await expect(slide).toHaveCSS("animation-name", "none");
+    await host.goto(`${path}/slideshow`);
+    await expect(host.locator("#stage img.on")).toHaveCount(1);
+    const slide = host.locator("#stage .slide.zoom");
+    await expect(slide).toHaveCSS("animation-name", "slide-zoom");
+
+    await host.emulateMedia({ reducedMotion: "reduce" });
+    await expect(slide).toHaveCSS("animation-name", "none");
+  });
 });
 
 test("slideshow credits the uploader's first name and the host can turn it off", async ({ browser, page }) => {
@@ -304,41 +309,40 @@ test("the host can play just one album and new photos in it still arrive", async
   }).toPass({ timeout: 60_000 });
 });
 
-test("the host can pick 5 seconds per photo and the screen remembers it",async ({ browser, page }) => {
-  test.setTimeout(60_000);
-  const host = await signedInHost(browser, `show-speed-${RUN}@example.com`);
-  const path = await createEvent(host, `Show Speed ${RUN}`);
-  await addPhoto(page, path, "Alma");
-  await addPhoto(page, path, "Alma");
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
 
-  await host.goto(`${path}/slideshow`);
-  const shown = host.locator("#stage img.on");
-  await expect(shown).toHaveCount(1);
-  const speed = host.locator("#speed");
-  await expect(speed).toHaveValue("6");
+  test("the host can pick 5 seconds per photo and the screen remembers it",async ({ browser, page }) => {
+    test.setTimeout(60_000);
+    const host = await signedInHost(browser, `show-speed-${RUN}@example.com`);
+    const path = await createEvent(host, `Show Speed ${RUN}`);
+    await addPhoto(page, path, "Alma");
+    await addPhoto(page, path, "Alma");
 
-  await host.mouse.move(100, 100);
-  await host.mouse.move(300, 300);
-  await speed.selectOption("5");
-  await expect(host.locator("#stage .slide.zoom")).toHaveCSS("animation-duration", "5s");
+    await host.clock.install();
+    await host.goto(`${path}/slideshow`);
+    const shown = host.locator("#stage img.on");
+    await expect(shown).toHaveCount(1);
+    const speed = host.locator("#speed");
+    await expect(speed).toHaveValue("6");
 
-  const changes: number[] = [];
-  let lastSrc = await shown.getAttribute("src");
-  const watchStart = Date.now();
-  while (changes.length < 2 && Date.now() - watchStart < 25_000) {
-    await host.waitForTimeout(100);
-    const src = await shown.getAttribute("src");
-    if (src === lastSrc) continue;
-    lastSrc = src;
-    changes.push(Date.now());
-  }
-  expect(changes).toHaveLength(2);
-  const gap = changes[1]! - changes[0]!;
-  expect(gap).toBeGreaterThan(4_000);
-  expect(gap).toBeLessThan(5_800);
+    await host.mouse.move(100, 100);
+    await host.mouse.move(300, 300);
+    await speed.selectOption("5");
+    await expect(host.locator("#stage .slide.zoom")).toHaveCSS("animation-duration", "5s");
 
-  await host.reload();
-  await expect(speed).toHaveValue("5");
+    // Each photo stays five seconds: still there after 4, gone at 5.
+    for (let i = 0; i < 2; i++) {
+      const before = (await shown.getAttribute("src"))!;
+      await host.clock.runFor(4_000);
+      expect(await shown.getAttribute("src")).toBe(before);
+      await host.clock.runFor(1_000);
+      await expect(shown).not.toHaveAttribute("src", before);
+    }
+
+    await host.reload();
+    await expect(speed).toHaveValue("5");
+  });
 });
 
 test("the slideshow shows a full-screen join card every few photos, then carries on", async ({ browser, page }) => {
@@ -422,9 +426,11 @@ test("slideshow tries each failing photo once per retry period instead of loopin
     attempts.set(url, (attempts.get(url) ?? 0) + 1);
     return route.abort();
   });
+  await host.clock.install();
   await host.goto(`${path}/slideshow`);
   await expect.poll(() => attempts.size, { timeout: 30_000 }).toBe(2);
-  await host.waitForTimeout(5_000);
+  await host.clock.runFor(5_000);
+  await expect.poll(() => Math.min(...attempts.values())).toBeGreaterThanOrEqual(2);
 
   // One try per 2s retry, so about three in 5s; a tight loop would make hundreds.
   for (const count of attempts.values()) expect(count).toBeLessThanOrEqual(4);

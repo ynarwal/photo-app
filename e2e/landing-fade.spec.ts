@@ -2,13 +2,17 @@ import { expect, test } from "./test";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
-test("sections below the hero start faded and fade in once scrolled to", async ({ page }) => {
-  await page.goto("/");
-  const faq = page.locator("section.faq");
-  await expect(faq).toHaveClass(/fade/);
-  await expect(faq).toHaveCSS("opacity", "0");
-  await faq.scrollIntoViewIfNeeded();
-  await expect(faq).toHaveCSS("opacity", "1");
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("sections below the hero start faded and fade in once scrolled to", async ({ page }) => {
+    await page.goto("/");
+    const faq = page.locator("section.faq");
+    await expect(faq).toHaveClass(/fade/);
+    await expect(faq).toHaveCSS("opacity", "0");
+    await faq.scrollIntoViewIfNeeded();
+    await expect(faq).toHaveCSS("opacity", "1");
+  });
 });
 
 test.describe("with reduced motion", () => {

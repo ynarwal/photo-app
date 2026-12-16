@@ -8,6 +8,8 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
+// The bar fades after 3 seconds without a touch.
+const PAST_BAR_HIDE_MS = 4_000;
 
 async function createEventWithPhotos(browser: import("@playwright/test").Browser) {
   const token = randomBytes(32).toString("hex");
@@ -36,11 +38,12 @@ async function uploadTwo(page: import("@playwright/test").Page, path: string) {
 }
 
 test("the viewer bar stays while the comment input has focus", async ({ browser, page }) => {
+  await page.clock.install();
   await uploadTwo(page, await createEventWithPhotos(browser));
   await page.locator("button.open").first().click();
   await page.locator("#comments-btn").click();
   await page.locator("#comment-input").focus();
-  await page.waitForTimeout(4000);
+  await page.clock.runFor(PAST_BAR_HIDE_MS);
   await expect(page.locator("#viewer-bar")).toBeVisible();
 });
 
@@ -54,6 +57,7 @@ async function openOnDesktop(browser: import("@playwright/test").Browser) {
   const path = await createEventWithPhotos(browser);
   const desktop = await browser.newContext({ viewport: { width: 1200, height: 800 }, hasTouch: false, isMobile: false });
   const page = await desktop.newPage();
+  await page.clock.install();
   await uploadTwo(page, path);
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).not.toHaveClass(/flying/);
@@ -64,14 +68,14 @@ test("on desktop the viewer bar stays while the comment input has focus", async 
   const page = await openOnDesktop(browser);
   await expect(page.locator("#comments-panel")).not.toHaveClass(/open/);
   await page.locator("#comment-input").focus();
-  await page.waitForTimeout(4000);
+  await page.clock.runFor(PAST_BAR_HIDE_MS);
   await expect(page.locator("#viewer-bar")).not.toHaveClass(/away/);
 });
 
 test("on desktop the viewer bar stays while the pointer is over it", async ({ browser }) => {
   const page = await openOnDesktop(browser);
   await page.locator("#viewer-bar").hover();
-  await page.waitForTimeout(4000);
+  await page.clock.runFor(PAST_BAR_HIDE_MS);
   await expect(page.locator("#viewer-bar")).not.toHaveClass(/away/);
 });
 

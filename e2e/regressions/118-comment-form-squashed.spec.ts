@@ -16,7 +16,9 @@ test("#118 the comment input fills the row and the Post button stays compact", a
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
   await page.locator("button.open").click();
   await page.locator("#comments-btn").click();
-  await page.waitForTimeout(400);
+  const panel = page.locator("#comments-panel");
+  await expect(panel).toHaveClass(/open/);
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await expect(page.locator("#viewer")).toBeVisible();
   const input = (await page.locator("#comment-input").boundingBox())!;
   const post = (await page.locator("#comment-form button").boundingBox())!;
