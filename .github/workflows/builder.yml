@@ -48,8 +48,8 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           REPO: ${{ github.repository }}
         run: |
-          open_prs=$(gh pr list --repo "$REPO" --label factory --state open --json number --jq length)
-          if [ "$open_prs" != "0" ]; then
+          in_flight=$(gh pr list --repo "$REPO" --label factory --state open --json number,labels --jq '[.[] | select(all(.labels[]; .name != "needs-human"))] | length')
+          if [ "$in_flight" != "0" ]; then
             echo "A factory pull request is already open, waiting for it."
             exit 0
           fi
