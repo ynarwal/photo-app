@@ -1,7 +1,7 @@
 import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../fonts";
 import { LANDING_CSS } from "./landing-styles";
 
-const STYLES_CSS = `
+export const SHARED_CSS = `
 ${WRAPPER_FONT_FACE}
 :root { color-scheme: dark; --bg: var(--body-black); --fg: var(--print-white); --muted: var(--muted-dark); --line: var(--line-dark); --raised: var(--body-raised); --accent: var(--wrapper-cobalt); --accent-fg: var(--print-white); --link: var(--print-white); --danger-text: var(--void-red); }
 @media (prefers-color-scheme: light) { :root { color-scheme: light; --bg: var(--print-white); --fg: var(--ink); --muted: var(--muted-light); --line: var(--line-light); --raised: #ffffff; --link: var(--wrapper-cobalt); --danger-text: var(--ink); } }
@@ -60,14 +60,6 @@ figure[data-pending] { position: relative; }
 figure[data-pending] button.open img { opacity: 0.5; }
 small.pending { position: absolute; bottom: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: var(--print-white); pointer-events: none; }
 small.pending svg { width: 18px; height: 18px; }
-.invited { list-style: none; margin: 8px 0 0; padding: 0; }
-.invited li { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
-.invited span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
-.pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
-.pending-photo span { flex: 1 1 calc(100% - 64px); min-width: 0; }
-.pending-photo form { flex: 1; }
-.pending-photo form button { margin: 0; }
 #tabs { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
 .tab { flex: none; width: auto; margin: 0; min-height: 44px; padding: 4px 14px; background: transparent; color: var(--fg); border-color: var(--line); font-size: 14px; }
 .tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
@@ -502,18 +494,3 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
   body.info :is(footer, button, nav) { display: none; }
 }
 `;
-
-// FNV-1a: a short sync hash is enough to change the URL whenever the CSS changes.
-function hashText(text: string): string {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash.toString(16).padStart(8, "0");
-}
-
-export const STYLESHEET_CSS = STYLES_CSS;
-export const STYLESHEET_URL = `/assets/styles.${hashText(STYLES_CSS)}.css`;
-
-export const STYLES = `<link rel="stylesheet" href="${STYLESHEET_URL}">`;

@@ -6,7 +6,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 ## src/
 
-- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and stylesheet, matches each request's path to a route handler, and runs the scheduled jobs.
+- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
 - `src/fonts.ts`: the band's font, embedded as base64.
@@ -52,10 +52,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-photos.tsx`: the drawn sample photos the demo event shows.
-- `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, and the Guestbook tab and section for the event page.
+- `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and the Guestbook tab and section for the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
-- `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, and the note and voice length limits.
+- `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id`.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
@@ -67,19 +67,19 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet.
-- `src/features/invites/index.ts`: the invites feature: its routes, and the invite list the host event page shows in its "Who can join" sheet.
+- `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and the invite list the host event page shows in its "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch.
-- `src/features/invites/views.tsx`: the host's invite form and list, and the page that says the link was emailed.
+- `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
-- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, and the review cards and sheets the host event page places.
+- `src/features/photo-review/index.ts`: the photo review feature: its routes under `/host/events/:id`, its styles for the site's stylesheet, and the review cards and sheets the host event page places.
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
 - `src/features/photo-review/queries.ts`: the D1 rows for approving, checking pending and resolving reports.
-- `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos, and the sheets to review or delete one.
+- `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
 - `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, and the guest limits, upgrade card and sheet, and price list that other features and the landing page show.
 - `src/features/plans/routes.ts`: starting Stripe Checkout for a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails and moving an event up to a paid tier, releasing the photos that now fit.
@@ -134,7 +134,8 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
-- `src/pages/styles.ts`: the shared stylesheet for app pages.
+- `src/pages/styles.ts`: the shared rules for app pages.
+- `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
 - `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.

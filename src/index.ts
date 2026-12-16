@@ -5,8 +5,9 @@ import { termsPage } from "./pages/terms";
 import { sessionEmail } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
-import { STYLESHEET_CSS, STYLESHEET_URL } from "./pages/styles";
-import { OFFLINE_PAGE } from "./pages/not-found";
+import { SHARED_CSS } from "./pages/styles";
+import { setStylesheet } from "./pages/stylesheet";
+import { offlinePage } from "./pages/not-found";
 import { WRAPPER_FONT_BASE64, WRAPPER_FONT_PATH } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import {
@@ -31,6 +32,13 @@ export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, run
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
+const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
+const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
+
+// workerd rejects a named export of the main module that isn't a function or handler, so the stylesheet is exported as a function.
+export function servedStylesheet(): { url: string; css: string } {
+  return { url: STYLESHEET_URL, css: STYLESHEET_CSS };
+}
 
 const ROBOTS_TXT = `User-agent: *
 Allow: /$
@@ -53,7 +61,7 @@ function base64Bytes(text: string): Uint8Array {
 const INSTALL_FILES: Record<string, () => Response> = {
   [HOST_MANIFEST_PATH]: () => manifestResponse(APP_NAME, "/host", "/"),
   [WORKER_PATH]: () => new Response(WORKER_SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
-  [OFFLINE_PATH]: () => new Response(OFFLINE_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
+  [OFFLINE_PATH]: () => new Response(offlinePage(), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
   [WRAPPER_FONT_PATH]: () => new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
   "/icon-180.png": () => new Response(base64Bytes(ICON_180_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),

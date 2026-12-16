@@ -1,10 +1,11 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { clientScriptUrl } from "../src/core/client-scripts";
-import { NOT_FOUND_PAGE } from "../src/pages/not-found";
-import { STYLESHEET_URL } from "../src/pages/styles";
+import { notFoundPage } from "../src/pages/not-found";
+import { servedStylesheet } from "../src";
 
 const ORIGIN = "https://example.com";
+const STYLESHEET_URL = servedStylesheet().url;
 const INSTALL_PATHS = ["/manifest.webmanifest", "/sw.js", "/offline", "/fonts/wrapper-800.woff2", "/icon.svg", "/icon-180.png", "/icon-512.png", "/preview.png"];
 const SCRIPT_URL = clientScriptUrl("offline");
 
@@ -16,7 +17,7 @@ async function expectNotFound(method: string, path: string) {
   const res = await send(method, path);
   expect(res.status, `${method} ${path}`).toBe(404);
   expect(res.headers.get("content-type"), `${method} ${path}`).toBe("text/html; charset=utf-8");
-  if (method !== "HEAD") expect(await res.text(), `${method} ${path}`).toBe(NOT_FOUND_PAGE);
+  if (method !== "HEAD") expect(await res.text(), `${method} ${path}`).toBe(notFoundPage());
 }
 
 describe("asset routes", () => {

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { NOT_FOUND_PAGE } from "../src/pages/not-found";
+import { notFoundPage } from "../src/pages/not-found";
 import { WRAPPERS } from "../src/core/layout";
 
 const ORIGIN = "https://example.com";
@@ -100,7 +100,7 @@ describe("event wrapper colour", () => {
       expect(await old.text()).toBe(await never.text());
     }
     const oldPage = await (await get(`/e/${token}`)).text();
-    expect(oldPage).toBe(NOT_FOUND_PAGE);
+    expect(oldPage).toBe(notFoundPage());
     expect(oldPage).not.toContain(ROSE);
     expect(oldPage).not.toContain("html:root");
   });

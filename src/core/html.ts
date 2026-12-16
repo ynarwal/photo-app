@@ -2,7 +2,7 @@ import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
 import { WRAPPER_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
-import { NOT_FOUND_PAGE, messagePage } from "../pages/not-found";
+import { messagePage, notFoundPage } from "../pages/not-found";
 
 declare const SAFE_HTML: unique symbol;
 // Markup the app wrote itself, with any event or guest text escaped. Only this reaches `raw`.
@@ -170,7 +170,7 @@ export async function withSecurityHeaders(response: Response): Promise<Response>
 export const SHARE_ORIGIN = "https://photos.ynarwal.com";
 
 export function notFound(): Response {
-  return new Response(NOT_FOUND_PAGE, { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(notFoundPage(), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
 export function errorPage(): string {
