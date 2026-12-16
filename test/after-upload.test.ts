@@ -1,0 +1,48 @@
+import { beforeAll, describe, expect, it } from "vitest";
+
+type AfterUpload = typeof import("../src/features/event-page/client/_after-upload");
+
+let shouldOfferHomeScreen: AfterUpload["shouldOfferHomeScreen"];
+let firstUploadHint: AfterUpload["firstUploadHint"];
+
+beforeAll(async () => {
+  ({ shouldOfferHomeScreen, firstUploadHint } = await import("../src/features/event-page/client/_after-upload"));
+});
+
+const SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1";
+
+const READY = { userAgent: SAFARI_IPHONE, isStandalone: false, alreadyOffered: false };
+
+describe("shouldOfferHomeScreen", () => {
+  it("offers it to a first-time guest in Safari on an iPhone", () => {
+    expect(shouldOfferHomeScreen(READY)).toBe(true);
+  });
+
+  it("does nothing off an iPhone", () => {
+    expect(shouldOfferHomeScreen({ ...READY, userAgent: "Mozilla/5.0 (Linux; Android 14) Chrome/120 Mobile" })).toBe(false);
+    expect(shouldOfferHomeScreen({ ...READY, userAgent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Safari/604.1" })).toBe(false);
+  });
+
+  it.each(["CriOS/120", "FxiOS/120", "EdgiOS/120", "OPiOS/16", "GSA/300"])("does nothing in the other iPhone browser %s", (marker) => {
+    expect(shouldOfferHomeScreen({ ...READY, userAgent: `${SAFARI_IPHONE} ${marker}` })).toBe(false);
+  });
+
+  it("does nothing once the app is on the home screen", () => {
+    expect(shouldOfferHomeScreen({ ...READY, isStandalone: true })).toBe(false);
+  });
+
+  it("does nothing when it was offered before", () => {
+    expect(shouldOfferHomeScreen({ ...READY, alreadyOffered: true })).toBe(false);
+  });
+});
+
+describe("firstUploadHint", () => {
+  it("uses the singular for exactly one photo", () => {
+    expect(firstUploadHint(1, 1)).toBe("You're in the album. 1 of 1 photo.");
+  });
+
+  it("uses the plural for any other total", () => {
+    expect(firstUploadHint(1, 2)).toBe("You're in the album. 1 of 2 photos.");
+    expect(firstUploadHint(0, 0)).toBe("You're in the album. 0 of 0 photos.");
+  });
+});
