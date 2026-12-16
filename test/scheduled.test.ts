@@ -7,11 +7,8 @@ const DAY = 24 * 60 * 60 * 1000;
 afterEach(() => vi.restoreAllMocks());
 
 async function runNightlyJobs(): Promise<void> {
-  const jobs: Promise<unknown>[] = [];
-  const ctx = { waitUntil: (job: Promise<unknown>) => jobs.push(job), passThroughOnException() {} } as unknown as ExecutionContext;
   const controller = { cron: "0 3 * * *", scheduledTime: Date.now(), noRetry() {} } as unknown as ScheduledController;
-  await worker.scheduled(controller, env, ctx);
-  await Promise.all(jobs);
+  await worker.scheduled(controller, env);
 }
 
 async function makeEvent(hostEmail: string, expiresAt: number) {
@@ -50,14 +47,15 @@ describe("the nightly jobs", () => {
     expect(recipients(fetchSpy)).toEqual(["live-guest@example.com"]);
   });
 
-  it("stop at the first job that throws, so the digests wait for the next night", async () => {
+  it("still send the digests after a warning email throws, and end the run in an error", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("email is down"));
     await makeEvent("warned-host@example.com", Date.now() + 5 * DAY);
     const live = await makeEvent("quiet-host@example.com", Date.now() + 60 * DAY);
     await addDueSubscriber(live, "waiting-guest@example.com");
 
-    await expect(runNightlyJobs()).rejects.toThrow("email is down");
+    await expect(runNightlyJobs()).rejects.toThrow("nightly jobs failed: expiry");
 
-    expect(recipients(fetchSpy)).toEqual(["warned-host@example.com"]);
+    expect(new Set(recipients(fetchSpy))).toEqual(new Set(["warned-host@example.com", "waiting-guest@example.com"]));
   });
 });

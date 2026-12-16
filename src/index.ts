@@ -145,15 +145,24 @@ for (const feature of FEATURES) {
 app.all("/e/:token/password", passwordForm);
 app.all("/e/*", refusedOrNotFound);
 
+// Each feature's job runs even when an earlier one threw; the run still ends in an error naming the failures.
 async function runFeatureJobs(env: Env): Promise<void> {
+  const failed: string[] = [];
   for (const feature of FEATURES) {
-    if (feature.scheduled) await feature.scheduled(env);
+    if (!feature.scheduled) continue;
+    try {
+      await feature.scheduled(env);
+    } catch (error) {
+      console.error(`nightly ${feature.name} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+      failed.push(feature.name);
+    }
   }
+  if (failed.length > 0) throw new Error(`nightly jobs failed: ${failed.join(", ")}`);
 }
 
 export default {
-  async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runFeatureJobs(env));
+  async scheduled(_controller, env) {
+    await runFeatureJobs(env);
   },
   async fetch(request, env, ctx) {
     return await withSecurityHeaders(await app.fetch(request, env, ctx));

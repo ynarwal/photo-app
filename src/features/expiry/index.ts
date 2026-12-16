@@ -7,15 +7,31 @@ export { daysLeft, expirySheet, formatExpiry } from "./views";
 export { downloadLink } from "./queries";
 export { runDigests, runExpiry, runHostSummaries, runRecaps };
 
+// In this order, so a deleted event's guests get no digest. Each step runs even when an earlier one threw.
+const NIGHTLY_STEPS = [
+  { name: "expiry", run: runExpiry },
+  { name: "digests", run: runDigests },
+  { name: "recaps", run: runRecaps },
+  { name: "host summaries", run: runHostSummaries },
+];
+
+async function runNightlySteps(env: Env): Promise<void> {
+  const failed: string[] = [];
+  for (const step of NIGHTLY_STEPS) {
+    try {
+      await step.run(env);
+    } catch (error) {
+      console.error(`nightly ${step.name} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+      failed.push(step.name);
+    }
+  }
+  if (failed.length > 0) throw new Error(`steps failed: ${failed.join(", ")}`);
+}
+
 export const expiry: Feature = {
   name: "expiry",
   basePath: "/",
   routes,
   css: EXPIRY_CSS,
-  scheduled: async (env) => {
-    await runExpiry(env);
-    await runDigests(env);
-    await runRecaps(env);
-    await runHostSummaries(env);
-  },
+  scheduled: runNightlySteps,
 };
