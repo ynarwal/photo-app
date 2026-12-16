@@ -119,9 +119,6 @@
   "src/client/prepare-worker.ts": {
     "as-cast": 4
   },
-  "src/client/print.ts": {
-    "non-null-assertion": 1
-  },
   "src/client/slideshow.ts": {
     "as-cast": 4,
     "non-null-assertion": 15
@@ -264,6 +261,9 @@
     "raw-request-body": 1
   },
   "src/features/plans/views.tsx": {
+    "non-null-assertion": 1
+  },
+  "src/features/print-kit/client/print.ts": {
     "non-null-assertion": 1
   },
   "src/features/print-kit/routes.ts": {

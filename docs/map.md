@@ -93,6 +93,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
 - `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign with the event's logo when it has one, and the line's length limit.
+- `src/features/print-kit/client/print.ts`: the print button on the print kit.
 - `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, and the form, band, waiting page and styles the host event page, guest event page and slideshow show.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
 - `src/features/reveal/queries.ts`: saving the event's reveal setting.
@@ -155,7 +156,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
 - `src/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/client/new-event.ts`: the new event page, filling in today's date.
-- `src/client/print.ts`: the print button on the print kit.
 - `src/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
