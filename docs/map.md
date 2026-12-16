@@ -8,6 +8,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
+- `src/version.d.ts`: the type of `DEPLOYED_VERSION`, the commit sha CI sets with `wrangler deploy --define` (`"dev"` everywhere else).
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
 - `src/fonts.ts`: the band's font, embedded as base64.
 

@@ -127,7 +127,7 @@ app.use(async (c, next) => {
 for (const path of Object.keys(INSTALL_FILES)) app.get(path, (c) => staticFile(c.req.raw, INSTALL_FILES));
 app.get(CLIENT_SCRIPT_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
-app.get("/health", () => Response.json({ status: "ok" }));
+app.get("/health", () => Response.json({ status: "ok", version: DEPLOYED_VERSION }));
 app.get("/robots.txt", () => new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8" } }));
 app.get("/sitemap.xml", (c) => {
   const origin = new URL(c.req.url).origin;
