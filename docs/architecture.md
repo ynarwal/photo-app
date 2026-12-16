@@ -21,7 +21,7 @@ Features talk to each other through hooks, of two kinds. Contributions are thing
 
 ## A feature to copy: the guestbook
 
-The guestbook was the first feature to move out of the old flat files, so copy it. Its four files are in `src/features/guestbook/`:
+The guestbook was the first feature to move out of the old flat files, so copy it. Its four server files are in `src/features/guestbook/`, and its browser code is in `client/` beside them (see Browser code below):
 
 - `index.ts` exports `guestbook`, a `Feature` with its name, `EVENT_BASE_PATH` as its base path, its routes, its `zipFiles` hook and its `css`. It also re-exports the Guestbook tab and section from `views.tsx`, because the guest event page, in its own feature, may import only this file.
 - `routes.ts` is the Hono sub-app. Each route lists its gates and then a short handler that passes parsed values (the event, the request, a message id) to a plain function.
@@ -65,7 +65,7 @@ hostEventPage: {
 
 ## Browser code
 
-Code that runs in the browser lives in two kinds of folder. A feature's own browser code is in `src/features/<name>/client/`, and code that several features share stays in `src/client/`. A page script and the helpers only it uses live together in its feature's folder; when a second feature needs one of those helpers, move the helper to `src/client/`. Both kinds of folder have the same layout:
+Code that runs in the browser lives in two kinds of folder. A feature's own browser code is in `src/features/<name>/client/`, and code that several features share stays in `src/client/`. Features move their browser code there one at a time, starting with the guestbook, so `src/client/` still holds some page scripts that only one feature uses. A page script and the helpers only it uses live together in its feature's folder; when a second feature needs one of those helpers, move the helper to `src/client/`. Both kinds of folder have the same layout:
 
 - Each top-level file without a leading `_` is a page script. `scripts/build-client.ts` bundles each one on its own, and a page asks for it by its file name, as in `clientScriptUrl("guest")`. Two page scripts with the same name, in any folders, fail the build.
 - A `_` module, such as `src/client/_flight.ts`, holds pure logic. It works only on the values it is given and never touches a browser global, and a unit test in `test/` imports it, so it can be tested without a browser.

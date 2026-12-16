@@ -1,6 +1,6 @@
 // The Guestbook tab on the event page. It talks to the inline page script through the "guestbook-need-name" event on document.
 
-import { whileBusy } from "./dom/busy";
+import { whileBusy } from "../../../client/dom/busy";
 import { setUpRecorder, type Mode } from "./dom/guestbook-recorder";
 import { setUpRows, type Message } from "./dom/guestbook-row";
 

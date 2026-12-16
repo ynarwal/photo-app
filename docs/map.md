@@ -36,7 +36,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 
 ## src/features/
 
-One folder per feature, each listed in the registry. `docs/architecture.md` describes the pattern.
+One folder per feature, each listed in the registry. A feature's browser code is in its `client/` folder. `docs/architecture.md` describes the pattern.
 
 - `src/features/index.ts`: the registry, a plain array of every feature. Only `src/index.ts` imports it.
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
@@ -56,6 +56,9 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows and the voice recordings in R2.
 - `src/features/guestbook/views.tsx`: the Guestbook tab and section on the event page, their styles, and the note and voice length limits.
+- `src/features/guestbook/client/guestbook.ts`: the Guestbook tab in the browser: writing notes, recording voice messages and listing them.
+- `src/features/guestbook/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
+- `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id`.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, just-me, approval, password, faces, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the D1 reads behind the host's event page, and the updates its settings make.
@@ -143,12 +146,11 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 
 ## src/client/
 
-Browser scripts. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
+Browser code that several features share, and the page scripts not yet moved into a feature's `client/` folder. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
 - `src/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
-- `src/client/guestbook.ts`: the Guestbook tab: writing notes, recording voice messages and listing them.
 - `src/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
 - `src/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
 - `src/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
@@ -178,8 +180,6 @@ Browser scripts. Files without a leading `_` are the entry points a page loads. 
 - `src/client/dom/frame-counter.ts`: the slideshow's photo counter.
 - `src/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
-- `src/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
-- `src/client/dom/guestbook-row.ts`: one guestbook entry in the list.
 - `src/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
 - `src/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
 - `src/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
