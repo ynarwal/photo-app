@@ -1,6 +1,5 @@
 import type { Prepared } from "../_prepare";
-
-type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string; prepared?: Prepared };
+import { parseUnsent, UNSENT_VERSION, type UnsentEntry } from "../_unsent";
 
 const UNSENT_STORE = "unsent";
 
@@ -37,7 +36,7 @@ export function createUnsentStore(token: string) {
   }
 
   function saveUnsent(file: File, album: string): Promise<IDBValidKey | undefined> {
-    return unsentRequest("readwrite", (s) => s.add({ token, file, album }));
+    return unsentRequest("readwrite", (s) => s.add({ v: UNSENT_VERSION, token, file, album }));
   }
 
   // Keeps the copies with the photo's record so a reload doesn't make them again. A removed record stays removed.
@@ -45,7 +44,7 @@ export function createUnsentStore(token: string) {
     void unsentRequest("readwrite", (s) => {
       const read = s.get(id);
       read.onsuccess = () => {
-        if (read.result) s.put({ ...read.result, prepared });
+        if (read.result) s.put({ ...read.result, v: UNSENT_VERSION, prepared });
       };
       return read;
     });
@@ -56,8 +55,9 @@ export function createUnsentStore(token: string) {
     void unsentRequest("readwrite", (s) => s.delete(id));
   }
 
-  async function readUnsent(): Promise<StoredEntry[]> {
-    return (await unsentRequest<StoredEntry[]>("readonly", (s) => s.getAll())) ?? [];
+  async function readUnsent(): Promise<UnsentEntry[]> {
+    const stored = (await unsentRequest<unknown[]>("readonly", (s) => s.getAll())) ?? [];
+    return stored.map(parseUnsent).filter((entry) => entry !== null);
   }
 
   return { saveUnsent, saveCopies, forgetUnsent, readUnsent };
