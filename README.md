@@ -19,3 +19,5 @@ What to build lives in `PRODUCT.md`. Most changes are made by an automated facto
 - `SMOKE_SITE_URL`: the site, e.g. `https://photos.ynarwal.com`
 - `SMOKE_EVENT_LINK`: the hidden smoke event's guest link
 - `SMOKE_OTHER_EVENT_LINK` (optional): another event's link; defaults to an unknown token
+
+The deploy job in `.github/workflows/ci.yml` runs it after the `/health` check and rolls the deploy back if it fails. It reads `SMOKE_EVENT_LINK` and `SMOKE_OTHER_EVENT_LINK` from secrets in the `production` environment, and skips with a warning while `SMOKE_EVENT_LINK` is unset.
