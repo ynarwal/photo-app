@@ -13,6 +13,7 @@ import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeList
 import { createCounter } from "./dom/counter";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpGuestSheets } from "./dom/guest-sheets";
+import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
@@ -697,15 +698,18 @@ const offerHomeScreen = setUpHomeScreenOffer(TOKEN);
 
 const celebrateFirstUpload = setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded: () => unloaded });
 document.addEventListener("unsent-removed", updateCount);
-const pick = byId<HTMLInputElement>("pick");
 const shutter = byId("add");
 const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
-albumSheet?.querySelector("#album-go")!.addEventListener("click", () => {
-  setUploadAlbum(albumSheet.querySelector<HTMLInputElement>("input:checked")!.value);
-  albumSheet.close();
-  pick.click();
+const photoPicker = setUpPhotoPicker({
+  pick: byId<HTMLInputElement>("pick"),
+  shutter,
+  camera: byId("camera"),
+  albumSheet,
+  hasName: () => Boolean(GUEST),
+  askName: (then, opener) => askName("Who’s taking these?", then, opener),
+  uploadAlbum: () => uploadAlbum,
+  setUploadAlbum,
 });
-albumSheet?.querySelector("#album-cancel")!.addEventListener("click", () => albumSheet.close());
 
 const nameSheet = byId<HTMLDialogElement>("name-sheet");
 const nameForm = byId<HTMLFormElement>("name-form");
@@ -724,7 +728,13 @@ if (hostShare) {
   byId("host-show-qr").addEventListener("click", () => byId<HTMLDialogElement>("host-qr-sheet").showModal());
 }
 
-const afterSheetStepBack = setUpGuestSheets((sheet) => (sheet === meSheet ? meButton : sheet === nameSheet ? nameOpener : shutter));
+function openerOf(sheet: HTMLDialogElement): HTMLElement {
+  if (sheet === meSheet) return meButton;
+  if (sheet === nameSheet) return nameOpener;
+  if (sheet === albumSheet) return photoPicker.uploadButton();
+  return shutter;
+}
+const afterSheetStepBack = setUpGuestSheets(openerOf);
 
 // Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.
 const NAME_KEY = "guest-name";
@@ -751,22 +761,6 @@ document.addEventListener("guestbook-need-name", (e) => {
   if (GUEST) then();
   else askName("Who’s writing?", then);
 });
-function startUpload(): void {
-  if (GUEST) {
-    pick.click();
-    return;
-  }
-  askName("Who’s taking these?", () => pick.click());
-}
-shutter.addEventListener("click", () => {
-  const albumChoices = albumSheet ? [...albumSheet.querySelectorAll("input")] : [];
-  if (GUEST && albumSheet && albumChoices.length > 1) {
-    for (const r of albumChoices) r.checked = r.value === uploadAlbum;
-    albumSheet.showModal();
-    return;
-  }
-  startUpload();
-});
 nameForm.addEventListener("submit", (e) => {
   e.preventDefault();
   const value = nameInput.value.trim();
@@ -788,6 +782,6 @@ nameForm.addEventListener("submit", (e) => {
   next?.();
 });
 
-const markChallengeDone = setUpChallenges({ selectAlbum, startUpload });
+const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: photoPicker.startUpload });
 
 setUpGridKeys(grid);

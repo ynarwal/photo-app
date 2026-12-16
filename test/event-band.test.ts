@@ -52,6 +52,19 @@ describe("event band", () => {
     expect(html).toContain('id="add" aria-label="Add photos" hidden');
   });
 
+  it("puts a Take a photo button beside the shutter, hidden for view-only guests and in the host's preview", async () => {
+    const token = "e3".repeat(16);
+    const justMe = "e4".repeat(16);
+    await addEvent(token);
+    await addEvent(justMe, { justMe: true });
+    const camera = 'id="camera" aria-label="Take a photo"';
+    expect(await page(token, GUEST)).toContain(`${camera}>`);
+    expect(await page(justMe, GUEST)).toContain(`${camera} hidden`);
+    const preview = await (await exports.default.fetch(`${ORIGIN}/e/${token}?preview=1`, { headers: { cookie: `${HOST}; ${GUEST}` } })).text();
+    expect(preview).toContain("Guest preview");
+    expect(preview).toContain(`${camera} hidden`);
+  });
+
   it("keeps the Guestbook tab reachable in an empty event now that there is no menu", async () => {
     const withGuestbook = "d8".repeat(16);
     const justMe = "d9".repeat(16);
