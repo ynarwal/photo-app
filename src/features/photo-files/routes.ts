@@ -27,7 +27,7 @@ const NOINDEX = "noindex, noimageindex";
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${EVENT_BASE_PATH}/photos`, eventGate(), (c) => uploadPhoto(c.req.raw, c.env, c.var.event));
-routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event));
+routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event, c.var.emit));
 routes.get(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), (c) => {
   const ids = new URL(c.req.url).searchParams.get("ids");
   return downloadAll(c.req.raw, c.env, c.var.event, ids, c.var.zipFiles);

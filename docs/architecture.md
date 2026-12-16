@@ -13,11 +13,11 @@ Each feature lives in `src/features/<name>/`:
 - `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`.
 - `views.tsx` is JSX only, with no `env`, no `Request` and no queries.
 
-`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. Its lines are sorted by name, except where a feature's parts on a page need another place: registry order decides where parts appear within a spot, and also the order the scheduled jobs run in. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), and will put `emit` there too once a feature has something to announce.
+`src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. Its lines are sorted by name, except where a feature's parts on a page need another place: registry order decides where parts appear within a spot, and also the order the scheduled jobs run in. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), along with `emit`, which passes an announcement to every feature that reacts to it.
 
 Event routes under `/e/:token` share middleware that loads the event and applies the link, password, invite-only and reveal rules. Host routes under `/host` share host-session middleware that checks the host owns the event. A route that needs the paid plan puts the one paid-plan check, `paidOnly`, in front of its handler.
 
-Features talk to each other through hooks, of two kinds. Contributions are things the core builds from every feature, such as cards on the host event page, files in the zip and nightly jobs. Events are announcements: a feature calls `c.var.emit("photoUploaded", …)` and other features react, so a feature never imports another just to tell it something happened. Add a hook only when a move needs it, and don't design hooks that nothing calls yet.
+Features talk to each other through hooks, of two kinds. Contributions are things the core builds from every feature, such as cards on the host event page, files in the zip and nightly jobs. Announcements are events in the Datasette sense: a feature calls `c.var.emit("guestContributed", …)` and other features react, so a feature never imports another just to tell it something happened. Add a hook only when a move needs it, and don't design hooks that nothing calls yet.
 
 ## A feature to copy: the guestbook
 
@@ -77,6 +77,20 @@ eventPage: {
 ```
 
 `src/index.ts` collects them into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. The sample event at `/demo` has no `OpenEvent`, so it renders no parts. The Guestbook tab is still placed by the page itself, since its note count comes from the page's own query.
+
+### How an announcement is declared and reacted to
+
+An announcement is a name and a payload, listed in `Announcements` in `src/core/feature.ts`. There is one so far: `guestContributed: { eventId: number }`, for a guest adding a note, a voice message or a photo the event already has. A route handler hands `c.var.emit` to the plain function that needs it, which awaits `emit("guestContributed", { eventId: event.id })`. The guestbook's `created` and photo-files' `claimKnownPhoto` do this.
+
+A feature reacts by setting `on`, with a function for each announcement it cares about. The function gets the env and the payload. The plans feature emails the host when the event nears or passes its guest limit:
+
+```ts
+on: {
+  guestContributed: (env, { eventId }) => emailHostAtLimits(env, eventId),
+},
+```
+
+`src/index.ts` collects every feature's `on` into `REACTIONS`, and the `emit` that middleware puts on `c.var` runs each reaction in registry order and waits for it, so reactions finish before the response goes back, and one that throws fails the request. An announcement returns nothing, so when the caller needs an answer it calls the other feature directly: a new photo still calls `countUploader` from plans, which sends the limit emails itself, because the upload needs to know whether the photo is shown or held. Add a name to `Announcements` only when a feature has something to announce and another reacts to it.
 
 ## Browser code
 

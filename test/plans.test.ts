@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
+import { plans } from "../src/features/plans";
 
 let sent: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
 beforeEach(() => {
@@ -273,6 +274,37 @@ describe("event plans", () => {
     const results = await Promise.all([upload(token, guest(token, "RaceA")), upload(token, guest(token, "RaceB"))]);
     for (const result of results) expect(result.status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
+  });
+
+  it("emails the host at the limits when told a guest contributed", async () => {
+    const email = "plans-reacts@example.com";
+    const { id } = await createEvent(email);
+    await env.DB.batch(
+      Array.from({ length: 8 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `reacts-${i}`, Date.now()),
+      ),
+    );
+    await plans.on?.guestContributed?.(env, { eventId: id });
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Plan party has 8 guests, close to the free limit"]);
+  });
+
+  it("emails the host when the 8th guest adds a photo the event already has", async () => {
+    const email = "plans-known-email@example.com";
+    const { id, token, host } = await createEvent(email);
+    const bytes = new Uint8Array([7, 6, 5, 4, 3, 2, 1]);
+    expect((await upload(token, host, bytes)).status).toBe(201);
+    await env.DB.batch(
+      Array.from({ length: 7 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `known-${i}`, Date.now()),
+      ),
+    );
+    const claimed = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/known`, {
+      method: "POST",
+      headers: { cookie: guest(token, "Kit"), "content-type": "application/json" },
+      body: JSON.stringify({ hash: await hash(String.fromCharCode(...bytes)) }),
+    });
+    expect(((await claimed.json()) as { known: boolean }).known).toBe(true);
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Plan party has 8 guests, close to the free limit"]);
   });
 
   it("never emails the host of an event made before pricing about the limit", async () => {

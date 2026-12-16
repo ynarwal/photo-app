@@ -6,7 +6,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 ## src/
 
-- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, and runs the scheduled jobs.
+- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
 - `src/fonts.ts`: the band's font, embedded as base64.
@@ -19,7 +19,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/queries.ts`: core's D1 queries: finding an event by its link as an `OpenEvent`, preloading it and a photo for a request, finding a password-protected or invite-only event, checking an invite, counting password attempts, reading a session, reading an event's reveal setting, and the only two queries that check a host owns an event: one event as an `OwnedEvent`, and the host's list of events.
 - `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes, and `passwordForm` and `refusedOrNotFound`, which answer the password form and any `/e/` path no route answers.
-- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook and the parts a feature adds to the host event page.
+- `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its own host, and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
@@ -89,7 +89,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
 - `src/features/photo-review/queries.ts`: the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
-- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, and the guest limits, upgrade card and sheet, and price list that other features and the landing page show.
+- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, and the guest limits, upgrade card and sheet, and price list that other features and the landing page show.
 - `src/features/plans/routes.ts`: starting Stripe Checkout for a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails and moving an event up to a paid tier, releasing the photos that now fit.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
