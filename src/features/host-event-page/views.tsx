@@ -8,7 +8,6 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
-import { planLine } from "../plans";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
@@ -32,9 +31,11 @@ type HostEventProps = {
   spots: HostEventPageSpots[];
 };
 
-function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean }) {
+function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean; parts: HostEventPageParts[] }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = stats.guests === 1 ? `1 ${unit}` : `${formatCount(stats.guests)} ${unit}s`;
+  const countLines = parts.flatMap((part) => part.guestCountInHeader?.(event, stats.counted, guests) ?? []);
+  const guestCount = countLines[0] ?? guests;
   const coverId = event.cover_photo_id;
   const isClose = daysLeft(event.expires_at).soon;
   const canExtendSoon = isClose && !event.extended;
@@ -64,7 +65,7 @@ function EventHeader({ event, stats, hasPhotos }: { event: OwnedEvent; stats: Ev
             Extend by 90 days
           </button>
         ) : null}
-        <span class="guest-count">{planLine(event.plan, stats.counted, guests)}</span>
+        <span class="guest-count">{guestCount}</span>
         <a class="pill" href={`/e/${event.share_token}`}>
           Open event
         </a>
@@ -185,7 +186,7 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {spots.map((spot) => spot.cardBeforeHeader)}
-        <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
+        <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
         {parts.map((part) => part.cardAfterHeader?.(event, url))}
         <Checklist event={event} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />

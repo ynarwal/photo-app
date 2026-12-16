@@ -159,6 +159,15 @@ describe("host event page parts", () => {
     expect(part.sheet!(top, page)).toBeNull();
   });
 
+  it("lets plans turn the header's guest count into the plan line", async () => {
+    const free = await makeEvent("free");
+    const legacy = await makeEvent("before_pricing");
+    const part = plans.hostEventPage!;
+
+    expect(part.guestCountInHeader!(free, 3, "4 guests")).toBe("Free · 3 of 10 guests");
+    expect(part.guestCountInHeader!(legacy, 3, "4 guests")).toBe("Made before pricing · 4 guests");
+  });
+
   it("lets photo review list photos waiting, held and reported, each in order, from one statement in the page's batch", async () => {
     const event = await makeEvent("free");
     const empty = await makeEvent("free");
@@ -239,6 +248,17 @@ describe("the host event page with parts", () => {
     expect(inOrder(['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"'])).toBe(true);
     expect(inOrder(['<dialog id="welcome-sheet"', '<dialog id="challenges-sheet"', '<dialog id="join-sheet"', 'class="invite-add"', "amy@example.com", 'class="protect"', '<dialog id="reveal-sheet"', '<dialog id="approval-sheet"'])).toBe(true);
     expect(inOrder([messages.hostEventPage!.css!, challenges.hostEventPage!.css!, reveal.hostEventPage!.css!, UPGRADE_CSS])).toBe(true);
+  });
+
+  it("shows the plain guest count in the header when no part sets it, and the plan line when plans does", async () => {
+    const event = await makeEvent("free");
+    const render = async (parts: HostEventPageParts[]) => {
+      const response = await renderHostEventPage(new Request(`https://example.com/host/events/${event.id}`), env, event, parts);
+      return /<span class="guest-count">([^<]*)<\/span>/.exec(await response.text())?.[1];
+    };
+
+    expect(await render(PARTS)).toBe("0 guests");
+    expect(await render([...PARTS, plans.hostEventPage!])).toBe("Free · 0 of 10 guests");
   });
 
   it("loads the page in one batch that carries the parts' statements, plus the stats queries", async () => {
