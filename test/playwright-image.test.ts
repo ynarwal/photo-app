@@ -57,6 +57,12 @@ describe("the Playwright Docker image in workflows", () => {
     }
   });
 
+  it("runs the builder's and fixer's bash steps with bash, which a container doesn't default to", () => {
+    for (const file of ["../.github/workflows/builder.yml", "../.github/workflows/fixer.yml"]) {
+      expect(WORKFLOWS[file], file).toContain("    defaults:\n      run:\n        shell: bash -e {0}\n");
+    }
+  });
+
   it("leaves every workflow without a browser install step or browser cache", () => {
     for (const [file, source] of Object.entries(WORKFLOWS)) {
       expect(source, file).not.toMatch(/playwright install|install-deps|ms-playwright/);
