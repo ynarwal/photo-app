@@ -1,6 +1,6 @@
 import { emailBody, sendEmail, type EmailContent } from "../../core/email";
 import { SHARE_ORIGIN } from "../../core/html";
-import { claimLimitEmails, countAndRankGuest, type LimitEvent, type TierLimitEvent } from "./queries";
+import { claimLimitEmails, countAndRankGuest, releaseLimitEmail, type LimitEmailClaim, type LimitEvent, type TierLimitEvent } from "./queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
 
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
@@ -77,11 +77,18 @@ function pastTierEmail(event: TierLimitEvent): HostEmail {
 }
 
 // Emails the host of a free event once when it reaches 8 guests and once when it passes 10, and the host of a paid event
-// once each time it passes its tier's limit. Call after counting a guest. A failed send is dropped rather than failing the guest's upload.
+// once each time it passes its tier's limit. Call after counting a guest. A failed send never fails the guest's upload;
+// its claim is released so the next guest's contribution tries again.
 export async function emailHostAtLimits(env: Env, eventId: number): Promise<void> {
   const { near, past, pastTier } = await claimLimitEmails(env, eventId);
-  const emails = [...near.map(nearLimitEmail), ...past.map(pastLimitEmail), ...pastTier.map(pastTierEmail)];
-  for (const email of emails) {
-    await sendEmail(env, "guest-limit", { to: email.to, subject: email.subject, ...emailBody(email.content) }).catch(() => false);
+  const emails: { email: HostEmail; claim: LimitEmailClaim }[] = [
+    ...near.map((event) => ({ email: nearLimitEmail(event), claim: { kind: "near" as const, eventId } })),
+    ...past.map((event) => ({ email: pastLimitEmail(event), claim: { kind: "past" as const, eventId } })),
+    ...pastTier.map((event) => ({ email: pastTierEmail(event), claim: { kind: "tier" as const, eventId, plan: event.plan } })),
+  ];
+  for (const { email, claim } of emails) {
+    const message = { to: email.to, subject: email.subject, ...emailBody(email.content) };
+    const isSent = await sendEmail(env, "guest-limit", message).catch(() => false);
+    if (!isSent) await releaseLimitEmail(env, claim);
   }
 }
