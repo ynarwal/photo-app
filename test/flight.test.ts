@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containRect, dragPose, fling, type Pose, poseCss, poseFor, progressSpeed, type Rect, spring, springProgress } from "../src/client/_flight";
+import { containRect, dragPose, fling, type Pose, poseCss, poseFor, progressSpeed, type Rect, spring, springProgress } from "../src/features/event-page/client/_flight";
 
 const STAGE: Rect = { x: 0, y: 60, width: 400, height: 700 };
 

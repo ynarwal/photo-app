@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Around, DISPLAY_RETRIES, DISPLAY_RETRY_MS, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch } from "../src/client/_viewer-loading";
+import { type Around, DISPLAY_RETRIES, DISPLAY_RETRY_MS, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch } from "../src/features/event-page/client/_viewer-loading";
 
 function around(overrides: Partial<Around>): Around {
   return { centre: "p5", before: "p4", after: "p6", beyondBefore: "p3", beyondAfter: "p7", isGoingBack: false, ...overrides };

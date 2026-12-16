@@ -4,7 +4,7 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": [
     "src/client/_new-photo-check.ts",
-    "src/client/_viewer-loading.ts",
+    "src/features/event-page/client/_viewer-loading.ts",
     "src/core/access.ts",
     "src/core/event.ts",
     "src/core/host-session.ts",

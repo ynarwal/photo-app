@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Viewer } from "../src/features/event-page/viewer";
-import viewerClient from "../src/client/viewer.ts?raw";
+import viewerClient from "../src/features/event-page/client/viewer.ts?raw";
 
 function imgTag(html: string, id: string) {
   return html.match(new RegExp(`<img[^>]*id="${id}"[^>]*>`))![0];

@@ -133,6 +133,14 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the email digest form, the selection bar, the like and highlight buttons, and the photo viewer with its comments panel.
+- `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
+- `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
+- `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
+- `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
+- `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
+- `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
+- `src/features/event-page/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
+- `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
@@ -161,7 +169,6 @@ Browser code that several features share, and the page scripts not yet moved int
 
 - `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
-- `src/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
 - `src/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
@@ -169,12 +176,10 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/_check-delay.ts`: how long to wait before the next check for new photos.
 - `src/client/_exif.ts`: reading when a photo was taken from its EXIF data.
 - `src/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
-- `src/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
 - `src/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
 - `src/client/_prepare.ts`: making a photo's thumbnail and display copies.
 - `src/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
 - `src/client/_upload-status.ts`: the upload status line and its retry button.
-- `src/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
 - `src/client/_wake-lock.ts`: keeps the screen awake while photos upload.
 - `src/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
@@ -196,8 +201,3 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/dom/toast.ts`: shows a short message for a few seconds.
 - `src/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
-- `src/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
-- `src/client/dom/viewer-comments.ts`: the viewer's comments.
-- `src/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
-- `src/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
-- `src/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
