@@ -1,7 +1,8 @@
 import type { Feature } from "../../core/feature";
 import { runDigests, runExpiry, runHostSummaries, runRecaps } from "./jobs";
 import { routes } from "./routes";
-import { EXPIRY_CSS } from "./views";
+import { EXPIRY_CSS, expirySheet } from "./views";
+import { raw } from "../../core/html";
 
 export { daysLeft, expirySheet, formatExpiry } from "./views";
 export { downloadLink, nightlyFinishedAt, recordNightlyFinished } from "./queries";
@@ -33,5 +34,8 @@ export const expiry: Feature = {
   basePath: "/",
   routes,
   css: EXPIRY_CSS,
+  eventPage: {
+    sheetAfterYourName: (event) => raw(expirySheet(event)),
+  },
   scheduled: runNightlySteps,
 };

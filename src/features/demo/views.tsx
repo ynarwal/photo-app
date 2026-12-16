@@ -145,6 +145,7 @@ export async function demoDocument({ sort, by, mine, isSignedIn, css }: DemoView
     tabs: [],
     strips: [],
     sections: [],
+    sheetsAfterYourName: [],
     total: photoRowsList.length,
     ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
