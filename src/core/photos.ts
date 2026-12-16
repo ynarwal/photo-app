@@ -1,5 +1,8 @@
 export const EXTENSIONS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif", "image/avif": "avif" };
 
+// Every table with a photo_id column; deleting a photo or an event clears its rows in each.
+export const PHOTO_TABLES = ["comments", "likes", "photo_uploaders", "photo_reports"];
+
 export function slug(text: string, fallback: string): string {
   const words = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
   return [...words].slice(0, 40).join("").replace(/-$/, "") || fallback;

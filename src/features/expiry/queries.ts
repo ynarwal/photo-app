@@ -1,6 +1,7 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
 import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
 import { SHARE_ORIGIN } from "../../core/html";
+import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL } from "../../core/reveal";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
@@ -16,7 +17,8 @@ export type Subscriber = { wrapper: string; id: number; email: string; token: st
 export type RecapSubscriber = { wrapper: string; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
 export type SummaryEvent = EventRow & { photos: number; guests: number; waiting: number };
 
-const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts"];
+// Every table with an event_id column; deleting an event clears its rows in each.
+export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts"];
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(
@@ -125,8 +127,8 @@ export async function markSummarySent(env: Env, id: number, now: number): Promis
 }
 
 export async function expiredEventIds(env: Env, now: number): Promise<number[]> {
-  const expired = await env.DB.prepare(`SELECT id FROM events WHERE COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) <= ?`)
-    .bind(now)
+  const expired = await env.DB.prepare("SELECT id FROM events WHERE COALESCE(expires_at, created_at + ?) <= ?")
+    .bind(EVENT_LIFETIME_MS, now)
     .all<Pick<EventsRow, "id">>();
   return expired.results.map(({ id }) => id);
 }
@@ -138,14 +140,12 @@ export async function deleteEvent(env: Env, id: number): Promise<void> {
     page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
     if (page.objects.length > 0) await env.PHOTOS.delete(page.objects.map((o) => o.key));
   } while (page.truncated);
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    env.DB.prepare("DELETE FROM photo_reports WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)").bind(id),
-    ...EVENT_TABLES.map((table) => env.DB.prepare(`DELETE FROM ${table} WHERE event_id = ?`).bind(id)),
-    env.DB.prepare("DELETE FROM events WHERE id = ?").bind(id),
-  ]);
+  const statements = [
+    ...PHOTO_TABLES.map((table) => `DELETE FROM ${table} WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?)`),
+    ...EVENT_TABLES.map((table) => `DELETE FROM ${table} WHERE event_id = ?`),
+    "DELETE FROM events WHERE id = ?",
+  ];
+  await env.DB.batch(statements.map((sql) => env.DB.prepare(sql).bind(id)));
 }
 
 // Old password tries, sign-in tries, sessions and sign-in links.
