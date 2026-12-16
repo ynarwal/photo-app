@@ -1,8 +1,8 @@
 // The Guestbook tab on the event page. It talks to the inline page script through the "guestbook-need-name" event on document.
 
-import { whileBusy } from "./_busy";
-import { setUpRecorder, type Mode } from "./_guestbook-recorder";
-import { setUpRows, type Message } from "./_guestbook-row";
+import { whileBusy } from "./dom/busy";
+import { setUpRecorder, type Mode } from "./dom/guestbook-recorder";
+import { setUpRows, type Message } from "./dom/guestbook-row";
 
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 

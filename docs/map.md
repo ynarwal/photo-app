@@ -141,7 +141,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 
 ## src/client/
 
-Browser scripts. Files without a leading `_` are the entry points a page loads; `_` modules hold the logic, and the pure ones have unit tests.
+Browser scripts. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
 - `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
@@ -156,46 +156,46 @@ Browser scripts. Files without a leading `_` are the entry points a page loads; 
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
 - `src/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
-- `src/client/_after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
-- `src/client/_album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
 - `src/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
-- `src/client/_busy.ts`: marks a button busy while its work runs.
-- `src/client/_challenges.ts`: starting an upload from a challenge into its album.
 - `src/client/_check-delay.ts`: how long to wait before the next check for new photos.
-- `src/client/_counter.ts`: the rolling photo counter in the band.
 - `src/client/_exif.ts`: reading when a photo was taken from its EXIF data.
 - `src/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
-- `src/client/_frame-counter.ts`: the slideshow's photo counter.
-- `src/client/_grid-keys.ts`: arrow key movement around the photo grid.
-- `src/client/_guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
-- `src/client/_guestbook-recorder.ts`: recording a voice message for the guestbook.
-- `src/client/_guestbook-row.ts`: one guestbook entry in the list.
-- `src/client/_hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
 - `src/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
-- `src/client/_prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
 - `src/client/_prepare.ts`: making a photo's thumbnail and display copies.
-- `src/client/_preparer.ts`: picks whether to prepare photos in a worker or on the page.
-- `src/client/_reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
-- `src/client/_reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
-- `src/client/_scroll-restore.ts`: brings a guest back to where they were in the grid.
-- `src/client/_select-mode.ts`: selecting several photos to download or delete.
-- `src/client/_send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
-- `src/client/_sheets.ts`: opening, closing and wiring up a sheet dialog.
-- `src/client/_slide-loader.ts`: loading the slideshow's next photos ahead of time.
-- `src/client/_thumbnails.ts`: fading in and retrying grid thumbnails.
-- `src/client/_tiles.ts`: labelling grid tiles and fetching new ones from the server.
-- `src/client/_toast.ts`: shows a short message for a few seconds.
-- `src/client/_today.ts`: fills date inputs marked `data-default-today` with the local date.
-- `src/client/_unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
 - `src/client/_upload-status.ts`: the upload status line and its retry button.
-- `src/client/_upload-tile.ts`: the grid tile of a photo while it uploads.
-- `src/client/_viewer-album-pick.ts`: moving the open photo to another album from the viewer.
-- `src/client/_viewer-comments.ts`: the viewer's comments.
 - `src/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
-- `src/client/_viewer-reactions.ts`: likes and highlights in the viewer.
-- `src/client/_viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
-- `src/client/_viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
 - `src/client/_wake-lock.ts`: keeps the screen awake while photos upload.
+- `src/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
+- `src/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
+- `src/client/dom/busy.ts`: marks a button busy while its work runs.
+- `src/client/dom/challenges.ts`: starting an upload from a challenge into its album.
+- `src/client/dom/counter.ts`: the rolling photo counter in the band.
+- `src/client/dom/frame-counter.ts`: the slideshow's photo counter.
+- `src/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
+- `src/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
+- `src/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
+- `src/client/dom/guestbook-row.ts`: one guestbook entry in the list.
+- `src/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
+- `src/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
+- `src/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
+- `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
+- `src/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
+- `src/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
+- `src/client/dom/select-mode.ts`: selecting several photos to download or delete.
+- `src/client/dom/send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
+- `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
+- `src/client/dom/slide-loader.ts`: loading the slideshow's next photos ahead of time.
+- `src/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
+- `src/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
+- `src/client/dom/toast.ts`: shows a short message for a few seconds.
+- `src/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
+- `src/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
+- `src/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
+- `src/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
+- `src/client/dom/viewer-comments.ts`: the viewer's comments.
+- `src/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
+- `src/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
+- `src/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.

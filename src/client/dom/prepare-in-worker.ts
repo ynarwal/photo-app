@@ -1,6 +1,6 @@
 // Makes photo copies in a module worker where OffscreenCanvas can encode JPEGs; elsewhere callers use the main thread.
 
-import type { Prepared } from "./_prepare";
+import type { Prepared } from "../_prepare";
 
 export type WorkerRequest = { id: number; file: File; size: { width: number; height: number } | null; heicUrl: string };
 export type WorkerReply = { id: number; prepared: Prepared } | { id: number; error: string };

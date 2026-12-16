@@ -4,21 +4,21 @@
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
 import { dayLabel } from "../core/comment-format";
-import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./_after-upload";
-import { setUpAlbumSheets } from "./_album-sheets";
-import { whileBusy } from "./_busy";
-import { setUpChallenges } from "./_challenges";
+import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
+import { setUpAlbumSheets } from "./dom/album-sheets";
+import { whileBusy } from "./dom/busy";
+import { setUpChallenges } from "./dom/challenges";
 import { checkDelayMs } from "./_check-delay";
 import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
-import { createCounter } from "./_counter";
-import { setUpGridKeys } from "./_grid-keys";
-import { setUpGuestSheets } from "./_guest-sheets";
-import { watchForReveal } from "./_reveal-fill";
-import { setUpScrollRestore } from "./_scroll-restore";
-import { setUpSelectMode } from "./_select-mode";
-import { watchThumbnails } from "./_thumbnails";
-import { fetchTiles, labelTiles, setLikeLabel } from "./_tiles";
-import { showToast } from "./_toast";
+import { createCounter } from "./dom/counter";
+import { setUpGridKeys } from "./dom/grid-keys";
+import { setUpGuestSheets } from "./dom/guest-sheets";
+import { watchForReveal } from "./dom/reveal-fill";
+import { setUpScrollRestore } from "./dom/scroll-restore";
+import { setUpSelectMode } from "./dom/select-mode";
+import { watchThumbnails } from "./dom/thumbnails";
+import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
+import { showToast } from "./dom/toast";
 
 type PageConfig = {
   token: string;

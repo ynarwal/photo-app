@@ -1,4 +1,4 @@
-import { commentInitials, keyboardOffset, recentTime } from "../core/comment-format";
+import { commentInitials, keyboardOffset, recentTime } from "../../core/comment-format";
 
 type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
 

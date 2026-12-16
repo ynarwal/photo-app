@@ -1,6 +1,6 @@
-import { whileBusy } from "./_busy";
-import { mapFewAtATime } from "./_few-at-a-time";
-import { showToast } from "./_toast";
+import { whileBusy } from "./busy";
+import { mapFewAtATime } from "../_few-at-a-time";
+import { showToast } from "./toast";
 
 type SelectModeHost = {
   grid: HTMLElement;

@@ -1,5 +1,5 @@
-import { setUpFrameCounter } from "./_frame-counter";
-import { setUpSlideLoader } from "./_slide-loader";
+import { setUpFrameCounter } from "./dom/frame-counter";
+import { setUpSlideLoader } from "./dom/slide-loader";
 
 const SPEED_KEY = "slideshow-seconds";
 const SPEED_CHOICES = ["5", "6", "8", "12"];
