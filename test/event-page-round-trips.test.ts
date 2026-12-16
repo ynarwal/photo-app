@@ -2,11 +2,12 @@ import { env } from "cloudflare:test";
 import { expect, it } from "vitest";
 import { challenges } from "../src/features/challenges";
 import { guestEvent } from "../src/features/event-page/routes";
+import { faces } from "../src/features/faces";
 import { guestbook } from "../src/features/guestbook";
 import { logo } from "../src/features/logo";
 import { reveal } from "../src/features/reveal";
 
-const PARTS = [challenges, guestbook, logo, reveal].flatMap((feature) => feature.eventPage ?? []);
+const PARTS = [challenges, faces, guestbook, logo, reveal].flatMap((feature) => feature.eventPage ?? []);
 
 const MAX_ROUND_TRIPS = 3;
 

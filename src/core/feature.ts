@@ -13,6 +13,8 @@ export type HostEventPageParts = {
   guestPageSetting?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Child;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
+  settingBeforeJustMe?: (event: OwnedEvent) => Child;
+  sheetBeforeJustMe?: (event: OwnedEvent) => Child;
   sheet?: (event: OwnedEvent, url: URL) => Child;
   load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
 };
@@ -32,6 +34,7 @@ export type EventPageSpots = {
   logo?: Child;
   tab?: Child;
   strip?: Child;
+  settingInYourName?: Child;
 };
 
 export type EventPageParts = {
