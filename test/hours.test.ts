@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { shiftHours } from "../src/client/_hours";
+import { shiftHours } from "../src/features/host-event-page/client/_hours";
 
 function hoursWith(utcHour: number, n: number): number[] {
   const hours = new Array<number>(24).fill(0);

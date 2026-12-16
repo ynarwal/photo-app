@@ -33,9 +33,6 @@
     "as-cast": 1,
     "non-null-assertion": 2
   },
-  "src/client/dom/frame-counter.ts": {
-    "non-null-assertion": 1
-  },
   "src/client/dom/grid-keys.ts": {
     "as-cast": 3
   },
@@ -43,9 +40,6 @@
     "as-cast": 1,
     "non-null-assertion": 3,
     "html-write": 1
-  },
-  "src/client/dom/hours-chart.ts": {
-    "non-null-assertion": 8
   },
   "src/client/dom/preparer.ts": {
     "as-cast": 2
@@ -107,17 +101,8 @@
     "non-null-assertion": 26,
     "html-write": 3
   },
-  "src/client/host.ts": {
-    "as-cast": 26,
-    "non-null-assertion": 42,
-    "html-write": 6
-  },
   "src/client/prepare-worker.ts": {
     "as-cast": 4
-  },
-  "src/client/slideshow.ts": {
-    "as-cast": 4,
-    "non-null-assertion": 15
   },
   "src/client/upload.ts": {
     "as-cast": 2,
@@ -215,6 +200,14 @@
   "src/features/host-home/routes.ts": {
     "raw-request-body": 1
   },
+  "src/features/host-event-page/client/dom/hours-chart.ts": {
+    "non-null-assertion": 8
+  },
+  "src/features/host-event-page/client/host.ts": {
+    "as-cast": 26,
+    "non-null-assertion": 42,
+    "html-write": 6
+  },
   "src/features/host-event-page/queries.ts": {
     "unchecked-d1-row": 6
   },
@@ -274,6 +267,13 @@
   },
   "src/features/reveal/routes.ts": {
     "raw-request-body": 1
+  },
+  "src/features/slideshow/client/dom/frame-counter.ts": {
+    "non-null-assertion": 1
+  },
+  "src/features/slideshow/client/slideshow.ts": {
+    "as-cast": 4,
+    "non-null-assertion": 15
   },
   "src/features/slideshow/queries.ts": {
     "unchecked-d1-row": 3
