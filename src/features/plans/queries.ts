@@ -31,7 +31,7 @@ function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_
   ).bind(eventId, minGuests, Date.now());
 }
 
-export type TierLimitEvent = LimitEvent & { guests: number };
+export type TierLimitEvent = LimitEvent & { guests: number; plan: Plan };
 
 // Remembers which tier was emailed, so the host hears once per tier and again only after moving up and outgrowing that one.
 function claimTierLimitEmail(env: Env, eventId: number) {
@@ -40,7 +40,7 @@ function claimTierLimitEmail(env: Env, eventId: number) {
       AND tier_limit_emailed_plan IS NOT plan
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1)
         > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END
-      RETURNING id, name, wrapper, host_email,
+      RETURNING id, name, wrapper, host_email, plan,
         CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END AS guests`,
   ).bind(eventId, GUEST_LIMITS.guests_25, GUEST_LIMITS.guests_50, GUEST_LIMITS.guests_100, GUEST_LIMITS.guests_250, GUEST_LIMITS.guests_500);
 }
@@ -54,7 +54,27 @@ export async function claimLimitEmails(env: Env, eventId: number): Promise<{ nea
   return { near: near!.results, past: past!.results, pastTier: pastTier?.results ?? [] };
 }
 
-export type Payment = { eventId: number; tier: Tier };
+export type LimitEmailClaim =
+  | { kind: "near"; eventId: number }
+  | { kind: "past"; eventId: number }
+  | { kind: "tier"; eventId: number; plan: Plan };
+
+// Undoes a claim whose email failed to send, so the next guest's contribution claims and tries it again.
+export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promise<void> {
+  if (claim.kind === "tier") {
+    await env.DB.prepare("UPDATE events SET tier_limit_emailed_plan = NULL WHERE id = ?1 AND tier_limit_emailed_plan = ?2")
+      .bind(claim.eventId, claim.plan)
+      .run();
+    return;
+  }
+  if (claim.kind === "near") {
+    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
+    return;
+  }
+  await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
+}
+
+export type Payment ={ eventId: number; tier: Tier };
 
 // Moves the event up to the paid tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
 // Only ever moves up, so a repeated or late webhook changes nothing.

@@ -325,6 +325,49 @@ describe("event plans", () => {
     for (let i = 0; i < 8; i++) expect((await upload(token, guest(token, `Fail${i}`))).status).toBe(201);
   });
 
+  it("sends the past-limit email on the next contribution when the first send fails", async () => {
+    const email = "plans-past-retry@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.batch(
+      Array.from({ length: 10 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `retry-${i}`, Date.now()),
+      ),
+    );
+    await env.DB.prepare("UPDATE events SET near_limit_emailed_at = ? WHERE id = ?").bind(Date.now(), id).run();
+    sent.mockResolvedValueOnce(new Response("down", { status: 500 }));
+    expect((await upload(token, guest(token, "Eleventh"))).status).toBe(201);
+    const claimed = await env.DB.prepare("SELECT past_limit_emailed_at FROM events WHERE id = ?").bind(id).first<{ past_limit_emailed_at: number | null }>();
+    expect(claimed!.past_limit_emailed_at).toBeNull();
+
+    expect((await upload(token, guest(token, "Twelfth"))).status).toBe(201);
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual([
+      "New guests' photos at Plan party are being held for you",
+      "New guests' photos at Plan party are being held for you",
+    ]);
+    expect((await upload(token, guest(token, "Thirteenth"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+  });
+
+  it("sends the paid tier email on the next contribution when the first send fails", async () => {
+    const email = "plans-tier-retry@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    await env.DB.batch(
+      Array.from({ length: 25 }, (_, i) =>
+        env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `tier-retry-${i}`, Date.now()),
+      ),
+    );
+    sent.mockRejectedValueOnce(new Error("offline"));
+    expect((await upload(token, guest(token, "Tier26"))).status).toBe(201);
+    const claimed = await env.DB.prepare("SELECT tier_limit_emailed_plan FROM events WHERE id = ?").bind(id).first<{ tier_limit_emailed_plan: string | null }>();
+    expect(claimed!.tier_limit_emailed_plan).toBeNull();
+
+    expect((await upload(token, guest(token, "Tier27"))).status).toBe(201);
+    expect(sentTo(email).filter((mail) => mail.text.includes("Your plan includes 25 guests."))).toHaveLength(2);
+    expect((await upload(token, guest(token, "Tier28"))).status).toBe(201);
+    expect(sentTo(email)).toHaveLength(2);
+  });
+
   it("forgets counted guests when the event expires", async () => {
     const { id, token } = await createEvent("plans-expiry@example.com");
     expect((await upload(token, guest(token, "Ivy"))).status).toBe(201);
