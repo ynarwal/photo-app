@@ -22,6 +22,25 @@ import {
 
 const DIGEST_THUMBS = 4;
 
+// One item that throws is logged and skipped, so the rest still run. Returns how many failed.
+// The log has the job name and error message only: no ids, tokens or emails.
+async function eachItem<T>(job: string, items: T[], work: (item: T) => Promise<void>): Promise<number> {
+  let failed = 0;
+  for (const item of items) {
+    try {
+      await work(item);
+    } catch (error) {
+      failed++;
+      console.error(`nightly ${job} item failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    }
+  }
+  return failed;
+}
+
+function throwIfFailed(job: string, failed: number): void {
+  if (failed > 0) throw new Error(`${job}: ${failed} failed`);
+}
+
 async function sendWarning(env: Env, event: EventRow, now: number): Promise<boolean> {
   const days = calendarDaysLeft(event.expires_at, now);
   const zip = await downloadLink(env, event.id);
@@ -46,10 +65,10 @@ async function sendWarning(env: Env, event: EventRow, now: number): Promise<bool
 }
 
 export async function runDigests(env: Env, now = Date.now()): Promise<void> {
-  for (const sub of await dueDigests(env, now)) {
+  const failed = await eachItem("digests", await dueDigests(env, now), async (sub) => {
     const fresh = await photosSinceDigest(env, sub);
     const n = fresh.length;
-    if (n === 0) continue;
+    if (n === 0) return;
     const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
     const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
     const verb = n === 1 ? "was" : "were";
@@ -73,15 +92,16 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
         headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
-    if (!sent.ok) continue;
+    if (!sent.ok) return;
     await markDigestSent(env, sub.id, now);
-  }
+  });
+  throwIfFailed("digests", failed);
 }
 
 export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
-  for (const sub of await dueRecaps(env, now)) {
+  const failed = await eachItem("recaps", await dueRecaps(env, now), async (sub) => {
     const starred = await starredPhotos(env, sub.event_id);
-    if (starred.length === 0) continue;
+    if (starred.length === 0) return;
     const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
     const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
     const ownEvent = `${SHARE_ORIGIN}/login`;
@@ -106,13 +126,14 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
         headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       }),
     });
-    if (!sent.ok) continue;
+    if (!sent.ok) return;
     await markRecapSent(env, sub.id, now);
-  }
+  });
+  throwIfFailed("recaps", failed);
 }
 
 export async function runHostSummaries(env: Env, now = Date.now()): Promise<void> {
-  for (const event of await dueSummaries(env, now)) {
+  const failed = await eachItem("host summaries", await dueSummaries(env, now), async (event) => {
     const zip = await downloadLink(env, event.id);
     const guests = `${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
     const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
@@ -133,19 +154,21 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
         }),
       }),
     });
-    if (!sent.ok) continue;
+    if (!sent.ok) return;
     await markSummarySent(env, event.id, now);
-  }
+  });
+  throwIfFailed("host summaries", failed);
 }
 
 export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
-  for (const id of await expiredEventIds(env, now)) await deleteEvent(env, id);
+  let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
   await deleteStaleSignIns(env, now);
 
   for (const warning of WARNINGS) {
-    for (const event of await dueWarnings(env, warning, now)) {
-      if (!(await sendWarning(env, event, now))) continue;
+    failed += await eachItem("expiry warnings", await dueWarnings(env, warning, now), async (event) => {
+      if (!(await sendWarning(env, event, now))) return;
       await markWarned(env, warning, event.id, now);
-    }
+    });
   }
+  throwIfFailed("expiry", failed);
 }
