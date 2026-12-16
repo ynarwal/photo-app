@@ -68,30 +68,6 @@ small.pending svg { width: 18px; height: 18px; }
 #toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #toolbar #tabs { padding: 0; max-width: 100%; }
 svg.sprite { position: absolute; }
-#viewer .pill.star { color: var(--print-white); }
-#highlight-note { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); margin: 0; padding: 8px 16px; border-radius: var(--radius-pill); background: var(--print-white); color: var(--ink); font-size: 14px; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 5; }
-#highlight-note.show { opacity: 1; }
-#viewer .pill[aria-pressed="true"] svg { fill: currentColor; }
-#likers { margin: 0; padding: 0; list-style: none; font-size: 1rem; }
-#likers li { padding: var(--space-sm) 0; }
-#like-full .n { padding: 12px 4px; margin: -12px -4px; }
-#viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; gap: var(--space-xs); color: var(--print-white); font-size: 14px; font-variant-numeric: tabular-nums; }
-#viewer #comments-btn { width: auto; min-width: 44px; padding: 0 12px; }
-@media (min-width: 900px) {
-  #viewer > div.col { flex-direction: row; }
-}
-#viewer .who-box { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-#viewer #when { color: var(--muted-dark); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#viewer #position { display: none; color: var(--muted-dark); font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-#viewer .pill .label { display: none; font-size: 0.8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-#viewer .pill .n { order: 1; }
-@media (min-width: 900px) {
-  #viewer #position { display: block; }
-  #viewer .pill:has(.label) { width: auto; padding: 0 16px; gap: var(--space-sm); }
-  #viewer .pill .label { display: inline; order: 2; }
-}
-#viewer a.pill { text-decoration: none; }
-#viewer #delete { color: var(--void-red); border-color: var(--void-red); }
 img { max-width: 100%; }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -128,48 +104,17 @@ button.open[aria-pressed="true"] img { transform: scale(0.88); }
 }
 #grid button.open:focus-visible { outline-offset: -2px; }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
-#viewer { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; color: var(--print-white); }
-#viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
-#viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 48px; height: 48px; margin: -24px 0 0; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--counter-black); color: var(--print-white); transition: opacity 180ms ease-out; }
-#viewer .step[hidden], #viewer.bar-away .step { display: none; }
-@media (pointer: coarse) {
-  #viewer .step { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; opacity: 0; }
-}
-#prev { left: 4px; }
-#next { right: 4px; }
-#viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: var(--counter-black); transition: opacity 180ms ease-out; }
-#viewer-bar.away { opacity: 0; visibility: hidden; transition: opacity 180ms ease-out, visibility 0s 180ms; }
-@media (min-width: 900px) {
-  #viewer-bar { right: 22rem; }
-  #viewer #next { right: calc(22rem + 4px); }
-}
 #viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
 #delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); animation: sheet-up 220ms ease-out; }
 #delete-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
 #delete-sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; border-radius: var(--radius-pill); }
 #delete-sheet .danger { background: var(--counter-black); color: var(--void-red); border: 1px solid var(--void-red); }
 @keyframes sheet-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } #viewer-bar { transition: none; } }
-#viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: rgba(0, 0, 0, 0.6); color: var(--print-white); display: flex; align-items: center; justify-content: center; }
-#viewer .info { overflow-wrap: normal; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
-#viewer #who { flex: 1; font-weight: 700; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#viewer .actions { flex: none; display: flex; gap: 4px; align-items: center; }
-@media (max-width: 899px) {
-  #viewer .info { flex-wrap: wrap; }
-  #viewer .who-box { flex-basis: 100%; }
-  #viewer .actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
-}
-#viewer .pill { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--print-white); }
+@media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } }
 #viewer .pill svg, #viewer .round svg, #viewer .step svg, #comments-panel .panel-head button svg, dialog.sheet button.sheet-close svg, button.sheet-x svg { width: 22px; height: 22px; }
-#viewer .pill.busy { opacity: 0.5; cursor: progress; }
 button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }
 button.open:active img { filter: brightness(0.8); }
-#viewer .pill:active { background: var(--line); }
 .settings-group .setting-row:active { background: var(--line); }
-#viewer { background: color-mix(in srgb, var(--counter-black) calc(var(--fade, 1) * 100%), transparent); }
-#viewer::backdrop { background: transparent; }
-#flyer { position: fixed; margin: 0; padding: 0; max-width: none; object-fit: cover; transform-origin: center; pointer-events: none; }
-#viewer.flying #slide-full { opacity: 0; }
 #stage { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
 #stage::-webkit-scrollbar { display: none; }
 #stage.zoomed { overflow-x: hidden; touch-action: none; }
