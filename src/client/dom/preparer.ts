@@ -1,5 +1,5 @@
-import { canPrepareInWorker, createWorkerPreparer } from "./_prepare-in-worker";
-import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "./_prepare";
+import { canPrepareInWorker, createWorkerPreparer } from "./prepare-in-worker";
+import { isHeic, prepare as prepareFile, type Prepared, type Tools } from "../_prepare";
 
 function readImageSize(file: Blob): Promise<{ width: number; height: number } | null> {
   return new Promise((resolve) => {
@@ -28,7 +28,7 @@ export function createPreparer(prepareWorkerUrl: string, heicUrl: string): (file
     readSize: readImageSize,
     createCanvas: () => document.createElement("canvas"),
     decodeHeic: async (file) => {
-      const heic = (await import(/* @vite-ignore */ heicUrl)) as typeof import("./heic");
+      const heic = (await import(/* @vite-ignore */ heicUrl)) as typeof import("../heic");
       return heic.decodeHeic(file);
     },
   };

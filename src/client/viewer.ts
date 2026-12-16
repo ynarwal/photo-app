@@ -5,14 +5,14 @@
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
 import { recentTime } from "../core/comment-format";
-import { whileBusy } from "./_busy";
+import { whileBusy } from "./dom/busy";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
-import { setUpAlbumPick } from "./_viewer-album-pick";
-import { setUpComments } from "./_viewer-comments";
-import { setUpReactions } from "./_viewer-reactions";
-import { setUpSave } from "./_viewer-save";
+import { setUpAlbumPick } from "./dom/viewer-album-pick";
+import { setUpComments } from "./dom/viewer-comments";
+import { setUpReactions } from "./dom/viewer-reactions";
+import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
-import { setUpZoom } from "./_viewer-zoom";
+import { setUpZoom } from "./dom/viewer-zoom";
 
 type ViewerHost = {
   isHost: boolean;

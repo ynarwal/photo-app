@@ -1,1 +1,1 @@
-import "./_reveal";
+import "./dom/reveal";

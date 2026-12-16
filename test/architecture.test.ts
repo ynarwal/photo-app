@@ -11,6 +11,13 @@ const SERVER_FILES: Files = Object.fromEntries(
   ).map(([path, source]) => [path.replace(/^\.\.\//, ""), source]),
 );
 
+const BROWSER_FILES = import.meta.glob<string>("../src/client/**/*.ts", { query: "?raw", import: "default", eager: true });
+const TEST_FILES = import.meta.glob<string>("./**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
+const BROWSER_AND_TEST_FILES: Files = Object.fromEntries([
+  ...Object.entries(BROWSER_FILES).map(([path, source]) => [path.replace(/^\.\.\//, ""), source]),
+  ...Object.entries(TEST_FILES).map(([path, source]) => [path.replace(/^\.\//, "test/"), source]),
+]);
+
 type Files = Record<string, string>;
 
 type Rule =
@@ -20,7 +27,9 @@ type Rule =
   | "core-imports-feature"
   | "feature-imports-feature-internals"
   | "registry-out-of-sync"
-  | "registry-imported-outside-index";
+  | "registry-imported-outside-index"
+  | "pure-module-uses-browser-global"
+  | "pure-module-untested";
 
 type Violation = { rule: Rule; file: string; detail: string };
 
@@ -35,6 +44,8 @@ const FIX: Record<Rule, string> = {
   "feature-imports-feature-internals": "Import the other feature only through its index.ts, or use a hook",
   "registry-out-of-sync": `List every folder in src/features/ in ${REGISTRY}, and nothing else`,
   "registry-imported-outside-index": `Only ${ENTRY} imports the registry: take what you need from c.var or a hook`,
+  "pure-module-uses-browser-global": "Pass the value in from the caller, or move the file into src/client/dom/ without the _",
+  "pure-module-untested": "Import it from a unit test in test/ that checks what it decides, or move it into src/client/dom/ if it only wires up the page",
 };
 
 const IMPORT_PATTERNS = [/^(?:import|export)\s[^;=(]*?\bfrom\s*["']([^"']+)["']/gm, /^import\s*["']([^"']+)["']/gm, /\bimport\(\s*["']([^"']+)["']/g];
@@ -43,6 +54,17 @@ const STORAGE_CALL = /\benv\.DB\b|\.prepare\(|\.batch\(|\benv\.PHOTOS\b/g;
 const SERVER_NAME = /\benv\b|\bRequest\b/g;
 const QUERIES_OR_ROUTES = /\/(?:queries|routes)\.tsx?$/;
 const FEATURE_PATH = /^src\/features\/([^/]+)\//;
+const PURE_MODULE = /^src\/client\/_[^/]+\.ts$/;
+const BROWSER_GLOBALS = [
+  "self", "document", "window", "navigator", "location", "history", "screen", "visualViewport",
+  "localStorage", "sessionStorage", "indexedDB",
+  "matchMedia", "getComputedStyle", "requestAnimationFrame", "cancelAnimationFrame",
+  "innerWidth", "innerHeight", "scrollX", "scrollY", "scrollTo", "devicePixelRatio",
+  "alert", "confirm", "prompt",
+  "Image", "Audio", "Worker", "XMLHttpRequest", "MediaRecorder", "OffscreenCanvas", "createImageBitmap",
+  "MutationObserver", "IntersectionObserver", "ResizeObserver",
+];
+const BROWSER_GLOBAL = new RegExp(String.raw`(?<![\w$.])(?:${BROWSER_GLOBALS.join("|")})(?![\w$]|\??:)`, "g");
 
 function unique(items: string[]): string[] {
   return [...new Set(items)];
@@ -182,6 +204,32 @@ function registryImportedOutsideIndex(files: Files): Violation[] {
   });
 }
 
+function declaresOwn(code: string, name: string): boolean {
+  return new RegExp(String.raw`\b(?:const|let|var)\s+${name}\b|[(,]\s*${name}\s*\??:`).test(code);
+}
+
+function pureModulesUsingBrowserGlobals(files: Files): Violation[] {
+  return Object.entries(files).flatMap(([file, source]): Violation[] => {
+    if (!PURE_MODULE.test(file)) return [];
+    const code = codeOnly(source);
+    const names = unique([...code.matchAll(BROWSER_GLOBAL)].map((match) => match[0]));
+    const globals = names.filter((name) => !declaresOwn(code, name));
+    if (globals.length === 0) return [];
+    return [{ rule: "pure-module-uses-browser-global", file, detail: `${file} uses ${globals.join(", ")}` }];
+  });
+}
+
+function pureModulesWithoutTest(files: Files): Violation[] {
+  const tested = Object.keys(files)
+    .filter((file) => file.startsWith("test/"))
+    .flatMap((file) => importsOf(file, files));
+  return Object.keys(files).flatMap((file): Violation[] => {
+    const isUntested = PURE_MODULE.test(file) && !tested.includes(file);
+    if (!isUntested) return [];
+    return [{ rule: "pure-module-untested", file, detail: `${file} isn't imported by any file in test/` }];
+  });
+}
+
 function findViolations(files: Files): Violation[] {
   return [
     ...importCycles(files),
@@ -192,6 +240,10 @@ function findViolations(files: Files): Violation[] {
     ...registryOutOfSync(files),
     ...registryImportedOutsideIndex(files),
   ];
+}
+
+function findBrowserViolations(files: Files): Violation[] {
+  return [...pureModulesUsingBrowserGlobals(files), ...pureModulesWithoutTest(files)];
 }
 
 function ruleProblems(violations: Violation[]): string[] {
@@ -211,6 +263,19 @@ describe("architecture of src", () => {
 
   it("keeps to every rule, with no exceptions", () => {
     expect(ruleProblems(findViolations(SERVER_FILES))).toEqual([]);
+  });
+});
+
+describe("architecture of src/client", () => {
+  it("reads the browser code and the tests", () => {
+    const files = Object.keys(BROWSER_AND_TEST_FILES);
+    expect(files).toContain("src/client/_flight.ts");
+    expect(files).toContain("src/client/dom/busy.ts");
+    expect(files).toContain("test/flight.test.ts");
+  });
+
+  it("keeps every top-level _ module pure and tested, with no exceptions", () => {
+    expect(ruleProblems(findBrowserViolations(BROWSER_AND_TEST_FILES))).toEqual([]);
   });
 });
 
@@ -359,6 +424,44 @@ describe("registry-imported-outside-index", () => {
       "src/host.tsx": 'import { FEATURES } from "./features/index";',
     };
     expect(registryImportedOutsideIndex(files).map((violation) => violation.file)).toEqual(["src/host.tsx"]);
+  });
+});
+
+describe("pure-module-uses-browser-global", () => {
+  it("flags a top-level _ module in src/client that uses a browser global, but not in comments, strings, properties or its own names", () => {
+    const files = {
+      "src/client/_a.ts": "export const here = () => document.title + location.href + self.origin;",
+      "src/client/_b.ts": "export function width(wide: boolean): number {\n  return new Image().width + (wide ? innerWidth : 0);\n}",
+      "src/client/_c.ts": [
+        "// reads window.innerWidth",
+        'const text = "document";',
+        "type Place = { history: string[] };",
+        "export const longSide = (screen: { width: number }, page: { location: string }) => screen.width + page.location.length;",
+        "const navigator = { online: true };",
+      ].join("\n"),
+      "src/client/dom/d.ts": "document.title = text;",
+      "src/client/e.ts": "window.scrollTo(0, 0);",
+    };
+    expect(pureModulesUsingBrowserGlobals(files).map((violation) => violation.detail)).toEqual([
+      "src/client/_a.ts uses document, location, self",
+      "src/client/_b.ts uses Image, innerWidth",
+    ]);
+  });
+});
+
+describe("pure-module-untested", () => {
+  it("flags a top-level _ module in src/client that no file in test/ imports, even when a page imports it", () => {
+    const files = {
+      "src/client/_a.ts": "",
+      "src/client/_b.ts": "",
+      "src/client/_c.ts": "",
+      "src/client/page.ts": 'import { b } from "./_b";\nimport { c } from "./_c";',
+      "src/client/dom/d.ts": "",
+      "test/a.test.ts": 'import { a } from "../src/client/_a";',
+      "test/regressions/c.test.ts": 'import { c } from "../../src/client/_c.ts";',
+      "test/raw.test.ts": 'import page from "../src/client/_b.ts?raw";',
+    };
+    expect(pureModulesWithoutTest(files).map((violation) => violation.detail)).toEqual(["src/client/_b.ts isn't imported by any file in test/"]);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { Prepared } from "./_prepare";
+import type { Prepared } from "../_prepare";
 
 type StoredEntry = { id: IDBValidKey; token: string; file: File; album: string; prepared?: Prepared };
 

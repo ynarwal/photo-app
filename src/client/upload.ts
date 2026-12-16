@@ -2,17 +2,17 @@
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from document.body.dataset.uploadAlbum.
 
-import { createPreparer } from "./_preparer";
+import { createPreparer } from "./dom/preparer";
 import { isHeic, type Prepared } from "./_prepare";
-import { createUnsentStore } from "./_unsent-store";
+import { createUnsentStore } from "./dom/unsent-store";
 import { readTakenAtFromFile } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
-import { showToast } from "./_toast";
+import { showToast } from "./dom/toast";
 import { createUploadStatus } from "./_upload-status";
 import { uploadsAtOnce } from "./_upload-speed";
-import { findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./_send-photo";
-import { buildTile } from "./_upload-tile";
+import { findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./dom/send-photo";
+import { buildTile } from "./dom/upload-tile";
 
 type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
 type Item = {

@@ -61,9 +61,16 @@ hostEventPage: {
 
 `src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's routes. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why the band colour (`wrapper`) sits before messages in the registry, out of name order: its styles and sheet come before messages' on the page. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
 
+## Browser code
+
+`src/client/` holds the code that runs in the browser. `scripts/build-client.ts` bundles each top-level file without a leading `_` into its own page script. The other files come in two kinds, and neither is built on its own:
+
+- A `_` module, such as `src/client/_flight.ts`, holds pure logic. It works only on the values it is given and never touches a browser global, and a unit test in `test/` imports it, so it can be tested without a browser.
+- A file in `src/client/dom/` touches the page: it reads `document`, `window` or another browser global, or calls methods on elements. It has no `_` because the build doesn't look inside the folder. Unit tests can't reach it, so when it starts deciding something, move that decision into a `_` module and test it there.
+
 ## Rules
 
-`test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/`) and fails when one breaks a rule. Every rule holds for every file, with no list of exceptions. Type-only imports count as imports.
+`test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/`), the browser code and the tests, and fails when one breaks a rule. Every rule holds for every file, with no list of exceptions. Type-only imports count as imports.
 
 - `import-cycle`: the file imports itself through a chain of other files. The failure shows the shortest loop, so you can see which import to break.
 - `storage-outside-queries`: the file uses `env.DB`, `.prepare(`, `.batch(` or `env.PHOTOS`, and isn't a `queries.ts`.
@@ -72,3 +79,5 @@ hostEventPage: {
 - `feature-imports-feature-internals`: a file in one feature imports a file in another feature other than its `index.ts`.
 - `registry-out-of-sync`: a folder in `src/features/` is missing from `src/features/index.ts`, or the registry imports a feature that has no folder.
 - `registry-imported-outside-index`: a file other than `src/index.ts` imports `src/features/index.ts`.
+- `pure-module-uses-browser-global`: a top-level `_` file in `src/client/` uses a browser global such as `document`, `window`, `navigator`, `location` or `localStorage`. Comments, strings, properties like `page.location`, and the file's own parameters and variables don't count.
+- `pure-module-untested`: no file in `test/` imports a top-level `_` file in `src/client/`. A page script importing it, or a test reading its text with `?raw`, doesn't count.

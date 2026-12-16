@@ -1,4 +1,4 @@
-import { whileBusy } from "./_busy";
+import { whileBusy } from "./busy";
 
 type FirstUploadHost = {
   TOKEN: string;

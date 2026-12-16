@@ -1,4 +1,4 @@
-import { shiftHours } from "./_hours";
+import { shiftHours } from "../_hours";
 
 export function setUpHoursChart(): void {
   const readout = document.getElementById("hour-readout")!;

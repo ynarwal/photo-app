@@ -1,7 +1,7 @@
 // Module worker that makes the photo copies off the main thread. See _prepare-in-worker.ts for the other side.
 
 import { prepare, type Tools } from "./_prepare";
-import type { WorkerReply, WorkerRequest } from "./_prepare-in-worker";
+import type { WorkerReply, WorkerRequest } from "./dom/prepare-in-worker";
 
 const workerScope = self as unknown as {
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;

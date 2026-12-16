@@ -1,4 +1,4 @@
-import type { Point } from "./_flight";
+import type { Point } from "../_flight";
 
 type ZoomHost = {
   stage: HTMLElement;

@@ -1,19 +1,6 @@
 {
-  "src/client/_after-upload.ts": {
-    "as-cast": 4,
-    "non-null-assertion": 2,
-    "html-write": 1
-  },
-  "src/client/_album-sheets.ts": {
-    "as-cast": 8,
-    "non-null-assertion": 23
-  },
   "src/client/_battery.ts": {
     "as-cast": 1
-  },
-  "src/client/_challenges.ts": {
-    "as-cast": 1,
-    "non-null-assertion": 2
   },
   "src/client/_exif.ts": {
     "as-cast": 1
@@ -24,91 +11,104 @@
   "src/client/_flight.ts": {
     "non-null-assertion": 1
   },
-  "src/client/_frame-counter.ts": {
-    "non-null-assertion": 1
-  },
-  "src/client/_grid-keys.ts": {
-    "as-cast": 3
-  },
-  "src/client/_guest-sheets.ts": {
-    "as-cast": 1,
-    "non-null-assertion": 3,
-    "html-write": 1
-  },
-  "src/client/_guestbook-recorder.ts": {
-    "as-cast": 1,
-    "non-null-assertion": 2
-  },
-  "src/client/_guestbook-row.ts": {
-    "as-cast": 1,
-    "html-write": 1
-  },
-  "src/client/_hours-chart.ts": {
-    "non-null-assertion": 8
-  },
   "src/client/_prepare.ts": {
-    "non-null-assertion": 1
-  },
-  "src/client/_preparer.ts": {
-    "as-cast": 2
-  },
-  "src/client/_reveal.ts": {
-    "as-cast": 3,
-    "non-null-assertion": 4
-  },
-  "src/client/_scroll-restore.ts": {
-    "as-cast": 1,
-    "non-null-assertion": 1
-  },
-  "src/client/_select-mode.ts": {
-    "as-cast": 4,
-    "non-null-assertion": 6
-  },
-  "src/client/_send-photo.ts": {
-    "as-cast": 3
-  },
-  "src/client/_sheets.ts": {
-    "as-cast": 1,
-    "non-null-assertion": 3,
-    "html-write": 1
-  },
-  "src/client/_thumbnails.ts": {
-    "non-null-assertion": 1
-  },
-  "src/client/_tiles.ts": {
-    "non-null-assertion": 6,
-    "html-write": 1
-  },
-  "src/client/_toast.ts": {
     "non-null-assertion": 1
   },
   "src/client/_upload-status.ts": {
     "as-cast": 1
   },
-  "src/client/_upload-tile.ts": {
+  "src/client/_wake-lock.ts": {
+    "as-cast": 1
+  },
+  "src/client/dom/after-upload.ts": {
+    "as-cast": 4,
+    "non-null-assertion": 2,
     "html-write": 1
   },
-  "src/client/_viewer-album-pick.ts": {
-    "as-cast": 3,
-    "non-null-assertion": 6
+  "src/client/dom/album-sheets.ts": {
+    "as-cast": 8,
+    "non-null-assertion": 23
   },
-  "src/client/_viewer-comments.ts": {
-    "as-cast": 4,
-    "non-null-assertion": 14
-  },
-  "src/client/_viewer-reactions.ts": {
-    "as-cast": 6,
-    "non-null-assertion": 20
-  },
-  "src/client/_viewer-save.ts": {
+  "src/client/dom/challenges.ts": {
     "as-cast": 1,
     "non-null-assertion": 2
   },
-  "src/client/_viewer-zoom.ts": {
-    "non-null-assertion": 7
+  "src/client/dom/frame-counter.ts": {
+    "non-null-assertion": 1
   },
-  "src/client/_wake-lock.ts": {
-    "as-cast": 1
+  "src/client/dom/grid-keys.ts": {
+    "as-cast": 3
+  },
+  "src/client/dom/guest-sheets.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 3,
+    "html-write": 1
+  },
+  "src/client/dom/guestbook-recorder.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 2
+  },
+  "src/client/dom/guestbook-row.ts": {
+    "as-cast": 1,
+    "html-write": 1
+  },
+  "src/client/dom/hours-chart.ts": {
+    "non-null-assertion": 8
+  },
+  "src/client/dom/preparer.ts": {
+    "as-cast": 2
+  },
+  "src/client/dom/reveal.ts": {
+    "as-cast": 3,
+    "non-null-assertion": 4
+  },
+  "src/client/dom/scroll-restore.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 1
+  },
+  "src/client/dom/select-mode.ts": {
+    "as-cast": 4,
+    "non-null-assertion": 6
+  },
+  "src/client/dom/send-photo.ts": {
+    "as-cast": 3
+  },
+  "src/client/dom/sheets.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 3,
+    "html-write": 1
+  },
+  "src/client/dom/thumbnails.ts": {
+    "non-null-assertion": 1
+  },
+  "src/client/dom/tiles.ts": {
+    "non-null-assertion": 6,
+    "html-write": 1
+  },
+  "src/client/dom/toast.ts": {
+    "non-null-assertion": 1
+  },
+  "src/client/dom/upload-tile.ts": {
+    "html-write": 1
+  },
+  "src/client/dom/viewer-album-pick.ts": {
+    "as-cast": 3,
+    "non-null-assertion": 6
+  },
+  "src/client/dom/viewer-comments.ts": {
+    "as-cast": 4,
+    "non-null-assertion": 14
+  },
+  "src/client/dom/viewer-reactions.ts": {
+    "as-cast": 6,
+    "non-null-assertion": 20
+  },
+  "src/client/dom/viewer-save.ts": {
+    "as-cast": 1,
+    "non-null-assertion": 2
+  },
+  "src/client/dom/viewer-zoom.ts": {
+    "non-null-assertion": 7
   },
   "src/client/guest.ts": {
     "as-cast": 15,

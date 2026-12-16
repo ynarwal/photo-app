@@ -1,6 +1,6 @@
-import { openSheet } from "./_sheets";
-import "./_today";
-import { showToast } from "./_toast";
+import { openSheet } from "./dom/sheets";
+import "./dom/today";
+import { showToast } from "./dom/toast";
 
 const newSheet = document.getElementById("new-sheet") as HTMLDialogElement;
 for (const opener of document.querySelectorAll("a.fab, a.new-event")) {

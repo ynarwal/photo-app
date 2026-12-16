@@ -1,4 +1,4 @@
-import { formatSeconds } from "./_guestbook-row";
+import { formatSeconds } from "./guestbook-row";
 
 export type Mode = "write" | "recording" | "review";
 
