@@ -7,11 +7,12 @@ import type { ZipEntry } from "./zip";
 // What a feature adds to the host event page. The page places each part in FEATURES order.
 export type HostEventPageParts = {
   css?: string;
+  cardAfterHeader?: (event: OwnedEvent, url: URL) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageSetting?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Child;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
-  sheet?: (event: OwnedEvent) => Child;
+  sheet?: (event: OwnedEvent, url: URL) => Child;
   load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
 };
 

@@ -36,9 +36,10 @@ export const FEATURES: Feature[] = [
   photoActions,
   photoFiles,
   photoReview,
-  plans,
   printKit,
   reveal,
+  // After every other host event page part, so the upgrade styles still come last.
+  plans,
   slideshow,
   stats,
 ];

@@ -91,7 +91,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
 - `src/features/photo-review/queries.ts`: the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
-- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, and the guest limits, upgrade card and sheet, and price list that other features and the landing page show.
+- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, and the guest limits and price list that other features and the landing page show.
 - `src/features/plans/routes.ts`: starting Stripe Checkout for a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails and moving an event up to a paid tier, releasing the photos that now fit.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.

@@ -8,7 +8,7 @@ import { renderHostEventPage } from "../src/features/host-event-page/routes";
 import { invites } from "../src/features/invites";
 import { logo } from "../src/features/logo";
 import { messages } from "../src/features/messages";
-import { UPGRADE_CSS } from "../src/features/plans";
+import { UPGRADE_CSS, plans } from "../src/features/plans";
 import { reveal } from "../src/features/reveal";
 import { wrapper } from "../src/features/wrapper";
 
@@ -139,6 +139,24 @@ describe("host event page parts", () => {
     expect(part.settingAfterJoin!(free)).toBeNull();
     expect(part.sheetAfterJoin!(free)).toBeNull();
   });
+
+  it("lets plans add the upgrade card and sheet, opening the sheet from the upgrade link and noting a payment back from Checkout", async () => {
+    const free = await makeEvent("free");
+    const top = await makeEvent("guests_500");
+    const part = plans.hostEventPage!;
+    const page = new URL(`https://example.com/host/events/${free.id}`);
+    const upgradeLink = new URL(`https://example.com/host/events/${free.id}/upgrade`);
+    const fromCheckout = new URL(`https://example.com/host/events/${free.id}?checkout=done`);
+
+    expect(part.css).toBe(UPGRADE_CSS);
+    expect(String(part.cardAfterHeader!(free, page))).toContain('<button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">');
+    expect(String(part.cardAfterHeader!(free, page))).not.toContain('id="payment-confirming"');
+    expect(String(part.cardAfterHeader!(free, fromCheckout))).toContain('id="payment-confirming"');
+    expect(String(part.sheet!(free, page))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
+    expect(String(part.sheet!(free, upgradeLink))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
+    expect(part.cardAfterHeader!(top, page)).toBeNull();
+    expect(part.sheet!(top, page)).toBeNull();
+  });
 });
 
 describe("the host event page with parts", () => {
@@ -152,7 +170,8 @@ describe("the host event page with parts", () => {
     const at = (text: string) => html.indexOf(text);
     const inOrder = (texts: string[]) => texts.map(at).every((index, i, all) => index > 0 && (i === 0 || index > all[i - 1]!));
 
-    expect(inOrder(['data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"', 'id="settings-card"'])).toBe(true);
+    expect(inOrder(['class="event-header"', 'class="sharecard upgrade-card"', 'id="checklist"'])).toBe(true);
+    expect(inOrder(['data-sheet="welcome-sheet"','data-sheet="challenges-sheet"', 'id="settings-card"'])).toBe(true);
     expect(inOrder(['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"'])).toBe(true);
     expect(inOrder(['<dialog id="welcome-sheet"', '<dialog id="challenges-sheet"', '<dialog id="join-sheet"', 'class="invite-add"', "amy@example.com", 'class="protect"', '<dialog id="reveal-sheet"', '<dialog id="approval-sheet"'])).toBe(true);
     expect(inOrder([messages.hostEventPage!.css!, challenges.hostEventPage!.css!, reveal.hostEventPage!.css!, UPGRADE_CSS])).toBe(true);
@@ -167,7 +186,7 @@ describe("the host event page with parts", () => {
     const load = async (event: OwnedEvent) => {
       const counter = { trips: 0, batches: [] as number[] };
       const request = new Request(`https://example.com/host/events/${event.id}`);
-      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS, false);
+      const response = await renderHostEventPage(request, { ...env, DB: countRoundTrips(env.DB, counter) }, event, PARTS);
       expect(response.status).toBe(200);
       await response.text();
       return counter;

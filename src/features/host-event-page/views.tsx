@@ -8,7 +8,7 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
-import { GUEST_LIMITS, UPGRADE_CSS, UpgradeCard, UpgradeSheet, planLine } from "../plans";
+import { GUEST_LIMITS, planLine } from "../plans";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
@@ -31,8 +31,7 @@ type HostEventProps = {
   hasPhotos: boolean;
   lastPhotoAt: number | null;
   downloadSent: boolean;
-  paymentConfirming: boolean;
-  openUpgrade: boolean;
+  url: URL;
   parts: HostEventPageParts[];
   spots: HostEventPageSpots[];
 };
@@ -183,15 +182,15 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function HostEventPage({ event, stats, pending, held, reported, hasPhotos, lastPhotoAt, downloadSent, paymentConfirming, openUpgrade, parts, spots }: HostEventProps) {
+export function HostEventPage({ event, stats, pending, held, reported, hasPhotos, lastPhotoAt, downloadSent, url, parts, spots }: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
-    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss + UPGRADE_CSS} bodyClass="host">
+    <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
         {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
-        <UpgradeCard event={event} confirming={paymentConfirming} />
+        {parts.map((part) => part.cardAfterHeader?.(event, url))}
         <Checklist event={event} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
         {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
@@ -212,11 +211,10 @@ export function HostEventPage({ event, stats, pending, held, reported, hasPhotos
         <div class="cover-grid" id="cover-grid"></div>
       </dialog>
       <QrSheet event={event} />
-      <UpgradeSheet event={event} openOnLoad={openUpgrade} />
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {pending.length ? <ReviewSheet event={event} /> : null}
       {pending.length ? <ReviewDeleteSheet event={event} /> : null}
-      {parts.map((part) => part.sheet?.(event))}
+      {parts.map((part) => part.sheet?.(event, url))}
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>
   );
