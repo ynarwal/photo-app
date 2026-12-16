@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
-import { emailBody, EMAIL_PATTERN, FROM_ADDRESS } from "../../core/email";
+import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-session";
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
@@ -48,22 +48,17 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   const next = returnPath(form.get("next"));
   const nextParam = next === AFTER_SIGN_IN ? "" : `&next=${encodeURIComponent(next)}`;
   const link = `${new URL(request.url).origin}/login/verify?token=${token}${nextParam}`;
-  const sent = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: email,
-      subject: "Your sign-in link",
-      ...emailBody({
-        preheader: "Your sign-in link, valid for 15 minutes",
-        paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
-        button: { label: "Sign in", url: link },
-        code: { intro: "Or type this code where you asked for the link:", digits: code },
-      }),
+  const sent = await sendEmail(env, "sign-in", {
+    to: email,
+    subject: "Your sign-in link",
+    ...emailBody({
+      preheader: "Your sign-in link, valid for 15 minutes",
+      paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
+      button: { label: "Sign in", url: link },
+      code: { intro: "Or type this code where you asked for the link:", digits: code },
     }),
   });
-  if (!sent.ok) {
+  if (!sent) {
     if (isPopup) return popupReply(502, "We couldn’t send the email. Please try again.");
     return signInMessage("Sign in", "We couldn’t send the email. Please try again.", "Try again", 502);
   }

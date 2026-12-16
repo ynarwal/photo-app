@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { INVITE_COOKIE, inviteLinkGate } from "../../core/access";
-import { EMAIL_PATTERN, FROM_ADDRESS, emailBody } from "../../core/email";
+import { EMAIL_PATTERN, emailBody, sendEmail } from "../../core/email";
 import { SHARE_ORIGIN, badRequest, notFound } from "../../core/html";
 import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
@@ -38,24 +38,19 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return redirect(`/host/events/${event.id}`);
 }
 
-function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, guestEmail: string, inviteToken: string): Promise<Response> {
+function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, guestEmail: string, inviteToken: string): Promise<boolean> {
   const eventName = event.name;
   const link = `${SHARE_ORIGIN}/i/${inviteToken}`;
   const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
-  return fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({
-      from: FROM_ADDRESS,
-      to: guestEmail,
-      subject: `You’re invited to ${eventName}`,
-      ...emailBody({
-        preheader: `Open the link to add your photos to ${eventName}`,
-        eventName,
-        wrapper: event.wrapper,
-        paragraphs: [intro, "This link is only for you. Please don’t share it."],
-        button: { label: "Open the event", url: link },
-      }),
+  return sendEmail(env, "invite", {
+    to: guestEmail,
+    subject: `You’re invited to ${eventName}`,
+    ...emailBody({
+      preheader: `Open the link to add your photos to ${eventName}`,
+      eventName,
+      wrapper: event.wrapper,
+      paragraphs: [intro, "This link is only for you. Please don’t share it."],
+      button: { label: "Open the event", url: link },
     }),
   });
 }
@@ -67,7 +62,7 @@ async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise
   if (!isValidEmail) return badRequest("Enter a valid email address.");
   const inviteToken = await inviteGuest(env, event.id, guestEmail);
   const sent = await sendInviteEmail(env, event, guestEmail, inviteToken);
-  if (!sent.ok) return badRequest("We couldn’t send the invitation. Please try again.", 502);
+  if (!sent) return badRequest("We couldn’t send the invitation. Please try again.", 502);
   return redirect(`/host/events/${event.id}`);
 }
 
@@ -93,6 +88,6 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const inviteToken = await findInviteToken(env, event.id, guestEmail);
-  if (inviteToken !== null) await sendInviteEmail(env, event, guestEmail, inviteToken).catch(() => null);
+  if (inviteToken !== null) await sendInviteEmail(env, event, guestEmail, inviteToken).catch(() => false);
   return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.");
 }

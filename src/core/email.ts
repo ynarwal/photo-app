@@ -79,3 +79,48 @@ export function emailBody(content: EmailContent): { text: string; html: string }
 
 export const FROM_ADDRESS = "photos@ynarwal.com";
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Too short drops real sends; Resend usually answers in well under a second.
+export const EMAIL_TIMEOUT_MS = 10_000;
+
+export type EmailKind =
+  | "sign-in"
+  | "invite"
+  | "download-link"
+  | "expiry-warning"
+  | "digest"
+  | "recap"
+  | "host-summary"
+  | "guest-limit";
+
+export type EmailMessage = {
+  to: string;
+  subject: string;
+  text: string;
+  html?: string;
+  headers?: Record<string, string>;
+};
+
+// Returns false when Resend says no or doesn't answer in time. Any other error is logged and thrown,
+// so each caller keeps its own policy. The log has the kind and status only, never the address.
+export async function sendEmail(env: Env, kind: EmailKind, message: EmailMessage, timeoutMs = EMAIL_TIMEOUT_MS): Promise<boolean> {
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({ from: FROM_ADDRESS, ...message }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.ok) return true;
+    console.error(`email ${kind} failed: status ${response.status}`);
+    return false;
+  } catch (error) {
+    const isTimeout = error instanceof Error && error.name === "TimeoutError";
+    if (isTimeout) {
+      console.error(`email ${kind} failed: timed out after ${timeoutMs} ms`);
+      return false;
+    }
+    console.error(`email ${kind} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    throw error;
+  }
+}
