@@ -22,6 +22,21 @@ function shot(page: Page, name: string, scheme: string, masked = DYNAMIC) {
   });
 }
 
+// The landing page is long, so each section is its own shot: a copy change moves only its own image.
+const LANDING_SECTIONS = { hero: ".landing .hero", how: "section.how", pricing: "section.pricing", footer: "body > footer" };
+
+async function shotLandingSections(page: Page, scheme: string) {
+  // The sticky bar appears once the hero scrolls away and would cover the lower sections.
+  await page.addStyleTag({ content: ".sticky-bar { display: none !important; }" });
+  for (const [name, selector] of Object.entries(LANDING_SECTIONS)) {
+    await expect(page.locator(selector)).toHaveScreenshot(`landing-${name}-${scheme}.png`, {
+      animations: "disabled",
+      mask: DYNAMIC.map((masked) => page.locator(masked)),
+      maxDiffPixelRatio: 0.002,
+    });
+  }
+}
+
 for (const scheme of ["light", "dark"] as const) {
   test(`key pages match their snapshots in ${scheme} mode`, async ({ browser }) => {
     const token = randomBytes(32).toString("hex");
@@ -31,10 +46,10 @@ for (const scheme of ["light", "dark"] as const) {
     const context = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
 
     const anon = await context.newPage();
-    // A full-page shot never scrolls, so sections that fade in on scroll would stay hidden.
+    // Sections fade in on scroll; with reduced motion they are shown at once and never mid-fade.
     await anon.emulateMedia({ reducedMotion: "reduce" });
     await anon.goto("/");
-    await shot(anon, "landing", scheme);
+    await shotLandingSections(anon, scheme);
     await anon.emulateMedia({ reducedMotion: null });
     await anon.goto("/login");
     await shot(anon, "login", scheme);
