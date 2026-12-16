@@ -12,17 +12,19 @@ export type HostEventPageParts = {
   sheet?: (event: OwnedEvent) => Child;
 };
 
-export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean };
+export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean };
 
 export type EventPageSpots = {
+  logo?: Child;
   tab?: Child;
   strip?: Child;
 };
 
 export type EventPageParts = {
-  css?: string;
+  cssBeforeStylesheet?: string;
+  cssAfterStylesheet?: string;
   section?: (event: OpenEvent, isHost: boolean) => Child;
-  load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots };
+  load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots } | null;
 };
 
 export type Announcements = {

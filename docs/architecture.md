@@ -65,9 +65,9 @@ hostEventPage: {
 
 `src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's routes. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why the band colour (`wrapper`) sits before messages in the registry, out of name order: its styles and sheet come before messages' on the page. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
 
-The guest event page takes parts the same way, from `eventPage`. `css` joins the page's inline styles in its own `<style>` in the head, before the stylesheet, so a shared rule still wins a tie with it. `section` is placed below the photos and before the digest form. It takes the `OpenEvent` and whether the viewer is the host, and returns nothing when the feature has nothing to show there.
+The guest event page takes parts the same way, from `eventPage`. Its styles have two places, named for where they land. `cssBeforeStylesheet` joins the page's inline styles in their own `<style>` in the head, before the stylesheet, so a shared rule still wins a tie with it. `cssAfterStylesheet` goes in the `<style>` after the stylesheet, so it wins a tie with a shared rule. `section` is placed below the photos and before the digest form. It takes the `OpenEvent` and whether the viewer is the host, and returns nothing when the feature has nothing to show there.
 
-A part that needs data sets `load`. The page reads all its data in one `env.DB.batch`, so a part never runs a query itself. `load` gets the env and an `EventPageViewer`: the event, whether the viewer is the host, their guest id, and whether they see every guest's photos. It returns one statement, which the page adds to the end of its batch, and a `render` function. When the batch is back, the page calls `render` with that statement's result, and it returns the spots to fill: `tab`, a button after the album tabs, and `strip`, placed below the band and cover and above the reveal band. A spot left out shows nothing, and the row of tabs shows whenever a part adds one. The feature's `queries.ts` builds the statement and turns the result into the feature's own types, so the page never sees the rows. Neither `load` nor `render` is async, so the page waits on nothing but its one batch.
+A part that needs data sets `load`. The page reads all its data in one `env.DB.batch`, so a part never runs a query itself. `load` gets the env and an `EventPageViewer`: the event, whether the viewer is the host, their guest id, whether they see every guest's photos, and whether the event has revealed everyone's photos yet. The page decides that once, so a part never reads the clock itself and the grid and the parts always agree. `load` returns null when the part has nothing to show, and the batch then carries nothing for it. Otherwise it returns one statement, which the page adds to the end of its batch, and a `render` function. When the batch is back, the page calls `render` with that statement's result, and it returns the spots to fill: `logo`, first in the band above the event's name, which also gives the band its `has-logo` class, `tab`, a button after the album tabs, and `strip`, placed below the band and cover and above the toolbar. A spot left out shows nothing, and the row of tabs shows whenever a part adds one. The feature's `queries.ts` builds the statement and turns the result into the feature's own types, so the page never sees the rows. Neither `load` nor `render` is async, so the page waits on nothing but its one batch.
 
 The guestbook is the example. One function, `hasGuestbook`, decides that a paid event that isn't just-me has a guestbook, and both its section and its tab use it:
 
@@ -81,9 +81,9 @@ eventPage: {
 },
 ```
 
-The challenges feature adds its strip the same way, with its styles in `css`.
+The challenges feature adds its strip the same way, with its styles in `cssBeforeStylesheet`. The reveal band is a strip too, and comes after the challenges strip because reveal comes later in the registry. The logo feature fills `logo` with the event's logo. Both put their styles in `cssAfterStylesheet`. The page still counts other guests' photos for its own empty state, so reveal reads the same count with its own statement rather than sharing the page's. Reveal loads only while `revealed` is false, and the logo only for a paid event, since a free event can't have one.
 
-`src/index.ts` collects the parts into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `tabs`, `strips` and `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. `guestEvent` in the page's `routes.tsx`, which `test/event-page-round-trips.test.ts` calls outside the gates to count D1 round trips, can't reach `c.var`, so it takes the parts as an argument, and the test passes the challenges and guestbook parts. The sample event at `/demo` has no `OpenEvent`, so it renders only the parts' `css`.
+`src/index.ts` collects the parts into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `logos`, `tabs`, `strips` and `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. `guestEvent` in the page's `routes.tsx`, which `test/event-page-round-trips.test.ts` calls outside the gates to count D1 round trips, can't reach `c.var`, so it takes the parts as an argument, and the test passes the parts that load data: challenges, guestbook, logo and reveal. The sample event at `/demo` has no `OpenEvent`, so it renders only the parts' styles.
 
 ### How an announcement is declared and reacted to
 
@@ -133,12 +133,14 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 
 ### EventPageParts
 
-- `css`: rules for the guest event page, inline in its head.
+- `cssBeforeStylesheet`: rules for the guest event page, inline in its head before the stylesheet.
+- `cssAfterStylesheet`: rules for the guest event page, inline in its head after the stylesheet.
 - `section`: a section of the guest event page.
-- `load`: a statement for the page's one D1 batch, and what to show from its result.
+- `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
 
 ### EventPageSpots
 
+- `logo`: a logo at the top of the band, above the event's name.
 - `tab`: a tab after the album tabs.
 - `strip`: a strip below the band and cover.
 

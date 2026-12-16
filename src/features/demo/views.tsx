@@ -1,7 +1,7 @@
 import { DAY_MS, type EventRow } from "../../core/event";
 import { trusted } from "../../core/html";
 import { renderPage } from "../../core/layout";
-import { EventDocument, type PageProps, type PhotoRow } from "../event-page";
+import { EventDocument, type PageProps, type PartsCss, type PhotoRow } from "../event-page";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { SAMPLE_PHOTOS } from "./sample-photos";
@@ -117,15 +117,14 @@ function demoEndBar(makeHref: string): string {
 
 const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; font-weight: 700; } #demo-end p { margin: 0; } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
 
-export type DemoView = { sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; partsCss: string };
+export type DemoView = { sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; css: PartsCss };
 
-export async function demoDocument({ sort, by, mine, isSignedIn, partsCss }: DemoView): Promise<Response> {
+export async function demoDocument({ sort, by, mine, isSignedIn, css }: DemoView): Promise<Response> {
   const event = sampleEvent();
   const photoRowsList = photoRows(sort, by, mine);
   const props: PageProps = {
     event,
     name: DEMO_GUEST,
-    logo: null,
     isHost: false,
     isPreview: false,
     sort,
@@ -139,9 +138,10 @@ export async function demoDocument({ sort, by, mine, isSignedIn, partsCss }: Dem
     faces: { enabled: false, opted: false },
     viewOnly: false,
     shareable: false,
-    reveal: null,
+    hasHiddenPhotos: false,
     hasPendingOthers: false,
     download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },
+    logos: [],
     tabs: [],
     strips: [],
     sections: [],
@@ -150,7 +150,7 @@ export async function demoDocument({ sort, by, mine, isSignedIn, partsCss }: Dem
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
     cursor: "",
   };
-  const page = await (await renderPage(<EventDocument p={props} partsCss={partsCss} />)).text();
+  const page = await (await renderPage(<EventDocument p={props} css={css} />)).text();
   const makeHref = isSignedIn ? "/host/new" : "/login";
   const withDemo = page
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)

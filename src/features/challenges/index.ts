@@ -11,7 +11,7 @@ export const challenges: Feature = {
   basePath: HOST_EVENT_BASE_PATH,
   routes,
   eventPage: {
-    css: CHALLENGE_STRIP_CSS,
+    cssBeforeStylesheet: CHALLENGE_STRIP_CSS,
     load: (env, { event, isHost, guestId, seesEveryone }) => ({
       statement: challengesStatement(env, event.id, guestId, seesEveryone),
       render: (result) => {
