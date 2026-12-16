@@ -1,4 +1,5 @@
 import type { AlbumsRow, CommentsRow, LikesRow, PhotosRow } from "../../core/db-rows.generated";
+import { PHOTO_TABLES } from "../../core/photos";
 
 export async function saveAlbum(env: Env, eventId: number, name: string): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
@@ -123,15 +124,13 @@ export async function dropUploaderClaim(env: Env, eventId: number, photoId: stri
 }
 
 export async function deletePhotoAndFiles(env: Env, eventId: number, photoId: string): Promise<boolean> {
-  const [, , , , , deleted] = await env.DB.batch([
-    env.DB.prepare("UPDATE events SET cover_photo_id = NULL WHERE id = ? AND cover_photo_id = ?").bind(eventId, photoId),
-    env.DB.prepare("DELETE FROM photo_reports WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(photoId, eventId),
-    env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(photoId, eventId),
-    env.DB.prepare("DELETE FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(photoId, eventId),
-    env.DB.prepare("DELETE FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)").bind(photoId, eventId),
-    env.DB.prepare("DELETE FROM photos WHERE id = ? AND event_id = ?").bind(photoId, eventId),
-  ]);
-  if (deleted!.meta.changes === 0) return false;
+  const statements = [
+    "UPDATE events SET cover_photo_id = NULL WHERE cover_photo_id = ? AND id = ?",
+    ...PHOTO_TABLES.map((table) => `DELETE FROM ${table} WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)`),
+    "DELETE FROM photos WHERE id = ? AND event_id = ?",
+  ];
+  const results = await env.DB.batch(statements.map((sql) => env.DB.prepare(sql).bind(photoId, eventId)));
+  if (results.at(-1)!.meta.changes === 0) return false;
   await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`]);
   return true;
 }
