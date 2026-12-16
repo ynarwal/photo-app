@@ -13,6 +13,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  nightly:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: health
+        run: |
+          finished_at=$(curl -fsS --retry 3 https://photos.ynarwal.com/health | jq -r '.nightly_finished_at // empty')
+          if [ -z "$finished_at" ]; then
+            echo "::error::/health reported no nightly_finished_at."; exit 1
+          fi
+          age_hours=$(( ($(date +%s) * 1000 - finished_at) / 3600000 ))
+          echo "The nightly jobs last finished $age_hours hours ago."
+          if [ "$age_hours" -lt 26 ]; then exit 0; fi
+          echo "stalled_since=$(date -u -d "@$((finished_at / 1000))" '+%Y-%m-%d %H:%M UTC')" >> "$GITHUB_OUTPUT"
+
+      - id: app
+        if: steps.health.outputs.stalled_since
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - if: steps.health.outputs.stalled_since
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          STALLED_SINCE: ${{ steps.health.outputs.stalled_since }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          open_titles=$(gh issue list --repo "$REPO" --state open --limit 1000 --json title --jq '.[].title')
+          if grep -q '^Nightly jobs have not finished since ' <<<"$open_titles"; then echo "Already open."; exit 0; fi
+          title="Nightly jobs have not finished since $STALLED_SINCE"
+          body=$(printf 'Production `/health` says the nightly jobs last finished at %s, more than 26 hours ago. Until they finish, expired events are not deleted and no expiry, digest, recap or summary emails go out.\n\nA run that throws leaves the time unchanged, so look for `nightly ... failed` lines in the Worker logs around 03:00 UTC, find the job that fails and fix it.\n\nRun: %s' "$STALLED_SINCE" "$RUN_URL")
+          gh issue create --repo "$REPO" --title "$title" --body "$body" --label ready
+          echo "Created: $title"
+
   shard:
     runs-on: ubuntu-latest
     timeout-minutes: 30
