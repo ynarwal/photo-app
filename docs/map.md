@@ -67,10 +67,10 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
 - `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet.
-- `src/features/invites/index.ts`: the invites feature: its routes, and the invite list the host event page shows in its "Who can join" sheet.
+- `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and the invite list the host event page shows in its "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch.
-- `src/features/invites/views.tsx`: the host's invite form and list, and the page that says the link was emailed.
+- `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.

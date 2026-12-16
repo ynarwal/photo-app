@@ -60,9 +60,6 @@ figure[data-pending] { position: relative; }
 figure[data-pending] button.open img { opacity: 0.5; }
 small.pending { position: absolute; bottom: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: var(--print-white); pointer-events: none; }
 small.pending svg { width: 18px; height: 18px; }
-.invited { list-style: none; margin: 8px 0 0; padding: 0; }
-.invited li { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
-.invited span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
 .pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
 .pending-photo span { flex: 1 1 calc(100% - 64px); min-width: 0; }
