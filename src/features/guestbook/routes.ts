@@ -43,7 +43,7 @@ async function findAuthor(request: Request, env: Env, event: OpenEvent): Promise
 }
 
 async function created(emit: Emit, author: Author, message: Message): Promise<Response> {
-  if (author.guestId) await emit("guestContributed", { eventId: author.event.id });
+  if (author.guestId) emit("guestContributed", { eventId: author.event.id });
   const response = Response.json(message, { status: 201 });
   if (author.setCookie) response.headers.append("set-cookie", author.setCookie);
   return response;

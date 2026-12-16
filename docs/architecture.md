@@ -99,7 +99,7 @@ on: {
 },
 ```
 
-`src/index.ts` collects every feature's `on` into `REACTIONS`, and the `emit` that middleware puts on `c.var` runs each reaction in registry order and waits for it, so reactions finish before the response goes back, and one that throws fails the request. An announcement returns nothing, so when the caller needs an answer it calls the other feature directly: a new photo still calls `countUploader` from plans, which sends the limit emails itself, because the upload needs to know whether the photo is shown or held. Add a name to `Announcements` only when a feature has something to announce and another reacts to it.
+`src/index.ts` collects every feature's `on` into `REACTIONS`, and the `emit` that middleware puts on `c.var` hands each reaction to `c.executionCtx.waitUntil` and returns at once, so reactions run after the response goes back, and one that throws is logged and never fails the request. A test that checks what a reaction did calls the app with `createExecutionContext` and waits with `waitOnExecutionContext` from `cloudflare:test`, as `test/plans.test.ts` does. An announcement returns nothing, so when the caller needs an answer it calls the other feature directly: a new photo still calls `countUploader` from plans, because the upload needs to know whether the photo is shown or held. When it says a limit email may be due, the upload hands `emailHostAtLimits` to `waitUntil` the same way. Add a name to `Announcements` only when a feature has something to announce and another reacts to it.
 
 ## Browser code
 

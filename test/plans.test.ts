@@ -1,8 +1,15 @@
-import { env } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { runExpiry } from "../src/index";
+import { app, runExpiry } from "../src/index";
 import { plans } from "../src/features/plans";
+
+// Waits for the work the Worker hands to waitUntil, such as the limit emails, before returning the response.
+async function fetchAndWait(url: string, init: RequestInit, workerEnv: Env = env): Promise<Response> {
+  const ctx = createExecutionContext();
+  const response = await app.fetch(new Request(url, init), workerEnv, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
+}
 
 let sent: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
 beforeEach(() => {
@@ -33,7 +40,7 @@ async function signIn(email: string) {
 
 async function createEvent(email: string) {
   const host = await signIn(email);
-  const created = await exports.default.fetch(`${ORIGIN}/host`, {
+  const created = await fetchAndWait(`${ORIGIN}/host`, {
     method: "POST",
     redirect: "manual",
     headers: { cookie: host, "content-type": "application/x-www-form-urlencoded" },
@@ -48,15 +55,15 @@ function guest(token: string, name: string) {
   return `guest_name=${name}; guest_id_${token}=${crypto.randomUUID()}`;
 }
 
-function upload(token: string, cookie: string, bytes = new Uint8Array(10 + ++count)) {
+function upload(token: string, cookie: string, bytes = new Uint8Array(10 + ++count), workerEnv: Env = env) {
   const body = new FormData();
   body.append("original", new File([bytes], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File([new Uint8Array(5)], "t.jpg", { type: "image/jpeg" }));
-  return exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
+  return fetchAndWait(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } }, workerEnv);
 }
 
 function postNote(token: string, cookie: string) {
-  return exports.default.fetch(`${ORIGIN}/e/${token}/guestbook`, {
+  return fetchAndWait(`${ORIGIN}/e/${token}/guestbook`, {
     method: "POST",
     headers: { cookie, "content-type": "application/json" },
     body: JSON.stringify({ body: "Congratulations!" }),
@@ -64,7 +71,7 @@ function postNote(token: string, cookie: string) {
 }
 
 async function planText(id: number, host: string) {
-  const body = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+  const body = await (await fetchAndWait(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
   return /<span class="guest-count">([^<]*)<\/span>/.exec(body)![1];
 }
 
@@ -82,7 +89,7 @@ describe("event plans", () => {
     expect((await upload(token, ann)).status).toBe(201);
     expect((await upload(token, ann)).status).toBe(201);
     expect((await upload(token, guest(token, "Bob"))).status).toBe(201);
-    expect((await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: guest(token, "Cat") } })).status).toBe(200);
+    expect((await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: guest(token, "Cat") } })).status).toBe(200);
     expect((await upload(token, host)).status).toBe(201);
     expect(await planText(id, host)).toBe("Free · 2 of 10 guests");
     await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
@@ -103,7 +110,7 @@ describe("event plans", () => {
     const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7]);
     expect((await upload(token, host, bytes)).status).toBe(201);
     const sha = await hash(String.fromCharCode(...bytes));
-    const claimed = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/known`, {
+    const claimed = await fetchAndWait(`${ORIGIN}/e/${token}/photos/known`, {
       method: "POST",
       headers: { cookie: guest(token, "Eve"), "content-type": "application/json" },
       body: JSON.stringify({ hash: sha }),
@@ -118,7 +125,7 @@ describe("event plans", () => {
     const note = await postNote(token, "guest_name=Fay");
     expect(note.status).toBe(201);
     expect(note.headers.get("set-cookie")).toContain(`guest_id_${token}=`);
-    const voice = await exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/voice?duration=5`, {
+    const voice = await fetchAndWait(`${ORIGIN}/e/${token}/guestbook/voice?duration=5`, {
       method: "POST",
       headers: { cookie: guest(token, "Gus"), "content-type": "audio/webm" },
       body: WEBM,
@@ -152,7 +159,7 @@ describe("event plans", () => {
     const early = firstTen[0]!;
     const laterId = ((await (await upload(token, early)).json()) as { id: string }).id;
 
-    const get = (path: string, cookie: string) => exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } });
+    const get = (path: string, cookie: string) => fetchAndWait(`${ORIGIN}${path}`, { headers: { cookie } });
     const page = async (cookie: string) => (await get(`/e/${token}`, cookie)).text();
     expect(await page(late)).toContain(heldId);
     expect(await page(early)).not.toContain(heldId);
@@ -184,7 +191,7 @@ describe("event plans", () => {
     const guests = Array.from({ length: 11 }, (_, i) => guest(token, `Old${i}`));
     const ids: string[] = [];
     for (const cookie of guests) ids.push(((await (await upload(token, cookie)).json()) as { id: string }).id);
-    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: guests[0]! } })).text();
+    const page = await (await fetchAndWait(`${ORIGIN}/e/${token}`, { headers: { cookie: guests[0]! } })).text();
     for (const photoId of ids) expect(page).toContain(photoId);
   });
 
@@ -298,7 +305,7 @@ describe("event plans", () => {
         env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `known-${i}`, Date.now()),
       ),
     );
-    const claimed = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/known`, {
+    const claimed = await fetchAndWait(`${ORIGIN}/e/${token}/photos/known`, {
       method: "POST",
       headers: { cookie: guest(token, "Kit"), "content-type": "application/json" },
       body: JSON.stringify({ hash: await hash(String.fromCharCode(...bytes)) }),
@@ -323,6 +330,26 @@ describe("event plans", () => {
     sent.mockRejectedValue(new Error("offline"));
     const { token } = await createEvent("plans-email-fails@example.com");
     for (let i = 0; i < 8; i++) expect((await upload(token, guest(token, `Fail${i}`))).status).toBe(201);
+  });
+
+  it("keeps the guest's upload when claiming the limit email throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { id, token } = await createEvent("plans-claim-throws@example.com");
+    const claimsFail = new Proxy(env.DB, {
+      get(target, property) {
+        const prepare = (sql: string) => {
+          if (sql.includes("limit_emailed")) throw new Error("claim failed");
+          return target.prepare(sql);
+        };
+        if (property === "prepare") return prepare;
+        const value = Reflect.get(target, property);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    expect((await upload(token, guest(token, "Throws"), undefined, { ...env, DB: claimsFail })).status).toBe(201);
+    const photos = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(id).first<{ n: number }>();
+    expect(photos!.n).toBe(1);
+    expect(log).toHaveBeenCalledWith("limit emails failed: claim failed");
   });
 
   it("sends the past-limit email on the next contribution when the first send fails", async () => {
