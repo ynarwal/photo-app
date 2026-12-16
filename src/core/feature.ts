@@ -12,8 +12,17 @@ export type HostEventPageParts = {
   sheet?: (event: OwnedEvent) => Child;
 };
 
+export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean };
+
+export type EventPageSpots = {
+  tab?: Child;
+  strip?: Child;
+};
+
 export type EventPageParts = {
+  css?: string;
   section?: (event: OpenEvent, isHost: boolean) => Child;
+  load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots };
 };
 
 export type Announcements = {

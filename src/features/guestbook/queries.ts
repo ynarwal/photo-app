@@ -17,6 +17,17 @@ function toMessage(row: MessageRow): Message {
   return { ...base, kind: "note", body: row.body ?? "" };
 }
 
+export function messageCountStatement(env: Env, eventId: number): D1PreparedStatement {
+  return env.DB.prepare("SELECT COUNT(*) AS n FROM guestbook WHERE event_id = ?").bind(eventId);
+}
+
+export function messageCount(result: D1Result): number {
+  const row = result.results[0];
+  const count = typeof row === "object" && row !== null && "n" in row ? row.n : null;
+  if (typeof count !== "number") throw new Error("The guestbook's message count row has no count");
+  return count;
+}
+
 export async function loadMessages(env: Env, eventId: number): Promise<Message[]> {
   const rows = await env.DB.prepare(
     "SELECT id, guest_name, body, audio_type, duration_s, created_at FROM guestbook WHERE event_id = ? ORDER BY created_at DESC, rowid DESC",

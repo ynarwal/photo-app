@@ -117,9 +117,9 @@ function demoEndBar(makeHref: string): string {
 
 const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; font-weight: 700; } #demo-end p { margin: 0; } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
 
-export type DemoView = { sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean };
+export type DemoView = { sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; partsCss: string };
 
-export async function demoDocument({ sort, by, mine, isSignedIn }: DemoView): Promise<Response> {
+export async function demoDocument({ sort, by, mine, isSignedIn, partsCss }: DemoView): Promise<Response> {
   const event = sampleEvent();
   const photoRowsList = photoRows(sort, by, mine);
   const props: PageProps = {
@@ -138,20 +138,19 @@ export async function demoDocument({ sort, by, mine, isSignedIn }: DemoView): Pr
     welcome: { note: SAMPLE_NOTE, signature: null, cover: null },
     faces: { enabled: false, opted: false },
     viewOnly: false,
-    guestbook: false,
-    guestbookCount: 0,
     shareable: false,
-    challenges: [],
     reveal: null,
     hasPendingOthers: false,
     download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },
+    tabs: [],
+    strips: [],
     sections: [],
     total: photoRowsList.length,
     ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
     cursor: "",
   };
-  const page = await (await renderPage(<EventDocument p={props} />)).text();
+  const page = await (await renderPage(<EventDocument p={props} partsCss={partsCss} />)).text();
   const makeHref = isSignedIn ? "/host/new" : "/login";
   const withDemo = page
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)

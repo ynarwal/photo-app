@@ -1,10 +1,10 @@
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import type { AppEnv, EventPageParts } from "../../core/feature";
+import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie, hasPaidFeatures } from "../../core/event";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -31,12 +31,12 @@ async function withServerTiming(respond: () => Promise<Response>): Promise<Respo
   return response;
 }
 
-// The page and the name form for a token as sent, outside the gates and without page parts; test/event-page-round-trips.test.ts counts its D1 round trips.
-export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {
+// The page and the name form for a token as sent, outside the gates; test/event-page-round-trips.test.ts counts its D1 round trips.
+export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean, parts: EventPageParts[]): Promise<Response> {
   return withServerTiming(async () => {
     const event = await findEvent(token, env);
     if (!event) return notFound();
-    return isNameSubmit ? submitName(request, env, event) : showEvent(request, env, event, []);
+    return isNameSubmit ? submitName(request, env, event) : showEvent(request, env, event, parts);
   });
 }
 
@@ -80,14 +80,22 @@ async function arrivedTiles(event: OpenEvent, name: string, isHost: boolean, env
 
 function eventPage(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
   const body = eventBody(event, parts, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
-  return streamPage((children) => <EventShell event={event}>{children}</EventShell>, body);
+  const partsCss = parts.map((part) => part.css ?? "").join("");
+  return streamPage((children) => <EventShell event={event} partsCss={partsCss}>{children}</EventShell>, body);
 }
 
 async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
   const isCounted = !isHost && !isPreview;
-  const data = await loadPage(env, event, name, gid, isCounted, everyone, sort, by, mine);
+  const viewer: EventPageViewer = { event, isHost, guestId: gid, seesEveryone: everyone };
+  const loads = parts.flatMap((part) => part.load?.(env, viewer) ?? []);
+  const data = await loadPage(env, event, name, gid, isCounted, everyone, sort, by, mine, loads.map((load) => load.statement));
+  const spots = loads.map((load, index) => {
+    const result = data.partResults[index];
+    if (!result) throw new Error("D1 batch returned fewer results than statements");
+    return load.render(result);
+  });
   const welcome = data.welcome;
   const props: PageProps = {
     event,
@@ -104,18 +112,17 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
     hasHighlights: data.meta.highlights === 1,
     cursor: nextCursor(sort, data.photos, PAGE_SIZE),
     albums: data.albums,
-    challenges: data.challenges,
     uploaders: data.uploaders.map((u) => ({ name: u.guest_name, count: u.n })),
     eventDate: formatEventDate(event.event_date),
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
     faces: { enabled: data.faces?.enabled === 1, opted: data.faces?.opted === 1 },
     viewOnly: welcome?.just_me === 1 && !isHost,
-    guestbook: welcome?.just_me !== 1 && hasPaidFeatures(event.plan),
-    guestbookCount: welcome?.notes ?? 0,
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     reveal: revealed ? null : { reveal, othersCount: data.othersCount },
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
+    tabs: spots.flatMap((spot) => spot.tab ?? []),
+    strips: spots.flatMap((spot) => spot.strip ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),
   };
   return <EventBody p={props} />;

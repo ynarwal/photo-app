@@ -1,7 +1,6 @@
 import type { EventRow } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
-import { challengesStatement, type Challenge } from "../challenges";
 import { isRevealed, loadReveal } from "../../core/reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { PAGE_SIZE, type AlbumRow, type Cursor, type PageMeta, type PageRow, type Sort, type Tab } from "./page";
@@ -73,7 +72,7 @@ export async function loadArrivedPhotos(env: Env, event: EventRow, name: string,
   return result.results;
 }
 
-export type WelcomeRow = { note: string | null; signature: string | null; cover: string | null; logo: string | null; just_me: number; shareable: number; notes: number };
+export type WelcomeRow = { note: string | null; signature: string | null; cover: string | null; logo: string | null; just_me: number; shareable: number };
 
 // Everything on the guest page besides the event itself, read in one round trip.
 export type PageData = {
@@ -83,16 +82,16 @@ export type PageData = {
   welcome: WelcomeRow | undefined;
   uploaders: { guest_name: string; n: number }[];
   albums: AlbumRow[];
-  challenges: Challenge[];
   othersCount: number;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
   ownCount: number;
+  partResults: D1Result[];
 };
 
 // Also records that a guest opened the page; hosts and previews don't count.
-export async function loadPage(env: Env, event: EventRow, name: string, gid: string, isCounted: boolean, everyone: boolean, sort: Sort, by: string, mine: boolean): Promise<PageData> {
-  const [, faces, uploaders, photos, photoMeta, albums, welcome, challenges, others, pending, zipSize, own] = await env.DB.batch([
+export async function loadPage(env: Env, event: EventRow, name: string, gid: string, isCounted: boolean, everyone: boolean, sort: Sort, by: string, mine: boolean, partStatements: D1PreparedStatement[]): Promise<PageData> {
+  const [, faces, uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isCounted ? 0 : 1),
     env.DB.prepare(
       "SELECT faces_enabled AS enabled, EXISTS (SELECT 1 FROM face_optins WHERE event_id = events.id AND guest_id = ?) AS opted FROM events WHERE id = ?",
@@ -104,17 +103,17 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
     metaStatement(env, event, gid, everyone, by, mine, null),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
-      "SELECT welcome_note AS note, welcome_signature AS signature, logo, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT COUNT(*) FROM guestbook WHERE event_id = events.id) AS notes, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ((?1 = 1 AND held = 0) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
+      "SELECT welcome_note AS note, welcome_signature AS signature, logo, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1 AND ((?1 = 1 AND held = 0) OR guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))) AS cover FROM events WHERE id = ?3",
     ).bind(everyone ? 1 : 0, gid, event.id),
-    challengesStatement(env, event.id, gid, everyone),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND approved = 1 AND held = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)").bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
       "SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND approved = 1 AND ((?2 = 1 AND held = 0) OR guest_id = ?3 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?3))",
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
+    ...partStatements,
   ]);
-  if (!faces || !uploaders || !photos || !photoMeta || !albums || !welcome || !challenges || !others || !pending) {
+  if (!faces || !uploaders || !photos || !photoMeta || !albums || !welcome || !others || !pending) {
     throw new Error("D1 batch returned fewer results than statements");
   }
   return {
@@ -124,11 +123,11 @@ export async function loadPage(env: Env, event: EventRow, name: string, gid: str
     welcome: welcome.results[0] as WelcomeRow | undefined,
     uploaders: uploaders.results as { guest_name: string; n: number }[],
     albums: albums.results as AlbumRow[],
-    challenges: challenges.results as Challenge[],
     othersCount: (others.results[0] as { n: number }).n,
     hasPendingOthers: (pending.results[0] as { pending: number }).pending === 1,
     download: zipSize!.results[0] as { n: number; bytes: number },
     ownCount: (own!.results[0] as { n: number }).n,
+    partResults,
   };
 }
 

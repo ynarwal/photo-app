@@ -1,9 +1,13 @@
 import { EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { hasPaidFeatures } from "../../core/event";
+import type { OpenEvent } from "../../core/queries";
 import { guestbookEntries, routes } from "./routes";
-import { GUESTBOOK_CSS, Guestbook } from "./views";
+import { messageCount, messageCountStatement } from "./queries";
+import { GUESTBOOK_CSS, Guestbook, GuestbookTab } from "./views";
 
-export { GuestbookTab } from "./views";
+function hasGuestbook(event: OpenEvent): boolean {
+  return event.just_me !== 1 && hasPaidFeatures(event.plan);
+}
 
 export const guestbook: Feature = {
   name: "guestbook",
@@ -12,9 +16,10 @@ export const guestbook: Feature = {
   zipFiles: (env, event) => guestbookEntries(env, event, "guestbook/"),
   css: GUESTBOOK_CSS,
   eventPage: {
-    section: (event, isHost) => {
-      const hasGuestbook = event.just_me !== 1 && hasPaidFeatures(event.plan);
-      return hasGuestbook ? Guestbook({ token: event.share_token, isHost }) : null;
-    },
+    section: (event, isHost) => (hasGuestbook(event) ? Guestbook({ token: event.share_token, isHost }) : null),
+    load: (env, { event }) => ({
+      statement: messageCountStatement(env, event.id),
+      render: (result) => (hasGuestbook(event) ? { tab: GuestbookTab({ count: messageCount(result) }) } : {}),
+    }),
   },
 };

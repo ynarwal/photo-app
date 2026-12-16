@@ -1,6 +1,10 @@
 import { env } from "cloudflare:test";
 import { expect, it } from "vitest";
+import { challenges } from "../src/features/challenges";
 import { guestEvent } from "../src/features/event-page/routes";
+import { guestbook } from "../src/features/guestbook";
+
+const PARTS = [challenges, guestbook].flatMap((feature) => feature.eventPage ?? []);
 
 const MAX_ROUND_TRIPS = 3;
 
@@ -44,7 +48,7 @@ it("loads the guest event page in at most three D1 round trips", async () => {
   const counter = { trips: 0 };
   const countingEnv = { ...env, DB: countRoundTrips(env.DB, counter) } as Env;
   const request = new Request(`https://example.com/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
-  const response = await guestEvent(request, countingEnv, token, false);
+  const response = await guestEvent(request, countingEnv, token, false, PARTS);
 
   expect(response.status).toBe(200);
   expect(await response.text()).toContain("Trips");

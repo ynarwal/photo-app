@@ -1,6 +1,5 @@
 import type { Child } from "hono/jsx";
 import type { EventRow } from "../../core/event";
-import type { Challenge } from "../challenges";
 import type { Reveal } from "../../core/reveal";
 
 export const SORTS = ["newest", "oldest", "liked"] as const;
@@ -33,18 +32,17 @@ export type PageProps = {
   mine: boolean;
   photos: PhotoRow[];
   albums: AlbumRow[];
-  challenges: Challenge[];
   uploaders: { name: string; count: number }[];
   eventDate: string;
   welcome: { note: string | null; signature: string | null; cover: string | null };
   faces: { enabled: boolean; opted: boolean };
   viewOnly: boolean;
-  guestbook: boolean;
-  guestbookCount: number;
   shareable: boolean;
   reveal: { reveal: Reveal; othersCount: number } | null;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
+  tabs: Child[];
+  strips: Child[];
   sections: Child[];
   total: number;
   ownCount: number;

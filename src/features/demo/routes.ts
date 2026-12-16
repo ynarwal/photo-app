@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../../core/feature";
+import type { AppEnv, EventPageParts } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { SHARE_ORIGIN, notFound } from "../../core/html";
 import { COMMENT_MAX, SORTS } from "../event-page";
@@ -21,17 +21,18 @@ const SVG_HEADERS = {
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/demo", (c) => demoPage(c.req.raw, c.env));
+routes.get("/demo", (c) => demoPage(c.req.raw, c.env, c.var.eventPageParts));
 routes.all(`${DEMO_PATH_PREFIX}/*`, (c) => demoRoute(c.req.raw, c.env));
 
-async function demoPage(request: Request, env: Env): Promise<Response> {
+async function demoPage(request: Request, env: Env, parts: EventPageParts[]): Promise<Response> {
   const params = new URL(request.url).searchParams;
   if (params.get("fragment") === "1") return notFound();
   const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
   const by = SAMPLE_PHOTOS.some((p) => p.guest === params.get("by")) ? params.get("by")! : "";
   const mine = params.get("mine") === "1";
   const isSignedIn = (await sessionEmail(request, env)) !== null;
-  return demoDocument({ sort, by, mine, isSignedIn });
+  const partsCss = parts.map((part) => part.css ?? "").join("");
+  return demoDocument({ sort, by, mine, isSignedIn, partsCss });
 }
 
 async function photoFile(request: Request, env: Env, photo: SamplePhoto, kind: PhotoKind, download: boolean): Promise<Response> {
