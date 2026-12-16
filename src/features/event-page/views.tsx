@@ -7,7 +7,6 @@ import type { Child } from "hono/jsx";
 import { Layout, guestHead } from "../../core/layout";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
-import { CHALLENGE_STRIP_CSS, ChallengeStrip } from "../challenges";
 import { REVEAL_CSS, RevealBand } from "../reveal";
 import { BAND_LOGO_CSS } from "../logo";
 import { PAGE_SIZE, type PageProps } from "./page";
@@ -58,17 +57,17 @@ function HostQrSheet({ link }: { link: string }) {
 }
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
-export function EventShell({ event, children }: { event: EventRow; children?: Child }) {
+export function EventShell({ event, partsCss, children }: { event: EventRow; partsCss: string; children?: Child }) {
   return (
-    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS + BAND_LOGO_CSS} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style><style>{raw(styleText(CHALLENGE_STRIP_CSS))}</style></>}>
+    <Layout title={event.name} bodyClass="event" css={REVEAL_CSS + BAND_LOGO_CSS} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style>{partsCss ? <style>{raw(styleText(partsCss))}</style> : null}</>}>
       {children}
     </Layout>
   );
 }
 
-export function EventDocument({ p }: { p: PageProps }) {
+export function EventDocument({ p, partsCss }: { p: PageProps; partsCss: string }) {
   return (
-    <EventShell event={p.event}>
+    <EventShell event={p.event} partsCss={partsCss}>
       <EventBody p={p} />
     </EventShell>
   );
@@ -87,7 +86,7 @@ export function EventBody({ p }: { p: PageProps }) {
       {p.isPreview ? <PreviewBar event={event} /> : null}
       <Band event={event} logo={p.logo} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
-      {p.viewOnly || p.challenges.length === 0 ? null : <ChallengeStrip challenges={p.challenges} />}
+      {p.strips}
       {p.reveal ? <RevealBand reveal={p.reveal.reveal} isHost={isHost} viewOnly={p.viewOnly} othersCount={p.reveal.othersCount} /> : null}
       <Toolbar p={p} hasPhotos={hasPhotos} />
       <p id="highlights-note" class="hint" hidden>

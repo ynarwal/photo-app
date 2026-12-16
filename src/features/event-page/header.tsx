@@ -3,7 +3,6 @@ import { SORT_LABELS, type PageProps, type Sort } from "./page";
 import { trusted, photoCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
 import { daysLeft } from "../expiry";
-import { GuestbookTab } from "../guestbook";
 import { BandLogo } from "../logo";
 
 function counterDigits(n: number): string {
@@ -120,7 +119,7 @@ export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) 
   return (
     <>
       <div id="toolbar">
-        <nav id="tabs" aria-label="Photos" hidden={!hasPhotos && p.albums.length === 0 && !p.guestbook}>
+        <nav id="tabs" aria-label="Photos" hidden={!hasPhotos && p.albums.length === 0 && p.tabs.length === 0}>
           <button type="button" class="tab" data-album="" aria-pressed="true">
             All photos
           </button>
@@ -139,7 +138,7 @@ export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) 
               {a.name}
             </button>
           ))}
-          {p.guestbook ? <GuestbookTab count={p.guestbookCount} /> : null}
+          {p.tabs}
         </nav>
         <button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort" hidden={!showFilter}>
           {raw(FILTER_ICON)}

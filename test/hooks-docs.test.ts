@@ -4,11 +4,12 @@ const FEATURE_SOURCE = Object.values(import.meta.glob<string>("../src/core/featu
 const ARCHITECTURE = Object.values(import.meta.glob<string>("../docs/architecture.md", { query: "?raw", import: "default", eager: true }))[0]!;
 
 const NOT_HOOKS = ["name"];
-const TYPE_NAMES = ["Feature", "HostEventPageParts", "EventPageParts", "Announcements"];
+const TYPE_NAMES = ["Feature", "HostEventPageParts", "EventPageParts", "EventPageSpots", "Announcements"];
 
 function fieldsOf(source: string, typeName: string): string[] {
   const lines = source.split("\n");
   const start = lines.findIndex((line) => line.startsWith(`export type ${typeName} = `));
+  if (start === -1) return [];
   const end = lines.findIndex((line, index) => index > start && line.startsWith("};"));
   const fields = lines.slice(start + 1, end).flatMap((line) => /^ {2}(\w+)\??:/.exec(line)?.[1] ?? []);
   return typeName === "Feature" ? [...routeFields(source), ...fields] : fields;
@@ -81,6 +82,10 @@ describe("docs/architecture.md hooks", () => {
     expect(hooksInSource(FEATURE_SOURCE)).toContain("Feature.scheduled");
     expect(hooksInSource(FEATURE_SOURCE)).toContain("Feature.routes");
     expect(hooksInDocs(ARCHITECTURE).length).toBeGreaterThan(0);
+  });
+
+  it("finds every hook type in feature.ts", () => {
+    for (const typeName of TYPE_NAMES) expect(FEATURE_SOURCE).toContain(`export type ${typeName} = `);
   });
 
   it("has a line for every hook and only for hooks that exist", () => {

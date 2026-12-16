@@ -23,7 +23,7 @@ Features talk to each other through hooks, of two kinds. Contributions are thing
 
 The guestbook was the first feature to move out of the old flat files, so copy it. Its four server files are in `src/features/guestbook/`, and its browser code is in `client/` beside them (see Browser code below):
 
-- `index.ts` exports `guestbook`, a `Feature` with its name, `EVENT_BASE_PATH` as its base path, its routes, its `zipFiles` hook, its `css` and its section on the guest event page (see below). It also re-exports the Guestbook tab from `views.tsx`, because the guest event page, in its own feature, may import only this file.
+- `index.ts` exports `guestbook`, a `Feature` with its name, `EVENT_BASE_PATH` as its base path, its routes, its `zipFiles` hook, its `css`, and its section and tab on the guest event page (see below).
 - `routes.ts` is the Hono sub-app. Each route lists its gates and then a short handler that passes parsed values (the event, the request, a message id) to a plain function.
 - `queries.ts` holds every D1 and R2 call, and turns rows into precise types like `Note` and `Voice`.
 - `views.tsx` is the JSX, plus its styles and the note and voice limits it shows. `routes.ts` imports the limits from it, since a view may not import routes.
@@ -65,18 +65,25 @@ hostEventPage: {
 
 `src/index.ts` collects them into `HOST_EVENT_PAGE_PARTS`. Middleware puts that list on `c.var.hostEventPageParts` for the page's routes. The page places parts in `FEATURES` order, so a feature's line in the registry decides where it lands among others in the same spot. That is why the band colour (`wrapper`) sits before messages in the registry, out of name order: its styles and sheet come before messages' on the page. When a move needs a spot the page doesn't offer yet, add a field for it. A part only gets the event, so it can't run queries: the stats card isn't a part, because the page's header shows the same counts, so the page loads `eventStats` once and places the card itself. The print kit adds nothing, since the page only links to its routes.
 
-The guest event page takes parts the same way, from `eventPage`. Its one spot is `section`, placed below the photos and before the digest form. It takes the `OpenEvent` and whether the viewer is the host, and returns nothing when the feature has nothing to show there. The guestbook is the example: it shows its section only on a paid event that isn't just-me.
+The guest event page takes parts the same way, from `eventPage`. `css` joins the page's inline styles in its own `<style>` in the head, before the stylesheet, so a shared rule still wins a tie with it. `section` is placed below the photos and before the digest form. It takes the `OpenEvent` and whether the viewer is the host, and returns nothing when the feature has nothing to show there.
+
+A part that needs data sets `load`. The page reads all its data in one `env.DB.batch`, so a part never runs a query itself. `load` gets the env and an `EventPageViewer`: the event, whether the viewer is the host, their guest id, and whether they see every guest's photos. It returns one statement, which the page adds to the end of its batch, and a `render` function. When the batch is back, the page calls `render` with that statement's result, and it returns the spots to fill: `tab`, a button after the album tabs, and `strip`, placed below the band and cover and above the reveal band. A spot left out shows nothing, and the row of tabs shows whenever a part adds one. The feature's `queries.ts` builds the statement and turns the result into the feature's own types, so the page never sees the rows. Neither `load` nor `render` is async, so the page waits on nothing but its one batch.
+
+The guestbook is the example. One function, `hasGuestbook`, decides that a paid event that isn't just-me has a guestbook, and both its section and its tab use it:
 
 ```ts
 eventPage: {
-  section: (event, isHost) => {
-    const hasGuestbook = event.just_me !== 1 && hasPaidFeatures(event.plan);
-    return hasGuestbook ? Guestbook({ token: event.share_token, isHost }) : null;
-  },
+  section: (event, isHost) => (hasGuestbook(event) ? Guestbook({ token: event.share_token, isHost }) : null),
+  load: (env, { event }) => ({
+    statement: messageCountStatement(env, event.id),
+    render: (result) => (hasGuestbook(event) ? { tab: GuestbookTab({ count: messageCount(result) }) } : {}),
+  }),
 },
 ```
 
-`src/index.ts` collects them into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. The sample event at `/demo` has no `OpenEvent`, so it renders no parts. The Guestbook tab is still placed by the page itself, since its note count comes from the page's own query.
+The challenges feature adds its strip the same way, with its styles in `css`.
+
+`src/index.ts` collects the parts into `EVENT_PAGE_PARTS`, and middleware puts that list on `c.var.eventPageParts`. The page's route calls each part and hands the results to `EventBody` as `tabs`, `strips` and `sections`, because `views.tsx` may not import `OpenEvent` from `src/core/queries.ts`. `guestEvent` in the page's `routes.tsx`, which `test/event-page-round-trips.test.ts` calls outside the gates to count D1 round trips, can't reach `c.var`, so it takes the parts as an argument, and the test passes the challenges and guestbook parts. The sample event at `/demo` has no `OpenEvent`, so it renders only the parts' `css`.
 
 ### How an announcement is declared and reacted to
 
@@ -126,7 +133,14 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 
 ### EventPageParts
 
+- `css`: rules for the guest event page, inline in its head.
 - `section`: a section of the guest event page.
+- `load`: a statement for the page's one D1 batch, and what to show from its result.
+
+### EventPageSpots
+
+- `tab`: a tab after the album tabs.
+- `strip`: a strip below the band and cover.
 
 ### Announcements
 

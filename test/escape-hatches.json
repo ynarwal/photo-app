@@ -155,7 +155,7 @@
     "non-null-assertion": 3
   },
   "src/features/event-page/queries.ts": {
-    "as-cast": 13,
+    "as-cast": 12,
     "non-null-assertion": 4,
     "unchecked-d1-row": 2
   },
