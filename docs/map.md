@@ -153,6 +153,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
 - `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
+- `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.
 - `src/features/event-page/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
 - `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button.
 - `src/features/event-page/client/_wake-lock.ts`: keeps the screen awake while photos upload.
