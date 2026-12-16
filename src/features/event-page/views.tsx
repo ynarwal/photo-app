@@ -7,7 +7,6 @@ import type { Child } from "hono/jsx";
 import { Layout, guestHead } from "../../core/layout";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
-import { Guestbook } from "../guestbook";
 import { CHALLENGE_STRIP_CSS, ChallengeStrip } from "../challenges";
 import { REVEAL_CSS, RevealBand } from "../reveal";
 import { BAND_LOGO_CSS } from "../logo";
@@ -120,7 +119,7 @@ export function EventBody({ p }: { p: PageProps }) {
         </div>
       )}
       {isHost ? <HostQrSheet link={`${SHARE_ORIGIN}/e/${event.share_token}`} /> : null}
-      {p.guestbook ? <Guestbook token={event.share_token} isHost={isHost} /> : null}
+      {p.sections}
       <form id="digest" class="card" hidden>
         <label for="digest-email">Email me when new photos are added</label>
         <div class="row">

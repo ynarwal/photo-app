@@ -2,6 +2,8 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { runExpiry } from "../src/index";
+import { findEvent } from "../src/core/queries";
+import { guestbook } from "../src/features/guestbook";
 
 const ORIGIN = "https://example.com";
 const HOST = "gb-host@example.com";
@@ -30,6 +32,11 @@ async function makeEvent(options: { justMe?: boolean; expiresAt?: number } = {})
     .bind(HOST, token, Date.now(), options.expiresAt ?? Date.now() + 90 * 86400_000, options.justMe ? 1 : 0)
     .first<{ id: number }>();
   return { id: row!.id, token };
+}
+
+async function guestbookSection(token: string, isHost: boolean) {
+  const event = await findEvent(token, env);
+  return String(guestbook.eventPage?.section?.(event!, isHost) ?? "");
 }
 
 function postNote(token: string, body: unknown, cookie = "guest_name=Ann") {
@@ -170,6 +177,20 @@ describe("the event page", () => {
     const { token } = await makeEvent();
     const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: await hostCookie() } })).text();
     expect(page).toContain('id="gb-delete-sheet"');
+  });
+
+  it("is a part the guestbook adds below the photos, only on paid events that aren't just-me", async () => {
+    const paid = await makeEvent();
+    const free = await makeEvent();
+    await env.DB.prepare("UPDATE events SET plan = 'free' WHERE id = ?").bind(free.id).run();
+    const justMe = await makeEvent({ justMe: true });
+    const forGuest = await guestbookSection(paid.token, false);
+    expect(forGuest).toContain('<section id="guestbook"');
+    expect(forGuest).toContain(`data-token="${paid.token}" data-host="0"`);
+    expect(forGuest).not.toContain('id="gb-download"');
+    expect(await guestbookSection(paid.token, true)).toContain('id="gb-download"');
+    expect(await guestbookSection(free.token, false)).toBe("");
+    expect(await guestbookSection(justMe.token, false)).toBe("");
   });
 });
 

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import type { AppEnv } from "../../core/feature";
+import type { AppEnv, EventPageParts } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
@@ -18,7 +18,7 @@ import { hasFacesEnabled, loadArrivedPhotos, loadGridPage, loadJoinDetails, load
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/", eventGate(), (c) => withServerTiming(() => showEvent(c.req.raw, c.env, c.var.event)));
+routes.get("/", eventGate(), (c) => withServerTiming(() => showEvent(c.req.raw, c.env, c.var.event, c.var.eventPageParts)));
 routes.post("/name", eventGate(), (c) => withServerTiming(() => submitName(c.req.raw, c.env, c.var.event)));
 routes.get("/manifest.webmanifest", eventGate({ password: false }), (c) => eventManifest(c.var.event));
 routes.post("/faces", eventGate(), (c) => setGuestFaces(c.req.raw, c.env, c.var.event));
@@ -31,12 +31,12 @@ async function withServerTiming(respond: () => Promise<Response>): Promise<Respo
   return response;
 }
 
-// The page and the name form for a token as sent, outside the gates; test/event-page-round-trips.test.ts counts its D1 round trips.
+// The page and the name form for a token as sent, outside the gates and without page parts; test/event-page-round-trips.test.ts counts its D1 round trips.
 export async function guestEvent(request: Request, env: Env, token: string, isNameSubmit: boolean): Promise<Response> {
   return withServerTiming(async () => {
     const event = await findEvent(token, env);
     if (!event) return notFound();
-    return isNameSubmit ? submitName(request, env, event) : showEvent(request, env, event);
+    return isNameSubmit ? submitName(request, env, event) : showEvent(request, env, event, []);
   });
 }
 
@@ -78,12 +78,12 @@ async function arrivedTiles(event: OpenEvent, name: string, isHost: boolean, env
   );
 }
 
-function eventPage(event: OpenEvent, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
-  const body = eventBody(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
+function eventPage(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
+  const body = eventBody(event, parts, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
   return streamPage((children) => <EventShell event={event}>{children}</EventShell>, body);
 }
 
-async function eventBody(event: OpenEvent, name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
+async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
   const revealed = isRevealed(reveal);
   const everyone = isHost || revealed;
   const isCounted = !isHost && !isPreview;
@@ -116,11 +116,12 @@ async function eventBody(event: OpenEvent, name: string, isHost: boolean, isPrev
     reveal: revealed ? null : { reveal, othersCount: data.othersCount },
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
+    sections: parts.map((part) => part.section?.(event, isHost)),
   };
   return <EventBody p={props} />;
 }
 
-async function showEvent(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+async function showEvent(request: Request, env: Env, event: OpenEvent, parts: EventPageParts[]): Promise<Response> {
   const token = event.share_token;
   const name = (await actingName(request, env, event)) ?? "";
   const params = new URL(request.url).searchParams;
@@ -137,7 +138,7 @@ async function showEvent(request: Request, env: Env, event: OpenEvent): Promise<
   const ids = params.get("ids");
   if (params.get("fragment") === "1" && ids !== null) return arrivedTiles(event, name, isHost, env, gid, isHost || isRevealed(reveal), parseIds(ids));
   if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, parseTab(params), after, parseLimit(params.get("limit")));
-  const page = await eventPage(event, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
+  const page = await eventPage(event, parts, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
   if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return page;
 }
