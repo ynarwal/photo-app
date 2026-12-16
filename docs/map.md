@@ -212,3 +212,9 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
 - `src/client/dom/toast.ts`: shows a short message for a few seconds.
+
+## scripts/
+
+`test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
+
+- `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.
