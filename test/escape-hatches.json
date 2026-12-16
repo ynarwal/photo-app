@@ -33,9 +33,6 @@
     "as-cast": 1,
     "non-null-assertion": 2
   },
-  "src/client/dom/frame-counter.ts": {
-    "non-null-assertion": 1
-  },
   "src/client/dom/grid-keys.ts": {
     "as-cast": 3
   },
@@ -106,10 +103,6 @@
   },
   "src/client/prepare-worker.ts": {
     "as-cast": 4
-  },
-  "src/client/slideshow.ts": {
-    "as-cast": 4,
-    "non-null-assertion": 15
   },
   "src/client/upload.ts": {
     "as-cast": 2,
@@ -274,6 +267,13 @@
   },
   "src/features/reveal/routes.ts": {
     "raw-request-body": 1
+  },
+  "src/features/slideshow/client/dom/frame-counter.ts": {
+    "non-null-assertion": 1
+  },
+  "src/features/slideshow/client/slideshow.ts": {
+    "as-cast": 4,
+    "non-null-assertion": 15
   },
   "src/features/slideshow/queries.ts": {
     "unchecked-d1-row": 3

@@ -111,6 +111,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/slideshow/routes.ts`: the slideshow page and its photo feed, under the event link.
 - `src/features/slideshow/queries.ts`: the photo feed, album rows and logo the slideshow reads.
 - `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, with the event's logo when it has one.
+- `src/features/slideshow/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
+- `src/features/slideshow/client/dom/frame-counter.ts`: the slideshow's photo counter.
+- `src/features/slideshow/client/dom/slide-loader.ts`: loading the slideshow's next photos ahead of time.
 - `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
 - `src/features/wrapper/routes.ts`: saving the band colour the host picks.
 - `src/features/wrapper/queries.ts`: the D1 update for the band colour.
@@ -158,7 +161,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
 - `src/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
-- `src/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
 - `src/client/reveal.ts`: pages that show a reveal time in the guest's own words.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
@@ -179,7 +181,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/dom/busy.ts`: marks a button busy while its work runs.
 - `src/client/dom/challenges.ts`: starting an upload from a challenge into its album.
 - `src/client/dom/counter.ts`: the rolling photo counter in the band.
-- `src/client/dom/frame-counter.ts`: the slideshow's photo counter.
 - `src/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
 - `src/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
@@ -190,7 +191,6 @@ Browser code that several features share, and the page scripts not yet moved int
 - `src/client/dom/select-mode.ts`: selecting several photos to download or delete.
 - `src/client/dom/send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
-- `src/client/dom/slide-loader.ts`: loading the slideshow's next photos ahead of time.
 - `src/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
 - `src/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/client/dom/toast.ts`: shows a short message for a few seconds.
