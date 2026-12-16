@@ -102,6 +102,36 @@ Code that runs in the browser lives in two kinds of folder. A feature's own brow
 
 `src/client/tsconfig.json` typechecks every client folder with the browser's DOM types, and the root `tsconfig.json` leaves them all out, so server code is checked without them. Server code never imports browser code: the server rules below read only server files, which leave out every client folder, so such an import fails the test that resolves every import between server files.
 
+## Hooks
+
+The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails when a hook has no line here or a line names something that is no longer a hook.
+
+### Feature
+
+- `basePath`: where the feature's routes mount. Leave it out with `routes` when there are none.
+- `routes`: the feature's Hono app, mounted at `basePath`.
+- `zipFiles`: files added to the host's photos zip, under the feature's own folder.
+- `css`: rules added to the site's one stylesheet, after the shared rules.
+- `hostEventPage`: parts the feature adds to the host event page.
+- `eventPage`: parts the feature adds to the guest event page.
+- `on`: functions that react to announcements.
+- `scheduled`: a function the scheduled job runs.
+
+### HostEventPageParts
+
+- `css`: rules for the host event page.
+- `shareAction`: an action shown with the share link.
+- `guestPageSetting`: a setting for what guests see.
+- `sheet`: a sheet the host opens from the page.
+
+### EventPageParts
+
+- `section`: a section of the guest event page.
+
+### Announcements
+
+- `guestContributed`: a guest added something to an event.
+
 ## Rules
 
 `test/architecture.test.ts` reads every server file (everything under `src/` except `src/client/` and `src/features/*/client/`), the browser code and the tests, and fails when one breaks a rule. Every rule holds for every file, with no list of exceptions. Type-only imports count as imports.
