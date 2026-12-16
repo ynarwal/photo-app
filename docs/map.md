@@ -139,6 +139,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
+- `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, pan clamping and what a double-tap does.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
