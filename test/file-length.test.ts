@@ -13,7 +13,7 @@ const CEILINGS: Record<string, number> = {
   "../src/client/guest.ts": 805,
   "../src/features/event-page/client/viewer.ts": 682,
   "../src/pages/styles.ts": 385,
-  "../src/client/upload.ts": 385,
+  "../src/features/event-page/client/upload.ts": 385,
 };
 
 function lineCount(source: string): number {

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { readBattery, shouldWarnLowBattery } from "../src/client/_battery";
+import { readBattery, shouldWarnLowBattery } from "../src/features/event-page/client/_battery";
 
 it("warns for more than 20 photos on a low battery that is not charging", () => {
   expect(shouldWarnLowBattery({ level: 0.14, charging: false }, 21)).toBe(true);

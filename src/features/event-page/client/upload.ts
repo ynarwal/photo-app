@@ -8,7 +8,7 @@ import { createUnsentStore } from "./dom/unsent-store";
 import { readTakenAtFromFile } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
-import { showToast } from "./dom/toast";
+import { showToast } from "../../../client/dom/toast";
 import { createUploadStatus } from "./_upload-status";
 import { uploadsAtOnce } from "./_upload-speed";
 import { findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./dom/send-photo";

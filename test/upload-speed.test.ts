@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { uploadsAtOnce } from "../src/client/_upload-speed";
+import { uploadsAtOnce } from "../src/features/event-page/client/_upload-speed";
 
 it("runs one upload at a time under 100 KB/s", () => {
   expect(uploadsAtOnce(0)).toBe(1);

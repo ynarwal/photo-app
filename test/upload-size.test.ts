@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { prepare } from "../src/client/_prepare";
+import { prepare } from "../src/features/event-page/client/_prepare";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "d".repeat(32);
