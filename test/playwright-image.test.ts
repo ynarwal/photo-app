@@ -34,6 +34,15 @@ describe("the Playwright Docker image in workflows", () => {
     expect(mismatchedImages(files, "1.0.1")).toEqual(["x.yml: mcr.microsoft.com/playwright:v1.0.0-noble"]);
   });
 
+  it("runs the whole suite when a workflow that runs it changes", () => {
+    const pattern = WORKFLOWS["../.github/workflows/ci.yml"]?.match(/grep -qE '([^']+)' <<<"\$changed"/)?.[1] ?? "";
+    expect(pattern).not.toBe("");
+    const fullSuite = new RegExp(pattern, "m");
+    for (const file of WORKFLOWS_RUNNING_THE_SUITE) {
+      expect(fullSuite.test(file.replace("../", "")), file).toBe(true);
+    }
+  });
+
   it("leaves the suite's workflows without a browser install step", () => {
     for (const file of WORKFLOWS_RUNNING_THE_SUITE) {
       expect(WORKFLOWS[file], file).not.toMatch(/playwright install|install-deps|ms-playwright/);
