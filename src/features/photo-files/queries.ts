@@ -1,7 +1,7 @@
 import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "../../core/event";
 import type { PreloadedPhoto } from "../../core/queries";
-import type { RevealColumns } from "../../core/reveal";
+import { approvedVisibleSql, type RevealColumns } from "../../core/reveal";
 import { countGuest } from "../plans";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
@@ -41,11 +41,11 @@ export function findEventByDownloadToken(env: Env, token: string): Promise<Event
 }
 
 export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer, selected: string[] | null): Promise<ZipPhoto[]> {
-  const filter = selected ? ` AND id IN (${selected.map(() => "?").join(",")})` : "";
+  const filter = selected ? ` AND id IN (${selected.map((_, i) => `?${i + 4}`).join(",")})` : "";
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ? AND approved = 1 AND ((? = 1 AND held = 0) OR guest_id = ? OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?))${filter} ORDER BY created_at, rowid`,
+    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}${filter} ORDER BY created_at, rowid`,
   )
-    .bind(eventId, viewer.everyone ? 1 : 0, viewer.guestId, viewer.guestId, ...(selected ?? []))
+    .bind(eventId, viewer.everyone ? 1 : 0, viewer.guestId, ...(selected ?? []))
     .all<ZipPhoto>();
   return photos.results;
 }
