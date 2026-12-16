@@ -44,9 +44,6 @@
     "non-null-assertion": 3,
     "html-write": 1
   },
-  "src/client/dom/hours-chart.ts": {
-    "non-null-assertion": 8
-  },
   "src/client/dom/preparer.ts": {
     "as-cast": 2
   },
@@ -106,11 +103,6 @@
     "as-cast": 15,
     "non-null-assertion": 26,
     "html-write": 3
-  },
-  "src/client/host.ts": {
-    "as-cast": 26,
-    "non-null-assertion": 42,
-    "html-write": 6
   },
   "src/client/prepare-worker.ts": {
     "as-cast": 4
@@ -214,6 +206,14 @@
   },
   "src/features/host-home/routes.ts": {
     "raw-request-body": 1
+  },
+  "src/features/host-event-page/client/dom/hours-chart.ts": {
+    "non-null-assertion": 8
+  },
+  "src/features/host-event-page/client/host.ts": {
+    "as-cast": 26,
+    "non-null-assertion": 42,
+    "html-write": 6
   },
   "src/features/host-event-page/queries.ts": {
     "unchecked-d1-row": 6

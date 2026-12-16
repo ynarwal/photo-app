@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import hostClient from "../src/client/host.ts?raw";
+import hostClient from "../src/features/host-event-page/client/host.ts?raw";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "e7".repeat(16);

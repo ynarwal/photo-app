@@ -1,7 +1,7 @@
-import { openSheet, setUpSheet } from "./dom/sheets";
-import "./dom/reveal";
+import { openSheet, setUpSheet } from "../../../client/dom/sheets";
+import "../../../client/dom/reveal";
 import { setUpHoursChart } from "./dom/hours-chart";
-import { TOAST_MS, showToast } from "./dom/toast";
+import { TOAST_MS, showToast } from "../../../client/dom/toast";
 
 const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
 const EVENT_ID = coverSheet.dataset.eventId!;
