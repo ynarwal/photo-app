@@ -6,7 +6,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 ## src/
 
-- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and stylesheet, matches each request's path to a route handler, and runs the scheduled jobs.
+- `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
 - `src/fonts.ts`: the band's font, embedded as base64.
@@ -134,7 +134,8 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
-- `src/pages/styles.ts`: the shared stylesheet for app pages.
+- `src/pages/styles.ts`: the shared rules for app pages.
+- `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
 - `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.

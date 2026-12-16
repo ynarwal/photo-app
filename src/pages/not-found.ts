@@ -1,4 +1,4 @@
-import { STYLES } from "./styles";
+import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
 
@@ -12,7 +12,7 @@ export function messagePage(title: string, label: string, explanation: string, a
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
 <meta name="robots" content="noindex">
-${STYLES}
+${stylesheetLink()}
 <style>
 body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 16px; }
 .not-found .band { margin: 0; padding: calc(16px + env(safe-area-inset-top)) var(--pad) 16px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
@@ -33,6 +33,10 @@ ${action}
 </html>`;
 }
 
-export const NOT_FOUND_PAGE = messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
+export function notFoundPage(): string {
+  return messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
+}
 
-export const OFFLINE_PAGE = messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online.");
+export function offlinePage(): string {
+  return messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online.");
+}

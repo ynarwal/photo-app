@@ -1,7 +1,7 @@
 import type { Child } from "hono/jsx";
 import { DOCTYPE, WRAPPER_FONT_PRELOAD, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
-import { STYLESHEET_URL } from "../pages/styles";
+import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
 
 export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
@@ -67,7 +67,7 @@ export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
           <meta name="referrer" content="no-referrer" />
           <title>{title}</title>
           {head}
-          <link rel="stylesheet" href={STYLESHEET_URL} />
+          <link rel="stylesheet" href={stylesheetUrl()} />
           {css ? <style>{raw(styleText(css))}</style> : null}
         </head>
         <body class={bodyClass}>{children}</body>

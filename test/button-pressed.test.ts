@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { STYLESHEET_CSS } from "../src/pages/styles";
+import { STYLESHEET_CSS } from "../src";
 
 function rulesFor(selectorPart: string): string[] {
   const rules = Array.from(STYLESHEET_CSS.matchAll(/([^{}@]+)\{([^}]*)\}/g));

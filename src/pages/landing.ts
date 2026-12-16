@@ -27,7 +27,7 @@ import {
   TILES_TITLE,
 } from "./landing-copy";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
-import { STYLES } from "./styles";
+import { stylesheetLink } from "./stylesheet";
 
 const LANDING_DESCRIPTION = "Photo sharing for weddings, trips and parties, free for small events. No cap on photos, and no app to install. Guests scan a QR code and add photos.";
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
@@ -212,7 +212,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
 <meta name="description" content="${LANDING_DESCRIPTION}">
 <link rel="canonical" href="${escapeHtml(origin)}/">
 ${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
-${STYLES}
+${stylesheetLink()}
 </head>
 <body class="landing">
 <div class="hero">

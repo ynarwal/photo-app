@@ -36,6 +36,8 @@ type FeatureRoutes = { basePath: string; routes: Hono<AppEnv> } | { basePath?: u
 export type Feature = FeatureRoutes & {
   name: string;
   zipFiles?: ZipFiles;
+  // Rules for the site's one stylesheet. They follow the shared rules, in FEATURES order.
+  css?: string;
   hostEventPage?: HostEventPageParts;
   scheduled?: (env: Env) => Promise<void>;
 };

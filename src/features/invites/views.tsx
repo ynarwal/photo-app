@@ -1,11 +1,11 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { escapeHtml, html } from "../../core/html";
-import { STYLES } from "../../pages/styles";
+import { stylesheetLink } from "../../pages/stylesheet";
 
 export function emailPage(title: string, lead: string): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${STYLES}</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${stylesheetLink()}</head>
 <body class="host auth">
 <header class="appbar"><h1>${escapeHtml(title)}</h1></header>
 <main>
