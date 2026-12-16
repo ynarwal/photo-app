@@ -152,6 +152,16 @@ body.event #empty.to-shutter::after, body.event #empty-mine::after { content: "â
 body.event #empty[hidden], body.event #empty-mine[hidden] { display: none; }
 @media (min-width: 900px) { body.event #bar { left: auto; right: max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; border-top: 0; } }
 body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }
+body.event #camera { grid-column: 3; grid-row: 1; justify-self: start; display: grid; place-items: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-pill); background: transparent; color: var(--fg); transition: transform 0.1s, filter 0.1s; }
+body.event #camera svg { width: 20px; height: 20px; }
+body.event #camera:active { transform: scale(0.94); filter: brightness(0.85); }
+@media (prefers-reduced-motion: reduce) { body.event #camera { transition: none; } body.event #camera:active { transform: none; } }
+@media (min-width: 900px) { body.event #camera { display: none; } }
+@media (max-width: 379px) { body.event #top .actions { padding: 0 var(--space-sm); } body.event #download-all .action-label { max-width: 5rem; } }
+@media (max-width: 359px) {
+  body.event #top #download-all { min-width: 44px; }
+  body.event #download-all .action-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 body.event #progress { position: absolute; left: var(--space-md); right: var(--space-md); bottom: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); padding-bottom: var(--space-sm); pointer-events: none; }
 @media (min-width: 900px) { body.event #progress { left: auto; right: 0; align-items: flex-end; width: max-content; max-width: calc(100vw - 48px); } }
 body.event #progress > * { pointer-events: auto; }

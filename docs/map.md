@@ -174,6 +174,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
 - `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
+- `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.

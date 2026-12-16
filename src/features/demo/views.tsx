@@ -104,9 +104,14 @@ pick.addEventListener("change", () => {
 });
 
 addEventListener("click", (e) => {
-  if (!e.target.closest("#add")) return;
+  const button = e.target.closest("#add, #camera");
+  if (!button) return;
   e.preventDefault();
   e.stopImmediatePropagation();
+  const isCamera = button.id === "camera";
+  if (isCamera) pick.setAttribute("capture", "environment");
+  else pick.removeAttribute("capture");
+  pick.multiple = !isCamera;
   pick.click();
 }, true);
 `)}</script>`;

@@ -91,7 +91,7 @@
   },
   "src/features/event-page/client/guest.ts": {
     "as-cast": 15,
-    "non-null-assertion": 26,
+    "non-null-assertion": 23,
     "html-write": 3
   },
   "src/features/event-page/client/_battery.ts": {

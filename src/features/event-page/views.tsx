@@ -1,4 +1,4 @@
-import { CAMERA_PLUS_ICON, CLOSE_ICON } from "../../icons";
+import { CAMERA_ICON, CAMERA_PLUS_ICON, CLOSE_ICON } from "../../icons";
 import { Viewer } from "./viewer";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
@@ -164,6 +164,9 @@ export function EventBody({ p }: { p: PageProps }) {
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly || p.isPreview}>
           {raw(CAMERA_PLUS_ICON)}
+        </button>
+        <button type="button" id="camera" aria-label="Take a photo" hidden={p.viewOnly || p.isPreview}>
+          {raw(CAMERA_ICON)}
         </button>
       </div>
       <div id="page-config" hidden data-config={JSON.stringify(pageConfig(p))}></div>
