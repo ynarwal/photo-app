@@ -109,7 +109,7 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
 - `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
-- `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, and the page, limits and sort options the sample event and the photo routes reuse.
+- `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, its styles for the site's stylesheet, and the page, limits and sort options the sample event and the photo routes reuse.
 - `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest, upload failure reports and guest faces.
 - `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details, upload failures and face opt-ins.
 - `src/features/event-page/page.ts`: the props the guest page is built from, and the sort options, tabs and paging cursors the photo grid is read with.
@@ -118,11 +118,12 @@ One folder per feature, each listed in the registry. `docs/architecture.md` desc
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
-- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, and the days-left text, expiry sheet and zip link other features reuse.
+- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the email digest form, the selection bar, the like and highlight buttons, and the photo viewer with its comments panel.
+- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
-- `src/features/expiry/views.tsx`: days left, the expiry date and the guest page's expiry sheet.
+- `src/features/expiry/views.tsx`: days left, the expiry date and the guest page's expiry sheet with its styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `canView` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads, with the files other features add.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.
