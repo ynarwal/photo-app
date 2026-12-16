@@ -111,6 +111,7 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain("button.star svg {");
   expect(featureCss).toContain("#comments .avatar {");
   expect(featureCss).toContain("#viewer .who-box {");
+  expect(featureCss).toContain("#expiry-sheet a.button {");
 });
 
 it("serves the shared stylesheet on the login page",async () => {

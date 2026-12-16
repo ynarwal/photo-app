@@ -3,6 +3,10 @@ import { escapeHtml, formatEventDate, safeHtml, type SafeHtml } from "../../core
 
 const EXPIRY_WARNING_DAYS = 14;
 
+export const EXPIRY_CSS = `
+#expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
+`;
+
 // Whole UTC calendar days to expiry, so "today" and "tomorrow" fall on the right days.
 export function calendarDaysLeft(expiresAt: number, now: number): number {
   return Math.max(0, Math.floor(expiresAt / DAY_MS) - Math.floor(now / DAY_MS));
