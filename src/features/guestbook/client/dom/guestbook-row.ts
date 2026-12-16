@@ -1,4 +1,5 @@
 import { recentTime } from "../../../../core/comment-format";
+import { formatSeconds } from "../_format-seconds";
 
 export type Message =
   | { id: string; guest_name: string; created_at: number; kind: "note"; body: string }
@@ -14,10 +15,6 @@ function savedSpeed(): number {
 
 function byId<T extends HTMLElement>(id: string): T {
   return document.getElementById(id) as T;
-}
-
-export function formatSeconds(total: number): string {
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 type RowContext = { base: string; isHost: boolean; list: HTMLOListElement };
