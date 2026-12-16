@@ -1,3 +1,15 @@
+export const HOST_EVENT_STYLESHEET_CSS = `
+section.event { border-top: 1px solid var(--line); }
+.appbar + section.event { border-top: 0; }
+.switch-row.saving::before { content: ""; order: 1; margin-left: auto; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
+.switch-row.saving input[role="switch"] { order: 2; opacity: 0.6; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .switch-row.saving::before { animation-duration: 2s; } }
+.settings-group .setting-row:active { background: var(--line); }
+body.host section.event { border-top: 0; }
+body.host a.pill { color: var(--print-white); }
+body.host .linkrow button.icon { color: var(--link); border: 0; }
+`;
+
 export const HOST_EVENT_CSS = `
 .qr { display: flex; justify-content: center; margin: 8px 0; }
 .qr .tile { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }

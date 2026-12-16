@@ -112,7 +112,20 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain("#comments .avatar {");
   expect(featureCss).toContain("#viewer .who-box {");
   expect(featureCss).toContain("#expiry-sheet a.button {");
+  expect(featureCss).toContain(".warn {");
+  expect(featureCss).toContain("body.host a.row .stamp {");
+  expect(featureCss).toContain(".settings-group .setting-row:active {");
+  expect(featureCss).toContain("dialog.sheet legend.visually-hidden {");
   expect(featureCss).toContain(".held-photo span {");
+  expect(featureCss).toContain("small.pending svg {");
+  expect(featureCss).toContain(".uploading .cloud .ring {");
+  expect(featureCss).toContain("body.event #me-count {");
+  expect(featureCss).toContain("#album-pick-list button {");
+  expect(featureCss).toContain(".day-divider[hidden] {");
+  expect(featureCss).toContain("#shutter-hint.shown {");
+  expect(featureCss).toContain("#stage #placeholder.sized {");
+  expect(featureCss).toContain("dialog.sheet.springing {");
+  expect(featureCss).toContain("body.event #add:active {");
 });
 
 it("serves the shared stylesheet on the login page",async () => {

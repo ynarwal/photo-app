@@ -47,6 +47,21 @@ function EventRow({ event }: { event: EventCard }) {
   );
 }
 
+export const HOST_HOME_STYLESHEET_CSS = `
+a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 0; color: var(--fg); text-decoration: none; }
+a.row .cover { flex: none; width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--fg); }
+a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+a.row strong { font-size: 17px; }
+a.row small { color: var(--muted); font-size: 13px; }
+a.row .chev { flex: none; color: var(--muted); }
+body.host .events { display: flex; flex-direction: column; gap: var(--space-sm); }
+body.host a.row { gap: var(--space-md); min-height: 72px; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); background: var(--raised); border-radius: var(--radius-control); color: var(--fg); }
+body.host a.row .cover { border-radius: 0; }
+body.host a.row strong { font-weight: 600; line-height: 1.3; }
+body.host a.row .stamp { align-self: flex-start; margin-top: 2px; padding: 0 var(--space-sm); border: 1px solid var(--void-red); border-radius: var(--radius-counter); color: var(--danger-text); font: 700 0.8125rem/1.5 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+body.host a.fab { background: var(--wrapper-cobalt); color: var(--print-white); }
+`;
+
 const HOST_HOME_CSS = `
 a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2; }
 a.fab svg { width: 28px; height: 28px; }
