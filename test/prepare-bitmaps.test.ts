@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { prepare as prepareFile } from "../src/client/_prepare";
+import { prepare as prepareFile } from "../src/features/event-page/client/_prepare";
 
 type Prepare = (file: File) => Promise<unknown>;
 

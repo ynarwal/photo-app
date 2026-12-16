@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { createUploadStatus } from "../src/client/_upload-status";
+import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
 
 type Driver = { spoken: string[]; shown: string[]; step: (finished: number, total: number) => void };
 

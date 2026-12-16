@@ -3,10 +3,10 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
-import { dayLabel } from "../core/comment-format";
+import { dayLabel } from "../../../core/comment-format";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
 import { setUpAlbumSheets } from "./dom/album-sheets";
-import { whileBusy } from "./dom/busy";
+import { whileBusy } from "../../../client/dom/busy";
 import { setUpChallenges } from "./dom/challenges";
 import { checkDelayMs } from "./_check-delay";
 import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
@@ -18,7 +18,7 @@ import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
 import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
-import { showToast } from "./dom/toast";
+import { showToast } from "../../../client/dom/toast";
 
 type PageConfig = {
   token: string;

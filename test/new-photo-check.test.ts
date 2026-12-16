@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAfter, dayDividers, type Listing, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing } from "../src/client/_new-photo-check";
+import { checkAfter, dayDividers, type Listing, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing } from "../src/features/event-page/client/_new-photo-check";
 
 const photo = (id: string, name = "Ana", album = "") => ({ id, name, album });
 

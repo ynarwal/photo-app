@@ -1,4 +1,4 @@
-import { whileBusy } from "./busy";
+import { whileBusy } from "../../../../client/dom/busy";
 
 type AlbumPickHost = {
   host: Window["viewerHost"];

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { createWakeLock } from "../src/client/_wake-lock";
+import { createWakeLock } from "../src/features/event-page/client/_wake-lock";
 
 function setup() {
   const calls = { requested: 0, released: 0 };

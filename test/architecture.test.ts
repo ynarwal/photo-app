@@ -286,7 +286,7 @@ describe("architecture of src", () => {
 describe("architecture of src/client", () => {
   it("reads the browser code and the tests", () => {
     const files = Object.keys(BROWSER_AND_TEST_FILES);
-    expect(files).toContain("src/client/_flight.ts");
+    expect(files).toContain("src/features/event-page/client/_flight.ts");
     expect(files).toContain("src/client/dom/busy.ts");
     expect(files).toContain("src/features/guestbook/client/guestbook.ts");
     expect(files).toContain("test/flight.test.ts");
