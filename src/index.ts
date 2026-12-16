@@ -32,8 +32,13 @@ export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, run
 const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
-export const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
-export const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
+const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
+const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
+
+// workerd rejects a named export of the main module that isn't a function or handler, so the stylesheet is exported as a function.
+export function servedStylesheet(): { url: string; css: string } {
+  return { url: STYLESHEET_URL, css: STYLESHEET_CSS };
+}
 
 const ROBOTS_TXT = `User-agent: *
 Allow: /$

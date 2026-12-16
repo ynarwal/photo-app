@@ -2,9 +2,10 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { clientScriptUrl } from "../src/core/client-scripts";
 import { notFoundPage } from "../src/pages/not-found";
-import { STYLESHEET_URL } from "../src";
+import { servedStylesheet } from "../src";
 
 const ORIGIN = "https://example.com";
+const STYLESHEET_URL = servedStylesheet().url;
 const INSTALL_PATHS = ["/manifest.webmanifest", "/sw.js", "/offline", "/fonts/wrapper-800.woff2", "/icon.svg", "/icon-180.png", "/icon-512.png", "/preview.png"];
 const SCRIPT_URL = clientScriptUrl("offline");
 
