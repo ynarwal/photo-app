@@ -44,7 +44,7 @@ routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
 
 export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
   const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
-  const { lastPhotoAt, pending, held, reported, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
+  const { lastPhotoAt, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
   const spots = loads.map((load, index) => {
     const result = partResults[index];
     if (!result) throw new Error("D1 batch returned fewer results than statements");
@@ -57,9 +57,6 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
     HostEventPage({
       event,
       stats,
-      pending,
-      held,
-      reported,
       hasPhotos: lastPhotoAt !== null,
       lastPhotoAt,
       downloadSent: url.searchParams.get("download") === "sent",

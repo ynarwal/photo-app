@@ -8,12 +8,11 @@ import type { OwnedEvent } from "../../core/host-session";
 import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
-import { GUEST_LIMITS, planLine } from "../plans";
+import { planLine } from "../plans";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
-import { HeldCard, ReportedCard, ReviewCard, ReviewDeleteSheet, ReviewSheet, type PendingPhoto, type ReportedPhoto } from "../photo-review";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {
@@ -25,9 +24,6 @@ function shortLink(link: string): string {
 type HostEventProps = {
   event: OwnedEvent;
   stats: EventStats;
-  pending: PendingPhoto[];
-  held: PendingPhoto[];
-  reported: ReportedPhoto[];
   hasPhotos: boolean;
   lastPhotoAt: number | null;
   downloadSent: boolean;
@@ -182,19 +178,18 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-export function HostEventPage({ event, stats, pending, held, reported, hasPhotos, lastPhotoAt, downloadSent, url, parts, spots }: HostEventProps) {
+export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSent, url, parts, spots }: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
       <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <section class="event">
-        {reported.length ? <ReportedCard event={event} reported={reported} /> : null}
+        {spots.map((spot) => spot.cardBeforeHeader)}
         <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} />
         {parts.map((part) => part.cardAfterHeader?.(event, url))}
         <Checklist event={event} hasPhotos={hasPhotos} />
         <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
-        {pending.length ? <ReviewCard event={event} pending={pending} /> : null}
-        {held.length ? <HeldCard event={event} held={held} limit={GUEST_LIMITS[event.plan] ?? 0} /> : null}
+        {spots.map((spot) => spot.cardAfterShare)}
         <GuestPageGroup event={event} parts={parts} spots={spots} />
         <SettingsGroup event={event} parts={parts} />
         <StatsCard stats={stats} justMe={event.just_me === 1} />
@@ -212,8 +207,7 @@ export function HostEventPage({ event, stats, pending, held, reported, hasPhotos
       </dialog>
       <QrSheet event={event} />
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
-      {pending.length ? <ReviewSheet event={event} /> : null}
-      {pending.length ? <ReviewDeleteSheet event={event} /> : null}
+      {spots.map((spot) => spot.sheetAtEnd)}
       {parts.map((part) => part.sheet?.(event, url))}
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>
