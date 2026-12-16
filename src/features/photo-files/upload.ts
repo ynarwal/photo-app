@@ -4,7 +4,8 @@ import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
-import { countUploader, emailHostAtLimits } from "../plans";
+import type { Emit } from "../../core/feature";
+import { countUploader } from "../plans";
 import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
@@ -91,7 +92,7 @@ export async function uploadPhoto(request: Request, env: Env, event: OpenEvent):
 }
 
 // Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
-export async function claimKnownPhoto(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+export async function claimKnownPhoto(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {
   const token = event.share_token;
   const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
@@ -108,7 +109,7 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
   await claimCopy(env, copy.id, event.id, gid, isHost);
-  if (!isHost) await emailHostAtLimits(env, event.id);
+  if (!isHost) await emit("guestContributed", { eventId: event.id });
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;

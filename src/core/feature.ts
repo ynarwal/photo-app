@@ -16,8 +16,19 @@ export type EventPageParts = {
   section?: (event: OpenEvent, isHost: boolean) => Child;
 };
 
-// src/index.ts puts every feature's zip files and page parts on c.var, since only it may read the registry.
-export type AppEnv = { Bindings: Env; Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[] } };
+export type Announcements = {
+  guestContributed: { eventId: number };
+};
+
+export type Emit = <Name extends keyof Announcements>(name: Name, payload: Announcements[Name]) => Promise<void>;
+
+export type Reactions = { [Name in keyof Announcements]?: (env: Env, payload: Announcements[Name]) => Promise<void> };
+
+// src/index.ts puts every feature's zip files and page parts on c.var, and an emit that runs their reactions, since only it may read the registry.
+export type AppEnv = {
+  Bindings: Env;
+  Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; emit: Emit };
+};
 
 // What eventGate puts on c.var for the handlers after it.
 export type EventEnv = { Bindings: Env; Variables: { event: OpenEvent } };
@@ -44,5 +55,6 @@ export type Feature = FeatureRoutes & {
   css?: string;
   hostEventPage?: HostEventPageParts;
   eventPage?: EventPageParts;
+  on?: Reactions;
   scheduled?: (env: Env) => Promise<void>;
 };

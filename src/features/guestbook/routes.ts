@@ -1,11 +1,10 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../../core/feature";
+import type { AppEnv, Emit } from "../../core/feature";
 import { eventGate, paidOnly } from "../../core/access";
 import type { OpenEvent } from "../../core/queries";
 import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
-import { emailHostAtLimits } from "../plans";
 import { attachmentHeader, slug } from "../../core/photos";
 import { zipStream, type ZipEntry } from "../../core/zip";
 import { NOTE_MAX, VOICE_MAX_SECONDS } from "./views";
@@ -20,9 +19,9 @@ export const routes = new Hono<AppEnv>();
 const noGuestbook = () => badRequest("This event has no guestbook.", 403);
 
 routes.get("/guestbook", eventGate(), (c) => listMessages(c.env, c.var.event));
-routes.post("/guestbook", eventGate(), paidOnly(noGuestbook), (c) => postNote(c.req.raw, c.env, c.var.event));
+routes.post("/guestbook", eventGate(), paidOnly(noGuestbook), (c) => postNote(c.req.raw, c.env, c.var.event, c.var.emit));
 routes.get("/guestbook.zip", eventGate(), (c) => downloadGuestbook(c.req.raw, c.env, c.var.event));
-routes.post("/guestbook/voice", eventGate(), paidOnly(noGuestbook), (c) => postVoice(c.req.raw, c.env, c.var.event));
+routes.post("/guestbook/voice", eventGate(), paidOnly(noGuestbook), (c) => postVoice(c.req.raw, c.env, c.var.event, c.var.emit));
 routes.get("/guestbook/:id{[0-9a-f-]{36}}/audio", eventGate(), (c) => serveAudio(c.req.raw, c.env, c.var.event, c.req.param("id")));
 routes.post("/guestbook/:id{[0-9a-f-]{36}}/delete", eventGate(), (c) => removeMessage(c.req.raw, c.env, c.var.event, c.req.param("id")));
 
@@ -43,14 +42,14 @@ async function findAuthor(request: Request, env: Env, event: OpenEvent): Promise
   return { event, name, guestId: id, setCookie: existing ? null : guestIdSetCookie(event.share_token, id) };
 }
 
-async function created(env: Env, author: Author, message: Message): Promise<Response> {
-  if (author.guestId) await emailHostAtLimits(env, author.event.id);
+async function created(emit: Emit, author: Author, message: Message): Promise<Response> {
+  if (author.guestId) await emit("guestContributed", { eventId: author.event.id });
   const response = Response.json(message, { status: 201 });
   if (author.setCookie) response.headers.append("set-cookie", author.setCookie);
   return response;
 }
 
-async function postNote(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+async function postNote(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {
   const author = await findAuthor(request, env, event);
   if (author instanceof Response) return author;
   const data: unknown = await request.json().catch(() => null);
@@ -60,7 +59,7 @@ async function postNote(request: Request, env: Env, event: OpenEvent): Promise<R
   if (body.length > NOTE_MAX) return badRequest(`Notes must be ${NOTE_MAX} characters or fewer.`);
   const note: Note = { id: crypto.randomUUID(), guest_name: author.name, created_at: Date.now(), kind: "note", body };
   await saveNote(env, event.id, author.guestId, note);
-  return await created(env, author, note);
+  return await created(emit, author, note);
 }
 
 function parseAudioType(header: string | null): AudioType | null {
@@ -106,7 +105,7 @@ async function readCapped(body: ReadableStream<Uint8Array> | null, cap: number):
   return out;
 }
 
-async function postVoice(request: Request, env: Env, event: OpenEvent): Promise<Response> {
+async function postVoice(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {
   const author = await findAuthor(request, env, event);
   if (author instanceof Response) return author;
   const type = parseAudioType(request.headers.get("content-type"));
@@ -122,7 +121,7 @@ async function postVoice(request: Request, env: Env, event: OpenEvent): Promise<
 
   const voice: Voice = { id: crypto.randomUUID(), guest_name: author.name, created_at: Date.now(), kind: "voice", audio_type: type, duration_s: duration };
   await saveVoice(env, event.id, author.guestId, voice, bytes);
-  return await created(env, author, voice);
+  return await created(emit, author, voice);
 }
 
 function parseRange(header: string | null): R2Range | null {
