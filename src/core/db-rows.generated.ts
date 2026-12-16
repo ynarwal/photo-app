@@ -128,6 +128,15 @@ export type PasswordAttemptsRow = {
   attempted_at: number;
 };
 
+export type PaymentsRow = {
+  stripe_session_id: string;
+  event_id: number;
+  plan: string;
+  amount: number;
+  applied: number;
+  created_at: number;
+};
+
 export type PhotoReportsRow = {
   photo_id: string;
   guest_id: string;

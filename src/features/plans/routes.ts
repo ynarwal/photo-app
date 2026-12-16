@@ -3,7 +3,8 @@ import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { badRequest } from "../../core/html";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { upgradeEvent, type Payment } from "./queries";
-import { PAID_TIERS, upgradeOffers } from "./tiers";
+import { PAID_TIERS, price, upgradeOffers } from "./tiers";
+import type { Plan } from "../../core/event";
 
 export const routes = new Hono<AppEnv>();
 
@@ -66,7 +67,7 @@ async function isSignedByStripe(body: string, header: string | null, secret: str
 
 type StripeEvent = {
   type?: unknown;
-  data?: { object?: { payment_status?: unknown; metadata?: { event_id?: unknown; plan?: unknown } } };
+  data?: { object?: { id?: unknown; amount_total?: unknown; payment_status?: unknown; metadata?: { event_id?: unknown; plan?: unknown } } };
 };
 
 function parsePayment(body: string): Payment | null {
@@ -81,8 +82,21 @@ function parsePayment(body: string): Payment | null {
   if (!isPaidCheckout) return null;
   const eventId = String(session.metadata?.event_id ?? "");
   const tier = PAID_TIERS.find((candidate) => candidate.plan === session.metadata?.plan);
-  if (!/^\d+$/.test(eventId) || !tier) return null;
-  return { eventId: Number(eventId), tier };
+  const sessionId = typeof session.id === "string" ? session.id : "";
+  const amount = session.amount_total;
+  const isAmount = typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0;
+  if (!/^\d+$/.test(eventId) || !tier || !sessionId || !isAmount) return null;
+  return { sessionId, eventId: Number(eventId), tier, amount };
+}
+
+// Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
+function paymentProblem({ sessionId, eventId, tier, amount }: Payment, planBefore: Plan | null): string | null {
+  const paid = `${sessionId} for event ${eventId} paid ${price(amount)} for ${tier.plan}`;
+  if (planBefore === null) return `payment ${paid}, but the event no longer exists`;
+  const offer = upgradeOffers(planBefore).find((candidate) => candidate.plan === tier.plan);
+  if (!offer) return `payment ${paid}, but the plan stayed ${planBefore}`;
+  if (amount > offer.due) return `payment ${paid}, more than the ${price(offer.due)} due from ${planBefore}`;
+  return null;
 }
 
 async function stripeWebhook(request: Request, env: Env): Promise<Response> {
@@ -90,6 +104,9 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
   if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
   const payment = parsePayment(body);
-  if (payment) await upgradeEvent(env, payment);
+  if (!payment) return new Response(null, { status: 204 });
+  const { planBefore, isNew } = await upgradeEvent(env, payment);
+  const problem = isNew || planBefore === null ? paymentProblem(payment, planBefore) : null;
+  if (problem) console.warn(problem);
   return new Response(null, { status: 204 });
 }

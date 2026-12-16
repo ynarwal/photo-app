@@ -79,14 +79,22 @@ export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promi
   await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
 }
 
-export type Payment ={ eventId: number; tier: Tier };
+export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number };
 
-// Moves the event up to the paid tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
-// Only ever moves up, so a repeated or late webhook changes nothing.
-export async function upgradeEvent(env: Env, { eventId, tier }: Payment): Promise<void> {
+// planBefore is null when the event no longer exists. isNew is false when Stripe sent this session before.
+export type RecordedPayment = { planBefore: Plan | null; isNew: boolean };
+
+// Records the payment, moves the event up to the paid tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
+// Only ever moves up, so a repeated or late webhook changes nothing but its own payment row.
+export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount }: Payment): Promise<RecordedPayment> {
   const lowerPlans: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
   const placeholders = lowerPlans.map(() => "?").join(", ");
-  await env.DB.batch([
+  const [before, recorded] = await env.DB.batch<{ plan: Plan }>([
+    env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, applied, created_at)
+        SELECT ?1, id, ?2, ?3, plan IN (SELECT value FROM json_each(?4)), ?5 FROM events WHERE id = ?6`,
+    ).bind(sessionId, tier.plan, amount, JSON.stringify(lowerPlans), Date.now(), eventId),
     env.DB.prepare(
       `UPDATE events SET plan = ?2,
         expires_at = MAX(COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}), created_at + ${PAID_EVENT_LIFETIME_MS}),
@@ -101,4 +109,5 @@ export async function upgradeEvent(env: Env, { eventId, tier }: Payment): Promis
           AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)`,
     ).bind(eventId, tier.plan, tier.guests),
   ]);
+  return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
 }
