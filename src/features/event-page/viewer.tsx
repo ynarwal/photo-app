@@ -1,7 +1,6 @@
 import { raw, safeHtml } from "../../core/html";
 import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "../../icons";
-
-export const COMMENT_MAX = 500;
+import { COMMENT_MAX } from "../photo-actions";
 
 const SYMBOL_ATTRS = safeHtml`viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"`;
 // The paths live once in the page's icon sprite; every tile and button just points at them.

@@ -10,9 +10,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from 
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
 import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
-
-export const SELECTION_MAX = 50;
-export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
+import { PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
 
 const ICON_SPRITE = safeHtml`<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol><symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol></svg>`;
 

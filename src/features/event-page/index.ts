@@ -2,8 +2,7 @@ import { EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { routes } from "./routes";
 import { EVENT_PAGE_CSS } from "./styles";
 
-export { EventDocument, PHOTO_MAX_BYTES, SELECTION_MAX } from "./views";
-export { COMMENT_MAX } from "./viewer";
+export { EventDocument } from "./views";
 export { SORTS, partsCss, type PageProps, type PartsCss, type PhotoRow } from "./page";
 
 export const eventPage: Feature = {
