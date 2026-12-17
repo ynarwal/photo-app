@@ -158,10 +158,10 @@ dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin
 .phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1; content-visibility: auto; contain-intrinsic-size: auto 120px; }
 
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
-.phone #bar, body.event #bar { left: 0; right: 0; bottom: 0; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-sm); padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-.phone #add, body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 4px solid var(--body-black); background: var(--flash-yellow); color: var(--ink); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); transition: transform 0.1s, filter 0.1s; }
+.phone #bar, body.event #bar { left: 0; right: 0; bottom: 0; max-width: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-sm); padding: 8px var(--space-md) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
+.phone #add, body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--safelight); color: var(--on-safelight); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 8px 24px -10px rgba(255, 95, 31, 0.55); transition: transform 0.1s, filter 0.1s; }
 body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.phone #add svg, body.event #add svg { width: 32px; height: 32px; }
+.phone #add svg, body.event #add svg { width: 28px; height: 28px; stroke-width: 2.25; }
 #toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; min-height: 44px; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font-size: 14px; font-weight: 500; line-height: 20px; text-align: center; box-shadow: var(--shadow-2); animation: toast-in var(--dur-slow) var(--ease); }
 @keyframes toast-in { from { opacity: 0; translate: 0 12px; } }
 @keyframes toast-fade { from { opacity: 0; } }

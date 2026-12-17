@@ -1,4 +1,4 @@
-import { CAMERA_ICON, CAMERA_PLUS_ICON, CLOSE_ICON } from "../../icons";
+import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { Viewer } from "./viewer";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
@@ -107,7 +107,7 @@ export function EventBody({ p }: { p: PageProps }) {
       ) : (
         <div id="empty" hidden={photos.length > 0 || p.mine}>
           <h2>No photos yet</h2>
-          <p>{p.viewOnly ? "Photos will appear here." : "Tap the yellow button to add the first one."}</p>
+          <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button below to add the first one."}</p>
           {isHost ? <HostShareActions link={`${SHARE_ORIGIN}/e/${event.share_token}`} name={event.name} /> : null}
         </div>
       )}
@@ -163,7 +163,7 @@ export function EventBody({ p }: { p: PageProps }) {
         <p id="shutter-hint" role="status"></p>
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly || p.isPreview}>
-          {raw(CAMERA_PLUS_ICON)}
+          {raw(PLUS_ICON)}
         </button>
         <button type="button" id="camera" aria-label="Take a photo" hidden={p.viewOnly || p.isPreview}>
           {raw(CAMERA_ICON)}

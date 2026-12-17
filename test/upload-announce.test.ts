@@ -1,5 +1,24 @@
 import { expect, it } from "vitest";
-import { createUploadStatus } from "../src/features/event-page/client/_upload-status";
+import { createUploadStatus, sentShare } from "../src/features/event-page/client/_upload-status";
+
+it("grows the bar's progress line with the share of photos sent", () => {
+  const counts = { failed: 0, blocked: 0, waitingOnLimit: false };
+  expect(sentShare({ ...counts, total: 0, finished: 0 })).toBe(0);
+  expect(sentShare({ ...counts, total: 4, finished: 1 })).toBe(0.25);
+  expect(sentShare({ ...counts, total: 4, finished: 4 })).toBe(1);
+
+  const sent: string[] = [];
+  const line = { hidden: true, textContent: "", replaceChildren() {} };
+  const show = createUploadStatus({
+    status: line,
+    announcer: { ...line },
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener() {} }),
+    retryAll: () => {},
+    bar: { style: { setProperty: (_name, value) => sent.push(value) } },
+  });
+  show({ ...counts, total: 2, finished: 1 });
+  expect(sent).toEqual(["0.5"]);
+});
 
 type Driver = { spoken: string[]; shown: string[]; step: (finished: number, total: number) => void };
 
