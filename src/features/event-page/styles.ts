@@ -124,6 +124,11 @@ dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space
 dialog.sheet .choice-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
 dialog.sheet #album-tools { display: flex; flex-direction: column; }
+#name-sheet h2 { line-height: 1.2; }
+#name-form { display: flex; flex-direction: column; }
+#name-sheet #name-error { order: 1; margin: 8px 0 0; font-size: 13px; line-height: 1.45; }
+#name-form:has(> #name-error:not([hidden])) input { border-color: var(--danger-text); }
+#name-form > button { order: 2; margin-top: 20px; }
 #album-pick-list { list-style: none; margin: 0; padding: 0; }
 #album-pick-list button { text-align: left; }
 #album-pick-list button[aria-pressed="true"] { border-color: var(--wrapper-cobalt); font-weight: 700; }

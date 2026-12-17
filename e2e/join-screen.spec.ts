@@ -63,3 +63,41 @@ test("the Join button stays visible at 360x640 with the privacy line", async ({ 
   const box = (await button.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(640);
 });
+
+test("a missing name shows the error under the field and the privacy line under a full-width Join button", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('join3-${RUN}@example.com', 'Studio party ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
+  );
+  await page.goto(`/e/${token}`);
+  await page.evaluate((path) => {
+    const form = document.createElement("form");
+    form.method = "post";
+    form.action = path;
+    const input = document.createElement("input");
+    input.name = "name";
+    input.value = " ";
+    form.append(input);
+    document.body.append(form);
+    form.submit();
+  }, `/e/${token}/name`);
+
+  const input = page.getByLabel("Your name");
+  const error = page.getByRole("alert");
+  const button = page.getByRole("button", { name: "Join" });
+  const privacy = page.locator(".join-privacy");
+  await expect(error).toHaveText("Please enter your name.");
+  await expect(input).toHaveCSS("border-top-color", "rgb(196, 33, 63)");
+  await expect(error).toHaveCSS("font-size", "13px");
+  await expect(button).toHaveCSS("height", "52px");
+  await expect(button).toHaveCSS("border-top-left-radius", "14px");
+  await expect(privacy).toHaveCSS("opacity", "1");
+
+  const inputBox = (await input.boundingBox())!;
+  const errorBox = (await error.boundingBox())!;
+  const buttonBox = (await button.boundingBox())!;
+  const privacyBox = (await privacy.boundingBox())!;
+  expect(errorBox.y).toBeGreaterThan(inputBox.y + inputBox.height);
+  expect(buttonBox.y).toBeGreaterThan(errorBox.y + errorBox.height);
+  expect(privacyBox.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height + 12);
+  expect(buttonBox.width).toBeCloseTo(375 - 48, 0);});
