@@ -141,8 +141,10 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 .welcome.one-line p { grid-area: 1 / 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; margin: 0; font-size: 15px; line-height: 16px; letter-spacing: normal; text-indent: 0; cursor: pointer; }
 .welcome.one-line p::after { content: none; }
 .welcome.one-line h2 { grid-area: 1 / 2; max-width: 9em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 16px; }
-.welcome.one-line button { min-height: 0; padding: 0 8px; line-height: 16px; }
-#welcome-read { grid-area: 1 / 3; margin: 0; }
+/* 44px hit area that reaches up over the cover, so the row stays one 16px line */
+.welcome.one-line button { position: relative; min-height: 44px; margin-top: -28px; padding: 28px 8px 0; line-height: 16px; }
+.welcome.one-line button:hover { background: transparent; }
+#welcome-read { grid-area: 1 / 3; margin-right: 0; }
 .welcome.one-line #welcome-dismiss { grid-area: 1 / 4; margin-right: -8px; }
 .day-divider { grid-column: 1 / -1; margin: var(--space-md) var(--space-sm) var(--space-xs); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .day-divider[hidden] { display: none; }

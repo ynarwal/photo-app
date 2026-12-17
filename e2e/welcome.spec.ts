@@ -93,6 +93,10 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   const below = await page.locator("#grid figure").first().boundingBox();
   expect(below!.y).toBeGreaterThanOrEqual(note!.y + note!.height);
   expect(below!.y).toBeLessThanOrEqual(705 * 0.6);
+  for (const name of ["Read", "Got it"]) {
+    const button = await page.locator("#welcome").getByRole("button", { name }).boundingBox();
+    expect(button!.height).toBeGreaterThanOrEqual(44);
+  }
 
   await page.locator("#welcome").getByRole("button", { name: "Read" }).click();
   await expect(page.locator("#welcome").getByRole("button", { name: "Read" })).toHaveCount(0);
