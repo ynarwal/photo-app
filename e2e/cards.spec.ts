@@ -3,7 +3,7 @@ import { expect, test } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
-const COBALT = "rgb(31, 79, 216)";
+const MATERIAL = "rgba(244, 245, 247, 0.8)";
 
 async function hostOnCardsPage(browser: import("@playwright/test").Browser, name: string) {
   const token = randomBytes(32).toString("hex");
@@ -33,9 +33,9 @@ test("print cards page renders the QR code and event name for each layout", asyn
   }
 });
 
-test("cards page has the cobalt band and a card preview in each size's proportions", async ({ browser }) => {
+test("cards page has the top bar and a card preview in each size's proportions", async ({ browser }) => {
   const host = await hostOnCardsPage(browser, "Shape");
-  await expect(host.locator(".appbar")).toHaveCSS("background-color", COBALT);
+  await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
 
   for (const [layout, ratio] of [["Cards", 105 / 148], ["Table tent", 297 / 210], ["Welcome sign", 210 / 297]] as const) {
     await host.getByRole("link", { name: layout }).click();
