@@ -1,49 +1,51 @@
 import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
-import { DOCTYPE, WRAPPER_FONT_PRELOAD, qrSvg, raw, styleText } from "../../core/html";
+import { GEIST_FONT_FACE, GEIST_FONT_STACK, GEIST_MONO_FONT_FACE, GEIST_MONO_FONT_STACK } from "../../fonts";
+import { DOCTYPE, GEIST_FONT_PRELOAD, qrSvg, raw, styleText } from "../../core/html";
 
-const SLIDESHOW_STYLES = `${WRAPPER_FONT_FACE}
-html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: system-ui, sans-serif; overflow: hidden; }
+const SLIDESHOW_STYLES = `${GEIST_FONT_FACE}
+${GEIST_MONO_FONT_FACE}
+html, body { margin: 0; height: 100%; background: #000000; color: #f2f2f3; font-family: ${GEIST_FONT_STACK}; overflow: hidden; }
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
 #stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
-#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: var(--wrapper-fill); color: #fff; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
+#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #f2f2f3; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
 #empty[hidden] { display: none; }
-#empty .name { margin: 0; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 7vh; text-transform: uppercase; }
-#empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #fff; border-radius: 16px; padding: 2vh; box-sizing: border-box; line-height: 0; }
+#empty .name { margin: 0; max-width: 100%; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: 6vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 2.4vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #empty .qr svg { width: 100%; height: 100%; }
-#empty .first { margin: 0; font-size: 5vh; font-weight: 700; }
-#empty .waiting { margin: 0; font-size: 2.5vh; opacity: 0.85; }
-#highlights-fallback { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); margin: 0; padding: 6px 14px; background: rgba(0, 0, 0, 0.6); border-radius: 999px; font-size: 0.875rem; }
+#empty .first { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; }
+#empty .waiting { margin: 0; font-size: 2.4vh; font-weight: 400; color: #a8a8b0; }
+#highlights-fallback { position: fixed; top: 4.4vh; left: 50%; transform: translateX(-50%); margin: 0; padding: 1vh 2vh; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 999px; color: #f2f2f3; font-size: 2vh; font-weight: 600; }
 #highlights-fallback[hidden] { display: none; }
-#corner { position: fixed; left: 24px; bottom: 24px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 45vw; }
-#credit { margin: 0; padding: 6px 12px; background: rgba(0, 0, 0, 0.6); border-radius: 999px; font-weight: 700; font-size: 0.8125rem; text-transform: uppercase; letter-spacing: 0.06em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#corner { position: fixed; left: 4.4vh; bottom: 4.4vh; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vh; max-width: 45vw; }
+#credit { margin: 0; padding: 0.9vh 1.8vh; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 999px; color: #f2f2f3; font-weight: 600; font-size: 2vh; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #credit[hidden] { display: none; }
-#join { display: flex; align-items: center; gap: 20px; padding: 16px 20px; background: #111214; border: 1px solid #2a2c31; border-radius: 12px; }
-#join .qr { flex: none; width: 160px; height: 160px; background: #fff; border-radius: 8px; padding: 8px; box-sizing: border-box; line-height: 0; }
+#join { display: flex; align-items: center; gap: 2.2vh; padding: 2.2vh; background: #0e0e0f; border-radius: 3vh; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85); max-width: 100%; box-sizing: border-box; }
+#join > :last-child { min-width: 0; }
+#join .qr { flex: none; width: 15vh; height: 15vh; background: #ffffff; border-radius: 2.2vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 #join .qr svg { width: 100%; height: 100%; }
-#join .name { margin: 0 0 8px; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 1.375rem; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-#join .hint { margin: 0; font-size: 1.125rem; }
-#join .title { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; }
-#join .title .name { margin: 0; min-width: 0; }
-#join .title .logo { flex: none; display: block; max-width: 96px; max-height: 40px; width: auto; height: auto; object-fit: contain; }
-#empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; object-fit: contain; }
-#frame-counter { flex: none; padding: 6px 10px; border-radius: 6px; background: #000; color: #ffd23f; font: 700 1.125rem/1 ui-monospace, "SF Mono", "Roboto Mono", Menlo, monospace; font-variant-numeric: tabular-nums; }
+#join .name { margin: 0; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: 3.9vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#join .hint { margin: 0; font-size: 2.5vh; font-weight: 600; letter-spacing: -0.01em; }
+#join .title { display: flex; align-items: center; gap: 1.2vh; margin: 0 0 1vh; min-width: 0; }
+#join .title .name { min-width: 0; }
+#join .title .logo { flex: none; display: block; max-width: 10vh; max-height: 4vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
+#empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
+#frame-counter { flex: none; color: #a8a8b0; font-family: ${GEIST_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
-#card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
+#card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
 #card[hidden] { display: none; }
-#card .name { margin: 0; font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: 6vh; text-transform: uppercase; }
-#card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #fff; border-radius: 16px; padding: 2vh; box-sizing: border-box; line-height: 0; }
+#card .name { margin: 0; max-width: 100%; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: 6vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #ffffff; border-radius: 2.4vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #card .qr svg { width: 100%; height: 100%; }
-#card .scan { margin: 0; font-size: 5vh; font-weight: 700; }
+#card .scan { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
-#controls button, #controls a, #controls select { font: inherit; color: #fff; background: rgba(28, 29, 33, 0.85); border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+#controls button, #controls a, #controls select { font: inherit; font-weight: 500; color: #f2f2f3; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
 export type SlideshowDocumentProps = {
   name: string;
@@ -58,7 +60,7 @@ export type SlideshowDocumentProps = {
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
-  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${WRAPPERS[p.wrapper].fill}; }\n#join { border-left: 8px solid ${WRAPPERS[p.wrapper].fill}; }`;
+  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${WRAPPERS[p.wrapper].fill}; }\n#join { border-top: 6px solid ${WRAPPERS[p.wrapper].fill}; }`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
   const logo = p.logoSrc ? <img class="logo" src={p.logoSrc} alt="" /> : null;
@@ -72,7 +74,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta name="referrer" content="no-referrer" />
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.name}</title>
-          {raw(WRAPPER_FONT_PRELOAD)}
+          {raw(GEIST_FONT_PRELOAD)}
           <style>{raw(styleText(styles))}</style>
         </head>
         <body>

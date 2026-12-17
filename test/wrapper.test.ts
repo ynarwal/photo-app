@@ -49,7 +49,7 @@ describe("event wrapper colour", () => {
     expect(page).toContain(`--wrapper-cobalt-deep: ${WRAPPERS.rose.deep}; }`);
     expect(page).toContain(`<meta name="theme-color" content="${ROSE}">`);
     expect(await (await get(`/e/${token}`, "")).text()).toContain(`html:root { --wrapper-cobalt: ${ROSE}`);
-    expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-left: 8px solid ${ROSE}`);
+    expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-top: 6px solid ${ROSE}`);
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).toContain(`background: ${ROSE}`);
     expect(await (await get(`/host/events/${id}/cards?layout=tent`, host)).text()).toContain(`color: ${ROSE}`);
     const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
@@ -151,7 +151,7 @@ describe("the band colour follows the plan", () => {
 
     await setPlan(id, "guests_25");
     expect(await (await get(`/e/${token}`)).text()).toContain(`html:root { --wrapper-cobalt: ${ROSE}`);
-    expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-left: 8px solid ${ROSE}`);
+    expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-top: 6px solid ${ROSE}`);
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).toContain(`background: ${ROSE}`);
     expect(await (await get("/host", host)).text()).toContain(ROSE);
     expect(await (await get(`/host/events/${id}`, host)).text()).toContain('id="wrapper-name">Rose<');
