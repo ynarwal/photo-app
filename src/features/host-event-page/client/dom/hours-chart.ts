@@ -14,6 +14,7 @@ export function setUpHoursChart(): void {
     bars[hour]!.dataset.label = label;
     bars[hour]!.querySelector("title")!.textContent = label;
   });
+  fills[new Date().getHours()]?.classList.add("now");
   for (const bar of bars) {
     const show = () => { readout.textContent = bar.dataset.label ?? ""; };
     bar.addEventListener("mouseenter", show);

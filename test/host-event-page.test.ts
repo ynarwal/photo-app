@@ -169,6 +169,31 @@ describe("host event header", () => {
     expect(body).toMatch(/\.event-row a\.pill \{[^}]*min-height: 48px/);
   });
 
+  it("draws the share and stats cards as Studio panels with the link in mono", async () => {
+    const { id, cookie } = await eventWithCover("hdr-panel@example.com", "tok-hdr-panel", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toContain("body.host .sharecard, body.host .card.stats { margin: 16px 0; padding: 20px; border: 0; border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline); }");
+    expect(body).toContain(".sharecard .linkrow { flex-wrap: nowrap; min-height: 52px; margin: 0 0 8px; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--surface-2);");
+    expect(body).toMatch(/\.sharecard \.linkrow \.link \{[^}]*font: 500 14\.5px\/1\.4 var\(--mono\); overflow-wrap: anywhere;/);
+    expect(body).toContain("@media (min-width: 600px) { .sharecard .linkrow .link { font-size: 15px; } }");
+    expect(body).toContain("body.host .sharecard .linkrow button.copy { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }");
+    expect(body).toContain(".sharecard .action { min-height: 56px; padding: 0; color: var(--fg); font: 600 14px/1.3 var(--font); }");
+    expect(body).toContain(".paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 550 12px/1 var(--font); letter-spacing: normal; text-transform: none; }");
+    expect(body).toContain(".qr .tile { background: #fff; border-radius: 14px; padding: 6px;");
+  });
+
+  it("rounds the cover, frosts Change cover and makes Open event a secondary button", async () => {
+    const { id, cookie } = await eventWithCover("hdr-studio@example.com", "tok-hdr-studio", false);
+    const body = await (await page(id, cookie)).text();
+    expect(body).toContain(".cover-hero img { display: block; width: 100%; height: 100%; border-radius: 16px; object-fit: cover; }");
+    expect(body).toMatch(/\.cover-hero \.change-cover \{[^}]*background: var\(--toast-material\); -webkit-backdrop-filter: blur\(20px\); backdrop-filter: blur\(20px\);[^}]*color: var\(--fg\); font: 550 14px\/1 var\(--font\); \}/);
+    expect(body).toMatch(/\.cover-hero \.cover-empty \{[^}]*border: 1px dashed var\(--hairline-strong\); border-radius: 16px; background: var\(--surface-2\); color: var\(--muted\); font: 500 14px\/1\.2 var\(--font\);/);
+    expect(body).toMatch(/\.event-row \.guest-count \{[^}]*color: var\(--muted\); font: 400 13px\/1\.45 var\(--font\); \}/);
+    expect(body).toMatch(/\.event-row a\.pill \{[^}]*border: 1px solid var\(--hairline\); border-radius: 12px; background: var\(--surface-2\);/);
+    expect(body).toContain("body.host .event-row a.pill { color: var(--fg); }");
+    expect(body).toMatch(/\.event-row \.extend-soon \{[^}]*min-height: 36px;[^}]*border-radius: 10px; background: var\(--surface-2\); color: var\(--fg\); font: 550 14px\/1 var\(--font\); \}/);
+  });
+
   it("shows the Add a cover photo placeholder when there are photos but no cover", async () => {
     const { id, cookie } = await eventWithCover("hdr2@example.com", "tok-hdr-2", false);
     await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('hdr2-photo', ?, 'Ann', 'image/jpeg', ?)").bind(id, Date.now()).run();
