@@ -63,7 +63,7 @@ export const MESSAGES_CSS = `
 #messages-sheet .sheet-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 #messages-sheet .msg { margin: var(--space-md) 0 0; padding: var(--space-md) 0 0; border-top: 1px solid var(--line); }
 #messages-sheet .msg:first-of-type { border-top: 0; padding-top: 0; }
-#messages-sheet .msg h3 { margin: 0 0 var(--space-xs); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+#messages-sheet .msg h3 { margin: 0 0 var(--space-xs); color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em; }
 #messages-sheet .msg p { margin: 0; overflow-wrap: anywhere; }
 #messages-sheet .msg .buttons { display: flex; gap: var(--space-sm); }
 #messages-sheet .msg .buttons button { flex: 1; width: auto; }
