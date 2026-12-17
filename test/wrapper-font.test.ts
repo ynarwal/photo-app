@@ -43,15 +43,15 @@ describe("the Wrapper font", () => {
     expect(page).toContain("body.event #top h1 { margin: 0; font: 650 17px/1.2 var(--font);");
   });
 
-  it("is named first on the slideshow and the reveal waiting screen", async () => {
+  it("names Geist first on the slideshow and the reveal waiting screen", async () => {
     await makeEvent("f1".repeat(16));
     const slideshow = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f1".repeat(16)}/slideshow`));
-    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Wrapper"');
-    expect(slideshow).toContain('@font-face { font-family: "Wrapper";');
+    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Geist"');
+    expect(slideshow).toContain('@font-face { font-family: "Geist";');
 
     await makeEvent("f2".repeat(16), "manual");
     const waiting = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f2".repeat(16)}/slideshow`));
-    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Wrapper"');
-    expect(waiting).toContain('@font-face { font-family: "Wrapper";');
+    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Geist"');
+    expect(waiting).toContain('@font-face { font-family: "Geist";');
   });
 });

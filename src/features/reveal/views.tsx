@@ -3,8 +3,8 @@ import { NOINDEX_TAG, SheetHeader, WRAPPERS, parseWrapper } from "../../core/lay
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { WRAPPER_FONT_FACE, WRAPPER_FONT_STACK } from "../../fonts";
-import { SHARE_ORIGIN, WRAPPER_FONT_PRELOAD, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { GEIST_FONT_FACE, GEIST_FONT_STACK, GEIST_MONO_FONT_FACE } from "../../fonts";
+import { GEIST_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, html, qrSvg, raw } from "../../core/html";
 import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
 export const REVEAL_STYLESHEET_CSS = `
@@ -143,15 +143,16 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
   );
 }
 
-const WAITING_STYLES = `${WRAPPER_FONT_FACE}
-html, body { margin: 0; height: 100%; background: #111214; color: #f4f5f7; font-family: system-ui, sans-serif; }
+const WAITING_STYLES = `${GEIST_FONT_FACE}
+${GEIST_MONO_FONT_FACE}
+html, body { margin: 0; height: 100%; background: #000000; color: #f2f2f3; font-family: ${GEIST_FONT_STACK}; }
+body { border-top: 6px solid var(--wrapper); box-sizing: border-box; }
 main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 48px 24px; text-align: center; }
-.name { margin: 0; padding: 12px 24px; background: var(--wrapper); font-family: ${WRAPPER_FONT_STACK}; font-weight: 800; font-size: clamp(1.5rem, 4vw, 3rem); letter-spacing: 0.02em; text-transform: uppercase; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.when { margin: 0; max-width: 24ch; font-size: clamp(1.75rem, 5vw, 3.5rem); font-weight: 700; line-height: 1.15; }
-.qr { width: min(240px, 40vh); aspect-ratio: 1; background: #fff; border-radius: 12px; padding: 12px; box-sizing: border-box; line-height: 0; }
+.name { margin: 0; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: clamp(1.75rem, 4.5vw, 3.25rem); line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.when { margin: 0; max-width: 24ch; font-size: clamp(1.75rem, 5vw, 3.5rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }.qr { width: min(240px, 40vh); aspect-ratio: 1; background: #ffffff; border-radius: 2.2vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: 100%; }
-.hint { margin: 0; font-size: 1.25rem; color: #8b8f98; }
-#exit { position: fixed; right: 24px; bottom: 24px; color: #f4f5f7; background: #1c1d21; border: 1px solid #2a2c31; border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+.hint { margin: 0; font-size: 1.25rem; font-weight: 600; color: #a8a8b0; }
+#exit { position: fixed; right: 24px; bottom: 24px; color: #f2f2f3; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 12px 20px; font-weight: 500; text-decoration: none; }`;
 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
 export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string): Response {
@@ -160,7 +161,7 @@ export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string)
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${WRAPPER_FONT_PRELOAD}
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${GEIST_FONT_PRELOAD}
 <style>:root { --wrapper: ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }
 ${WAITING_STYLES}</style></head>
 <body>
