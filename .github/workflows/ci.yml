@@ -85,6 +85,13 @@ jobs:
       - run: npx playwright test --shard=${{ matrix.shard }}/8 --retries=1
         env:
           WRANGLER_SEND_METRICS: "false"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots-${{ matrix.shard }}
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
 
   e2e-privacy:
     needs: changes
