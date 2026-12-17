@@ -52,15 +52,33 @@ typography:
     fontWeight: 600
     lineHeight: 0.92
     letterSpacing: "-0.056em"
+  display-phone:
+    fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    fontSize: "42px"
+    fontWeight: 600
+    lineHeight: 0.95
+    letterSpacing: "-0.056em"
   headline:
     fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
     fontSize: "52px"
     fontWeight: 600
     lineHeight: 1.02
     letterSpacing: "-0.045em"
+  headline-phone:
+    fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    fontSize: "32px"
+    fontWeight: 600
+    lineHeight: 1.02
+    letterSpacing: "-0.045em"
   page-title:
     fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
     fontSize: "34px"
+    fontWeight: 600
+    lineHeight: 1.04
+    letterSpacing: "-0.036em"
+  page-title-phone:
+    fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    fontSize: "28px"
     fontWeight: 600
     lineHeight: 1.04
     letterSpacing: "-0.036em"
@@ -100,6 +118,12 @@ typography:
     fontWeight: 550
     lineHeight: 1
     letterSpacing: "-0.011em"
+  button-small:
+    fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
+    fontSize: "14px"
+    fontWeight: 550
+    lineHeight: 1
+    letterSpacing: "-0.011em"
   label:
     fontFamily: "\"Geist\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif"
     fontSize: "13px"
@@ -126,8 +150,11 @@ typography:
 rounded:
   tile: "0px"
   xs: "4px"
+  badge: "6px"
   sm: "8px"
+  control-small: "10px"
   md: "12px"
+  control-large: "14px"
   lg: "16px"
   dialog: "20px"
   sheet: "28px"
