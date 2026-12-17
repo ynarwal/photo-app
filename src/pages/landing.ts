@@ -157,7 +157,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
 <div class="mini-shutter"></div>`,
     `${miniBand}${miniGrid(miniTile(SAMPLE_PHOTOS[0].id, "landed") + oldTiles)}`,
   ];
-  const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure></li>`).join("");
+  const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure><p class="step-text" aria-hidden="true">${text}</p></li>`).join("");
   const portrait = SAMPLE_PHOTOS.find((photo) => photo.portrait) ?? SAMPLE_PHOTOS[0];
   const uploader = escapeHtml(portrait.guest);
   const viewerScreen = `<figure class="mini single mini-viewer" role="img" aria-label="A photo from ${uploader}, shown whole, with a full-size download">
