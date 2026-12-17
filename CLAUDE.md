@@ -60,7 +60,7 @@ Write code for human brains, not machines. People can hold about four things in 
 
 ## Design work
 
-For pages and components that guests or hosts see, use the impeccable skill in `.claude/skills/impeccable`. `DESIGN.md` is the owner's chosen look and wins over the current styles: anything you touch should move toward it, and never away. Never run its `init` or let it edit `PRODUCT.md`: the owner writes that file. It may refresh `DESIGN.md` from shipped code, but it must not change the direction.
+For pages and components that guests or hosts see, use the impeccable skill in `.claude/skills/impeccable`. `DESIGN.md` is the owner's chosen look and wins over the current styles: anything you touch should move toward it, and never away. Never run its `init`, `update` or `design-compact`, and never let it edit `PRODUCT.md`: the owner writes that file and decides when to update the skill. When it flags something `DESIGN.md` asks for, add an exception for that file or value to `.impeccable/config.json` with the reason, and move the exception when the file moves. It may refresh `DESIGN.md` from shipped code, but it must not change the direction.
 
 ## Commits and pull requests
 
