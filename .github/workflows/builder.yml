@@ -49,7 +49,7 @@ jobs:
     if: >-
       vars.FACTORY_ENABLED == 'true' &&
       (github.event_name != 'issues' || github.event.label.name == 'ready') &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name != 'pull_request' || (github.event.pull_request.merged && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.65.2-noble
