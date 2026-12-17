@@ -103,7 +103,7 @@ button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) 20px calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-sheet) ease-out; } }
 dialog.sheet::backdrop { background: var(--scrim); }
-.section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
 dialog.sheet .hint { margin: 0; color: var(--muted); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }

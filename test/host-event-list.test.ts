@@ -33,6 +33,11 @@ async function page(cookie: string) {
   return (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie } })).text();
 }
 
+async function stylesheetFor(html: string) {
+  const href = /<link rel="stylesheet" href="(\/assets\/styles\.[0-9a-f]+\.css)">/.exec(html)?.[1];
+  return (await exports.default.fetch(`${ORIGIN}${href}`)).text();
+}
+
 function rowFor(html: string, name: string) {
   return html.split('<a class="row"').find((chunk) => chunk.includes(`<strong>${name}</strong>`)) ?? "";
 }
@@ -41,6 +46,29 @@ describe("host event list", () => {
   it("styles the New event button as a pill", async () => {
     const html = await page(await hostCookie("pill@example.com"));
     expect(html).toMatch(/body\.host a\.new-event \{[^}]*border-radius: var\(--radius-pill\)/);
+  });
+
+  it("draws each event as a Studio card with plain badges and primary new event buttons", async () => {
+    const html = await page(await hostCookie("studio@example.com"));
+    const css = await stylesheetFor(html);
+    expect(css).toContain("a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; background: var(--raised); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--hairline);");
+    expect(css).toContain("a.row .cover { flex: none; width: 48px; height: 48px; border-radius: 12px;");
+    expect(css).toContain("a.row strong { color: var(--fg); font: 600 15px/1.3 var(--font);");
+    expect(css).toContain("a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); }");
+    expect(css).toContain("a.row:has(.stamp) strong { color: var(--faint); }");
+    for (const badge of [".stamp", ".waiting"]) {
+      expect(css).toContain(`body.host a.row ${badge} { align-self: flex-start; display: inline-flex; align-items: center; height: 22px; margin-top: 4px; padding: 0 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 550 12px/1 var(--font); letter-spacing: normal; text-transform: none; }`);
+    }
+    expect(html).toMatch(/body\.host a\.fab \{[^}]*width: 56px; height: 56px; border-radius: 50%;[^}]*background: var\(--accent\); color: var\(--accent-fg\); box-shadow: var\(--shadow-2\);/);
+    expect(html).toMatch(/body\.host a\.new-event \{[^}]*min-height: 44px;[^}]*background: var\(--accent\); color: var\(--accent-fg\);/);
+    expect(html).toMatch(/\.empty-state a\.start \{[^}]*min-height: 52px;[^}]*border-radius: 14px; background: var\(--accent\); color: var\(--accent-fg\); font: 600 17px\/1\.2 var\(--font\);/);
+    expect(html).toContain(".who { margin: 0 0 var(--space-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.45 var(--font); }");
+    expect(html).not.toContain("--wrapper-cobalt); color: var(--print-white)");
+  });
+
+  it("makes Create event a large primary button on the new event page", async () => {
+    const html = await (await exports.default.fetch(`${ORIGIN}/host/new`, { headers: { cookie: await hostCookie("new@example.com") } })).text();
+    expect(html).toContain('form.card button[type="submit"] { width: 100%; min-height: 52px; margin-top: var(--space-md); border-radius: 14px; font: 600 17px/1.2 var(--font); }');
   });
 
   it("shows the cover, else the newest photo, else a letter on the wrapper colour", async () => {
@@ -127,6 +155,6 @@ describe("host event list", () => {
     for (const title of ["Share with guests", "Guest page", "Settings", "Danger", "Stats"]) {
       expect(page).toContain(`<h2 class="section-label">${title}</h2>`);
     }
-    expect(page).toContain("font: 700 0.8125rem/1.2 var(--font-wrapper)");
+    expect(await stylesheetFor(page)).toContain(".section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: normal; text-transform: none; }");
   });
 });
