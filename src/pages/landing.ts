@@ -230,7 +230,9 @@ ${stylesheetLink()}
 <div class="frame">
 <header id="top">
 <h1>${eventName}</h1>
+<span class="live-dot" aria-hidden="true"></span>
 <span id="counter" role="img" aria-label="${photoCount(SAMPLE_PHOTOS.length)}">${String(SAMPLE_PHOTOS.length).padStart(3, "0")}</span>
+<span class="count-word" aria-hidden="true">photos</span>
 <p id="dateline">${formatEventDate(event.event_date)}</p>
 </header>
 <div id="toolbar"><nav id="tabs" aria-label="Photos"><span class="tab" aria-pressed="true">All photos</span><span class="tab" aria-pressed="false">Mine</span></nav></div>

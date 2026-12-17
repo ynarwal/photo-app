@@ -72,7 +72,7 @@ test("the sample's band says Sample event in Label type instead of a date", asyn
   await page.goto("/demo");
   const dateline = page.locator("#dateline");
   await expect(dateline).toContainText("Sample event");
-  await expect(dateline).toHaveCSS("text-transform", "uppercase");
+  await expect(dateline).toHaveCSS("text-transform", "none");
   await expect(dateline).not.toContainText(/\d{4}/);
 });
 

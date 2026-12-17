@@ -38,9 +38,11 @@ export function Band({ event, logos, eventDate, count, ownCount, isHost, name, h
     <header id="top" class={logos.length > 0 ? "has-logo" : undefined}>
       {logos}
       <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
+      <span class="live-dot" aria-hidden="true"></span>
       <span id="counter" role="img" aria-label={photoCount(count)}>
         {counterDigits(count)}
       </span>
+      <span class="count-word" aria-hidden="true">photos</span>
       <p id="dateline">
         {eventDate}
         {left.soon ? (

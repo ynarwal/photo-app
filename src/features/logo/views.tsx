@@ -13,12 +13,10 @@ export const LOGO_CSS = `
 #logo-sheet input[type="file"] { display: block; width: 100%; margin: 0 0 var(--space-sm); }
 `;
 
-// The guest page's band: a row of its own above the name, so the name keeps the full width. Hidden once the band shrinks on scroll.
+// The guest page's header: before the name on its row. Hidden once the header compacts on scroll.
 export const BAND_LOGO_CSS = `
-body.event #top .band-logo { grid-column: 1 / -1; grid-row: 1; justify-self: start; display: block; max-width: min(160px, 50%); max-height: 40px; width: auto; height: auto; object-fit: contain; margin: 0 0 var(--space-xs); }
-body.event #top.has-logo #dateline { grid-row: 3; }
+body.event #top .band-logo { flex: none; display: block; max-width: min(160px, 40%); max-height: 28px; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
 body.event #top.compact .band-logo { display: none; }
-@media (min-width: 900px) { body.event #top.has-logo .actions { grid-row: 3; } }
 `;
 
 export function logoUrl(shareToken: string, logo: string): string {

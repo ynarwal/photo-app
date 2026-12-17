@@ -30,7 +30,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .phone:focus-visible { outline: 2px solid var(--tab-fg); outline-offset: 4px; }
 .screen { position: relative; border-radius: 28px; overflow: hidden; background: var(--body-black); }
 .phone .frame { position: relative; width: 22.5rem; height: 36rem; overflow: hidden; zoom: 0.6222; pointer-events: none; }
-.phone #top { position: static; }
+.phone #top { position: relative; }
 .phone #bar { position: absolute; }
 .phone #grid figure img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .hero-tabs { display: flex; justify-content: center; gap: var(--space-xs); }

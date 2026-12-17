@@ -39,7 +39,7 @@ test("a host picks Rose and the guest band follows, while the unknown link stays
   const guest = await guestContext.newPage();
   await guest.goto(new URL(link).pathname);
   await joinAs(guest, "Cleo");
-  await expect(guest.locator("#top")).toHaveCSS("background-color", ROSE);
+  await expect(guest.locator("#top")).toHaveCSS("border-top-color", ROSE);
 
   const unknown = await guest.goto(`/e/${randomBytes(16).toString("hex")}`);
   expect(unknown?.status()).toBe(404);
