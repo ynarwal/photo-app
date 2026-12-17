@@ -60,6 +60,8 @@ figure { margin: 0; }
 #toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #toolbar #tabs { padding: 0; max-width: 100%; }
 img { max-width: 100%; }
+.wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }
+.wordmark .wm-dot { color: var(--safelight); }
 body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
 body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 body.auth form { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
@@ -216,6 +218,8 @@ dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; t
 @media print {
   body.info { background: #fff; color: #000; }
   body.info .band { background: none; color: #000; border-bottom: 0; padding-top: 0; }
+  body.info .band .wordmark { display: none; }
+  body.info .band h1 { margin-top: 0; }
   body.info .updated { color: #000; }
   body.info a { color: #000; }
   body.info :is(footer, button, nav) { display: none; }

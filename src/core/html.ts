@@ -4,26 +4,13 @@ import { GEIST_FONT_PATH, WRAPPER_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
 import { messagePage, notFoundPage } from "../pages/not-found";
 
-declare const SAFE_HTML: unique symbol;
-// Markup the app wrote itself, with any event or guest text escaped. Only this reaches `raw`.
-export type SafeHtml = string & { readonly [SAFE_HTML]: true };
+import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
+
+export { escapeHtml, safeHtml, wordmark, type SafeHtml } from "./safe-html";
 
 // The app's only way to put markup into a page unescaped.
 export function raw(markup: SafeHtml) {
   return honoRaw(markup);
-}
-
-// The literal parts are the app's own markup. Each value must be SafeHtml already, so text goes through escapeHtml first.
-export function safeHtml(strings: TemplateStringsArray, ...values: SafeHtml[]): SafeHtml {
-  let markup = strings[0] ?? "";
-  values.forEach((value, i) => {
-    markup += value + (strings[i + 1] ?? "");
-  });
-  return markup as SafeHtml;
-}
-
-export function escapeHtml(text: string): SafeHtml {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as SafeHtml;
 }
 
 // Inside <style> only "</style" ends the element, so "</" is written as the CSS escape "<\/".

@@ -1,17 +1,19 @@
-import { APP_NAME } from "../core/html";
+import { APP_NAME, raw, wordmark } from "../core/html";
 import { Layout, renderPage } from "../core/layout";
 
 export const TERMS_UPDATED = "12 Dec 2026";
 
 const CSS = `
 body.info { --pad: max(var(--space-md), calc((100% - 40rem) / 2)); max-width: none; padding: 0; }
-.info .band { padding: calc(var(--space-md) + env(safe-area-inset-top)) var(--pad) var(--space-lg); background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); }
-.info .band h1 { margin: 0; font: 800 2rem/1 var(--font-wrapper); letter-spacing: 0.01em; text-transform: uppercase; }
+.info .band { margin: 0; padding: 0; }
+.info .band .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }
+.info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 600 34px/1.04 var(--font); letter-spacing: -0.036em; text-wrap: balance; }
+@media (max-width: 599px) { .info .band h1 { font-size: 28px; } }
 .info main, .info footer { margin-inline: var(--pad); }
-.info main h2 { margin: var(--space-lg) 0 var(--space-sm); font-size: 1.125rem; }
-.info main p, .info main li { max-width: 40rem; }
-.info .updated { color: var(--muted); font-size: 0.875rem; }
-.info footer { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); color: var(--muted); font-size: 0.875rem; }
+.info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
+.info main p, .info main li { max-width: 40rem; line-height: 1.6; text-wrap: pretty; }
+.info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.45; }
+.info footer { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-top: 48px; padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.45; }
 .info footer a { color: inherit; text-decoration: underline; }
 `;
 
@@ -19,6 +21,7 @@ function TermsPage() {
   return (
     <Layout title={`Terms – ${APP_NAME}`} css={CSS} bodyClass="info">
       <header class="band">
+        {raw(wordmark())}
         <h1>Terms</h1>
       </header>
       <main>

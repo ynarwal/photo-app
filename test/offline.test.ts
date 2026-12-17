@@ -11,7 +11,7 @@ describe("offline page", () => {
     const res = await exports.default.fetch(`${ORIGIN}/offline`);
     expect(res.status).toBe(200);
     const body = await res.text();
-    expect(body).toContain('<header class="band">Photos</header>');
+    expect(body).toContain('<header class="band"><span class="wordmark">localhost</span></header>');
     expect(body).toContain("You’re offline");
     expect(body).toContain("Your photos will upload when you’re back online");
   });

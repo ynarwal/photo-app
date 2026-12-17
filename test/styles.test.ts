@@ -350,6 +350,28 @@ it("prints information pages as black text on white without the band or footer",
   expect(print).toContain("body.info { background: #fff; color: #000; }");
   expect(print).toContain("body.info .band { background: none; color: #000;");
   expect(print).toContain("body.info :is(footer, button, nav) { display: none; }");
+  expect(print).toContain("body.info .band .wordmark { display: none; }");
+});
+
+it("sets the wordmark in lowercase Geist with safelight dots", () => {
+  expect(SHARED_CSS).toContain(".wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }");
+  expect(SHARED_CSS).toContain(".wordmark .wm-dot { color: var(--safelight); }");
+});
+
+it("restyles the information pages in Studio type under a hairline wordmark row", async () => {
+  for (const path of ["/privacy", "/terms"]) {
+    const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
+    expect(page, path).toContain(".info .band { margin: 0; padding: 0; }");
+    expect(page, path).toContain(".info .band .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }");
+    expect(page, path).toContain(".info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 600 34px/1.04 var(--font); letter-spacing: -0.036em;");
+    expect(page, path).toContain("@media (max-width: 599px) { .info .band h1 { font-size: 28px; } }");
+    expect(page, path).toContain(".info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em;");
+    expect(page, path).toContain(".info main p, .info main li { max-width: 40rem; line-height: 1.6;");
+    expect(page, path).toContain(".info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.45; }");
+    expect(page, path).toContain("border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.45; }");
+    expect(page, path).not.toContain("--wrapper-cobalt");
+    expect(page, path).not.toContain("uppercase");
+  }
 });
 
 it("uses the full text colour for muted text and stronger lines when more contrast is asked for", async () => {
@@ -391,7 +413,7 @@ it("colours danger text with the theme-following danger colour", () => {
   const host = FEATURE_STYLES["../src/features/host-event-page/styles.ts"];
   expect(host).toContain(".settings-group .setting-row.destructive svg:not(.chevron) { color: var(--danger-text); }");
   expect(host).toContain(".welcome-form .char-count.near-limit { color: var(--danger-text); }");
-  expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--danger-text);");
+  expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
 });
 
 it("draws the guest tabs as quiet Studio segments with the selected one in safelight ink", () => {
