@@ -40,8 +40,8 @@ test("the delete-all button is disabled and busy while the request runs", async 
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   runSqlForEvent(name, (id) => [
-    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('sam${RUN}', ${id}, 'Sam', 'image/jpeg', 1000)`,
-    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('ann${RUN}', ${id}, 'Ann', 'image/jpeg', 2000)`,
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('busy-sam${RUN}', ${id}, 'Sam', 'image/jpeg', 1000)`,
+    `INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('busy-ann${RUN}', ${id}, 'Ann', 'image/jpeg', 2000)`,
   ]);
 
   let release = () => {};
