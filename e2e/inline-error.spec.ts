@@ -20,6 +20,6 @@ test("an empty event name shows an error under the field and keeps the date", as
   await expect(host.locator("#name-error")).toHaveText("Please enter an event name.");
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(name).toBeFocused();
-  await expect(name).toHaveCSS("border-top-color", "rgb(229, 72, 77)");
+  await expect(name).toHaveCSS("border-top-color", "rgb(255, 92, 122)");
   await expect(host.getByLabel("Date")).toHaveValue("2027-02-03");
 });

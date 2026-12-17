@@ -26,7 +26,7 @@ body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #d
 #gb-list button.speed { flex: none; width: auto; min-width: 48px; min-height: 44px; margin: 0; padding: 0 var(--space-sm); font: 700 0.875rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #gb-list .len { color: var(--muted); font: 700 0.875rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
 #gb-list button.remove { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: -6px -10px -6px auto; padding: 0; border: 0; background: transparent; color: var(--muted); }
-#gb-list button.remove:hover { color: var(--void-red); }
+#gb-list button.remove:hover { color: var(--danger-text); }
 #gb-list button.remove svg { width: 20px; height: 20px; }
 .tab-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tab[aria-pressed="true"] .tab-count { color: inherit; opacity: 0.7; }

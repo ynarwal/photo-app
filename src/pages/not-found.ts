@@ -17,7 +17,7 @@ ${stylesheetLink()}
 body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 16px; }
 .not-found .band { margin: 0; padding: calc(16px + env(safe-area-inset-top)) var(--pad) 16px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
 .not-found main { margin-inline: var(--pad); }
-.not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--void-red); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+.not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--danger-text); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .not-found p { margin: 0; }
 .not-found .home { display: flex; width: 100%; border: 0; font: 700 1rem/1 var(--font-wrapper); cursor: pointer; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-lg); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 </style>

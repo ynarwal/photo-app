@@ -70,7 +70,7 @@ export const HOST_EVENT_CSS = `
 .settings-group .setting-row .title { flex: 1; min-width: 0; }
 .settings-group .setting-row .value { flex: none; color: var(--muted); font-weight: 400; }
 .settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--muted); }
-.settings-group .setting-row.destructive .title, .settings-group .setting-row.destructive svg:not(.chevron) { color: var(--void-red); }
+.settings-group .setting-row.destructive .title, .settings-group .setting-row.destructive svg:not(.chevron) { color: var(--danger-text); }
 body.host .settings-group .setting-row, body.host .sharecard .action { border-top-color: var(--line); }
 .settings-group .setting-row:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 #qr-sheet .qr .tile { max-width: 280px; }
@@ -101,11 +101,11 @@ dialog.sheet .cover-row button { width: auto; min-height: 48px; margin: 0; }
 dialog.sheet button.tile { margin: 0; padding: 0; min-height: 0; aspect-ratio: 1; border: 0; border-radius: 0; background: var(--line); overflow: hidden; }
 dialog.sheet button.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 dialog.sheet button.tile[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
-textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
 textarea:focus { outline: none; border-color: var(--accent); }
 .welcome-form .note { margin-top: 0; }
 .welcome-form .char-count { margin-top: 4px; text-align: right; }
-.welcome-form .char-count.near-limit { color: var(--void-red); }
+.welcome-form .char-count.near-limit { color: var(--danger-text); }
 a.pill { justify-content: center; width: 100%; margin-top: 8px; border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; text-decoration: none; }
 a.outline { justify-content: center; width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; font-weight: 700; text-decoration: none; margin-top: 8px; }
 @media print {
