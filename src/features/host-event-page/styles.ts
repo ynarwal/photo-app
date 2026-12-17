@@ -6,7 +6,7 @@ section.event { border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .switch-row.saving::before { animation-duration: 2s; } }
 .settings-group .setting-row:active { background: var(--line); }
 body.host section.event { border-top: 0; }
-body.host a.pill { color: var(--print-white); }
+body.host a.pill { color: var(--accent-fg); }
 body.host .linkrow button.icon { color: var(--link); border: 0; }
 `;
 
