@@ -6,7 +6,7 @@ import { servedStylesheet } from "../src";
 
 const ORIGIN = "https://example.com";
 const STYLESHEET_URL = servedStylesheet().url;
-const INSTALL_PATHS = ["/manifest.webmanifest", "/sw.js", "/offline", "/fonts/wrapper-800.woff2", "/icon.svg", "/icon-180.png", "/icon-512.png", "/preview.png"];
+const INSTALL_PATHS = ["/manifest.webmanifest", "/sw.js", "/offline", "/fonts/wrapper-800.woff2", "/fonts/geist-variable.woff2", "/fonts/geist-mono-500.woff2","/icon.svg", "/icon-180.png", "/icon-512.png", "/preview.png"];
 const SCRIPT_URL = clientScriptUrl("offline");
 
 function send(method: string, path: string) {

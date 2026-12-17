@@ -8,7 +8,7 @@ import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
 import { SHARED_CSS } from "./pages/styles";
 import { setStylesheet } from "./pages/stylesheet";
 import { offlinePage } from "./pages/not-found";
-import { WRAPPER_FONT_BASE64, WRAPPER_FONT_PATH } from "./fonts";
+import { GEIST_FONT_BASE64, GEIST_FONT_PATH, GEIST_MONO_FONT_BASE64, GEIST_MONO_FONT_PATH, WRAPPER_FONT_BASE64, WRAPPER_FONT_PATH } from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import {
   APP_NAME,
@@ -66,6 +66,8 @@ const INSTALL_FILES: Record<string, () => Response> = {
   [WORKER_PATH]: () => new Response(WORKER_SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
   [OFFLINE_PATH]: () => new Response(offlinePage(), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
   [WRAPPER_FONT_PATH]: () => new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [GEIST_FONT_PATH]: () => new Response(base64Bytes(GEIST_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [GEIST_MONO_FONT_PATH]: () => new Response(base64Bytes(GEIST_MONO_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
   "/icon-180.png": () => new Response(base64Bytes(ICON_180_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/icon-512.png": () => new Response(base64Bytes(ICON_512_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),

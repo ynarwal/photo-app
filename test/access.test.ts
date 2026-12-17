@@ -40,6 +40,8 @@ const COVERED_ROUTES = [
   "GET /sw.js",
   "GET /offline",
   "GET /fonts/wrapper-800.woff2",
+  "GET /fonts/geist-variable.woff2",
+  "GET /fonts/geist-mono-500.woff2",
   "GET /icon.svg",
   "GET /icon-180.png",
   "GET /icon-512.png",
