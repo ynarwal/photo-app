@@ -98,7 +98,7 @@ describe("slideshow", () => {
     await addEvent(token, "Cleo & Max");
     const qrFor = (t: string) => {
       const qr = qrcode(0, "M");
-      qr.addData(`https://photos.ynarwal.com/e/${t}`);
+      qr.addData(`http://localhost:8787/e/${t}`);
       qr.make();
       return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
     };

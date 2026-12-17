@@ -73,7 +73,7 @@ describe("guest new-photos digest", () => {
     expect(mail.html).toContain(`/e/${token}/photos/${photo}/thumb`);
     expect(mail.text).toContain(`/e/${token}`);
     expect(mail.text).toContain(`/unsubscribe/${sub.token}`);
-    expect(mail.headers["List-Unsubscribe"]).toMatch(new RegExp(`^<https://[^>]+/unsubscribe/${sub.token}>$`));
+    expect(mail.headers["List-Unsubscribe"]).toMatch(new RegExp(`^<http://localhost:8787/unsubscribe/${sub.token}>$`));
     expect(mail.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 

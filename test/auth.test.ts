@@ -39,7 +39,7 @@ describe("login", () => {
     expect(await response.text()).toContain("Check your email");
     expect(spy.mock.calls[0]![0]).toBe("https://api.resend.com/emails");
     expect(sent.to).toBe("host@example.com");
-    expect(sent.from).toBe("photos@ynarwal.com");
+    expect(sent.from).toBe("hello@example.test");
   });
 
   describe("pop-up submit", () => {

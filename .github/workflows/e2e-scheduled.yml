@@ -29,8 +29,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - id: health
+        env:
+          SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
         run: |
-          finished_at=$(curl -fsS --retry 3 https://photos.ynarwal.com/health | jq -r '.nightly_finished_at // empty')
+          if [ -z "$SITE_DOMAIN" ]; then
+            echo "::error::Set the SITE_DOMAIN repository secret, e.g. photos.example.com."; exit 1
+          fi
+          finished_at=$(curl -fsS --retry 3 "https://${SITE_DOMAIN}/health" | jq -r '.nightly_finished_at // empty')
           if [ -z "$finished_at" ]; then
             echo "::error::/health reported no nightly_finished_at."; exit 1
           fi

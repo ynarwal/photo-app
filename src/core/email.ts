@@ -77,7 +77,7 @@ export function emailBody(content: EmailContent): { text: string; html: string }
   return { text: emailText(content), html: emailHtml(content) };
 }
 
-export const FROM_ADDRESS = "photos@ynarwal.com";
+export const FROM_ADDRESS = EMAIL_FROM;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Too short drops real sends; Resend usually answers in well under a second.

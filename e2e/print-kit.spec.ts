@@ -48,7 +48,7 @@ test("host prints a table tent with an upside-down back and a Letter welcome sig
   await expect(host.locator(".sheet .face").first()).toHaveClass(/flip/);
   await expect(host.locator(".sheet .face").last()).not.toHaveClass(/flip/);
   await expect(host.locator(".sheet .face").last().locator("h2")).toHaveText(name);
-  await expect(host.locator(".sheet .face").last().locator(".url")).toContainText(link.replace("https://", ""));
+  await expect(host.locator(".sheet .face").last().locator(".url")).toContainText(link.replace(/^https?:\/\//, ""));
 
   await host.getByRole("link", { name: "Welcome sign" }).click();
   await host.getByRole("link", { name: "US Letter" }).click();
@@ -57,7 +57,7 @@ test("host prints a table tent with an upside-down back and a Letter welcome sig
   expect(box!.width / box!.height).toBeCloseTo(8.5 / 11, 1);
   await expect(host.locator(".sheet .band")).toHaveText("Share your photos");
   await expect(host.locator(".sheet .how")).toHaveText("Scan to add your photos, no app needed");
-  await expect(host.locator(".sheet .url")).toContainText(link.replace("https://", ""));
+  await expect(host.locator(".sheet .url")).toContainText(link.replace(/^https?:\/\//, ""));
 });
 
 test("host edits the instruction line and sees it on the table tent", async ({ browser }) => {

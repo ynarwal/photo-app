@@ -6,9 +6,9 @@ To stop every agent at once, set the repository variable `FACTORY_ENABLED` to `f
 
 ## Stage 1: the plain pipeline
 
-No agents yet. Every pull request runs the type check and the tests. Every push to `main` runs them again and, if they pass, deploys the Worker to https://photos.ynarwal.com with `wrangler deploy`. See `.github/workflows/ci.yml`.
+No agents yet. Every pull request runs the type check and the tests. Every push to `main` runs them again and, if they pass, deploys the Worker with `wrangler deploy` to the domain in the `SITE_DOMAIN` secret. See `.github/workflows/ci.yml`.
 
-The deploy needs two repository secrets: `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template, with the ynarwal.com zone) and `CLOUDFLARE_ACCOUNT_ID`.
+The deploy needs four repository secrets: `CLOUDFLARE_API_TOKEN` (a token made from the "Edit Cloudflare Workers" template, with your site's zone), `CLOUDFLARE_ACCOUNT_ID`, and `SITE_DOMAIN` and `EMAIL_FROM` (see "Your domain" in the README).
 
 ## Stage 2: builder and reviewer
 

@@ -2,7 +2,7 @@ import { APP_NAME } from "../core/html";
 import { Layout, renderPage } from "../core/layout";
 
 export const PRIVACY_UPDATED = "12 Dec 2026";
-export const PRIVACY_CONTACT = "photos@ynarwal.com";
+export const PRIVACY_CONTACT = EMAIL_FROM;
 
 const CSS = `
 body.info { --pad: max(var(--space-md), calc((100% - 40rem) / 2)); max-width: none; padding: 0; }

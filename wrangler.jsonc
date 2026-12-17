@@ -3,7 +3,7 @@
   "main": "src/index.ts",
   "build": { "command": "node scripts/build-client.ts" },
   "compatibility_date": "2026-12-01",
-  "routes": [{ "pattern": "photos.ynarwal.com", "custom_domain": true }],
+  "workers_dev": false,
   "d1_databases": [
     {
       "binding": "DB",
@@ -14,7 +14,7 @@
   ],
   "placement": { "mode": "smart" },
   "observability": { "enabled": true, "head_sampling_rate": 1 },
-  "define": { "DEPLOYED_VERSION": "\"dev\"" },
+  "define": { "DEPLOYED_VERSION": "\"dev\"", "SITE_ORIGIN": "\"http://localhost:8787\"", "EMAIL_FROM": "\"hello@example.test\"" },
   "triggers": { "crons": ["0 3 * * *"] },
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-app-photos" }]
 }

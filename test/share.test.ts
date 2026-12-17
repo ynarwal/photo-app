@@ -60,7 +60,7 @@ describe("share links", () => {
     const id = (await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>())!.id;
     const body = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();
 
-    expect(body).toContain(`https://photos.ynarwal.com/e/${token}`);
+    expect(body).toContain(`http://localhost:8787/e/${token}`);
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
     expect(body).toContain('class="share icon"');
@@ -68,7 +68,7 @@ describe("share links", () => {
     expect(body).not.toContain("<script>");
     expect(await (await exports.default.fetch(`${ORIGIN}${src}`)).text()).toContain("navigator.share");
     expect(body).toContain(".qr .tile { background: #fff;");
-    expect(body).toContain(`>photos.ynarwal.com/e/cccc…ccc</span>`);
+    expect(body).toContain(`>localhost:8787/e/cccc…ccc</span>`);
     expect(body).toContain('aria-label="Copy link"');
     expect(body).not.toContain("Not mine");
   });

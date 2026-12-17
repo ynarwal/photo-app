@@ -38,7 +38,7 @@ function mockEmail() {
 
 function sentMail(spy: ReturnType<typeof mockEmail>) {
   const body = JSON.parse(String(spy.mock.calls[0]![1]!.body));
-  return { to: body.to as string, link: /https:\/\/\S+\.zip/.exec(body.text)![0] };
+  return { to: body.to as string, link: /http:\/\/localhost:8787\/\S+\.zip/.exec(body.text)![0] };
 }
 
 afterEach(() => vi.restoreAllMocks());

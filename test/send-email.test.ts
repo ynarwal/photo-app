@@ -17,7 +17,7 @@ describe("sendEmail", () => {
     const [url, init] = spy.mock.calls[0]!;
     expect(url).toBe("https://api.resend.com/emails");
     expect((init as RequestInit).signal).toBeInstanceOf(AbortSignal);
-    expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ from: "photos@ynarwal.com", ...MESSAGE });
+    expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ from: "hello@example.test", ...MESSAGE });
   });
 
   it("returns false within the timeout when Resend never answers", async () => {

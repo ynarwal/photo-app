@@ -167,7 +167,7 @@ export async function withSecurityHeaders(response: Response): Promise<Response>
   return secured;
 }
 
-export const SHARE_ORIGIN = "https://photos.ynarwal.com";
+export const SHARE_ORIGIN = SITE_ORIGIN;
 
 export function notFound(): Response {
   return new Response(notFoundPage(), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });

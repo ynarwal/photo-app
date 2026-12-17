@@ -86,7 +86,7 @@ describe("branded emails", () => {
       redirect: "manual",
     });
     const mail = mailAt(spy);
-    const link = /https:\/\/\S+/.exec(mail.text)![0];
+    const link = /http:\/\/localhost:8787\/\S+/.exec(mail.text)![0];
     expectBranded(mail, { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: link });
     await env.DB.prepare("DELETE FROM invites").run();
   });
@@ -97,7 +97,7 @@ describe("branded emails", () => {
     const spy = mockEmail();
     await runExpiry(env, now);
     const mail = mailAt(spy);
-    expectBranded(mail, { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: "https://photos.ynarwal.com/host" });
+    expectBranded(mail, { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: "http://localhost:8787/host" });
     expect(hrefs(mail.html).some((h) => h.endsWith(".zip"))).toBe(true);
   });
 
@@ -108,7 +108,7 @@ describe("branded emails", () => {
     const spy = mockEmail();
     await runDigests(env, RECAP_TIME + 22 * 60 * 60 * 1000);
     const mail = mailAt(spy);
-    expectBranded(mail, { band: COBALT, name: "Ann &#38; Bo&#39;s day", main: `https://photos.ynarwal.com/e/${TOKEN}`, unsubscribe: true });
+    expectBranded(mail, { band: COBALT, name: "Ann &#38; Bo&#39;s day", main: `http://localhost:8787/e/${TOKEN}`, unsubscribe: true });
     expect(mail.html.match(/<img /g)).toHaveLength(4);
     expect(mail.text).toContain("/unsubscribe/unsubtoken");
     await env.DB.prepare("DELETE FROM digest_subscribers").run();
@@ -120,7 +120,7 @@ describe("branded emails", () => {
     await subscribe(id);
     const spy = mockEmail();
     await runRecaps(env, RECAP_TIME);
-    expectBranded(mailAt(spy), { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: `https://photos.ynarwal.com/e/${TOKEN}`, unsubscribe: true });
+    expectBranded(mailAt(spy), { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: `http://localhost:8787/e/${TOKEN}`, unsubscribe: true });
     await env.DB.prepare("DELETE FROM digest_subscribers").run();
   });
 
@@ -129,7 +129,7 @@ describe("branded emails", () => {
     await addPhoto(id);
     const spy = mockEmail();
     await runHostSummaries(env, MORNING_AFTER);
-    expectBranded(mailAt(spy), { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: `https://photos.ynarwal.com/host/events/${id}` });
+    expectBranded(mailAt(spy), { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: `http://localhost:8787/host/events/${id}` });
   });
 });
 
