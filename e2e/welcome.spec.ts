@@ -91,6 +91,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   expect(note!.width).toBe(page.viewportSize()!.width);
   const below = await page.locator("#grid figure").first().boundingBox();
   expect(below!.y).toBeGreaterThanOrEqual(note!.y + note!.height);
+  expect(below!.y).toBeLessThanOrEqual(705 * 0.6);
 
   await expect(page.locator("#welcome")).toHaveAttribute("aria-labelledby", "welcome-from");
   await page.locator("#welcome").getByRole("button", { name: "Got it" }).click();
