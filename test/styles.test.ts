@@ -16,6 +16,22 @@ it("crossfades page navigations, honours reduced motion, and gives grid tiles a 
   expect(page).toContain("body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1; content-visibility: auto; contain-intrinsic-size: auto 120px; }");
 });
 
+it("develops arriving photos in, fades them under reduced motion, and shrinks and greys uploading tiles", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  expect(page).toContain("figure.arrived img.loaded { animation: develop var(--dur-develop) var(--ease); }");
+  expect(page).toContain("@keyframes develop { from { opacity: 0; transform: scale(0.88); filter: grayscale(1) brightness(1.5); border-radius: 8px; } 45% { opacity: 1; } }");
+  expect(page).toContain("@keyframes arrive { from { opacity: 0; } }");
+  expect(page).toContain("@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } figure.arrived img.loaded { animation: arrive 200ms ease-out; } }");
+  expect(page).toContain("@media (prefers-reduced-motion: no-preference) { button.open:active img { transform: scale(0.96); transition-duration: var(--dur-fast); } }");
+  expect(page).toContain(".uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transform: scale(0.82); border-radius: 6px; filter: grayscale(calc(1 - var(--p, 0))) opacity(calc(0.32 + 0.68 * var(--p, 0)));");
+  expect(page).toContain(".uploading .cloud .ring { transform: rotate(-90deg); transform-origin: 14px 14px; stroke: var(--fg); stroke-width: 2; }");
+  expect(page).toContain(".uploading[data-state=\"failed\"] .cloud svg { stroke: var(--danger-text); }");
+  expect(page).toContain("button.open[aria-pressed=\"true\"] .check { background: var(--accent); border-color: var(--accent); }");
+  expect(page).toContain(".day-divider { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 20px 16px 10px; border-top: 1px solid var(--hairline); color: var(--fg); font: 600 13px/16px var(--font); }");
+  expect(page).toContain("#selectbar span { flex-basis: 100%; text-align: center; font: 550 13px/18px var(--font); }");
+  expect(page).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font: 500 14px/20px var(--font); box-shadow: var(--shadow-2); }");
+});
+
 it("shows a zoom-in cursor on grid photos with a fine pointer, but not in select mode", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("@media (pointer: fine) {\n  #grid button.open { cursor: zoom-in; }\n  body.selecting #grid button.open { cursor: default; }\n}");

@@ -151,13 +151,15 @@ function gridFigures(): HTMLElement[] {
 function renderDays(): void {
   for (const old of grid.querySelectorAll(".day-divider")) old.remove();
   const dated = gridFigures().filter((f) => f.querySelector<HTMLElement>("button.open")?.dataset.at);
-  const labels = dayDividers(SORT, dated.map((f) => dayLabel(Number(f.querySelector<HTMLElement>("button.open")!.dataset.at))));
+  const days = dated.map((f) => dayLabel(Number(f.querySelector<HTMLElement>("button.open")!.dataset.at)));
+  const labels = dayDividers(SORT, days);
   for (const [i, figure] of dated.entries()) {
     const label = labels[i]!;
     if (label === "") continue;
     const divider = document.createElement("h2");
     divider.className = "day-divider";
     divider.textContent = label;
+    divider.dataset.count = String(days.filter((day) => day === label).length);
     divider.hidden = activeAlbum !== "";
     figure.before(divider);
   }

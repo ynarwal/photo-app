@@ -118,9 +118,10 @@ dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { backg
 dialog.sheet button.secondary { background: var(--surface-2); color: var(--fg); border-color: var(--hairline); }
 dialog.sheet button.secondary:active { background: color-mix(in srgb, var(--fg) 10%, var(--surface-2)) }
 dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-figure.arrived { animation: arrive 200ms ease-out; }
-@keyframes arrive { from { opacity: 0.5; } }
-@media (prefers-reduced-motion: reduce) { dialog.sheet, figure.arrived { animation: none; } }
+figure.arrived img.loaded { animation: develop var(--dur-develop) var(--ease); }
+@keyframes develop { from { opacity: 0; transform: scale(0.88); filter: grayscale(1) brightness(1.5); border-radius: 8px; } 45% { opacity: 1; } }
+@keyframes arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } figure.arrived img.loaded { animation: arrive 200ms ease-out; } }
 #add { width: 56px; height: 56px; min-height: 56px; padding: 0; margin: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 #add svg { width: 28px; height: 28px; }
 body.event { max-width: none; padding: 0 0 calc(120px + env(safe-area-inset-bottom)); }

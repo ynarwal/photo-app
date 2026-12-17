@@ -35,6 +35,9 @@ test("a trip across two days shows a divider for each day", async ({ browser, pa
   await expect(dividers.first()).toHaveText(/^[A-Z]{3} \d{1,2} [A-Z]{3}$/);
   const texts = await dividers.allTextContents();
   expect(texts[0]).not.toBe(texts[1]);
+  await expect(dividers.first()).toHaveAttribute("data-count", "1");
+  await expect(dividers.nth(1)).toHaveAttribute("data-count", "2");
+  await expect(dividers.first()).toHaveCSS("font-weight", "600");
 });
 
 test("the viewer moves from the last photo of one day to the first of the next", async ({ browser, page }) => {
