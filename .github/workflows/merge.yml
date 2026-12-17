@@ -1,0 +1,65 @@
+name: Merge
+
+# workflow_run runs this file as it is on main, so a pull request can't change the gate that merges it.
+# Guard's own run carries main's commit, not the pull request's, so every run checks every open pull request.
+on:
+  workflow_run:
+    workflows: [CI, Guard, Reviewer]
+    types: [completed]
+
+permissions: {}
+
+# One group, so merges happen one at a time and each one sees the latest main.
+concurrency:
+  group: merge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      # The App's token, not GITHUB_TOKEN, so the merge's push to main runs CI and deploys.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BOT: ${{ vars.FACTORY_BOT }}
+          ALL_PASSED: test=success e2e=success guard=success factory/review=success
+        run: |
+          set -o pipefail
+          latest_check() {
+            gh api "repos/${REPO}/commits/$2/check-runs?check_name=$1&filter=all&per_page=100" --jq '
+              [.check_runs[] | select(.app.slug == "github-actions")] | sort_by(.id) | last
+              | if . == null then "missing" elif .status != "completed" then .status else .conclusion end'
+          }
+          latest_review() {
+            gh api "repos/${REPO}/commits/$1/statuses?per_page=100" | jq -r --arg bot "$BOT" '
+              [.[] | select(.context == "factory/review" and .creator.login == $bot)] | sort_by(.id) | last
+              | .state // "missing"'
+          }
+          prs=$(gh pr list --repo "$REPO" --base main --state open --limit 100 \
+            --json number,headRefOid,isDraft,isCrossRepository \
+            --jq '.[] | select(.isDraft == false and .isCrossRepository == false) | "\(.number)@\(.headRefOid)"')
+          if [ -z "$prs" ]; then echo "No open pull request into main."; exit 0; fi
+          for pr in $prs; do
+            number=${pr%@*}
+            head=${pr#*@}
+            results="test=$(latest_check test "$head") e2e=$(latest_check e2e "$head") guard=$(latest_check guard "$head") factory/review=$(latest_review "$head")"
+            if [ "$results" != "$ALL_PASSED" ]; then echo "#$number is not ready: $results"; continue; fi
+            behind=$(gh api "repos/${REPO}/compare/main...${head}" --jq '.behind_by')
+            if [ "$behind" != "0" ]; then
+              echo "#$number passed but is $behind commits behind main; updating it."
+              gh api -X PUT "repos/${REPO}/pulls/${number}/update-branch" -f expected_head_sha="$head" \
+                || echo "::warning::Could not update #$number; it may have a conflict with main."
+              continue
+            fi
+            echo "#$number passed all four checks on $head; merging."
+            gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$head"
+          done
