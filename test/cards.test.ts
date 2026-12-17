@@ -137,6 +137,34 @@ describe("print kit tabs", () => {
   });
 });
 
+describe("print kit in Studio", () => {
+  it("sets the name in near-black Geist with the band colour only as stripes", async () => {
+    const { text } = await cards("a6");
+    expect(text).toContain(
+      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 9cqw/1.1 var(--font); letter-spacing: -0.03em; color: #0e0f11;",
+    );
+    expect(text).not.toContain(".sheet.a6 .face h2, .sheet.tent .face h2 { color:");
+    expect(text).toContain(".face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }");
+    expect(text).toContain(".sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }");
+  });
+
+  it("writes the welcome sign's band in sentence-case Geist", async () => {
+    const { text } = await cards("a4");
+    const band = text.slice(text.indexOf(".sheet.a4 .band {"), text.indexOf("}", text.indexOf(".sheet.a4 .band {")));
+    expect(band).toContain("font: 600 5cqw/1 var(--font); letter-spacing: normal;");
+    expect(band).not.toContain("text-transform: uppercase");
+  });
+
+  it("shows the sheets as white paper with a soft shadow and a primary Print button", async () => {
+    const { text } = await cards("tent");
+    expect(text).toContain(
+      "background: #fff; color: #0e0f11; font-family: var(--font); border: 0; border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 18, 24, 0.12), 0 12px 32px -12px rgba(16, 18, 24, 0.28);",
+    );
+    expect(text).toContain("button.print { width: auto; min-height: 48px; margin: 0; padding: 0 24px; border-radius: var(--radius-control); background: var(--accent); border-color: var(--accent); color: var(--accent-fg);");
+    expect(text).toContain("box-shadow: none; break-inside: avoid;");
+  });
+});
+
 describe("print kit instruction line", () => {
   async function saveLine(line: string) {
     const body = new URLSearchParams({ line, layout: "tent" });

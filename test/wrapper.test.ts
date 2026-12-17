@@ -51,7 +51,9 @@ describe("event wrapper colour", () => {
     expect(await (await get(`/e/${token}`, "")).text()).toContain(`html:root { --wrapper-cobalt: ${ROSE}`);
     expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-top: 6px solid ${ROSE}`);
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).toContain(`background: ${ROSE}`);
-    expect(await (await get(`/host/events/${id}/cards?layout=tent`, host)).text()).toContain(`color: ${ROSE}`);
+    expect(await (await get(`/host/events/${id}/cards?layout=tent`, host)).text()).toContain(
+      `.sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${ROSE}; }`,
+    );
     const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
     expect(manifest.theme_color).toBe(ROSE);
   });
