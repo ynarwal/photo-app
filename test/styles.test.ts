@@ -39,7 +39,7 @@ it("shows a zoom-in cursor on grid photos with a fine pointer, but not in select
 
 it("uses dvh after a vh fallback for the viewer, auth pages and comments panel", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
-  expect(page).toContain("max-height: 70vh; max-height: 70dvh;");
+  expect(page).toContain("max-height: 72vh; max-height: 72dvh;");
   expect(page).toContain("min-height: 100vh; min-height: 100dvh;");
   expect(page).toContain("max-height: 100vh; max-height: 100dvh;");
 });
@@ -59,7 +59,7 @@ it("fades thumbnails in over 150ms and turns the fade off for reduced motion", a
 it("dims tiles and highlights viewer pills and setting rows when pressed, without the grey tap highlight", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("button.open:active img { filter: brightness(0.8); }");
-  expect(page).toContain("#viewer .pill:active { background: var(--line); }");
+  expect(page).toContain("#viewer .pill:active { background: rgba(255, 255, 255, 0.1); }");
   expect(page).toContain(".settings-group .setting-row:active { background: var(--line); }");
   expect(page).toContain("button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }");
 });
@@ -301,7 +301,7 @@ it("styles the viewer buttons evenly: red delete, no underline, readable comment
   expect(page).toContain("#delete-sheet .danger { background: var(--counter-black); color: var(--void-red);");
   expect(page).toContain("#viewer a.pill { text-decoration: none; }");
   expect(page).toContain("font-size: 12px; background: transparent; color: var(--muted-dark);");
-  expect(page).toContain("#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--wrapper-cobalt);");
+  expect(page).toContain("#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--fg);");
 });
 
 it("hides the empty-state prompt while the first photo uploads and rings focused inputs", async () => {
@@ -443,3 +443,32 @@ it("draws the name as a Studio avatar with a mono count badge, and the camera an
   expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--surface-2); color: var(--fg); }");
   expect(EVENT_PAGE_CSS).toContain("border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); transition: transform 0.1s, filter 0.1s; }");
   expect(EVENT_PAGE_CSS).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font: 500 14px/20px var(--font);");});
+
+it("keeps the photo viewer dark on black with a frosted close button, a gradient bar and quiet pills", () => {
+  expect(EVENT_PAGE_CSS).toContain("#viewer { color-scheme: dark; --fg: #f2f2f3; --muted: #a8a8b0; --faint: #8f8f98; --raised: #161617; --surface-2: #1e1e20; --line: #2a2a2d; --accent: #f2f2f3; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(42, 42, 45, 0.86); }");
+  expect(EVENT_PAGE_CSS).toContain("#viewer { background: color-mix(in srgb, var(--photo-ground) calc(var(--fade, 1) * 100%), transparent); }");
+  expect(EVENT_PAGE_CSS).toContain("left: calc(12px + env(safe-area-inset-left)); z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg);");
+  expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); transition: opacity var(--dur-base) var(--ease); }");
+  expect(EVENT_PAGE_CSS).toContain("background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6)); transition: opacity var(--dur-base) var(--ease); }");
+  expect(EVENT_PAGE_CSS).toContain("#viewer-bar.away { opacity: 0; visibility: hidden; transition: opacity var(--dur-base) var(--ease), visibility 0s var(--dur-base); }");
+  expect(EVENT_PAGE_CSS).toContain("#viewer #who { flex: 1; font: 600 15px/20px var(--font); color: var(--fg);");
+  expect(EVENT_PAGE_CSS).toContain("#viewer #when { color: var(--muted); font: 500 12px/16px var(--mono);");
+  expect(EVENT_PAGE_CSS).toContain("#viewer #position { display: none; color: var(--muted); font: 500 12px/16px var(--mono);");
+  expect(EVENT_PAGE_CSS).toContain("border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--fg); font: 500 14px/1 var(--font);");
+  expect(EVENT_PAGE_CSS).toContain("#viewer .pill .n { order: 1; font: 500 14px/1 var(--mono); font-variant-numeric: tabular-nums; }");
+  expect(EVENT_PAGE_CSS).toContain("@media (hover: hover) { #viewer .pill:hover { background: rgba(255, 255, 255, 0.1); } }");
+  expect(EVENT_PAGE_CSS).not.toMatch(/#viewer (#position|\.pill \.label) \{[^}]*uppercase/);
+});
+
+it("puts viewer comments in a dark 28px sheet with round avatars, mono times and a pill field with a round Post", () => {
+  expect(EVENT_PAGE_CSS).toContain("max-height: 72vh; max-height: 72dvh; padding: 20px 0 env(safe-area-inset-bottom); border-radius: 28px 28px 0 0; background: var(--body-raised);");
+  expect(EVENT_PAGE_CSS).toContain("@media (max-width: 599px) { #comments-panel::before { content: \"\"; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 5px;");
+  expect(EVENT_PAGE_CSS).toContain("#comments-panel h2 { margin: 0; font: 600 17px/22px var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("border-left: 1px solid rgba(255, 255, 255, 0.08);");
+  expect(EVENT_PAGE_CSS).toContain("border-radius: 50%; background: var(--line-dark); border: 1px solid var(--hairline); color: var(--fg); font: 600 13px/1 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("#comments .by { display: block; font: 600 14px/1.4 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("color: var(--faint); font: 500 11.5px/20px var(--mono); }");
+  expect(EVENT_PAGE_CSS).toContain("margin: 0; font: 400 15px/1.45 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("height: 52px; margin: 0; padding: 0 18px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); font: 450 16px/1.25 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("color: var(--body-black); min-width: 44px; padding: 0 16px; border-radius: var(--radius-pill); font: 600 14px/1 var(--font); }");
+});
