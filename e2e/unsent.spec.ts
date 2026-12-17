@@ -43,6 +43,7 @@ test("a picked photo is in the grid at full strength with a cloud icon, and stay
   const tiles = page.locator("#grid .uploading");
   await expect(tiles).toHaveCount(2);
   await expect(tiles.first().locator("img")).toHaveCSS("opacity", "1");
+  await expect(tiles.first().locator("img")).toHaveCSS("transform", "matrix(0.82, 0, 0, 0.82, 0, 0)");
   await expect(tiles.first().getByRole("img", { name: "Uploading" })).toBeVisible();
   await expect(page.locator("#upload-sheet")).not.toBeVisible();
 

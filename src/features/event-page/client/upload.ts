@@ -1,7 +1,6 @@
 // The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from document.body.dataset.uploadAlbum.
-
 import { createPreparer } from "./dom/preparer";
 import { isHeic, type Prepared } from "./_prepare";
 import { createUnsentStore } from "./dom/unsent-store";
@@ -156,6 +155,7 @@ function setState(item: Item, state: State): void {
 
 function setProgress(item: Item, pct: number): void {
   item.badge.querySelector(".ring")!.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+  item.tile.style.setProperty("--p", String(pct / 100));
 }
 
 const holdScreenAwake = createWakeLock(navigator, document);
