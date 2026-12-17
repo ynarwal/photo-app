@@ -7,7 +7,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: renga
     steps:
       - uses: actions/checkout@v7
         with:
@@ -38,7 +38,7 @@ jobs:
       - run: npm test
 
   changes:
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 5
     outputs:
       full-suite: ${{ steps.diff.outputs.full-suite }}
@@ -66,10 +66,7 @@ jobs:
   e2e-shard:
     needs: changes
     if: needs.changes.outputs.full-suite == 'true'
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
-      options: --user 1001
+    runs-on: renga
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -82,6 +79,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npx playwright install chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/8 --retries=1
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -89,10 +87,7 @@ jobs:
   e2e-privacy:
     needs: changes
     if: needs.changes.outputs.full-suite != 'true'
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
-      options: --user 1001
+    runs-on: renga
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -101,6 +96,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npx playwright install chromium
       - run: npx playwright test e2e/privacy.spec.ts --retries=1
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -108,10 +104,7 @@ jobs:
   e2e-new-tests:
     needs: changes
     if: needs.changes.outputs.specs-changed == 'true'
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
-      options: --user 1001
+    runs-on: renga
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -122,6 +115,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npx playwright install chromium
       - run: node scripts/new-tests-fail-on-main.ts --e2e
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -130,7 +124,7 @@ jobs:
   e2e:
     needs: [changes, e2e-shard, e2e-privacy, e2e-new-tests]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 5
     steps:
       - env:

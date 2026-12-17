@@ -15,7 +15,7 @@ permissions:
 jobs:
   tidy:
     if: github.event_name == 'issues' && github.event.action == 'closed' && contains(github.event.issue.labels.*.name, 'in-progress')
-    runs-on: ubuntu-latest
+    runs-on: renga
     permissions:
       issues: write
     steps:
@@ -30,7 +30,7 @@ jobs:
       github.event.pull_request.merged &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       startsWith(github.event.pull_request.head.ref, 'factory/issue-')
-    runs-on: ubuntu-latest
+    runs-on: renga
     steps:
       - id: app
         uses: actions/create-github-app-token@v3
@@ -50,10 +50,7 @@ jobs:
       vars.FACTORY_ENABLED == 'true' &&
       (github.event_name != 'issues' || github.event.label.name == 'ready') &&
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
-      options: --user 1001
+    runs-on: renga
     defaults:
       run:
         shell: bash -e {0}
@@ -67,7 +64,7 @@ jobs:
     outputs:
       already-fixed: ${{ steps.recheck.outputs.passed }}
     steps:
-      # The Playwright image has no gh or jq, and no unzip for setup-bun, so fetch pinned builds.
+      # Pinned gh and jq builds, whatever versions the runner image has.
       - id: tools
         env:
           GH_VERSION: 2.63.0
@@ -136,6 +133,9 @@ jobs:
       - if: steps.pick.outputs.issue
         run: npm ci
 
+      - if: steps.pick.outputs.issue
+        run: npx playwright install chromium
+
       - id: bun
         if: steps.pick.outputs.issue
         run: |
@@ -186,7 +186,6 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT }}
-          # Relative, because github.workspace is the runner's path, not the container's.
           settings: .github/builder-settings.json
           path_to_bun_executable: ${{ steps.bun.outputs.path }}
           bot_id: ${{ steps.bot.outputs.id }}
@@ -287,7 +286,7 @@ jobs:
   pick-next:
     needs: build
     if: needs.build.outputs.already-fixed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 5
     permissions:
       actions: write

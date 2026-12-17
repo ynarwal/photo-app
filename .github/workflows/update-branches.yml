@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     if: vars.FACTORY_ENABLED == 'true'
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 10
     steps:
       - id: app

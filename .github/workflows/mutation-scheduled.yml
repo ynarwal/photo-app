@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   mutate:
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7

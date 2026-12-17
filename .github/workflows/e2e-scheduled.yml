@@ -25,7 +25,7 @@ concurrency:
 jobs:
   nightly:
     if: github.ref == 'refs/heads/main' && !inputs.spec
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 5
     steps:
       - id: health
@@ -66,10 +66,7 @@ jobs:
           echo "Created: $title"
 
   shard:
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
-      options: --user 1001
+    runs-on: renga
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -82,6 +79,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npx playwright install chromium
       - shell: bash
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -97,7 +95,7 @@ jobs:
           if ! [[ "$SPEC" =~ ^e2e/[A-Za-z0-9._/-]+\.spec\.ts$ ]] || [ ! -f "$SPEC" ]; then
             echo "::error::spec must name a spec file such as e2e/viewer.spec.ts, not '$SPEC'."; exit 1
           fi
-          # Capped because every repeat costs Actions minutes on eight runners.
+          # Capped because every repeat runs on all eight shards.
           if ! [[ "$REPEAT" =~ ^[0-9]+$ ]] || [ "$REPEAT" -lt 1 ] || [ "$REPEAT" -gt 50 ]; then
             echo "::error::repeat must be a whole number from 1 to 50, not '$REPEAT'."; exit 1
           fi
@@ -119,7 +117,7 @@ jobs:
   report:
     needs: shard
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
+    runs-on: renga
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
