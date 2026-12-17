@@ -16,7 +16,8 @@ export function serverCommand(parallelIndex: number): string {
   const state = stateDir(parallelIndex);
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --port ${port} --inspector-port ${inspectorPort} --persist-to ${state}`;
+  const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
+  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin}`;
 }
 
 function stateDir(parallelIndex: number): string {

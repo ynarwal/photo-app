@@ -94,7 +94,7 @@ describe("expiry", () => {
     expect(spy).toHaveBeenCalledTimes(1);
     const sent = JSON.parse(String(spy.mock.calls[0]![1]?.body));
     expect(sent.to).toBe("exp4@example.com");
-    expect(sent.text).toContain("https://photos.ynarwal.com/host");
+    expect(sent.text).toContain("http://localhost:8787/host");
 
     await runExpiry(env, now + 20 * DAY);
     await runExpiry(env, now + 20 * DAY);

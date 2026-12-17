@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { readyMessages, type MessageEvent } from "../src/features/messages/views";
 
 const ORIGIN = "https://example.com";
-const LINK = `https://photos.ynarwal.com/e/${"ab".repeat(16)}`;
+const LINK = `http://localhost:8787/e/${"ab".repeat(16)}`;
 const TEXT_MAX = 200;
 const OPEN: MessageEvent = { name: "Anna & Ben's wedding", eventDate: "2026-06-13", link: LINK, justMe: false, passwordNeeded: false, inviteOnly: false };
 
@@ -73,7 +73,7 @@ describe("ready-made messages", () => {
     const text = await res.text();
     expect(text).toContain('id="messages"');
     expect(text).toContain('<dialog id="messages-sheet"');
-    expect(text).toContain(`share photos from &#60;b&#62;Ben&#60;/b&#62; on Saturday 13 June! Add yours here, no app needed: https://photos.ynarwal.com/e/${token}`);
+    expect(text).toContain(`share photos from &#60;b&#62;Ben&#60;/b&#62; on Saturday 13 June! Add yours here, no app needed: http://localhost:8787/e/${token}`);
     expect(text).not.toContain("<b>Ben</b>");
     for (const noun of ["invite", "reminder", "last call"]) {
       expect(text).toContain(`Copy<span class="vh"> ${noun}</span>`);

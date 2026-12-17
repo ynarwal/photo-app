@@ -55,9 +55,9 @@ describe("post-event recap", () => {
     expect(mail.text).toContain(`/e/${token}`);
     expect(mail.text).toContain("/login");
     const html: string = mail.html;
-    const ownEventLink = html.indexOf('href="https://photos.ynarwal.com/login"');
+    const ownEventLink = html.indexOf('href="http://localhost:8787/login"');
     expect(ownEventLink).toBeGreaterThan(html.indexOf(`/photos/${star}/thumb`));
-    expect(ownEventLink).toBeGreaterThan(html.indexOf(`href="https://photos.ynarwal.com/e/${token}"`));
+    expect(ownEventLink).toBeGreaterThan(html.indexOf(`href="http://localhost:8787/e/${token}"`));
     expect(ownEventLink).toBeLessThan(html.indexOf("/unsubscribe/"));
     expect(mail.text).toContain("/unsubscribe/");
     await runRecaps(env, AFTER_RECAP + DAY);

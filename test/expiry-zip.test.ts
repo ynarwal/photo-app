@@ -24,7 +24,7 @@ describe("zip link in warning emails", () => {
     await runExpiry(env, now + 20 * DAY);
     expect(spy).toHaveBeenCalledTimes(2);
 
-    const links = spy.mock.calls.map((call) => /https:\/\/\S+\/download\/\S+\.zip/.exec(JSON.parse(String(call[1]!.body)).text)![0]);
+    const links = spy.mock.calls.map((call) => /http:\/\/localhost:8787\/download\/\S+\.zip/.exec(JSON.parse(String(call[1]!.body)).text)![0]);
     expect(links[1]).toBe(links[0]);
     spy.mockRestore();
 

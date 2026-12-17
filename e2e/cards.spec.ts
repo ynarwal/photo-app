@@ -42,6 +42,6 @@ test("cards page has the cobalt band and a card preview in each size's proportio
     const box = await host.locator(".sheet").boundingBox();
     expect(box!.width / box!.height).toBeCloseTo(ratio, 1);
     if (layout === "Cards") await expect(host.locator(".sheet .url").first()).not.toContainText(/[0-9a-f]{12}/);
-    else await expect(host.locator(".sheet .url").first()).toContainText(/photos\.ynarwal\.com\/e\/[0-9a-f]{32}/);
+    else await expect(host.locator(".sheet .url").first()).toContainText(new RegExp(`${new URL(BASE_URL).host}/e/[0-9a-f]{32}`));
   }
 });

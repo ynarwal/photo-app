@@ -42,7 +42,7 @@ describe("print cards", () => {
         expect(text).toContain(`/e/${TOKEN.slice(0, 6)}…`);
         expect(text).not.toContain(TOKEN);
       } else {
-        expect(text).toContain(`photos.ynarwal.com/e/<wbr/>${TOKEN}`);
+        expect(text).toContain(`localhost:8787/e/<wbr/>${TOKEN}`);
       }
       expect(text).toContain(`size: ${size};`);
     }
@@ -101,7 +101,7 @@ describe("print kit", () => {
     const { token, text } = await kitFor("invite_only", 1, "a4");
     expect(text).toContain("Invited? Open the link in your invite email, or scan to get it sent again");
     expect(text).not.toContain("Scan to add your photos");
-    expect(text).toContain(`photos.ynarwal.com/e/<wbr/>${token}`);
+    expect(text).toContain(`localhost:8787/e/<wbr/>${token}`);
   });
 
   it("tells invite-only guests of a password event that they need the password too", async () => {

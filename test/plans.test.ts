@@ -207,9 +207,9 @@ describe("event plans", () => {
     const near = sentTo(email)[0]!;
     expect(near.subject).toBe("Plan party has 8 guests, close to the free limit");
     expect(near.text).toContain("A free event includes 10 guests.");
-    expect(near.text).toContain(`https://photos.ynarwal.com/host/events/${id}`);
-    expect(near.text).toContain(`https://photos.ynarwal.com/host/events/${id}/upgrade`);
-    expect(near.html).toContain(`href="https://photos.ynarwal.com/host/events/${id}/upgrade"`);
+    expect(near.text).toContain(`http://localhost:8787/host/events/${id}`);
+    expect(near.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
+    expect(near.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
     expect(near.text).toContain("everyone sees every photo, and the event is kept for a year");
 
     expect((await upload(token, guests[0]!)).status).toBe(201);
@@ -222,9 +222,9 @@ describe("event plans", () => {
     const past = sentTo(email)[1]!;
     expect(past.subject).toBe("New guests' photos at Plan party are being held for you");
     expect(past.text).toContain("only you can see them");
-    expect(past.text).toContain(`https://photos.ynarwal.com/host/events/${id}`);
-    expect(past.text).toContain(`https://photos.ynarwal.com/host/events/${id}/upgrade`);
-    expect(past.html).toContain(`href="https://photos.ynarwal.com/host/events/${id}/upgrade"`);
+    expect(past.text).toContain(`http://localhost:8787/host/events/${id}`);
+    expect(past.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
+    expect(past.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
     expect(past.text).toContain("everyone sees every photo, and the event is kept for a year");
 
     expect((await upload(token, guests[10]!)).status).toBe(201);
@@ -255,7 +255,7 @@ describe("event plans", () => {
     expect(mail.text).toContain("Nobody was turned away.");
     expect(mail.text).toContain("Other guests can't see them yet.");
     expect(mail.text).toContain("You pay only the difference");
-    expect(mail.html).toContain(`href="https://photos.ynarwal.com/host/events/${id}/upgrade"`);
+    expect(mail.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
 
     expect((await upload(token, guest(token, "Tier27"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);

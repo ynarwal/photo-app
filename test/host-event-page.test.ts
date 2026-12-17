@@ -40,7 +40,7 @@ describe("host event page", () => {
     expect(body).toContain("Garden party");
     expect(body).toContain("Sat 1 Aug");
     expect(body).toContain(`href="/e/${row!.share_token}">Open event`);
-    expect(body).toContain(`https://photos.ynarwal.com/e/${row!.share_token}`);
+    expect(body).toContain(`http://localhost:8787/e/${row!.share_token}`);
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
     expect(body).toContain("Extend by 90 days");

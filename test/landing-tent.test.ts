@@ -7,7 +7,7 @@ describe("landing table tent", () => {
     const tent = page.slice(page.indexOf('class="tent"'), page.indexOf('class="print-note"'));
     expect(tent).toContain("<h3>Maya &#38; Theo’s wedding</h3>");
     expect(tent).toContain("<svg");
-    expect(tent).toContain("photos.ynarwal.com/e/demo");
+    expect(tent).toContain("localhost:8787/e/demo");
     expect(tent).toContain("Scan to add your photos, no app needed");
   });
 });

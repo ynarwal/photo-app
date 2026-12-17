@@ -83,7 +83,7 @@ describe("host event list", () => {
     await env.DB.prepare("UPDATE events SET expires_at = ? WHERE id = ?").bind(Date.now() - 1000, expiredId).run();
 
     const html = await page(cookie);
-    expect(html).toContain(`class="copy-row" data-link="https://photos.ynarwal.com/e/${"f".repeat(32)}"`);
+    expect(html).toContain(`class="copy-row" data-link="http://localhost:8787/e/${"f".repeat(32)}"`);
     expect(html).not.toContain("9".repeat(32));
   });
 

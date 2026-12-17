@@ -23,8 +23,22 @@ describe("the deploy job in ci.yml", () => {
     expect(steps[rollbackIndex]).toContain("steps.upload-smoke.outcome == 'failure'");
   });
 
+  it("checks the site secrets before migrating, then deploys to that domain", () => {
+    const secretsIndex = steps.findIndex((step) => step.includes("id: site-secrets"));
+    const migrateIndex = steps.findIndex((step) => step.includes("migrations apply"));
+    const deployIndex = steps.findIndex((step) => step.includes("wrangler deploy"));
+    expect(secretsIndex).toBe(0);
+    expect(steps[secretsIndex]).toContain('[ -z "$SITE_DOMAIN" ] || [ -z "$EMAIL_FROM" ]');
+    expect(migrateIndex).toBeGreaterThan(secretsIndex);
+    expect(steps[deployIndex]).toContain(`--define "SITE_ORIGIN:\\"https://\${SITE_DOMAIN}\\""`);
+    expect(steps[deployIndex]).toContain(`--define "EMAIL_FROM:\\"\${EMAIL_FROM}\\""`);
+    expect(steps[deployIndex]).toContain('--domain "$SITE_DOMAIN"');
+    expect(steps[deployIndex]).toContain("SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}");
+  });
+
   it("gives the smoke test the production site and the smoke event links", () => {
-    expect(steps[uploadIndex]).toContain("SMOKE_SITE_URL: https://photos.ynarwal.com");
+    expect(steps[healthIndex]).toContain('site="https://${SITE_DOMAIN}"');
+    expect(steps[uploadIndex]).toContain("SMOKE_SITE_URL: https://${{ secrets.SITE_DOMAIN }}");
     expect(steps[uploadIndex]).toContain("SMOKE_EVENT_LINK: ${{ secrets.SMOKE_EVENT_LINK }}");
     expect(steps[uploadIndex]).toContain("SMOKE_OTHER_EVENT_LINK: ${{ secrets.SMOKE_OTHER_EVENT_LINK }}");
   });
