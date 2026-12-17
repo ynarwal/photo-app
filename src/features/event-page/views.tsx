@@ -89,7 +89,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <button type="button" id="new-photos" class="secondary" hidden></button>
       <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
       <div id="roll">
-        {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
+        {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} collapsed={p.welcome.cover !== null} /> : null}
         <div id="grid">
           {photos.map((photo, index) => (
             <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={p.welcome.cover !== null} />

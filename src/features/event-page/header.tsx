@@ -91,12 +91,14 @@ const DISMISSED_SCRIPT = trusted(
   `const s = document.currentScript; const seen = (localStorage.getItem("welcome-dismissed-" + s.dataset.token) || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
 );
 
-export function WelcomeNote({ event, note, signature, filtered }: { event: EventRow; note: string; signature: string | null; filtered: boolean }) {
+// Under a cover photo the full letter would push the photos out of the top 60% of a phone, so it starts as one line.
+export function WelcomeNote({ event, note, signature, filtered, collapsed }: { event: EventRow; note: string; signature: string | null; filtered: boolean; collapsed: boolean }) {
   const lines = note.split(/\r?\n/);
   const isLong = [...note].length > LONG_NOTE_CHARS || lines.length > 4;
+  const classes = ["welcome", isLong ? "long" : "", filtered ? "filtered" : "", collapsed ? "one-line" : ""];
   return (
     <>
-      <article class={["welcome", isLong ? "long" : "", filtered ? "filtered" : ""].filter(Boolean).join(" ")} id="welcome" aria-labelledby="welcome-from">
+      <article class={classes.filter(Boolean).join(" ")} id="welcome" aria-labelledby="welcome-from">
         <h2 id="welcome-from">{signature ? `From ${signature}` : "From the hosts"}</h2>
         <p>
           {lines.map((line, i) => (
@@ -106,6 +108,11 @@ export function WelcomeNote({ event, note, signature, filtered }: { event: Event
             </>
           ))}
         </p>
+        {collapsed ? (
+          <button type="button" id="welcome-read" aria-expanded="false">
+            Read
+          </button>
+        ) : null}
         <button type="button" id="welcome-dismiss">
           Got it
         </button>
