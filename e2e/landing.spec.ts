@@ -295,7 +295,7 @@ test.describe("without JavaScript", () => {
 test("the footer has the app name, a sample link and the lost-guest line, reachable by keyboard", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
-  await expect(footer).toContainText("Photos");
+  await expect(footer.locator(".wordmark")).toHaveText("localhost");
   await expect(footer).toContainText("Looking for an event?");
   const sample = footer.getByRole("link", { name: "Sample event" });
   await expect(sample).toHaveAttribute("href", "/demo");
@@ -332,11 +332,11 @@ test("the headline stays whole at 320px",async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the closing call to action is a full-width cobalt band with two buttons", async ({ page }) => {
+test("the closing call to action is a full-width section on the ground with two buttons", async ({ page }) => {
   await page.goto("/");
   const closing = page.locator("section.closing");
   await closing.scrollIntoViewIfNeeded();
-  await expect(closing).toHaveCSS("background-color", "rgb(31, 79, 216)");
+  await expect(closing).toHaveCSS("background-color", "rgb(244, 245, 247)");
   await expect(closing.getByRole("heading")).toHaveCount(1);
   await expect(closing.getByRole("link")).toHaveCount(2);
   const box = await closing.boundingBox();

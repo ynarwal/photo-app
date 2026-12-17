@@ -149,39 +149,45 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 }
 .landing .chat-points { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .landing .chat-points li { padding: var(--space-md) 0; border-top: 1px solid var(--hairline); color: var(--fg); font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; text-wrap: pretty; }
-.landing .pricing > p { max-width: 28rem; margin: 0; font-size: 1.125rem; }
-.landing .price-list { max-width: 40rem; margin: var(--space-lg) 0 var(--space-md); padding: 0; list-style: none; }
-.landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; border-top: 1px solid var(--line); font-weight: 600; }
-.landing .price-list li:last-child { border-bottom: 1px solid var(--line); }
-.landing .price-list .price { font-variant-numeric: tabular-nums; }
-.landing .pricing > .price-features { margin-bottom: var(--space-md); }
-.landing .pricing > .price-note { font-size: 1rem; }
+.landing .pricing > p { max-width: 34rem; margin: 0; color: var(--muted); font: 400 18px/1.5 var(--font); letter-spacing: -0.012em; text-wrap: pretty; }
+.landing .price-list { max-width: 40rem; margin: var(--space-lg) 0 var(--space-md); padding: 0; list-style: none; border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline); }
+.landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: 16px 20px; color: var(--fg); font: 500 15px/1.2 var(--font); letter-spacing: -0.006em; }
+.landing .price-list li + li { border-top: 1px solid var(--hairline); }
+.landing .price-list .price { color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
+.landing .pricing > :is(.price-features, .price-note) { max-width: 40rem; color: var(--muted); font: 400 13px/1.45 var(--font); }
+.landing .pricing > .price-features { margin-bottom: var(--space-sm); }
 .landing .paid-mark { display: flex; align-items: center; width: fit-content; height: 22px; margin-bottom: var(--space-sm); padding: 0 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 550 12px/1 var(--font); letter-spacing: normal; text-transform: none; }
-.landing .faq details { border-top: 1px solid var(--line); }
-.landing .faq details:last-child { border-bottom: 1px solid var(--line); }
-.landing .faq summary { display: flex; justify-content: space-between; gap: var(--space-md); min-height: 56px; font-weight: 600; cursor: pointer; list-style: none; }
+.landing .faq details + details { border-top: 1px solid var(--hairline); }
+.landing .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 550 17px/1.3 var(--font); letter-spacing: -0.02em; cursor: pointer; list-style: none; }
 .landing .faq summary::-webkit-details-marker { display: none; }
-.landing .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.15s; }
+.landing .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform var(--dur-base) var(--ease); }
 .landing .faq details[open] summary::after { transform: rotate(-135deg); }
 .landing .faq summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.landing .faq p { margin: 0 0 var(--space-md); color: var(--muted); max-width: 40rem; }
-.landing .closing { padding: 40px var(--pad); background: var(--wrapper-cobalt); color: var(--print-white); border-top: 3px solid var(--wrapper-cobalt-deep); }
-.landing .closing h2 { color: var(--print-white); font: 600 clamp(36px, 5vw, 72px)/0.96 var(--font); letter-spacing: -0.045em; max-width: 30rem; }
-.landing .closing a.cta { background: var(--print-white); border-color: var(--print-white); color: var(--ink); }
-.landing .closing a.cta.ghost { background: transparent; color: var(--print-white); }
-.landing .closing a.cta:focus-visible { outline-color: var(--print-white); }
-.landing footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-sm) var(--space-md); padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); color: var(--muted); font-size: 0.875rem; }
-.landing footer a { color: inherit; text-decoration: underline; }
+.landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; text-wrap: pretty; }
+.landing .closing { display: flex; flex-direction: column; align-items: center; padding-inline: var(--pad); background: var(--bg); color: var(--fg); text-align: center; }
+.landing main .closing h2 { max-width: 40rem; margin: 0 0 32px; color: var(--fg); font: 600 clamp(36px, 5vw, 72px)/0.96 var(--font); letter-spacing: -0.045em; text-transform: none; }
+.landing .closing .ctas { justify-content: center; }
+.landing :is(.closing, .sticky-bar) a.cta { min-height: 52px; padding: 0 24px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font); letter-spacing: -0.011em; transition: background-color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.landing :is(.closing, .sticky-bar) a.cta.ghost { border-color: var(--hairline); background: var(--surface-2); color: var(--fg); }
+.landing :is(.closing, .sticky-bar) a.cta:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
+.landing :is(.closing, .sticky-bar) a.cta.ghost:hover { background: color-mix(in srgb, var(--fg) 10%, var(--surface-2)); border-color: var(--hairline); }
+.landing :is(.closing, .sticky-bar) a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (max-width: 599px) { .landing .closing .ctas { flex-direction: column; align-self: stretch; } }
+body.landing > footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); margin-top: 48px; padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); }
+body.landing > footer .wordmark { margin-right: auto; }
+body.landing > footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 500 14px/1 var(--font); text-decoration: none; transition: color var(--dur-fast) var(--ease); }
+@media (hover: hover) { body.landing > footer a:hover { color: var(--fg); } }
+body.landing > footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: 4px; }
+body.landing > footer small { flex-basis: 100%; color: var(--faint); font: 400 13px/1.45 var(--font); }
 .sticky-bar { display: none; }
 @media (max-width: 37.4375rem) {
-  .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: var(--space-sm); padding: var(--space-sm) var(--space-md) calc(var(--space-sm) + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-  .sticky-bar a.cta { flex: 1; padding: 0 var(--space-sm); white-space: nowrap; }
+  .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: var(--space-sm); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
+  .landing .sticky-bar a.cta { flex: 1; padding: 0 var(--space-sm); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .phone, a.cta, .landing .tile-arrow svg { transition: none; } .phone:hover, .landing .tile.link:is(:hover, :focus-visible) .tile-arrow svg { transform: none; } }
 @media (min-width: 48rem) {
   .phone { width: calc(18rem + 4px); }
   .phone .frame { zoom: 0.7556; }
-  .landing .closing { padding-block: 64px; }
 }
 @media (min-width: 900px) {
   .landing .split { grid-template-columns: repeat(12, 1fr); column-gap: 24px; grid-template-areas: none; }
