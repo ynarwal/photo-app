@@ -15,18 +15,24 @@ ${GEIST_MONO_FONT_FACE}
 body { font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--link); }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
-button.danger { background: transparent; color: var(--danger-text); border-color: var(--void-red); }
+button.danger { background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); border-color: transparent; }
 label { display: block; margin: 12px 0; }
+label:has(> :is(input:not([type="checkbox"], [type="radio"]), textarea, select)) { color: var(--muted); font-size: 13px; font-weight: 550; }
 input, button, textarea, select { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; }
-input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 4px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; }
+input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 8px; }
+input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select { min-height: 52px; padding: 0 16px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); font-weight: 450; transition: border-color var(--dur-fast) var(--ease), background-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+textarea { padding: 14px 16px; }
+:is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select):hover { border-color: color-mix(in srgb, var(--fg) 26%, transparent); }
+::placeholder { color: var(--faint); opacity: 1; }
 input:focus { outline: none; border-color: var(--accent); }
+:is(input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select):focus { border-color: var(--accent); background: var(--raised); box-shadow: 0 0 0 4px color-mix(in srgb, var(--fg) 10%, transparent); }
 body :is(input, textarea):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch-row small { display: block; font-size: 0.8rem; opacity: 0.7; font-weight: 400; }
-input[role="switch"] { appearance: none; position: relative; flex: none; width: 52px; height: 32px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: var(--line); cursor: pointer; transition: background 0.15s; }
-input[role="switch"]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: var(--print-white); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); transition: transform 0.15s; }
+input[role="switch"] { appearance: none; position: relative; flex: none; width: 46px; height: 28px; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--fg) 18%, transparent); cursor: pointer; transition: background 0.15s; }
+input[role="switch"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
 input[role="switch"]:checked { background: var(--accent); }
-input[role="switch"]:checked::before { transform: translateX(20px); }
+input[role="switch"]:checked::before { transform: translateX(18px); background: var(--accent-fg); }
 input[role="switch"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 input[type="file"] { padding: 8px 0; }
 fieldset.mode { border: 0; margin: 12px 0; padding: 0; }
@@ -36,12 +42,14 @@ fieldset.mode input { display: block; width: 24px; min-height: 0; height: 24px; 
 fieldset.mode .note { grid-column: 2; margin: 0; color: var(--muted); font-size: 0.875rem; }
 input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
-button { cursor: pointer; border: 1px solid var(--accent); border-radius: 999px; background: var(--accent); color: var(--accent-fg); font-weight: 700; padding: 8px 20px; }
-button.secondary, button.copy, button.share { background: transparent; color: var(--link); }
+button { cursor: pointer; min-height: 44px; border: 1px solid var(--accent); border-radius: var(--radius-control); background: var(--accent); color: var(--accent-fg); font-size: 15px; font-weight: 550; letter-spacing: -0.011em; padding: 0 18px; }
+button.secondary, button.copy, button.share { background: var(--surface-2); color: var(--fg); border-color: var(--hairline); }
+button.icon { min-width: 44px; padding: 0; }
+button:disabled:not([aria-busy="true"]) { opacity: 0.38; cursor: default; }
 button { -webkit-tap-highlight-color: transparent; }
-:where(button):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep) }
-button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, transparent) }
-button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent) }
+:where(button):active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)) }
+button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, var(--surface-2)) }
+button.danger:active { background: color-mix(in srgb, var(--danger-text) 20%, transparent) }
 @media (prefers-reduced-motion: no-preference) { button { transition: transform 0.1s, background-color 0.1s; } :where(button):active { transform: scale(0.97); } }
 button:focus-visible, a.cta:focus-visible, a.pill:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 summary, a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -64,12 +72,13 @@ button.icon[aria-busy="true"]::before, button.pill[aria-busy="true"]::before { m
 @media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::before { animation-duration: 2s; } }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
-#delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); animation: sheet-up 220ms ease-out; }
-#delete-sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
-#delete-sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; border-radius: var(--radius-pill); }
+#delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: var(--body-raised); color: var(--print-white); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); }
+#delete-sheet::backdrop { background: var(--scrim); }
+#delete-sheet button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; border-radius: 14px; font-size: 17px; }
 #delete-sheet .danger { background: var(--counter-black); color: var(--void-red); border: 1px solid var(--void-red); }
 @keyframes sheet-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { #delete-sheet { animation: none; } }
+@keyframes sheet-fade { from { opacity: 0; } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.98); } }
 #viewer .pill svg, #viewer .round svg, #viewer .step svg, #comments-panel .panel-head button svg, dialog.sheet button.sheet-close svg, button.sheet-x svg { width: 22px; height: 22px; }
 button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight-color: transparent; }
 #stage { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; touch-action: pan-x; overscroll-behavior: contain; }
@@ -90,23 +99,25 @@ button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight
 #top h1 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: normal; }
 #count { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
-dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5); animation: sheet-up 220ms ease-out; max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
-dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.6); }
+dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) 20px calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+@media (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-sheet) ease-out; } }
+dialog.sheet::backdrop { background: var(--scrim); }
 .section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
+dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
 dialog.sheet .hint { margin: 0; color: var(--muted); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
 dialog.sheet .sheet-header h2 { margin: 0; }
 dialog.sheet .hint, dialog.sheet .note, dialog.sheet .new-sheet-hint { font-size: 0.875rem; }
-dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); }
+dialog.sheet button.sheet-close { display: flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-control); background: transparent; border-color: transparent; color: var(--muted); }
+@media (hover: hover) { dialog.sheet button.sheet-close:hover { background: var(--surface-2); color: var(--fg); } }
 dialog.sheet button.text { width: auto; min-width: 44px; margin: 0; padding: 0 var(--space-sm); background: transparent; border-color: transparent; color: var(--fg); }
 dialog.sheet .error, dialog.sheet .failed-msg { margin: var(--space-sm) 0 0; color: var(--danger-text); }
-dialog.sheet input:not([type="checkbox"]) { height: 48px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--raised); color: var(--fg); border: 1px solid var(--line); }
-dialog.sheet input:focus { border-color: var(--wrapper-cobalt); }
-dialog.sheet button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
-dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { background: var(--wrapper-cobalt-deep); border-color: var(--wrapper-cobalt-deep) }
-dialog.sheet button.secondary { background: transparent; color: var(--fg); border-color: var(--line); }
-dialog.sheet button.secondary:active { background: color-mix(in srgb, var(--fg) 10%, transparent) }
+dialog.sheet input:not([type="checkbox"]) { height: 52px; padding: 0 var(--space-md); border-radius: var(--radius-control); background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); }
+dialog.sheet input:focus { border-color: var(--accent); background: var(--raised); }
+dialog.sheet button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; border-radius: 14px; font-size: 17px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)) }
+dialog.sheet button.secondary { background: var(--surface-2); color: var(--fg); border-color: var(--hairline); }
+dialog.sheet button.secondary:active { background: color-mix(in srgb, var(--fg) 10%, var(--surface-2)) }
 dialog.sheet button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 figure.arrived { animation: arrive 200ms ease-out; }
 @keyframes arrive { from { opacity: 0.5; } }
@@ -145,9 +156,10 @@ dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin
 .phone #add, body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 4px solid var(--body-black); background: var(--flash-yellow); color: var(--ink); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); transition: transform 0.1s, filter 0.1s; }
 body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .phone #add svg, body.event #add svg { width: 32px; height: 32px; }
-#toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-pill); background: var(--print-white); color: var(--ink); font-size: 14px; font-weight: 600; text-align: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); animation: toast-in 0.2s ease-out; }
-@keyframes toast-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #toast { animation: none; } }
+#toast { position: fixed; z-index: 5; inset: auto auto calc(112px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); width: max-content; margin: 0; border: 0; overflow: visible; min-height: 44px; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font-size: 14px; font-weight: 500; line-height: 20px; text-align: center; box-shadow: var(--shadow-2); animation: toast-in var(--dur-slow) var(--ease); }
+@keyframes toast-in { from { opacity: 0; translate: 0 12px; } }
+@keyframes toast-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #toast { animation: toast-fade var(--dur-slow) ease-out; } }
 ${LANDING_CSS}
 body.host { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
 body.host > :not(.appbar, dialog, .fab, script) { margin-inline: var(--pad); }
@@ -158,35 +170,36 @@ body.host .appbar:not(:has(.back)) h1 { grid-column: 1 / 3; }
 body.host .appbar .back { grid-column: 1; margin-left: -12px; color: var(--print-white); }
 body.host .appbar button { grid-column: 3; min-height: 44px; color: var(--print-white); background: transparent; border: 0; font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 body.host .appbar :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
-body.host input:not([type="checkbox"], [type="radio"]), body.host textarea { background: var(--raised); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-control); }
-body.host input:not([type="checkbox"], [type="radio"]) { height: 48px; padding: 0 var(--space-md); }
-body.host input:focus, body.host textarea:focus { border-color: var(--wrapper-cobalt); }
-body.host input[role="switch"] { height: 32px; padding: 0; border: 0; border-radius: var(--radius-pill); background: var(--line); }
-body.host input[role="switch"]:checked { background: var(--wrapper-cobalt); }
-body.host button.secondary, body.host button.copy, body.host button.share { color: var(--link); border-color: var(--wrapper-cobalt); }
+body.host input:not([type="checkbox"], [type="radio"]), body.host textarea { background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }
+body.host input:not([type="checkbox"], [type="radio"]) { height: 52px; padding: 0 var(--space-md); }
+body.host input:focus, body.host textarea:focus { border-color: var(--accent); background: var(--raised); }
+body.host input[role="switch"] { height: 28px; padding: 0; border: 0; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--fg) 18%, transparent); }
+body.host input[role="switch"]:checked { background: var(--accent); }
+body.host button.secondary, body.host button.copy, body.host button.share { color: var(--fg); border-color: var(--hairline); }
 body.host .appbar button.secondary { color: var(--print-white); border: 0; }
 body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
-body.host button.danger { color: var(--danger-text); border-color: var(--void-red); background: transparent; }
+body.host button.danger { color: var(--danger-text); border-color: transparent; background: color-mix(in srgb, var(--danger-text) 12%, transparent); }
 body.host div.card, body.host form.card { background: var(--raised); border-color: var(--line); border-radius: var(--radius-control); }
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
 body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--space-lg); text-align: left; }
 body.host.auth > main { max-width: 24rem; margin: var(--space-lg) auto; padding-inline: var(--space-md); }
 body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-md) 0; }
-dialog.sheet button.danger { background: transparent; color: var(--danger-text); border-color: var(--void-red); }
-dialog.sheet button.danger:active { background: color-mix(in srgb, var(--void-red) 15%, transparent) }
+dialog.sheet button.danger { background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); border-color: transparent; }
+dialog.sheet button.danger:active { background: color-mix(in srgb, var(--danger-text) 20%, transparent) }
 dialog.sheet .error { margin: var(--space-sm) 0; color: var(--danger-text); }
 .field-error { margin: var(--space-xs, 4px) 0 0; font-size: 1rem; color: var(--danger-text); }
-html body input[aria-invalid="true"][name], html body input[aria-invalid="true"][name]:focus { border-color: var(--void-red); }
+html body input[aria-invalid="true"][name], html body input[aria-invalid="true"][name]:focus { border-color: var(--danger-text); }
 @media (min-width: 480px) { form button, p button { width: auto; } input:not([type="checkbox"]) { max-width: 28rem; } }
 dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: none; }
-dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: var(--radius-pill); background: var(--muted); opacity: 0.6; pointer-events: none; }
+dialog.sheet::before, #delete-sheet::before { content: ""; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--hairline-strong); pointer-events: none; }
 @media (min-width: 600px) {
   dialog.sheet::before, #delete-sheet::before { display: none; }
-  dialog.sheet, #delete-sheet { inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 2 * var(--space-lg)); overflow: auto; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding: var(--space-lg); border-radius: var(--radius-sheet); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5); animation: none; }
+  dialog.sheet, #delete-sheet { inset: 0; margin: auto; height: fit-content; max-height: calc(100vh - 2 * var(--space-lg)); overflow: auto; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding: var(--space-lg); border-radius: var(--radius-sheet); box-shadow: var(--shadow-3); animation: dialog-in var(--dur-base) var(--ease); }
   dialog.sheet:has(> button.sheet-x), #delete-sheet { position: fixed; padding-top: calc(var(--space-lg) + 32px); }
   dialog.sheet button.sheet-x, #delete-sheet button.sheet-x { display: flex; align-items: center; justify-content: center; position: absolute; top: var(--space-sm); right: var(--space-sm); width: 44px; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); background: transparent; border-color: transparent; color: var(--fg); }
   #delete-sheet button.sheet-x { color: var(--print-white); }
 }
+@media (min-width: 600px) and (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-base) ease-out; } }
 @media (forced-colors: active) {
   .phone #add, body.event #add { background: ButtonFace; color: ButtonText; border: 4px solid ButtonText; forced-color-adjust: none; }
   .phone #add svg, body.event #add svg { stroke: ButtonText; }

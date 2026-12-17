@@ -8,8 +8,8 @@ function rulesFor(selectorPart: string): string[] {
   return rules.filter((m) => m[1]!.includes(selectorPart)).map((m) => m[2]!);
 }
 
-it("darkens primary buttons to Wrapper Cobalt Deep when pressed", () => {
-  expect(rulesFor(":where(button):active").join()).toContain("background: var(--wrapper-cobalt-deep)");
+it("mixes primary buttons 12% toward the ground when pressed", () => {
+  expect(rulesFor(":where(button):active").join()).toContain("background: color-mix(in srgb, var(--accent) 88%, var(--bg))");
 });
 
 it("keeps the base pressed rule weaker than any button style that sets its own background", () => {
@@ -18,7 +18,7 @@ it("keeps the base pressed rule weaker than any button style that sets its own b
   for (const selector of ghostSelectors) {
     expect(STYLESHEET_CSS).toContain(selector);
   }
-  expect(rulesFor("dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active").join()).toContain("--wrapper-cobalt-deep");
+  expect(rulesFor("dialog.sheet button:not(.sheet-close, .text, .secondary, .danger):active").join()).toContain("background: color-mix(in srgb, var(--accent) 88%, var(--bg))");
 });
 
 it("gives sheet secondary and danger buttons their subtle pressed fill, not cobalt", () => {
