@@ -1,0 +1,46 @@
+name: Update branches
+
+# Branch protection requires a pull request to be up to date with main, and auto-merge
+# waits on an out-of-date branch instead of updating it, so this workflow updates it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [auto_merge_enabled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-branches
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      # The App's token, not GITHUB_TOKEN, so the new merge commit runs CI and the reviewer again.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          prs=$(gh pr list --repo "$REPO" --base main --state open --limit 100 \
+            --json number,headRefOid,autoMergeRequest,isCrossRepository \
+            --jq '.[] | select(.autoMergeRequest != null and .isCrossRepository == false) | "\(.number) \(.headRefOid)"')
+          if [ -z "$prs" ]; then echo "No open pull request has auto-merge on."; exit 0; fi
+          while read -r number head; do
+            behind=$(gh api "repos/${REPO}/compare/main...${head}" --jq '.behind_by')
+            if [ "$behind" = "0" ]; then echo "#$number is up to date."; continue; fi
+            echo "#$number is $behind commits behind main; updating it."
+            gh api -X PUT "repos/${REPO}/pulls/${number}/update-branch" -f expected_head_sha="$head" \
+              || echo "::warning::Could not update #$number; it may have a conflict with main."
+          done <<<"$prs"
