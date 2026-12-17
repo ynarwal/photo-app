@@ -32,3 +32,7 @@ gh secret set EMAIL_FROM --body photos@example.com
 - `SMOKE_OTHER_EVENT_LINK` (optional): another event's link; defaults to an unknown token
 
 The deploy job in `.github/workflows/ci.yml` runs it after the `/health` check and rolls the deploy back if it fails. It builds `SMOKE_SITE_URL` from `SITE_DOMAIN` and reads `SMOKE_EVENT_LINK` and `SMOKE_OTHER_EVENT_LINK` from repository secrets, and skips with a warning while `SMOKE_EVENT_LINK` is unset.
+
+## License
+
+The code is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`). You can run, change and share it, but if you run a changed version as a service for others, you have to publish your changes under the same license.
