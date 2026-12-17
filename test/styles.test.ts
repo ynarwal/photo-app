@@ -220,7 +220,7 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
-  ["#1f4fd8", "#163a9e", "#ffd23f", "#111214", "#1c1d21", "#000000", "#f4f5f7", "#0f1115", "#8b8f98", "#5b606b", "#2a2c31", "#d5d8de", "#e5484d"],
+  ["#0e0e0f", "#f4f5f7", "#161617", "#ffffff", "#1e1e20", "#eceef1", "#2a2a2d", "#f2f2f3", "#0e0f11", "#a8a8b0", "#4b4e55", "#8f8f98", "#62656d", "#55555b", "#a3a6ad", "#e2e4e8", "#ff5f1f", "#ff8f62", "#170801", "#ff6a2b", "#bb3e0b", "#ff5c7a", "#c4213f", "#000000", "#8a8d94", "#e4e5e8", "#1f4fd8", "#163a9e", "#1f6b4a", "#14503a", "#6d2f7a", "#4f1f59", "#c2335f", "#8f2347", "#b4532a", "#8a3d1d", "#2b2f38", "#14161b", "#0f1115", "#5b606b"],
 );
 const PLAIN_BLACK_WHITE = new Set(["#000", "#fff", "#000000", "#ffffff"]);
 
@@ -324,5 +324,41 @@ it("prints information pages as black text on white without the band or footer",
 it("uses the full text colour for muted text and stronger lines when more contrast is asked for", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("@media (prefers-contrast: more) { :root { --muted: var(--fg);");
-  expect(page).toContain("--line-dark: #8b8f98;");
+  expect(page).toContain("--line-dark: #8f8f98;");
+});
+
+it("sets the Studio tokens: neutral grounds, safelight orange and motion that shortens for reduced motion", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
+  const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
+  expect(resolve(dark, "bg")).toBe("#0e0e0f");
+  expect(resolve(dark, "raised")).toBe("#161617");
+  expect(resolve(light, "bg")).toBe("#f4f5f7");
+  expect(resolve(light, "raised")).toBe("#ffffff");
+  expect(resolve(dark, "flash-yellow")).toBe("#ff5f1f");
+  expect(resolve(light, "danger-text")).toBe("#c4213f");
+  expect(page).toContain("--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);");
+  expect(page).toContain("--shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -20px 60px -20px rgba(0, 0, 0, 0.8);");
+  expect(page).toContain("@media (prefers-reduced-motion: reduce) { :root { --dur-base: 120ms; --dur-sheet: 160ms; --dur-slow: 160ms; --dur-develop: 200ms; } }");
+  expect(page).toContain("--faint: var(--fg); --muted-dark: var(--print-white); --muted-light: var(--ink); --line-dark: #8f8f98; --line-light: #62656d;");
+});
+
+it("keeps form fields at 16px so iOS does not zoom, under the 15px body", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  expect(page).toContain("input, button, textarea, select { font: inherit; font-size: 16px;");
+  expect(FEATURE_STYLES["../src/features/host-event-page/styles.ts"]).toContain("textarea { display: block; width: 100%; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px;");
+});
+
+const FEATURE_STYLES = import.meta.glob<string>(
+  ["../src/features/host-event-page/styles.ts", "../src/features/challenges/views.tsx", "../src/features/guestbook/views.tsx", "../src/pages/not-found.ts"],
+  { query: "?raw", import: "default", eager: true },
+);
+
+it("colours danger text with the theme-following danger colour", () => {
+  expect(FEATURE_STYLES["../src/features/challenges/views.tsx"]).toContain("#challenges li button.remove { color: var(--danger-text); }");
+  expect(FEATURE_STYLES["../src/features/guestbook/views.tsx"]).toContain("#gb-list button.remove:hover { color: var(--danger-text); }");
+  const host = FEATURE_STYLES["../src/features/host-event-page/styles.ts"];
+  expect(host).toContain(".settings-group .setting-row.destructive svg:not(.chevron) { color: var(--danger-text); }");
+  expect(host).toContain(".welcome-form .char-count.near-limit { color: var(--danger-text); }");
+  expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--danger-text);");
 });

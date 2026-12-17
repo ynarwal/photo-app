@@ -68,9 +68,9 @@ describe("event wrapper colour", () => {
     const { token } = await makeEvent("cobalt1");
     const page = await (await get(`/e/${token}`)).text();
     expect(page).not.toContain("html:root");
-    expect(page).toContain('content="#111214" media="(prefers-color-scheme: dark)"');
+    expect(page).toContain('content="#0e0e0f" media="(prefers-color-scheme: dark)"');
     const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
-    expect(manifest.theme_color).toBe("#111214");
+    expect(manifest.theme_color).toBe("#0e0e0f");
     expect(await (await get("/")).text()).not.toContain(WRAPPERS.rose.fill);
   });
 
@@ -136,7 +136,7 @@ describe("the band colour follows the plan", () => {
     expect(guestPage).not.toContain("html:root");
     expect(guestPage).not.toContain(ROSE);
     const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
-    expect(manifest.theme_color).toBe("#111214");
+    expect(manifest.theme_color).toBe("#0e0e0f");
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).not.toContain(ROSE);
     expect(await (await get("/host", host)).text()).not.toContain(ROSE);
 

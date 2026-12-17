@@ -6,7 +6,7 @@ import { BASE_URL, distinct, runSql } from "./worker";
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
 const COBALT = "rgb(31, 79, 216)";
-const YELLOW = "rgb(255, 210, 63)";
+const YELLOW = "rgb(255, 95, 31)";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",

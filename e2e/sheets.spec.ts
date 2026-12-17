@@ -5,7 +5,7 @@ import { joinAs } from "./join";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
-const VOID_RED = "rgb(229, 72, 77)";
+const VOID_RED = "rgb(255, 92, 122)";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -126,7 +126,7 @@ test("a failed upload shows a red message on its tile and can be retried", async
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("#unsent-reason")).toContainText("boom");
   await expect(sheet.locator("#unsent-reason")).toHaveClass(/failed/);
-  // Red text is for the dark theme; the light theme uses ink for contrast.
+  // Danger text follows the theme; this is its dark-theme colour.
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(sheet.locator("#unsent-reason")).toHaveCSS("color", VOID_RED);
   await page.emulateMedia({ colorScheme: "light" });

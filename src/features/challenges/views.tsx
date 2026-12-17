@@ -90,7 +90,7 @@ export const CHALLENGE_SECTION_CSS = `
 #challenges li form { display: flex; margin: 0; }
 #challenges li button { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; color: var(--fg); border-radius: var(--radius-pill); }
 #challenges li button:disabled { color: var(--line); }
-#challenges li button.remove { color: var(--void-red); }
+#challenges li button.remove { color: var(--danger-text); }
 #challenges li button svg { width: 20px; height: 20px; }
 #challenges li button:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 #challenges .challenge-add { display: flex; align-items: flex-end; gap: var(--space-sm); margin-top: var(--space-sm); }
