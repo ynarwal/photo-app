@@ -70,7 +70,7 @@ button[aria-busy="true"]::before { content: ""; display: inline-block; flex: non
 button.icon[aria-busy="true"]::before, button.pill[aria-busy="true"]::before { margin-right: 0; }
 @media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::before { animation-duration: 2s; } }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
-#viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+#viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 #delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: 28px 28px 0 0; background: var(--body-raised); color: var(--print-white); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); }
 #delete-sheet::backdrop { background: var(--scrim); }
 #delete-sheet button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; border-radius: 14px; font-size: 17px; }
