@@ -150,7 +150,6 @@ jobs:
       !cancelled() && needs.test.result == 'success' && needs.e2e.result == 'success' &&
       github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
     concurrency: production
     steps:
       - id: site-secrets
@@ -159,9 +158,15 @@ jobs:
             echo "::error::Set the SITE_DOMAIN and EMAIL_FROM repository secrets (e.g. photos.example.com and photos@example.com) before deploying."
             exit 1
           fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets before deploying."
+            exit 1
+          fi
         env:
           SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -194,7 +199,7 @@ jobs:
       - id: upload-smoke
         run: |
           if [ -z "$SMOKE_EVENT_LINK" ]; then
-            echo "::warning::SMOKE_EVENT_LINK is not set in the production environment, so the upload smoke test was skipped"
+            echo "::warning::SMOKE_EVENT_LINK is not set as a repository secret, so the upload smoke test was skipped"
             exit 0
           fi
           npm run smoke

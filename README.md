@@ -31,4 +31,4 @@ gh secret set EMAIL_FROM --body photos@example.com
 - `SMOKE_EVENT_LINK`: the hidden smoke event's guest link
 - `SMOKE_OTHER_EVENT_LINK` (optional): another event's link; defaults to an unknown token
 
-The deploy job in `.github/workflows/ci.yml` runs it after the `/health` check and rolls the deploy back if it fails. It builds `SMOKE_SITE_URL` from `SITE_DOMAIN` and reads `SMOKE_EVENT_LINK` and `SMOKE_OTHER_EVENT_LINK` from secrets in the `production` environment, and skips with a warning while `SMOKE_EVENT_LINK` is unset.
+The deploy job in `.github/workflows/ci.yml` runs it after the `/health` check and rolls the deploy back if it fails. It builds `SMOKE_SITE_URL` from `SITE_DOMAIN` and reads `SMOKE_EVENT_LINK` and `SMOKE_OTHER_EVENT_LINK` from repository secrets, and skips with a warning while `SMOKE_EVENT_LINK` is unset.
