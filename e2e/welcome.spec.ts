@@ -85,13 +85,19 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   expect(cover!.x).toBe(0);
   expect(cover!.width).toBe(page.viewportSize()!.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-  // The note is the grid's first row, a full-width letter above the photos.
+  // Under a cover the note is one full-width line above the photos, so they stay in the top 60%.
   const note = await page.locator("#welcome").boundingBox();
   expect(note!.y).toBeLessThanOrEqual(705 * 0.6);
   expect(note!.width).toBe(page.viewportSize()!.width);
+  expect(note!.height).toBeLessThan(80);
   const below = await page.locator("#grid figure").first().boundingBox();
   expect(below!.y).toBeGreaterThanOrEqual(note!.y + note!.height);
   expect(below!.y).toBeLessThanOrEqual(705 * 0.6);
+
+  await page.locator("#welcome").getByRole("button", { name: "Read" }).click();
+  await expect(page.locator("#welcome").getByRole("button", { name: "Read" })).toHaveCount(0);
+  await expect(page.locator("#welcome-from")).toBeVisible();
+  expect((await page.locator("#welcome").boundingBox())!.height).toBeGreaterThan(note!.height);
 
   await expect(page.locator("#welcome")).toHaveAttribute("aria-labelledby", "welcome-from");
   await page.locator("#welcome").getByRole("button", { name: "Got it" }).click();

@@ -88,6 +88,12 @@ if (welcomeCard) {
     localStorage.setItem(key, config.welcomeNote);
     welcomeCard.hidden = true;
   });
+  const openLetter = () => {
+    welcomeCard.classList.remove("one-line");
+    document.getElementById("welcome-read")?.remove();
+  };
+  document.getElementById("welcome-read")?.addEventListener("click", openLetter);
+  welcomeCard.querySelector("p")?.addEventListener("click", openLetter);
 }
 
 const SHUTTER_HINT_MS = 5000;

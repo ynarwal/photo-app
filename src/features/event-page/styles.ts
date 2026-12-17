@@ -137,6 +137,13 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 .welcome h2 { margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); }
 .welcome button { width: auto; min-height: 44px; margin: 0 -12px 0 0; padding: 0 12px; border: 0; background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font); }
 .welcome button:hover { background: var(--surface-2); color: var(--fg); }
+.welcome.one-line { grid-template-columns: minmax(0, 1fr) auto auto auto; padding-block: 0; margin-bottom: -2px; }
+.welcome.one-line p { grid-area: 1 / 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; margin: 0; font-size: 15px; line-height: 16px; letter-spacing: normal; text-indent: 0; cursor: pointer; }
+.welcome.one-line p::after { content: none; }
+.welcome.one-line h2 { grid-area: 1 / 2; max-width: 9em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 16px; }
+.welcome.one-line button { min-height: 0; padding: 0 8px; line-height: 16px; }
+#welcome-read { grid-area: 1 / 3; margin: 0; }
+.welcome.one-line #welcome-dismiss { grid-area: 1 / 4; margin-right: -8px; }
 .day-divider { grid-column: 1 / -1; margin: var(--space-md) var(--space-sm) var(--space-xs); color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
 .day-divider[hidden] { display: none; }
 html.welcome-dismissed .welcome { display: none; }
