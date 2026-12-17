@@ -1,6 +1,6 @@
 import { PRICE_LIST } from "../features/plans";
 import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
-import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../core/html";
+import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted, wordmark } from "../core/html";
 import { ARROW_ICON, DOWNLOAD_ICON, PLUS_ICON } from "../icons";
 import {
   CHAT_POINTS,
@@ -217,7 +217,7 @@ ${stylesheetLink()}
 <body class="landing">
 <div class="hero">
 <header class="band">
-<div class="brand"><strong>Photos</strong><a href="${ctaHref}">${bandLabel}</a></div>
+<div class="brand">${wordmark()}<a href="${ctaHref}">${bandLabel}</a></div>
 <div class="hero-text">
 <h1>${HERO_TITLE}</h1>
 <p class="lead">${HERO_LEAD}</p>
