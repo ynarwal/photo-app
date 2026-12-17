@@ -1,7 +1,7 @@
 import { PRICE_LIST } from "../features/plans";
 import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
 import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted } from "../core/html";
-import { ARROW_ICON, CAMERA_PLUS_ICON, DOWNLOAD_ICON } from "../icons";
+import { ARROW_ICON, DOWNLOAD_ICON, PLUS_ICON } from "../icons";
 import {
   CHAT_POINTS,
   CHAT_TITLE,
@@ -237,7 +237,7 @@ ${stylesheetLink()}
 </header>
 <div id="toolbar"><nav id="tabs" aria-label="Photos"><span class="tab" aria-pressed="true">All photos</span><span class="tab" aria-pressed="false">Mine</span></nav></div>
 <div id="roll"><div id="grid">${phoneTiles}</div></div>
-<div id="bar"><span id="add">${CAMERA_PLUS_ICON}</span></div>
+<div id="bar"><span id="add">${PLUS_ICON}</span></div>
 </div>
 </div>
 </a>

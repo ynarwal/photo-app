@@ -407,3 +407,23 @@ it("sets the welcome note as a full-width letter above the photos, not a cobalt 
   expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); }");
   expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
+
+it("fills the Add photos button with safelight and a glow, on a frosted bottom bar", () => {
+  expect(SHARED_CSS).toContain(
+    "body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--safelight); color: var(--on-safelight); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 8px 24px -10px rgba(255, 95, 31, 0.55);",
+  );
+  expect(SHARED_CSS).toContain("body.event #add svg { width: 28px; height: 28px; stroke-width: 2.25; }");
+  expect(SHARED_CSS).toContain(
+    "padding: 8px var(--space-md) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }",
+  );
+  expect(EVENT_PAGE_CSS).toContain("height: 2px; background: var(--safelight); box-shadow: 0 0 12px var(--safelight);");
+  expect(EVENT_PAGE_CSS).toContain("color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }");
+});
+
+it("draws the name as a Studio avatar with a mono count badge, and the camera and Download all as secondary circles", () => {
+  expect(EVENT_PAGE_CSS).toContain("body.event #me-initial { background: var(--line); font: 600 18px/1 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("body.event #me:not([aria-label]) #me-initial { border: 1px dashed var(--faint); background: transparent; }");
+  expect(EVENT_PAGE_CSS).toContain("height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--raised); border: 1px solid var(--hairline); color: var(--fg); font: 500 11px/16px var(--mono);");
+  expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--surface-2); color: var(--fg); }");
+  expect(EVENT_PAGE_CSS).toContain("border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); transition: transform 0.1s, filter 0.1s; }");
+  expect(EVENT_PAGE_CSS).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font: 500 14px/20px var(--font);");});

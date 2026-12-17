@@ -32,7 +32,7 @@ describe("empty event", () => {
     const id = await addEvent(token);
     const empty = await get(`/e/${token}`, "guest_name=Zoe");
     expect(empty).toContain(EMPTY_TITLE);
-    expect(empty).toContain("Tap the yellow button to add the first one.");
+    expect(empty).toContain("Tap the + button below to add the first one.");
     expect(empty).toContain('aria-label="0 photos">000</span>');
 
     await addPhoto(id, "ep1", "g1");

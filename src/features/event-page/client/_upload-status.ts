@@ -9,18 +9,25 @@ export type Elements = {
   makeRetryButton(): Line & { type: string; addEventListener(name: "click", onClick: () => void): void };
   retryAll(): void;
   onAllUploaded?(): void;
+  bar?: { style: { setProperty(name: "--sent", value: string): void } };
 };
 
 const SUCCESS_STATUS_MS = 4000;
 const ANNOUNCE_STEPS = 4;
 const SLOW_MESSAGE = "Slow connection. Your photos will keep trying.";
 
+// How far the progress line along the bottom bar's top edge reaches, from 0 to 1.
+export function sentShare({ total, finished }: Counts): number {
+  if (total === 0) return 0;
+  return finished / total;
+}
+
 function warnBeforeLeaving(event: { preventDefault(): void; returnValue: unknown }): void {
   event.preventDefault();
   event.returnValue = "";
 }
 
-export function createUploadStatus({ status, announcer, makeRetryButton, retryAll, onAllUploaded }: Elements): (counts: Counts) => void {
+export function createUploadStatus({ status, announcer, makeRetryButton, retryAll, onAllUploaded, bar }: Elements): (counts: Counts) => void {
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   let announcedStep = -1;
 
@@ -29,8 +36,10 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
     announcer.textContent = text;
   }
 
-  return function show({ total, finished, failed, blocked, waitingOnLimit, slow }: Counts): void {
+  return function show(counts: Counts): void {
+    const { total, finished, failed, blocked, waitingOnLimit, slow } = counts;
     clearTimeout(hideTimer);
+    bar?.style.setProperty("--sent", String(sentShare(counts)));
     status.hidden = total === 0;
     const isUploading = finished + failed + blocked < total;
     (globalThis as { onbeforeunload?: unknown }).onbeforeunload = isUploading ? warnBeforeLeaving : null;

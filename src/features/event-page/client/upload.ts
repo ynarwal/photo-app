@@ -78,7 +78,7 @@ function retryAllFailed(): void {
 }
 
 const renderStatus = createUploadStatus({
-  status,
+  status, bar: byId<HTMLElement>("bar"),
   announcer: uploadAnnounce,
   makeRetryButton: () => document.createElement("button"),
   retryAll: retryAllFailed,
