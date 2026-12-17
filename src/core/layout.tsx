@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, GEIST_FONT_PRELOAD, WRAPPER_FONT_PRELOAD, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type SafeHtml } from "./html";
+import { DOCTYPE, GEIST_FONT_PRELOAD,contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
@@ -50,7 +50,7 @@ export function guestHead(event: EventRow): SafeHtml {
   const wrapper = parseWrapper(event.wrapper);
   const preview = previewTags(event.name, `Add your photos to ${event.name}`);
   const install = installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper));
-  return safeHtml`${NOINDEX_TAG}${install}${preview}${WRAPPER_FONT_PRELOAD}${GEIST_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
+  return safeHtml`${NOINDEX_TAG}${install}${preview}${GEIST_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
 }
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };

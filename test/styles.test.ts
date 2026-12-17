@@ -61,6 +61,24 @@ it("gives the frame counter a four-digit minimum width with tabular numbers", as
   expect(rule).toContain("font-variant-numeric: tabular-nums;");
 });
 
+it("draws the guest header as bar material under a band-colour rule, with a quiet meta line", async () => {
+  const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
+  const lines = page.split("\n");
+  const top = lines.find((line) => line.startsWith(".phone #top, body.event #top { --pad:"));
+  expect(top).toContain("padding: calc(6px + env(safe-area-inset-top)) var(--pad) 10px;");
+  expect(top).toContain("border-top: 4px solid var(--wrapper-cobalt);");
+  expect(page).toContain("body.event #top::after { content: \"\"; position: absolute; inset: 0; z-index: -1; background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }");
+  expect(lines.find((line) => line.startsWith("#counter {"))).toContain("color: var(--fg); font: 500 12.5px/16px var(--mono);");
+  expect(page).toContain("#dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }");
+  expect(page).toContain('#dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }');
+  expect(page).toContain(".live-dot { order: 3; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--safelight); box-shadow: 0 0 0 3px color-mix(in srgb, var(--safelight) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }");
+  expect(page).toContain("@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }");
+  expect(page).toContain(".count-word { order: 5; color: var(--muted);");
+  expect(page).toContain("body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: var(--hairline); }");
+  expect(page).toContain("body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }");
+  expect(page).toContain("color: var(--safelight-ink); font: inherit; text-decoration: underline; }");
+});
+
 it("sets tabular figures on the like, comment, photo and upload counts", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const lines = page.split("\n");

@@ -7,6 +7,7 @@ const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
 const COBALT = "rgb(31, 79, 216)";
 const YELLOW = "rgb(255, 95, 31)";
+const LIGHT_FG = "rgb(14, 15, 17)";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -37,12 +38,15 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   await joinAs(page, "Cleo");
 
   const band = page.locator("#top");
-  await expect(band).toHaveCSS("background-color", COBALT);
+  await expect(band).toHaveCSS("border-top-color", COBALT);
+  await expect(band).toHaveCSS("border-top-width", "4px");
   const box = await band.boundingBox();
   expect(box!.x).toBe(0);
   expect(box!.width).toBe(VIEWPORT.width);
   await expect(page.locator("#counter")).toHaveText("000");
-  await expect(page.locator("#counter")).toHaveCSS("color", YELLOW);
+  await expect(page.locator("#counter")).toHaveCSS("color", LIGHT_FG);
+  await expect(page.locator("#top .live-dot")).toHaveCSS("background-color", YELLOW);
+  await expect(page.locator("#top .count-word")).toHaveText("photos");
   await expect(page.locator("#empty")).toBeVisible();
   await expect(page.locator("#empty")).toContainText("Tap the yellow button to add the first one.");
   await expect(page.locator("#dateline")).not.toContainText("days left");
@@ -113,7 +117,7 @@ test("a 60 character name wraps to two lines at most at 320px and the counter st
   const title = (await h1.boundingBox())!;
   const counter = (await page.locator("#counter").boundingBox())!;
   expect(title.height).toBeLessThanOrEqual(lineHeight * 2 + 1);
-  expect(title.x + title.width).toBeLessThanOrEqual(counter.x);
+  expect(title.y + title.height).toBeLessThanOrEqual(counter.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
@@ -159,9 +163,9 @@ test.describe("light mode", () => {
     const link = await newEventLink(browser, "light");
     await page.goto(link);
     await joinAs(page, "Cleo");
-    await expect(page.locator("#top")).toHaveCSS("background-color", COBALT);
-    await expect(page.locator("#counter")).toHaveCSS("color", YELLOW);
-    await expect(page.locator("#counter")).toHaveCSS("background-color", "rgb(0, 0, 0)");
+    await expect(page.locator("#top")).toHaveCSS("border-top-color", COBALT);
+    await expect(page.locator("#counter")).toHaveCSS("color", LIGHT_FG);
+    await expect(page.locator("#counter")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(page.getByRole("button", { name: "Add photos" })).toHaveCSS("background-color", YELLOW);
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 245, 247)");
   });

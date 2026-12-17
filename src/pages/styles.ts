@@ -126,15 +126,22 @@ figure.arrived { animation: arrive 200ms ease-out; }
 #add svg { width: 28px; height: 28px; }
 body.event { max-width: none; padding: 0 0 calc(120px + env(safe-area-inset-bottom)); }
 body.event a { color: var(--fg); }
-.phone #top, body.event #top { --pad: max(var(--space-md), calc((100% - var(--photos)) / 2)); display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-sm); margin: 0; padding: calc(12px + env(safe-area-inset-top)) var(--pad) var(--space-sm); background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); -webkit-backdrop-filter: none; backdrop-filter: none; }
-.phone #top h1, body.event #top h1 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; min-width: 0; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-#counter { justify-self: end; min-width: 4ch; box-sizing: content-box; text-align: right; padding: 6px 10px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--flash-yellow); font: 700 1.125rem/1 var(--font-counter); font-variant-numeric: tabular-nums; }
-#dateline { grid-column: 1 / -1; margin: var(--space-xs) 0 0; color: var(--print-white); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-.phone #dateline, body.event #dateline { grid-column: 1; grid-row: 2; }
+.phone #top, body.event #top { --pad: max(var(--space-md), calc((100% - var(--photos)) / 2)); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: calc(6px + env(safe-area-inset-top)) var(--pad) 10px; background: none; color: var(--fg); border-top: 4px solid var(--wrapper-cobalt); border-bottom: 1px solid transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* The blur sits on a layer behind, because a blurred header would trap the fixed bottom-bar buttons inside it. */
+.phone #top::after, body.event #top::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.phone #top::before, body.event #top::before { content: ""; order: 1; flex-basis: 100%; }
+.phone #top h1, body.event #top h1 { margin: 0; font: 650 17px/1.2 var(--font); letter-spacing: -0.024em; color: var(--fg); flex: 1 1 0; min-width: 0; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+#counter { order: 4; min-width: 4ch; text-align: right; color: var(--fg); font: 500 12.5px/16px var(--mono); font-variant-numeric: tabular-nums; }
+#dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }
+#dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }
+.live-dot { order: 3; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--safelight); box-shadow: 0 0 0 3px color-mix(in srgb, var(--safelight) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }
+@keyframes live-pulse { 50% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+.count-word { order: 5; color: var(--muted); font: 400 13px/16px var(--font); }
 .phone #top, body.event #top { z-index: 3; }
-.phone #top, body.event #top { transition: padding 150ms ease-out; }
+.phone #top, body.event #top { transition: padding 150ms ease-out, border-color 150ms ease-out; }
 @media (prefers-reduced-motion: reduce) { body.event #top { transition: none; } }
-body.event #top :focus-visible { outline: 2px solid var(--print-white); outline-offset: 2px; }
+body.event #top :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margin: 0 auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--line); }
 @media (min-width: 601px) { body.event > .event-cover { max-height: 40vh; } }
 @media (min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; } }
