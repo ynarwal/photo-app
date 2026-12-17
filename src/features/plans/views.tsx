@@ -12,7 +12,10 @@ export const UPGRADE_CSS = `
 #upgrade-sheet .tier .price { flex: none; font-variant-numeric: tabular-nums; }
 #upgrade-sheet .tier svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
 #upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.upgrade-card .action .value { margin-left: auto; color: var(--muted); font-weight: 400; }
+.upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.upgrade-card .action { -webkit-tap-highlight-color: transparent; }
+.upgrade-card .action:active { background: var(--line); }
+.upgrade-card #payment-confirming { margin: 0; padding: 4px 0 8px; color: var(--muted); font: 400 13px/1.45 var(--font); }
 `;
 
 export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirming: boolean }) {
