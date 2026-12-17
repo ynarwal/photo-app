@@ -19,7 +19,10 @@
     "non-null-assertion": 1
   },
   "src/core/html.ts": {
-    "as-cast": 5
+    "as-cast": 3
+  },
+  "src/core/safe-html.ts": {
+    "as-cast": 2
   },
   "src/core/layout.tsx": {
     "as-cast": 2

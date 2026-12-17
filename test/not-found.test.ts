@@ -18,10 +18,23 @@ async function makeEvent(token: string, expiresAt: number) {
 }
 
 describe("not found page", () => {
-  it("has a full-width uppercase band like the host pages", async () => {
+  it("has a full-width top bar of material like the host pages", async () => {
     const body = await (await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`)).text();
-    expect(body).toMatch(/\.not-found \.band \{[^}]*margin: 0;[^}]*padding:[^}]*var\(--pad\)[^}]*text-transform: uppercase/);
+    expect(body).toMatch(/\.not-found \.band \{[^}]*margin: 0;[^}]*padding:[^}]*var\(--pad\)[^}]*background: var\(--material\)/);
     expect(body).toMatch(/body\.not-found \{[^}]*max-width: none/);
+  });
+
+  it("names the site with the wordmark, with no uppercase label and no Wrapper font", async () => {
+    const body = await (await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`)).text();
+    expect(body).toContain('<header class="band"><span class="wordmark">localhost</span></header>');
+    expect(body).not.toContain("uppercase");
+    expect(body).not.toContain("--font-wrapper");
+    expect(body).toContain(".not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em;");
+    expect(body).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
+    expect(body).toContain("min-height: 52px; margin-top: var(--space-xl); border-radius: 14px; background: var(--accent); color: var(--accent-fg);");
+    expect(body).toContain(".not-found .band { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top));");
+    expect(body).toContain("border-bottom: 1px solid var(--hairline); }");
+    expect(body).not.toContain("--wrapper-cobalt");
   });
 
   it("keeps the event list band full width", async () => {

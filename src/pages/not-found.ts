@@ -1,3 +1,4 @@
+import { wordmark } from "../core/safe-html";
 import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
@@ -14,16 +15,17 @@ export function messagePage(title: string, label: string, explanation: string, a
 <meta name="robots" content="noindex">
 ${stylesheetLink()}
 <style>
-body.not-found { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 16px; }
-.not-found .band { margin: 0; padding: calc(16px + env(safe-area-inset-top)) var(--pad) 16px; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
-.not-found main { margin-inline: var(--pad); }
-.not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--danger-text); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
-.not-found p { margin: 0; }
-.not-found .home { display: flex; width: 100%; border: 0; font: 700 1rem/1 var(--font-wrapper); cursor: pointer; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-lg); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
+body.not-found { --pad: var(--space-md); max-width: none; padding: 0 0 16px; }
+.not-found .band { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); margin: 0; padding: env(safe-area-inset-top) var(--pad) 0; background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--hairline); }
+.not-found main { max-width: 28rem; margin: 48px auto 0; padding-inline: var(--pad); }
+.not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
+.not-found .label::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }
+.not-found p { margin: 0; color: var(--muted); text-wrap: pretty; }
+.not-found .home { display: flex; width: 100%; border: 0; font: 600 17px/1 var(--font); letter-spacing: -0.011em; cursor: pointer; align-items: center; justify-content: center; min-height: 52px; margin-top: var(--space-xl); border-radius: 14px; background: var(--accent); color: var(--accent-fg); text-decoration: none; }
 </style>
 </head>
 <body class="not-found">
-<header class="band">Photos</header>
+<header class="band">${wordmark()}</header>
 <main>
 <p class="label">${label}</p>
 <p>${explanation}</p>
