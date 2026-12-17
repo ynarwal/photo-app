@@ -17,6 +17,10 @@ describe("the merge gate in merge.yml", () => {
     expect(REVIEWER_SOURCE).toMatch(/^name: Reviewer\n/);
   });
 
+  it("is the only workflow that merges, so the reviewer can't merge before e2e passes", () => {
+    expect(REVIEWER_SOURCE).not.toContain("gh pr merge");
+  });
+
   it("checks open, non-draft pull requests from this repository", () => {
     expect(SOURCE).toContain('gh pr list --repo "$REPO" --base main --state open');
     expect(SOURCE).toContain("select(.isDraft == false and .isCrossRepository == false)");
