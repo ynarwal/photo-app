@@ -129,8 +129,10 @@ describe("print kit", () => {
 describe("print kit tabs", () => {
   it("use the same tab rules as the event page, with no cobalt pill of their own", async () => {
     const { text } = await cards("tent");
-    expect(text).toContain('body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--print-white); color: var(--ink); }');
-    expect(text).toContain('@media (prefers-color-scheme: light) { body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current]');
+    expect(text).toContain(
+      'body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--safelight-ink); }',
+    );
+    expect(text).toContain("body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
     expect(text).not.toContain("body.host .tabs a[aria-current] { background: var(--wrapper-cobalt)");
   });
 });

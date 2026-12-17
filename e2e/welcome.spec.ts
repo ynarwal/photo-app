@@ -85,8 +85,12 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   expect(cover!.x).toBe(0);
   expect(cover!.width).toBe(page.viewportSize()!.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-  const row = await page.locator("#grid figure").first().boundingBox();
-  expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
+  // The note is the grid's first row, a full-width letter above the photos.
+  const note = await page.locator("#welcome").boundingBox();
+  expect(note!.y).toBeLessThanOrEqual(705 * 0.6);
+  expect(note!.width).toBe(page.viewportSize()!.width);
+  const below = await page.locator("#grid figure").first().boundingBox();
+  expect(below!.y).toBeGreaterThanOrEqual(note!.y + note!.height);
 
   await expect(page.locator("#welcome")).toHaveAttribute("aria-labelledby", "welcome-from");
   await page.locator("#welcome").getByRole("button", { name: "Got it" }).click();
@@ -94,6 +98,8 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await page.reload();
   await expect(page.locator(".welcome")).toBeHidden();
   await expect(page.locator(".event-cover")).toBeVisible();
+  const row = await page.locator("#grid figure").first().boundingBox();
+  expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
 });
 
 test("the host event page shows one small cover preview and picks a cover from a sheet", async ({ browser, page }) => {

@@ -2,6 +2,7 @@ import { textWithCss } from "./stylesheet";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { SHARED_CSS } from "../src/pages/styles";
+import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 
 it("scales down and darkens the shutter when pressed, without scaling for reduced motion", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
@@ -209,10 +210,6 @@ it("lifts raised surfaces above the page in light mode with readable muted text"
   expect(contrast(resolve(light, "muted"), raised)).toBeGreaterThanOrEqual(4.5);
 });
 
-function blend(fg: string, bg: string, alpha: number) {
-  const mixed = [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * alpha + parseInt(bg.slice(i, i + 2), 16) * (1 - alpha)));
-  return "#" + mixed.map((c) => c.toString(16).padStart(2, "0")).join("");
-}
 
 it("keeps every documented text and background pair at 4.5:1 in both themes", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
@@ -227,8 +224,8 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
       ["danger text on page", color("danger-text"), color("bg")],
       ["viewer delete on viewer bar", color("void-red"), color("counter-black")],
       ["confirm delete on delete sheet", color("void-red"), color("counter-black")],
-      ["welcome text", color("print-white"), color("wrapper-cobalt")],
-      ["welcome heading", blend(color("print-white"), color("wrapper-cobalt"), 0.9), color("wrapper-cobalt")],
+      ["welcome text", color("fg"), color("bg")],
+      ["welcome heading", color("muted"), color("bg")],
     ];
     for (const [name, fg, bg] of pairs) {
       expect(contrast(fg, bg), `${theme}: ${name}`).toBeGreaterThanOrEqual(4.5);
@@ -379,4 +376,34 @@ it("colours danger text with the theme-following danger colour", () => {
   expect(host).toContain(".settings-group .setting-row.destructive svg:not(.chevron) { color: var(--danger-text); }");
   expect(host).toContain(".welcome-form .char-count.near-limit { color: var(--danger-text); }");
   expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label { margin: var(--space-xl) 0 var(--space-sm); color: var(--danger-text);");
+});
+
+it("draws the guest tabs as quiet Studio segments with the selected one in safelight ink", () => {
+  expect(SHARED_CSS).toContain(
+    ".phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }",
+  );
+  expect(SHARED_CSS).toContain(".phone .tab:hover, body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
+  expect(SHARED_CSS).toContain(
+    '.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--safelight-ink); }',
+  );
+});
+
+it("makes the filter and select buttons quiet and the chips Surface 2 pills", () => {
+  expect(EVENT_PAGE_CSS).toMatch(/#select-toggle \{[^}]*background: transparent; color: var\(--muted\); border: 0; font: 550 14px\/1\.2 var\(--font\); \}/);
+  expect(EVENT_PAGE_CSS).toMatch(/body\.event #filter-btn \{[^}]*background: transparent; color: var\(--muted\); border: 0; \}/);
+  expect(EVENT_PAGE_CSS).toContain("body.event :is(#select-toggle, #filter-btn):hover { background: var(--surface-2); color: var(--fg); }");
+  expect(EVENT_PAGE_CSS).toContain(
+    "body.event .chip { width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); font: 500 13px/1.2 var(--font); }",
+  );
+});
+
+it("sets the welcome note as a full-width letter above the photos, not a cobalt tile", () => {
+  const welcome = EVENT_PAGE_CSS.match(/\n\.welcome \{[^}]*\}/)![0];
+  expect(welcome).toContain("grid-column: 1 / -1;");
+  expect(welcome).toContain("padding: 22px 20px 20px 22px; color: var(--fg);");
+  expect(welcome).not.toContain("background");
+  expect(EVENT_PAGE_CSS).toContain("font: 500 22px/1.24 var(--font); letter-spacing: -0.026em; text-wrap: balance; text-indent: -0.42em; }");
+  expect(EVENT_PAGE_CSS).toContain('.welcome p::before { content: "“"; } .welcome p::after { content: "”"; }');
+  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); }");
+  expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
