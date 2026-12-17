@@ -1,5 +1,5 @@
 import type { OwnedEvent } from "../../core/host-session";
-import { escapeHtml, html } from "../../core/html";
+import { escapeHtml, html, wordmark } from "../../core/html";
 import { stylesheetLink } from "../../pages/stylesheet";
 
 export const INVITES_CSS = `
@@ -13,7 +13,7 @@ export function emailPage(title: string, lead: string): Response {
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${stylesheetLink()}</head>
 <body class="host auth">
-<header class="appbar"><h1>${escapeHtml(title)}</h1></header>
+<header class="appbar"><h1>${escapeHtml(title)}</h1>${wordmark()}</header>
 <main>
 <p>${escapeHtml(lead)}</p>
 </main>

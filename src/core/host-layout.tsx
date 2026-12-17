@@ -1,9 +1,8 @@
 import type { Child } from "hono/jsx";
 import { BACK_ICON } from "../icons";
-import { photoCount, raw } from "./html";
-import { WRAPPERS } from "./layout";
+import { photoCount, raw, THEME_DARK, wordmark } from "./html";
 
-export const HOST_THEME_COLOUR = WRAPPERS.cobalt.fill;
+export const HOST_THEME_COLOUR = THEME_DARK;
 
 export function AppBar({ title, right, count, dateline, lastPhoto }: { title: string; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null }) {
   return (
@@ -14,6 +13,7 @@ export function AppBar({ title, right, count, dateline, lastPhoto }: { title: st
         </a>
       )}
       <h1>{title}</h1>
+      {right ? raw(wordmark()) : null}
       {count === undefined ? null : (
         <span class="counter" role="img" aria-label={photoCount(count)}>
           {String(count).padStart(3, "0")}

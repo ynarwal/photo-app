@@ -39,13 +39,9 @@ export const HOST_EVENT_CSS = `
 .event-row .extend-soon { flex: 1 1 100%; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--link); font: inherit; text-align: left; text-decoration: underline; }
 .event-row .guest-count { flex: 1; white-space: nowrap; }
 .event-row a.pill { width: auto; margin: 0; min-height: 48px; padding: 0 20px; }
-.appbar .counter { flex: none; padding: 2px 8px; border-radius: var(--radius-counter); background: var(--counter-black); color: var(--print-white); font: 700 1.25rem/1.3 var(--font-counter); }
-.appbar .last-photo { flex: 1 0 100%; grid-column: 1 / -1; order: 4; margin: 0; font-size: 0.8125rem; opacity: 0.7; }
-.appbar .dateline { flex: 1 0 100%; grid-column: 1 / -1; order: 3; margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.85; }
-.appbar:has(.counter) h1 { min-width: 0; }
-.appbar:has(.counter) .counter { grid-column: 3; }
-.appbar:has(.counter) { flex-wrap: wrap; background: var(--wrapper-cobalt); color: var(--print-white); border-bottom: 3px solid var(--wrapper-cobalt-deep); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.appbar:has(.counter) .back { color: var(--print-white); }
+.appbar .counter { grid-row: 3; grid-column: 1; margin-right: 6px; color: var(--muted); font: 500 13px/1.45 var(--mono); font-variant-numeric: tabular-nums; }
+.appbar .dateline { grid-row: 3; grid-column: 2 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
+.appbar .last-photo { grid-row: 4; grid-column: 1 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 .sharecard .group { border-radius: 12px; background: var(--raised); border: 1px solid var(--line); overflow: hidden; margin-bottom: 16px; }
 .sharecard .linkrow { flex-wrap: nowrap; min-height: 48px; margin: 0; padding-left: 16px; }
 .sharecard .linkrow .link { flex: 1 1 auto; cursor: pointer; box-sizing: border-box; min-height: 44px; padding-block: 10px; }

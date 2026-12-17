@@ -4,13 +4,13 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
-const COBALT = "rgb(31, 79, 216)";
+const MATERIAL = "rgba(244, 245, 247, 0.8)";
 
 test.use({ viewport: VIEWPORT });
 
-test("sign-in page has the cobalt band", async ({ page }) => {
+test("sign-in page has the top bar", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.locator(".appbar")).toHaveCSS("background-color", COBALT);
+  await expect(page.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
@@ -25,7 +25,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto("/host");
-  await expect(host.locator(".appbar")).toHaveCSS("background-color", COBALT);
+  await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
   await expect(host.locator("a.row", { hasText: `Old ${RUN}` }).locator(".stamp")).toHaveText("Expired");
 
   await host.getByRole("link", { name: "New event" }).click();
@@ -35,7 +35,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await sheet.getByLabel("Event name").fill(`Sheet party ${RUN}`);
   await sheet.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
-  await expect(host.locator(".appbar")).toHaveCSS("background-color", COBALT);
+  await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
 
   await host.goto("/host");
   await expect(host.locator("a.row", { hasText: `Sheet party ${RUN}` }).locator(".left")).toContainText("days left");

@@ -178,9 +178,9 @@ describe("the band colour follows the plan", () => {
 });
 
 describe("host page theme colour", () => {
-  it("sets the browser top bar to Wrapper Cobalt on the host home, new event and event pages", async () => {
+  it("sets the browser top bar to the Studio ground on the host home, new event and event pages", async () => {
     const { id, host } = await makeEvent("hosttheme");
-    const tag = `<meta name="theme-color" content="${COBALT}">`;
+    const tag = `<meta name="theme-color" content="#0e0e0f">`;
     for (const path of ["/host", "/host/new", `/host/events/${id}`]) {
       expect(await (await get(path, host)).text()).toContain(tag);
     }
