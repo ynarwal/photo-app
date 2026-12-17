@@ -36,6 +36,13 @@ describe("the deploy job in ci.yml", () => {
     expect(steps[deployIndex]).toContain("SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}");
   });
 
+  it("reads the Cloudflare secrets from the repository, not a production environment", () => {
+    const header = CI_SOURCE.slice(CI_SOURCE.indexOf("\n  deploy:"), CI_SOURCE.indexOf("\n    steps:", CI_SOURCE.indexOf("\n  deploy:")));
+    const secretsStep = steps.find((step) => step.includes("id: site-secrets"));
+    expect(header).not.toContain("environment:");
+    expect(secretsStep).toContain('[ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]');
+  });
+
   it("gives the smoke test the production site and the smoke event links", () => {
     expect(steps[healthIndex]).toContain('site="https://${SITE_DOMAIN}"');
     expect(steps[uploadIndex]).toContain("SMOKE_SITE_URL: https://${{ secrets.SITE_DOMAIN }}");
