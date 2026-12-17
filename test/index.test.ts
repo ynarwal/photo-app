@@ -13,7 +13,7 @@ describe("home page", () => {
     expect(page).toContain('<div id="bar"><span id="add">');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="phone"')).toBeLessThan(page.indexOf("how-title"));
-    expect(page).toContain('<header class="band">\n<div class="brand"><strong>Photos</strong><a href="/login">Sign in</a></div>');
+    expect(page).toContain('<header class="band">\n<div class="brand"><span class="wordmark">localhost</span><a href="/login">Sign in</a></div>');
   });
 
   it("shows eight tiles instead of the guest and host bullet lists", async () => {

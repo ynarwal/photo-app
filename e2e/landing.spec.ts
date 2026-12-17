@@ -162,22 +162,22 @@ test("the cobalt band is at the top and the mock-up comes before the steps", asy
 });
 
 for (const width of [360, 1280]) {
-  test(`the hero band is full-bleed cobalt with the headline and sign-in inside at ${width}px`, async ({ page }) => {
+  test(`the hero sits full width on the ground with the headline and sign-in inside at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const band = page.locator("header.band");
     const style = await band.evaluate((el) => {
       const css = getComputedStyle(el);
-      const token = getComputedStyle(document.documentElement).getPropertyValue("--wrapper-cobalt").trim();
+      const token = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
       const probe = document.createElement("i");
       probe.style.color = token;
       document.body.append(probe);
-      const cobalt = getComputedStyle(probe).color;
+      const ground = getComputedStyle(probe).color;
       probe.remove();
-      return { background: css.backgroundColor, cobalt, border: css.borderBottomWidth };
+      return { background: css.backgroundColor, ground, border: css.borderBottomWidth };
     });
-    expect(style.background).toBe(style.cobalt);
-    expect(style.border).toBe("3px");
+    expect(style.background).toBe(style.ground);
+    expect(style.border).toBe("0px");
     const box = await band.boundingBox();
     expect(box!.x).toBe(0);
     expect(box!.width).toBe(width);
@@ -191,8 +191,8 @@ for (const width of [360, 1280]) {
   });
 }
 
-for (const [width, size] of [[360, 48], [1280, 72]]) {
-  test(`the headline is uppercase Wrapper at ${size}px at ${width}px wide`, async ({ page }) => {
+for (const [width, size] of [[360, 40], [1280, 74.624]]) {
+  test(`the headline is sentence-case Geist at ${size}px at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
@@ -200,10 +200,10 @@ for (const [width, size] of [[360, 48], [1280, 72]]) {
       const css = getComputedStyle(el);
       return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
     });
-    expect(style.family.replace(/"/g, "")).toMatch(/^Wrapper/);
+    expect(style.family.replace(/"/g, "")).toMatch(/^Geist/);
     expect(style.size).toBe(`${size}px`);
-    expect(style.transform).toBe("uppercase");
-    expect(style.weight).toBe("800");
+    expect(style.transform).toBe("none");
+    expect(style.weight).toBe("600");
   });
 }
 
