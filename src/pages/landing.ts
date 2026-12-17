@@ -1,6 +1,6 @@
 import { PRICE_LIST } from "../features/plans";
 import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
-import { APP_NAME, SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted, wordmark } from "../core/html";
+import { SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted, wordmark } from "../core/html";
 import { ARROW_ICON, DOWNLOAD_ICON, PLUS_ICON } from "../icons";
 import {
   CHAT_POINTS,
@@ -272,7 +272,7 @@ ${questions}
 </section>
 </main>
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
-<footer><b>${APP_NAME}</b><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+<footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${COUNTER_SCRIPT}
 ${HERO_TABS_SCRIPT}
 ${FADE_SCRIPT}

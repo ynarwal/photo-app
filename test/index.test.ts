@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
+import { wordmark } from "../src/core/html";
 
 describe("home page", () => {
   it("draws the phone preview with a band, counter, tile grid and shutter, right after the hero", async () => {
@@ -35,7 +36,7 @@ describe("home page", () => {
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
-    expect(page).toMatch(/<footer><b>Photos<\/b><a href="\/demo">Sample event<\/a><a href="\/privacy">Privacy<\/a><a href="\/terms">Terms<\/a><small>/);
+    expect(page).toContain(`<footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(page).toContain("Every photo lands in the grid for everyone to see and download.");
     expect(page.match(/<figure class="mini"/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
