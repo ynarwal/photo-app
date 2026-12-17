@@ -223,5 +223,5 @@ Browser code that several features share, and `offline.ts`, the page script ever
 
 `test/source-map.test.ts` checks only `src/`, and not every script has a line here yet.
 
-- `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files, comments on or labels `ready` their "Flaky e2e test" issues.
+- `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files a `ready` "Flaky e2e test" issue for each, or comments on the one already open.
 - `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.

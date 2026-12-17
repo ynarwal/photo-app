@@ -1,15 +1,12 @@
-// Finds the tests that passed only on their retry in a merged Playwright JSON report, and files or updates
-// a "Flaky e2e test" issue for each. A test that flakes twice in a week gets `ready` so the builder fixes it.
+// Finds the tests that passed only on their retry in a merged Playwright JSON report, and files a `ready`
+// "Flaky e2e test" issue for each so the builder fixes it, or comments on the one already open.
 
 export type Flake = { file: string; title: string; error: string; issueTitle: string };
-export type OpenIssue = { number: number; labels: string[]; flakedAt: string[] };
-export type Plan = { action: "create"; title: string; body: string } | { action: "comment"; number: number; body: string; addReady: boolean };
+export type Plan = { action: "create"; title: string; body: string; labels: string[] } | { action: "comment"; number: number; body: string };
 
 export const TITLE_PREFIX = "Flaky e2e test: ";
 export const MARKER = "<!-- flaky-e2e -->";
-export const WINDOW_DAYS = 7;
 const MAX_ERROR = 4000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 const ANSI_COLOUR = new RegExp("\\u001b\\[[0-9;]*m", "g");
 
 type ReportResult = { status?: string; error?: { message?: string } };
@@ -39,7 +36,7 @@ export function flakyTests(report: { suites?: ReportSuite[] }): Flake[] {
 
 function issueBody(flake: Flake, runUrl: string): string {
   return [
-    `The scheduled e2e run on main failed this test once and passed it on the retry. Each later flake adds a comment here. When it flakes twice within ${WINDOW_DAYS} days, this issue gets \`ready\`.`,
+    "The scheduled e2e run on main failed this test once and passed it on the retry. Each later flake adds a comment here.",
     `Spec: \`e2e/${flake.file}\`\nTest: ${flake.title}`,
     "```\n" + flake.error + "\n```",
     `Run, with the failed attempt's trace attached: ${runUrl}`,
@@ -48,26 +45,18 @@ function issueBody(flake: Flake, runUrl: string): string {
   ].join("\n\n");
 }
 
-function commentBody(flake: Flake, runUrl: string, addReady: boolean): string {
-  const lines = [`This test flaked again in the scheduled e2e run on main.`, "```\n" + flake.error + "\n```", `Run, with the failed attempt's trace attached: ${runUrl}`];
-  if (addReady) lines.push(`That is twice within ${WINDOW_DAYS} days, so this issue is now \`ready\`.`);
-  lines.push(MARKER);
-  return lines.join("\n\n");
+function commentBody(flake: Flake, runUrl: string): string {
+  return ["This test flaked again in the scheduled e2e run on main.", "```\n" + flake.error + "\n```", `Run, with the failed attempt's trace attached: ${runUrl}`, MARKER].join("\n\n");
 }
 
-export function planFlake(flake: Flake, issue: OpenIssue | undefined, runUrl: string, now: Date): Plan {
-  if (!issue) return { action: "create", title: flake.issueTitle, body: issueBody(flake, runUrl) };
-  const windowStart = now.getTime() - WINDOW_DAYS * DAY_MS;
-  const flakedRecently = issue.flakedAt.some((time) => Date.parse(time) >= windowStart);
-  const isQueued = issue.labels.includes("ready") || issue.labels.includes("in-progress");
-  const addReady = flakedRecently && !isQueued;
-  return { action: "comment", number: issue.number, body: commentBody(flake, runUrl, addReady), addReady };
+export function planFlake(flake: Flake, openIssue: number | undefined, runUrl: string): Plan {
+  if (openIssue === undefined) return { action: "create", title: flake.issueTitle, body: issueBody(flake, runUrl), labels: ["ready"] };
+  return { action: "comment", number: openIssue, body: commentBody(flake, runUrl) };
 }
 
 declare const process: { argv: string[]; exitCode?: number };
 
-type RawIssue = { number: number; title: string; author: string; createdAt: string; labels: string[] };
-type RawComment = { author: string; createdAt: string; body: string };
+type RawIssue = { number: number; title: string; author: string };
 
 async function main(): Promise<void> {
   const [reportPath, repo, bot, runUrl] = process.argv.slice(2);
@@ -89,30 +78,23 @@ async function main(): Promise<void> {
   console.log(`Flaky tests: ${flakes.length}`);
   if (flakes.length === 0) return;
 
-  // Only the bot's own issues count, so a stranger's issue with the same title never gets `ready`.
+  // Only the bot's own issues count, so a stranger's issue with the same title can't keep a flake out of the queue.
   const openIssues = ghLines<RawIssue>(
     `repos/${repo}/issues?state=open&per_page=100`,
-    `.[] | select(.pull_request == null and (.title | startswith("${TITLE_PREFIX}"))) | {number, title, author: .user.login, createdAt: .created_at, labels: [.labels[].name]}`,
+    `.[] | select(.pull_request == null and (.title | startswith("${TITLE_PREFIX}"))) | {number, title, author: .user.login}`,
   ).filter((issue) => issue.author === bot);
 
-  const now = new Date();
   for (const flake of flakes) {
-    const raw = openIssues.find((issue) => issue.title === flake.issueTitle);
-    let issue: OpenIssue | undefined;
-    if (raw) {
-      const comments = ghLines<RawComment>(`repos/${repo}/issues/${raw.number}/comments?per_page=100`, ".[] | {author: .user.login, createdAt: .created_at, body}");
-      const flakeComments = comments.filter((comment) => comment.author === bot && comment.body.includes(MARKER));
-      issue = { number: raw.number, labels: raw.labels, flakedAt: [raw.createdAt, ...flakeComments.map((comment) => comment.createdAt)] };
-    }
-    const plan = planFlake(flake, issue, runUrl, now);
+    const openIssue = openIssues.find((issue) => issue.title === flake.issueTitle)?.number;
+    const plan = planFlake(flake, openIssue, runUrl);
     if (plan.action === "create") {
-      gh(["issue", "create", "--repo", repo, "--title", plan.title, "--body", plan.body]);
+      const labelArgs = plan.labels.flatMap((label) => ["--label", label]);
+      gh(["issue", "create", "--repo", repo, "--title", plan.title, "--body", plan.body, ...labelArgs]);
       console.log(`Created: ${plan.title}`);
       continue;
     }
     gh(["issue", "comment", String(plan.number), "--repo", repo, "--body", plan.body]);
-    if (plan.addReady) gh(["issue", "edit", String(plan.number), "--repo", repo, "--add-label", "ready"]);
-    console.log(`Commented on #${plan.number}${plan.addReady ? " and labelled it ready" : ""}: ${flake.issueTitle}`);
+    console.log(`Commented on #${plan.number}: ${flake.issueTitle}`);
   }
 }
 
