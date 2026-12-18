@@ -10,7 +10,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/defines.d.ts`: the types of the values CI sets with `wrangler deploy --define`: `DEPLOYED_VERSION` (the commit sha), `SITE_ORIGIN` and `EMAIL_FROM` (from the `SITE_DOMAIN` and `EMAIL_FROM` repository secrets). `wrangler.jsonc` has the defaults used everywhere else.
 - `src/icons.ts`: the SVG icon symbols and the app icon PNGs, generated once.
-- `src/fonts.ts`: the fonts the Worker serves, embedded as base64: the old band's Wrapper font, Geist and Geist Mono for the Studio look, and Alumni Sans, Albert Sans and JetBrains Mono for the light table look.
+- `src/fonts.ts`: the fonts the Worker serves, embedded as base64: Alumni Sans, Albert Sans and JetBrains Mono, which the pages use, and the files of three older fonts that no page uses.
 
 ## src/core/
 

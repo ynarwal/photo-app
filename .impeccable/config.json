@@ -7,19 +7,10 @@
         "rule": "design-system-font",
         "value": "*",
         "files": [
-          "src/fonts.ts"
-        ],
-        "createdAt": "2026-12-18T00:45:00.000Z",
-        "reason": "DESIGN.md Typography: the older geist-*.woff2 and wrapper-800.woff2 files stay served though no page uses them, so src/fonts.ts keeps declaring Wrapper, Geist and Geist Mono"
-      },
-      {
-        "rule": "design-system-font",
-        "value": "*",
-        "files": [
           "test/wrapper-font.test.ts"
         ],
         "createdAt": "2026-12-13T01:45:42.486Z",
-        "reason": "Claude judged: lines 47 and 52 are regexes in a test asserting the declared Wrapper family, not a font in use"
+        "reason": "the matches are regexes that check which font family a page declares, not a font in use"
       },
       {
         "rule": "broken-image",
@@ -47,18 +38,6 @@
         ],
         "createdAt": "2026-12-17T23:46:25.680Z",
         "reason": "agent triage: src/features/host-event-page/client/host.ts sets src on #review-photo when the review sheet opens"
-      },
-      {
-        "rule": "overused-font",
-        "value": "geist",
-        "createdAt": "2026-12-17T23:46:25.704Z",
-        "reason": "DESIGN.md: Geist is the typeface of the owner's chosen Studio direction"
-      },
-      {
-        "rule": "overused-font",
-        "value": "geist mono",
-        "createdAt": "2026-12-17T23:46:25.726Z",
-        "reason": "DESIGN.md: Geist Mono is the numeric typeface of the owner's chosen Studio direction"
       },
       {
         "rule": "bounce-easing",
