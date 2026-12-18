@@ -28,6 +28,7 @@ test("the Albums tab shows every album and person, and a card opens just its pho
   await page.goto(`/e/${token}`);
   await joinAs(page, "Ann");
   await page.locator("#tabs").getByRole("button", { name: "Ceremony" }).click();
+  await expect(page.locator("#grid figure")).toHaveCount(0);
   await addPhotos(page, 1);
 
   const albums = page.locator("#albums");
