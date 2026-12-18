@@ -3,14 +3,13 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
-import { dayLabel } from "../../../core/comment-format";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
 import { setUpChallenges } from "./dom/challenges";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
-import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
+import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
@@ -22,6 +21,7 @@ import { setUpSelectMode } from "./dom/select-mode";
 import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { linkedPhotoId } from "./_photo-link";
+import { renderDayHeadings } from "./dom/day-headings";
 import { hideToast, showToast } from "../../../client/dom/toast";
 
 type PageConfig = {
@@ -153,20 +153,7 @@ function gridFigures(): HTMLElement[] {
 }
 
 function renderDays(): void {
-  for (const old of grid.querySelectorAll(".day-divider")) old.remove();
-  const dated = gridFigures().filter((f) => f.querySelector<HTMLElement>("button.open")?.dataset.at);
-  const days = dated.map((f) => dayLabel(Number(f.querySelector<HTMLElement>("button.open")!.dataset.at)));
-  const labels = dayDividers(SORT, days);
-  for (const [i, figure] of dated.entries()) {
-    const label = labels[i]!;
-    if (label === "") continue;
-    const divider = document.createElement("h2");
-    divider.className = "day-divider";
-    divider.textContent = label;
-    divider.dataset.count = String(days.filter((day) => day === label).length);
-    divider.hidden = activeAlbum !== "";
-    figure.before(divider);
-  }
+  renderDayHeadings({ grid, figures: gridFigures(), sort: SORT, isHidden: activeAlbum !== "" });
 }
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
 const filterSheet = byId<HTMLDialogElement>("filter-sheet");
