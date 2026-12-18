@@ -105,10 +105,14 @@ export async function markRecapSent(env: Env, id: number, now: number): Promise<
 }
 
 // Sent once, the morning after the event date, unless the event was created after that morning.
+// Only guests are counted as they add photos, so the host's own photos have no row in event_guests. Events from before
+// pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
     `SELECT e.id, e.host_email, e.name, ${EVENT_WRAPPER}, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at,
-      COUNT(p.id) AS photos, COUNT(DISTINCT COALESCE(p.guest_id, p.guest_name)) AS guests,
+      COUNT(p.id) AS photos,
+      COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
+        THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,
       COALESCE(SUM(p.approved = 0), 0) AS waiting
     FROM events e JOIN photos p ON p.event_id = e.id
     WHERE e.summary_sent_at IS NULL
