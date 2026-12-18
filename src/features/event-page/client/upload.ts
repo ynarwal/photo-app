@@ -10,8 +10,11 @@ import { createWakeLock } from "./_wake-lock";
 import { showToast } from "../../../client/dom/toast";
 import { createUploadStatus } from "./_upload-status";
 import { uploadsAtOnce } from "./_upload-speed";
+import { startsAgain, waitingForSignal } from "./_signal";
+import { createStorageKeeper } from "./_keep-storage";
 import { findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./dom/send-photo";
 import { buildTile } from "./dom/upload-tile";
+import { createUnsentSheet } from "./dom/unsent-sheet";
 
 type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
 type Item = {
@@ -26,11 +29,12 @@ type Item = {
   reason: string;
   timer: number;
   thumbUrl: string;
-  sheetUrl: string;
   prepared: Prepared | null;
   prepareFailed: boolean;
   final?: boolean;
+  refused?: boolean;
   limited?: boolean;
+  isReported?: boolean;
 };
 
 const RETRY_BASE_MS = 2000;
@@ -56,10 +60,6 @@ const status = byId<HTMLElement>("status");
 const uploadAnnounce = byId<HTMLElement>("upload-announce");
 const flash = byId<HTMLElement>("flash");
 const uploadSheet = byId<HTMLDialogElement>("upload-sheet");
-const unsentReason = byId<HTMLElement>("unsent-reason");
-const unsentRetry = byId<HTMLButtonElement>("unsent-retry");
-const unsentRemove = byId<HTMLButtonElement>("unsent-remove");
-const unsentImg = byId<HTMLImageElement>("unsent-img");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const unsent: Item[] = [];
@@ -68,12 +68,12 @@ let total = 0;
 let finished = 0;
 let failed = 0;
 let blocked = 0;
-let currentUnsent: Item | null = null;
+let isConnectionLost = false;
 let lastProgressAt = Date.now();
 let measuredBytesPerSecond: number | null = null;
 
 function retryAllFailed(): void {
-  for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryItem(item);
+  for (const item of unsent.filter((i) => i.state === "failed" && !i.final)) retryByHand(item);
 }
 
 const renderStatus = createUploadStatus({
@@ -90,7 +90,13 @@ const renderStatus = createUploadStatus({
 function showStatus(): void {
   const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
   const isStalled = inFlight > 0 && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled });
+  const waiting = waitingForSignal({
+    isOnline: navigator.onLine,
+    isConnectionLost,
+    pending: total - finished - failed - blocked,
+    restartable: unsent.filter(startsAgain).length,
+  });
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled, waitingForSignal: waiting });
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
@@ -99,8 +105,8 @@ const { saveUnsent, saveCopies, forgetUnsent, readUnsent } = createUnsentStore(t
 
 function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
   const { tile, open, img, badge } = buildTile(file, album);
-  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", sheetUrl: "", prepared: null, prepareFailed: false };
-  open.addEventListener("click", () => openUnsent(item));
+  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", prepared: null, prepareFailed: false };
+  open.addEventListener("click", () => unsentSheet.open(item));
   unsent.push(item);
   setState(item, "saving");
   grid.prepend(tile);
@@ -140,11 +146,6 @@ function showThumb(item: Item): void {
   if (item.thumbUrl || !item.prepared) return;
   item.thumbUrl = URL.createObjectURL(item.prepared.thumb);
   item.img.src = item.thumbUrl;
-}
-
-function revokeSheetUrl(item: Item): void {
-  if (item.sheetUrl) URL.revokeObjectURL(item.sheetUrl);
-  item.sheetUrl = "";
 }
 
 function setState(item: Item, state: State): void {
@@ -191,18 +192,11 @@ async function upload(item: Item): Promise<void> {
       finishUnsent(item, known);
       return;
     }
-    const body = new FormData();
-    body.append("original", prepared.original, prepared.originalName);
-    body.append("album", item.album);
-    body.append("width", String(prepared.width));
-    body.append("height", String(prepared.height));
     const takenAt = await readTakenAtFromFile(file);
-    if (takenAt !== null) body.append("taken_at", String(takenAt));
-    body.append("thumb", prepared.thumb, "thumb.jpg");
-    body.append("display", prepared.display, "display.jpg");
-    const saved = await sendPhoto(token, body, {
+    const saved = await sendPhoto(token, { prepared, album: item.album, takenAt }, {
       activity: () => {
         lastProgressAt = Date.now();
+        isConnectionLost = false;
       },
       progress: (pct) => setProgress(item, pct),
       measured: (bytesPerSecond) => {
@@ -214,6 +208,8 @@ async function upload(item: Item): Promise<void> {
     const err = caught as UploadError;
     item.prepared = null;
     item.limited = Boolean(err.limited);
+    item.refused = Boolean(err.permanent);
+    if (err.noAnswer) isConnectionLost = true;
     const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
     if (canRetry) scheduleRetry(item);
     else giveUp(item, err.message, err.final);
@@ -225,6 +221,7 @@ function scheduleRetry(item: Item): void {
   item.attempts++;
   setState(item, "retrying");
   setProgress(item, 0);
+  showStatus();
   item.timer = window.setTimeout(() => {
     setState(item, "waiting");
     pump();
@@ -243,8 +240,14 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
       if (item.state === "failed") retryItem(item);
     }, LIMIT_RETRY_MS);
   }
-  fetch("/e/" + token + "/upload-failed", { method: "POST", keepalive: true }).catch(() => {});
-  if (currentUnsent === item) showUnsentReason(item);
+  if (!item.isReported) void reportFailure(item);
+  unsentSheet.refresh(item);
+}
+
+// A photo that starts again by itself counts once in the host's failed uploads, however often it fails.
+async function reportFailure(item: Item): Promise<void> {
+  const res = await fetch("/e/" + token + "/upload-failed", { method: "POST", keepalive: true }).catch(() => null);
+  item.isReported = res !== null && res.ok;
 }
 
 function dropUnsent(item: Item): void {
@@ -252,8 +255,7 @@ function dropUnsent(item: Item): void {
   unsent.splice(unsent.indexOf(item), 1);
   forgetUnsent(item.id);
   if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
-  revokeSheetUrl(item);
-  if (currentUnsent === item) uploadSheet.close();
+  unsentSheet.closeFor(item);
 }
 
 function finishUnsent(item: Item, saved: Saved): void {
@@ -274,51 +276,45 @@ function retryItem(item: Item): void {
   pump();
 }
 
-function showUnsentReason(item: Item): void {
-  const isFailed = item.state === "failed";
-  unsentReason.classList.toggle("failed", isFailed);
-  unsentReason.textContent = isFailed ? "Didn’t upload. " + item.reason : "Not shared yet. It uploads by itself; it will try again if the connection drops.";
-  unsentRetry.hidden = !isFailed || Boolean(item.final);
-  unsentRemove.hidden = !isFailed;
+function retryByHand(item: Item): void {
+  item.isReported = false;
+  retryItem(item);
 }
 
-function openUnsent(item: Item): void {
-  currentUnsent = item;
-  unsentImg.hidden = item.tile.classList.contains("no-preview");
-  revokeSheetUrl(item);
-  item.sheetUrl = URL.createObjectURL(item.prepared?.original ?? item.file);
-  unsentImg.src = item.sheetUrl;
-  showUnsentReason(item);
-  uploadSheet.showModal();
-}
+const unsentSheet = createUnsentSheet<Item>({
+  sheet: uploadSheet,
+  img: byId<HTMLImageElement>("unsent-img"),
+  reason: byId<HTMLElement>("unsent-reason"),
+  retry: byId<HTMLButtonElement>("unsent-retry"),
+  remove: byId<HTMLButtonElement>("unsent-remove"),
+  onRetry: retryByHand,
+  onRemove: (item) => {
+    if (item.final) blocked--;
+    else failed--;
+    total--;
+    dropUnsent(item);
+    item.tile.remove();
+    document.dispatchEvent(new Event("unsent-removed"));
+    showStatus();
+  },
+});
 
-uploadSheet.addEventListener("close", () => {
-  currentUnsent = null;
-});
-unsentRetry.addEventListener("click", () => {
-  const item = currentUnsent;
-  uploadSheet.close();
-  if (item) retryItem(item);
-});
-unsentRemove.addEventListener("click", () => {
-  const item = currentUnsent;
-  if (!item) return;
-  if (item.final) blocked--;
-  else failed--;
-  total--;
-  dropUnsent(item);
-  item.tile.remove();
-  document.dispatchEvent(new Event("unsent-removed"));
-  showStatus();
-});
 function retryNow(): void {
   for (const item of unsent.filter((i) => i.state === "retrying")) {
     clearTimeout(item.timer);
     setState(item, "waiting");
   }
+  for (const item of unsent.filter(startsAgain)) retryItem(item);
   pump();
 }
-window.addEventListener("online", retryNow);
+window.addEventListener("online", () => {
+  isConnectionLost = false;
+  retryNow();
+  if (unsent.length) showStatus();
+});
+window.addEventListener("offline", () => {
+  if (unsent.length) showStatus();
+});
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") retryNow();
 });
@@ -326,6 +322,8 @@ async function warnIfBatteryLow(photoCount: number): Promise<void> {
   const battery = await readBattery(navigator);
   if (shouldWarnLowBattery(battery, photoCount)) showToast(LOW_BATTERY_MESSAGE);
 }
+
+const keepStorage = createStorageKeeper(navigator.storage);
 
 pick.addEventListener("change", () => {
   if (finished === total) {
@@ -345,6 +343,7 @@ pick.addEventListener("change", () => {
     setTimeout(() => flash.classList.remove("on"), FLASH_MS);
   }
   void warnIfBatteryLow(files.length);
+  if (files.length) keepStorage();
   total += files.length;
   showStatus();
   const album = document.body.dataset.uploadAlbum ?? "";
