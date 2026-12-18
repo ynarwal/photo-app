@@ -35,7 +35,7 @@ async function box(locator: Locator) {
 }
 
 async function makeScrollable(page: Page) {
-  await page.addStyleTag({ content: "body { min-height: 4000px; }" });
+  await page.addStyleTag({ content: "main { min-height: 4000px; }" });
 }
 
 async function openSlideshow(browser: Browser, path: string, viewport: { width: number; height: number }): Promise<Page> {

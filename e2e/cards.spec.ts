@@ -26,7 +26,7 @@ test("print cards page renders the QR code and event name for each layout", asyn
   const name = `Cards party ${RUN}`;
 
   for (const [layout, faces] of [["Cards", 1], ["Table tent", 2], ["Welcome sign", 1]] as const) {
-    await host.getByRole("link", { name: layout }).click();
+    await host.getByRole("link", { name: layout, exact: true }).click();
     await expect(host.locator(".sheet svg")).toHaveCount(faces);
     await expect(host.locator(".sheet h2").first()).toHaveText(name);
     await expect(host.locator(".sheet .how").first()).toHaveText("Scan to add your photos, no app needed");
@@ -38,7 +38,7 @@ test("cards page has the top bar and a card preview in each size's proportions",
   await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
 
   for (const [layout, ratio] of [["Cards", 105 / 148], ["Table tent", 297 / 210], ["Welcome sign", 210 / 297]] as const) {
-    await host.getByRole("link", { name: layout }).click();
+    await host.getByRole("link", { name: layout, exact: true }).click();
     const box = await host.locator(".sheet").boundingBox();
     expect(box!.width / box!.height).toBeCloseTo(ratio, 1);
     if (layout === "Cards") await expect(host.locator(".sheet .url").first()).not.toContainText(/[0-9a-f]{12}/);
