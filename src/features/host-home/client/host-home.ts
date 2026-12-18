@@ -1,15 +1,23 @@
+import { fillEventName } from "../../../client/dom/event-name-draft";
 import { openSheet } from "../../../client/dom/sheets";
 import "./dom/today";
 import { showToast } from "../../../client/dom/toast";
 
 const newSheet = document.getElementById("new-sheet") as HTMLDialogElement;
+function openNewSheet(): void {
+  openSheet(newSheet);
+  newSheet.querySelector("input")!.focus();
+}
+
 for (const opener of document.querySelectorAll("a.fab, a.new-event")) {
   opener.addEventListener("click", (e) => {
     e.preventDefault();
-    openSheet(newSheet);
-    newSheet.querySelector("input")!.focus();
+    openNewSheet();
   });
 }
+
+const newForm = newSheet.querySelector("form");
+if (newForm && fillEventName(newForm) === "new") openNewSheet();
 
 for (const button of document.querySelectorAll<HTMLElement>(".copy-row")) {
   button.addEventListener("click", async () => {

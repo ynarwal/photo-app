@@ -1,26 +1,41 @@
 import { describe, expect, it } from "vitest";
 import { landingPage } from "../src/pages/landing";
 
-function tileGrid(page: string): string {
-  return page.slice(page.indexOf('class="tile-grid"'), page.indexOf('class="chat"'));
+const page = landingPage(false);
+
+function answers(): string {
+  const faq = page.slice(page.indexOf('class="faq"'), page.indexOf('class="closing"'));
+  return [...faq.matchAll(/<summary>[^<]+<\/summary><p>([^<]+)<\/p>/g)].map((match) => match[1]!).join("\n");
 }
 
-describe("landing tiles", () => {
-  it("shows eight tiles, each with a heading broken by hand", () => {
-    const grid = tileGrid(landingPage(false));
-    expect(grid.match(/<(div|a) class="tile[ "]/g)).toHaveLength(8);
-    const headings = [...grid.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map((m) => m[1]!);
-    expect(headings).toHaveLength(8);
+describe("what the landing tiles and the group chat list used to say", () => {
+  it("is in the questions, every point of it", () => {
+    const said = answers();
+    const points = [
+      "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost.",
+      "Yes, when the host turns it on. Each guest opts in, then sees every photo they appear in.",
+      "Take every photo in one zip, or just the ones you like.",
+      "turn on approval and nothing appears until you’ve seen it.",
+      "you can add a password, or make it invite-only so each guest gets their own link by email.",
+      "add challenges like “the first dance”, whose photos land in their own album.",
+      "Copy a ready-made invite, a day-of reminder and a last call for the MC",
+      "Try it in the sample event, where nothing you do is saved.",
+      "Group chats usually shrink photos when they send them; here, a download is the file the guest added.",
+      "Guests don’t join a group or share their phone number, and every photo is in one grid.",
+    ];
+    for (const point of points) expect(said).toContain(point);
+    expect(page).not.toContain("tile-grid");
+    const headings = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]!).filter((heading) => heading !== "Sign in" && heading !== "Check your email");
+    expect(headings).toHaveLength(10);
     for (const heading of headings) expect(heading).toContain("\n");
   });
 
-  it("ends with a tile that opens the sample event", () => {
-    const tiles = [...tileGrid(landingPage(false)).matchAll(/<(div|a) class="tile[ "][^>]*>/g)].map((m) => m[0]);
-    expect(tiles[tiles.length - 1]).toBe('<a class="tile link" href="/demo" aria-labelledby="demo-tile-title">');
+  it("still opens the sample event from below the demos", () => {
+    const closing = page.slice(page.indexOf('class="closing"'), page.indexOf("</main>"));
+    expect(closing).toContain('<a class="cta ghost" href="/demo">See the sample first</a>');
   });
 
   it("has one Create an event link outside the hidden sticky bar", () => {
-    const page = landingPage(false);
     const withoutBar = page.replace(/<div class="sticky-bar" hidden>.*?<\/div>/, "");
     expect(withoutBar.match(/>Create an event(?:<svg.*?<\/svg>)?<\/a>/g)).toHaveLength(1);
   });

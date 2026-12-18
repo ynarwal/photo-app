@@ -7,23 +7,27 @@ The landing page stops describing the app and lets people use it. A visitor play
 ## The page, top to bottom
 
 1. **Try it (first screen).** Choose Wedding, Birthday, Trip or Work do. Two phones show that event, with its own name, welcome note, photos and photo challenges. Tap the gold button on one phone and the photo arrives on the other. A visitor can also use a photo of their own, which never leaves their device.
-2. **On the big screen.** The same event on the venue slideshow. Send a photo from the phone and it appears there. Paid.
-3. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.
-4. **Who gets in.** Switch between link only, password and invite-only. One phone belongs to a guest and one to a stranger, and you see which one opens. The last two are paid.
-5. **Keep it a surprise.** Drag the clock to the hour the host picked and the hidden photos develop. Paid.
-6. **What it costs.** Drag the number of guests who add photos and the price follows. Past ten guests on a free event, the next guest still gets in and their photos wait for the host.
-7. **Questions.** One or two sentences each.
-8. **Create an event.**
+2. **Nothing to install.** Three small phones show the steps: scan and type a name, pick photos, see everyone's.
+3. **On the big screen.** The same event on the venue slideshow. Send a photo from the phone and it appears there. Paid.
+4. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.
+5. **Who gets in.** Switch between link only, password and invite-only. One phone belongs to a guest and one to a stranger, and you see which one opens. The last two are paid.
+6. **The guestbook and a whole photo,** side by side on a wide screen. Two notes and a voice message (paid), and a photo shown uncropped with its download.
+7. **Keep it a surprise.** Drag the clock to the hour the host picked and the hidden photos develop. On a phone the clock sits above the guest's phone so both are in view. Paid.
+8. **What it costs.** Drag the number of guests who add photos and the price follows. Past ten guests on a free event, the next guest still gets in and their photos wait for the host. What each event includes opens under the price list.
+9. **Questions.** One or two sentences each. Facts with no demo of their own live here.
+10. **Create an event.**
 
 The chosen kind of event stays chosen all the way down, so a trip never turns back into a wedding.
 
 The chosen kind is in three places. The address has it as `?for=trip`, so a link opens on a trip even with scripts off. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, note, challenges and photos as JSON.
 
-When the visitor changes it, `document` gets a `landing:kind` event, after `data-kind` is already the new kind. The event carries nothing itself, so read the attribute. Any script on the page can follow the choice with those three. Scripts inside `src/features/demo/client/` use `chosenSample()` and `onKindChange(show)` from `dom/landing-kind.ts` there, which do it for them. On the server, `landingPage` gets the kind, and each section starts from `landingSample(kind)` in `src/pages/landing-hero.ts`, so nothing changes when the script loads. Links that start with `/demo` follow the choice by themselves.
+When the visitor changes it, `chooseKind()` in `src/features/demo/client/dom/landing-kind.ts` changes everything on the page that is marked in its HTML, then sends `document` a `landing:kind` event. Three marks are enough for most sections: `say()` writes words that follow the choice (`data-say`), `samplePhoto()` writes a photo that does (`data-photo`), and `data-code` goes on anything holding the QR code. Links that start with `/demo` follow by themselves. Both helpers are in `src/pages/landing-demo.ts`, next to `landingSample(kind)`, which every section starts from, so the page is already right before any script runs. A demo with more to change uses `chosenSample()` and `onKindChange(show)` from the same client file.
+
+A section's script goes in its `data-nearby-script` attribute and loads when the section comes near the screen. Controls that need it are marked `data-needs-script` and stay hidden without it.
 
 ## Limits
 
-- Under 500 words before the questions.
+- Under 500 words on the whole page with the questions closed, not counting the words drawn inside pictures of the app. `test/landing-words.test.ts` counts them.
 - The first screen works before any script loads, and stays within 20 KB of today's page weight, not counting photos. Other demos load when they come near the screen.
 - Only transforms and opacity animate. View transitions are used where the browser has them, with a plain change everywhere else.
 - Every demo works by touch, mouse and keyboard, tells screen readers what changed, and has a still version for people who prefer less motion.

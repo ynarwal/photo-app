@@ -87,6 +87,15 @@
         ],
         "createdAt": "2026-12-17T23:46:43.289Z",
         "reason": "DESIGN.md: the host's band colour shows as a rule across the top, which these previews copy"
+      },
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "src/pages/landing-big-screen-styles.ts"
+        ],
+        "createdAt": "2026-12-18T02:30:00.000Z",
+        "reason": "DESIGN.md Slideshow: the join card has a rule of the band colour across its top"
       }
     ]
   },

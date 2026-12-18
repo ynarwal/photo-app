@@ -25,6 +25,9 @@ export type SampleContent = {
   albums: { id: number; name: string }[];
   challenges: [string, string, string];
   likers: string[];
+  firstTen: string[];
+  lookers: [string, string, string];
+  guestbook: { voice: string; notes: [{ guest: string; body: string }, { guest: string; body: string }] };
   photos: SamplePhotos;
 };
 
@@ -97,6 +100,9 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     albums: [{ id: 1, name: "Ceremony" }, { id: 2, name: "Party" }],
     challenges: ["The first dance", "Happy tears", "The oldest and youngest guest"],
     likers: ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "Priya", "Maya", "Theo", "Uncle Dev", "Kira", "Tomás", "Bea", "Felix"],
+    firstTen: ["Priya", "Sam", "Jordan", "Rose", "Leo", "Ana", "Dev", "Kira", "Tomás", "Bea"],
+    lookers: ["Auntie Jo", "Pam", "the DJ"],
+    guestbook: { voice: "Sam", notes: [{ guest: "Nana Rose", body: "Dance floor at 80. Still got it." }, { guest: "Priya", body: "So happy for you two!" }] },
     photos: SAMPLE_PHOTOS,
   },
   birthday: {
@@ -108,6 +114,9 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     albums: [{ id: 1, name: "The cake" }, { id: 2, name: "Garden" }],
     challenges: ["Sam mid-laugh", "The cake before it’s gone", "The worst dancing"],
     likers: ["Noor", "Eli", "Cass", "Sam’s mum", "Big Tom", "Sam", "Auntie Jo", "Ravi", "Next-door Pam"],
+    firstTen: ["Noor", "Eli", "Cass", "Tom", "Ravi", "Jo", "Luca", "Mina", "Gus", "Tess"],
+    lookers: ["Next-door Pam", "Grandad", "the DJ"],
+    guestbook: { voice: "Eli", notes: [{ guest: "Big Tom", body: "Thirty looks good on you. Mostly." }, { guest: "Noor", body: "Worth every candle." }] },
     photos: BIRTHDAY_PHOTOS,
   },
   trip: {
@@ -119,6 +128,9 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     albums: [{ id: 1, name: "Old town" }, { id: 2, name: "By the water" }],
     challenges: ["The best breakfast", "A tram going uphill", "All five of us at once"],
     likers: ["Marta", "Joe", "Wren", "Auntie Di", "Kofi", "Joe’s mum", "Little Ana", "Grandpa Lou"],
+    firstTen: ["Marta", "Joe", "Wren", "Di", "Kofi", "Ana", "Lou", "Inês", "Rui", "Bo"],
+    lookers: ["Joe’s mum", "Gran", "the neighbours"],
+    guestbook: { voice: "Kofi", notes: [{ guest: "Auntie Di", body: "Four hundred steps. I’d do it again." }, { guest: "Wren", body: "Same time next year?" }] },
     photos: TRIP_PHOTOS,
   },
   work: {
@@ -130,6 +142,9 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     albums: [{ id: 1, name: "The raft" }, { id: 2, name: "Barbecue" }],
     challenges: ["Your raft, still floating", "Someone who never leaves their desk", "The best hat"],
     likers: ["Helen", "Marcus", "Yuki", "Desk 4 Dave", "Priti", "Reception", "The new starter"],
+    firstTen: ["Helen", "Marcus", "Yuki", "Dave", "Priti", "Omar", "Beth", "Sunil", "Kate", "Jon"],
+    lookers: ["Finance", "Reception", "the boss"],
+    guestbook: { voice: "Marcus", notes: [{ guest: "Desk 4 Dave", body: "The raft sank. Morale didn’t." }, { guest: "Priti", body: "Best Thursday in ages." }] },
     photos: WORK_PHOTOS,
   },
 };
