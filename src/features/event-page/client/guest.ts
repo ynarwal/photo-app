@@ -203,7 +203,7 @@ function showAlbum(id: string): void {
   // Other hashes (#guestbook, #photo-…) belong to other scripts, which clear them when done.
   const keptHash = location.hash.startsWith("#album-") ? "" : location.hash;
   const allPhotosUrl = location.pathname + location.search + keptHash;
-  history.replaceState(null, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
+  history.replaceState(history.state, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
   revealPressedTab();
   updateCount();
   showWaiting();
@@ -254,7 +254,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   SORT = url.searchParams.get("sort") || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
-  history.replaceState(null, "", url);
+  history.replaceState(history.state, "", url);
   if (isRemembered) localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");

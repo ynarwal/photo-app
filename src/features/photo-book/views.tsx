@@ -11,7 +11,7 @@ type PhotoProps = { token: string; photo: BookPhoto; kind?: "thumb" | "display";
 function Photo({ token, photo, kind = "display", isFirst = false }: PhotoProps) {
   const size = photo.width !== null && photo.height !== null ? { width: photo.width, height: photo.height } : {};
   return (
-    <a class="photo" href={`/e/${token}#photo-${photo.id}`} aria-label={`Photo by ${photo.guest}`}>
+    <a class="photo" href={`/e/${token}?from-album=1#photo-${photo.id}`} aria-label={`Photo by ${photo.guest}`}>
       <img src={`/e/${token}/photos/${photo.id}/${kind}`} alt="" loading={isFirst ? "eager" : "lazy"} decoding="async" {...size} />
     </a>
   );
@@ -43,7 +43,7 @@ function PageView({ token, page }: { token: string; page: Page }) {
   const isStrip = page.kind === "strip";
   return (
     <figure class={`page ${page.kind}`}>
-      {page.kind === "angles" ? <h3>One minute, {page.photos.length} cameras</h3> : null}
+      {page.kind === "angles" ? <h3>One minute, {page.guests} cameras</h3> : null}
       <div class="prints">
         {page.photos.map((photo) =>
           page.kind === "angles" ? (

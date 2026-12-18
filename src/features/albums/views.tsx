@@ -92,7 +92,7 @@ function MadeAlbum({ event, book }: { event: EventRow; book: Book }) {
       <img src={`/e/${event.share_token}/photos/${book.cover.id}/display`} alt="" decoding="async" />
       <span class="title">The album</span>
       <span class="about">
-        {photoCount(book.used)} in {book.chapters.length} {book.chapters.length === 1 ? "chapter" : "chapters"}, chosen and laid out for you
+        {photoCount(book.used)} · {book.chapters.length} {book.chapters.length === 1 ? "chapter" : "chapters"}, put together for you
       </span>
     </a>
   );

@@ -47,7 +47,10 @@ describe("chapters", () => {
 describe("pages", () => {
   it("find one minute that three or more people photographed, with one photo each", () => {
     const moment = [photo("ann", 10), photo("ben", 10.2, { guest: "Ben" }), photo("ben-loved", 10.4, { guest: "Ben", likes: 3 }), photo("cleo", 10.8, { guest: "Cleo" })];
-    expect(ids(sameMoment([photo("early", 0), ...moment, photo("late", 30)])!).sort()).toEqual(["ann", "ben-loved", "cleo"]);
+    const found = sameMoment([photo("early", 0), ...moment, photo("late", 30)])!;
+    expect(ids(found.photos).sort()).toEqual(["ann", "ben-loved", "cleo"]);
+    const crowd = Array.from({ length: 6 }, (_, i) => photo(`c${i}`, 10, { guest: `Guest ${i}` }));
+    expect(sameMoment(crowd)).toMatchObject({ guests: 6, photos: { length: 4 } });
     expect(sameMoment([photo("ann", 10), photo("ben", 10.2, { guest: "Ben" })])).toBeNull();
   });
 
@@ -119,6 +122,7 @@ describe("GET /e/:token/album", () => {
     expect(page).toContain("Book &#60;party&#62;");
     expect(page).not.toContain(photoId(110));
     expect(page).not.toContain(photoId(111));
+    for (let i = 0; i < 12; i++) expect(page).not.toContain(photoId(200 + i));
   });
 
   it("shows nobody else's photos before the reveal", async () => {

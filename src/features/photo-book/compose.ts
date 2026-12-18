@@ -5,7 +5,7 @@ export type Page =
   | { kind: "pair"; photos: BookPhoto[] }
   | { kind: "feature"; photos: BookPhoto[] }
   | { kind: "strip"; photos: BookPhoto[] }
-  | { kind: "angles"; photos: BookPhoto[] };
+  | { kind: "angles"; photos: BookPhoto[]; guests: number };
 
 export type Chapter = { title: string; photos: number; guests: number; minutes: number; pages: Page[] };
 export type Book = { cover: BookPhoto; chapters: Chapter[]; favourites: BookPhoto[]; people: BookPhoto[]; used: number; photos: number };
@@ -47,10 +47,10 @@ function runsWithin(photos: BookPhoto[], ms: number): BookPhoto[][] {
 }
 
 // The same minute seen by at least three people: one photo from each.
-export function sameMoment(photos: BookPhoto[]): BookPhoto[] | null {
+export function sameMoment(photos: BookPhoto[]): { photos: BookPhoto[]; guests: number } | null {
   const moments = runsWithin(photos, ANGLES_MS).map((run) => [...new Map(best(run, run.length).reverse().map((photo) => [photo.guest, photo])).values()]);
   const widest = [...moments].sort((a, b) => b.length - a.length)[0];
-  return widest && widest.length >= 3 ? best(widest, ANGLES_PHOTOS) : null;
+  return widest && widest.length >= 3 ? { photos: best(widest, ANGLES_PHOTOS), guests: widest.length } : null;
 }
 
 // One person taking at least three photos in a row within seconds, like a photo booth.
@@ -84,11 +84,11 @@ function pagesOf(photos: BookPhoto[]): Page[] {
 
 function chapterOf({ title, photos }: Stretch): Chapter {
   const angles = sameMoment(photos);
-  const strip = burst(photos.filter((photo) => !angles?.includes(photo)));
-  const special = new Set([...(angles ?? []), ...(strip ?? [])]);
+  const strip = burst(photos.filter((photo) => !angles?.photos.includes(photo)));
+  const special = new Set([...(angles?.photos ?? []), ...(strip ?? [])]);
   const kept = pickEvenly(photos.filter((photo) => !special.has(photo)), CHAPTER_PHOTOS_MAX - special.size);
   const pages = pagesOf(kept);
-  if (angles) pages.splice(Math.ceil(pages.length / 2), 0, { kind: "angles", photos: angles });
+  if (angles) pages.splice(Math.ceil(pages.length / 2), 0, { kind: "angles", ...angles });
   if (strip) pages.push({ kind: "strip", photos: strip });
   const times = photos.flatMap((photo) => photo.takenAt ?? []);
   const minutes = times.length > 0 ? Math.round((Math.max(...times) - Math.min(...times)) / 60_000) : 0;

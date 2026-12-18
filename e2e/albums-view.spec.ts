@@ -76,8 +76,13 @@ test("the app makes an album from the event's photos, and a photo in it opens fu
   await expect(page.getByRole("heading", { name: "How it began" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "The last of it" })).toBeVisible();
 
-  await page.getByRole("link", { name: /^Photo by/ }).first().click();
+  const firstPhoto = page.getByRole("link", { name: /^Photo by/ }).first();
+  await firstPhoto.click();
   await expect(page.locator("#viewer")).toBeVisible();
   await page.goBack();
+  await expect(page.getByRole("heading", { name: "How it began" })).toBeVisible();
+  await firstPhoto.click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "How it began" })).toBeVisible();
 });
