@@ -8,7 +8,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
-- `src/defines.d.ts`: the types of the values CI sets with `wrangler deploy --define`: `DEPLOYED_VERSION` (such as `1.0.2310`, ending in the CI run number), `SITE_ORIGIN` and `EMAIL_FROM` (from the `SITE_DOMAIN` and `EMAIL_FROM` repository secrets). `wrangler.jsonc` has the defaults used everywhere else.
+- `src/defines.d.ts`: the types of the values CI sets with `wrangler deploy --define`: `DEPLOYED_VERSION` (such as `1.0.2310`, ending in the CI run number), `SITE_ORIGIN`, `REDIRECT_DOMAIN` and `EMAIL_FROM` (from the `SITE_DOMAIN`, `REDIRECT_DOMAIN` and `EMAIL_FROM` repository secrets). `wrangler.jsonc` has the defaults used everywhere else.
 - `src/icons.ts`: the SVG icon symbols.
 - `src/fonts.ts`: the paths, `@font-face` rules and stacks of the fonts the Worker serves. The files are in `fonts/`, and `src/index.ts` imports them as binary modules.
 
@@ -25,6 +25,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
+- `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.

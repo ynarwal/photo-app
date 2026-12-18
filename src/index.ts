@@ -37,6 +37,7 @@ import {
   notFound,
   withSecurityHeaders,
 } from "./core/html";
+import { siteAddressFor } from "./core/redirect-domain";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { parseSampleKind } from "./features/demo";
 import { FEATURES } from "./features";
@@ -127,6 +128,12 @@ app.onError((error, c) => {
   return new Response(errorPage(), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
+
+app.use(async (c, next) => {
+  const siteAddress = siteAddressFor(c.req.raw);
+  if (siteAddress) return new Response(null, { status: 301, headers: { location: siteAddress, "cache-control": "no-store" } });
+  return next();
+});
 
 app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);

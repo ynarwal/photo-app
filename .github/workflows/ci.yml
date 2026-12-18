@@ -167,12 +167,17 @@ jobs:
             echo "::error::Set the SITE_DOMAIN and EMAIL_FROM repository secrets (e.g. photos.example.com and photos@example.com) before deploying."
             exit 1
           fi
+          if [ "$REDIRECT_DOMAIN" = "$SITE_DOMAIN" ]; then
+            echo "::error::REDIRECT_DOMAIN is the same as SITE_DOMAIN, so the site would redirect to itself. Change one or delete REDIRECT_DOMAIN."
+            exit 1
+          fi
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::error::Set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets before deploying."
             exit 1
           fi
         env:
           SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+          REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -186,11 +191,16 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: npx wrangler deploy --define "DEPLOYED_VERSION:\"${APP_VERSION}\"" --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --domain "$SITE_DOMAIN"
+      # A deploy detaches every domain it doesn't name.
+      - run: |
+          domains=(--domain "$SITE_DOMAIN")
+          if [ -n "$REDIRECT_DOMAIN" ]; then domains+=(--domain "$REDIRECT_DOMAIN"); fi
+          npx wrangler deploy --define "DEPLOYED_VERSION:\"${APP_VERSION}\"" --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --define "REDIRECT_DOMAIN:\"${REDIRECT_DOMAIN}\"" "${domains[@]}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}
+          REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
       - id: smoke
         env:
