@@ -131,7 +131,7 @@ test("a bar with both actions shows after the hero and hides over the closing ca
   await page.goto("/");
   const bar = page.locator(".sticky-bar");
   await expect(bar).toBeHidden();
-  await page.locator(".hero-phone .phone").scrollIntoViewIfNeeded();
+  await page.locator(".table").scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height + 200));
   await expect(bar).toBeVisible();
   await expect(bar.getByRole("link", { name: "Create an event" })).toBeVisible();
@@ -162,14 +162,14 @@ test("the originals section says downloads are full size, with iPhone photos as 
   await expect(page.locator("section.originals")).toContainText("the file they added, or a full-size JPEG for iPhone photos");
 });
 
-test("the cobalt band is at the top and the mock-up comes before the steps", async ({ page }) => {
+test("the cobalt band is at the top and the photos come before the steps", async ({ page }) => {
   await page.goto("/");
   const band = await page.locator("header.band").boundingBox();
   expect(band!.y).toBe(0);
   expect(band!.y + band!.height).toBeLessThanOrEqual(740);
-  const phone = await page.locator(".phone").boundingBox();
+  const table = await page.locator(".table").boundingBox();
   const how = await page.getByRole("heading", { name: "Guests don’t install anything" }).boundingBox();
-  expect(phone!.y).toBeLessThan(how!.y);
+  expect(table!.y).toBeLessThan(how!.y);
 });
 
 for (const width of [360, 1280]) {
@@ -243,45 +243,47 @@ async function servedSampleCount(page: { request: { get(url: string): Promise<{ 
 test.describe("with motion", () => {
   test.use({ reducedMotion: "no-preference" });
 
-  test("the landing frame counter rolls up and ends on the sample count", async ({ page }) => {
+  test("the landing counter rolls up and ends on the sample count", async ({ page }) => {
     const count = await servedSampleCount(page);
     const start = String(Math.max(0, Number(count) - 5)).padStart(3, "0");
     await page.clock.install();
     await page.goto("/");
-    await expect(page.locator(".phone #counter")).toHaveText(start);
+    await expect(page.locator("#counter")).toHaveText(start);
     await page.clock.runFor(900);
-    await expect(page.locator(".phone #counter")).toHaveText(count);
+    await expect(page.locator("#counter")).toHaveText(count);
   });
 });
 
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("the landing frame counter shows the sample count at once", async ({ page }) => {
+  test("the landing counter shows the sample count at once", async ({ page }) => {
     const count = await servedSampleCount(page);
     await page.goto("/");
-    await expect(page.locator(".phone #counter")).toHaveText(count, { timeout: 100 });
+    await expect(page.locator("#counter")).toHaveText(count, { timeout: 100 });
   });
 });
 
-test("the phone frame holds the real band, tab row, grid and a shutter that works", async ({ page }) => {
+test("the table holds every photo, the count, three photos to drop in and a gap that works", async ({ page }) => {
   await page.goto("/");
-  const phone = page.locator(".phone");
-  await expect(phone.getByRole("button", { name: "Add photos" })).toBeEnabled();
-  await expect(phone.locator("#top h1")).toHaveText("Maya & Theo’s wedding");
-  await expect(phone.locator("#counter")).toBeVisible();
-  await expect(phone.locator("#tabs .tab").first()).toHaveText("All photos");
-  await expect(phone.locator("#grid figure").first()).toBeVisible();
-  await expect(phone.locator("#add")).toBeVisible();
-  const phoneBox = (await phone.boundingBox())!;
-  const addBox = (await phone.locator("#add").boundingBox())!;
-  expect(addBox.x).toBeGreaterThanOrEqual(phoneBox.x);
-  expect(addBox.x + addBox.width).toBeLessThanOrEqual(phoneBox.x + phoneBox.width);
+  const table = page.locator(".table");
+  await expect(table.getByRole("button", { name: "Add a photo to the gap" })).toBeEnabled();
+  await expect(page.locator(".table-name")).toHaveText("Maya & Theo’s wedding");
+  await expect(page.locator("#counter")).toBeVisible();
+  await expect(page.locator(".table-says")).toHaveText("The rings are one short. Drop yours in.");
+  await expect(table.locator(".snap")).toHaveCount(23);
+  await expect(page.getByRole("button", { name: /^Add photo \d of 3$/ })).toHaveCount(3);
+  const tableBox = (await table.boundingBox())!;
+  for (const print of await table.locator(".snap, #add").all()) {
+    const box = (await print.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(tableBox.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(tableBox.x + tableBox.width + 1);
+  }
 });
 
-test("the switcher above the phones changes the band between a wedding, a trip and a birthday", async ({ page }) => {
+test("the kinds above the table change it between a wedding, a trip and a birthday", async ({ page }) => {
   await page.goto("/");
-  const title = page.locator(".phone #top h1");
+  const title = page.locator(".table-name");
   const wedding = page.getByRole("radio", { name: "Wedding" });
   await expect(wedding).toBeChecked();
   await expect(title).toHaveText("Maya & Theo’s wedding");
@@ -297,9 +299,9 @@ test("the switcher above the phones changes the band between a wedding, a trip a
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the phone shows the wedding and no tabs", async ({ page }) => {
+  test("the table shows the wedding with no gap, and no kinds to choose", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".phone #top h1")).toHaveText("Maya & Theo’s wedding");
+    await expect(page.locator(".table-name")).toHaveText("Maya & Theo’s wedding");
     await expect(page.locator(".hero-tabs")).toBeHidden();
   });
 });

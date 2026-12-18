@@ -4,16 +4,16 @@ import { exports } from "cloudflare:workers";
 import { wordmark } from "../src/core/html";
 
 describe("home page", () => {
-  it("draws the phone preview with a band, counter, tile grid and shutter, right after the hero", async () => {
+  it("lays the photos on a table with a count, loose photos and a gap, right after the hero text", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(2 * 12);
-    expect(page).toContain('<a class="device-link" href="/demo" aria-label="Open the sample event">');
-    expect(page).toContain('<div id="top" class="top">');
+    expect([...page.matchAll(/<div class="snap"[^>]*><span><img src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(24);
+    expect(page).toContain('<a class="table-link" href="/demo" aria-label="Open the sample event">');
+    expect(page).toContain('<div class="table" data-shape="wedding">');
     expect(page).toContain('<span id="counter"');
-    expect(page).toContain('<div id="tabs" class="track">');
-    expect(page).toContain('<div id="bar" class="bar"><button type="button" id="add"');
+    expect(page).toContain('<div class="hand"');
+    expect(page).toContain('<button type="button" id="add"');
     expect(page).not.toContain('class="add"');
-    expect(page.indexOf('class="device phone"')).toBeLessThan(page.indexOf("how-title"));
+    expect(page.indexOf('class="table"')).toBeLessThan(page.indexOf("how-title"));
     expect(page).toContain('<header class="band">\n<div class="brand"><span class="wordmark">localhost</span><a href="/login">Sign in</a></div>');
   });
 
@@ -38,7 +38,7 @@ describe("home page", () => {
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
     expect(page).toContain(`<footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
-    expect(page).toContain("Every photo lands in the grid for everyone to see and download.");
+    expect(page).toContain("Everyone can see and download every photo.");
     expect(page.match(/<figure class="mini"/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");
   });

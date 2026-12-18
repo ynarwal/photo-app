@@ -1,15 +1,16 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { SHARE_ORIGIN, escapeHtml, photoCount, qrSvg, trusted, wordmark } from "../core/html";
-import { SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSample, type SampleKind } from "../features/demo";
-import { ARROW_ICON, CAMERA_PLUS_ICON, CLOSE_ICON, PLUS_ICON } from "../icons";
+import { AT_REST, FORMATIONS, SAMPLES, SAMPLE_KINDS, dealPhotos, photoFor, type LandingSample, type Place, type SampleKind } from "../features/demo";
+import { ARROW_ICON, PAUSE_ICON, PLUS_ICON } from "../icons";
 import { HERO_LEAD, HERO_TITLE } from "./landing-copy";
 import { samplesData } from "./landing-demo";
+import { TABLE_SKETCHES } from "./landing-table-sketches";
 
 // Same steps as the real counter: 180ms each, at most 5, after a jump. It gives way to a photo that arrives meanwhile.
 const COUNTER_SCRIPT = `<script>${trusted(`
 (() => {
 if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-for (const counter of document.querySelectorAll(".device .counter")) {
+for (const counter of document.querySelectorAll("#counter, .device .counter")) {
   const target = Number(counter.textContent);
   let shown = Math.max(0, target - 5);
   const show = () => { counter.textContent = String(shown).padStart(3, "0"); };
@@ -25,54 +26,42 @@ for (const counter of document.querySelectorAll(".device .counter")) {
 })();
 `)}</script>`;
 
-const SWITCHER_SCRIPT = `<script>${trusted(`document.querySelector(".hero-tabs").hidden = false;`)}</script>`;
+const SHOW_CONTROLS_SCRIPT = `<script>${trusted(`for (const control of document.querySelectorAll(".hero [data-needs-script]")) control.hidden = false;`)}</script>`;
 
-function switcher(chosen: SampleKind): string {
+const LONGEST_TYPED_NAME = 18;
+
+function picker(chosen: SampleKind): string {
   const choices = SAMPLE_KINDS.map((kind) => `<label><input type="radio" name="kind" value="${kind}" autocomplete="off"${kind === chosen ? " checked" : ""}><span>${SAMPLES[kind].label}</span></label>`);
-  return `<div class="hero-tabs" role="radiogroup" aria-label="Kind of event" hidden><span class="key"></span>${choices.join("")}</div>`;
-}
-
-function picker(photos: LandingSample["photos"]): string {
-  const buttons = photos
-    .map(({ src }, i) => `<button type="button" data-src="${src}/thumb" aria-label="Photo ${i + 1} of ${photos.length}"><img src="${src}/thumb" alt=""></button>`)
-    .join("");
-  return `<div class="picker-scrim"></div>
-<div class="picker" id="hero-picker" role="dialog" aria-label="Pick a photo" inert>
-<div class="picker-head"><p>Pick a photo</p><button type="button" class="picker-close" aria-label="Close">${CLOSE_ICON}</button></div>
-<div class="picker-photos">${buttons}</div>
-<button type="button" class="own secondary">Use your own photo</button>
-<p class="own-note" role="status">It stays on your device.</p>
-<input type="file" accept="image/*" aria-label="Your own photo" hidden>
+  return `<div class="hero-kinds" data-needs-script hidden>
+<div class="hero-tabs" role="radiogroup" aria-label="Kind of event">${choices.join("")}</div>
+<input class="hero-typed" type="text" maxlength="${LONGEST_TYPED_NAME}" placeholder="or type yours" aria-label="Type your own event" autocomplete="off" enterkeyhint="done">
 </div>`;
 }
 
-type Page = { tag: "h1" | "b"; hook: (id: string) => string };
+function lying({ x, y, size, turn, squash }: Place): string {
+  return `style="--x:${x.toFixed(2)};--y:${y.toFixed(2)};--size:${size};--turn:${turn.toFixed(1)};--squash:${squash.toFixed(3)}"`;
+}
 
-// Only the front phone carries the guest page's ids, so each stays unique on the page.
-const FRONT: Page = { tag: "h1", hook: (id) => ` id="${id}"` };
-const BACK: Page = { tag: "b", hook: () => "" };
+function photosOnTable({ kind, photos }: LandingSample): string {
+  const { count, gap, at } = FORMATIONS[kind];
+  const prints = Array.from({ length: count }, (_, index) => {
+    const { photo, closeUp } = photoFor(index, photos.length);
+    const print = `<div class="snap" data-close-up="${closeUp}" ${lying(at(index, AT_REST))}><span><img src="${photos[photo]?.src}/thumb" alt=""></span></div>`;
+    return index === gap ? `<noscript>${print}</noscript>` : print;
+  });
+  return `${prints.join("")}
+<button type="button" id="add" aria-label="Add a photo to the gap" data-needs-script hidden ${lying(at(gap, AT_REST))}>${PLUS_ICON}</button>`;
+}
 
-function guestPage({ tag, hook }: Page, sample: LandingSample): string {
-  const { shown } = dealPhotos(sample.photos);
-  const tiles = shown.map(({ src }) => `<figure><img class="thumb loaded" src="${src}/thumb" alt=""></figure>`).join("");
-  const challenges = sample.challenges.map((prompt) => `<li>${CAMERA_PLUS_ICON}<b>${escapeHtml(prompt)}</b></li>`).join("");
-  return `<div class="page" aria-hidden="true">
-<div${hook("top")} class="top">
-<${tag}>${escapeHtml(sample.name)}</${tag}>
-<p${hook("dateline")} class="dateline">${sample.date}</p>
-<span class="live-dot"></span>
-<span${hook("counter")} class="counter" role="img" aria-label="${photoCount(shown.length)}">${String(shown.length).padStart(3, "0")}</span>
-<span class="count-word">photos</span>
-</div>
-<div class="challenges"><p>Photo challenges</p><ul>${challenges}</ul></div>
-<div${hook("tabs")} class="track"><span class="tab" aria-pressed="true">All photos</span><span class="tab" aria-pressed="false">Mine</span><span class="tab" aria-pressed="false">Highlights</span></div>
-<p class="hello">${escapeHtml(sample.note)}</p>
-<div${hook("grid")} class="photos">${tiles}</div>
-</div>`;
+function yourPhotos(sample: LandingSample): string {
+  const { toSend } = dealPhotos(sample.photos);
+  const loose = toSend.map(({ src }, i) => `<button type="button" class="loose" data-src="${src}" aria-label="Add photo ${i + 1} of ${toSend.length}"><img src="${src}/thumb" alt="" draggable="false"></button>`);
+  return `<div class="hand" data-needs-script hidden>${loose.join("")}<div class="own-photo"><button type="button" class="own">Use your own</button><p class="own-note">It stays on your device.</p></div><input class="own-file" type="file" accept="image/*" aria-label="Your own photo" hidden></div>`;
 }
 
 export function heroSection(sample: LandingSample, ctaHref: string, ctaLabel: string, bandLabel: string): string {
-  const owner = `${escapeHtml(sample.photos[0]?.guest ?? "")}’s phone`;
+  const { count } = FORMATIONS[sample.kind];
+  const onTable = count - 1;
   return `<div class="hero">
 <header class="band">
 <div class="brand">${wordmark()}<a href="${ctaHref}">${bandLabel}</a></div>
@@ -81,22 +70,19 @@ export function heroSection(sample: LandingSample, ctaHref: string, ctaLabel: st
 <p class="lead">${HERO_LEAD}</p>
 </div>
 </header>
-<div class="ctas hero-create"><a class="cta" href="${ctaHref}">${ctaLabel}${ARROW_ICON}</a></div>
-<div class="hero-phone">
-${switcher(sample.kind)}
-<div class="pair">
-<div class="device back" aria-hidden="true"><div class="screen"><div class="frame">
-${guestPage(BACK, sample)}
-<div class="bar"><span class="shutter">${PLUS_ICON}</span></div>
-</div></div></div>
-<div class="device phone" role="group" aria-label="${owner}"><div class="screen"><div class="frame">
-${guestPage(FRONT, sample)}
-<p class="tap-hint" aria-hidden="true" hidden>Tap to add a photo</p>
-<div id="bar" class="bar"><button type="button" id="add" class="shutter" aria-label="Add photos" aria-expanded="false" aria-controls="hero-picker">${PLUS_ICON}</button></div>
-${picker(dealPhotos(sample.photos).toSend)}
-</div></div><noscript><a class="device-link" href="${sample.demo}" aria-label="Open the sample event"></a></noscript></div>
-<p class="owner">${owner}</p>
-<p class="owner back-owner">Everyone else’s</p>
+<div class="ctas hero-create"><a class="cta" href="${ctaHref}"><span>${ctaLabel}</span>${ARROW_ICON}</a></div>
+<div class="hero-play">
+${picker(sample.kind)}
+<div class="table" data-shape="${sample.kind}">
+${TABLE_SKETCHES}
+${photosOnTable(sample)}
+<button type="button" class="tour-pause" aria-label="Pause" hidden>${PAUSE_ICON}</button>
+<noscript><a class="table-link" href="${sample.demo}" aria-label="Open the sample event"></a></noscript>
+</div>
+<div class="table-foot">
+<p class="table-count"><b class="table-name">${escapeHtml(sample.name)}</b><span><span class="live-dot"></span><span id="counter" role="img" aria-label="${photoCount(onTable)}">${String(onTable).padStart(3, "0")}</span><span class="count-word">photos</span></span></p>
+<p class="table-says" data-needs-script hidden>${escapeHtml(sample.gap)}</p>
+${yourPhotos(sample)}
 </div>
 <p id="hero-news" role="status"></p>
 </div>
@@ -106,6 +92,6 @@ ${picker(dealPhotos(sample.photos).toSend)}
 }
 
 export const heroScripts = () => `${COUNTER_SCRIPT}
-${SWITCHER_SCRIPT}
+${SHOW_CONTROLS_SCRIPT}
 ${samplesData()}
 <script type="module" src="${clientScriptUrl("hero-demo")}"></script>`;

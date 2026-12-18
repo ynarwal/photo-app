@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { WRAPPERS } from "../src/core/layout";
 import { SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSamples } from "../src/features/demo";
 import { addressFor, sampleFor } from "../src/features/demo/client/_landing-kind";
+import { LONGEST_SPELLING } from "../src/features/demo/client/_spell";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
@@ -12,14 +13,15 @@ function samplesOn(page: string): LandingSamples {
 }
 
 function switcherOn(page: string): string {
-  return page.slice(page.indexOf('class="hero-tabs"'), page.indexOf('class="pair"'));
+  return page.slice(page.indexOf('class="hero-tabs"'), page.indexOf('class="table"'));
 }
 
 describe("landing hero tabs", () => {
-  it("offers Wedding first and selected, then Birthday, Trip and Work, hidden until script runs", () => {
+  it("offers Wedding first and selected, then Birthday, Trip and Work, with a field to type another, hidden until script runs", () => {
     const page = landingPage(false);
     const tabs = switcherOn(page);
-    expect(tabs).toContain('role="radiogroup" aria-label="Kind of event" hidden');
+    expect(page).toContain('<div class="hero-kinds" data-needs-script hidden>\n<div class="hero-tabs" role="radiogroup" aria-label="Kind of event">');
+    expect(tabs).toContain(`type="text" maxlength="${LONGEST_SPELLING}" placeholder="or type yours" aria-label="Type your own event"`);
     expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(["Wedding", "Birthday", "Trip", "Work"]);
     expect(tabs.match(/ checked/g)).toHaveLength(1);
     expect(tabs).toContain('value="wedding" autocomplete="off" checked');
@@ -28,19 +30,19 @@ describe("landing hero tabs", () => {
     expect(samples.trip.name).toBe("Lisbon trip");
     expect(samples.birthday.name).toBe("Sam turns 30");
     expect(samples.work.name).toBe("Office party");
-    expect(page).toContain("<h1>Maya &#38; Theo’s wedding</h1>");
+    expect(page).toContain('<b class="table-name">Maya &#38; Theo’s wedding</b>');
   });
 
   it("opens on the kind in the address, and on the wedding for any other value", async () => {
     const open = async (query: string) => (await exports.default.fetch(`https://example.com/${query}`)).text();
     for (const kind of SAMPLE_KINDS) {
       const page = await open(`?for=${kind}`);
-      const { name, challenges, photos } = samplesOn(page)[kind];
+      const { name, gap, photos } = samplesOn(page)[kind];
       expect(page).toContain(`<body class="landing" data-kind="${kind}">`);
       expect(switcherOn(page)).toContain(`value="${kind}" autocomplete="off" checked`);
-      expect(page).toContain(`<h1>${name.replace("&", "&#38;")}</h1>`);
-      expect(page).toContain(`aria-label="${photos[0]!.guest}’s phone"`);
-      expect(page.split(`<b>${challenges[0]}</b>`)).toHaveLength(3);
+      expect(page).toContain(`<b class="table-name">${name.replace("&", "&#38;")}</b>`);
+      expect(page).toContain(`class="loose" data-src="${photos[0]!.src}"`);
+      expect(page).toContain(`>${gap}</p>`);
       expect(page).toContain(`<a class="cta ghost" href="/demo${kind === "wedding" ? "" : `?kind=${kind}`}">Try a sample event</a>`);
     }
     expect(await open("?for=funeral")).toContain('<body class="landing" data-kind="wedding">');

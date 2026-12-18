@@ -14,7 +14,7 @@ export const PRICING_TEXT = "Pay by how many guests add photos. No subscription.
 
 export const PRICING_MORE = "What’s included";
 
-export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook and host controls (approval, a password or invite-only, and the surprise reveal), and is kept for a year.";
+export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook and host controls (approval, a password or invite-only, and the surprise reveal), and is kept for a year.";
 
 export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you move up.";
 
@@ -23,7 +23,7 @@ export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook
 export const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
   "They pick photos from their camera roll.",
-  "Every photo lands in the grid for everyone to see and download.",
+  "Everyone can see and download every photo.",
 ];
 
 export const HOW = {
@@ -44,13 +44,13 @@ export const PRINT = {
 
 export const ACCESS = {
   title: "You decide\nwho gets in",
-  lede: "Pick one and see who gets in.",
+  lede: "Try each way in.",
 };
 
 export const GUESTBOOK = {
   title: "Hear them say it,\nnot just write it",
   paid: true,
-  text: "A guestbook for everyone in the event, with notes and voice messages up to a minute.",
+  text: "A guestbook with notes and voice messages up to a minute.",
 };
 
 export const ORIGINALS = {

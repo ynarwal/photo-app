@@ -6,8 +6,7 @@ export type LandingSample = {
   kind: SampleKind;
   name: string;
   date: string;
-  note: string;
-  challenges: string[];
+  gap: string;
   photos: { src: string; guest: string }[];
   wide: number[];
   words: Record<string, string>;

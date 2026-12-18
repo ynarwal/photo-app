@@ -1,154 +1,104 @@
-import { FIRST_PHOTO_AFTER_MS, arrivalNews, arrivalSteps, frameCount, type Moment, type Sender } from "./_hero-demo";
+import { keepEventName } from "../../../client/dom/event-name-draft";
+import { FORMATIONS, TABLE, type Formation, type Place } from "../formations";
 import { dealPhotos, type LandingSample } from "../landing-sample";
+import type { SampleKind } from "../sample-kinds";
+import { TOUR_EVERY_MS, filledNews, frameCount, isOnTable, shapeNews, tourStops } from "./_hero-demo";
+import { spell } from "./_spell";
 import { find } from "./dom/find";
-import { chooseKind, onKindChange, otherSamples } from "./dom/landing-kind";
+import { allSamples, chooseKind, chosenSample } from "./dom/landing-kind";
+import { arrange, carry, closePhoto, fillGap, placeOf, pointOnTable, startTable } from "./dom/photo-table";
 
-const FIRST_TOUCHES = ["pointerdown", "click", "keydown", "wheel", "touchstart", "scroll"] as const;
-const IS_STACKED = matchMedia("(max-width: 719px)");
+const FETCH_BEFORE_MS = 1500;
+const NEWS_AFTER_MS = 700;
+const DRAG_STARTS_AFTER_PX = 6;
+const LEADING_SPACE_PX = 60;
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
 
-const pair = find<HTMLElement>(document, ".pair");
-const front = find<HTMLElement>(pair, ".device.phone");
-const back = find<HTMLElement>(pair, ".device.back");
-const add = find<HTMLButtonElement>(front, "#add");
-const hint = find<HTMLElement>(front, ".tap-hint");
-const picker = find<HTMLElement>(front, ".picker");
-const scrim = find<HTMLElement>(front, ".picker-scrim");
-const own = find<HTMLButtonElement>(picker, ".own");
-const ownFile = find<HTMLInputElement>(picker, "input");
-const ownNote = find<HTMLElement>(picker, ".own-note");
-const news = find<HTMLElement>(document, "#hero-news");
-const switcher = find<HTMLElement>(document, ".hero-tabs");
-const sampleChoices = [...picker.querySelectorAll<HTMLButtonElement>("button[data-src]")];
+const hero = find<HTMLElement>(document, ".hero-play");
+const gap = find<HTMLButtonElement>(hero, "#add");
+const kinds = find<HTMLElement>(hero, ".hero-kinds");
+const switcher = find<HTMLElement>(kinds, ".hero-tabs");
+const typed = find<HTMLInputElement>(kinds, ".hero-typed");
+const pause = find<HTMLButtonElement>(hero, ".tour-pause");
+const name = find<HTMLElement>(hero, ".table-name");
+const counter = find<HTMLElement>(hero, "#counter");
+const says = find<HTMLElement>(hero, ".table-says");
+const news = find<HTMLElement>(hero, "#hero-news");
+const own = find<HTMLButtonElement>(hero, ".own");
+const ownFile = find<HTMLInputElement>(hero, ".own-file");
+const create = find<HTMLAnchorElement>(document, ".hero-create a");
+const createLabel = find<HTMLElement>(create, "span");
+const loosePhotos = [...hero.querySelectorAll<HTMLButtonElement>(".loose")];
+const createWords = createLabel.textContent;
 
-let running: number[] = [];
-let returning = 0;
-let latestSwitch = 0;
+let formation: Formation = FORMATIONS[chosenSample().kind];
+let shown: SampleKind | "typed" = chosenSample().kind;
+let touring = 0;
+let announcing = 0;
 
-function tile(src: string, className: string): HTMLElement {
-  const figure = document.createElement("figure");
-  figure.className = className;
-  const photo = new Image();
-  photo.src = src;
-  photo.alt = "";
-  figure.append(photo);
-  return figure;
-}
+const addresses = ({ photos }: LandingSample) => photos.map(({ src }) => src);
 
-function countPhotos(phone: HTMLElement): number {
-  const photos = find(phone, ".photos").childElementCount;
-  const counter = find(phone, ".counter");
+function countPhotos(photos: number): void {
   const { digits, label } = frameCount(photos);
   counter.textContent = digits;
   counter.setAttribute("aria-label", label);
-  return photos;
 }
 
-function place(phone: HTMLElement, src: string): number {
-  find(phone, ".photos").prepend(tile(src, "arrived"));
-  return countPhotos(phone);
+function setTable(next: Formation, shape: string, title: string, photos: string[], gapWords: string): void {
+  formation = next;
+  name.textContent = title;
+  says.textContent = gapWords;
+  countPhotos(next.count - 1);
+  for (const loose of loosePhotos) loose.disabled = false;
+  arrange(next, shape, photos);
 }
 
-function showFront(): void {
-  clearTimeout(returning);
-  delete pair.dataset.showing;
+function showKind(sample: LandingSample): void {
+  if (shown === sample.kind) return;
+  shown = sample.kind;
+  const choice = find<HTMLInputElement>(switcher, `[value="${sample.kind}"]`);
+  choice.checked = true;
+  kinds.scrollTo({ left: choice.getBoundingClientRect().left - switcher.getBoundingClientRect().left - LEADING_SPACE_PX, behavior: REDUCED_MOTION.matches ? "auto" : "smooth" });
+  dealPhotos(addresses(sample)).toSend.forEach((src, i) => {
+    const loose = loosePhotos[i];
+    if (!loose) return;
+    loose.dataset.src = src;
+    find<HTMLImageElement>(loose, "img").src = `${src}/thumb`;
+  });
+  setTable(FORMATIONS[sample.kind], sample.kind, sample.name, addresses(sample), sample.gap);
 }
 
-function send(src: string, sender: Sender, isOwnPhoto = false): void {
-  clearTimeout(returning);
-  const play: Record<Moment, () => void> = {
-    "front-arrives": () => place(front, src),
-    "front-steps-aside": () => { pair.dataset.showing = "back"; },
-    "back-arrives": () => {
-      const photos = place(back, src);
-      if (sender === "visitor") news.textContent = arrivalNews(photos, isOwnPhoto);
-    },
-    "front-returns": showFront,
-  };
-  for (const { moment, afterMs } of arrivalSteps(sender, IS_STACKED.matches)) {
-    const timer = setTimeout(play[moment], afterMs);
-    running.push(timer);
-    if (moment === "front-returns") returning = timer;
+function fetchPhotos(sample: LandingSample): void {
+  for (const src of addresses(sample)) new Image().src = `${src}/thumb`;
+}
+
+function showTyped(): void {
+  const title = typed.value.trim();
+  clearTimeout(announcing);
+  createLabel.textContent = title === "" ? createWords : `Create “${title}”`;
+  if (title === "") return showKind(chosenSample());
+  const spelling = spell(title);
+  if (spelling) {
+    shown = "typed";
+    for (const choice of switcher.querySelectorAll<HTMLInputElement>("input")) choice.checked = false;
+    setTable(spelling, "typed", title, allSamples().flatMap(addresses), "One photo short. Drop yours in.");
   }
+  name.textContent = title;
+  announcing = setTimeout(() => { news.textContent = shapeNews(title, formation.count - 1); }, NEWS_AFTER_MS);
 }
 
-function dress(phone: HTMLElement, sample: LandingSample): void {
-  find(phone, ".top > :first-child").textContent = sample.name;
-  find(phone, ".dateline").textContent = sample.date;
-  find(phone, ".hello").textContent = sample.note;
-  phone.querySelectorAll(".challenges b").forEach((prompt, i) => { prompt.textContent = sample.challenges[i] ?? ""; });
-  const tiles = dealPhotos(sample.photos).shown.map(({ src }, i) => {
-    const dealt = tile(`${src}/thumb`, "dealt");
-    dealt.style.setProperty("--i", String(i));
-    return dealt;
-  });
-  find(phone, ".photos").replaceChildren(...tiles);
-  countPhotos(phone);
+function fill(src: string, from: Place, isOwnPhoto = false): void {
+  fillGap(src, from);
+  countPhotos(formation.count);
+  says.textContent = "That’s everyone.";
+  news.textContent = filledNews(formation.count, isOwnPhoto);
 }
 
-function showSample(sample: LandingSample): void {
-  dress(front, sample);
-  dress(back, sample);
-  const owner = `${sample.photos[0]?.guest}’s phone`;
-  front.setAttribute("aria-label", owner);
-  find(pair, ".owner").textContent = owner;
-  dealPhotos(sample.photos).toSend.forEach(({ src }, i) => {
-    const choice = sampleChoices[i];
-    if (!choice) return;
-    choice.disabled = false;
-    choice.dataset.src = `${src}/thumb`;
-    find<HTMLImageElement>(choice, "img").src = `${src}/thumb`;
-  });
-}
-
-// Only the two phones are in the transition, so the rest of the page keeps moving and stays usable.
-function changeOver(sample: LandingSample): void {
-  running.forEach(clearTimeout);
-  running = [];
-  showFront();
-  hidePicker();
-  const canTransition = "startViewTransition" in document && !REDUCED_MOTION.matches;
-  if (!canTransition) return showSample(sample);
-  latestSwitch += 1;
-  const thisSwitch = latestSwitch;
-  document.documentElement.dataset.switching = "";
-  const transition = document.startViewTransition(() => showSample(sample));
-  transition.ready.catch(() => {});
-  void transition.finished.finally(() => {
-    if (thisSwitch === latestSwitch) delete document.documentElement.dataset.switching;
-  });
-}
-
-function fetchOtherPhotos(): void {
-  for (const { photos } of otherSamples()) {
-    const { toSend, shown } = dealPhotos(photos);
-    for (const { src } of [...shown, ...toSend]) new Image().src = `${src}/thumb`;
-  }
-}
-
-function sendChoice(choice: HTMLButtonElement, sender: Sender): void {
-  choice.disabled = true;
-  send(choice.dataset.src ?? "", sender);
-}
-
-function openPicker(): void {
-  showFront();
-  hint.hidden = true;
-  picker.inert = false;
-  front.dataset.picking = "";
-  add.setAttribute("aria-expanded", "true");
-  (sampleChoices.find((choice) => !choice.disabled) ?? own).focus({ preventScroll: true });
-}
-
-function hidePicker(): void {
-  picker.inert = true;
-  delete front.dataset.picking;
-  add.setAttribute("aria-expanded", "false");
-}
-
-function closePicker(): void {
-  add.focus({ preventScroll: true });
-  hidePicker();
+function sendLoose(loose: HTMLButtonElement, from = placeOf(loose)): void {
+  const hadFocus = document.activeElement === loose || document.activeElement === gap;
+  for (const other of loosePhotos) other.disabled = other === loose;
+  if (hadFocus) loosePhotos.find((other) => !other.disabled)?.focus({ preventScroll: true });
+  fill(loose.dataset.src ?? "", from);
 }
 
 async function sendOwnPhoto(file: File): Promise<void> {
@@ -158,61 +108,113 @@ async function sendOwnPhoto(file: File): Promise<void> {
   const canShow = await photo.decode().then(() => true, () => false);
   if (!canShow) {
     URL.revokeObjectURL(src);
-    ownNote.textContent = "This browser can’t show that photo. Try another one.";
+    says.textContent = "This browser can’t show that photo. Try another one.";
+    news.textContent = says.textContent;
     return;
   }
-  ownNote.textContent = "It stays on your device.";
-  closePicker();
-  send(src, "visitor", true);
+  for (const loose of loosePhotos) loose.disabled = false;
+  fill(src, placeOf(own), true);
 }
 
-add.addEventListener("click", openPicker);
-scrim.addEventListener("click", closePicker);
-find(picker, ".picker-close").addEventListener("click", closePicker);
-picker.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closePicker();
-});
-for (const choice of sampleChoices) {
-  choice.addEventListener("click", () => {
-    closePicker();
-    sendChoice(choice, "visitor");
+// A drag that never leaves the spot is a tap, and the button's own click sends it.
+function letDrag(loose: HTMLButtonElement): void {
+  let wasDragged = false;
+  loose.addEventListener("click", () => {
+    if (!wasDragged) sendLoose(loose);
+    wasDragged = false;
+  });
+  loose.addEventListener("pointerdown", (start) => {
+    wasDragged = false;
+    const home = placeOf(loose);
+    const letGo = new AbortController();
+    let carried: ReturnType<typeof carry> | null = null;
+    loose.setPointerCapture(start.pointerId);
+    loose.addEventListener("pointermove", (move) => {
+      const isDrag = Math.hypot(move.clientX - start.clientX, move.clientY - start.clientY) > DRAG_STARTS_AFTER_PX;
+      if (!carried && !isDrag) return;
+      wasDragged = true;
+      carried ??= carry(loose.dataset.src ?? "", home);
+      loose.classList.add("lifted");
+      carried.moveTo(pointOnTable(move.clientX, move.clientY));
+    }, { signal: letGo.signal });
+    const drop = (isCancelled: boolean) => {
+      letGo.abort();
+      loose.classList.remove("lifted");
+      const place = carried?.putDown();
+      if (place && !isCancelled && isOnTable(place, TABLE)) sendLoose(loose, place);
+    };
+    loose.addEventListener("pointerup", () => drop(false), { signal: letGo.signal });
+    loose.addEventListener("pointercancel", () => drop(true), { signal: letGo.signal });
   });
 }
+
+function startTour(): void {
+  const stops = tourStops(allSamples(), chosenSample());
+  const firstTouch = new AbortController();
+  const end = () => {
+    clearTimeout(touring);
+    firstTouch.abort();
+    pause.hidden = true;
+    if (shown !== "typed") chooseKind(shown);
+  };
+  const waitForNext = () => {
+    touring = setTimeout(() => {
+      const next = stops.shift();
+      if (!next) return end();
+      fetchPhotos(next);
+      touring = setTimeout(() => {
+        showKind(next);
+        if (stops.length === 0) return end();
+        waitForNext();
+      }, FETCH_BEFORE_MS);
+    }, TOUR_EVERY_MS - FETCH_BEFORE_MS);
+  };
+  const options = { signal: firstTouch.signal, passive: true };
+  for (const touch of ["pointerdown", "keydown", "wheel", "touchstart", "focusin"]) addEventListener(touch, end, { ...options, capture: true });
+  addEventListener("scroll", end, options);
+  pause.hidden = false;
+  waitForNext();
+}
+
+startTable(formation);
+loosePhotos.forEach(letDrag);
+
+const firstReach = new AbortController();
+for (const reach of ["pointerenter", "touchstart", "focusin"]) {
+  kinds.addEventListener(reach, () => {
+    firstReach.abort();
+    allSamples().filter((sample) => sample !== chosenSample()).forEach(fetchPhotos);
+  }, { signal: firstReach.signal, passive: true });
+}
+
+switcher.addEventListener("change", () => {
+  typed.value = "";
+  createLabel.textContent = createWords;
+  chooseKind(find<HTMLInputElement>(switcher, "input:checked").value);
+  const sample = chosenSample();
+  showKind(sample);
+  news.textContent = shapeNews(sample.name, formation.count - 1);
+});
+typed.addEventListener("input", showTyped);
+typed.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) create.focus();
+});
+create.addEventListener("click", () => {
+  if (typed.value.trim() !== "") keepEventName(typed);
+});
+gap.addEventListener("click", () => {
+  const next = loosePhotos.find((loose) => !loose.disabled);
+  if (next) sendLoose(next);
+});
 own.addEventListener("click", () => ownFile.click());
 ownFile.addEventListener("change", () => {
   const file = ownFile.files?.[0];
   ownFile.value = "";
   if (file) void sendOwnPhoto(file);
 });
-front.addEventListener("pointerdown", showFront);
-front.addEventListener("keydown", showFront);
-hint.hidden = false;
-
-const firstReach = new AbortController();
-for (const reach of ["pointerenter", "touchstart", "focusin"]) {
-  switcher.addEventListener(reach, () => {
-    firstReach.abort();
-    fetchOtherPhotos();
-  }, { signal: firstReach.signal, passive: true });
-}
-switcher.addEventListener("change", () => chooseKind(find<HTMLInputElement>(switcher, "input:checked").value));
-onKindChange((sample) => {
-  changeOver(sample);
-  news.textContent = `Both phones now show ${sample.name}.`;
+hero.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closePhoto();
 });
-chooseKind(find<HTMLInputElement>(switcher, "input:checked").value);
 
-if (!REDUCED_MOTION.matches) {
-  const firstTouch = new AbortController();
-  const arrival = setTimeout(() => {
-    firstTouch.abort();
-    const choice = sampleChoices.at(-1);
-    if (choice) sendChoice(choice, "nobody");
-  }, FIRST_PHOTO_AFTER_MS);
-  for (const touch of FIRST_TOUCHES) {
-    addEventListener(touch, () => {
-      clearTimeout(arrival);
-      firstTouch.abort();
-    }, { signal: firstTouch.signal, passive: true, capture: true });
-  }
-}
+const isSharedLink = new URLSearchParams(location.search).has("for");
+if (!REDUCED_MOTION.matches && !isSharedLink) startTour();

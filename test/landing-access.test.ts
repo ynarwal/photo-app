@@ -50,7 +50,7 @@ describe("landing demo of who gets in", () => {
   });
 
   it("says plainly that anyone with the link gets in when there is only a link", () => {
-    expect(accessSection()).toContain("Anyone with the link gets in. Without it, there’s nothing to open.");
+    expect(accessSection()).toContain("Anyone with the link gets in. Nobody else can.");
   });
 
   it("shows a stranger the same words the app's own pages use", async () => {

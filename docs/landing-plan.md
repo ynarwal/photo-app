@@ -6,7 +6,7 @@ The landing page stops describing the app and lets people use it. A visitor play
 
 ## The page, top to bottom
 
-1. **Try it (first screen).** Choose Wedding, Birthday, Trip or Work. Two phones show that event, with its own name, welcome note, photos and photo challenges. Tap the gold button on one phone and the photo arrives on the other. A visitor can also use a photo of their own, which never leaves their device.
+1. **Try it (first screen).** Choose Wedding, Birthday, Trip or Work, or type your own event. The photos slide into a shape for it, or spell what was typed. One photo is always missing, and the visitor drops one in. It can be a photo of their own, which never leaves their device. The shapes are in `src/features/demo/formations.ts`.
 2. **Nothing to install.** Three small phones show the steps: scan and type a name, pick photos, see everyone's.
 3. **On the big screen.** The same event on the venue slideshow. Send a photo from the phone and it appears there. Paid.
 4. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.
@@ -19,7 +19,7 @@ The landing page stops describing the app and lets people use it. A visitor play
 
 The chosen kind of event stays chosen all the way down, so a trip never turns back into a wedding.
 
-The chosen kind is in three places. The address has it as `?for=trip`, so a link opens on a trip even with scripts off. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, note, challenges and photos as JSON.
+The chosen kind is in three places. The address has it as `?for=trip`, so a link opens on a trip even with scripts off. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, photos and words as JSON.
 
 When the visitor changes it, `chooseKind()` in `src/features/demo/client/dom/landing-kind.ts` changes everything on the page that is marked in its HTML, then sends `document` a `landing:kind` event. Three marks are enough for most sections: `say()` writes words that follow the choice (`data-say`), `samplePhoto()` writes a photo that does (`data-photo`), and `data-code` goes on anything holding the QR code. Links that start with `/demo` follow by themselves. Both helpers are in `src/pages/landing-demo.ts`, next to `landingSample(kind)`, which every section starts from, so the page is already right before any script runs. A demo with more to change uses `chosenSample()` and `onKindChange(show)` from the same client file.
 
@@ -29,7 +29,7 @@ A section's script goes in its `data-nearby-script` attribute and loads when the
 
 - Under 500 words on the whole page with the questions closed, not counting the words drawn inside pictures of the app. `test/landing-words.test.ts` counts them.
 - The first screen works before any script loads, and stays within 20 KB of today's page weight, not counting photos. Other demos load when they come near the screen.
-- Only transforms and opacity animate. View transitions are used where the browser has them, with a plain change everywhere else.
+- Only transforms and opacity animate.
 - Every demo works by touch, mouse and keyboard, tells screen readers what changed, and has a still version for people who prefer less motion.
 - It works at 320px wide, and the price, the paid marks and the main button are readable without playing with anything.
 

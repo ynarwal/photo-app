@@ -14,7 +14,7 @@ it("mixes primary buttons 12% toward the ground when pressed", () => {
 
 it("keeps the base pressed rule weaker than any button style that sets its own background", () => {
   expect(STYLESHEET_CSS).not.toMatch(/(^|\n)button:not\([^{]*\):active/);
-  const ghostSelectors = [".welcome button {", ".landing .picker .picker-close {", "dialog.sheet button.sheet-close {", "dialog.sheet button.text {", "body.host .appbar button {"];
+  const ghostSelectors = [".welcome button {", ".landing .tour-pause {", "dialog.sheet button.sheet-close {", "dialog.sheet button.text {", "body.host .appbar button {"];
   for (const selector of ghostSelectors) {
     expect(STYLESHEET_CSS).toContain(selector);
   }
