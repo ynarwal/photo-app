@@ -2,8 +2,7 @@ import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { buildClient } from "./scripts/build-client";
 
-export default defineConfig(async () => {
-  await buildClient();
+export async function testConfig() {
   const migrations = await readD1Migrations("./migrations");
   return {
     plugins: [
@@ -14,4 +13,9 @@ export default defineConfig(async () => {
     ],
     test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/apply-migrations.ts"] },
   };
+}
+
+export default defineConfig(async () => {
+  await buildClient();
+  return testConfig();
 });
