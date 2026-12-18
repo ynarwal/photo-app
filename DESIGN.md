@@ -30,7 +30,7 @@ colors:
   danger-light: "#b23b1d"
   photo-ground: "#000000"
   paper: "#ffffff"
-  paper-ink-3: "#8a8d94"
+  paper-ink-3: "#666666"
   paper-rule: "#e4e5e8"
   band-cobalt: "#1f4fd8"
   band-cobalt-deep: "#163a9e"
