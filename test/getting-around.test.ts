@@ -110,3 +110,11 @@ describe("landmarks and headings", () => {
     }
   });
 });
+
+it("links each part of the event page from the row at its top, to a part that is there", async () => {
+  const html = await htmlOf(`/host/events/${eventId}`, HOST);
+  const nav = html.match(/<nav id="section-nav" aria-label="On this page">(.*?)<\/nav>/)![1]!;
+  const links = [...nav.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)];
+  expect(links.map((link) => link[2])).toEqual(["Share", "Guest page", "Settings", "Stats"]);
+  for (const [, id] of links) expect(html.match(new RegExp(` id="${id}"`, "g")), id).toHaveLength(1);
+});

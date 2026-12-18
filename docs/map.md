@@ -95,6 +95,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
 - `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
 - `src/features/host-event-page/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
+- `src/features/host-event-page/client/_section-nav.ts`: which section of the host's event page the reader is at.
+- `src/features/host-event-page/client/dom/section-nav.ts`: marks the current section in the host event page's jump row.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.

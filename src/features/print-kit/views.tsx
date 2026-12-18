@@ -87,7 +87,7 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
   html, body.host { height: 100%; }
   body.host { padding: 0; background: #fff; }
   .noprint, .appbar, .skip-link { display: none !important; }
-  body.host > main { height: 100%; margin: 0; }
+  body.host > #main { height: 100%; margin: 0; }
   body.host main > .sheet { width: 100%; max-width: none; height: 100vh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; break-inside: avoid; break-after: avoid; }
 }
 `;

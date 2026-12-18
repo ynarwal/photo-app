@@ -94,7 +94,7 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
 export function GuestPageGroup({ event, parts, spots }: { event: OwnedEvent; parts: HostEventPageParts[]; spots: HostEventPageSpots[] }) {
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
-    <div class="settings-group">
+    <div class="settings-group" id="guest-page">
       <h2 class="section-label">Guest page</h2>
       <div class="group" id="guest-card">
         {parts.map((part) => part.guestPageSetting?.(event))}
@@ -121,7 +121,7 @@ export function SettingsGroup({ event, parts }: { event: OwnedEvent; parts: Host
   const isEveryoneAdding = event.just_me !== 1;
   const hasHostControls = hasPaidFeatures(event.plan);
   return (
-    <div class="settings-group">
+    <div class="settings-group" id="settings">
       <h2 class="section-label">Settings</h2>
       <div class="group" id="settings-card">
         <SettingRow sheet="details-sheet" icon={EXTEND_ICON} title="Name and date" value={formatEventDate(event.event_date)} />

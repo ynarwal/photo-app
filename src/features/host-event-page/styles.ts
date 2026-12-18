@@ -10,6 +10,12 @@ body.host a.pill { color: var(--accent-fg); }
 `;
 
 export const HOST_EVENT_CSS = `
+html { scroll-padding-top: calc(72px + env(safe-area-inset-top)); }
+#section-nav { position: sticky; top: 0; z-index: 2; margin: 0 0 var(--space-sm); padding: calc(6px + env(safe-area-inset-top)) 0 6px; background: var(--bg); }
+#section-nav .tabs { display: flex; overflow-x: auto; scrollbar-width: none; }
+#section-nav .tabs::-webkit-scrollbar { display: none; }
+#section-nav .tabs a { flex: none; display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 359px) { #section-nav .tabs a { padding-inline: 10px; } }
 .qr { display: flex; justify-content: center; margin: 8px 0; }
 .qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px; width: 100%; max-width: 232px; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: auto; }

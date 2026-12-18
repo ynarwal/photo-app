@@ -3,6 +3,7 @@ import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { setUpHoursChart } from "./dom/hours-chart";
 import { setUpLinkToggle } from "./dom/link-toggle";
+import { setUpSectionNav } from "./dom/section-nav";
 import { TOAST_MS, showToast } from "../../../client/dom/toast";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
@@ -224,6 +225,7 @@ wrapperForm?.addEventListener("submit", (e) => {
 });
 
 setUpHoursChart();
+setUpSectionNav();
 
 const qrSheet = byId("qr-sheet", HTMLDialogElement);
 byId("show-qr").addEventListener("click", () => openSheet(qrSheet));
