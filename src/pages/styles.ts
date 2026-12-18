@@ -208,7 +208,7 @@ body.host fieldset.mode .note { color: var(--faint); font: 400 13px/1.5 var(--fo
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
 body.host.auth { padding-block: calc(80px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom)); }
 body.host.auth > main { box-sizing: content-box; max-width: 380px; width: calc(100% - 2 * var(--space-md)); margin: 0 auto; padding-inline: var(--space-md); }
-body.host.auth .appbar { position: static; display: block; width: 100%; max-width: 412px; margin: 0 auto; padding: 0 var(--space-md); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.host.auth .appbar { position: static; display: block; width: 100%; max-width: 412px; margin: 0 auto; padding: 0 var(--space-md); -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.host.auth .appbar h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); letter-spacing: normal; }
 @media (max-width: 599px) { body.host.auth .appbar h1 { font-size: 34px; } }
 body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.5 var(--font); letter-spacing: normal; text-wrap: pretty; }
