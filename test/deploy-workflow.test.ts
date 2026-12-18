@@ -43,6 +43,16 @@ describe("the deploy job in ci.yml", () => {
     expect(secretsStep).toContain('[ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]');
   });
 
+  it("names the deploy by a version number, not its commit, and checks that /health reports it", () => {
+    const deployJob = CI_SOURCE.slice(CI_SOURCE.indexOf("\n  deploy:"));
+    const deployStep = steps.find((step) => step.includes("wrangler deploy"));
+    expect(deployJob).toContain("APP_VERSION: 1.0.${{ github.run_number }}");
+    expect(deployStep).toContain('--define "DEPLOYED_VERSION:\\"${APP_VERSION}\\""');
+    expect(deployStep).not.toContain("github.sha");
+    expect(steps[healthIndex]).toContain('[ "$version" = "$APP_VERSION" ]');
+    expect(steps[healthIndex]).not.toContain("github.sha");
+  });
+
   it("gives the smoke test the production site and the smoke event links", () => {
     expect(steps[healthIndex]).toContain('site="https://${SITE_DOMAIN}"');
     expect(steps[uploadIndex]).toContain("SMOKE_SITE_URL: https://${{ secrets.SITE_DOMAIN }}");

@@ -158,6 +158,8 @@ jobs:
       github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency: production
+    env:
+      APP_VERSION: 1.0.${{ github.run_number }}
     steps:
       - id: site-secrets
         run: |
@@ -184,7 +186,7 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - run: npx wrangler deploy --define DEPLOYED_VERSION:'"${{ github.sha }}"' --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --domain "$SITE_DOMAIN"
+      - run: npx wrangler deploy --define "DEPLOYED_VERSION:\"${APP_VERSION}\"" --define "SITE_ORIGIN:\"https://${SITE_DOMAIN}\"" --define "EMAIL_FROM:\"${EMAIL_FROM}\"" --domain "$SITE_DOMAIN"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -199,7 +201,7 @@ jobs:
             sleep 10
             unknown_event=$(curl -s -o /dev/null -w '%{http_code}' "$site/e/00000000000000000000000000000000")
             version=$(curl -fsS "$site/health" | jq -r .version || true)
-            if [ "$version" = "${{ github.sha }}" ] && curl -fsS -o /dev/null "$site/login" && [ "$unknown_event" = 404 ]; then exit 0; fi
+            if [ "$version" = "$APP_VERSION" ] && curl -fsS -o /dev/null "$site/login" && [ "$unknown_event" = 404 ]; then exit 0; fi
             echo "Attempt $attempt failed (version $version, unknown event returned $unknown_event)"
           done
           exit 1
