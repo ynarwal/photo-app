@@ -59,7 +59,6 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .mini-notes { position: absolute; top: 2.25rem; left: 0; right: 0; display: grid; gap: var(--space-sm); padding: var(--space-sm); }
 .mini-notes p { display: flex; align-items: center; gap: var(--space-sm); margin: 0; padding: var(--space-sm); background: var(--raised); color: var(--fg); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--hairline); }
 .mini-voice { width: 4rem; height: 0.5rem; border-radius: var(--radius-pill); background: var(--wrapper-cobalt); }
-.mini-lock { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: var(--space-md); color: #e8e8e8; font: 600 0.875rem/1.2 var(--font); letter-spacing: -0.02em; text-align: center; }
 .mini-viewer { background: var(--photo-ground); color: #e8e8e8; }
 .mini-viewer img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
 .mini-viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm); font: 600 0.75rem/1.2 var(--font); }

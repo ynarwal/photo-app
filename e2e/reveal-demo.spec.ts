@@ -1,0 +1,91 @@
+import { expect, test, type Page } from "./test";
+
+test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
+
+const NINE_PM = 21 * 60;
+
+function reveal(page: Page) {
+  const section = page.locator("section.reveal");
+  return {
+    section,
+    clock: section.getByRole("slider", { name: "Drag the clock" }),
+    others: section.locator("[data-added-at]"),
+    notice: section.locator(".notice"),
+    count: section.locator(".counter"),
+    news: section.getByRole("status"),
+  };
+}
+
+async function openSection(page: Page): Promise<void> {
+  const isLoaded = page.waitForResponse(/\/assets\/reveal-demo\.[0-9a-f]+\.js$/);
+  await page.goto("/");
+  await reveal(page).section.scrollIntoViewIfNeeded();
+  await isLoaded;
+  await expect(reveal(page).notice).toContainText("in 3 hours");
+}
+
+async function tapClockAt(page: Page, share: number): Promise<void> {
+  const { clock } = reveal(page);
+  await clock.scrollIntoViewIfNeeded();
+  const box = (await clock.boundingBox())!;
+  await clock.tap({ position: { x: box.width * share, y: box.height / 2 } });
+}
+
+test("moving the clock past the hour shows everyone's photos, and moving it back hides them", async ({ page }) => {
+  await openSection(page);
+  const { others, notice, count, news } = reveal(page);
+  await expect(count).toHaveText("003");
+  await expect(others.first()).toHaveCSS("opacity", "0");
+  await tapClockAt(page, 0.8);
+  await expect(count).toHaveText("012");
+  await expect(others.first()).toHaveCSS("opacity", "1");
+  await expect(others.last()).toHaveCSS("opacity", "1");
+  await expect(notice).toHaveCSS("opacity", "0");
+  await expect(news).toContainText("The guest now sees everyone’s photos, 12 in all.");
+  await tapClockAt(page, 0.1);
+  await expect(count).toHaveText("003");
+  await expect(others.first()).toHaveCSS("opacity", "0");
+  await expect(news).toContainText("The guest sees only their own 3 photos again.");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the keyboard moves the clock a quarter of an hour at a time, up to the hour", async ({ page }) => {
+  await openSection(page);
+  const { clock, notice, count } = reveal(page);
+  await clock.focus();
+  for (let i = 0; i < 11; i++) await page.keyboard.press("ArrowRight");
+  await expect(clock).toHaveValue(String(NINE_PM - 15));
+  await expect(notice).toContainText("Everyone’s photos appear in 15 minutes.");
+  await expect(count).toHaveText("003");
+  await page.keyboard.press("ArrowRight");
+  await expect(clock).toHaveAttribute("aria-valuetext", /^9:00\sPM, in the evening$/i);
+  await expect(count).toHaveText("012");
+  await page.keyboard.press("End");
+  await expect(clock).toHaveAttribute("aria-valuetext", /^9:00\sAM, the next morning$/i);
+});
+
+test.describe("with reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("the photos appear without moving", async ({ page }) => {
+    await openSection(page);
+    const { others, count } = reveal(page);
+    await expect(others.first()).toHaveCSS("transform", "none");
+    await tapClockAt(page, 0.8);
+    await expect(count).toHaveText("012");
+    await expect(others.first()).toHaveCSS("opacity", "1");
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the phone shows the guest's own photos and the section says when the rest appear", async ({ page }) => {
+    await page.goto("/");
+    const { section, clock, others, notice } = reveal(page);
+    await expect(notice).toContainText("Everyone’s photos appear today at 9:00 pm.");
+    await expect(others.first()).toHaveCSS("opacity", "0");
+    await expect(clock).toBeHidden();
+    await expect(section.getByText("Then everyone’s appear together.")).toBeVisible();
+  });
+});

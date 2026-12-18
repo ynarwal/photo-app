@@ -8,6 +8,8 @@ export const PRICING_TEXT = "You pay per event, by how many guests add photos. N
 
 export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook and host controls (approval, a password or invite-only, and the surprise reveal), and is kept for a year.";
 
+export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you move up.";
+
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
 export const PAID_MARK = "With paid events";
@@ -45,10 +47,15 @@ export const GUESTBOOK = {
   text: "Guests can leave the hosts a written note or a voice message of up to a minute from the event page. Everyone in the event sees them on the Guestbook tab.",
 };
 
+export const ACCESS = {
+  title: "You decide\nwho gets in",
+  lede: "Pick one, and see what a guest gets and what a stranger gets.",
+};
+
 export const REVEAL = {
   title: "Keep it a surprise\nuntil you’re ready",
   paid: true,
-  text: "Let guests see each other’s photos right away, from a time you pick, or never. They always see their own.",
+  text: "Pick the hour guests see each other’s photos. Until then, they see only their own.",
 };
 
 export const TILES_TITLE = "The small things,\nalready handled";

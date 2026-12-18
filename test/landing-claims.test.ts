@@ -6,7 +6,7 @@ async function landing(): Promise<string> {
 }
 
 function section(page: string, name: string): string {
-  const start = page.indexOf(`<section class="${name}"`);
+  const start = page.search(new RegExp(`<section class="${name}[ "]`));
   return page.slice(start, page.indexOf("</section>", start));
 }
 
@@ -35,7 +35,8 @@ describe("landing claims match pricing", () => {
   it("marks the slideshow, guestbook, reveal and host controls as part of paid events", async () => {
     const page = await landing();
     const mark = '<span class="paid-mark">With paid events</span>';
-    for (const name of ["screen-show", "guestbook", "reveal"]) expect(section(page, name)).toContain(mark);
+    for (const name of ["screen-show", "guestbook"]) expect(section(page, name)).toContain(mark);
+    expect(section(page, "reveal")).toContain('<span class="paid-tag">Paid</span>');
     for (const name of ["how", "originals", "print"]) expect(section(page, name)).not.toContain(mark);
     expect(tile(page, "Approve photos\nbefore they show")).toContain(mark);
     expect(tile(page, "A password,\nor invite-only")).toContain(mark);

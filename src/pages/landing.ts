@@ -1,4 +1,3 @@
-import { PRICE_LIST } from "../features/plans";
 import { SAMPLE_PHOTOS, sampleEvent, type SampleKind } from "../features/demo";
 import { SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
 import { ARROW_ICON, DOWNLOAD_ICON } from "../icons";
@@ -12,17 +11,16 @@ import {
   HOW,
   ORIGINALS,
   PAID_MARK,
-  PRICING_FEATURES,
-  PRICING_NOTE,
-  PRICING_TEXT,
-  PRICING_TITLE,
   QUESTIONS,
-  REVEAL,
   STEP_TEXTS,
   TILES,
   TILES_TITLE,
 } from "./landing-copy";
+import { accessSection } from "./landing-access";
+import { NEARBY_SCRIPTS } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
+import { pricingSection } from "./landing-price";
+import { revealSection } from "./landing-reveal";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 import { bigScreenSection } from "./landing-big-screen";
@@ -119,19 +117,16 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: Sample
 <div class="mini-viewer-bar"><b>${uploader}</b><span class="mini-pill">${DOWNLOAD_ICON}</span></div>
 </figure>`;
   const guestbookScreen = `<figure class="mini single" role="img" aria-label="Guestbook: notes and voice messages from guests">${miniBand}<div class="mini-notes"><p><b>Priya</b>So happy for you two!</p><p><b>Sam</b><span class="mini-voice"></span>0:24</p><p><b>Nana Rose</b>Dance floor at 80. Still got it.</p><p><b>Jordan</b><span class="mini-voice"></span>0:51</p><p><b>Sam</b>Best first dance I’ve ever seen.</p></div></figure>`;
-  const revealScreen = `<figure class="mini single" role="img" aria-label="Surprise reveal: photos open Saturday, 6 pm">${miniBand}${miniGrid(SAMPLE_PHOTOS.map((photo) => miniTile(photo.id)).join(""))}<div class="mini-dim"></div><div class="mini-lock">Photos open Saturday, 6 pm</div></figure>`;
   const splits: Split[] = [
     { name: "how", ...HOW, frame: `<ol class="steps">${steps}</ol>` },
     { name: "originals", ...ORIGINALS, frame: viewerScreen },
     { name: "guestbook", ...GUESTBOOK, frame: guestbookScreen },
-    { name: "reveal", ...REVEAL, frame: revealScreen },
   ];
   const sections = splits.map((split, i) => splitSection(split, i % 2 === 1));
   sections.splice(2, 0, sceneData(), bigScreenSection(kind), tableTentSection(isHost, kind));
   const splitSections = sections.join("\n");
   const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${paidMark(tile.paid)}${tile.text}</p></div>`).join("");
   const demoTile = `<a class="tile link" href="/demo" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
-  const prices = PRICE_LIST.map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -148,6 +143,8 @@ ${stylesheetLink()}
 ${heroSection(kind, ctaHref, ctaLabel, bandLabel)}
 <main>
 ${splitSections}
+${accessSection()}
+${revealSection()}
 <section class="tiles" aria-labelledby="tiles-title">
 <h2 id="tiles-title">${TILES_TITLE}</h2>
 <div class="tile-grid">${tiles}${demoTile}</div>
@@ -156,13 +153,7 @@ ${splitSections}
 <h2 id="chat-title">${CHAT_TITLE}</h2>
 <ul class="chat-points">${items(CHAT_POINTS)}</ul>
 </section>
-<section class="pricing" aria-labelledby="pricing-title">
-<h2 id="pricing-title">${PRICING_TITLE}</h2>
-<p>${PRICING_TEXT}</p>
-<ul class="price-list">${prices}</ul>
-<p class="price-features">${PRICING_FEATURES}</p>
-<p class="price-note">${PRICING_NOTE}</p>
-</section>
+${pricingSection()}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 ${questions}
@@ -175,6 +166,7 @@ ${questions}
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
 <footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${heroScripts()}
+${NEARBY_SCRIPTS}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
 ${DEMO_LOADER}
