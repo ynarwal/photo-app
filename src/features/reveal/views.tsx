@@ -3,7 +3,7 @@ import { NOINDEX_TAG, SheetHeader, WRAPPERS, parseWrapper } from "../../core/lay
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
+import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
 import { ALBERT_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, html, qrSvg, raw } from "../../core/html";
 import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
@@ -144,15 +144,18 @@ export function RevealBand({ reveal, isHost, viewOnly, othersCount }: { reveal: 
 }
 
 const WAITING_STYLES = `${ALBERT_FONT_FACE}
+${ALUMNI_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; }
 body { border-top: 6px solid var(--wrapper); box-sizing: border-box; }
-main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; padding: 48px 24px; text-align: center; }
-.name { margin: 0; font-family: ${ALBERT_FONT_STACK}; font-weight: 600; font-size: clamp(1.75rem, 4.5vw, 3.25rem); line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.when { margin: 0; max-width: 24ch; font-size: clamp(1.75rem, 5vw, 3.5rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }.qr { width: min(240px, 40vh); aspect-ratio: 1; background: #ffffff; border-radius: 2.2vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
+main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 48px 24px; text-align: center; }
+.name { margin: 0; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; text-wrap: balance; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.when { margin: 0; max-width: 40ch; font-size: max(22px, min(4vh, 5.6vw)); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
+.qr { width: min(44vh, 64vw); aspect-ratio: 1; background: #ffffff; border-radius: 0.74vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 .qr svg { width: 100%; height: 100%; }
-.hint { margin: 0; font-size: 1.25rem; font-weight: 600; color: #b4b4b4; }
-#exit { position: fixed; right: 24px; bottom: 24px; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 12px 20px; font-weight: 500; text-decoration: none; }`;
+.hint { margin: 0; font-size: max(17px, 2.5vh); font-weight: 600; color: #b4b4b4; }
+#exit { position: fixed; right: 24px; bottom: 24px; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; font-size: 15px; font-weight: 600; text-decoration: none; }
+#exit:focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }`;
 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
 export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string): Response {

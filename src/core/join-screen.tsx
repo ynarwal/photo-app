@@ -6,16 +6,16 @@ export type JoinDetails = { date: string; photos: number; cover: string | null; 
 
 const JOIN_CSS = `
 body.event.join > .event-cover { aspect-ratio: 16 / 9; }
-body.join .join-note { width: min(28rem, 100% - 48px); margin: 16px auto 0; color: var(--muted); font-size: 15px; font-weight: 400; line-height: 1.5; text-wrap: pretty; overflow-wrap: anywhere; }
-body.join main { width: min(28rem, 100% - 48px); max-width: none; margin: 32px auto 0; padding: 0; }
-body.join main > p { margin: 0 0 20px; color: var(--fg); font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+body.join .join-note { width: min(28rem, 100% - 32px); margin: 16px auto 0; color: var(--muted); font-size: 15px; font-weight: 400; line-height: 1.6; text-wrap: pretty; overflow-wrap: anywhere; }
+body.join main { width: min(28rem, 100% - 32px); max-width: none; margin: 32px auto 0; padding: 0; }
+body.join main > p { margin: 0 0 24px; color: var(--fg); font-size: 22px; font-weight: 400; line-height: 1.32; letter-spacing: -0.012em; text-wrap: balance; }
 body.join main form { display: flex; flex-direction: column; gap: 12px; border: 0; padding: 0; margin: 0; text-align: left; }
 body.join main form input { max-width: none; }
-body.join main form > p[role=alert] { order: 1; margin: -4px 0 0; color: var(--danger-text); font-size: 13px; line-height: 1.45; }
+body.join main form > p[role=alert] { order: 1; margin: -4px 0 0; color: var(--danger-text); font-size: 13px; line-height: 1.5; }
 body.join main form:has(> p[role=alert]) input { border-color: var(--danger-text); }
-body.join main form button { order: 2; width: 100%; min-height: 52px; margin: 0; border-radius: 14px; font-size: 17px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+body.join main form button { order: 2; width: 100%; min-height: 52px; margin: 0; border-radius: var(--radius-button); font-size: 17px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 body.join main form button:active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
-body.join .join-privacy { order: 3; margin: 0; color: var(--faint); font-size: 12.5px; font-weight: 400; line-height: 1.4; text-align: center; }
+body.join .join-privacy { order: 3; margin: 0; color: var(--faint); font-size: 12px; font-weight: 400; line-height: 1.45; text-align: center; }
 `;
 
 // One layout for the three screens before a guest is in. Without `details` it shows only a title.

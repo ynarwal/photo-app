@@ -4,7 +4,8 @@ import { WRAPPERS, parseWrapper } from "./layout";
 const THUMB_SIZE = 130;
 const MAX_THUMBS = 4;
 const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
-const BAND_FONT = "'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', Arial, sans-serif";
+const INK = "#1b1b1b";
+const MUTED = "#585858";
 
 export type EmailContent = {
   // The event's name, shown in the band. Sign-in has no event and shows the app name.
@@ -24,7 +25,7 @@ export type EmailContent = {
 };
 
 function paragraph(text: string): string {
-  return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#1b1b1b;">${escapeHtml(text)}</td></tr>`;
+  return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(text)}</td></tr>`;
 }
 
 function thumbRow(urls: string[]): string {
@@ -38,29 +39,29 @@ function thumbRow(urls: string[]): string {
   return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr>`;
 }
 
-function buttonRow(label: string, url: string, fill: string): string {
-  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:8px;background:${fill};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:700;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
-  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${fill}" style="border-radius:8px;">${link}</td></tr></table></td></tr>`;
+function buttonRow(label: string, url: string): string {
+  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:3px;background:${INK};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
+  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${INK}" style="border-radius:3px;">${link}</td></tr></table></td></tr>`;
 }
 
 export function emailHtml(content: EmailContent): string {
   const wrapper = WRAPPERS[parseWrapper(content.wrapper)];
   const name = escapeHtml(content.eventName ?? APP_NAME);
-  const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${BAND_FONT};font-size:22px;line-height:28px;font-weight:800;text-transform:uppercase;color:#ffffff;">${name}</td></tr>`;
+  const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:#ffffff;">${name}</td></tr>`;
   const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
   const rows = content.paragraphs.map(paragraph).join("");
   const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls) : "";
   const secondary = content.secondary
-    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#1b1b1b;">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${wrapper.fill};">${escapeHtml(content.secondary.label)}</a></td></tr>`
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${INK};text-decoration:underline;">${escapeHtml(content.secondary.label)}</a></td></tr>`
     : "";
   const code = content.code
-    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:#1b1b1b;">${escapeHtml(content.code.intro)}<br><span style="font-size:28px;line-height:40px;font-weight:700;letter-spacing:4px;">${escapeHtml(content.code.digits)}</span></td></tr>`
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(content.code.intro)}<br><span style="font-size:28px;line-height:40px;font-weight:700;letter-spacing:4px;">${escapeHtml(content.code.digits)}</span></td></tr>`
     : "";
   const unsubscribe = content.unsubscribeUrl
-    ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:#585858;">Unsubscribe</a>`
+    ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:${MUTED};">Unsubscribe</a>`
     : "";
-  const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:#585858;">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
-  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url, wrapper.fill)}${code}${secondary}${footer}</table>`;
+  const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
+  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url)}${code}${secondary}${footer}</table>`;
   const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f8f8f8;">${preheader}${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
 }
