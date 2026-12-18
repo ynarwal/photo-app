@@ -153,14 +153,17 @@ let activeAlbum = "";
 let gridAlbum = "";
 // Photos this page has shown, kept across tab switches so they never count as new.
 const seenIds = new Set<string>();
-// The newest photo the whole event's grid has shown, where new-photo checks start.
-let newestSeen = "";
 function rememberGrid(): void {
   for (const b of grid.querySelectorAll<HTMLElement>("button.open")) seenIds.add(b.dataset.id!);
-  const isWholeEventByNewest = gridAlbum === "" && SORT === "newest";
-  const newest = grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id;
-  if (isWholeEventByNewest && newest) newestSeen = newest;
 }
+// Where new-photo checks start: the newest photo the server last sent. Never the guest's own upload, or the checks
+// would skip photos that arrived just before it.
+let newestSeen = "";
+function startChecksAtNewest(): void {
+  const newest = grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id;
+  if (gridAlbum === "" && SORT === "newest" && newest) newestSeen = newest;
+}
+startChecksAtNewest();
 let uploadAlbum = "";
 function setUploadAlbum(id: string): void {
   uploadAlbum = id;
@@ -266,6 +269,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   }
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
+  startChecksAtNewest();
   renderDays();
   byId("chips").replaceWith(find(view, "#chips"));
   checkViewInputs(SORT, BY);
