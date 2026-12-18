@@ -48,7 +48,8 @@ describe("landing feature sections in Studio", () => {
     expect(LANDING_CSS).toMatch(/\.mini-sheet \{[^}]*border-radius: 28px 28px 0 0; background: var\(--raised\);/);
     expect(LANDING_CSS).toContain(".mini-grid .landed { outline: 3px solid var(--gold); outline-offset: -3px; }");
     expect(LANDING_CSS).toMatch(/\.landing \.slide-corner \{[^}]*border-top: 3px solid var\(--wrapper-cobalt\); border-radius: 8px; background: #1f1f1f;/);
-    expect(LANDING_CSS).toMatch(/\.landing \.tent \{[^}]*background: #ffffff; color: #1b1b1b; border-top: 6px solid var\(--wrapper-cobalt\);/);
+    expect(LANDING_CSS).toMatch(/\.landing \.tent \{[^}]*background: #ffffff; color: #1b1b1b;/);
+    expect(LANDING_CSS).toMatch(/\.landing \.tent::before \{[^}]*left: 33%; width: 34%;[^}]*background: var\(--wrapper-cobalt\);/);
   });
 
   it("makes the Paid mark a Studio badge", () => {

@@ -31,12 +31,12 @@ export const ORIGINALS = {
 export const SLIDESHOW = {
   title: "Put it on\nthe big screen",
   paid: true,
-  text: "Open the slideshow on any TV or projector at the venue. New photos appear as they arrive, with the QR code in the corner so the room can join.",
+  text: "Open the slideshow on a TV or projector and photos appear as guests add them. The code in the corner lets the whole room join.",
 };
 
 export const PRINT = {
   title: "Print it.\nPut it on the tables.",
-  text: "Print QR cards, table tents and a welcome sign from your event’s print kit, each with the event name, the code and the link typed out.",
+  text: "Every event has a print kit: a table tent, QR cards and a welcome sign with its own name and code.",
 };
 
 export const GUESTBOOK = {
