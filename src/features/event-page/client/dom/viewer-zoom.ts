@@ -1,16 +1,28 @@
-import type { Point } from "../_flight";
-import { doubleTapZoom, isDoubleTap, isSingleTap, needsFullSize, type PinchStart, panZoom, pinchZoom, shouldSnapBack, type Tap, type Zoom } from "../_zoom";
+import { fling, glide, type Motion, type Point, progressSpeed, type Sample, spring } from "../_flight";
+import { doubleTapZoom, type Frame, isDoubleTap, isSameZoom, isSingleTap, needsFullSize, type PinchStart, panZoom, pinchZoom, restingZoom, type Size, slideZoom, type Tap, type Zoom } from "../_zoom";
+import { timingOf } from "./motion";
 
 type ZoomHost = {
   stage: HTMLElement;
   full: HTMLImageElement;
+  reducedMotion: MediaQueryList;
   current(): HTMLElement | undefined;
+  photoSize(): Size;
   photoUrl(id: string): string;
   cancelDrag(): void;
 };
 
-export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHost) {
-  let zoom: Zoom = { scale: 1, x: 0, y: 0 };
+const WHOLE: Zoom = { scale: 1, x: 0, y: 0 };
+const STILL: Point = { x: 0, y: 0 };
+const zoomCss = (zoom: Zoom) => `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})`;
+
+export function setUpZoom({ stage, full, reducedMotion, current, photoSize, photoUrl, cancelDrag }: ZoomHost) {
+  let zoom = WHOLE;
+  let moving: Animation | null = null;
+  // The scale the photo settles at when the finger lifts. A finger that stops a moving photo doesn't change where its scale was heading.
+  let restingScale = 1;
+  let pinchMid = STILL;
+  let samples: Sample[] = [];
   let pinch: PinchStart | null = null;
   let panStart: { touch: Point; x: number; y: number } | null = null;
   let fullSizeFor = "";
@@ -18,22 +30,64 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
   let lastTap: Tap | null = null;
 
   function applyZoom() {
-    const isZoomed = zoom.scale > 1;
-    full.style.transform = isZoomed ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.scale})` : "";
-    stage.classList.toggle("zoomed", isZoomed);
+    full.style.transform = isSameZoom(zoom, WHOLE) ? "" : zoomCss(zoom);
+    stage.classList.toggle("zoomed", zoom.scale > 1);
     stage.dataset.zoom = String(zoom.scale);
   }
 
+  function stopMoving() {
+    moving?.cancel();
+    moving = null;
+  }
+
+  // The zoom changes at once and the animation plays over it, so the rest of the viewer only ever sees where the photo is going.
+  function moveTo(target: Zoom, motion: Motion) {
+    const from = zoomCss(zoom);
+    stopMoving();
+    zoom = target;
+    restingScale = target.scale;
+    applyZoom();
+    if (reducedMotion.matches) return;
+    moving = full.animate({ transform: [from, zoomCss(target)] }, timingOf(motion));
+  }
+
+  function catchPhoto() {
+    if (moving?.playState === "running") {
+      const shown = new DOMMatrixReadOnly(getComputedStyle(full).transform);
+      zoom = { scale: shown.a, x: shown.e, y: shown.f };
+      cancelDrag();
+    }
+    stopMoving();
+    applyZoom();
+  }
+
+  function letGo(velocity: Point) {
+    const bounds = frame();
+    const resting = restingZoom(zoom, restingScale, pinchMid, bounds);
+    const target = reducedMotion.matches ? resting : slideZoom(resting, velocity, bounds);
+    if (isSameZoom(zoom, target)) return;
+    const speed = progressSpeed(velocity, zoom, target);
+    const isSliding = isSameZoom(zoom, resting) && speed > 0;
+    moveTo(target, isSliding ? glide(speed) : spring(speed));
+  }
+
   function resetZoom() {
-    zoom = { scale: 1, x: 0, y: 0 };
+    stopMoving();
+    zoom = WHOLE;
+    restingScale = 1;
     pinch = null;
     panStart = null;
     fullSizeFor = "";
     applyZoom();
   }
 
-  function stageSize() {
-    return { width: stage.clientWidth, height: stage.clientHeight };
+  function frame(): Frame {
+    return { stage: { width: stage.clientWidth, height: stage.clientHeight }, photo: photoSize() };
+  }
+
+  function startPan(touch: Point) {
+    panStart = { touch, x: zoom.x, y: zoom.y };
+    samples = [];
   }
 
   function loadFullSize() {
@@ -44,7 +98,9 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
     loader.src = `${photoUrl(id)}/original`;
     loader.decode().then(
       () => {
-        if (current()?.dataset.id === id) full.src = loader.src;
+        if (current()?.dataset.id !== id) return;
+        full.decoding = "async";
+        full.src = loader.src;
       },
       () => {},
     );
@@ -66,9 +122,11 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
   stage.addEventListener(
     "touchstart",
     (e) => {
+      catchPhoto();
       if (e.touches.length === 2) {
         const [a, b] = touchPoints(e);
-        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: zoom.scale, x: zoom.x, y: zoom.y, mid: fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) };
+        pinchMid = fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), scale: zoom.scale, x: zoom.x, y: zoom.y, mid: pinchMid };
         panStart = null;
         cancelDrag();
         tapStart = null;
@@ -78,7 +136,8 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
       const isPanning = e.touches.length === 1 && zoom.scale > 1;
       const t = e.touches[0]!;
       tapStart = { x: t.clientX, y: t.clientY };
-      panStart = isPanning ? { touch: { x: t.clientX, y: t.clientY }, x: zoom.x, y: zoom.y } : null;
+      panStart = null;
+      if (isPanning) startPan(tapStart);
     },
     { passive: true },
   );
@@ -89,8 +148,9 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
       if (pinch && e.touches.length === 2) {
         e.preventDefault();
         const [a, b] = touchPoints(e);
-        const mid = fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-        zoom = pinchZoom(pinch, Math.hypot(a.x - b.x, a.y - b.y), mid, stageSize());
+        pinchMid = fromStageCentre({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        zoom = pinchZoom(pinch, Math.hypot(a.x - b.x, a.y - b.y), pinchMid, frame());
+        restingScale = zoom.scale;
         applyZoom();
         if (needsFullSize(zoom.scale)) loadFullSize();
         return;
@@ -98,7 +158,8 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
       if (!panStart || e.touches.length !== 1) return;
       e.preventDefault();
       const t = e.touches[0]!;
-      zoom = panZoom(zoom, panStart, { x: t.clientX, y: t.clientY }, stageSize());
+      samples.push({ x: t.clientX, y: t.clientY, t: e.timeStamp });
+      zoom = panZoom(zoom, panStart, { x: t.clientX, y: t.clientY }, frame());
       applyZoom();
     },
     { passive: false },
@@ -106,28 +167,37 @@ export function setUpZoom({ stage, full, current, photoUrl, cancelDrag }: ZoomHo
 
   function toggleZoomAt(p: Point) {
     if (zoom.scale > 1) {
-      resetZoom();
+      moveTo(WHOLE, spring(0));
       return;
     }
-    zoom = doubleTapZoom(fromStageCentre(p), stageSize());
-    applyZoom();
+    moveTo(doubleTapZoom(fromStageCentre(p), frame()), spring(0));
     loadFullSize();
   }
 
   function endTouch(e: TouchEvent) {
+    const t = e.changedTouches[0]!;
+    const [left] = e.touches;
+    const isPinchLeftWithOneFinger = pinch !== null && zoom.scale > 1;
+    const wasPanning = panStart !== null;
     pinch = null;
     panStart = null;
-    const t = e.changedTouches[0]!;
+    if (left && isPinchLeftWithOneFinger) {
+      startPan({ x: left.clientX, y: left.clientY });
+      return;
+    }
     const isTouchEnd = e.type === "touchend" && e.touches.length === 0;
     const isTap = isTouchEnd && isSingleTap(tapStart, { x: t.clientX, y: t.clientY });
     const previous = lastTap;
     tapStart = null;
     lastTap = null;
-    if (isTap) {
-      if (isDoubleTap(previous, { x: t.clientX, y: t.clientY }, e.timeStamp)) toggleZoomAt({ x: t.clientX, y: t.clientY });
-      else lastTap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+    if (isTap && isDoubleTap(previous, { x: t.clientX, y: t.clientY }, e.timeStamp)) {
+      toggleZoomAt({ x: t.clientX, y: t.clientY });
+      return;
     }
-    if (e.touches.length === 0 && shouldSnapBack(zoom.scale)) resetZoom();
+    if (isTap) lastTap = { x: t.clientX, y: t.clientY, at: e.timeStamp };
+    if (e.touches.length > 0) return;
+    const isFlung = wasPanning && isTouchEnd && !isTap;
+    letGo(isFlung ? fling([...samples, { x: t.clientX, y: t.clientY, t: e.timeStamp }]) : STILL);
   }
   stage.addEventListener("touchend", endTouch);
   stage.addEventListener("touchcancel", endTouch);

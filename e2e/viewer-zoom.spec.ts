@@ -112,3 +112,36 @@ test("pinching zooms a photo, loads the full size, stops swiping and resets on t
   expect(await page.locator("#full").getAttribute("src")).not.toBe(first);
   await expect(page.locator("#stage")).toHaveCSS("overflow-x", "auto");
 });
+
+test("a zoomed photo dragged too far springs back until its edge meets the screen's", async ({ browser, page }) => {
+  await openFirstPhoto(browser, page);
+  const box = (await page.locator("#stage").boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await doubleTap(page, x, y);
+  await expect(page.locator("#full")).toHaveCSS("transform", /^matrix\(2\.5,/);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: box.y + 100 }] });
+  for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: box.y + 100 + i * 45 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+
+  // The test photo is square, so it is as tall as the stage is wide.
+  const restingY = (box.width * 2.5 - box.height) / 2;
+  await expect.poll(() => page.locator("#full").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).f)).toBeCloseTo(restingY, 0);
+});
+
+test("swiping to a photo that has loaded never shows its blurred thumbnail", async ({ browser, page }) => {
+  await openFirstPhoto(browser, page);
+  await expect.poll(() => page.locator("#next-img").evaluate((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0)).toBe(true);
+  await page.locator("#slide-full").evaluate((slide) => {
+    new MutationObserver(() => {
+      if (slide.classList.contains("loading")) slide.setAttribute("data-was-blurred", "1");
+    }).observe(slide, { attributes: true, attributeFilter: ["class"] });
+  });
+
+  await page.locator("#stage").evaluate((el) => el.scrollBy({ left: el.clientWidth, behavior: "instant" }));
+  await expect(page.locator("#position")).toHaveText("2 of 2");
+  await expect(page.locator("#full")).toHaveAttribute("src", /\/display$/);
+  await expect(page.locator("#slide-full")).not.toHaveAttribute("data-was-blurred");
+});

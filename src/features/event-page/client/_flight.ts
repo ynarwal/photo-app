@@ -4,6 +4,7 @@
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; width: number; height: number };
 export type Sample = Point & { t: number };
+export type Motion = { easing: string; durationMs: number };
 export type Pose = { x: number; y: number; scale: number; insetX: number; insetY: number };
 
 const RESPONSE_S = 0.4;
@@ -87,13 +88,23 @@ export function springProgress(speed: number, ms: number): number {
 }
 
 // The spring as a CSS linear() easing, lasting until it is within SETTLED of the end.
-export function spring(speed: number): { easing: string; durationMs: number } {
+export function spring(speed: number): Motion {
   const clamped = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, speed));
   const sway = (DECAY_RATE - clamped) / RING_FREQUENCY;
   const durationMs = Math.ceil((1000 * Math.log(Math.hypot(1, sway) / SETTLED)) / DECAY_RATE);
+  return { easing: linearEasing((ms) => springProgress(clamped, ms), durationMs), durationMs };
+}
+
+// Slowing to a stop like a flicked list, starting at `speed` flight lengths per second.
+export function glide(speed: number): Motion {
+  const durationMs = Math.ceil((1000 * Math.log(1 / SETTLED)) / speed);
+  return { easing: linearEasing((ms) => 1 - Math.exp((-speed * ms) / 1000), durationMs), durationMs };
+}
+
+function linearEasing(progressAt: (ms: number) => number, durationMs: number): string {
   const steps = Math.ceil(durationMs / EASING_STEP_MS);
   const points: number[] = [];
-  for (let i = 0; i < steps; i++) points.push(Number(springProgress(clamped, (i * durationMs) / steps).toFixed(4)));
+  for (let i = 0; i < steps; i++) points.push(Number(progressAt((i * durationMs) / steps).toFixed(4)));
   points.push(1);
-  return { easing: `linear(${points.join(", ")})`, durationMs };
+  return `linear(${points.join(", ")})`;
 }
