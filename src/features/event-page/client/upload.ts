@@ -98,7 +98,7 @@ function showStatus(): void {
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const { saveUnsent, saveCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
+const { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
 
 function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
   const { tile, open, img, badge } = buildTile(file, album);
@@ -129,7 +129,7 @@ function fillPrepared(): void {
 
 async function makeCopies(item: Item): Promise<void> {
   try {
-    item.prepared = await prepare(item.file);
+    item.prepared = (await readCopies(item.id)) ?? (await prepare(item.file));
   } catch (err) {
     item.prepareFailure = err instanceof ConverterMissing ? "no converter" : "unreadable";
     item.tile.classList.add("no-preview");
