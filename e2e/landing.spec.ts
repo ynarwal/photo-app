@@ -37,15 +37,17 @@ test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ pa
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
 });
 
-test("a group chat comparison lists three plain claims and no table", async ({ page }) => {
+test("a question compares the app with a group chat in three plain claims", async ({ page }) => {
   await page.goto("/");
-  const section = page.locator("section.chat");
-  await expect(section.getByRole("heading", { name: "Better than a group chat" })).toBeVisible();
-  await expect(section.locator("li")).toHaveCount(3);
-  await expect(section).toContainText("shrink photos");
-  await expect(section).toContainText("phone number");
-  await expect(section).toContainText("zip");
-  await expect(section.locator("table")).toHaveCount(0);
+  const question = page.locator("section.faq details", { hasText: "Isn’t a group chat enough?" });
+  await expect(question).toHaveCount(1);
+  await question.locator("summary").click();
+  await expect(question.locator("p")).toBeVisible();
+  await expect(question).toContainText("shrink photos");
+  await expect(question).toContainText("phone number");
+  await expect(question).toContainText("every photo is in one grid");
+  await expect(page.locator("section.faq")).toContainText("every photo in one zip");
+  await expect(page.locator("section.chat")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -72,18 +74,26 @@ test("the steps section shows three phone screens that fit a 360px screen", asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("eight flush tiles cover the small things and the old bullet lists are gone", async ({ page }) => {
+test("the questions open on what the small-things tiles used to say, and the tiles and old lists are gone", async ({ page }) => {
   await page.goto("/");
-  const tiles = page.locator(".tile-grid > .tile");
-  await expect(tiles).toHaveCount(8);
-  for (const title of ["Bad signal?", "Find the photos", "Approve photos", "See it on"]) {
-    await expect(page.locator(".tile h3", { hasText: title })).toBeVisible();
+  const questions = page.locator("section.faq details");
+  const facts = [
+    ["What if the wifi is bad at the venue?", "try again when the signal comes back"],
+    ["Can guests find photos they’re in?", "sees every photo they appear in"],
+    ["Can I approve photos first?", "nothing appears until you’ve seen it"],
+    ["Do I get the original files?", "every photo in one zip"],
+    ["Who can see the photos?", "make it invite-only"],
+    ["Can I set it up before the day?", "a last call for the MC"],
+    ["Can I set it up before the day?", "photos land in their own album"],
+    ["Do guests need an app?", "nothing you do is saved"],
+  ] as const;
+  for (const [question, fact] of facts) {
+    const row = questions.filter({ hasText: question });
+    if (!(await row.evaluate((el: HTMLDetailsElement) => el.open))) await row.locator("summary").click();
+    await expect(row.getByText(fact)).toBeVisible();
   }
-  for (let i = 0; i < 8; i++) {
-    await expect(tiles.nth(i).locator("h3")).toBeVisible();
-    await expect(tiles.nth(i).locator(":scope > p")).toHaveCount(1);
-  }
-  await expect(page.getByRole("link", { name: "See it on your phone" })).toHaveAttribute("href", "/demo");
+  await expect(page.locator(".tile-grid, .tile")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See the sample first" })).toHaveAttribute("href", "/demo");
   await expect(page.getByRole("heading", { name: "What guests get" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "What hosts get" })).toHaveCount(0);
   await expect(page.locator(".gets")).toHaveCount(0);
@@ -110,7 +120,8 @@ test("a table tent for the sample event shows its name, QR code and link", async
   await expect(tent.getByRole("heading", { name: "Maya & Theo’s wedding" })).toBeVisible();
   await expect(tent.locator(".tent-qr svg")).toBeVisible();
   await expect(tent.locator(".tent-how")).toHaveText("Scan to add your photos, no app needed");
-  await expect(tent.locator(".tent-url")).toContainText("/e/demo");
+  await expect(tent.locator(".tent-url")).toContainText("/demo");
+  await expect(tent.locator(".tent-url")).not.toContainText("/e/demo");
   const box = (await tent.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(360);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -371,4 +382,29 @@ test("the price list shows every tier with its price and fits the phone", async 
   await expect(rows).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
   await expect(section).toContainText("Just looking never counts.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("every section follows the kind of event chosen at the top", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Trip" }).check();
+  const names = page.locator('main [data-say="name"]');
+  await expect(names.first()).toHaveText("Lisbon trip");
+  for (const name of await names.all()) await expect(name).toHaveText("Lisbon trip");
+  await page.locator("section.print").scrollIntoViewIfNeeded();
+  await expect(page.locator(".tent h3")).toHaveText("Lisbon trip");
+  await expect(page.locator(".tent-url")).toContainText("/demo?kind=trip");
+  for (const place of await page.locator("[data-code] img").all()) await expect(place).toHaveAttribute("src", "/e/demo/trip/qr.svg");
+  for (const link of await page.locator('a[href^="/demo"]').all()) await expect(link).toHaveAttribute("href", "/demo?kind=trip");
+  for (const photo of await page.locator("img[data-photo]").all()) await expect(photo).toHaveAttribute("src", /^\/e\/demo\/trip\/photos\//);
+  await expect(page.locator(".access .counter")).toHaveText("008");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the sticky bar steps aside for the button that creates the visitor's own event", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("section.access").scrollIntoViewIfNeeded();
+  await page.locator(".tent-create").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(page.locator(".sticky-bar")).toBeHidden();
+  await page.locator("section.faq").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await expect(page.locator(".sticky-bar")).toBeVisible();
 });
