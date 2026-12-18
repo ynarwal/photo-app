@@ -64,7 +64,7 @@ describe("the four kinds of sample event", () => {
     expect([...zip.matchAll(/PK\x03\x04/g)]).toHaveLength(8);
   });
 
-  it("draws every new photo and prefers a real one from the bucket", async () => {
+  it("draws every new photo and prefers a real one from the bucket while on the trial", async () => {
     for (const kind of NEW_KINDS) {
       for (const photo of SAMPLES[kind].photos) {
         const drawn = await get(`/e/demo/${kind}/photos/${photo.id}/thumb`);
@@ -73,7 +73,7 @@ describe("the four kinds of sample event", () => {
       }
       const first = SAMPLES[kind].photos[0];
       await env.PHOTOS.put(`demo/${first.id}/thumb`, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
-      const real = await get(`/e/demo/${kind}/photos/${first.id}/thumb`);
+      const real = await get(`/e/demo/${kind}/photos/${first.id}/thumb`, { headers: { cookie: "sample_photos=real" } });
       expect(real.headers.get("content-type")).toBe("image/jpeg");
       expect([...new Uint8Array(await real.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff, 0xd9]);
     }

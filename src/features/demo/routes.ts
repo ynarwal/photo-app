@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { getCookie } from "../../core/event";
 import type { AppEnv, EventPageParts } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { SHARE_ORIGIN, notFound, qrSvg } from "../../core/html";
@@ -14,6 +15,9 @@ import { DEMO_GUEST, demoDocument, demoPath, sampleToken } from "./views";
 const DEMO_PATH_PREFIX = "/e/demo";
 const KIND_PATTERN = /^\/(birthday|trip|work)(?=\/)/;
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
+const SAMPLE_PHOTOS_PATTERN = /^\/sample-photos\/(real|drawn)$/;
+const SAMPLE_PHOTOS_COOKIE = "sample_photos";
+const SAMPLE_PHOTOS_COOKIE_TTL_S = 90 * 24 * 60 * 60;
 const SVG_HEADERS = {
   "content-type": "image/svg+xml",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'",
@@ -37,8 +41,26 @@ async function demoPage(request: Request, env: Env, parts: EventPageParts[]): Pr
   return demoDocument({ kind, sort, by, mine, isSignedIn, css: partsCss(parts) });
 }
 
+// Uploaded sample photos are on trial: only a browser that opened /e/demo/sample-photos/real sees them.
+function seesRealPhotos(request: Request): boolean {
+  return getCookie(request, SAMPLE_PHOTOS_COOKIE) === "real";
+}
+
+function chooseSamplePhotos(choice: string): Response {
+  const maxAge = choice === "real" ? SAMPLE_PHOTOS_COOKIE_TTL_S : 0;
+  return new Response(null, {
+    status: 303,
+    headers: {
+      location: "/",
+      "set-cookie": `${SAMPLE_PHOTOS_COOKIE}=${choice}; Path=${DEMO_PATH_PREFIX}; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`,
+      "clear-site-data": '"cache"',
+      "cache-control": "no-store",
+    },
+  });
+}
+
 async function photoFile(request: Request, env: Env, photo: SamplePhoto, kind: PhotoKind, download: boolean): Promise<Response> {
-  const real = await findUploadedSample(env, request, photo.id, kind);
+  const real = seesRealPhotos(request) ? await findUploadedSample(env, request, photo.id, kind) : null;
   if (real) {
     const headers: Record<string, string> = {
       "content-type": "image/jpeg",
@@ -96,6 +118,8 @@ async function demoRoute(request: Request, env: Env): Promise<Response> {
   const rest = path.replace(KIND_PATTERN, "");
   const method = request.method;
   if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: demoPath(kind) } });
+  const samplePhotos = SAMPLE_PHOTOS_PATTERN.exec(path)?.[1];
+  if (samplePhotos && method === "GET") return chooseSamplePhotos(samplePhotos);
   if (rest === "/slideshow" && method === "GET") return sampleSlideshow(kind);
   if (rest === "/qr.svg" && method === "GET") return new Response(qrSvg(`${SHARE_ORIGIN}${demoPath(kind)}`), { headers: SVG_HEADERS });
   if (rest === "/photos.zip" && method === "GET") return zipResponse(kind, url.searchParams.get("ids"));
