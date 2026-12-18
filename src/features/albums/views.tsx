@@ -9,7 +9,7 @@ export const PEOPLE_AT_FIRST = 12;
 export const ALBUMS_CSS = `
 #albums { display: none; }
 body.albums-open #albums { display: block; max-width: calc(var(--photos) + 2 * var(--space-md)); margin: 0 auto; padding: 0 var(--space-md) var(--space-xl); }
-body.albums-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome, .event-cover) { display: none; }
+body.albums-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome) { display: none; }
 #albums .shelf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 44px; }
 #albums h2 { margin: 0; font: 600 20px/1.25 var(--font); }
 #albums .shelf-head button { width: auto; margin: 0; }

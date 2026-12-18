@@ -31,7 +31,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure")).toHaveCount(1);
-  await expect(page.locator(".event-cover")).toHaveCount(0);
+  await expect(page.locator("#cover-open")).toHaveCount(0);
 
   await host.reload();
   await host.getByRole("button", { name: /^Welcome note/ }).click();
@@ -42,7 +42,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
   await page.reload();
-  await expect(page.locator(".event-cover")).toBeVisible();
+  await expect(page.locator("#cover-open")).toBeVisible();
   await expect(page.locator(".welcome")).toContainText("Thanks for coming!");
   await expect(page.locator(".welcome br")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "From Maya & Theo" })).toBeVisible();
@@ -79,36 +79,38 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await expect(host.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
 
   await page.reload();
-  await expect(page.locator(".event-cover")).toBeVisible();
-  const cover = await page.locator(".event-cover").boundingBox();
-  expect(cover!.width / cover!.height).toBeCloseTo(4 / 3, 1);
-  expect(cover!.x).toBe(0);
-  expect(cover!.width).toBe(page.viewportSize()!.width);
+  await expect(page.locator("#cover-open")).toBeVisible();
+  const cover = await page.locator("#cover-open").boundingBox();
+  const name = await page.locator("#top h1").boundingBox();
+  expect(cover!.width).toBe(40);
+  expect(cover!.height).toBe(40);
+  expect(cover!.x + cover!.width).toBeLessThan(name!.x);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
-  // Under a cover the note is one full-width line above the photos, so they stay in the top 60%.
   const note = await page.locator("#welcome").boundingBox();
   expect(note!.y).toBeLessThanOrEqual(705 * 0.6);
   expect(note!.width).toBe(page.viewportSize()!.width);
-  expect(note!.height).toBeLessThan(80);
   const below = await page.locator("#grid figure").first().boundingBox();
   expect(below!.y).toBeGreaterThanOrEqual(note!.y + note!.height);
   expect(below!.y).toBeLessThanOrEqual(705 * 0.6);
-  for (const name of ["Read", "Got it"]) {
-    const button = await page.locator("#welcome").getByRole("button", { name }).boundingBox();
-    expect(button!.height).toBeGreaterThanOrEqual(44);
-  }
+  const gotIt = await page.locator("#welcome").getByRole("button", { name: "Got it" }).boundingBox();
+  expect(gotIt!.height).toBeGreaterThanOrEqual(44);
 
-  await page.locator("#welcome").getByRole("button", { name: "Read" }).click();
-  await expect(page.locator("#welcome").getByRole("button", { name: "Read" })).toHaveCount(0);
+  const tabsTop = async () => (await page.locator("#tabs").boundingBox())!.y;
+  const tabsOnAllPhotos = await tabsTop();
+  await page.getByRole("button", { name: "Albums" }).click();
+  await expect(page.locator("#grid")).toBeHidden();
+  expect(await tabsTop()).toBe(tabsOnAllPhotos);
+  await expect(page.locator("#cover-open")).toBeVisible();
+  await page.getByRole("button", { name: "All photos" }).click();
+  await expect(page.locator("#grid figure")).toHaveCount(1);
   await expect(page.locator("#welcome-from")).toBeVisible();
-  expect((await page.locator("#welcome").boundingBox())!.height).toBeGreaterThan(note!.height);
 
   await expect(page.locator("#welcome")).toHaveAttribute("aria-labelledby", "welcome-from");
   await page.locator("#welcome").getByRole("button", { name: "Got it" }).click();
   await expect(page.locator(".welcome")).toBeHidden();
   await page.reload();
   await expect(page.locator(".welcome")).toBeHidden();
-  await expect(page.locator(".event-cover")).toBeVisible();
+  await expect(page.locator("#cover-open")).toBeVisible();
   const row = await page.locator("#grid figure").first().boundingBox();
   expect(row!.y).toBeLessThanOrEqual(705 * 0.6);
 });
@@ -152,13 +154,13 @@ test("the host event page shows one small cover preview and picks a cover from a
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(1);
 
   await page.reload();
-  await expect(page.locator(".event-cover")).toBeVisible();
+  await expect(page.locator("#cover-open")).toBeVisible();
 
   await host.locator("#cover-change").click();
   await host.getByRole("button", { name: "No cover" }).click();
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
   await page.reload();
-  await expect(page.locator(".event-cover")).toHaveCount(0);
+  await expect(page.locator("#cover-open")).toHaveCount(0);
 });
 
 test("closing the welcome note with unsaved text asks before discarding", async ({ browser }) => {

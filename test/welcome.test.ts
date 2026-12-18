@@ -36,6 +36,7 @@ const save = (eventId: number, cookie: string, fields: Record<string, string>) =
   });
 
 const guestPage = async (token: string) => textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Bob" } }));
+const joinPage = async (token: string) => textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`));
 
 describe("cover photo list", () => {
   it("pages the host's own approved photos and refuses others", async () => {
@@ -65,29 +66,32 @@ describe("cover photo and welcome note", () => {
   it("shows the cover and an escaped note with line breaks to guests", async () => {
     const token = "c1".repeat(16);
     const { eventId, photo, host } = await setup(token);
-    expect(await guestPage(token)).not.toContain('<img class="event-cover"');
+    const withoutCover = await guestPage(token);
+    expect(withoutCover).not.toContain('id="cover-open"');
+    expect(withoutCover).not.toContain('id="cover-view"');
     expect((await save(eventId, host, { note: "Hi <b>all</b>\nAdd photos", cover: photo })).status).toBe(303);
     const page = await guestPage(token);
-    expect(page).toContain(`<img class="event-cover" src="/e/${token}/photos/${photo}/display"`);
-    expect(page).toMatch(/<img class="event-cover"[^>]*fetchpriority="high"/);
+    expect(page).toContain(`aria-label="Open the cover photo"><img src="/e/${token}/photos/${photo}/thumb"`);
+    expect(page).toMatch(new RegExp(`<dialog id="cover-view"[^>]*>.*<img src="/e/${token}/photos/${photo}/display"[^>]*loading="lazy"`, "s"));
     expect(page).toContain("Hi &#60;b&#62;all&#60;/b&#62;<br>Add photos");
   });
 
-  it("puts the cover right after the band with nothing over it and the note unboxed", async () => {
+  it("puts the cover in the header beside the name, never as a banner over the photos, and the note unboxed", async () => {
     const token = "c7".repeat(16);
     const { eventId, photo, host } = await setup(token);
     await save(eventId, host, { note: "Hello", cover: photo });
     const page = await guestPage(token);
-    const afterBand = page.slice(page.indexOf("</header>") + "</header>".length);
-    expect(afterBand.startsWith('<img class="event-cover"')).toBe(true);
-    expect(afterBand).toContain('/display"');
+    const band = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+    expect(band.indexOf('id="cover-open"')).toBeGreaterThan(0);
+    expect(band.indexOf('id="cover-open"')).toBeLessThan(band.indexOf("<h1"));
+    expect(page).not.toContain('<img class="event-cover"');
     expect(page).not.toMatch(/class="[^"]*(cover-overlay|overlay)[^"]*"/);
     const welcomeRule = page.match(/\.welcome \{[^}]*\}/)![0];
     expect(welcomeRule).not.toContain("border");
-    const coverRule = page.match(/body\.event > \.event-cover \{[^}]*\}/)![0];
+    const coverRule = (await joinPage(token)).match(/body\.event > \.event-cover \{[^}]*\}/)![0];
     expect(coverRule).toContain("border-radius: 0");
     expect(coverRule).toContain("aspect-ratio: 4 / 3");
-    expect(page).toContain("min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; }");
+    expect(await joinPage(token)).toContain("min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; }");
   });
 
   it("shows the host a character count out of 280 under the note", async () => {
