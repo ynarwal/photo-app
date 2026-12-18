@@ -19,7 +19,8 @@ import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
 import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
-import { showToast } from "../../../client/dom/toast";
+import { linkedPhotoId } from "./_photo-link";
+import { hideToast, showToast } from "../../../client/dom/toast";
 
 type PageConfig = {
   token: string;
@@ -99,7 +100,8 @@ if (welcomeCard) {
 const SHUTTER_HINT_MS = 5000;
 const shutterHintKey = "shutter-hint-seen-" + TOKEN;
 const hasPhotosOnPage = document.querySelector("#grid figure") !== null;
-const isHintDue = config.canHintShutter && hasPhotosOnPage && !localStorage.getItem(shutterHintKey);
+const isOpeningPhoto = linkedPhotoId(location.hash) !== null;
+const isHintDue = config.canHintShutter && hasPhotosOnPage && !isOpeningPhoto && !localStorage.getItem(shutterHintKey);
 if (isHintDue) {
   const hint = byId("shutter-hint");
   localStorage.setItem(shutterHintKey, "1");
@@ -674,6 +676,7 @@ window.viewerHost = {
   guest: () => GUEST,
   askName,
   showToast,
+  hideToast,
   unloaded: () => unloaded,
   activeAlbum: () => activeAlbum,
   loadMore,

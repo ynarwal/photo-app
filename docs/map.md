@@ -153,9 +153,14 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/features/event-page/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
+- `src/features/event-page/client/_photo-announcement.ts`: what a screen reader hears about the open photo, and how long to wait before saying it.
+- `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
+- `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls stay on screen.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
 - `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, pan clamping and what a double-tap does.
+- `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
+- `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it, showing it again, and the arrow keys.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
 - `src/features/event-page/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
