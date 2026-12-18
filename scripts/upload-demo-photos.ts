@@ -3,7 +3,7 @@
 // Uploads real photographs for the sample event and landing page to demo/<sample id>/ in R2.
 // Only use photos you have the right to publish: your own, or CC0.
 //
-// The folder has one folder per kind of event (wedding, birthday, trip, work), each holding 01.jpg, 02.jpg, ...
+// The folder has one folder per kind of event (wedding, race and so on), each holding 01.jpg, 02.jpg, ...
 // in the order of that kind's photos in src/features/demo/sample-kinds.ts. Kinds without a folder are skipped.
 // The script makes the sizes with macOS's `sips`, or uses 01-thumb.jpg and 01-display.jpg when they are there.
 import { execFileSync } from "node:child_process";

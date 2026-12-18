@@ -45,7 +45,7 @@ describe("the kind of event the demos show", () => {
     expect(parseSampleKind("<b>")).toBe("wedding");
   });
 
-  it("has its own name, colour and code, and four photos that fill a wide screen", () => {
+  it("has its own name and code, shares out every band colour, and has four photos that fill a wide screen", () => {
     const samples = SAMPLE_KINDS.map(landingSample);
     expect(samples.map((sample) => sample.kind)).toEqual([...SAMPLE_KINDS]);
     for (const sample of samples) {
@@ -56,8 +56,8 @@ describe("the kind of event the demos show", () => {
       for (const src of toSend) expect(SAMPLES[sample.kind].photos.find((photo) => src.endsWith(photo.id))?.portrait).toBe(false);
       expect(photoCount + 3).toBe(SAMPLES[sample.kind].photos.length);
     }
-    expect(new Set(samples.map((sample) => sample.qr)).size).toBe(4);
-    expect(new Set(SAMPLE_KINDS.map((kind) => WRAPPERS[SAMPLES[kind].wrapper].fill)).size).toBe(4);
+    expect(new Set(samples.map((sample) => sample.qr)).size).toBe(SAMPLE_KINDS.length);
+    expect(new Set(SAMPLE_KINDS.map((kind) => WRAPPERS[SAMPLES[kind].wrapper].fill)).size).toBe(Object.keys(WRAPPERS).length);
   });
 
   it("changes to a code that opens the same sample as the one on the page", async () => {

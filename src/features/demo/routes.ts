@@ -8,12 +8,12 @@ import { COMMENT_MAX } from "../photo-actions";
 import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
 import { findUploadedSample, type PhotoKind } from "./queries";
-import { SAMPLES, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
+import { SAMPLES, SAMPLE_KINDS, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
 import { samplePhotoSvg } from "./sample-photos";
 import { DEMO_GUEST, demoDocument, demoPath, sampleToken } from "./views";
 
 const DEMO_PATH_PREFIX = "/e/demo";
-const KIND_PATTERN = /^\/(birthday|trip|work)(?=\/)/;
+const KIND_PATTERN = new RegExp(`^/(${SAMPLE_KINDS.filter((kind) => kind !== "wedding").join("|")})(?=/)`);
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
 const SAMPLE_PHOTOS_PATTERN = /^\/sample-photos\/(real|drawn)$/;
 const SAMPLE_PHOTOS_COOKIE = "sample_photos";

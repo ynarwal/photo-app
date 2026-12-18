@@ -17,12 +17,12 @@ function switcherOn(page: string): string {
 }
 
 describe("landing hero tabs", () => {
-  it("offers Wedding first and selected, then Birthday, Trip and Work, with a field to type another, hidden until script runs", () => {
+  it("offers Wedding first and selected, then the six other kinds, with a field to type another, hidden until script runs", () => {
     const page = landingPage(false);
     const tabs = switcherOn(page);
     expect(page).toContain('<div class="hero-kinds" data-needs-script hidden>\n<div class="hero-tabs" role="radiogroup" aria-label="Kind of event">');
     expect(tabs).toContain(`type="text" maxlength="${LONGEST_SPELLING}" placeholder="or type yours" aria-label="Type your own event"`);
-    expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(["Wedding", "Birthday", "Trip", "Work"]);
+    expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(["Wedding", "Birthday", "Race", "Conference", "Trip", "Work", "Street party"]);
     expect(tabs.match(/ checked/g)).toHaveLength(1);
     expect(tabs).toContain('value="wedding" autocomplete="off" checked');
     const samples = samplesOn(page);

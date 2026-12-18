@@ -17,6 +17,9 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .scan { display: none; }
 .landing[data-kind="birthday"] { --wrapper-cobalt: #6d2f7a; --wrapper-cobalt-deep: #4f1f59; }
 .landing[data-kind="trip"] { --wrapper-cobalt: #b4532a; --wrapper-cobalt-deep: #8a3d1d; }
+.landing[data-kind="race"] { --wrapper-cobalt: #c2335f; --wrapper-cobalt-deep: #8f2347; }
+.landing[data-kind="conference"] { --wrapper-cobalt: #2b2f38; --wrapper-cobalt-deep: #14161b; }
+.landing[data-kind="street"] { --wrapper-cobalt: #1f4fd8; --wrapper-cobalt-deep: #163a9e; }
 .landing[data-kind="work"] { --wrapper-cobalt: #1f6b4a; --wrapper-cobalt-deep: #14503a; }
 .landing .hero-play { --tall: 100vh; --wide: 35rem; min-width: 0; padding: var(--space-md) var(--pad) 0; }
 @supports (height: 1svh) { .landing .hero-play { --tall: 100svh; } }
@@ -36,7 +39,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .table { --unit: calc(100cqw / 110); --full: calc(20 * var(--unit)); position: relative; width: 100%; max-width: var(--wide); aspect-ratio: 110 / 100; margin: var(--space-xs) auto 0; container-type: inline-size; isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .landing .sketches { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--faint); stroke-width: 0.28; stroke-linecap: round; pointer-events: none; }
 .landing .sketches g { opacity: 0; transition: opacity var(--dur-base) var(--ease); }
-.landing [data-shape="wedding"] .sketch-wedding, .landing [data-shape="birthday"] .sketch-birthday, .landing [data-shape="trip"] .sketch-trip, .landing [data-shape="work"] .sketch-work { opacity: 1; }
+.landing [data-shape="wedding"] .sketch-wedding, .landing [data-shape="birthday"] .sketch-birthday, .landing [data-shape="race"] .sketch-race, .landing [data-shape="conference"] .sketch-conference, .landing [data-shape="street"] .sketch-street, .landing [data-shape="trip"] .sketch-trip, .landing [data-shape="work"] .sketch-work { opacity: 1; }
 .landing .table :is(.snap, #add) { --unit: calc(100cqw / 110); --full: calc(20 * var(--unit)); position: absolute; left: calc(var(--full) / -2); top: calc(var(--full) / -2); width: var(--full); height: var(--full); transform: translate(calc(var(--x) * var(--unit)), calc(var(--y) * var(--unit))) rotate(calc(var(--turn) * 1deg)) scale(calc(var(--size) / 20 * var(--squash)), calc(var(--size) / 20)); }
 .landing .snap { padding: calc(0.7 * var(--unit)); background: var(--print-white); box-shadow: var(--shadow-1); cursor: pointer; }
 .landing .snap > span { display: block; width: 100%; height: 100%; overflow: hidden; }

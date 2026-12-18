@@ -4,13 +4,13 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_KINDS, SAMPLE_PHOTOS, SAMPLES, parseSampleKind } from "../src/features/demo";
 import { samplePhotoSvg } from "../src/features/demo/sample-photos";
 
-const NEW_KINDS = ["birthday", "trip", "work"] as const;
+const NEW_KINDS = ["birthday", "race", "conference", "trip", "work", "street"] as const;
 
 function get(path: string, init?: RequestInit) {
   return exports.default.fetch(`https://example.com${path}`, { redirect: "manual", ...init });
 }
 
-describe("the four kinds of sample event", () => {
+describe("the seven kinds of sample event", () => {
   it("reads a kind from the address and falls back to the wedding", () => {
     for (const kind of SAMPLE_KINDS) expect(parseSampleKind(kind)).toBe(kind);
     for (const unknown of ["", "Trip", "funeral", null, undefined]) expect(parseSampleKind(unknown)).toBe("wedding");
