@@ -1,4 +1,5 @@
 import { commentInitials, keyboardOffset, recentTime } from "../../../../core/comment-format";
+import { withPosted } from "../_comment-list";
 
 type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
 
@@ -30,6 +31,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   const commentInput = byId<HTMLInputElement>("comment-input");
 
   const commentCache = new Map<string, Comment[]>();
+  const postedBeforeLoad = new Map<string, Comment[]>();
   const commentsUrl = (id: string) => `${photoUrl(id)}/comments`;
 
   function showCommentCount(n: number) {
@@ -48,7 +50,8 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     if (!commentCache.has(id)) {
       const res = await fetch(commentsUrl(id));
       if (!res.ok) return;
-      commentCache.set(id, ((await res.json()) as { comments: Comment[] }).comments);
+      const loaded = ((await res.json()) as { comments: Comment[] }).comments;
+      if (!commentCache.has(id)) commentCache.set(id, withPosted(loaded, postedBeforeLoad.get(id) ?? []));
     }
     if (current()!.dataset.id !== id) return;
     const comments = commentCache.get(id)!;
@@ -213,7 +216,9 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     commentInput.value = "";
     updateCommentCount();
     const posted = (await res.json()) as Comment;
-    commentCache.get(id)?.push(posted);
+    const loaded = commentCache.get(id);
+    if (loaded) loaded.push(posted);
+    else postedBeforeLoad.set(id, [...(postedBeforeLoad.get(id) ?? []), posted]);
     if (current()!.dataset.id === id) {
       commentsBox.append(commentRow(id, posted));
       setCommentCount(commentsBox.children.length);
