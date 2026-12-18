@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { exports } from "cloudflare:workers";
+import { CHALLENGE_STRIP_CSS } from "../src/features/challenges/views";
 import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
+import { FACES_CSS } from "../src/features/faces/views";
+import { GUESTBOOK_CSS } from "../src/features/guestbook/views";
 import { SHARED_CSS } from "../src/pages/styles";
 
 it("sinks the tabs in a round track and marks the raised key with a live dot", () => {
@@ -88,4 +91,38 @@ it("opens comments on the sheet glide, fades them for reduced motion and tucks P
 it("asks before deleting with a Title and a tinted danger button", () => {
   expect(SHARED_CSS).toContain("#delete-title { margin: 0 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }");
   expect(SHARED_CSS).toContain("#delete-sheet .danger { background: color-mix(in srgb, var(--void-red) 12%, transparent); color: var(--void-red); border-color: transparent; }");
+});
+
+function ruleFor(css: string, selector: string): string {
+  const rule = css.split("\n").find((line) => line.startsWith(`${selector} {`));
+  if (!rule) throw new Error(`no rule for ${selector}`);
+  return rule;
+}
+
+it("marks a recording with the danger colour, since gold and live have their own jobs", () => {
+  expect(ruleFor(GUESTBOOK_CSS, "#gb-timer .dot")).toContain("background: var(--danger-text);");
+});
+
+it("sets the guestbook's times and lengths in mono on Surface 1 cards that fit a narrow phone", () => {
+  expect(ruleFor(GUESTBOOK_CSS, "#gb-list")).toContain("grid-template-columns: minmax(0, 1fr);");
+  expect(ruleFor(GUESTBOOK_CSS, "#gb-list li")).toContain("border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); color: var(--fg);");
+  expect(ruleFor(GUESTBOOK_CSS, "#gb-list time")).toContain("font: 500 12px/1.4 var(--mono);");
+  expect(ruleFor(GUESTBOOK_CSS, "#gb-timer")).toContain("font: 500 30px/1 var(--mono);");
+  expect(GUESTBOOK_CSS).not.toContain("--font-counter");
+});
+
+it("draws challenges as raised cards in the app's own font, with an ink mark once done", () => {
+  const card = ruleFor(CHALLENGE_STRIP_CSS, "#challenges .challenge");
+  expect(card).toContain("box-shadow: var(--shadow-key); color: var(--fg); border: 1px solid var(--hairline); border-radius: var(--radius-control); font: 600 14px/1.25 var(--font);");
+  expect(card).not.toContain("system-ui");
+  expect(ruleFor(CHALLENGE_STRIP_CSS, "#challenges .done .mark")).toContain("background: var(--accent); color: var(--accent-fg);");
+});
+
+it("keeps the photos I'm in hint readable in Ink 2 instead of faded", () => {
+  expect(ruleFor(FACES_CSS, "#optin-row small")).toContain("color: var(--muted); font: 400 13px/1.5 var(--font); opacity: 1;");
+});
+
+it("keeps the band colour out of the guestbook and the challenge strip", () => {
+  expect(GUESTBOOK_CSS).not.toContain("--wrapper-cobalt");
+  expect(CHALLENGE_STRIP_CSS).not.toContain("--wrapper-cobalt");
 });

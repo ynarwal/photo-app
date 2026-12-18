@@ -45,7 +45,7 @@ button.open:active img { filter: brightness(0.8); }
 #stage #full { opacity: 1; }
 #stage .loading #full { opacity: 0; }
 #top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
-#top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--fg); text-decoration: none; }
+#top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--fg); text-decoration: none; }
 #upload-announce { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #unsent-img { display: block; width: 100%; max-height: 50vh; object-fit: contain; border-radius: var(--radius-control); }
 #unsent-reason { margin: var(--space-sm) 0 0; color: var(--fg); }
@@ -248,20 +248,12 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
   #viewer .pill .label { display: inline; order: 2; }
 }
 #comment-form { position: relative; display: flex; align-items: center; gap: 8px; padding: var(--space-sm) var(--space-md); }
-#comment-form input { flex: 1; min-width: 0; min-height: 44px; height: 52px; margin: 0; padding: 0 76px 0 18px; border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); font: 400 16px/1.25 var(--font); }
+#comment-form input { flex: 1; min-width: 0; min-height: 44px; max-width: none; height: 52px; margin: 0; padding: 0 76px 0 18px; border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); font: 400 16px/1.25 var(--font); }
 #comment-form:has(#comment-chars:not([hidden])) input { padding-right: 112px; }
 #comment-form #comment-chars { position: absolute; right: calc(var(--space-md) + 76px); font: 500 12px/1 var(--mono); color: var(--muted); }
 #comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--fg); border: 2px solid transparent; background-clip: padding-box; color: var(--body-black); min-width: 44px; padding: 0 14px; border-radius: var(--radius-pill); font: 600 14px/1 var(--font); position: absolute; right: calc(var(--space-md) + 4px); }
 #viewer a.pill { text-decoration: none; }
 #viewer #delete { color: var(--void-red); border-color: var(--void-red); }
-#selectbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: normal; white-space: nowrap; padding: 8px max(var(--space-md), calc((100% - var(--column)) / 2)) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
-#selectbar[hidden] { display: none; }
-#selectbar span { flex-basis: 100%; text-align: center; font: 600 13px/18px var(--font); font-variant-numeric: tabular-nums; }
-#selectbar button { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; }
-#selectbar button.icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; }
-#selectbar button.icon svg { width: 22px; height: 22px; }
-#selectbar button.busy::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
-@media (prefers-reduced-motion: reduce) { #selectbar button.busy::after { animation-duration: 2s; } }
 body.selecting figure button.like, body.selecting figure button.star { display: none; }
 #viewer { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; color: var(--fg); }
 #viewer { color-scheme: dark; --bg: #0f0f0f; --fg: #e8e8e8; --raised: #1f1f1f; --surface-2: #282828; --surface-3: #3a3a3a; --muted: #b4b4b4; --faint: #989898; --dim: #5c5c5c; --line: #303030; --accent: var(--fg); --accent-fg: var(--bg); --danger-text: #f37e61; --hairline: rgba(255, 255, 255, 0.12); --hairline-strong: rgba(255, 255, 255, 0.2); --toast-material: rgba(58, 58, 58, 0.92); --scrim: rgba(0, 0, 0, 0.62); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.56), 0 2px 3px rgba(0, 0, 0, 0.32); --shadow-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24), 0 32px 48px rgba(0, 0, 0, 0.28); --shadow-3: var(--shadow-2); --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8); }

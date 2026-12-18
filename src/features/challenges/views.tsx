@@ -23,25 +23,25 @@ export type HostChallenge = { id: number; name: string };
 export const CHALLENGE_STRIP_CSS = `
 body.event > #challenges { margin: var(--space-sm) 0 0; }
 #challenges .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); }
-#challenges h2 { margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em; }
-#challenges .tally { color: var(--muted); font-size: 0.8125rem; }
-#challenges ul { display: flex; gap: var(--space-sm); margin: 0; padding: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)) 0; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); scrollbar-width: none; }
+#challenges h2 { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
+#challenges .tally { color: var(--faint); font: 400 13px/1.25 var(--font); font-variant-numeric: tabular-nums; }
+#challenges ul { display: flex; gap: var(--space-sm); margin: 0; padding: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)) var(--space-md); list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); scrollbar-width: none; }
 #challenges ul::-webkit-scrollbar { display: none; }
-#challenges li { flex: none; scroll-snap-align: start; }
-#challenges .challenge { display: flex; align-items: center; gap: var(--space-sm); width: 11.5rem; min-height: 56px; margin: 0; padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm); background: var(--raised); color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-control); font: 600 0.875rem/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-align: left; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform 0.1s; }
-#challenges .challenge:active { transform: scale(0.97); }
+#challenges li { flex: none; display: flex; scroll-snap-align: start; }
+#challenges .challenge { display: flex; align-items: center; gap: var(--space-sm); width: 11.5rem; min-height: 56px; margin: 0; padding: var(--space-sm) 12px var(--space-sm) var(--space-sm); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); border: 1px solid var(--hairline); border-radius: var(--radius-control); font: 600 14px/1.25 var(--font); text-align: left; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform 0.1s; }
+#challenges .challenge:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; transform: scale(0.97); }
 #challenges .challenge:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-#challenges .mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--muted); }
+#challenges .mark { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--muted); }
 #challenges .mark svg { width: 18px; height: 18px; }
 #challenges .mark .tick, #challenges .done .mark .add-icon { display: none; }
-#challenges .done .mark { background: var(--wrapper-cobalt); border-color: var(--wrapper-cobalt); color: var(--print-white); }
+#challenges .done .mark { background: var(--accent); color: var(--accent-fg); }
 #challenges .done .mark .tick { display: inline-flex; }
 #challenges .mark .add-icon { display: inline-flex; }
 #challenges .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-#challenges .count { color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+#challenges .count { color: var(--muted); font: 400 12px/1.45 var(--font); font-variant-numeric: tabular-nums; }
 #challenges .prompt { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (min-width: 900px) { #challenges ul { flex-wrap: wrap; overflow: visible; } }
-@media (prefers-reduced-motion: reduce) { #challenges .challenge { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #challenges .challenge { transition: none; } #challenges .challenge:active { transform: none; } }
 `;
 
 function challengeCount(photos: number): string {

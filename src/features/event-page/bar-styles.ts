@@ -22,4 +22,12 @@ body.event #progress > * { pointer-events: auto; }
 #shutter-hint.shown { display: block; }
 @media (min-width: 900px) { body.event #shutter-hint { left: auto; right: 0; transform: none; } }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }
+#selectbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: normal; white-space: nowrap; padding: 8px max(var(--space-md), calc((100% - var(--column)) / 2)) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }
+#selectbar[hidden] { display: none; }
+#selectbar span { flex-basis: 100%; text-align: center; font: 600 13px/18px var(--font); font-variant-numeric: tabular-nums; }
+#selectbar button { width: auto; min-height: 44px; margin: 0; padding: 8px 16px; }
+#selectbar button.icon { display: inline-flex; align-items: center; justify-content: center; width: 44px; padding: 0; }
+#selectbar button.icon svg { width: 22px; height: 22px; }
+#selectbar button.busy::after { content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 8px; vertical-align: -2px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite; }
+@media (prefers-reduced-motion: reduce) { #selectbar button.busy::after { animation-duration: 2s; } }
 `;
