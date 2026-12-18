@@ -94,6 +94,18 @@ test.describe("with motion", () => {
     await expect(title).toHaveText("Lisbon trip");
   });
 
+  test("photos added to spell a long name never show before they have a place", async ({ page }) => {
+    await page.goto("/");
+    const unplaced = await hero(page).typed.evaluate((input: HTMLInputElement) => {
+      input.value = "Summer fair";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      const photos = [...document.querySelectorAll<HTMLElement>(".table .snap")];
+      return { photos: photos.length, unplaced: photos.slice(24).filter((photo) => photo.style.transform === "").length };
+    });
+    expect(unplaced.photos).toBeGreaterThan(60);
+    expect(unplaced.unplaced).toBe(0);
+  });
+
   test("the tour goes round once and stops where it began", async ({ page }) => {
     await page.clock.install();
     await page.goto("/");
@@ -217,6 +229,23 @@ test("the typed name is kept for the new event form", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("event-name-draft") ?? "{}").name)).toBe("Summer fair");
+});
+
+test("with reduced motion the photos change place even when the browser's frame began before the tap", async ({ page }) => {
+  await page.addInitScript(() => {
+    const request = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (draw) => request((now) => draw(now - 100));
+  });
+  await page.goto("/");
+  const { table, gap } = hero(page);
+  const before = await centreOnTable(page, table.locator(".snap").first());
+  await page.getByRole("radio", { name: "Birthday" }).tap();
+  await expect.poll(async () => {
+    const { x, y } = await centreOnTable(page, table.locator(".snap").first());
+    return Math.hypot(x - before.x, y - before.y);
+  }).toBeGreaterThan(10);
+  const gapAt = await centreOnTable(page, gap);
+  expect(gapAt.x).toBeCloseTo((await table.boundingBox())!.width / 2, 0);
 });
 
 test("with reduced motion the photo is in place at once, and nothing moves by itself", async ({ page }) => {
