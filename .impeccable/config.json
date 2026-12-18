@@ -73,7 +73,8 @@
         "rule": "border-accent-on-rounded",
         "value": "*",
         "files": [
-          "src/pages/landing-styles.ts"
+          "src/pages/landing-styles.ts",
+          "src/pages/landing-big-screen-styles.ts"
         ],
         "createdAt": "2026-12-17T23:46:43.266Z",
         "reason": "DESIGN.md: the host's band colour shows as a rule across the top, which these previews copy"

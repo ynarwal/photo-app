@@ -31,7 +31,7 @@ export const ORIGINALS = {
 export const SLIDESHOW = {
   title: "Put it on\nthe big screen",
   paid: true,
-  text: "Open the slideshow on any TV or projector at the venue. New photos appear as they arrive, with the QR code in the corner so the room can join.",
+  text: "Open the slideshow on a TV or projector and photos appear as guests add them. The code in the corner lets the whole room join.",
 };
 
 export const PRINT = {

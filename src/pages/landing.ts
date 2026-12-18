@@ -19,11 +19,12 @@ import {
   PRINT,
   QUESTIONS,
   REVEAL,
-  SLIDESHOW,
   STEP_TEXTS,
   TILES,
   TILES_TITLE,
 } from "./landing-copy";
+import { bigScreenSection } from "./landing-big-screen";
+import { DEMO_LOADER, sceneData } from "./landing-demos";
 import { HERO_SCRIPTS, heroSection } from "./landing-hero";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
@@ -121,10 +122,6 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
   const revealScreen = `<figure class="mini single" role="img" aria-label="Surprise reveal: photos open Saturday, 6 pm">${miniBand}${miniGrid(SAMPLE_PHOTOS.map((photo) => miniTile(photo.id)).join(""))}<div class="mini-dim"></div><div class="mini-lock">Photos open Saturday, 6 pm</div></figure>`;
   const sampleLink = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const sampleLinkText = escapeHtml(sampleLink.replace(/^https?:\/\//, ""));
-  const slideFrame = `<a class="slide-frame" href="/demo" aria-label="Open the sample event">
-<img src="/e/demo/photos/${SAMPLE_PHOTOS[0].id}/display" alt="">
-<div class="slide-corner"><div class="slide-qr">${qrSvg(sampleLink)}</div><b>${eventName}</b></div>
-</a>`;
   const printFrames = `<div class="tent-stack">
 <div class="qr-card" aria-hidden="true"><div class="qr-card-code">${qrSvg(sampleLink)}</div><b>${eventName}</b></div>
 <div class="tent" aria-label="Table tent for ${eventName}">
@@ -137,15 +134,15 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
 </div>
 </div>
 </div>`;
-  const splits: Split[] = [
-    { name: "how", ...HOW, frame: `<ol class="steps">${steps}</ol>` },
-    { name: "originals", ...ORIGINALS, frame: viewerScreen },
-    { name: "screen-show", ...SLIDESHOW, frame: slideFrame, noteClass: "slide-note" },
-    { name: "print", ...PRINT, frame: printFrames, noteClass: "print-note" },
-    { name: "guestbook", ...GUESTBOOK, frame: guestbookScreen },
-    { name: "reveal", ...REVEAL, frame: revealScreen },
-  ];
-  const splitSections = splits.map((split, i) => splitSection(split, i % 2 === 1)).join("\n");
+  const splitSections = [
+    splitSection({ name: "how", ...HOW, frame: `<ol class="steps">${steps}</ol>` }, false),
+    splitSection({ name: "originals", ...ORIGINALS, frame: viewerScreen }, true),
+    sceneData(),
+    bigScreenSection(),
+    splitSection({ name: "print", ...PRINT, frame: printFrames, noteClass: "print-note" }, true),
+    splitSection({ name: "guestbook", ...GUESTBOOK, frame: guestbookScreen }, false),
+    splitSection({ name: "reveal", ...REVEAL, frame: revealScreen }, true),
+  ].join("\n");
   const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${paidMark(tile.paid)}${tile.text}</p></div>`).join("");
   const demoTile = `<a class="tile link" href="/demo" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
   const prices = PRICE_LIST.map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
@@ -192,6 +189,7 @@ ${questions}
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
 <footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${HERO_SCRIPTS}
+${DEMO_LOADER}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}

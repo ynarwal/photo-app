@@ -56,6 +56,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and a work do: names, notes, challenges, guests and photos.
 - `src/features/demo/client/hero-demo.ts`: makes the landing page's two phones work: the photo picker, and a photo arriving on both.
 - `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
+- `src/features/demo/sample-scenes.ts`: what the landing page's big screen and table tent show for each kind of sample event.
+- `src/features/demo/scene-types.ts`: the type of what those two sections show, which the page and its scripts share.
+- `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
+- `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
+- `src/features/demo/client/_sample-scene.ts`: which kind of event the page's address asks for, and how its QR code is drawn.
+- `src/features/demo/client/dom/follow-scene.ts`: keeps a landing page section on the kind of event the visitor chose.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
 - `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
@@ -204,6 +210,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 - `src/pages/landing.ts`: the landing page.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the two phones that work.
+- `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
+- `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.
+- `src/pages/landing-demos.ts`: loads each landing page demo's script when its section comes near, and holds the data the demos share.
 - `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
