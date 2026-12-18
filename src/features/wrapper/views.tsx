@@ -3,11 +3,11 @@ import { raw } from "../../core/html";
 import { SheetHeader, WRAPPERS, type Wrapper } from "../../core/layout";
 
 export const WRAPPER_CSS = `
-.swatch { flex: none; display: block; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); }
+.swatch { flex: none; display: block; width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--hairline); }
 #wrapper-sheet form { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); margin: 0; }
-#wrapper-sheet button.pick { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); width: 100%; min-height: 48px; margin: 0; padding: var(--space-sm) 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--fg); font-weight: 600; font-size: 0.875rem; }
+#wrapper-sheet button.pick { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); width: 100%; min-height: 48px; margin: 0; padding: var(--space-sm) 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: transparent; color: var(--fg); font: 600 14px/1.3 var(--font); }
 #wrapper-sheet button.pick .swatch { width: 48px; height: 48px; }
-#wrapper-sheet button.pick[aria-pressed="true"] .swatch { outline: 3px solid var(--print-white); outline-offset: 2px; }
+#wrapper-sheet button.pick[aria-pressed="true"] .swatch { outline: 2px solid var(--fg); outline-offset: 2px; }
 #wrapper-sheet button.pick:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 `;
 

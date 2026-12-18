@@ -1,6 +1,7 @@
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { setUpHoursChart } from "./dom/hours-chart";
+import { setUpLinkToggle } from "./dom/link-toggle";
 import { TOAST_MS, showToast } from "../../../client/dom/toast";
 
 const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
@@ -251,19 +252,7 @@ pngButton.addEventListener("click", async () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 });
-const linkText = document.querySelector<HTMLElement>(".linkrow .link")!;
-function toggleLink() {
-  const isOpen = linkText.classList.toggle("open");
-  linkText.textContent = isOpen ? linkText.dataset.link! : linkText.dataset.short!;
-  linkText.setAttribute("aria-expanded", String(isOpen));
-}
-linkText.addEventListener("click", toggleLink);
-linkText.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    toggleLink();
-  }
-});
+setUpLinkToggle();
 document.querySelector<HTMLElement>(".copy")!.addEventListener("click", async (e) => {
   await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);
   showToast("Copied");

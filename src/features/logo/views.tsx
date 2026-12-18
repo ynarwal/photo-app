@@ -7,8 +7,9 @@ export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 export const LOGO_CSS = `
-#logo-sheet .logo-preview { display: flex; justify-content: center; margin: 0 0 var(--space-md); padding: var(--space-md); border-radius: var(--radius-control); background: var(--wrapper-cobalt); }
+#logo-sheet .logo-preview { display: flex; justify-content: center; margin: 0 0 var(--space-md); padding: var(--space-md); border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess); }
 #logo-sheet .logo-preview img { display: block; max-width: 160px; max-height: 40px; width: auto; height: auto; object-fit: contain; }
+#logo-sheet .note { margin: 0 0 var(--space-md); }
 #logo-sheet form { margin: 0 0 var(--space-sm); }
 #logo-sheet input[type="file"] { display: block; width: 100%; margin: 0 0 var(--space-sm); }
 `;

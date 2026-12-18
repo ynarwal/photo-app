@@ -4,7 +4,10 @@ import { SheetHeader } from "../../core/layout";
 import { CHEVRON_ICON, FACE_ICON } from "../../icons";
 
 export const FACES_CSS = `
-#optin-row { margin-top: 16px; }
+#optin-row { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--hairline); color: var(--fg); font: 600 15px/1.25 var(--font); }
+#optin-row small { margin-top: var(--space-xs); color: var(--muted); font: 400 13px/1.5 var(--font); opacity: 1; }
+#optin-status { margin: var(--space-sm) 0 0; color: var(--muted); font-size: 13px; }
+#optin-status:empty { margin: 0; }
 `;
 
 const TITLE = "Let guests find photos they’re in";

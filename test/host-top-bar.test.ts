@@ -56,8 +56,8 @@ it("draws the host top bar as a 56px frosted material bar with a hairline under 
 });
 
 it("sets the host page title in sentence-case Page title type on its own row", () => {
-  expect(SHARED_CSS).toContain("body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-xs); color: var(--fg); font: 600 34px/1.04 var(--font); letter-spacing: -0.036em; text-transform: none;");
-  expect(SHARED_CSS).toContain("@media (max-width: 599px) { body.host .appbar h1 { font-size: 28px; } }");
+  expect(SHARED_CSS).toContain("body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 300 40px/1.04 var(--font-display); letter-spacing: normal; text-transform: none;");
+  expect(SHARED_CSS).toContain("@media (max-width: 599px) { body.host .appbar h1 { font-size: 34px; } }");
 });
 
 it("sets the event page's count and meta lines in Small muted type under the title", () => {
@@ -74,8 +74,8 @@ it("lets host inputs and switches use the shared Studio looks", () => {
 
 it("lays the sign-in page out as one 380px column with a Lead line and a large primary button", () => {
   expect(SHARED_CSS).toContain("body.host.auth > main { box-sizing: content-box; max-width: 380px;");
-  expect(SHARED_CSS).toContain("body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.45 var(--font);");
-  expect(SHARED_CSS).toContain('body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-xl) 0 0; border-radius: 14px; font: 600 17px/1 var(--font); }');
+  expect(SHARED_CSS).toContain("body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.5 var(--font);");
+  expect(SHARED_CSS).toContain('body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }');
   expect(SHARED_CSS).toContain("body.host.auth > main a { color: var(--fg); text-decoration: underline;");
 });
 

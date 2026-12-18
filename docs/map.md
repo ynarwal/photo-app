@@ -83,6 +83,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
+- `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
@@ -144,11 +145,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/page.ts`: the props the guest page is built from, the styles its parts add, and the sort options, tabs and paging cursors the photo grid is read with.
 - `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
 - `src/features/event-page/header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
-- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px.
+- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px, and the selection bar that replaces it in select mode.
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
-- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode and the selection bar, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
+- `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/features/event-page/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.

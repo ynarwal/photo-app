@@ -42,7 +42,7 @@ describe("print cards", () => {
         expect(text).toContain(`/e/${TOKEN.slice(0, 6)}…`);
         expect(text).not.toContain(TOKEN);
       } else {
-        expect(text).toContain(`localhost:8787/e/<wbr/>${TOKEN}`);
+        expect(text).toContain(`<span class="origin">localhost:8787</span>/e/<wbr/>${TOKEN}`);
       }
       expect(text).toContain(`size: ${size};`);
     }
@@ -101,7 +101,7 @@ describe("print kit", () => {
     const { token, text } = await kitFor("invite_only", 1, "a4");
     expect(text).toContain("Invited? Open the link in your invite email, or scan to get it sent again");
     expect(text).not.toContain("Scan to add your photos");
-    expect(text).toContain(`localhost:8787/e/<wbr/>${token}`);
+    expect(text).toContain(`<span class="origin">localhost:8787</span>/e/<wbr/>${token}`);
   });
 
   it("tells invite-only guests of a password event that they need the password too", async () => {
@@ -130,7 +130,7 @@ describe("print kit tabs", () => {
   it("use the same tab rules as the event page, with no cobalt pill of their own", async () => {
     const { text } = await cards("tent");
     expect(text).toContain(
-      'body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }',
+      'body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }',
     );
     expect(text).toContain("body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
     expect(text).not.toContain("body.host .tabs a[aria-current] { background: var(--wrapper-cobalt)");
@@ -138,29 +138,29 @@ describe("print kit tabs", () => {
 });
 
 describe("print kit in Studio", () => {
-  it("sets the name in near-black Geist with the band colour only as stripes", async () => {
+  it("sets the name in near-black Albert Sans with the band colour only as stripes", async () => {
     const { text } = await cards("a6");
     expect(text).toContain(
-      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 9cqw/1.1 var(--font); letter-spacing: -0.03em; color: #1b1b1b;",
+      ".face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: #1b1b1b;",
     );
     expect(text).not.toContain(".sheet.a6 .face h2, .sheet.tent .face h2 { color:");
     expect(text).toContain(".face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }");
     expect(text).toContain(".sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }");
   });
 
-  it("writes the welcome sign's band in sentence-case Geist", async () => {
+  it("writes the welcome sign's band in sentence-case Albert Sans", async () => {
     const { text } = await cards("a4");
     const band = text.slice(text.indexOf(".sheet.a4 .band {"), text.indexOf("}", text.indexOf(".sheet.a4 .band {")));
-    expect(band).toContain("font: 600 5cqw/1 var(--font); letter-spacing: normal;");
+    expect(band).toContain("font: 600 3.6cqw/1.2 var(--font); letter-spacing: normal;");
     expect(band).not.toContain("text-transform: uppercase");
   });
 
   it("shows the sheets as white paper with a soft shadow and a primary Print button", async () => {
     const { text } = await cards("tent");
     expect(text).toContain(
-      "background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 18, 24, 0.12), 0 12px 32px -12px rgba(16, 18, 24, 0.28);",
+      "background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 0; box-shadow: var(--shadow-1);",
     );
-    expect(text).toContain("button.print { width: auto; min-height: 48px; margin: 0; padding: 0 24px; border-radius: var(--radius-control); background: var(--accent); border-color: var(--accent); color: var(--accent-fg);");
+    expect(text).toContain("button.print { width: auto; min-height: 44px; margin: 0; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); border-color: var(--accent); color: var(--accent-fg);");
     expect(text).toContain("box-shadow: none; break-inside: avoid;");
   });
 });

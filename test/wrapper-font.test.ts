@@ -40,18 +40,18 @@ describe("the Wrapper font", () => {
     const stack = page.match(/--font: ([^;]+);/)![1]!;
     expect(firstFamily(stack)).toBe('"Albert Sans"');
     expect(page).toContain(`<link rel="preload" href="${ALBERT_PATH}" as="font" type="font/woff2" crossorigin>`);
-    expect(page).toContain("body.event #top h1 { margin: 0; font: 650 17px/1.2 var(--font);");
+    expect(page).toContain("body.event #top h1 { margin: 0; font: 600 17px/1.25 var(--font);");
   });
 
-  it("names Albert Sans first on the slideshow and the reveal waiting screen", async () => {
+  it("names the event in Alumni Sans on the slideshow and the reveal waiting screen", async () => {
     await makeEvent("f1".repeat(16));
     const slideshow = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f1".repeat(16)}/slideshow`));
-    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Albert Sans"');
-    expect(slideshow).toContain('@font-face { font-family: "Albert Sans";');
+    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Alumni Sans"');
+    expect(slideshow).toContain('@font-face { font-family: "Alumni Sans";');
 
     await makeEvent("f2".repeat(16), "manual");
     const waiting = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f2".repeat(16)}/slideshow`));
-    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Albert Sans"');
-    expect(waiting).toContain('@font-face { font-family: "Albert Sans";');
+    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Alumni Sans"');
+    expect(waiting).toContain('@font-face { font-family: "Alumni Sans";');
   });
 });

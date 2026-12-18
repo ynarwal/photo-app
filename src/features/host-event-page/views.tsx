@@ -76,20 +76,32 @@ function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; st
 
 function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloadSent: boolean; parts: HostEventPageParts[] }) {
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const short = shortLink(link);
+  const pathAt = short.indexOf("/e/");
   return (
     <div class="sharecard">
       <h2 class="section-label">Share with guests</h2>
       <div class="group">
-        <div class="linkrow">
-          <span class="link" data-link={link} data-short={shortLink(link)} role="button" tabindex={0} aria-expanded="false" title={link}>
-            {shortLink(link)}
-          </span>
-          <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
-            {raw(COPY_ICON)}
-          </button>
-          <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
-            {raw(SHARE_ICON)}
-          </button>
+        <div class="share-top">
+          <div class="share-qr" aria-hidden="true">
+            {raw(qrSvg(link))}
+          </div>
+          <div class="linkrow">
+            <span class="link" data-link={link} data-short={short} role="button" tabindex={0} aria-expanded="false" title={link}>
+              <span class="link-host">{short.slice(0, pathAt)}</span>
+              <span class="link-path">{short.slice(pathAt)}</span>
+            </span>
+            <div class="share-buttons">
+              <button type="button" class="copy icon" data-link={link} aria-label="Copy link">
+                {raw(COPY_ICON)}
+                Copy link
+              </button>
+              <button type="button" class="share icon" data-link={link} data-name={event.name} aria-label="Share" hidden>
+                {raw(SHARE_ICON)}
+                Share
+              </button>
+            </div>
+          </div>
         </div>
         <div id="pw-note">{event.protected ? <p class="note">Guests will also need the password</p> : null}</div>
         <a class="action" id="cards" href={`/host/events/${event.id}/cards`}>
