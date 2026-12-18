@@ -7,6 +7,7 @@ import { dayLabel } from "../../../core/comment-format";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
+import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
 import { checkDelayMs } from "./_check-delay";
 import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
@@ -119,14 +120,7 @@ const nameFormTemplate = document.createElement("template");
 nameFormTemplate.innerHTML = templateHtml("name-form-template");
 const meSheet = byId<HTMLDialogElement>("me-sheet");
 const meButton = byId("me");
-const topBand = byId("top");
-function syncBand(): void {
-  const collapsed = topBand.classList.contains("compact");
-  if (!collapsed && scrollY > 80) topBand.classList.add("compact");
-  else if (collapsed && scrollY < 8) topBand.classList.remove("compact");
-}
-addEventListener("scroll", syncBand, { passive: true });
-syncBand();
+setUpBand(byId("top"));
 meButton.addEventListener("click", () => {
   if (!GUEST) {
     askName("What’s your name?", null, meButton);
@@ -599,13 +593,16 @@ async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
 }
 function showWaiting(): void {
   const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
+  const label = inTab === 1 ? "1 new photo" : inTab + " new photos";
   newPhotosButton.hidden = inTab === 0;
-  newPhotosButton.textContent = inTab === 1 ? "1 new photo" : inTab + " new photos";
+  const isNewsToScreenReaders = newPhotosButton.textContent !== label;
+  if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }
 newPhotosButton.addEventListener("click", async () => {
   const photos = checks.waiting;
   checks = { ...checks, waiting: [] };
   newPhotosButton.hidden = true;
+  scrollTo({ top: 0, behavior: "instant" });
   const missing = await fetchTiles(photos.filter((p) => !waitingTiles.has(p.id)).map((p) => p.id));
   const figures: HTMLElement[] = [];
   for (const p of photos) {

@@ -66,7 +66,7 @@ a.row:active { background: var(--line); }
 `;
 
 const HOST_HOME_CSS = `
-body.host a.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow-2); z-index: 2; }
+body.host a.fab { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accent-fg); box-shadow: var(--shadow-2); z-index: 2; }
 a.fab svg { width: 24px; height: 24px; }
 a.row:focus-visible, a.fab:focus-visible, a.new-event:focus-visible, .empty-state a.start:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 a.new-event { display: none; }

@@ -128,6 +128,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/slideshow/queries.ts`: the photo feed, album rows and logo the slideshow reads.
 - `src/features/slideshow/views.tsx`: the full-screen slideshow page for the venue screen, with the event's logo when it has one.
 - `src/features/slideshow/client/slideshow.ts`: the slideshow: timing, speed and loading the next photos.
+- `src/features/slideshow/client/_keys.ts`: what a key press does in the slideshow, and when Space belongs to the focused button.
 - `src/features/slideshow/client/_slide-pairing.ts`: which photos share a slide: how many fit across the screen and when a photo joins, waits or ends it.
 - `src/features/slideshow/client/dom/frame-counter.ts`: the slideshow's photo counter.
 - `src/features/slideshow/client/dom/slide-loader.ts`: loading the slideshow's next photos ahead of time.
@@ -145,7 +146,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/page.ts`: the props the guest page is built from, the styles its parts add, and the sort options, tabs and paging cursors the photo grid is read with.
 - `src/features/event-page/views.tsx`: the guest event page's document and body, and the selection and photo size limits.
 - `src/features/event-page/header.tsx`: the top of the guest event page: preview and admin bars, the band, welcome note, toolbar and sort chips.
-- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px, and the selection bar that replaces it in select mode.
+- `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
+- `src/features/event-page/screen-fit-styles.ts`: the guest event page's rules for phones on their side (a portrait phone with its keyboard open is this short but never this wide) and for notches, and the new photos button that stays under the header.
+- `src/features/event-page/short-screen.ts`: which screens count as short, such as a phone on its side, and which get the bottom bar or the floating buttons.
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
@@ -177,6 +180,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
+- `src/features/event-page/client/_band.ts`: when the guest page's header shrinks on scroll.
+- `src/features/event-page/client/dom/band.ts`: shrinks and grows the guest page's header as it scrolls.
 - `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
@@ -222,6 +227,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 Browser code that several features share, and `offline.ts`, the page script every page loads. Files without a leading `_` are the entry points a page loads. `_` modules hold pure logic, each with a unit test, and `dom/` holds the helpers that touch the page.
 
+- `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.

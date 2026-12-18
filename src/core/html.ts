@@ -6,7 +6,7 @@ import { messagePage, notFoundPage } from "../pages/not-found";
 
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
-export { escapeHtml, safeHtml, wordmark, type SafeHtml } from "./safe-html";
+export { escapeHtml, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
 
 // The app's only way to put markup into a page unescaped.
 export function raw(markup: SafeHtml) {
@@ -26,6 +26,9 @@ export async function componentHtml(node: HonoHtml | Promise<HonoHtml>): Promise
 }
 
 export const DOCTYPE = safeHtml`<!DOCTYPE html>`;
+
+export const PAGE_TRANSITION = safeHtml`<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>`;
+export const HOST_PAGE_TRANSITION = safeHtml`${PAGE_TRANSITION}<script src="${escapeHtml(clientScriptUrl("page-fade"))}"></script>`;
 
 // The text is drawn as the code's squares, never written out.
 export function qrSvg(text: string): SafeHtml {

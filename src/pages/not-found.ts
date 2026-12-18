@@ -1,4 +1,4 @@
-import { wordmark } from "../core/safe-html";
+import { VIEWPORT_META, wordmark } from "../core/safe-html";
 import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
@@ -10,12 +10,12 @@ export function messagePage(title: string, label: string, explanation: string, a
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+${VIEWPORT_META}
 <title>${title}</title>
 <meta name="robots" content="noindex">
 ${stylesheetLink()}
 <style>
-body.not-found { --pad: var(--space-md); max-width: none; padding: 0 0 16px; }
+body.not-found { --pad: var(--space-md); max-width: none; padding: 0 0 calc(16px + env(safe-area-inset-bottom)); }
 .not-found .band { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); margin: 0; padding: env(safe-area-inset-top) var(--pad) 0; background: var(--material); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--hairline); }
 .not-found main { max-width: 28rem; margin: 48px auto 0; padding-inline: var(--pad); }
 .not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em; text-wrap: balance; }

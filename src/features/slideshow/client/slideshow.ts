@@ -1,3 +1,4 @@
+import { keyAction } from "./_keys";
 import { setUpFrameCounter } from "./dom/frame-counter";
 import { setUpSlideLoader } from "./dom/slide-loader";
 
@@ -251,8 +252,10 @@ document.addEventListener("click", showControlsUnlessOnThem);
 document.addEventListener("mousemove", showControls);
 document.addEventListener("keydown", (e) => {
   showControls();
-  if (e.key === "ArrowRight" && started) advance();
-  if (e.key === " ") togglePause();
+  const focusedTag = e.target instanceof Element ? e.target.tagName : "";
+  const action = keyAction(e.key, focusedTag);
+  if (action === "next" && started) advance();
+  if (action === "toggle-pause") togglePause();
 });
 pauseButton.onclick = () => {
   togglePause();
