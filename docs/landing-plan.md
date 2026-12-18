@@ -6,7 +6,7 @@ The landing page stops describing the app and lets people use it. A visitor play
 
 ## The page, top to bottom
 
-1. **Try it (first screen).** Choose Wedding, Birthday, Trip or Work do. Two phones show that event, with its own name, welcome note, photos and photo challenges. Tap the gold button on one phone and the photo arrives on the other. A visitor can also use a photo of their own, which never leaves their device.
+1. **Try it (first screen).** Choose Wedding, Birthday, Trip or Work. Two phones show that event, with its own name, welcome note, photos and photo challenges. Tap the gold button on one phone and the photo arrives on the other. A visitor can also use a photo of their own, which never leaves their device.
 2. **Nothing to install.** Three small phones show the steps: scan and type a name, pick photos, see everyone's.
 3. **On the big screen.** The same event on the venue slideshow. Send a photo from the phone and it appears there. Paid.
 4. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.
@@ -45,6 +45,6 @@ The sample comments talk about the photos, so match these scenes:
 
 - **Birthday:** 1 a cake with candles, 2 balloons, 3 people in the garden, 4 the dance floor, 5 two people at sunset, 6 confetti, 7 people with balloons, 8 another cake, cut close.
 - **Trip:** 1 windows over the rooftops, 2 a cold swim, 3 rooftops in the evening, 4 two people at a viewpoint at sunset, 5 rooftops by day, 6 dinner outside at night, 7 one person by the sea, 8 a hill.
-- **Work:** 1 people on a raft, 2 people at the barbecue, 3 a hill walk, 4 the quiz, 5 two people by the water at sunset, 6 wildflowers, 7 a group on the grass, 8 a cake with candles.
+- **Work:** 1 a group toasting, 2 the food table, 3 the room decorated before anyone arrives, 4 the dance floor, 5 two people looking out over the city at dusk, 6 confetti, 7 people chatting under the party lights, 8 a cake with candles.
 
 The script saves each photo in the photo bucket as `demo/<id>/original`, `demo/<id>/display` and `demo/<id>/thumb`. The ids are in `src/features/demo/sample-kinds.ts`.

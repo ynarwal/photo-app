@@ -57,7 +57,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
-- `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and a work do: names, notes, challenges, guests and photos.
+- `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and an office party: names, notes, challenges, guests and photos.
 - `src/features/demo/client/hero-demo.ts`: makes the landing page's two phones work: the photo picker, and a photo arriving on both, and the change from one kind of event to another.
 - `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
 - `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, and the address that keeps it.
