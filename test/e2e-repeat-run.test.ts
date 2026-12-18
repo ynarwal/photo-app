@@ -16,7 +16,7 @@ describe("a manual e2e-scheduled run with a spec", () => {
 
   it("runs only that spec many times with no retries, split across the shards", () => {
     expect(testStep).toContain(
-      'npx playwright test "$SPEC" --shard="$SHARD/8" --repeat-each="$REPEAT" --retries=0 --pass-with-no-tests',
+      'npx playwright test "$SPEC" --shard="$SHARD/10" --repeat-each="$REPEAT" --retries=0 --pass-with-no-tests',
     );
   });
 
@@ -27,7 +27,7 @@ describe("a manual e2e-scheduled run with a spec", () => {
   });
 
   it("runs the whole suite with one retry when no spec is given", () => {
-    expect(testStep).toContain('if [ -z "$SPEC" ] && [ "$REPEAT" = "1" ]; then\n            npx playwright test --shard="$SHARD/8" --retries=1');
+    expect(testStep).toContain('if [ -z "$SPEC" ] && [ "$REPEAT" = "1" ]; then\n            npx playwright test --shard="$SHARD/10" --retries=1');
   });
 
   it("files, closes and labels no issues", () => {
