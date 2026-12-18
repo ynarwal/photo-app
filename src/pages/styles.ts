@@ -40,7 +40,7 @@ input[type="file"] { padding: 8px 0; }
 fieldset.mode { border: 0; margin: 12px 0; padding: 0; }
 fieldset.mode legend { padding: 0; }
 fieldset.mode label { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; margin: 8px 0; }
-fieldset.mode input { display: block; width: 24px; min-height: 0; height: 24px; margin: 0; padding: 0; }
+fieldset.mode input { display: block; width: 20px; min-height: 0; height: 20px; margin: 0; padding: 0; }
 fieldset.mode .note { grid-column: 2; margin: 0; color: var(--muted); font-size: 0.875rem; }
 input[type="date"] { appearance: none; -webkit-appearance: none; min-width: 0; text-align: left; }
 input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
@@ -154,7 +154,13 @@ body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margi
 .phone #toolbar #tabs, body.event #toolbar #tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent); }
 dialog.sheet fieldset { margin: 0 0 var(--space-md); padding: 0; border: 0; }
 dialog.sheet legend { padding: 0; margin-bottom: var(--space-xs); color: var(--fg); font: inherit; }
-dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--wrapper-cobalt); }
+fieldset.mode input[type="radio"], dialog.sheet input[type="radio"] { appearance: none; display: grid; place-items: center; flex: none; width: 20px; height: 20px; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--dim); border-radius: 50%; background: var(--raised); cursor: pointer; }
+fieldset.mode input[type="radio"]::before, dialog.sheet input[type="radio"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); transform: scale(0); }
+fieldset.mode input[type="radio"]:checked, dialog.sheet input[type="radio"]:checked { border-color: var(--fg); }
+fieldset.mode input[type="radio"]:checked::before, dialog.sheet input[type="radio"]:checked::before { transform: none; }
+fieldset.mode input[type="radio"]:disabled, dialog.sheet input[type="radio"]:disabled { opacity: 0.38; cursor: default; }
+@media (prefers-reduced-motion: no-preference) { fieldset.mode input[type="radio"]::before, dialog.sheet input[type="radio"]::before { transition: transform var(--dur-base) cubic-bezier(0.34, 1.56, 0.64, 1); } }
+@media (forced-colors: active) { fieldset.mode input[type="radio"], dialog.sheet input[type="radio"] { appearance: auto; } }
 .phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
 .phone .tab:hover, body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }
 .phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }
@@ -186,7 +192,8 @@ body.host .appbar > form, body.host .appbar > button { grid-row: 1; grid-column:
 body.host .appbar button { min-height: 44px; margin-right: -12px; padding: 0 12px; border: 0; border-radius: var(--radius-button); color: var(--muted); background: transparent; font: 600 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
 @media (hover: hover) { body.host .appbar button:hover { background: var(--surface-2); color: var(--fg); } }
 body.host .appbar :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-body.host input[type="file"] { height: 52px; padding: 0 var(--space-md); background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }
+body.host input[type="file"] { height: 52px; padding: 5px; background: var(--raised); color: var(--muted); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); font-size: 14px; }
+body.host input[type="file"]::file-selector-button { height: 40px; margin: 0 12px 0 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); cursor: pointer; }
 body.host button.secondary, body.host button.copy, body.host button.share { color: var(--fg); border-color: var(--hairline); }
 body.host .appbar button.secondary { color: var(--muted); background: transparent; border: 0; box-shadow: none; }
 body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
@@ -196,11 +203,6 @@ body.host fieldset.mode { margin: var(--space-lg) 0 0; }
 body.host fieldset.mode legend { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); }
 body.host fieldset.mode label { row-gap: 2px; min-height: 44px; margin: 0; padding: var(--space-sm) 0; font: 600 15px/1.4 var(--font); cursor: pointer; }
 body.host fieldset.mode .note { color: var(--faint); font: 400 13px/1.5 var(--font); }
-body.host fieldset.mode input[type="radio"] { appearance: none; display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 1.5px solid var(--dim); border-radius: 50%; background: var(--raised); cursor: pointer; }
-body.host fieldset.mode input[type="radio"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); transform: scale(0); }
-body.host fieldset.mode input[type="radio"]:checked { border-color: var(--fg); }
-body.host fieldset.mode input[type="radio"]:checked::before { transform: none; }
-@media (prefers-reduced-motion: no-preference) { body.host fieldset.mode input[type="radio"]::before { transition: transform var(--dur-base) cubic-bezier(0.34, 1.56, 0.64, 1); } }
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
 body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--space-lg); text-align: left; }
 body.host.auth > main { box-sizing: content-box; max-width: 380px; margin: 0 auto var(--space-lg); padding-inline: var(--space-md); }

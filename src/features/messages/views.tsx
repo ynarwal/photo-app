@@ -60,13 +60,13 @@ export function readyMessages(event: MessageEvent): ReadyMessage[] {
 }
 
 export const MESSAGES_CSS = `
-#messages-sheet .sheet-header h3 { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
-#messages-sheet .msg { margin: var(--space-md) 0 0; padding: var(--space-md) 0 0; border-top: 1px solid var(--line); }
+#messages-sheet .sheet-header h3 { margin: 0; font: 600 20px/1.25 var(--font); }
+#messages-sheet .msg { margin: var(--space-md) 0 0; padding: var(--space-md) 0 0; border-top: 1px solid var(--hairline); }
 #messages-sheet .msg:first-of-type { border-top: 0; padding-top: 0; }
-#messages-sheet .msg h3 { margin: 0 0 var(--space-xs); color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em; }
-#messages-sheet .msg p { margin: 0; overflow-wrap: anywhere; }
+#messages-sheet .msg h3 { margin: 0 0 var(--space-xs); color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; }
+#messages-sheet .msg p { margin: 0; font: 400 15px/1.6 var(--font); overflow-wrap: anywhere; }
 #messages-sheet .msg .buttons { display: flex; gap: var(--space-sm); }
-#messages-sheet .msg .buttons button { flex: 1; width: auto; }
+#messages-sheet .msg .buttons button { flex: 1; width: auto; min-height: 44px; margin-top: 12px; font-size: 15px; }
 #messages-sheet .msg button[hidden] { display: none; }
 #messages-sheet .msg-scroll { max-height: 70vh; overflow-y: auto; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

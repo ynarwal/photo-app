@@ -7,12 +7,20 @@ export type PendingPhoto = Pick<PhotosRow, "id" | "guest_name">;
 export type ReportedPhoto = PendingPhoto & { reports: number };
 
 export const PHOTO_REVIEW_CSS = `
-.pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; }
-.pending-photo img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; }
-.pending-photo span { flex: 1 1 calc(100% - 64px); min-width: 0; }
+.pending-photo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0; border-top: 1px solid var(--hairline); font: 600 15px/1.3 var(--font); }
+.pending-photo img { width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; }
+.pending-photo span { flex: 1 1 calc(100% - 68px); min-width: 0; }
 .pending-photo form { flex: 1; }
-.pending-photo form button { margin: 0; }
-.held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 var(--space-sm); border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 550 12px/1 var(--font); }
+.pending-photo form button { width: 100%; margin: 0; }
+.card.review > form { margin: 0 0 var(--space-md); }
+.card.review > .note { margin: 0 0 var(--space-md); font: 400 13px/1.5 var(--font); }
+.pending-photo > button.danger { flex: 1; padding: 0; }
+@media (min-width: 600px) {
+  .pending-photo span { flex: 1 1 0; }
+  .pending-photo form, .pending-photo > button.danger { flex: none; }
+  .pending-photo > button.danger { padding: 0 20px; }
+}
+.held-photo .held-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono); }
 .held-photo span { flex: 1 1 auto; }
 `;
 
