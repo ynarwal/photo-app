@@ -1,5 +1,6 @@
 node_modules/
 src/core/client-scripts.generated.ts
+src/core/client-scripts/
 .wrangler/
 .dev.vars
 !package-lock.json

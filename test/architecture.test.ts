@@ -11,6 +11,8 @@ const SERVER_FILES: Files = Object.fromEntries(
   ).map(([path, source]) => [path.replace(/^\.\.\//, ""), source]),
 );
 
+// Fonts, images and built browser scripts that the Worker imports as files. Only the paths are read.
+const IMPORTED_FILES = Object.keys(import.meta.glob(["../fonts/*.woff2", "../images/*.png", "../src/core/client-scripts/*.txt"])).map((path) => path.replace("../", ""));
 const BROWSER_FILES = import.meta.glob<string>(["../src/client/**/*.ts", "../src/features/*/client/**/*.ts"], { query: "?raw", import: "default", eager: true });
 const TEST_FILES = import.meta.glob<string>("./**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
 const BROWSER_AND_TEST_FILES: Files = Object.fromEntries([
@@ -97,9 +99,10 @@ function importsOf(file: string, files: Files): string[] {
   return unique(specifiers.flatMap((specifier) => resolveImport(file, specifier, files) ?? []));
 }
 
-function unresolvedImports(files: Files): string[] {
+function unresolvedImports(files: Files, importedFiles: string[] = []): string[] {
   return Object.entries(files).flatMap(([file, source]) =>
     relativeSpecifiers(source)
+      .filter((specifier) => !importedFiles.includes(joinPath(file, specifier)))
       .filter((specifier) => resolveImport(file, specifier, files) === undefined)
       .map((specifier) => `${file} imports "${specifier}", which matches no server file`),
   );
@@ -275,7 +278,7 @@ describe("architecture of src", () => {
   });
 
   it("resolves every relative import between server files", () => {
-    expect(unresolvedImports(SERVER_FILES)).toEqual([]);
+    expect(unresolvedImports(SERVER_FILES, IMPORTED_FILES)).toEqual([]);
   });
 
   it("keeps to every rule, with no exceptions", () => {
@@ -325,6 +328,11 @@ describe("reading imports", () => {
     };
     expect(importsOf("src/pages/landing.ts", files)).toEqual(["src/a.ts", "src/pages/b.tsx", "src/features/c/index.ts"]);
     expect(unresolvedImports(files)).toEqual(['src/pages/landing.ts imports "./missing", which matches no server file']);
+  });
+
+  it("accepts an imported font or image only when the file exists", () => {
+    const files = { "src/index.ts": 'import a from "../fonts/a.woff2";\nimport b from "../fonts/b.woff2";' };
+    expect(unresolvedImports(files, ["fonts/a.woff2"])).toEqual(['src/index.ts imports "../fonts/b.woff2", which matches no server file']);
   });
 });
 
