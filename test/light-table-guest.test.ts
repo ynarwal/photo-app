@@ -33,3 +33,34 @@ it("ends the sample event with a full-width ink button", async () => {
   expect(button).toContain("min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
   expect(button).not.toContain("--wrapper-cobalt");
 });
+
+const SECONDARY_CIRCLE = "border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg);";
+
+it("keeps gold to the Add photos button and a plain line along the bar while photos upload", () => {
+  const line = EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("body.event #bar::before {"));
+  expect(line).toContain("height: 2px; background: var(--gold);");
+  expect(line).not.toContain("box-shadow");
+  expect(EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("body.event #camera {"))).toContain(SECONDARY_CIRCLE);
+});
+
+it("rounds uploading photos by 8px until they settle square in the grid", () => {
+  expect(EVENT_PAGE_CSS).toContain("transform: scale(0.82); border-radius: 8px;");
+  expect(SHARED_CSS).toContain(".phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1;");
+  expect(SHARED_CSS).toContain("body.event #roll { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;");
+});
+
+it("gives the desktop name and Download all buttons the 3px secondary look", () => {
+  const desktop = EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("  body.event #top .actions > * { flex-direction: row;"));
+  expect(desktop).toContain("border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key);");
+});
+
+it("sets the empty event in Title type and its count of photos per day in 12px mono", () => {
+  expect(EVENT_PAGE_CSS).toContain("body.event #empty h2 { margin: 0 0 var(--space-xs); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }");
+  expect(EVENT_PAGE_CSS).toContain("color: var(--faint); font: 500 12px/16px var(--mono); font-variant-numeric: tabular-nums; }");
+});
+
+it("draws the download and filter sheets in ink, not the band colour", () => {
+  const download = EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("#download-sheet a.button {"));
+  expect(download).toContain("border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
+  expect(EVENT_PAGE_CSS).toContain('body.event dialog.sheet input[type="radio"]:checked { border-color: var(--fg); }');
+});

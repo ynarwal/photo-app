@@ -23,13 +23,13 @@ it("develops arriving photos in, fades them under reduced motion, and shrinks an
   expect(page).toContain("@keyframes arrive { from { opacity: 0; } }");
   expect(page).toContain("@media (prefers-reduced-motion: reduce) { dialog.sheet { animation: none; } figure.arrived img.loaded { animation: arrive 200ms ease-out; } }");
   expect(page).toContain("@media (prefers-reduced-motion: no-preference) { button.open:active img { transform: scale(0.96); transition-duration: var(--dur-fast); } }");
-  expect(page).toContain(".uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transform: scale(0.82); border-radius: 6px; filter: grayscale(calc(1 - var(--p, 0))) opacity(calc(0.32 + 0.68 * var(--p, 0)));");
+  expect(page).toContain(".uploading img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; transform: scale(0.82); border-radius: 8px; filter: grayscale(calc(1 - var(--p, 0))) opacity(calc(0.32 + 0.68 * var(--p, 0)));");
   expect(page).toContain(".uploading .cloud .ring { transform: rotate(-90deg); transform-origin: 14px 14px; stroke: var(--fg); stroke-width: 2; }");
   expect(page).toContain(".uploading[data-state=\"failed\"] .cloud svg { stroke: var(--danger-text); }");
   expect(page).toContain("button.open[aria-pressed=\"true\"] .check { background: var(--accent); border-color: var(--accent); }");
   expect(page).toContain(".day-divider { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 20px 16px 10px; border-top: 1px solid var(--hairline); color: var(--fg); font: 600 13px/16px var(--font); }");
-  expect(page).toContain("#selectbar span { flex-basis: 100%; text-align: center; font: 550 13px/18px var(--font); }");
-  expect(page).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font: 500 14px/20px var(--font); box-shadow: var(--shadow-2); }");
+  expect(page).toContain("#selectbar span { flex-basis: 100%; text-align: center; font: 600 13px/18px var(--font); font-variant-numeric: tabular-nums; }");
+  expect(page).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); box-shadow: var(--shadow-2); }");
 });
 
 it("shows a zoom-in cursor on grid photos with a fine pointer, but not in select mode", async () => {
@@ -453,21 +453,21 @@ it("fills the Add photos button with gold and a low shadow, on a frosted bottom 
   expect(SHARED_CSS).toContain(
     "body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--gold); color: var(--on-gold); box-shadow: var(--shadow-add);",
   );
-  expect(SHARED_CSS).toContain("body.event #add svg { width: 28px; height: 28px; stroke-width: 2.25; }");
+  expect(SHARED_CSS).toContain("body.event #add svg { width: 28px; height: 28px; stroke-width: 2; }");
   expect(SHARED_CSS).toContain(
     "padding: 8px var(--space-md) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }",
   );
-  expect(EVENT_PAGE_CSS).toContain("height: 2px; background: var(--gold); box-shadow: 0 0 12px var(--gold);");
+  expect(EVENT_PAGE_CSS).toContain("height: 2px; background: var(--gold); transition: width var(--dur-base) var(--ease);");
   expect(EVENT_PAGE_CSS).toContain("color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }");
 });
 
 it("draws the name as a Studio avatar with a mono count badge, and the camera and Download all as secondary circles", () => {
-  expect(EVENT_PAGE_CSS).toContain("body.event #me-initial { background: var(--line); font: 600 18px/1 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("body.event #me-initial { background: var(--line); box-shadow: none; font: 600 18px/1 var(--font); }");
   expect(EVENT_PAGE_CSS).toContain("body.event #me:not([aria-label]) #me-initial { border: 1px dashed var(--faint); background: transparent; }");
   expect(EVENT_PAGE_CSS).toContain("height: 18px; padding: 0 5px; border-radius: var(--radius-pill); background: var(--raised); border: 1px solid var(--hairline); color: var(--fg); font: 500 11px/16px var(--mono);");
-  expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--surface-2); color: var(--fg); }");
-  expect(EVENT_PAGE_CSS).toContain("border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); transition: transform 0.1s, filter 0.1s; }");
-  expect(EVENT_PAGE_CSS).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font: 500 14px/20px var(--font);");});
+  expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; border-radius: var(--radius-pill); border: 1px solid var(--hairline); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); }");
+  expect(EVENT_PAGE_CSS).toContain("border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); transition: transform 0.1s, filter 0.1s; }");
+  expect(EVENT_PAGE_CSS).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font);");});
 
 it("keeps the photo viewer dark on black with a frosted close button, a gradient bar and quiet pills", () => {
   expect(EVENT_PAGE_CSS).toContain("#viewer { color-scheme: dark; --fg: #e8e8e8; --muted: #b4b4b4; --faint: #989898; --raised: #1f1f1f; --surface-2: #282828; --line: #303030; --accent: #e8e8e8; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(58, 58, 58, 0.92); }");
