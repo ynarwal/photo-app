@@ -125,6 +125,23 @@ export async function dropUploaderClaim(env: Env, eventId: number, photoId: stri
   return dropped.meta.changes !== 0;
 }
 
+// Gives the photo to the next guest who added the same file. False when nobody else did.
+// Claims don't record a name, so it comes from that guest's latest other photo, if they have one.
+export async function handOverPhoto(env: Env, eventId: number, photoId: string): Promise<boolean> {
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      `UPDATE photos SET guest_id = next.guest_id,
+          guest_name = COALESCE(
+            (SELECT other.guest_name FROM photos AS other WHERE other.event_id = ?2 AND other.guest_id = next.guest_id ORDER BY other.created_at DESC LIMIT 1),
+            photos.guest_name)
+        FROM (SELECT guest_id FROM photo_uploaders WHERE photo_id = ?1 ORDER BY rowid LIMIT 1) AS next
+        WHERE photos.id = ?1 AND photos.event_id = ?2`,
+    ).bind(photoId, eventId),
+    env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id = ?1 AND guest_id = (SELECT guest_id FROM photos WHERE id = ?1 AND event_id = ?2)").bind(photoId, eventId),
+  ]);
+  return results.some((result) => result.meta.changes > 0);
+}
+
 export async function deletePhotoAndFiles(env: Env, eventId: number, photoId: string): Promise<boolean> {
   const statements = [
     "UPDATE events SET cover_photo_id = NULL WHERE cover_photo_id = ? AND id = ?",
