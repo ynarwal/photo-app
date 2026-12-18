@@ -7,14 +7,16 @@ const CSS = `
 body.info { --pad: max(var(--space-md), calc((100% - 40rem) / 2)); max-width: none; padding: 0; }
 .info .band { margin: 0; padding: 0; }
 .info .band .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }
-.info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 600 34px/1.04 var(--font); letter-spacing: -0.036em; text-wrap: balance; }
-@media (max-width: 599px) { .info .band h1 { font-size: 28px; } }
+.info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 300 40px/1.04 var(--font-display); letter-spacing: normal; text-wrap: balance; }
+@media (max-width: 599px) { .info .band h1 { font-size: 34px; } }
 .info main, .info footer { margin-inline: var(--pad); }
-.info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
+.info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
 .info main p, .info main li { max-width: 40rem; line-height: 1.6; text-wrap: pretty; }
-.info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.45; }
-.info footer { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-top: 48px; padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.45; }
-.info footer a { color: inherit; text-decoration: underline; }
+.info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.5; }
+.info .updated + p { font-size: 17px; line-height: 1.5; }
+.info main a, .info footer a { color: inherit; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) { .info main a:hover, .info footer a:hover { text-decoration-color: currentColor; } }
+.info footer { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-top: 48px; padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.5; }
 `;
 
 function TermsPage() {
