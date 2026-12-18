@@ -144,7 +144,7 @@ test.describe("without JavaScript", () => {
 const KINDS = [
   { kind: "birthday", label: "Birthday", name: "Sam turns 30", note: "Thirty, somehow. Add your photos, flattering or not.", owner: "Noor’s phone", challenge: "Sam mid-laugh", band: "rgb(109, 47, 122)" },
   { kind: "trip", label: "Trip", name: "Lisbon trip", note: "Four days, five of us, one very long lunch. Put them all here.", owner: "Marta’s phone", challenge: "The best breakfast", band: "rgb(180, 83, 42)" },
-  { kind: "work", label: "Work do", name: "Third floor away day", note: "No slides today. Add your photos, and be kind about the raft.", owner: "Helen’s phone", challenge: "Your raft, still floating", band: "rgb(31, 107, 74)" },
+  { kind: "work", label: "Work", name: "Office party", note: "No slides tonight. Just add your photos.", owner: "Helen’s phone", challenge: "The boss, dancing", band: "rgb(31, 107, 74)" },
 ];
 
 async function expectKind(page: Page, { kind, label, name, note, owner, challenge, band }: (typeof KINDS)[number]) {
@@ -211,7 +211,7 @@ test("the photos of the other kinds load when the visitor reaches for the switch
 test("a link opens on its kind, and the kind is kept after a reload", async ({ page }) => {
   await page.goto("/?for=trip");
   await expectKind(page, KINDS[1]!);
-  await page.getByRole("radio", { name: "Work do" }).tap();
+  await page.getByRole("radio", { name: "Work" }).tap();
   await expectKind(page, KINDS[2]!);
   await page.reload();
   await expectKind(page, KINDS[2]!);

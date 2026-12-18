@@ -16,18 +16,18 @@ function switcherOn(page: string): string {
 }
 
 describe("landing hero tabs", () => {
-  it("offers Wedding first and selected, then Birthday, Trip and Work do, hidden until script runs", () => {
+  it("offers Wedding first and selected, then Birthday, Trip and Work, hidden until script runs", () => {
     const page = landingPage(false);
     const tabs = switcherOn(page);
     expect(tabs).toContain('role="radiogroup" aria-label="Kind of event" hidden');
-    expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(["Wedding", "Birthday", "Trip", "Work do"]);
+    expect([...tabs.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual(["Wedding", "Birthday", "Trip", "Work"]);
     expect(tabs.match(/ checked/g)).toHaveLength(1);
     expect(tabs).toContain('value="wedding" autocomplete="off" checked');
     const samples = samplesOn(page);
     expect(samples.wedding.name).toBe("Maya & Theo’s wedding");
     expect(samples.trip.name).toBe("Lisbon trip");
     expect(samples.birthday.name).toBe("Sam turns 30");
-    expect(samples.work.name).toBe("Third floor away day");
+    expect(samples.work.name).toBe("Office party");
     expect(page).toContain("<h1>Maya &#38; Theo’s wedding</h1>");
   });
 

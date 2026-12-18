@@ -80,14 +80,14 @@ const TRIP_PHOTOS: SamplePhotos = [
 ];
 
 const WORK_PHOTOS: SamplePhotos = [
-  { id: sampleId(301), guest: "Helen", album: 1, likes: 7, starred: true, scene: "sea", colors: ["#d6ecf2", "#4d8f8c", "#c9c08a"], portrait: false, people: 5, comments: [{ guest_name: "Marcus", body: "Ninety seconds before it sank" }, { guest_name: "Yuki", body: "Eighty" }] },
-  { id: sampleId(302), guest: "Marcus", album: 2, likes: 5, starred: false, scene: "bunting", colors: ["#e4f0f7", "#8fb57c", "#f6c344"], portrait: false, people: 4, comments: [] },
-  { id: sampleId(303), guest: "Yuki", album: null, likes: 4, starred: false, scene: "peaks", colors: ["#c9dfe8", "#5f8270", "#f3f6ee"], portrait: true, people: 0, comments: [{ guest_name: "Helen", body: "The short walk, they said" }] },
-  { id: sampleId(304), guest: "Desk 4 Dave", album: 2, likes: 6, starred: true, scene: "lights", colors: ["#15201c", "#ffe08a", "#8ed3cc"], portrait: false, people: 6, comments: [{ guest_name: "Yuki", body: "Nobody leaves before the quiz" }] },
-  { id: sampleId(305), guest: "Helen", album: 1, likes: 2, starred: false, scene: "dusk", colors: ["#f7d9a8", "#c9785a", "#24362f"], portrait: false, people: 2, comments: [] },
+  { id: sampleId(301), guest: "Helen", album: 1, likes: 7, starred: true, scene: "balloons", colors: ["#f3e3c3", "#1f6b4a", "#e0a63a"], portrait: false, people: 5, comments: [{ guest_name: "Marcus", body: "The speech was only ten minutes" }, { guest_name: "Yuki", body: "Twelve" }] },
+  { id: sampleId(302), guest: "Marcus", album: 1, likes: 5, starred: false, scene: "bunting", colors: ["#e4f0f7", "#8fb57c", "#f6c344"], portrait: false, people: 4, comments: [] },
+  { id: sampleId(303), guest: "Yuki", album: null, likes: 4, starred: false, scene: "balloons", colors: ["#dcebe6", "#e2725b", "#f4c95d"], portrait: true, people: 0, comments: [{ guest_name: "Helen", body: "Meeting room 2 has never looked better" }] },
+  { id: sampleId(304), guest: "Desk 4 Dave", album: 2, likes: 6, starred: true, scene: "lights", colors: ["#15201c", "#ffe08a", "#8ed3cc"], portrait: false, people: 6, comments: [{ guest_name: "Yuki", body: "Finance can really dance" }] },
+  { id: sampleId(305), guest: "Helen", album: null, likes: 2, starred: false, scene: "rooftops", colors: ["#f7c9a0", "#b0705c", "#2a3550"], portrait: false, people: 2, comments: [] },
   { id: sampleId(306), guest: "Priti", album: null, likes: 3, starred: false, scene: "petals", colors: ["#eef3df", "#d7b23c", "#ffffff"], portrait: true, people: 0, comments: [] },
-  { id: sampleId(307), guest: "Marcus", album: 2, likes: 5, starred: false, scene: "bunting", colors: ["#f6e3c8", "#a8b86a", "#5b86b8"], portrait: true, people: 3, comments: [] },
-  { id: sampleId(308), guest: "Priti", album: 2, likes: 1, starred: false, scene: "candles", colors: ["#1e2a2a", "#e9d8b4", "#ffcf7a"], portrait: false, people: 3, comments: [] },
+  { id: sampleId(307), guest: "Marcus", album: 2, likes: 5, starred: false, scene: "lights", colors: ["#1b1a33", "#f6b36b", "#e58fb1"], portrait: true, people: 3, comments: [] },
+  { id: sampleId(308), guest: "Priti", album: 1, likes: 1, starred: false, scene: "candles", colors: ["#1e2a2a", "#e9d8b4", "#ffcf7a"], portrait: false, people: 3, comments: [] },
 ];
 
 export const SAMPLES: Record<SampleKind, SampleContent> = {
@@ -134,17 +134,17 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     photos: TRIP_PHOTOS,
   },
   work: {
-    label: "Work do",
-    name: "Third floor away day",
+    label: "Work",
+    name: "Office party",
     daysAgo: 3,
-    note: "No slides today. Add your photos, and be kind about the raft.",
+    note: "No slides tonight. Just add your photos.",
     wrapper: "forest",
-    albums: [{ id: 1, name: "The raft" }, { id: 2, name: "Barbecue" }],
-    challenges: ["Your raft, still floating", "Someone who never leaves their desk", "The best hat"],
+    albums: [{ id: 1, name: "Food and drinks" }, { id: 2, name: "Dance floor" }],
+    challenges: ["The boss, dancing", "Someone who never leaves their desk", "Your whole team"],
     likers: ["Helen", "Marcus", "Yuki", "Desk 4 Dave", "Priti", "Reception", "The new starter"],
     firstTen: ["Helen", "Marcus", "Yuki", "Dave", "Priti", "Omar", "Beth", "Sunil", "Kate", "Jon"],
     lookers: ["Finance", "Reception", "the boss"],
-    guestbook: { voice: "Marcus", notes: [{ guest: "Desk 4 Dave", body: "The raft sank. Morale didn’t." }, { guest: "Priti", body: "Best Thursday in ages." }] },
+    guestbook: { voice: "Marcus", notes: [{ guest: "Desk 4 Dave", body: "The cake lasted four minutes." }, { guest: "Priti", body: "Best Thursday in ages." }] },
     photos: WORK_PHOTOS,
   },
 };
