@@ -363,12 +363,12 @@ it("restyles the information pages in Studio type under a hairline wordmark row"
     const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
     expect(page, path).toContain(".info .band { margin: 0; padding: 0; }");
     expect(page, path).toContain(".info .band .wordmark { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) var(--pad) 0; border-bottom: 1px solid var(--hairline); }");
-    expect(page, path).toContain(".info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 600 34px/1.04 var(--font); letter-spacing: -0.036em;");
-    expect(page, path).toContain("@media (max-width: 599px) { .info .band h1 { font-size: 28px; } }");
-    expect(page, path).toContain(".info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em;");
+    expect(page, path).toContain(".info .band h1 { margin: var(--space-xl) var(--pad) 0; font: 300 40px/1.04 var(--font-display); letter-spacing: normal;");
+    expect(page, path).toContain("@media (max-width: 599px) { .info .band h1 { font-size: 34px; } }");
+    expect(page, path).toContain(".info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");
     expect(page, path).toContain(".info main p, .info main li { max-width: 40rem; line-height: 1.6;");
-    expect(page, path).toContain(".info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.45; }");
-    expect(page, path).toContain("border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.45; }");
+    expect(page, path).toContain(".info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.5; }");
+    expect(page, path).toContain("border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.5; }");
     expect(page, path).not.toContain("--wrapper-cobalt");
     expect(page, path).not.toContain("uppercase");
   }

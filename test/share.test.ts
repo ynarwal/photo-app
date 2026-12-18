@@ -68,7 +68,7 @@ describe("share links", () => {
     expect(body).not.toContain("<script>");
     expect(await (await exports.default.fetch(`${ORIGIN}${src}`)).text()).toContain("navigator.share");
     expect(body).toContain(".qr .tile { background: #fff;");
-    expect(body).toContain(`>localhost:8787/e/cccc…ccc</span>`);
+    expect(body).toContain(`>localhost:8787</span><span class="link-path">/e/cccc…ccc</span>`);
     expect(body).toContain('aria-label="Copy link"');
     expect(body).not.toContain("Not mine");
   });

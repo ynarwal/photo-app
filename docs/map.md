@@ -77,6 +77,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
+- `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.

@@ -29,9 +29,9 @@ describe("not found page", () => {
     expect(body).toContain('<header class="band"><span class="wordmark">localhost</span></header>');
     expect(body).not.toContain("uppercase");
     expect(body).not.toContain("--font-wrapper");
-    expect(body).toContain(".not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.2 var(--font); letter-spacing: -0.02em;");
+    expect(body).toContain(".not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");
     expect(body).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
-    expect(body).toContain("min-height: 52px; margin-top: var(--space-xl); border-radius: 14px; background: var(--accent); color: var(--accent-fg);");
+    expect(body).toContain("min-height: 52px; margin-top: var(--space-xl); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
     expect(body).toContain(".not-found .band { display: flex; align-items: center; height: calc(56px + env(safe-area-inset-top));");
     expect(body).toContain("border-bottom: 1px solid var(--hairline); }");
     expect(body).not.toContain("--wrapper-cobalt");

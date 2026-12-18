@@ -81,7 +81,7 @@ export function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolea
           const label = `${String(hour).padStart(2, "0")}:00: ${photoCount(n)}`;
           return (
             <>
-              <rect class="fill" x={hour * 10 + 1} y={40 - h} width="8" height={h} fill="currentColor" />
+              <rect class="fill" x={hour * 10 + 3} y={40 - h} width="4" height={h} fill="currentColor" />
               <rect class="bar" tabindex="0" x={hour * 10} y="0" width="10" height="40" fill="transparent" data-label={label} data-utc-count={n}>
                 <title>{label}</title>
               </rect>

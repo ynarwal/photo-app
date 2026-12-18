@@ -17,7 +17,7 @@ test("the not-found page shows the wordmark in a material top bar and a Title la
   expect(dot).toBe("8px");
   const home = page.getByRole("link", { name: "Go to the home page" });
   await expect(home).toHaveCSS("min-height", "52px");
-  await expect(home).toHaveCSS("border-top-left-radius", "14px");
+  await expect(home).toHaveCSS("border-top-left-radius", "3px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
@@ -30,8 +30,8 @@ test("the privacy and terms pages put the wordmark above a sentence-case Page ti
     expect((await wordmark.boundingBox())!.height).toBe(56);
     const heading = page.getByRole("heading", { level: 1, name: title });
     await expect(heading).toHaveCSS("text-transform", "none");
-    await expect(heading).toHaveCSS("font-weight", "600");
-    await expect(heading).toHaveCSS("font-size", "28px");
+    await expect(heading).toHaveCSS("font-weight", "300");
+    await expect(heading).toHaveCSS("font-size", "34px");
     await expect(page.locator("main h2").first()).toHaveCSS("font-size", "20px");
     await expect(page.locator(".updated")).toHaveCSS("font-size", "13px");
   }

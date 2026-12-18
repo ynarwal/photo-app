@@ -21,10 +21,10 @@ describe("feature type in Studio", () => {
   });
 
   it("sets the challenges and messages headings in Label type, Ink 2", () => {
-    const LABEL = "color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em;";
     expect(ruleFor(CHALLENGE_STRIP_CSS, "#challenges h2")).toContain("color: var(--muted); font: 600 13px/1.25 var(--font);");
-    expect(ruleFor(CHALLENGE_SECTION_CSS, "#challenges .suggestions .label")).toContain(LABEL);
-    expect(ruleFor(MESSAGES_CSS, "#messages-sheet .msg h3")).toContain(LABEL);
+    const HOST_LABEL = "color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal;";
+    expect(ruleFor(CHALLENGE_SECTION_CSS, "#challenges .suggestions .label")).toContain(HOST_LABEL);
+    expect(ruleFor(MESSAGES_CSS, "#messages-sheet .msg h3")).toContain(HOST_LABEL);
   });
 
   it("sets the guestbook heading in Title type", () => {
@@ -32,7 +32,7 @@ describe("feature type in Studio", () => {
   });
 
   it("draws the held stamp as a badge", () => {
-    expect(ruleFor(PHOTO_REVIEW_CSS, ".held-photo .held-stamp")).toContain("height: 22px; padding: 0 var(--space-sm); border-radius: 6px; background: var(--surface-2); color: var(--muted); font: 550 12px/1 var(--font);");
+    expect(ruleFor(PHOTO_REVIEW_CSS, ".held-photo .held-stamp")).toContain("height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--surface-2); color: var(--muted); font: 500 12px/1 var(--mono);");
   });
 
   it("sets none of them in uppercase", () => {

@@ -90,7 +90,7 @@ test("a missing name shows the error under the field and the privacy line under 
   await expect(input).toHaveCSS("border-top-color", "rgb(178, 59, 29)");
   await expect(error).toHaveCSS("font-size", "13px");
   await expect(button).toHaveCSS("height", "52px");
-  await expect(button).toHaveCSS("border-top-left-radius", "14px");
+  await expect(button).toHaveCSS("border-top-left-radius", "3px");
   await expect(privacy).toHaveCSS("opacity", "1");
 
   const inputBox = (await input.boundingBox())!;
@@ -100,4 +100,4 @@ test("a missing name shows the error under the field and the privacy line under 
   expect(errorBox.y).toBeGreaterThan(inputBox.y + inputBox.height);
   expect(buttonBox.y).toBeGreaterThan(errorBox.y + errorBox.height);
   expect(privacyBox.y).toBeGreaterThanOrEqual(buttonBox.y + buttonBox.height + 12);
-  expect(buttonBox.width).toBeCloseTo(375 - 48, 0);});
+  expect(buttonBox.width).toBeCloseTo(375 - 32, 0);});

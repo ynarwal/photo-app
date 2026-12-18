@@ -65,7 +65,7 @@ it("sets the empty event in Title type and its count of photos per day in 12px m
 it("draws the download and filter sheets in ink, not the band colour", () => {
   const download = EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("#download-sheet a.button {"));
   expect(download).toContain("border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
-  expect(EVENT_PAGE_CSS).toContain('body.event dialog.sheet input[type="radio"]:checked { border-color: var(--fg); }');
+  expect(SHARED_CSS).toContain('fieldset.mode input[type="radio"]:checked, dialog.sheet input[type="radio"]:checked { border-color: var(--fg); }');
 });
 
 const ROOT_DARK = SHARED_CSS.split("\n").find((rule) => rule.startsWith(":root { color-scheme: dark;"))!;

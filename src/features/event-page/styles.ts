@@ -127,12 +127,6 @@ body.event #filter-btn[hidden], .needs-photos[hidden] { display: none; }
 #chips:has(.chip) { padding-bottom: var(--space-sm); }
 body.event .chip { position: relative; width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); font: 600 13px/1.25 var(--font); }
 body.event .chip::after { content: ""; position: absolute; inset: -4px 0; }
-body.event dialog.sheet input[type="radio"] { appearance: none; display: grid; place-items: center; flex: none; min-height: 0; border: 1.5px solid var(--dim); border-radius: 50%; background: var(--raised); }
-body.event dialog.sheet input[type="radio"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); transform: scale(0); transition: transform var(--dur-base) var(--ease-spring); }
-body.event dialog.sheet input[type="radio"]:checked { border-color: var(--fg); }
-body.event dialog.sheet input[type="radio"]:checked::before { transform: none; }
-@media (prefers-reduced-motion: reduce) { body.event dialog.sheet input[type="radio"]::before { transition: none; } }
-@media (forced-colors: active) { body.event dialog.sheet input[type="radio"] { appearance: auto; } }
 dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; margin: 0; }
 dialog.sheet .choice-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
