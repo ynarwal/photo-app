@@ -1,8 +1,8 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { SAMPLES } from "../features/demo";
+import type { LandingSample } from "../features/demo";
 import { PLUS_ICON } from "../icons";
 import { REVEAL } from "./landing-copy";
-import { demoHeading, eventScreen, photoTile } from "./landing-demo";
+import { demoHeading, eventScreen } from "./landing-demo";
 
 const OWN_PHOTO_COUNT = 3;
 const HOUR = 60;
@@ -10,19 +10,18 @@ const REVEAL_AT = 21 * HOUR;
 const OTHERS_ADDED_AT = [15.5, 16, 16.75, 17.5, 18.25, 19, 19.5, 20, 20.5].map((hour) => hour * HOUR);
 const CLOCK = { from: 15 * HOUR, to: 33 * HOUR, start: 18 * HOUR, step: 15 };
 
-export function revealSection(): string {
-  const photos = SAMPLES.wedding.photos;
-  const own = photos.slice(0, OWN_PHOTO_COUNT).map((photo) => photoTile(photo));
-  const others = OTHERS_ADDED_AT.flatMap((addedAt, i) => {
-    const photo = photos[OWN_PHOTO_COUNT + i];
-    return photo ? photoTile(photo, ` data-added-at="${addedAt}"`) : [];
-  });
+function addedAt(place: number): string {
+  const minutes = OTHERS_ADDED_AT[place - OWN_PHOTO_COUNT];
+  return minutes === undefined ? "" : ` data-added-at="${minutes}"`;
+}
+
+export function revealSection(sample: LandingSample): string {
   const notice = `<div class="notice"><p class="notice-lead">Everyone’s photos appear today at 9:00 pm.</p><p class="notice-detail">You’ll see your own here until then.</p></div>`;
   const revealPoint = (REVEAL_AT - CLOCK.from) / (CLOCK.to - CLOCK.from);
   return `<section class="reveal demo" aria-labelledby="reveal-title" data-nearby-script="${clientScriptUrl("reveal-demo")}">
 ${demoHeading({ name: "reveal", title: REVEAL.title, lede: REVEAL.text, isPaid: REVEAL.paid })}
 <div class="tray">
-<figure class="guest-phone" aria-hidden="true"><figcaption>A guest’s phone</figcaption><div class="device"><div class="screen"><div class="frame">${eventScreen({ count: OWN_PHOTO_COUNT, photos: own.join("") + others.join(""), notice })}
+<figure class="guest-phone" aria-hidden="true"><figcaption>A guest’s phone</figcaption><div class="device"><div class="screen"><div class="frame">${eventScreen(sample, { count: `<span class="counter">${String(OWN_PHOTO_COUNT).padStart(3, "0")}</span>`, notice, tileAttributes: addedAt })}
 <div class="bar"><span class="shutter">${PLUS_ICON}</span></div></div></div></div></figure>
 <div class="clock" data-needs-script hidden style="--reveal-point: ${revealPoint}">
 <p class="clock-now" aria-hidden="true"><span class="clock-time">6:00 pm</span><span class="clock-day">In the evening</span></p>

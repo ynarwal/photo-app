@@ -1,15 +1,16 @@
 import { clockTime, guestView, revealNews, type Party } from "./_reveal-demo";
+import type { LandingSample } from "../landing-sample";
 import { find } from "./dom/find";
+import { chosenSample, onKindChange } from "./dom/landing-kind";
 
 const section = find<HTMLElement>(document, "section.reveal");
 const clock = find<HTMLInputElement>(section, "input[type=range]");
 const others = [...section.querySelectorAll<HTMLElement>("[data-added-at]")];
 
-const party: Party = {
-  revealAt: Number(clock.dataset.revealAt),
-  ownPhotos: section.querySelectorAll(".photos figure").length - others.length,
-  othersAddedAt: others.map((photo) => Number(photo.dataset.addedAt)),
-};
+const revealAt = Number(clock.dataset.revealAt);
+const ownPhotos = section.querySelectorAll(".photos figure").length - others.length;
+
+let party: Party;
 
 function show(): void {
   const view = guestView(clock.valueAsNumber, party, new Date());
@@ -27,6 +28,13 @@ function show(): void {
   find(section, ".demo-news").textContent = revealNews(view);
 }
 
-find(section, ".clock-reveal").textContent = clockTime(party.revealAt, new Date());
+function invite({ photos }: LandingSample): void {
+  const othersAddedAt = others.map((photo) => Number(photo.dataset.addedAt)).slice(0, photos.length - ownPhotos);
+  party = { revealAt, ownPhotos, othersAddedAt };
+  show();
+}
+
+find(section, ".clock-reveal").textContent = clockTime(revealAt, new Date());
 clock.addEventListener("input", show);
-show();
+invite(chosenSample());
+onKindChange(invite);

@@ -1,12 +1,10 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { APP_NAME, escapeHtml, wordmark } from "../core/html";
-import { SAMPLES, sampleEvent } from "../features/demo";
+import { APP_NAME, wordmark } from "../core/html";
+import type { LandingSample } from "../features/demo";
 import { CHECK_ICON, LOCK_ICON, PLUS_ICON } from "../icons";
 import { ACCESS } from "./landing-copy";
-import { demoHeading, eventScreen, photoTile, planTag } from "./landing-demo";
+import { demoHeading, eventScreen, planTag, say } from "./landing-demo";
 import { NOT_FOUND_EXPLANATION, NOT_FOUND_LABEL } from "./not-found";
-
-const GRID_PHOTO_COUNT = 12;
 
 type Way = { value: "link" | "password" | "invite"; label: string; isPaid: boolean; rule: string; guest: string; stranger: string };
 
@@ -53,15 +51,14 @@ function formGate(lead: string, label: string, value: string, button: string): s
   return `<p class="gate-lead">${lead}</p><p class="gate-label">${label}</p><div class="gate-field">${value}</div><div class="gate-button">${button}</div>`;
 }
 
-function passwordGate(typed: string): string {
-  const eventName = `<b>${escapeHtml(sampleEvent().name)}</b>`;
-  return gate("password", eventName, formGate("This event is password protected.", "Password", typed, "Continue"));
+function passwordGate(sample: LandingSample, typed: string): string {
+  return gate("password", say(sample, "name", "b"), formGate("This event is password protected.", "Password", typed, "Continue"));
 }
 
-function strangerScreens(): string {
+function strangerScreens(sample: LandingSample): string {
   const notFound = `<p class="gate-error">${NOT_FOUND_LABEL}</p><p class="gate-text">${NOT_FOUND_EXPLANATION}</p>`;
   const inviteOnly = formGate("This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", "Email", "", "Email me my link");
-  return gate("link", wordmark(), notFound) + passwordGate("") + gate("invite", `<b>${APP_NAME}</b>`, inviteOnly);
+  return gate("link", wordmark(), notFound) + passwordGate(sample, "") + gate("invite", `<b>${APP_NAME}</b>`, inviteOnly);
 }
 
 function door(who: "guest" | "stranger", name: string, outcome: string, screen: string): string {
@@ -71,17 +68,16 @@ function door(who: "guest" | "stranger", name: string, outcome: string, screen: 
 </figure>`;
 }
 
-export function accessSection(): string {
-  const photos = SAMPLES.wedding.photos.slice(0, GRID_PHOTO_COUNT);
-  const openEvent = `${eventScreen({ count: photos.length, photos: photos.map((photo) => photoTile(photo)).join("") })}
+export function accessSection(sample: LandingSample): string {
+  const openEvent = `${eventScreen(sample, { count: say(sample, "grid-count", "span", "counter") })}
 <div class="bar"><span class="shutter">${PLUS_ICON}</span></div>`;
   return `<section class="access demo" aria-labelledby="access-title" data-nearby-script="${clientScriptUrl("access-demo")}">
 ${demoHeading({ name: "access", ...ACCESS })}
 <div class="tray">
 <div class="ways" role="radiogroup" aria-label="Who can get in">${WAYS.map((way, i) => choice(way, i === 0)).join("")}</div>
 <p class="rule">${eachWay((way) => way.rule)}</p>
-${door("guest", "A guest", `${CHECK_ICON}Gets in`, openEvent + passwordGate("••••••••"))}
-${door("stranger", "A stranger", `${LOCK_ICON}Stays out`, strangerScreens())}
+${door("guest", "A guest", `${CHECK_ICON}Gets in`, openEvent + passwordGate(sample, "••••••••"))}
+${door("stranger", "A stranger", `${LOCK_ICON}Stays out`, strangerScreens(sample))}
 <p class="demo-news" role="status"></p>
 </div>
 </section>`;

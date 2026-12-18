@@ -1,31 +1,29 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { escapeHtml, photoCount, qrSvg } from "../core/html";
-import { sampleScene, sampleUrl, type SampleKind } from "../features/demo";
-import { PAID_MARK, SLIDESHOW } from "./landing-copy";
+import { SHARE_ORIGIN, photoCount, qrSvg } from "../core/html";
+import { dealToScreen, type LandingSample } from "../features/demo";
+import { SLIDESHOW } from "./landing-copy";
+import { demoHeading, say } from "./landing-demo";
 
-export function bigScreenSection(kind: SampleKind = "wedding"): string {
-  const scene = sampleScene(kind);
-  const onScreen = scene.toSend.at(-1);
-  const choices = scene.toSend
-    .map((id, i) => `<button type="button" aria-label="Send photo ${i + 1} of ${scene.toSend.length}" aria-current="${id === onScreen}"><img src="${scene.photos}/${id}/thumb" alt="" loading="lazy"></button>`)
+export function bigScreenSection(sample: LandingSample): string {
+  const { toSend, photoCount: count } = dealToScreen(sample);
+  const onScreen = toSend.at(-1);
+  const choices = toSend
+    .map((photo, i) => `<button type="button" aria-label="Send photo ${i + 1} of ${toSend.length}" aria-current="${photo === onScreen}"><img src="${photo}/thumb" alt="" loading="lazy"></button>`)
     .join("");
-  return `<section class="screen-show" data-demo="${clientScriptUrl("big-screen")}" style="--wrapper-cobalt: ${scene.fill}" aria-labelledby="screen-show-title">
-<div class="split">
-<h2 id="screen-show-title">${SLIDESHOW.title}</h2>
+  return `<section class="screen-show demo" data-nearby-script="${clientScriptUrl("big-screen")}" aria-labelledby="screen-show-title">
+${demoHeading({ name: "screen-show", title: SLIDESHOW.title, lede: SLIDESHOW.text, isPaid: SLIDESHOW.paid })}
 <div class="stage"><div class="venue">
-<a class="slide-frame" href="${scene.page}" aria-label="Open the sample event">
-<div class="slides"><img src="${scene.photos}/${onScreen}/display" alt="" loading="lazy"></div>
+<a class="slide-frame" href="${sample.demo}" aria-label="Open the sample event">
+<div class="slides"><img src="${onScreen}/display" alt="" loading="lazy"></div>
 <div class="slide-foot">
-<span class="slide-credit">${escapeHtml(scene.sender)}</span>
-<div class="slide-corner"><div class="slide-qr">${qrSvg(sampleUrl(kind))}</div><div><div class="slide-title"><b>${escapeHtml(scene.name)}</b><span class="slide-count" role="img" aria-label="${photoCount(scene.photoCount)}">${String(scene.photoCount).padStart(3, "0")}</span></div><p class="slide-hint">Scan to add your photos</p></div></div>
+${say(sample, "sender", "span", "slide-credit")}
+<div class="slide-corner"><div class="slide-qr" data-code>${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</div><div><div class="slide-title">${say(sample, "name", "b")}<span class="slide-count" role="img" aria-label="${photoCount(count)}">${String(count).padStart(3, "0")}</span></div><p class="slide-hint">Scan to add your photos</p></div></div>
 </div>
 </a>
 <div class="sender" inert>
-<div class="sender-phone"><div class="sender-screen"><p class="sender-title">Tap a photo to send it</p><div class="sender-photos">${choices}</div><p class="sender-name">${escapeHtml(scene.sender)}’s phone</p></div></div>
+<div class="sender-phone"><div class="sender-screen"><p class="sender-title">Tap a photo to send it</p><div class="sender-photos">${choices}</div>${say(sample, "sender-phone", "p", "sender-name")}</div></div>
 </div>
 </div></div>
-<p class="slide-note"><span class="paid-mark">${PAID_MARK}</span>${SLIDESHOW.text}</p>
-</div>
-<p class="screen-news" role="status"></p>
+<p class="demo-news" role="status"></p>
 </section>`;
 }

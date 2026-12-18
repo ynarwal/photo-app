@@ -63,7 +63,7 @@ describe("landing demo of who gets in", () => {
   it("never shows a stranger the event's photos, and names the event only on the password screen, as the app does", () => {
     const stranger = accessSection().split('<figure class="door stranger">')[1] ?? "";
     expect(stranger).not.toContain("/photos/");
-    expect(strangerScreen("password")).toContain(`<b>${escapeHtml(SAMPLES.wedding.name)}</b>`);
+    expect(strangerScreen("password")).toContain(`<b data-say="name">${escapeHtml(SAMPLES.wedding.name)}</b>`);
     for (const way of ["link", "invite"]) expect(strangerScreen(way)).not.toContain("Maya");
   });
 

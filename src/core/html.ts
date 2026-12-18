@@ -35,14 +35,6 @@ export function qrSvg(text: string): SafeHtml {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) as SafeHtml;
 }
 
-export function qrSquares(text: string): string {
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  const size = qr.getModuleCount();
-  return Array.from({ length: size * size }, (_, i) => (qr.isDark(Math.floor(i / size), i % size) ? "1" : "0")).join("");
-}
-
 export const APP_NAME = "Photos";
 export const THEME_DARK = "#0f0f0f";
 const THEME_LIGHT = "#f8f8f8";

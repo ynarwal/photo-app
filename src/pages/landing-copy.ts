@@ -12,8 +12,6 @@ export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. 
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
-export const PAID_MARK = "With paid events";
-
 export const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
   "They tap the shutter and pick photos from their camera roll.",

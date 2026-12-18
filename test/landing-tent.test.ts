@@ -8,7 +8,7 @@ import { landingPage } from "../src/pages/landing";
 describe("landing table tent", () => {
   it("shows the sample event’s name, QR code and link", () => {
     const page = landingPage(false);
-    const tent = page.slice(page.indexOf('class="tent"'), page.indexOf('class="print-note"'));
+    const tent = page.slice(page.indexOf('class="tent"'), page.indexOf('class="cta tent-create"'));
     expect(tent).toContain("<h3>Maya &#38; Theo’s wedding</h3>");
     expect(tent).toContain("<svg");
     expect(tent).toContain("localhost:8787/demo");

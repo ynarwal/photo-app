@@ -1,4 +1,4 @@
-import { SAMPLE_PHOTOS, sampleEvent, type SampleKind } from "../features/demo";
+import type { SampleKind } from "../features/demo";
 import { SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
 import { ARROW_ICON, DOWNLOAD_ICON } from "../icons";
 import {
@@ -10,21 +10,19 @@ import {
   GUESTBOOK,
   HOW,
   ORIGINALS,
-  PAID_MARK,
   QUESTIONS,
   STEP_TEXTS,
   TILES,
   TILES_TITLE,
 } from "./landing-copy";
 import { accessSection } from "./landing-access";
-import { NEARBY_SCRIPTS } from "./landing-demo";
+import { NEARBY_SCRIPTS, landingSample, planTag, samplePhoto, say } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
 import { pricingSection } from "./landing-price";
 import { revealSection } from "./landing-reveal";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 import { bigScreenSection } from "./landing-big-screen";
-import { DEMO_LOADER, sceneData } from "./landing-demos";
 import { tableTentSection } from "./landing-table-tent";
 
 const LANDING_DESCRIPTION = "Photo sharing for weddings, trips and parties, free for small events. No cap on photos, and no app to install. Guests scan a QR code and add photos.";
@@ -69,7 +67,7 @@ for (const place of document.querySelectorAll(".landing :is(.band, .hero-create,
 type Split = { name: string; title: string; text: string; frame: string; noteClass?: string; paid?: boolean };
 
 function paidMark(paid: boolean | undefined): string {
-  return paid ? `<span class="paid-mark">${PAID_MARK}</span>` : "";
+  return paid ? planTag(true) : "";
 }
 
 function splitSection({ name, title, text, frame, noteClass, paid }: Split, flipped: boolean): string {
@@ -93,40 +91,32 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: Sample
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
   const ctaLabel = isHost ? "Your events" : "Create an event";
-  const event = sampleEvent();
-  const eventName = escapeHtml(event.name);
-  const miniBand = `<div class="mini-band">${eventName}</div>`;
-  const miniTile = (photoId: string, className = "") => `<img class="${className}" src="/e/demo/photos/${photoId}/thumb" alt="">`;
-  const miniGrid = (cells: string) => `<div class="mini-grid">${cells}</div>`;
-  const oldTiles = SAMPLE_PHOTOS.slice(1, 7)
-    .map((photo) => miniTile(photo.id))
-    .join("");
+  const sample = landingSample(kind);
+  const miniBand = say(sample, "name", "div", "mini-band");
+  const miniGrid = (places: number[]) => `<div class="mini-grid">${places.map((place) => samplePhoto(sample, `${place}/thumb`)).join("")}</div>`;
+  const before = `${miniBand}${miniGrid([1, 2, 3, 4, 5, 6])}<div class="mini-dim"></div>`;
   const screens = [
-    `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div>
-<div class="mini-sheet"><div class="mini-field">Maya</div><div class="mini-btn">Join</div></div>`,
-    `${miniBand}${miniGrid(oldTiles)}<div class="mini-dim"></div>
-<div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
+    `${before}<div class="mini-sheet">${say(sample, "guest-0", "div", "mini-field")}<div class="mini-btn">Join</div></div>`,
+    `${before}<div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
 <div class="mini-shutter"></div>`,
-    `${miniBand}${miniGrid(miniTile(SAMPLE_PHOTOS[0].id, "landed") + oldTiles)}`,
+    `${miniBand}${miniGrid([0, 1, 2, 3, 4, 5, 6])}`,
   ];
   const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure><p class="step-text" aria-hidden="true">${text}</p></li>`).join("");
-  const portrait = SAMPLE_PHOTOS.find((photo) => photo.portrait) ?? SAMPLE_PHOTOS[0];
-  const uploader = escapeHtml(portrait.guest);
-  const viewerScreen = `<figure class="mini single mini-viewer" role="img" aria-label="A photo from ${uploader}, shown whole, with a full-size download">
-<img src="/e/demo/photos/${portrait.id}/thumb" alt="">
-<div class="mini-viewer-bar"><b>${uploader}</b><span class="mini-pill">${DOWNLOAD_ICON}</span></div>
+  const viewerScreen = `<figure class="mini single mini-viewer" role="img" aria-label="A guest’s photo, shown whole, with a full-size download">
+${samplePhoto(sample, "0/thumb")}
+<div class="mini-viewer-bar">${say(sample, "sender", "b")}<span class="mini-pill">${DOWNLOAD_ICON}</span></div>
 </figure>`;
-  const guestbookScreen = `<figure class="mini single" role="img" aria-label="Guestbook: notes and voice messages from guests">${miniBand}<div class="mini-notes"><p><b>Priya</b>So happy for you two!</p><p><b>Sam</b><span class="mini-voice"></span>0:24</p><p><b>Nana Rose</b>Dance floor at 80. Still got it.</p><p><b>Jordan</b><span class="mini-voice"></span>0:51</p><p><b>Sam</b>Best first dance I’ve ever seen.</p></div></figure>`;
+  const guestbookScreen = `<figure class="mini single" role="img" aria-label="Guestbook: notes and voice messages from guests">${miniBand}<div class="mini-notes"><p>${say(sample, "note-0-guest", "b")}${say(sample, "note-0")}</p><p>${say(sample, "voice", "b")}<span class="mini-voice"></span>0:24</p><p>${say(sample, "note-1-guest", "b")}${say(sample, "note-1")}</p></div></figure>`;
   const splits: Split[] = [
     { name: "how", ...HOW, frame: `<ol class="steps">${steps}</ol>` },
     { name: "originals", ...ORIGINALS, frame: viewerScreen },
     { name: "guestbook", ...GUESTBOOK, frame: guestbookScreen },
   ];
   const sections = splits.map((split, i) => splitSection(split, i % 2 === 1));
-  sections.splice(2, 0, sceneData(), bigScreenSection(kind), tableTentSection(isHost, kind));
+  sections.splice(2, 0, bigScreenSection(sample), tableTentSection(isHost, sample));
   const splitSections = sections.join("\n");
   const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${paidMark(tile.paid)}${tile.text}</p></div>`).join("");
-  const demoTile = `<a class="tile link" href="/demo" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
+  const demoTile = `<a class="tile link" href="${sample.demo}" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -140,11 +130,11 @@ ${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
 ${stylesheetLink()}
 </head>
 <body class="landing" data-kind="${kind}">
-${heroSection(kind, ctaHref, ctaLabel, bandLabel)}
+${heroSection(sample, ctaHref, ctaLabel, bandLabel)}
 <main>
 ${splitSections}
-${accessSection()}
-${revealSection()}
+${accessSection(sample)}
+${revealSection(sample)}
 <section class="tiles" aria-labelledby="tiles-title">
 <h2 id="tiles-title">${TILES_TITLE}</h2>
 <div class="tile-grid">${tiles}${demoTile}</div>
@@ -153,23 +143,22 @@ ${revealSection()}
 <h2 id="chat-title">${CHAT_TITLE}</h2>
 <ul class="chat-points">${items(CHAT_POINTS)}</ul>
 </section>
-${pricingSection()}
+${pricingSection(sample)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 ${questions}
 </section>
 <section class="closing">
 <h2>${CLOSING_TITLE}</h2>
-<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="/demo">See the sample first</a></div>
+<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="${sample.demo}">See the sample first</a></div>
 </section>
 </main>
-<div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
-<footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+<div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
+<footer>${wordmark()}<a href="${sample.demo}">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${heroScripts()}
 ${NEARBY_SCRIPTS}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
-${DEMO_LOADER}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;

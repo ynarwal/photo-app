@@ -1,8 +1,9 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, qrSvg, trusted, wordmark } from "../core/html";
-import { SAMPLES, SAMPLE_KINDS, dealPhotos, demoPath, sampleEvent, type LandingSample, type LandingSamples, type SampleKind } from "../features/demo";
+import { SHARE_ORIGIN, escapeHtml, photoCount, qrSvg, trusted, wordmark } from "../core/html";
+import { SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSample, type SampleKind } from "../features/demo";
 import { ARROW_ICON, CAMERA_PLUS_ICON, CLOSE_ICON, PLUS_ICON } from "../icons";
 import { HERO_LEAD, HERO_TITLE } from "./landing-copy";
+import { samplesData } from "./landing-demo";
 
 // Same steps as the real counter: 180ms each, at most 5, after a jump. It gives way to a photo that arrives meanwhile.
 const COUNTER_SCRIPT = `<script>${trusted(`
@@ -25,27 +26,6 @@ for (const counter of document.querySelectorAll(".device .counter")) {
 `)}</script>`;
 
 const SWITCHER_SCRIPT = `<script>${trusted(`document.querySelector(".hero-tabs").hidden = false;`)}</script>`;
-
-export function landingSample(kind: SampleKind): LandingSample {
-  const { note, challenges, photos } = SAMPLES[kind];
-  const event = sampleEvent(kind);
-  const base = `/e/${event.share_token}`;
-  return {
-    kind,
-    name: event.name,
-    date: formatEventDate(event.event_date),
-    note,
-    challenges,
-    photos: photos.map(({ id, guest }) => ({ src: `${base}/photos/${id}`, guest })),
-    demo: demoPath(kind),
-    qr: `${base}/qr.svg`,
-  };
-}
-
-function samplesData(): string {
-  const samples: LandingSamples = { wedding: landingSample("wedding"), birthday: landingSample("birthday"), trip: landingSample("trip"), work: landingSample("work") };
-  return `<template id="landing-samples">${escapeHtml(JSON.stringify(samples))}</template>`;
-}
 
 function switcher(chosen: SampleKind): string {
   const choices = SAMPLE_KINDS.map((kind) => `<label><input type="radio" name="kind" value="${kind}" autocomplete="off"${kind === chosen ? " checked" : ""}><span>${SAMPLES[kind].label}</span></label>`);
@@ -91,8 +71,7 @@ function guestPage({ tag, hook }: Page, sample: LandingSample): string {
 </div>`;
 }
 
-export function heroSection(kind: SampleKind, ctaHref: string, ctaLabel: string, bandLabel: string): string {
-  const sample = landingSample(kind);
+export function heroSection(sample: LandingSample, ctaHref: string, ctaLabel: string, bandLabel: string): string {
   const owner = `${escapeHtml(sample.photos[0]?.guest ?? "")}’s phone`;
   return `<div class="hero">
 <header class="band">
@@ -104,7 +83,7 @@ export function heroSection(kind: SampleKind, ctaHref: string, ctaLabel: string,
 </header>
 <div class="ctas hero-create"><a class="cta" href="${ctaHref}">${ctaLabel}${ARROW_ICON}</a></div>
 <div class="hero-phone">
-${switcher(kind)}
+${switcher(sample.kind)}
 <div class="pair">
 <div class="device back" aria-hidden="true"><div class="screen"><div class="frame">
 ${guestPage(BACK, sample)}
@@ -122,7 +101,7 @@ ${picker(dealPhotos(sample.photos).toSend)}
 <p id="hero-news" role="status"></p>
 </div>
 <div class="ctas hero-try"><a class="cta ghost" href="${sample.demo}">Try a sample event</a></div>
-<a class="scan" href="${sample.demo}"><span class="scan-qr">${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</span><span>Scan to try it on your phone</span></a>
+<a class="scan" href="${sample.demo}"><span class="scan-qr" data-code>${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</span><span>Scan to try it on your phone</span></a>
 </div>`;
 }
 

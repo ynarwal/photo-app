@@ -19,7 +19,9 @@ The chosen kind of event stays chosen all the way down, so a trip never turns ba
 
 The chosen kind is in three places. The address has it as `?for=trip`, so a link opens on a trip even with scripts off. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, note, challenges and photos as JSON.
 
-When the visitor changes it, `document` gets a `landing:kind` event, after `data-kind` is already the new kind. The event carries nothing itself, so read the attribute. Any script on the page can follow the choice with those three. Scripts inside `src/features/demo/client/` use `chosenSample()` and `onKindChange(show)` from `dom/landing-kind.ts` there, which do it for them. On the server, `landingPage` gets the kind, and each section starts from `landingSample(kind)` in `src/pages/landing-hero.ts`, so nothing changes when the script loads. Links that start with `/demo` follow the choice by themselves.
+When the visitor changes it, `chooseKind()` in `src/features/demo/client/dom/landing-kind.ts` changes everything on the page that is marked in its HTML, then sends `document` a `landing:kind` event. Three marks are enough for most sections: `say()` writes words that follow the choice (`data-say`), `samplePhoto()` writes a photo that does (`data-photo`), and `data-code` goes on anything holding the QR code. Links that start with `/demo` follow by themselves. Both helpers are in `src/pages/landing-demo.ts`, next to `landingSample(kind)`, which every section starts from, so the page is already right before any script runs. A demo with more to change uses `chosenSample()` and `onKindChange(show)` from the same client file.
+
+A section's script goes in its `data-nearby-script` attribute and loads when the section comes near the screen. Controls that need it are marked `data-needs-script` and stay hidden without it.
 
 ## Limits
 

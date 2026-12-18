@@ -22,7 +22,7 @@ describe("landing feature sections in Studio", () => {
   it("puts pictures on quiet rounded panels, and the slideshow on a black band", () => {
     expect(LANDING_CSS).toContain(".landing .stage { grid-area: stage; display: grid; place-items: center; margin-top: 56px; padding: 48px var(--space-lg); overflow: clip; border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline); color: var(--fg); }");
     expect(LANDING_CSS).toContain(".landing .stage.raised { box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-2); }");
-    expect(LANDING_CSS).toContain(".landing .screen-show .stage { margin-inline: calc(-1 * var(--pad)); border-radius: 0; background: var(--photo-ground);");
+    expect(LANDING_CSS).toContain(".landing .screen-show .stage { margin: 48px calc(-1 * var(--pad)) 0; background: var(--photo-ground);");
     expect(LANDING_CSS).not.toContain(".stage.cobalt");
   });
 

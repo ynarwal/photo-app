@@ -50,14 +50,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/challenges/queries.ts`: the challenge prompts in D1, the host's list of them for the host event page's batch, and the guest's progress through them for the event page's batch.
 - `src/features/challenges/views.tsx`: the host's row and sheet with the prompt list and its suggestions, and the strip guests see.
 - `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
-- `src/features/demo/sample-scenes.ts`: what the landing page's big screen and table tent show for each kind of sample event.
-- `src/features/demo/scene-types.ts`: the type of what those two sections show, which the page and its scripts share.
 - `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
 - `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
 - `src/features/demo/client/table-tent.ts`: puts the name a visitor types on the landing page's table tent, and keeps it for the new event form.
 - `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
-- `src/features/demo/client/_sample-scene.ts`: which kind of event the page's address asks for, and how its QR code is drawn.
-- `src/features/demo/client/dom/follow-scene.ts`: keeps a landing page section on the kind of event the visitor chose.
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
@@ -66,7 +62,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
 - `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, and the address that keeps it.
 - `src/features/demo/client/dom/landing-kind.ts`: the kind of event chosen on the landing page: read it, change it, or run something when it changes.
-- `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, and which of its photos are left to send.
+- `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, and which of its photos are left to send and which go on the big screen.
 - `src/features/demo/client/access-demo.ts`: tells screen readers what each phone shows in the landing page's demo of who gets in.
 - `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
 - `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
@@ -223,7 +219,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 - `src/pages/landing.ts`: the landing page.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the two phones that work.
-- `src/pages/landing-demo.ts`: what the landing page's demos share: their headings, a small event screen, and loading each demo's script when it comes near.
+- `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
 - `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
 - `src/pages/landing-access.ts`: the landing page's demo of who gets into an event.
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
@@ -234,7 +230,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.
 - `src/pages/landing-table-tent.ts`: the landing page's print section: a table tent with the visitor's own event name.
 - `src/pages/landing-table-tent-styles.ts`: the print section's styles.
-- `src/pages/landing-demos.ts`: loads each landing page demo's script when its section comes near, and holds the data the demos share.
 - `src/pages/landing-styles.ts`: the styles of the rest of the landing page.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
 - `src/pages/styles.ts`: the shared rules for app pages.

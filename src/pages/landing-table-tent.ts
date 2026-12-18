@@ -1,33 +1,29 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { escapeHtml, qrSvg } from "../core/html";
-import { sampleScene, sampleUrl, type SampleKind } from "../features/demo";
+import { SHARE_ORIGIN, escapeHtml, qrSvg } from "../core/html";
+import type { LandingSample } from "../features/demo";
 import { EVENT_NAME_MAX } from "../features/host-home";
 import { LONG_NAME_CHARS } from "../features/print-kit";
 import { ARROW_ICON } from "../icons";
 import { PRINT } from "./landing-copy";
+import { demoHeading, say } from "./landing-demo";
 
-export function tableTentSection(isHost: boolean, kind: SampleKind = "wedding"): string {
-  const scene = sampleScene(kind);
-  const name = escapeHtml(scene.name);
-  const link = sampleUrl(kind);
-  return `<section class="print" data-demo="${clientScriptUrl("table-tent")}" style="--wrapper-cobalt: ${scene.fill}" aria-labelledby="print-title">
-<div class="split">
-<h2 id="print-title">${PRINT.title}</h2>
-<div class="stage">
+export function tableTentSection(isHost: boolean, sample: LandingSample): string {
+  const name = escapeHtml(sample.name);
+  return `<section class="print demo" data-nearby-script="${clientScriptUrl("table-tent")}" aria-labelledby="print-title">
+${demoHeading({ name: "print", title: PRINT.title, lede: PRINT.text })}
+<div class="tray">
 <label class="tent-field" hidden>Your event’s name <input type="text" maxlength="${EVENT_NAME_MAX}" placeholder="${name}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
 <div class="tent-stand"><div class="tent" data-long-after="${LONG_NAME_CHARS}">
-<div class="tent-qr">${qrSvg(link)}</div>
+<div class="tent-qr" data-code>${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</div>
 <div class="tent-text">
 <h3>${name}</h3>
-<p class="tent-when">${scene.date}</p>
+${say(sample, "date", "p", "tent-when")}
 <p class="tent-how">Scan to add your photos, no app needed</p>
-<p class="tent-url"><span>Or type</span>${escapeHtml(link.replace(/^https?:\/\//, ""))}</p>
+<p class="tent-url"><span>Or type</span>${say(sample, "link", "b")}</p>
 </div>
 </div></div>
 <a class="cta tent-create" href="${isHost ? "/host/new" : "/login"}">Create this event${ARROW_ICON}</a>
 </div>
-<p class="print-note">${PRINT.text}</p>
-</div>
-<p class="tent-news" role="status"></p>
+<p class="demo-news" role="status"></p>
 </section>`;
 }

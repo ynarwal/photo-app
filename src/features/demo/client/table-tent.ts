@@ -1,5 +1,7 @@
 import { keepEventName } from "../../../client/dom/event-name-draft";
-import { drawQr, find, followScene } from "./dom/follow-scene";
+import type { LandingSample } from "../landing-sample";
+import { find } from "./dom/find";
+import { chosenSample, onKindChange } from "./dom/landing-kind";
 import { tentName, tentNews } from "./_table-tent";
 
 const NEWS_AFTER_MS = 700;
@@ -10,7 +12,7 @@ const heading = find<HTMLElement>(tent, "h3");
 const label = find<HTMLElement>(section, ".tent-field");
 const field = find<HTMLInputElement>(label, "input");
 const create = find<HTMLAnchorElement>(section, ".tent-create");
-const news = find<HTMLElement>(section, ".tent-news");
+const news = find<HTMLElement>(section, ".demo-news");
 
 let announcing = 0;
 
@@ -21,12 +23,13 @@ function showName(): string {
   return name;
 }
 
-followScene(section, (scene) => {
-  field.placeholder = scene.name;
-  find(tent, ".tent-when").textContent = scene.date;
-  drawQr(find<SVGElement>(tent, ".tent-qr svg"), scene.qr);
+function suggest(sample: LandingSample): void {
+  field.placeholder = sample.name;
   showName();
-});
+}
+
+suggest(chosenSample());
+onKindChange(suggest);
 
 field.addEventListener("input", () => {
   const name = showName();
