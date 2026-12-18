@@ -155,6 +155,9 @@ export function EventBody({ p }: { p: PageProps }) {
       <Sheets p={p} hasPhotos={hasPhotos} />
       <div id="flash" aria-hidden="true"></div>
       <Toast />
+      <p id="drop-hint" role="status" hidden>
+        Drop to add your photos
+      </p>
       <div id="bar">
         <div id="progress">
           <p id="status" hidden></p>

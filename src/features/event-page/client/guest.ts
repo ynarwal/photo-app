@@ -9,8 +9,10 @@ import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
 import { setUpChallenges } from "./dom/challenges";
 import { checkDelayMs } from "./_check-delay";
+import { afterFailedView } from "./_view-answer";
 import { checkAfter, dayDividers, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
+import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
 import { setUpGuestSheets } from "./dom/guest-sheets";
 import { setUpPhotoPicker } from "./dom/photo-picker";
@@ -254,23 +256,24 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   viewAbort?.abort();
   viewAbort = new AbortController();
   document.body.classList.add("switching");
-  const res = await fetch(fragmentUrl, { signal: viewAbort.signal }).catch(() => null);
+  const answer = await fetchView(fragmentUrl, viewAbort.signal);
   if (request !== viewRequest) return false;
   document.body.classList.remove("switching");
-  const isLoaded = res !== null && res.ok;
-  if (!isLoaded && album) {
+  await afterSheetStepBack();
+  if (request !== viewRequest) return false;
+  if (answer.kind !== "loaded") {
+    const failure = afterFailedView(answer.kind, album);
+    if (failure.kind === "leave") {
+      location.href = url.href;
+      return false;
+    }
     showAlbum(activeAlbum);
-    showToast(album === "starred" ? "Couldn’t open Highlights. Try again." : "Couldn’t open the album. Try again.");
-    return false;
-  }
-  if (!isLoaded) {
-    location.href = url.href;
+    checkViewInputs(SORT, BY);
+    showToast(failure.message);
     return false;
   }
   const view = document.createElement("template");
-  view.innerHTML = await res.text();
-  await afterSheetStepBack();
-  if (request !== viewRequest) return false;
+  view.innerHTML = answer.html;
   rememberGrid();
   gridAlbum = album;
   SORT = url.searchParams.get("sort") || "newest";
@@ -293,9 +296,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   grid.replaceChildren(...uploading, ...newGrid.children);
   renderDays();
   byId("chips").replaceWith(view.content.getElementById("chips")!);
-  for (const input of document.querySelectorAll<HTMLInputElement>("#view input")) {
-    input.checked = input.value === (input.name === "sort" ? SORT : BY);
-  }
+  checkViewInputs(SORT, BY);
   if (document.body.classList.contains("selecting")) {
     for (const b of grid.querySelectorAll("button.open")) b.setAttribute("aria-pressed", "false");
     syncSelection();
@@ -715,6 +716,7 @@ const photoPicker = setUpPhotoPicker({
   pick: byId<HTMLInputElement>("pick"),
   shutter,
   camera: byId("camera"),
+  dropHint: byId("drop-hint"),
   albumSheet,
   hasName: () => Boolean(GUEST),
   askName: (then, opener) => askName("Who’s taking these?", then, opener),

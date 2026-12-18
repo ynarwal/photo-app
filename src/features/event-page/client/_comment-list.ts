@@ -1,0 +1,5 @@
+// The server may have read the list before a comment posted meanwhile was saved, so add the ones it missed.
+export function withPosted<T extends { id: number | string }>(loaded: T[], posted: T[]): T[] {
+  const loadedIds = new Set(loaded.map((comment) => comment.id));
+  return [...loaded, ...posted.filter((comment) => !loadedIds.has(comment.id))];
+}

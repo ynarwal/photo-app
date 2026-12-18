@@ -266,3 +266,48 @@ test("the comments panel follows a downward drag, springs back, then closes", as
   await expect(panel).not.toHaveClass(/open/);
   await expect(panel).toBeHidden();
 });
+
+test("a comment posted while the list is still loading stays on screen", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'commentrace-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Comment race ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(page.locator("button.open")).toHaveCount(1);
+
+  let sendList = () => {};
+  const posted = new Promise<void>((resolve) => (sendList = resolve));
+  let listWasRead = () => {};
+  const emptyListRead = new Promise<void>((resolve) => (listWasRead = resolve));
+  await page.route("**/comments", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const emptyList = await route.fetch();
+    listWasRead();
+    await posted;
+    await route.fulfill({ response: emptyList });
+  });
+
+  await page.locator("button.open").click();
+  await page.locator("#comments-btn").click();
+  await emptyListRead;
+  await page.getByLabel("Add a comment").fill("Lovely day");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.locator("#comments .by")).toHaveText("Cleo");
+  const listArrived = page.waitForResponse((res) => res.url().endsWith("/comments") && res.request().method() === "GET");
+  sendList();
+  await (await listArrived).finished();
+  await page.getByLabel("Add a comment").fill("And the cake");
+  await page.getByRole("button", { name: "Post" }).click();
+  await expect(page.locator("#comments p")).toHaveText(["CleoLovely day", "CleoAnd the cake"]);
+  await expect(page.locator("#comments-btn-count")).toHaveText("2");
+});
