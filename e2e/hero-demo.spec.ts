@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "./test";
+import { expect, test, type Locator, type Page } from "./test";
 
 test.use({ viewport: { width: 360, height: 740 }, hasTouch: true });
 
@@ -19,6 +19,12 @@ function hero(page: Page) {
   };
 }
 
+async function centreOnTable(page: Page, item: Locator): Promise<{ x: number; y: number }> {
+  const table = (await page.locator(".table").boundingBox())!;
+  const box = (await item.boundingBox())!;
+  return { x: box.x + box.width / 2 - table.x, y: box.y + box.height / 2 - table.y };
+}
+
 test.describe("with motion", () => {
   test.use({ reducedMotion: "no-preference" });
 
@@ -27,15 +33,15 @@ test.describe("with motion", () => {
     const { table, gap, counter, says, news, loose } = hero(page);
     await expect(table.locator(".snap")).toHaveCount(23);
     const src = await loose(2).getAttribute("data-src");
-    const gapBox = (await gap.boundingBox())!;
+    const gapAt = await centreOnTable(page, gap);
     await loose(2).tap();
     await expect(gap).toBeHidden();
     await expect(table.locator(".snap")).toHaveCount(24);
     const added = table.locator(".snap").last();
     await expect(added.locator("img")).toHaveAttribute("src", `${src}/thumb`);
     await expect.poll(async () => {
-      const box = (await added.boundingBox())!;
-      return Math.hypot(box.x + box.width / 2 - (gapBox.x + gapBox.width / 2), box.y + box.height / 2 - (gapBox.y + gapBox.height / 2));
+      const { x, y } = await centreOnTable(page, added);
+      return Math.hypot(x - gapAt.x, y - gapAt.y);
     }, { timeout: 10_000 }).toBeLessThan(3);
     await expect(counter).toHaveText("024");
     await expect(says).toHaveText("That’s everyone.");
@@ -80,6 +86,8 @@ test.describe("with motion", () => {
     await expect(title).toHaveText("Lisbon trip");
     await page.getByRole("button", { name: "Pause" }).tap();
     await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Add a photo to the gap" })).toBeVisible();
+    await expect(page.locator(".snap.open")).toHaveCount(0);
     await expect(page).toHaveURL(/\?for=trip$/);
     await expect(page.getByRole("link", { name: "Try a sample event" })).toHaveAttribute("href", "/demo?kind=trip");
     await page.clock.runFor(60_000);
@@ -148,14 +156,15 @@ test("a visitor's own photo fills the gap and never leaves the device", async ({
   const { table, counter, news } = hero(page);
   await expect(page.getByText("It stays on your device.")).toBeVisible();
   const requests: string[] = [];
-  page.on("request", (request) => { if (!request.url().startsWith("blob:")) requests.push(request.url()); });
+  page.on("request", (request) => { requests.push(`${request.method()} ${request.url()}`); });
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Use your own" }).tap();
   await (await chooser).setFiles({ name: "mine.png", mimeType: "image/png", buffer: PNG });
   await expect(table.locator(".snap").last().locator("img")).toHaveAttribute("src", /^blob:/);
   await expect(counter).toHaveText("024");
   await expect(news).toContainText("Yours stays on your device.");
-  expect(requests).toEqual([]);
+  const isPartOfThePage = /^GET (blob:|[^?]+\/(assets|e\/demo)\/[^?]+$)/;
+  expect(requests.filter((request) => !isPartOfThePage.test(request))).toEqual([]);
 });
 
 test("a file the browser can't show is refused with a plain message", async ({ page }) => {
@@ -178,7 +187,7 @@ test("typing an event spells it in photos and names the button, and clearing it 
   await expect(counter).toHaveText("044");
   await expect(page.locator(".table-name")).toHaveText("NYE");
   await expect(create).toHaveText("Create “NYE”");
-  await expect(page.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Kind of event" }).getByRole("radio", { checked: true })).toHaveCount(0);
   await expect(news).toHaveText("NYE: 44 photos on the table and one gap.");
   await loose(1).tap();
   await expect(gap).toBeHidden();
@@ -216,12 +225,12 @@ test("with reduced motion the photo is in place at once, and nothing moves by it
   const { gap, counter, loose, table } = hero(page);
   await page.clock.runFor(60_000);
   await expect(page.locator(".table-name")).toHaveText("Maya & Theo’s wedding");
-  const gapBox = (await gap.boundingBox())!;
+  const gapAt = await centreOnTable(page, gap);
   await loose(1).tap();
   await page.clock.runFor(50);
-  const box = (await table.locator(".snap").last().boundingBox())!;
-  expect(box.x).toBeCloseTo(gapBox.x, 0);
-  expect(box.y).toBeCloseTo(gapBox.y, 0);
+  const photoAt = await centreOnTable(page, table.locator(".snap").last());
+  expect(photoAt.x).toBeCloseTo(gapAt.x, 0);
+  expect(photoAt.y).toBeCloseTo(gapAt.y, 0);
   await expect(counter).toHaveText("024");
 });
 

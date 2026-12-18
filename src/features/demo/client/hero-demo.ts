@@ -169,8 +169,14 @@ function startTour(): void {
       }, FETCH_BEFORE_MS);
     }, TOUR_EVERY_MS - FETCH_BEFORE_MS);
   };
+  // The button waits for its whole click: hidden any sooner, the tap would land on the photo under it.
+  const endUnlessPausing = (event: Event) => {
+    const isOnPause = event.target instanceof Node && pause.contains(event.target);
+    if (!isOnPause) end();
+  };
   const options = { signal: firstTouch.signal, passive: true };
-  for (const touch of ["pointerdown", "keydown", "wheel", "touchstart", "focusin"]) addEventListener(touch, end, { ...options, capture: true });
+  for (const touch of ["pointerdown", "keydown", "wheel", "touchstart", "focusin"]) addEventListener(touch, endUnlessPausing, { ...options, capture: true });
+  pause.addEventListener("click", end, options);
   addEventListener("scroll", end, options);
   pause.hidden = false;
   waitForNext();
