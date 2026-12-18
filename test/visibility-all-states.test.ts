@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { toHex } from "../src/core/event";
+import type { ViewablePhoto } from "../src/features/photo-files";
 
 // Every photo state, reveal setting and kind of visitor, asked over HTTP and compared with the rule written out again here.
 const HOST_EMAIL = "all-states@example.com";
@@ -107,4 +108,10 @@ describe.each(REVEALS.map((reveal, index) => ({ ...reveal, index })))("photos re
   it.each(VISITORS)("show a %s what the rule allows on every surface, and nothing more", async (visitor) => {
     expect(await seen(index, visitor)).toEqual(expected(visitor, revealed));
   });
+});
+
+it("a photo query can't be given a photo nobody checked", () => {
+  // @ts-expect-error Only viewablePhoto makes a ViewablePhoto. `npm run typecheck` fails here if plain fields become enough.
+  const unchecked: ViewablePhoto = { eventId: 1, id: idOf(0, 1), contentType: "image/jpeg" };
+  expect(unchecked).toBeDefined();
 });

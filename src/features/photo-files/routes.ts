@@ -2,22 +2,22 @@ import { Hono } from "hono";
 import { EVENT_BASE_PATH, type AppEnv, type ZipFiles } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { guestId, type EventRow } from "../../core/event";
-import { takePreloadedPhoto, type OpenEvent } from "../../core/queries";
+import type { OpenEvent } from "../../core/queries";
 import { eventHost } from "../../core/host-session";
 import { notFound } from "../../core/html";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/photos";
 import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
-import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
+import { seesEveryone } from "../../core/reveal";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
   findEventByDownloadToken,
-  findPhotoAccess,
   getOriginalRange,
   getPhotoFile,
   headOriginal,
   listZipPhotos,
   originalSizes,
   readOriginal,
+  viewablePhoto,
   type ZipViewer,
 } from "./queries";
 
@@ -43,22 +43,6 @@ routes.get("/download/:file{[0-9a-f]{32}\\.zip}", (c) => {
   if (isHead || wasEncoded) return notFound();
   return downloadByToken(c.env, c.req.param("file").slice(0, 32));
 });
-
-export async function canView(request: Request, env: Env, event: OpenEvent, id: string): Promise<{ contentType: string } | null> {
-  const gid = guestId(request, event.share_token);
-  const preloaded = takePreloadedPhoto(env, id);
-  const photo =
-    preloaded !== undefined
-      ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
-      : await findPhotoAccess(env, event.id, id, gid);
-  if (!photo) return null;
-  const allowed = { contentType: photo.content_type };
-  const isPublic = photo.approved === 1 && photo.held === 0 && isRevealed(parseReveal(photo));
-  if (isPublic) return allowed;
-  const isUploader = gid !== null && gid === photo.guest_id;
-  if (isUploader || photo.is_co_uploader === 1) return allowed;
-  return (await eventHost(request, env, event)) ? allowed : null;
-}
 
 async function downloadByToken(env: Env, token: string): Promise<Response> {
   const event = await findEventByDownloadToken(env, token);
@@ -152,13 +136,13 @@ async function photoFileTimed(
   timings: { db: number; r2: number },
 ): Promise<Response> {
   const dbStart = Date.now();
-  const photo = await canView(request, env, event, id);
+  const photo = await viewablePhoto(request, env, event, id);
   timings.db = Date.now() - dbStart;
   if (!photo) return notFound();
   const rangeHeader = request.headers.get("range");
   if (kind === "original" && rangeHeader) {
     const headStart = Date.now();
-    const head = await headOriginal(env, event.id, id);
+    const head = await headOriginal(env, photo);
     timings.r2 += Date.now() - headStart;
     if (!head) return notFound();
     const range = parseRange(rangeHeader, head.size);
@@ -167,7 +151,7 @@ async function photoFileTimed(
     }
     if (range) {
       const rangedStart = Date.now();
-      const ranged = await getOriginalRange(env, event.id, id, range, request.headers);
+      const ranged = await getOriginalRange(env, photo, range, request.headers);
       timings.r2 += Date.now() - rangedStart;
       if (!ranged) return notFound();
       const rangedHeaders = fileHeaders(ranged, download ? attachmentHeader(downloadName(event.name, id, photo.contentType)) : null);
@@ -184,8 +168,8 @@ async function photoFileTimed(
     }
   }
   const getStart = Date.now();
-  const displayObject = kind === "display" ? await getPhotoFile(env, event.id, id, "display", request.headers) : null;
-  const object = displayObject ?? (await getPhotoFile(env, event.id, id, kind === "display" ? "original" : kind, request.headers));
+  const displayObject = kind === "display" ? await getPhotoFile(env, photo, "display", request.headers) : null;
+  const object = displayObject ?? (await getPhotoFile(env, photo, kind === "display" ? "original" : kind, request.headers));
   timings.r2 += Date.now() - getStart;
   if (!object) return notFound();
   const isJpegCopy = kind === "thumb" || displayObject !== null;

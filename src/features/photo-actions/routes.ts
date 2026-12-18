@@ -5,7 +5,7 @@ import type { OpenEvent } from "../../core/queries";
 import { guestId, type EventRow } from "../../core/event";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
-import { SELECTION_MAX, canView } from "../photo-files";
+import { SELECTION_MAX, viewablePhoto } from "../photo-files";
 import {
   albumExists,
   deleteAlbum,
@@ -93,24 +93,27 @@ async function removeAlbum(request: Request, env: Env, event: OpenEvent, id: num
 async function likePhoto(request: Request, env: Env, event: OpenEvent, id: string, liked: boolean): Promise<Response> {
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  if (!(await canView(request, env, event, id))) return notFound();
-  const count = await saveLike(env, id, name, liked);
+  const photo = await viewablePhoto(request, env, event, id);
+  if (!photo) return notFound();
+  const count = await saveLike(env, photo, name, liked);
   return Response.json({ liked, count });
 }
 
 async function reportPhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
-  if (!(await canView(request, env, event, id))) return notFound();
+  const photo = await viewablePhoto(request, env, event, id);
+  if (!photo) return notFound();
   const name = await actingName(request, env, event);
   const gid = guestId(request, event.share_token);
   if (!name || !gid) return badRequest("Enter your name first.", 403);
-  if (await isOwnPhoto(env, id, gid)) return badRequest("You can’t report your own photo.");
-  await saveReport(env, id, gid);
+  if (await isOwnPhoto(env, photo, gid)) return badRequest("You can’t report your own photo.");
+  await saveReport(env, photo, gid);
   return new Response(null, { status: 204 });
 }
 
 async function listLikers(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
-  if (!(await canView(request, env, event, id))) return notFound();
-  const names = (await loadLikers(env, id)).map((name) => name.trim().split(/\s+/)[0]!);
+  const photo = await viewablePhoto(request, env, event, id);
+  if (!photo) return notFound();
+  const names = (await loadLikers(env, photo)).map((name) => name.trim().split(/\s+/)[0]!);
   return Response.json({ names });
 }
 
@@ -145,12 +148,14 @@ async function moveToAlbum(request: Request, env: Env, event: OpenEvent, id: str
 }
 
 async function listComments(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
-  if (!(await canView(request, env, event, id))) return notFound();
-  return Response.json({ comments: await loadComments(env, id) });
+  const photo = await viewablePhoto(request, env, event, id);
+  if (!photo) return notFound();
+  return Response.json({ comments: await loadComments(env, photo) });
 }
 
 async function addComment(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
-  if (!(await canView(request, env, event, id))) return notFound();
+  const photo = await viewablePhoto(request, env, event, id);
+  if (!photo) return notFound();
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   const data: unknown = await request.json().catch(() => null);
@@ -159,15 +164,16 @@ async function addComment(request: Request, env: Env, event: OpenEvent, id: stri
   if (!body) return badRequest("Write a comment first.");
   if (body.length > COMMENT_MAX) return badRequest(`Comments must be ${COMMENT_MAX} characters or fewer.`);
   const createdAt = Date.now();
-  const commentId = await saveComment(env, id, name, body, createdAt);
+  const commentId = await saveComment(env, photo, name, body, createdAt);
   return Response.json({ id: commentId, guest_name: name, body, created_at: createdAt }, { status: 201 });
 }
 
 async function removeComment(request: Request, env: Env, event: OpenEvent, id: string, commentId: number): Promise<Response> {
-  if (!(await canView(request, env, event, id))) return notFound();
+  const photo = await viewablePhoto(request, env, event, id);
+  if (!photo) return notFound();
   const host = await eventHost(request, env, event);
   if (!host) return badRequest("Only the host can delete comments.", 403);
-  if (!(await deleteComment(env, host.eventId, id, commentId))) return notFound();
+  if (!(await deleteComment(env, photo, commentId))) return notFound();
   return new Response(null, { status: 204 });
 }
 
