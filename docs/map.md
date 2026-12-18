@@ -41,6 +41,13 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 One folder per feature, each listed in the registry. A feature's browser code is in its `client/` folder. `docs/architecture.md` describes the pattern.
 
 - `src/features/index.ts`: the registry, a plain array of every feature. Only `src/index.ts` imports it.
+- `src/features/albums/index.ts`: the albums view feature: its tab and section on the guest event page, and the route that fills it.
+- `src/features/albums/routes.ts`: the albums view's cards for one guest, as HTML.
+- `src/features/albums/queries.ts`: the photos behind each card: counts and the best-liked prints a guest may see.
+- `src/features/albums/shelf.ts`: turns those rows into the cards for albums, Highlights, Most liked and people.
+- `src/features/albums/views.tsx`: the Albums tab, the cards and their styles.
+- `src/features/albums/client/albums.ts`: the albums view in the browser: opening it, filling it, and showing a card's photos.
+- `src/features/albums/client/_card-view.ts`: what the grid shows for a card, and how to undo it.
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
@@ -219,6 +226,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
+- `src/features/event-page/client/dom/tab-bar.ts`: scrolls the pressed tab into view.
 - `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
 - `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
@@ -277,6 +285,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
+- `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
+- `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/find.ts`: finds an element the page must have, and throws an error naming it when it is missing or the wrong kind.

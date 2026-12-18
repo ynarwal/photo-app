@@ -46,6 +46,7 @@ export type PageProps = {
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };
   logos: Child[];
+  tabsAfterMine: Child[];
   tabs: Child[];
   strips: Child[];
   settingsInYourName: Child[];

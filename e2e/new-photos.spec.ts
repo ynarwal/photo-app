@@ -91,7 +91,7 @@ test("the new photos count only includes photos the open tab shows", async ({ br
   await host.getByRole("button", { name: "New album" }).click();
   await host.getByLabel("Album name").fill("Ceremony");
   await host.getByRole("button", { name: "Create album" }).click();
-  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Ceremony"]);
+  await expect(host.locator("#tabs .tab")).toHaveText(["All photos", "Mine", "Albums", "Ceremony"]);
 
   await page.clock.install();
   await page.goto(hostPath);

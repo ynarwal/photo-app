@@ -1,4 +1,5 @@
 import type { Feature } from "../core/feature";
+import { albums } from "./albums";
 import { auth } from "./auth";
 import { challenges } from "./challenges";
 import { demo } from "./demo";
@@ -22,6 +23,7 @@ import { stats } from "./stats";
 import { wrapper } from "./wrapper";
 
 export const FEATURES: Feature[] = [
+  albums,
   auth,
   demo,
   eventPage,

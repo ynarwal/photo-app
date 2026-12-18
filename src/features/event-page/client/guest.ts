@@ -5,6 +5,9 @@
 
 import { byId, closest, find } from "../../../client/dom/find";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
+import { fromServer } from "../../../client/dom/server-html";
+import { answerGridRequests } from "../../../client/dom/show-view";
+import { scrollTabIntoView } from "./dom/tab-bar";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
 import { setUpBand } from "./dom/band";
@@ -173,12 +176,7 @@ function isPressed(t: HTMLElement): boolean {
 }
 function revealPressedTab(): void {
   const tab = tabs.find(isPressed);
-  if (!tab) return;
-  const bar = tab.parentElement!;
-  const barBox = bar.getBoundingClientRect();
-  const box = tab.getBoundingClientRect();
-  if (box.left < barBox.left) bar.scrollLeft -= barBox.left - box.left;
-  else if (box.right > barBox.right) bar.scrollLeft += box.right - barBox.right;
+  if (tab) scrollTabIntoView(tab, byId("tabs"));
 }
 // An album's or Highlights' photos come from the server, so the tab never loads the whole event.
 function selectAlbum(id: string): void {
@@ -220,7 +218,7 @@ let viewRequest = 0;
 let viewAbort: AbortController | null = null;
 const VIEW_KEY = "view-" + TOKEN;
 // Resolves true once the grid shows the new view.
-async function setView(changes: Record<string, string>, album = ""): Promise<boolean> {
+async function setView(changes: Record<string, string>, album = "", isRemembered = true): Promise<boolean> {
   const url = new URL(location.href);
   for (const [key, value] of Object.entries(changes)) {
     if (value) url.searchParams.set(key, value);
@@ -250,19 +248,18 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
     showToast(failure.message);
     return false;
   }
-  const view = document.createElement("template");
-  view.innerHTML = answer.html;
+  const view = fromServer(answer.html);
   rememberGrid();
   gridAlbum = album;
   SORT = url.searchParams.get("sort") || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
   history.replaceState(null, "", url);
-  localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
+  if (isRemembered) localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
-  const newGrid = find(view.content, "#grid");
+  const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
-  const newEnd = find(view.content, "#grid-end");
+  const newEnd = find(view, "#grid-end");
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
@@ -273,7 +270,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
   renderDays();
-  byId("chips").replaceWith(find(view.content, "#chips"));
+  byId("chips").replaceWith(find(view, "#chips"));
   checkViewInputs(SORT, BY);
   if (document.body.classList.contains("selecting")) {
     for (const b of grid.querySelectorAll("button.open")) b.setAttribute("aria-pressed", "false");
@@ -287,7 +284,7 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
 
 const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
 const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
-const opensAlbum = location.hash.startsWith("#album-");
+const opensAlbum = location.hash.startsWith("#album");
 if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) {
   setView({ sort: savedView.sort === "newest" ? "" : (savedView.sort ?? ""), by: savedView.by ?? "" });
 }
@@ -319,15 +316,14 @@ function loadMore(limit?: number): Promise<void> {
   loadingPage = (async () => {
     const res = await fetch(url).catch(() => null);
     if (!res || !res.ok || request !== viewRequest) return;
-    const page = document.createElement("template");
-    page.innerHTML = await res.text();
-    const tiles = [...find(page.content, "#grid").children] as HTMLElement[];
+    const page = fromServer(await res.text());
+    const tiles = [...find(page, "#grid").children] as HTMLElement[];
     const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
     const fresh = tiles.filter((f) => !known.has(find(f, "button.open").dataset.id));
     const isSelecting = document.body.classList.contains("selecting");
     if (isSelecting) for (const f of fresh) find(f, "button.open").setAttribute("aria-pressed", "false");
     serverLoaded += tiles.length;
-    gridEnd.dataset.cursor = find(page.content, "#grid-end").dataset.cursor;
+    gridEnd.dataset.cursor = find(page, "#grid-end").dataset.cursor;
     unloaded = gridEnd.dataset.cursor === "" ? 0 : Math.max(0, unloaded - tiles.length);
     labelTiles(fresh);
     grid.append(...fresh);
@@ -408,6 +404,7 @@ function onTab(t: HTMLElement): void {
   selectAlbum(wantsMine ? "" : t.dataset.album!);
 }
 for (const t of tabs) t.addEventListener("click", () => onTab(t));
+answerGridRequests(({ changes, album }) => setView(changes, album, false));
 
 function syncStarTab(): void {
   const isPartOfEvent = unloaded > 0 || /^[0-9]+$/.test(gridAlbum);
@@ -421,7 +418,7 @@ function syncStarTab(): void {
     added.setAttribute("aria-pressed", "false");
     added.textContent = "Highlights";
     added.addEventListener("click", () => onTab(added));
-    tabs[1]!.after(added);
+    (document.getElementById("albums-tab") ?? tabs[1]!).after(added);
     tabs.splice(2, 0, added);
   } else if (!has && tab) {
     if (activeAlbum === "starred") selectAlbum("");
@@ -430,7 +427,7 @@ function syncStarTab(): void {
   }
 }
 
-setUpAlbumSheets({ TOKEN, tabs, activeAlbum: () => activeAlbum, onTab, selectAlbum, setView });
+setUpAlbumSheets({ TOKEN, tabs, activeAlbum: () => activeAlbum, onTab, setView });
 
 function showError(el: HTMLElement, message: string): void {
   el.textContent = message;

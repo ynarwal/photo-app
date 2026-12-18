@@ -84,7 +84,7 @@ function closeGuestbook() {
 
 tab.addEventListener("click", openGuestbook);
 tabsNav.addEventListener("click", (e) => {
-  if ((e.target as Element).closest(".tab[data-album]")) closeGuestbook();
+  if ((e.target as Element).closest(".tab:not(#guestbook-tab)")) closeGuestbook();
 });
 byId("pick", HTMLInputElement).addEventListener("change", () => {
   if (isOpen()) tabsNav.querySelector<HTMLButtonElement>('.tab[data-album=""]')?.click();
