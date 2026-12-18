@@ -41,9 +41,9 @@ function CheckBadge() {
 const EAGER_TILES = 12;
 const HIGH_PRIORITY_TILES = 6;
 
-export function Tile({ event, photo, isHost, index, hasCover }: { event: EventRow; photo: PhotoRow; isHost: boolean; index: number; hasCover: boolean }) {
+export function Tile({ event, photo, isHost, index }: { event: EventRow; photo: PhotoRow; isHost: boolean; index: number }) {
   const loading = index < EAGER_TILES ? "eager" : "lazy";
-  const fetchPriority = index < HIGH_PRIORITY_TILES ? (hasCover ? "auto" : "high") : undefined;
+  const fetchPriority = index < HIGH_PRIORITY_TILES ? "high" : undefined;
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
       <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined} data-save-name={photo.content_type ? downloadName(event.name, photo.id, photo.content_type) : undefined} data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>

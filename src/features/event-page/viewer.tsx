@@ -149,3 +149,14 @@ export function Viewer({ isHost }: { isHost: boolean }) {
     </dialog>
   );
 }
+
+export function CoverView({ src }: { src: string }) {
+  return (
+    <dialog id="cover-view" aria-label="Cover photo">
+      <button type="button" aria-label="Close">
+        {raw(CLOSE_ICON)}
+      </button>
+      <img src={src} alt="Cover photo" loading="lazy" />
+    </dialog>
+  );
+}

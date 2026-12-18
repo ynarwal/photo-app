@@ -103,6 +103,6 @@ describe("photoAlt", () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Ann" } });
     const url = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(await res.text())![1]!;
     const script = await (await exports.default.fetch(`${ORIGIN}${url}`)).text();
-    expect(script).toMatch(/\.alt=\w+\(\w+\.dataset\.name\?\?"",Number\(\w+\.dataset\.at\)\)/);
+    expect(script).toMatch(/\.alt=[\w$]+\([\w$]+\.dataset\.name\?\?"",Number\([\w$]+\.dataset\.at\)\)/);
   });
 });

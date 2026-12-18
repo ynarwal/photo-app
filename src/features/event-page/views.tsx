@@ -1,5 +1,5 @@
 import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
-import { Viewer } from "./viewer";
+import { CoverView, Viewer } from "./viewer";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
@@ -79,8 +79,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <a id="skip-link" href="#grid" onclick={SKIP_TO_PHOTOS}>Skip to photos</a>
       {isHost ? <AdminBar event={event} /> : null}
       {p.isPreview ? <PreviewBar event={event} /> : null}
-      <Band event={event} logos={p.logos} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
-      {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
+      <Band event={event} coverId={p.welcome.cover} logos={p.logos} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       <main>
         {p.strips}
         <Toolbar p={p} hasPhotos={hasPhotos} />
@@ -92,10 +91,10 @@ export function EventBody({ p }: { p: PageProps }) {
         </div>
         <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
         <div id="roll">
-          {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} collapsed={p.welcome.cover !== null} /> : null}
+          {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
           <div id="grid">
             {photos.map((photo, index) => (
-              <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={p.welcome.cover !== null} />
+              <Tile event={event} photo={photo} isHost={isHost} index={index} />
             ))}
           </div>
           <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
@@ -126,6 +125,7 @@ export function EventBody({ p }: { p: PageProps }) {
         </form>
       </main>
       <Viewer isHost={isHost} />
+      {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
       <div id="selectbar" hidden>
         <span id="selected-count">0 selected</span>
         <button type="button" id="select-cancel" class="secondary icon" aria-label="Cancel selection">

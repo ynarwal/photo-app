@@ -36,12 +36,18 @@ export function AdminBar({ event }: { event: EventRow }) {
 
 const LONG_NAME_LENGTH = 60;
 
-type BandProps = { event: EventRow; logos: Child[]; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean };
+type BandProps = { event: EventRow; coverId: string | null; logos: Child[]; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean };
 
-export function Band({ event, logos, eventDate, count, ownCount, isHost, name, hasPhotos }: BandProps) {
+export function Band({ event, coverId, logos, eventDate, count, ownCount, isHost, name, hasPhotos }: BandProps) {
   const left = daysLeft(event.expires_at);
+  const classes = [coverId ? "has-cover" : "", logos.length > 0 ? "has-logo" : ""].filter(Boolean).join(" ");
   return (
-    <header id="top" class={logos.length > 0 ? "has-logo" : undefined}>
+    <header id="top" class={classes || undefined}>
+      {coverId ? (
+        <button type="button" id="cover-open" aria-haspopup="dialog" aria-label="Open the cover photo">
+          <img src={`/e/${event.share_token}/photos/${coverId}/thumb`} alt="" />
+        </button>
+      ) : null}
       {logos}
       <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
       <span class="live-dot" aria-hidden="true"></span>
@@ -97,11 +103,10 @@ const DISMISSED_SCRIPT = trusted(
   `const s = document.currentScript; const seen = (localStorage.getItem("welcome-dismissed-" + s.dataset.token) || "").replace(/\\r\\n?/g, "\\n"); if (seen === s.dataset.note) document.documentElement.classList.add("welcome-dismissed");`,
 );
 
-// Under a cover photo the full letter would push the photos out of the top 60% of a phone, so it starts as one line.
-export function WelcomeNote({ event, note, signature, filtered, collapsed }: { event: EventRow; note: string; signature: string | null; filtered: boolean; collapsed: boolean }) {
+export function WelcomeNote({ event, note, signature, filtered }: { event: EventRow; note: string; signature: string | null; filtered: boolean }) {
   const lines = note.split(/\r?\n/);
   const isLong = [...note].length > LONG_NOTE_CHARS || lines.length > 4;
-  const classes = ["welcome", isLong ? "long" : "", filtered ? "filtered" : "", collapsed ? "one-line" : ""];
+  const classes = ["welcome", isLong ? "long" : "", filtered ? "filtered" : ""];
   return (
     <>
       <article class={classes.filter(Boolean).join(" ")} id="welcome" aria-labelledby="welcome-from">
@@ -114,11 +119,6 @@ export function WelcomeNote({ event, note, signature, filtered, collapsed }: { e
             </>
           ))}
         </p>
-        {collapsed ? (
-          <button type="button" id="welcome-read" aria-expanded="false">
-            Read
-          </button>
-        ) : null}
         <button type="button" id="welcome-dismiss">
           Got it
         </button>

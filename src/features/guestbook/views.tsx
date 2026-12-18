@@ -8,7 +8,7 @@ export const VOICE_MAX_SECONDS = 60;
 export const GUESTBOOK_CSS = `
 #guestbook { display: none; }
 body.guestbook-open #guestbook { display: block; max-width: var(--column); margin: 0 auto; padding: var(--space-md) var(--space-md) 0; }
-body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome, .event-cover) { display: none; }
+body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome) { display: none; }
 #guestbook .gb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
 #guestbook h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: balance; }
 #guestbook .hint { margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }

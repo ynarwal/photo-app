@@ -53,7 +53,7 @@ async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer:
       <Chips sort={view.sort} by={view.by} />
       <div id="grid">
         {photos.map((photo, index) => (
-          <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={false} />
+          <Tile event={event} photo={photo} isHost={isHost} index={index} />
         ))}
       </div>
       <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(view.sort, photos, limit)}></div>
@@ -71,7 +71,7 @@ async function arrivedTiles(env: Env, event: OpenEvent, isHost: boolean, viewer:
   return renderPage(
     <div id="grid">
       {photos.map((photo, index) => (
-        <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={false} />
+        <Tile event={event} photo={photo} isHost={isHost} index={index} />
       ))}
     </div>,
   );

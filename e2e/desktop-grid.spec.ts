@@ -37,9 +37,9 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await page.locator("#cover-grid .tile").first().click();
   await expect(page.locator(".cover-preview")).toHaveAttribute("src", /thumb$/);
   await guest.reload();
-  await expect(guest.locator(".event-cover")).toBeVisible();
-  const cover = (await guest.locator(".event-cover").boundingBox())!;
-  expect(cover.height).toBeLessThanOrEqual(800 * 0.4 + 1);
+  await expect(guest.locator("#cover-open")).toBeVisible();
+  const cover = (await guest.locator("#cover-open").boundingBox())!;
+  expect(cover.height).toBe(40);
   const firstRow = (await guest.locator("#grid figure").first().boundingBox())!;
   expect(firstRow.y + firstRow.height).toBeLessThanOrEqual(800);
 

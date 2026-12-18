@@ -12,6 +12,7 @@ import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
 import { setUpBand } from "./dom/band";
 import { setUpChallenges } from "./dom/challenges";
+import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
@@ -84,6 +85,8 @@ if (downloadSheet) {
   byId("download-start").addEventListener("click", () => downloadSheet.close());
 }
 
+setUpCoverView();
+
 const welcomeCard = document.getElementById("welcome");
 if (welcomeCard) {
   const key = "welcome-dismissed-" + TOKEN;
@@ -92,12 +95,6 @@ if (welcomeCard) {
     localStorage.setItem(key, config.welcomeNote);
     welcomeCard.hidden = true;
   });
-  const openLetter = () => {
-    welcomeCard.classList.remove("one-line");
-    document.getElementById("welcome-read")?.remove();
-  };
-  document.getElementById("welcome-read")?.addEventListener("click", openLetter);
-  welcomeCard.querySelector("p")?.addEventListener("click", openLetter);
 }
 
 const SHUTTER_HINT_MS = 5000;
