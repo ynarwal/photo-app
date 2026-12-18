@@ -2,11 +2,11 @@ import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
 import { ALBERT_FONT_PATH, ALUMNI_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
-import { messagePage, notFoundPage } from "../pages/not-found";
+import { hostOnlyPage, messagePage, notFoundPage } from "../pages/not-found";
 
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
-export { escapeHtml, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
+export { escapeHtml, homeLink, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
 
 // The app's only way to put markup into a page unescaped.
 export function raw(markup: SafeHtml) {
@@ -151,6 +151,10 @@ export const SHARE_ORIGIN = SITE_ORIGIN;
 
 export function notFound(): Response {
   return new Response(notFoundPage(), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
+export function hostOnly(): Response {
+  return new Response(hostOnlyPage(), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
 export function errorPage(): string {

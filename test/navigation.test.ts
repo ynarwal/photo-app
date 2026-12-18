@@ -35,18 +35,18 @@ describe("navigation", () => {
     const ev = await eventFor("nav-owner@example.com");
     const hostPage = await get(`/e/${ev!.share_token}`, owner);
     expect(hostPage).toContain(`href="/host/events/${ev!.id}">Event settings`);
-    expect(hostPage).toContain("Back to dashboard");
+    expect(hostPage).toMatch(/<a href="\/host"><svg[^>]*>.*?<\/svg>Your events<\/a>/);
     expect(hostPage).not.toContain(">Manage<");
     const guest = await get(`/e/${ev!.share_token}`);
-    expect(guest).not.toContain("Back to dashboard");
+    expect(guest).not.toContain("Your events");
     expect(guest).not.toContain(`/host/events/${ev!.id}`);
-    expect(await get(`/e/${ev!.share_token}`, other)).not.toContain("Back to dashboard");
+    expect(await get(`/e/${ev!.share_token}`, other)).not.toContain("Your events");
   });
 
   it("links back to Your events and puts sign out in the list header", async () => {
     const cookie = await signIn("nav-back@example.com", "tok-nav-3");
     const ev = await eventFor("nav-back@example.com");
-    expect(await get(`/host/events/${ev!.id}`, cookie)).toMatch(/<header class="appbar"><a class="back" href="\/host" aria-label="Your events">[\s\S]*<h1>Nav<\/h1>/);
+    expect(await get(`/host/events/${ev!.id}`, cookie)).toMatch(/<header class="appbar"><a class="back" href="\/host"><svg[^>]*>.*?<\/svg><span>Your events<\/span><\/a>[\s\S]*<h1>Nav<\/h1>/);
     expect(await get("/host", cookie)).toMatch(/<header class="appbar"><h1>Your events<\/h1>[\s\S]*Sign out/);
   });
 });

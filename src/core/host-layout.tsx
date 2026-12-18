@@ -1,27 +1,46 @@
 import type { Child } from "hono/jsx";
 import { BACK_ICON } from "../icons";
-import { photoCount, raw, THEME_DARK, wordmark } from "./html";
+import { homeLink, photoCount, raw, THEME_DARK } from "./html";
 
 export const HOST_THEME_COLOUR = THEME_DARK;
 
-export function AppBar({ title, right, count, dateline, lastPhoto }: { title: string; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null }) {
+type BackLink = { href: string; label: string };
+type AppBarProps = { title: string; back?: BackLink; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null };
+
+export const BACK_TO_EVENTS: BackLink = { href: "/host", label: "Your events" };
+
+export function HostMain({ children }: { children: Child }) {
   return (
-    <header class="appbar">
-      {right ? null : (
-        <a class="back" href="/host" aria-label="Your events">
-          {raw(BACK_ICON)}
-        </a>
-      )}
-      <h1>{title}</h1>
-      {right ? raw(wordmark()) : null}
-      {count === undefined ? null : (
-        <span class="counter" role="img" aria-label={photoCount(count)}>
-          {String(count).padStart(3, "0")}
-        </span>
-      )}
-      {dateline ? <p class="dateline">{dateline}</p> : null}
-      {lastPhoto ? <p class="last-photo">{lastPhoto}</p> : null}
-      {right}
-    </header>
+    <main id="main" tabindex={-1}>
+      {children}
+    </main>
+  );
+}
+
+export function AppBar({ title, back, right, count, dateline, lastPhoto }: AppBarProps) {
+  return (
+    <>
+      <a class="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header class="appbar">
+        {back ? (
+          <a class="back" href={back.href}>
+            {raw(BACK_ICON)}
+            <span>{back.label}</span>
+          </a>
+        ) : null}
+        <h1>{title}</h1>
+        {back ? null : raw(homeLink())}
+        {count === undefined ? null : (
+          <span class="counter" role="img" aria-label={photoCount(count)}>
+            {String(count).padStart(3, "0")}
+          </span>
+        )}
+        {dateline ? <p class="dateline">{dateline}</p> : null}
+        {lastPhoto ? <p class="last-photo">{lastPhoto}</p> : null}
+        {right}
+      </header>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
-import { wordmark } from "../src/core/html";
+import { homeLink } from "../src/core/html";
 import { HOST_THEME_COLOUR } from "../src/core/host-layout";
 import { SHARED_CSS } from "../src/pages/styles";
 import { HOST_EVENT_CSS } from "../src/features/host-event-page/styles";
@@ -23,7 +23,7 @@ function appbarRules(css: string): string[] {
 
 it("puts the wordmark in the sign-in page's top bar", async () => {
   const html = await (await exports.default.fetch(`${ORIGIN}/login`)).text();
-  expect(appbarOf(html)).toBe(`<h1>Sign in</h1>${wordmark()}`);
+  expect(appbarOf(html)).toBe(`<h1>Sign in</h1>${homeLink()}`);
 });
 
 it("puts the wordmark in the event list's top bar, beside the sign-out form", async () => {
@@ -32,7 +32,7 @@ it("puts the wordmark in the event list's top bar, beside the sign-out form", as
     .run();
   const html = await (await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie: "session=s-topbar" } })).text();
   const bar = appbarOf(html);
-  expect(bar).toContain(`<h1>Your events</h1>${wordmark()}`);
+  expect(bar).toContain(`<h1>Your events</h1>${homeLink()}`);
   expect(bar).toContain('action="/logout"');
   expect(bar).not.toContain('class="back"');
 });
@@ -51,7 +51,7 @@ it("draws the host top bar as a 56px frosted material bar with a hairline under 
   expect(SHARED_CSS).toContain("body.host .appbar { position: relative; display: grid; grid-template-columns: max-content 1fr auto; grid-template-rows: 56px;");
   expect(SHARED_CSS).toContain("padding: env(safe-area-inset-top) var(--pad) 0; background: var(--material); color: var(--fg); border-bottom: 0; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }");
   expect(SHARED_CSS).toContain("body.host .appbar::after { content: \"\"; position: absolute; inset: calc(56px + env(safe-area-inset-top)) 0 auto; border-top: 1px solid var(--hairline); }");
-  expect(SHARED_CSS).toContain("body.host .appbar .back { margin-left: -12px; color: var(--fg); }");
+  expect(SHARED_CSS).toContain("body.host .appbar .back { gap: 4px; width: auto; max-width: 100%; margin-left: -8px; padding-right: 12px; border-radius: var(--radius-button); color: var(--fg); font: 600 14px/1.2 var(--font); text-decoration: none; }");
   expect(SHARED_CSS).toContain("body.host .appbar :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
 });
 

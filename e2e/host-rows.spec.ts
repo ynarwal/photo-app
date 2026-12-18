@@ -33,7 +33,7 @@ test("host page has no sideways scroll and tapping an event row opens the event"
   await revoke.click();
   await expect(host.locator("#revoke-sheet")).toBeVisible();
   await host.locator("#revoke-sheet").getByRole("button", { name: "Cancel" }).click();
-  await expect(host.locator(".appbar + section.event")).toHaveCSS("border-top-width", "0px");
+  await expect(host.locator(".appbar + main > section.event")).toHaveCSS("border-top-width", "0px");
 
   await host.goto("/host");
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

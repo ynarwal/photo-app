@@ -114,7 +114,7 @@ describe("guest event page parts", () => {
     const guest = await renderSpots(reveal.eventPage!, timed.token, false);
     const host = await renderSpots(reveal.eventPage!, timed.token, true);
 
-    expect(reveal.eventPage!.cssAfterStylesheet).toContain("body.event > #reveal");
+    expect(reveal.eventPage!.cssAfterStylesheet).toContain(".event > main > #reveal");
     expect(guest.strip).toContain('<section id="reveal" aria-label="When photos appear">');
     expect(guest.strip).toContain("You’ll see your own here until then. 1 photo from other guests so far.");
     expect(host.strip).toContain("Guests see each other’s photos");
@@ -259,7 +259,7 @@ describe("the guest event page with parts", () => {
     expect(html).toContain(`<header id="top" class="has-logo"><img class="band-logo" src="/e/${token}/logo/abc123" alt=""><h1`);
     expect(html.indexOf('<section id="challenges"')).toBeGreaterThan(0);
     expect(html.indexOf('<section id="challenges"')).toBeLessThan(html.indexOf('<section id="reveal"'));
-    expect(html.indexOf("body.event > #reveal")).toBeGreaterThan(stylesheet);
+    expect(html.indexOf(".event > main > #reveal")).toBeGreaterThan(stylesheet);
     expect(html.indexOf("body.event #top .band-logo")).toBeGreaterThan(stylesheet);
   });
 });

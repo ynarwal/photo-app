@@ -1,4 +1,4 @@
-import { APP_NAME, raw, wordmark } from "../core/html";
+import { APP_NAME, raw, homeLink } from "../core/html";
 import { Layout, renderPage } from "../core/layout";
 
 export const TERMS_UPDATED = "12 Dec 2026";
@@ -23,7 +23,7 @@ function TermsPage() {
   return (
     <Layout title={`Terms – ${APP_NAME}`} css={CSS} bodyClass="info">
       <header class="band">
-        {raw(wordmark())}
+        {raw(homeLink())}
         <h1>Terms</h1>
       </header>
       <main>

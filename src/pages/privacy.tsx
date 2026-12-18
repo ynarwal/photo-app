@@ -1,4 +1,4 @@
-import { APP_NAME, raw, wordmark } from "../core/html";
+import { APP_NAME, raw, homeLink } from "../core/html";
 import { Layout, renderPage } from "../core/layout";
 
 export const PRIVACY_UPDATED = "12 Dec 2026";
@@ -24,7 +24,7 @@ function PrivacyPage() {
   return (
     <Layout title={`Privacy – ${APP_NAME}`} css={CSS} bodyClass="info">
       <header class="band">
-        {raw(wordmark())}
+        {raw(homeLink())}
         <h1>Privacy</h1>
       </header>
       <main>

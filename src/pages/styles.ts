@@ -195,14 +195,22 @@ body.event #add:focus-visible { outline: 2px solid var(--fg); outline-offset: 2p
 ${LANDING_CSS}
 ${LANDING_DEMO_CSS}
 body.host { --pad: max(var(--space-md), calc((100% - var(--column)) / 2 + var(--space-md))); max-width: none; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
-body.host > :not(.appbar, dialog, .fab, script) { margin-inline: var(--pad); }
+body.host > :not(.appbar, .skip-link, dialog, .fab, script) { margin-inline: var(--pad); }
+main:focus { outline: none; }
+.skip-link { position: absolute; left: -9999px; top: 0; }
+.skip-link:focus-visible { left: var(--space-sm); top: calc(var(--space-sm) + env(safe-area-inset-top)); z-index: 100; display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); background: var(--bg); color: var(--fg); border-radius: var(--radius-button); outline: 2px solid var(--fg); font: 600 14px/1.2 var(--font); text-decoration: none; }
+a.wordmark { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+a.wordmark:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.host a { color: var(--link); }
 body.host .appbar { position: relative; display: grid; grid-template-columns: max-content 1fr auto; grid-template-rows: 56px; align-items: center; column-gap: var(--space-sm); min-height: 0; margin: 0 0 var(--space-md); padding: env(safe-area-inset-top) var(--pad) 0; background: var(--material); color: var(--fg); border-bottom: 0; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 body.host .appbar::after { content: ""; position: absolute; inset: calc(56px + env(safe-area-inset-top)) 0 auto; border-top: 1px solid var(--hairline); }
 body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 300 40px/1.04 var(--font-display); letter-spacing: normal; text-transform: none; text-wrap: balance; }
 @media (max-width: 599px) { body.host .appbar h1 { font-size: 34px; } }
 body.host .appbar .back, body.host .appbar .wordmark { grid-row: 1; grid-column: 1 / 3; justify-self: start; }
-body.host .appbar .back { margin-left: -12px; color: var(--fg); }
+body.host .appbar .back { gap: 4px; width: auto; max-width: 100%; margin-left: -8px; padding-right: 12px; border-radius: var(--radius-button); color: var(--fg); font: 600 14px/1.2 var(--font); text-decoration: none; }
+body.host .appbar .back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.host .appbar .back svg { flex: none; }
+@media (hover: hover) { body.host .appbar .back:hover { background: var(--surface-2); } }
 body.host .appbar .wordmark { margin: 0; font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); }
 body.host .appbar > form, body.host .appbar > button { grid-row: 1; grid-column: 3; }
 body.host .appbar button { min-height: 44px; margin-right: -12px; padding: 0 12px; border: 0; border-radius: var(--radius-button); color: var(--muted); background: transparent; font: 600 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }

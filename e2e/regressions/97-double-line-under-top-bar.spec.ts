@@ -8,5 +8,5 @@ test("#97 no second line under the top bar on the host event page", async ({ bro
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
-  await expect(host.locator(".appbar + section.event").first()).toHaveCSS("border-top-width", "0px");
+  await expect(host.locator(".appbar + main > section.event").first()).toHaveCSS("border-top-width", "0px");
 });

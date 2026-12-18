@@ -26,6 +26,7 @@ test("the host moves between the list, event settings and the event", async ({ b
   await page.goto(new URL(link).pathname);
   await page.getByRole("link", { name: "Event settings" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
+  const eventUrl = page.url();
   await page.getByRole("link", { name: "Your events" }).click();
   await expect(page).toHaveURL(/\/host$/);
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
@@ -33,8 +34,22 @@ test("the host moves between the list, event settings and the event", async ({ b
   await page.getByRole("link", { name: "Your events" }).click();
   await expect(page).toHaveURL(/\/host$/);
 
+  await page.goto(eventUrl);
+  const jumpRow = page.getByRole("navigation", { name: "On this page" });
+  await jumpRow.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeInViewport();
+  await expect(jumpRow.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "location");
+  await page.getByRole("link", { name: "Print kit" }).click();
+  await page.getByRole("link", { name: `Nav ${RUN}` }).click();
+  await expect(page).toHaveURL(eventUrl);
+
   const guest = await browser.newContext();
   const guestPage = await guest.newPage();
   await guestPage.goto(new URL(link).pathname);
   await expect(guestPage.getByRole("link", { name: "Event settings" })).toHaveCount(0);
+
+  await guestPage.goto(eventUrl);
+  await expect(guestPage.getByRole("heading", { name: "Only the host can open this page" })).toBeVisible();
+  await guestPage.getByRole("link", { name: "Sign in" }).click();
+  await expect(guestPage.getByText("Sign in to open your event.")).toBeVisible();
 });

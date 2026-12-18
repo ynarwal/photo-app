@@ -3,7 +3,7 @@ import { SHARE_ORIGIN, formatEventDate, qrSvg, raw } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
-import { AppBar } from "../../core/host-layout";
+import { AppBar, HostMain } from "../../core/host-layout";
 import { logoUrl } from "../logo";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
@@ -37,7 +37,7 @@ function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
 .kit-bar .note { flex: 1 1 12rem; margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 button.print { width: auto; min-height: 44px; margin: 0; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font: 600 15px/1 var(--font); }
 .sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 0; box-shadow: var(--shadow-1); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md) auto; }
+body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.tent { max-width: 40rem; }
 .sheet.a4 { max-width: 30rem; }
 .face { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
@@ -86,8 +86,9 @@ body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md)
 @media print {
   html, body.host { height: 100%; }
   body.host { padding: 0; background: #fff; }
-  .noprint, .appbar { display: none !important; }
-  body.host > .sheet { width: 100%; max-width: none; height: 100vh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; break-inside: avoid; break-after: avoid; }
+  .noprint, .appbar, .skip-link { display: none !important; }
+  body.host > #main { height: 100%; margin: 0; }
+  body.host main > .sheet { width: 100%; max-width: none; height: 100vh; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; box-shadow: none; break-inside: avoid; break-after: avoid; }
 }
 `;
 }
@@ -148,51 +149,53 @@ export function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout:
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
   return (
     <Layout title={`Print kit · ${event.name}`} css={cardsCss(layout, paper, WRAPPERS[parseWrapper(event.wrapper)].fill)} bodyClass="host">
-      <AppBar title="Print kit" />
-      <nav class="tabs noprint" aria-label="What to print">
-        {(Object.keys(CARD_LAYOUTS) as CardLayout[]).map((key) => (
-          <a href={kitUrl(key, paper)} aria-current={key === layout ? "page" : undefined}>
-            {CARD_LAYOUTS[key]}
-          </a>
-        ))}
-      </nav>
-      {layout === "a6" ? null : (
-        <nav class="tabs paper noprint" aria-label="Paper size">
-          {(Object.keys(PAPERS) as Paper[]).map((key) => (
-            <a href={kitUrl(layout, key)} aria-current={key === paper ? "page" : undefined}>
-              {PAPERS[key]}
+      <AppBar title="Print kit" back={{ href: `/host/events/${event.id}`, label: event.name }} />
+      <HostMain>
+        <nav class="tabs noprint" aria-label="What to print">
+          {(Object.keys(CARD_LAYOUTS) as CardLayout[]).map((key) => (
+            <a href={kitUrl(key, paper)} aria-current={key === layout ? "page" : undefined}>
+              {CARD_LAYOUTS[key]}
             </a>
           ))}
         </nav>
-      )}
-      <form method="post" action={`/host/events/${event.id}/kit-line`} class="kit-line noprint">
-        <input type="hidden" name="layout" value={layout} />
-        <input type="hidden" name="paper" value={paper} />
-        <label for="kit-line-input">Line telling guests what to do</label>
-        <div class="row">
-          <input id="kit-line-input" name="line" type="text" autocomplete="off" maxlength={KIT_LINE_MAX} value={howLine(event)} />
-          <button type="submit" class="secondary">
-            Save
+        {layout === "a6" ? null : (
+          <nav class="tabs paper noprint" aria-label="Paper size">
+            {(Object.keys(PAPERS) as Paper[]).map((key) => (
+              <a href={kitUrl(layout, key)} aria-current={key === paper ? "page" : undefined}>
+                {PAPERS[key]}
+              </a>
+            ))}
+          </nav>
+        )}
+        <form method="post" action={`/host/events/${event.id}/kit-line`} class="kit-line noprint">
+          <input type="hidden" name="layout" value={layout} />
+          <input type="hidden" name="paper" value={paper} />
+          <label for="kit-line-input">Line telling guests what to do</label>
+          <div class="row">
+            <input id="kit-line-input" name="line" type="text" autocomplete="off" maxlength={KIT_LINE_MAX} value={howLine(event)} />
+            <button type="submit" class="secondary">
+              Save
+            </button>
+          </div>
+          <p class="note">Up to {KIT_LINE_MAX} characters. Used on the cards, table tent and welcome sign. Clear it to go back to the usual line.</p>
+        </form>
+        <div class="kit-bar noprint">
+          <p class="note">Use your browser’s Print, or Save as PDF.{fold}</p>
+          <button type="button" class="print">
+            Print
           </button>
         </div>
-        <p class="note">Up to {KIT_LINE_MAX} characters. Used on the cards, table tent and welcome sign. Clear it to go back to the usual line.</p>
-      </form>
-      <div class="kit-bar noprint">
-        <p class="note">Use your browser’s Print, or Save as PDF.{fold}</p>
-        <button type="button" class="print">
-          Print
-        </button>
-      </div>
-      <section class={`sheet ${layout}`}>
-        {layout === "a4" ? (
-          <div class={logo ? "band has-logo" : "band"}>
-            {logo}
-            {event.just_me === 1 ? "See the photos" : "Share your photos"}
-          </div>
-        ) : null}
-        {layout === "tent" ? <CardFace event={event} link={link} layout={layout} logo={logo} flip /> : null}
-        <CardFace event={event} link={link} layout={layout} logo={logo} />
-      </section>
+        <section class={`sheet ${layout}`}>
+          {layout === "a4" ? (
+            <div class={logo ? "band has-logo" : "band"}>
+              {logo}
+              {event.just_me === 1 ? "See the photos" : "Share your photos"}
+            </div>
+          ) : null}
+          {layout === "tent" ? <CardFace event={event} link={link} layout={layout} logo={logo} flip /> : null}
+          <CardFace event={event} link={link} layout={layout} logo={logo} />
+        </section>
+      </HostMain>
       <script type="module" src={clientScriptUrl("print")} />
     </Layout>
   );

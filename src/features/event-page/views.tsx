@@ -81,48 +81,50 @@ export function EventBody({ p }: { p: PageProps }) {
       {p.isPreview ? <PreviewBar event={event} /> : null}
       <Band event={event} logos={p.logos} eventDate={p.eventDate} count={p.total} ownCount={p.ownCount} isHost={isHost} name={p.name} hasPhotos={hasPhotos} />
       {p.welcome.cover ? <img class="event-cover" src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} alt="" fetchpriority="high" /> : null}
-      {p.strips}
-      <Toolbar p={p} hasPhotos={hasPhotos} />
-      <p id="highlights-note" class="hint" hidden>
-        Highlights are photos picked by the host.
-      </p>
-      <div id="new-photos-spot" role="status">
-        <button type="button" id="new-photos" class="secondary" hidden></button>
-      </div>
-      <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
-      <div id="roll">
-        {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} collapsed={p.welcome.cover !== null} /> : null}
-        <div id="grid">
-          {photos.map((photo, index) => (
-            <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={p.welcome.cover !== null} />
-          ))}
-        </div>
-        <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
-      </div>
-      <p id="empty-mine" hidden={!p.mine || photos.length > 0}>
-        Photos you add show up here
-      </p>
-      {isWaiting ? (
-        <p id="empty" class="to-shutter" hidden={photos.length > 0 || p.mine}>
-          Add your first photo
+      <main>
+        {p.strips}
+        <Toolbar p={p} hasPhotos={hasPhotos} />
+        <p id="highlights-note" class="hint" hidden>
+          Highlights are photos picked by the host.
         </p>
-      ) : (
-        <div id="empty" hidden={photos.length > 0 || p.mine}>
-          <h2>No photos yet</h2>
-          <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button below to add the first one."}</p>
-          {isHost ? <HostShareActions link={`${SHARE_ORIGIN}/e/${event.share_token}`} name={event.name} /> : null}
+        <div id="new-photos-spot" role="status">
+          <button type="button" id="new-photos" class="secondary" hidden></button>
         </div>
-      )}
-      {isHost ? <HostQrSheet link={`${SHARE_ORIGIN}/e/${event.share_token}`} /> : null}
-      {p.sections}
-      <form id="digest" class="card" hidden>
-        <label for="digest-email">Email me when new photos are added</label>
-        <div class="row">
-          <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
-          <button type="submit">Notify me</button>
+        <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
+        <div id="roll">
+          {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} collapsed={p.welcome.cover !== null} /> : null}
+          <div id="grid">
+            {photos.map((photo, index) => (
+              <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={p.welcome.cover !== null} />
+            ))}
+          </div>
+          <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
         </div>
-        <p id="digest-status" role="status"></p>
-      </form>
+        <p id="empty-mine" hidden={!p.mine || photos.length > 0}>
+          Photos you add show up here
+        </p>
+        {isWaiting ? (
+          <p id="empty" class="to-shutter" hidden={photos.length > 0 || p.mine}>
+            Add your first photo
+          </p>
+        ) : (
+          <div id="empty" hidden={photos.length > 0 || p.mine}>
+            <h2>No photos yet</h2>
+            <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button below to add the first one."}</p>
+            {isHost ? <HostShareActions link={`${SHARE_ORIGIN}/e/${event.share_token}`} name={event.name} /> : null}
+          </div>
+        )}
+        {isHost ? <HostQrSheet link={`${SHARE_ORIGIN}/e/${event.share_token}`} /> : null}
+        {p.sections}
+        <form id="digest" class="card" hidden>
+          <label for="digest-email">Email me when new photos are added</label>
+          <div class="row">
+            <input type="email" id="digest-email" autocapitalize="off" required autocomplete="off" maxlength={254} />
+            <button type="submit">Notify me</button>
+          </div>
+          <p id="digest-status" role="status"></p>
+        </form>
+      </main>
       <Viewer isHost={isHost} />
       <div id="selectbar" hidden>
         <span id="selected-count">0 selected</span>

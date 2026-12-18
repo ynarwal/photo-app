@@ -1,4 +1,4 @@
-import { VIEWPORT_META, wordmark } from "../core/safe-html";
+import { VIEWPORT_META, homeLink } from "../core/safe-html";
 import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
@@ -25,9 +25,9 @@ body.not-found { --pad: var(--space-md); max-width: none; padding: 0 0 calc(16px
 </style>
 </head>
 <body class="not-found">
-<header class="band">${wordmark()}</header>
+<header class="band">${homeLink()}</header>
 <main>
-<p class="label">${label}</p>
+<h1 class="label">${label}</h1>
 <p>${explanation}</p>
 ${action}
 </main>
@@ -37,6 +37,13 @@ ${action}
 
 export function notFoundPage(): string {
   return messagePage("Link not working", NOT_FOUND_LABEL, NOT_FOUND_EXPLANATION);
+}
+
+// The same for every event number and every visitor, so it never says which events exist. The link is relative for the same reason.
+export function hostOnlyPage(): string {
+  const heading = "Only the host can open this page";
+  const explanation = "If this is your event, sign in with the email you created it with. Expired events are deleted.";
+  return messagePage(heading, heading, explanation, `<a class="home" href="?sign-in">Sign in</a>`);
 }
 
 export function offlinePage(): string {
