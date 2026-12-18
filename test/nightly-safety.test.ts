@@ -2,7 +2,6 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry, runHostSummaries, runRecaps } from "../src/index";
 
-// The nightly jobs delete people's photos for good and email hosts, so these pin what they must never get wrong.
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-06-10");
 const R2_LIST_LIMIT = 1000;
