@@ -174,12 +174,16 @@ test("a quick flick down closes the photo before it has been pulled far", async 
 
   const cdp = await page.context().newCDPSession(page);
   const start = { x: photo.x + photo.width / 2, y: photo.y + photo.height / 2 };
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
+  // Each touch says when it happened, or a busy machine would turn the flick into a slow drag.
+  const FRAME_S = 1 / 60;
+  let timestamp = Date.now() / 1000;
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start], timestamp });
   for (const dy of [20, 40, 115]) {
     await page.evaluate(() => new Promise(requestAnimationFrame));
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x, y: start.y + dy }] });
+    timestamp += FRAME_S;
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: start.x, y: start.y + dy }], timestamp });
   }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [], timestamp: timestamp + FRAME_S });
   await cdp.detach();
   await expect(page.locator("#viewer")).toBeHidden();
 });
