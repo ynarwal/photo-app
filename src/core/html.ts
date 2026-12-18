@@ -1,6 +1,6 @@
 import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
-import { ALBERT_FONT_PATH, WRAPPER_FONT_PATH } from "../fonts";
+import { ALBERT_FONT_PATH, ALUMNI_FONT_PATH, WRAPPER_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
 import { messagePage, notFoundPage } from "../pages/not-found";
 
@@ -55,6 +55,7 @@ export function installHead(manifestHref: string, wrapperColour: string | null =
 
 export const WRAPPER_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(WRAPPER_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
+export const ALUMNI_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALUMNI_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 
 // Link-preview tags. The image is always the static app image, never an event photo.
 export function previewTags(title: string, description: string): SafeHtml {

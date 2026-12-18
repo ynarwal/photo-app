@@ -1,16 +1,11 @@
 import { FIRST_PHOTO_AFTER_MS, arrivalNews, arrivalSteps, frameCount, type Moment, type Sender } from "./_hero-demo";
 import { dealPhotos, type LandingSample } from "../landing-sample";
-import { chooseKind, chosenSample, onKindChange, otherSamples } from "./dom/landing-kind";
+import { find } from "./dom/find";
+import { chooseKind, onKindChange, otherSamples } from "./dom/landing-kind";
 
 const FIRST_TOUCHES = ["pointerdown", "click", "keydown", "wheel", "touchstart", "scroll"] as const;
 const IS_STACKED = matchMedia("(max-width: 719px)");
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
-
-function find<T extends Element>(root: ParentNode, selector: string): T {
-  const element = root.querySelector<T>(selector);
-  if (!element) throw new Error(`The hero demo is missing ${selector}`);
-  return element;
-}
 
 const pair = find<HTMLElement>(document, ".pair");
 const front = find<HTMLElement>(pair, ".device.phone");
@@ -124,14 +119,6 @@ function changeOver(sample: LandingSample): void {
   });
 }
 
-function followKind(sample: LandingSample): void {
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/demo"]')) link.href = sample.demo;
-  const code = new Image();
-  code.src = sample.qr;
-  code.alt = "";
-  find(document, ".scan-qr").replaceChildren(code);
-}
-
 function fetchOtherPhotos(): void {
   for (const { photos } of otherSamples()) {
     const { toSend, shown } = dealPhotos(photos);
@@ -211,11 +198,9 @@ for (const reach of ["pointerenter", "touchstart", "focusin"]) {
 switcher.addEventListener("change", () => chooseKind(find<HTMLInputElement>(switcher, "input:checked").value));
 onKindChange((sample) => {
   changeOver(sample);
-  followKind(sample);
   news.textContent = `Both phones now show ${sample.name}.`;
 });
 chooseKind(find<HTMLInputElement>(switcher, "input:checked").value);
-if (chosenSample().kind !== "wedding") followKind(chosenSample());
 
 if (!REDUCED_MOTION.matches) {
   const firstTouch = new AbortController();

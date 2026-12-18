@@ -17,9 +17,10 @@ describe("home page", () => {
     expect(page).toContain('<header class="band">\n<div class="brand"><span class="wordmark">localhost</span><a href="/login">Sign in</a></div>');
   });
 
-  it("shows eight tiles instead of the guest and host bullet lists", async () => {
+  it("answers questions instead of showing tiles or the guest and host bullet lists", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    expect(page.match(/class="tile[" ]/g)).toHaveLength(8);
+    expect(page.match(/<details><summary>/g)?.length).toBeGreaterThanOrEqual(15);
+    expect(page).not.toMatch(/class="tile[" ]/);
     expect(page).not.toContain("What guests get");
     expect(page).not.toContain("What hosts get");
   });

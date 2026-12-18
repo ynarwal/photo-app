@@ -3,7 +3,7 @@ import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
 
-const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
+export const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
 
 export function messagePage(title: string, label: string, explanation: string, action = `<a class="home" href="/">Go to the home page</a>`): string {
   return `<!DOCTYPE html>

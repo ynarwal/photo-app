@@ -51,7 +51,7 @@ describe("the two phones before any script runs", () => {
     const front = tiles(phone(page, "phone"));
     expect(front).toHaveLength(12);
     expect(tiles(phone(page, "back"))).toEqual(front);
-    expect([...page.matchAll(/aria-label="12 photos">012</g)]).toHaveLength(2);
+    expect([...page.matchAll(/class="counter" role="img" aria-label="12 photos">012</g)]).toHaveLength(2);
     const toSend = [...page.matchAll(/data-src="([^"]+)"/g)].map((match) => match[1]!);
     expect(toSend).toHaveLength(3);
     expect([...toSend, ...front]).toEqual(SAMPLES.wedding.photos.map((photo) => `/e/demo/photos/${photo.id}/thumb`));
