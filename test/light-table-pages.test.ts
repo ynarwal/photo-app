@@ -19,7 +19,7 @@ it("gives the not-found page a button with the shared 3px corners", async () => 
   expect(page).toMatch(/\.not-found \.home \{[^}]*border-radius: var\(--radius-button\);/);
 });
 
-it("writes emails in ink on white under a band-colour stripe, with an ink button", () => {
+it("writes emails in ink on white with the name in its colour band, and an ink button", () => {
   const html = emailHtml({
     eventName: "Maya and Tom",
     wrapper: "plum",
@@ -28,9 +28,9 @@ it("writes emails in ink on white under a band-colour stripe, with an ink button
     button: { label: "See the photos", url: "https://example.com/e/1" },
     secondary: { intro: "Or", label: "download them", url: "https://example.com/zip" },
   });
-  expect(html).toContain(`<td bgcolor="${PLUM}" style="background:${PLUM};height:6px;font-size:0;line-height:0;">&nbsp;</td>`);
+  expect(html).toContain(`<td bgcolor="${PLUM}" style="background:${PLUM};padding:24px;`);
   expect(html.split(PLUM)).toHaveLength(3);
-  expect(html).toMatch(/font-size:22px;line-height:28px;font-weight:600;color:#1b1b1b;">Maya and Tom<\/td>/);
+  expect(html).toMatch(/font-size:22px;line-height:28px;font-weight:600;color:#ffffff;">Maya and Tom<\/td>/);
   expect(html).toContain('<td bgcolor="#1b1b1b" style="border-radius:3px;">');
   expect(html).toContain('<a href="https://example.com/zip" style="color:#1b1b1b;text-decoration:underline;">');
   expect(html).not.toContain("uppercase");

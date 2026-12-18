@@ -8,7 +8,7 @@ const INK = "#1b1b1b";
 const MUTED = "#585858";
 
 export type EmailContent = {
-  // The event's name, shown above the message. Sign-in has no event and shows the app name.
+  // The event's name, shown in the band. Sign-in has no event and shows the app name.
   eventName?: string;
   // The event's wrapper colour name; unknown or missing means cobalt.
   wrapper?: string | null;
@@ -47,8 +47,7 @@ function buttonRow(label: string, url: string): string {
 export function emailHtml(content: EmailContent): string {
   const wrapper = WRAPPERS[parseWrapper(content.wrapper)];
   const name = escapeHtml(content.eventName ?? APP_NAME);
-  const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};height:6px;font-size:0;line-height:0;">&nbsp;</td></tr>`;
-  const heading = `<tr><td style="padding:24px 24px 16px 24px;font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${INK};">${name}</td></tr>`;
+  const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:#ffffff;">${name}</td></tr>`;
   const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
   const rows = content.paragraphs.map(paragraph).join("");
   const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls) : "";
@@ -62,7 +61,7 @@ export function emailHtml(content: EmailContent): string {
     ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:${MUTED};">Unsubscribe</a>`
     : "";
   const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
-  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;">${heading}${rows}${thumbs}${buttonRow(content.button.label, content.button.url)}${code}${secondary}${footer}</table>`;
+  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url)}${code}${secondary}${footer}</table>`;
   const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${name}</title></head><body style="margin:0;padding:0;background:#f8f8f8;">${preheader}${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
 }
