@@ -16,6 +16,12 @@ describe("the impeccable config", () => {
     expect(named.filter((file) => !REPO_FILES.includes(file))).toEqual([]);
   });
 
+  it("skips the tests, which name fonts and colours that no page shows", () => {
+    expect(JSON.parse(CONFIG).detector.ignoreFiles).toEqual(["test/**", "e2e/**"]);
+    const named = EXCEPTIONS.flatMap((exception) => exception.files ?? []);
+    expect(named.filter((file) => !file.startsWith("src/"))).toEqual([]);
+  });
+
   it("gives a reason for every exception", () => {
     expect(EXCEPTIONS.filter((exception) => !exception.reason)).toEqual([]);
   });
