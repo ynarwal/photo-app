@@ -8,12 +8,12 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCo
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
-import { isRevealed, parseReveal, type Reveal } from "../../core/reveal";
+import { isRevealed, parseReveal } from "../../core/reveal";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
 import { Tile } from "./tile";
-import { PAGE_SIZE, PAGE_SIZE_MAX, SORTS, nextCursor, parseCursor, parseLimit, parseTab, partsCss, type Cursor, type PageProps, type Sort, type Tab } from "./page";
+import { PAGE_SIZE, PAGE_SIZE_MAX, SORTS, nextCursor, parseCursor, parseLimit, parseTab, partsCss, type Cursor, type GridView, type PageProps, type Viewer } from "./page";
 import { loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure } from "./queries";
 
 export const routes = new Hono<AppEnv>();
@@ -46,17 +46,17 @@ async function namePrompt(request: Request, env: Env, event: OpenEvent, value = 
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
-async function gridFragment(event: OpenEvent, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit: number): Promise<Response> {
-  const { photos, meta } = await loadGridPage(env, event, name, gid, everyone, sort, by, mine, tab, after, limit);
+async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer: Viewer, view: GridView, after: Cursor | null, limit: number): Promise<Response> {
+  const { photos, meta } = await loadGridPage(env, event, viewer, view, after, limit);
   return renderPage(
     <>
-      <Chips sort={sort} by={by} />
+      <Chips sort={view.sort} by={view.by} />
       <div id="grid">
         {photos.map((photo, index) => (
           <Tile event={event} photo={photo} isHost={isHost} index={index} hasCover={false} />
         ))}
       </div>
-      <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(sort, photos, limit)}></div>
+      <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(view.sort, photos, limit)}></div>
     </>,
   );
 }
@@ -66,8 +66,8 @@ function parseIds(value: string): string[] {
 }
 
 // The tiles for photos that just arrived in the browser, so they are built by Tile like every other tile.
-async function arrivedTiles(event: OpenEvent, name: string, isHost: boolean, env: Env, gid: string, everyone: boolean, ids: string[]): Promise<Response> {
-  const photos = await loadArrivedPhotos(env, event, name, gid, everyone, ids);
+async function arrivedTiles(env: Env, event: OpenEvent, isHost: boolean, viewer: Viewer, ids: string[]): Promise<Response> {
+  const photos = await loadArrivedPhotos(env, event, viewer, ids);
   return renderPage(
     <div id="grid">
       {photos.map((photo, index) => (
@@ -77,19 +77,19 @@ async function arrivedTiles(event: OpenEvent, name: string, isHost: boolean, env
   );
 }
 
-function eventPage(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort = "newest", by = "", mine = false): Promise<Response> {
-  const body = eventBody(event, parts, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
+type PageRequest = { event: OpenEvent; parts: EventPageParts[]; isHost: boolean; isPreview: boolean; revealed: boolean; viewer: Viewer; view: GridView };
+
+function eventPage(env: Env, request: PageRequest): Promise<Response> {
+  const { event, parts } = request;
   const css = partsCss(parts);
-  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, body);
+  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, eventBody(env, request));
 }
 
-async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string, isHost: boolean, isPreview: boolean, env: Env, gid: string, reveal: Reveal, sort: Sort, by: string, mine: boolean): Promise<Child> {
-  const revealed = isRevealed(reveal);
-  const everyone = isHost || revealed;
+async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
   const isCounted = !isHost && !isPreview;
-  const viewer: EventPageViewer = { event, isHost, guestId: gid, seesEveryone: everyone, revealed };
-  const loads = parts.flatMap((part) => part.load?.(env, viewer) ?? []);
-  const data = await loadPage(env, event, name, gid, isCounted, everyone, sort, by, mine, loads.map((load) => load.statement));
+  const partViewer: EventPageViewer = { event, isHost, guestId: viewer.guestId, seesEveryone: viewer.seesEveryone, revealed };
+  const loads = parts.flatMap((part) => part.load?.(env, partViewer) ?? []);
+  const data = await loadPage(env, event, viewer, view, isCounted, loads.map((load) => load.statement));
   const spots = loads.map((load, index) => {
     const result = data.partResults[index];
     if (!result) throw new Error("D1 batch returned fewer results than statements");
@@ -98,17 +98,17 @@ async function eventBody(event: OpenEvent, parts: EventPageParts[], name: string
   const welcome = data.welcome;
   const props: PageProps = {
     event,
-    name,
+    name: viewer.name,
     isHost,
     isPreview,
-    sort,
-    by,
-    mine,
+    sort: view.sort,
+    by: view.by,
+    mine: view.mine,
     photos: data.photos,
     total: data.meta.total,
     ownCount: data.ownCount,
     hasHighlights: data.meta.highlights === 1,
-    cursor: nextCursor(sort, data.photos, PAGE_SIZE),
+    cursor: nextCursor(view.sort, data.photos, PAGE_SIZE),
     albums: data.albums,
     uploaders: data.uploaders.map((u) => ({ name: u.guest_name, count: u.n })),
     eventDate: formatEventDate(event.event_date),
@@ -132,20 +132,21 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   const token = event.share_token;
   const name = (await actingName(request, env, event)) ?? "";
   const params = new URL(request.url).searchParams;
-  const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
-  const by = params.get("by") ?? "";
   const existing = guestId(request, token);
   const gid = existing ?? crypto.randomUUID();
   const isEventHost = (await eventHost(request, env, event)) !== null;
   const isPreview = isEventHost && params.get("preview") === "1";
   const isHost = isEventHost && !isPreview;
-  const mine = params.get("mine") === "1";
-  const after = parseCursor(params.get("after"));
-  const reveal = parseReveal(event);
+  const revealed = isRevealed(parseReveal(event));
+  const viewer: Viewer = { guestId: gid, name, seesEveryone: isHost || revealed };
+  const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
+  const view: GridView = { sort, by: params.get("by") ?? "", mine: params.get("mine") === "1", tab: parseTab(params) };
+  const isFragment = params.get("fragment") === "1";
   const ids = params.get("ids");
-  if (params.get("fragment") === "1" && ids !== null) return arrivedTiles(event, name, isHost, env, gid, isHost || isRevealed(reveal), parseIds(ids));
-  if (params.get("fragment") === "1") return gridFragment(event, name, isHost, env, gid, isHost || isRevealed(reveal), sort, by, mine, parseTab(params), after, parseLimit(params.get("limit")));
-  const page = await eventPage(event, parts, name, isHost, isPreview, env, gid, reveal, sort, by, mine);
+  if (isFragment && ids !== null) return arrivedTiles(env, event, isHost, viewer, parseIds(ids));
+  if (isFragment) return gridFragment(env, event, isHost, viewer, view, parseCursor(params.get("after")), parseLimit(params.get("limit")));
+  // The whole page always opens on every album; its script asks for a tab's photos as a fragment.
+  const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } });
   if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return page;
 }

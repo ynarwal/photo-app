@@ -3,7 +3,7 @@ import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
 import { approvedVisibleSql, gridVisibleSql, isRevealed, loadReveal, othersSharedSql, ownPhotoSql } from "../../core/reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
-import { PAGE_SIZE, type AlbumRow, type Cursor, type PageMeta, type PageRow, type Sort, type Tab } from "./page";
+import { PAGE_SIZE, type AlbumRow, type Cursor, type GridView, type PageMeta, type PageRow, type Sort, type Tab, type Viewer } from "./page";
 
 const SORT_ORDER: Record<Sort, string> = {
   newest: "created_at DESC, rowid DESC",
@@ -16,14 +16,19 @@ const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ${gridVisibleSql("?4
 
 const IN_TAB = "(?7 IS NULL OR album_id = ?7) AND (?8 = 0 OR starred_at IS NOT NULL)";
 
+// ?1 to ?6, which every query over VISIBLE_PHOTOS binds first.
+function visibleBinds(event: EventRow, viewer: Viewer, view: { by: string; mine: boolean }): (string | number)[] {
+  return [viewer.name, viewer.guestId, event.id, viewer.seesEveryone ? 1 : 0, view.by, view.mine ? 1 : 0];
+}
+
 function tabBinds(tab: Tab): [number | null, number] {
   return [typeof tab === "number" ? tab : null, tab === "starred" ? 1 : 0];
 }
 
 // The total and highlights flag for a view, without touching likes or comments. Highlights ignore the tab, so its tab stays.
-function metaStatement(env: Env, event: EventRow, gid: string, everyone: boolean, by: string, mine: boolean, tab: Tab): D1PreparedStatement {
+function metaStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView): D1PreparedStatement {
   return env.DB.prepare(`SELECT COALESCE(SUM(${IN_TAB}), 0) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights ${VISIBLE_PHOTOS}`)
-    .bind("", gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, ...tabBinds(tab));
+    .bind(...visibleBinds(event, viewer, view), ...tabBinds(view.tab));
 }
 
 const LIKE_COUNT = "(SELECT COUNT(*) FROM likes WHERE photo_id = photos.id)";
@@ -46,28 +51,29 @@ const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starr
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
       COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type`;
 
-export function photosStatement(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
+export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
+  const { sort, tab } = view;
   const afterCursor = after ? `AND ${AFTER_CURSOR[sort]}` : "";
   return env.DB.prepare(
     `SELECT ${PHOTO_COLUMNS}
     ${VISIBLE_PHOTOS} AND ${IN_TAB} ${afterCursor} ORDER BY ${SORT_ORDER[sort]} LIMIT ${limit}`,
   )
-    .bind(name, gid, event.id, everyone ? 1 : 0, by, mine ? 1 : 0, ...tabBinds(tab), ...cursorBinds(sort, after));
+    .bind(...visibleBinds(event, viewer, view), ...tabBinds(tab), ...cursorBinds(sort, after));
 }
 
-export async function loadGridPage(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, sort: Sort, by: string, mine: boolean, tab: Tab, after: Cursor | null, limit: number): Promise<{ photos: PageRow[]; meta: PageMeta }> {
+export async function loadGridPage(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit: number): Promise<{ photos: PageRow[]; meta: PageMeta }> {
   const [result, metaResult] = await env.DB.batch([
-    photosStatement(env, event, name, gid, everyone, sort, by, mine, tab, after, limit),
-    metaStatement(env, event, gid, everyone, by, mine, tab),
+    photosStatement(env, event, viewer, view, after, limit),
+    metaStatement(env, event, viewer, view),
   ]);
   return { photos: result!.results as PageRow[], meta: metaResult!.results[0] as PageMeta };
 }
 
-export async function loadArrivedPhotos(env: Env, event: EventRow, name: string, gid: string, everyone: boolean, ids: string[]): Promise<PageRow[]> {
+export async function loadArrivedPhotos(env: Env, event: EventRow, viewer: Viewer, ids: string[]): Promise<PageRow[]> {
   const result = await env.DB.prepare(
     `SELECT ${PHOTO_COLUMNS} ${VISIBLE_PHOTOS} AND id IN (SELECT value FROM json_each(?7)) ORDER BY created_at DESC, rowid DESC`,
   )
-    .bind(name, gid, event.id, everyone ? 1 : 0, "", 0, JSON.stringify(ids))
+    .bind(...visibleBinds(event, viewer, { by: "", mine: false }), JSON.stringify(ids))
     .all<PageRow>();
   return result.results;
 }
@@ -89,14 +95,15 @@ export type PageData = {
 };
 
 // Also records that a guest opened the page; hosts and previews don't count.
-export async function loadPage(env: Env, event: EventRow, name: string, gid: string, isCounted: boolean, everyone: boolean, sort: Sort, by: string, mine: boolean, partStatements: D1PreparedStatement[]): Promise<PageData> {
+export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: GridView, isCounted: boolean, partStatements: D1PreparedStatement[]): Promise<PageData> {
+  const { guestId: gid, seesEveryone: everyone } = viewer;
   const [, uploaders, photos, photoMeta, albums, welcome, others, pending, zipSize, own, ...partResults] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO guest_opens (event_id, guest_id, opened_at) SELECT ?1, ?2, ?3 WHERE ?4 = 0").bind(event.id, gid, Date.now(), isCounted ? 0 : 1),
     env.DB.prepare(
       `SELECT guest_name, COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${gridVisibleSql("?2", "?3")} GROUP BY guest_name ORDER BY guest_name`,
     ).bind(event.id, everyone ? 1 : 0, gid),
-    photosStatement(env, event, name, gid, everyone, sort, by, mine, null, null),
-    metaStatement(env, event, gid, everyone, by, mine, null),
+    photosStatement(env, event, viewer, view, null),
+    metaStatement(env, event, viewer, view),
     env.DB.prepare("SELECT id, name FROM albums WHERE event_id = ? ORDER BY id").bind(event.id),
     env.DB.prepare(
       `SELECT welcome_note AS note, welcome_signature AS signature, just_me, invite_only = 0 AND password_hash IS NULL AS shareable, (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND ${approvedVisibleSql("?1", "?2")}) AS cover FROM events WHERE id = ?3`,
