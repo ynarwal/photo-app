@@ -156,8 +156,7 @@ const seenIds = new Set<string>();
 function rememberGrid(): void {
   for (const b of grid.querySelectorAll<HTMLElement>("button.open")) seenIds.add(b.dataset.id!);
 }
-// Where new-photo checks start: the newest photo the server last sent. Never the guest's own upload, or the checks
-// would skip photos that arrived just before it.
+// The newest photo the server sent, where new-photo checks start. The guest's own upload would hide any just before it.
 let newestSeen = "";
 // Whether `seenIds` has held every photo in the event, so any other photo is new.
 let hasSeenWholeEvent = false;
