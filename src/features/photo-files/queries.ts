@@ -78,9 +78,20 @@ export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer
   return photos.results;
 }
 
-export async function originalSizes(env: Env, eventId: number): Promise<Map<string, number>> {
+// R2 answers six requests at a time, so asking about this few photos is one short wait however big the event is.
+const LOOKUPS_AT_ONCE = 6;
+
+export async function originalSizes(env: Env, eventId: number, photoIds: string[]): Promise<Map<string, number>> {
   const prefix = `events/${eventId}/`;
   const sizes = new Map<string, number>();
+  if (photoIds.length <= LOOKUPS_AT_ONCE) {
+    const originals = await Promise.all(photoIds.map((id) => env.PHOTOS.head(`${prefix}${id}/original`)));
+    for (const [i, id] of photoIds.entries()) {
+      const original = originals[i];
+      if (original) sizes.set(id, original.size);
+    }
+    return sizes;
+  }
   let page: R2Objects | null = null;
   do {
     page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
