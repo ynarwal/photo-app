@@ -46,7 +46,7 @@ export function landingSample(kind: SampleKind): LandingSample {
 }
 
 export function samplesData(): string {
-  const samples: LandingSamples = { wedding: landingSample("wedding"), birthday: landingSample("birthday"), trip: landingSample("trip"), work: landingSample("work") };
+  const samples: LandingSamples = { wedding: landingSample("wedding"), birthday: landingSample("birthday"), race: landingSample("race"), conference: landingSample("conference"), trip: landingSample("trip"), work: landingSample("work"), street: landingSample("street") };
   return `<template id="landing-samples">${escapeHtml(JSON.stringify(samples))}</template>`;
 }
 
