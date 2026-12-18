@@ -101,6 +101,8 @@ test.describe("without JavaScript", () => {
     await expect(notice).toContainText("Everyone’s photos appear today at 9:00 pm.");
     await expect(others.first()).toHaveCSS("opacity", "0");
     await expect(clock).toBeHidden();
-    await expect(section.getByText("Then everyone’s appear together.")).toBeVisible();
+    const explanation = section.locator("noscript p");
+    await expect(explanation).toBeVisible();
+    await expect(explanation).toContainText("Then everyone’s appear together.");
   });
 });
