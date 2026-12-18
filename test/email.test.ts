@@ -70,7 +70,7 @@ describe("branded emails", () => {
     });
     const mail = mailAt(spy);
     const link = /https:\/\/\S+/.exec(mail.text)![0];
-    expectBranded(mail, { band: COBALT, name: "Photos", main: link });
+    expectBranded(mail, { band: COBALT, name: "everyone.camera", main: link });
   });
 
   it("the invite uses the event's wrapper colour", async () => {

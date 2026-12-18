@@ -1,5 +1,5 @@
 ---
-name: Photo App
+name: everyone.camera
 description: The light table. A bright, neutral surface for sorting prints, with thin exact headings and one gold mark that means "add yours".
 colors:
   ground-dark: "#0f0f0f"
@@ -325,7 +325,7 @@ components:
 
 <!-- SEED: The light table, chosen by the owner before it was built. The shipped code still shows the previous look in places until every step of docs/redesign-plan.md has merged, so don't refresh this file from the code; the code moves toward this file. -->
 
-# Design System: Photo App
+# Design System: everyone.camera
 
 ## Overview
 
@@ -513,7 +513,10 @@ Left-aligned on host pages and centred on the guest page, with 48px of space abo
 Access wins over this section: a guest must not be able to tell a revoked link or an expired event from a link that never existed. So guests see one not-found page for all of them: the top bar with the wordmark, a Title saying "Link not working" with a small Danger dot before it, and one Body line telling them to ask the host for the current link or QR code. It shows nothing about any event. Hosts, on their own pages, see an expired event marked with a neutral "Expired" tag instead of it just disappearing.
 
 ### Wordmark
-The site's name is its own host name: the host name of `SITE_ORIGIN` (the build-time value the share links already use), without the port, such as `photos.example.com`. It is set in lowercase Albert Sans 600 at 17px, and each dot in it is Gold. It appears in the landing header and footer, on the sign-in page, at the top of host pages and on the not-found and information pages. Guest event pages show the event's name instead.
+The site's name is everyone.camera, whatever address it is served from. It is set in lowercase Albert Sans 600 at 17px, and each dot in it is Gold. It appears in the landing header and footer, on the sign-in page, at the top of host pages and on the not-found and information pages. Guest event pages show the event's name instead.
+
+### App icon
+A crowd seen from above, standing in the shape of a camera: 29 near-white dots on near-black, each one a person, around one Gold lens. The lens is the dot from the wordmark. Keep every dot inside the middle 80% of the square, because phones crop the icon to their own shape, and never round its corners or make it transparent. On light surfaces, such as the link preview, the people are Ink Light on Ground Light. `src/app-icon.ts` draws it. The PNG files in `images/` are made from that drawing and from `scripts/preview-image.svg`, so make them again when either changes.
 
 ## Surfaces
 

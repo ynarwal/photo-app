@@ -58,7 +58,7 @@ describe("landing demo of who gets in", () => {
     await addEvent(TOKENS.invite, "invite_only", 1);
     expectSameWords(strangerScreen("link"), await openPage(TOKENS.nobody), ["Link not working", "This link may be old or mistyped. Ask the host for the current link or QR code."]);
     expectSameWords(strangerScreen("password"), await openPage(TOKENS.password), ["This event is password protected.", "Password", "Continue"]);
-    expectSameWords(strangerScreen("invite"), await openPage(TOKENS.invite), ["Photos", "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", "Email me my link"]);
+    expectSameWords(strangerScreen("invite"), await openPage(TOKENS.invite), ["everyone.camera", "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", "Email me my link"]);
   });
 
   it("never shows a stranger the event's photos, and names the event only on the password screen, as the app does", () => {

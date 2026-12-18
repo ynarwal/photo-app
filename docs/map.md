@@ -9,6 +9,7 @@ Each line starts with the file's path in backticks, then a colon. A line may nam
 - `src/index.ts`: the Worker's entry point. Serves the install files, browser scripts and the stylesheet it builds from the shared rules and each feature's CSS, matches each request's path to a route handler, passes announcements to the features that react to them, and runs the scheduled jobs.
 - `src/env.d.ts`: types for the Worker's bindings: the D1 database, the R2 bucket and the secrets.
 - `src/defines.d.ts`: the types of the values CI sets with `wrangler deploy --define`: `DEPLOYED_VERSION` (such as `1.0.2310`, ending in the CI run number), `SITE_ORIGIN` and `EMAIL_FROM` (from the `SITE_DOMAIN` and `EMAIL_FROM` repository secrets). `wrangler.jsonc` has the defaults used everywhere else.
+- `src/app-icon.ts`: the app icon, a crowd of dots standing in the shape of a camera.
 - `src/icons.ts`: the SVG icon symbols.
 - `src/fonts.ts`: the paths, `@font-face` rules and stacks of the fonts the Worker serves. The files are in `fonts/`, and `src/index.ts` imports them as binary modules.
 

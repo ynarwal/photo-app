@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { landingPage } from "./pages/landing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
+import { ICON_SVG } from "./app-icon";
 import { sessionEmail } from "./core/host-session";
 import { clientScriptUrl } from "./core/client-scripts";
 import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
@@ -28,6 +29,7 @@ import icon512 from "../images/icon-512.png";
 import previewImage from "../images/preview.png";
 import {
   APP_NAME,
+  APP_SHORT_NAME,
   HOST_MANIFEST_PATH,
   OFFLINE_PATH,
   WORKER_PATH,
@@ -71,10 +73,9 @@ const CLIENT_SCRIPT_ROUTE = "/assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}";
 const STYLESHEET_ROUTE = "/assets/:file{styles\\.[0-9a-f]+\\.css}";
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const ICON_CACHE = "public, max-age=86400";
-const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f4fd8"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
 
 const INSTALL_FILES: Record<string, () => Response> = {
-  [HOST_MANIFEST_PATH]: () => manifestResponse(APP_NAME, "/host", "/"),
+  [HOST_MANIFEST_PATH]: () => manifestResponse(APP_NAME, "/host", "/", null, APP_SHORT_NAME),
   [WORKER_PATH]: () => new Response(offlineWorkerScript(offlinePage()), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
   [OFFLINE_PATH]: () => new Response(offlinePage(), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
   [WRAPPER_FONT_PATH]: () => new Response(wrapperFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
