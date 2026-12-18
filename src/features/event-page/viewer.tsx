@@ -74,6 +74,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
               {isHost ? (
                 <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
                   {raw(STAR)}
+                  <span class="phone-label">Highlight</span>
                 </button>
               ) : null}
               {isHost ? (

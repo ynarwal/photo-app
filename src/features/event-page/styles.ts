@@ -1,6 +1,7 @@
 import { BAR_CSS } from "./bar-styles";
 import { SCREEN_FIT_CSS } from "./screen-fit-styles";
 import { FLOATING_BAR_SCREEN } from "./short-screen";
+import { VIEWER_PHONE_CSS } from "./viewer-phone-styles";
 
 export const EVENT_PAGE_CSS = `
 button.open { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--raised); margin: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -273,11 +274,6 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #viewer .info { overflow-wrap: normal; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
 #viewer #who { flex: 1; font: 600 15px/20px var(--font); color: var(--fg); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #viewer .actions { flex: none; display: flex; gap: 4px; align-items: center; }
-@media (max-width: 899px) {
-  #viewer .info { flex-wrap: wrap; }
-  #viewer .who-box { flex-basis: 100%; }
-  #viewer .actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-end; }
-}
 #viewer .pill { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--fg); font: 600 14px/1 var(--font); transition: background-color var(--dur-fast) var(--ease); }
 #viewer .pill.busy { opacity: 0.5; cursor: progress; }
 #viewer .pill:active { background: rgba(255, 255, 255, 0.1); }
@@ -289,4 +285,4 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 @media (min-width: 600px) and (max-width: 899px) {
   #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
 }
-${SCREEN_FIT_CSS}`;
+${VIEWER_PHONE_CSS}${SCREEN_FIT_CSS}`;
