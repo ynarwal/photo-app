@@ -11,9 +11,9 @@ import {
   deleteAlbum,
   deleteComment,
   deletePhotoAndFiles,
-  handOverPhoto,
   dropUploaderClaim,
   isFirstUploader,
+  leaveOwnPhoto,
   isOwnPhoto,
   loadComments,
   loadLikers,
@@ -216,8 +216,8 @@ async function deleteAllowed(env: Env, event: OpenEvent, host: EventHost | null,
   const denied = () => badRequest("Only the host or the uploader can delete a photo.", 403);
   if (!gid) return denied();
   if (await isFirstUploader(env, event.id, id, gid)) {
-    const isHandedOver = await handOverPhoto(env, event.id, id);
-    return isHandedOver ? new Response(null, { status: 204 }) : removePhoto(env, event, id);
+    await leaveOwnPhoto(env, event.id, id, gid);
+    return new Response(null, { status: 204 });
   }
   const dropped = await dropUploaderClaim(env, event.id, id, gid);
   if (!dropped) return denied();

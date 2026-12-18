@@ -53,6 +53,44 @@ describe("a photo two guests added, deleted by the one who added it first", () =
     expect(await remove(token, ann, shared)).toBe(403);
   });
 
+  it("doesn't keep the name of the guest who deleted it", async () => {
+    const token = await makeEvent("now");
+    const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+    const shared = await upload(token, ann, FILE);
+    await upload(token, bob, FILE);
+    expect(await remove(token, ann, shared)).toBe(204);
+    expect(await owner(shared)).toEqual({ guest_id: bob.id, guest_name: "A guest" });
+  });
+
+  it("survives the first guest's delete arriving twice at once", async () => {
+    const token = await makeEvent("now");
+    for (let round = 1; round <= 5; round++) {
+      const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
+      const shared = await upload(token, ann, [round]);
+      await upload(token, bob, [round]);
+      await Promise.all([remove(token, ann, shared), remove(token, ann, shared)]);
+      expect(await open(token, bob, shared)).toBe(200);
+    }
+  });
+
+  it("is held when the next guest is past the plan's limit, and goes first to one who isn't", async () => {
+    const FREE_GUESTS = 10;
+    const token = await makeEvent("now");
+    await env.DB.prepare("UPDATE events SET plan = 'free' WHERE share_token = ?").bind(token).run();
+    const guests = Array.from({ length: FREE_GUESTS + 1 }, (_, i) => guest(token, `G${i + 1}`));
+    for (const [i, each] of guests.entries()) await upload(token, each, [50, i]);
+    const [first, second, late] = [guests[0]!, guests[1]!, guests[FREE_GUESTS]!];
+    const shared = await upload(token, first, FILE);
+    await upload(token, late, FILE);
+    await upload(token, second, FILE);
+    const state = () => env.DB.prepare("SELECT guest_id, held FROM photos WHERE id = ?").bind(shared).first();
+
+    expect(await remove(token, first, shared)).toBe(204);
+    expect(await state()).toEqual({ guest_id: second.id, held: 0 });
+    expect(await remove(token, second, shared)).toBe(204);
+    expect(await state()).toEqual({ guest_id: late.id, held: 1 });
+  });
+
   it("is out of the first guest's reach before the reveal", async () => {
     const token = await makeEvent("never");
     const [ann, bob] = [guest(token, "Ann"), guest(token, "Bob")];
