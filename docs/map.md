@@ -54,7 +54,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
 - `src/features/demo/client/table-tent.ts`: puts the name a visitor types on the landing page's table tent, and keeps it for the new event form.
 - `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
-- `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
+- `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow, zip and the trial link for real photos.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and an office party: names, notes, challenges, guests and photos.
