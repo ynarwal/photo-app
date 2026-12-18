@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAfter, dayDividers, type Listing, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing } from "../src/features/event-page/client/_new-photo-check";
+import { checkAfter, dayDividers, type Listing, NO_CHECKS_YET, photosPerDay, shouldRescheduleOnTap, takeListing } from "../src/features/event-page/client/_new-photo-check";
 
 const photo = (id: string, name = "Ana", album = "") => ({ id, name, album });
 
@@ -84,5 +84,12 @@ describe("dayDividers", () => {
     expect(dayDividers("newest", ["MON 1 JUN", "MON 1 JUN"])).toEqual(["", ""]);
     expect(dayDividers("liked", ["MON 1 JUN", "SUN 31 MAY"])).toEqual(["", ""]);
     expect(dayDividers("newest", [])).toEqual([]);
+  });
+});
+
+describe("photosPerDay", () => {
+  it("counts every photo of a day, even when the day is split in two", () => {
+    expect([...photosPerDay(["MON 1 JUN", "SUN 31 MAY", "MON 1 JUN"])]).toEqual([["MON 1 JUN", 2], ["SUN 31 MAY", 1]]);
+    expect(photosPerDay([]).size).toBe(0);
   });
 });

@@ -1,4 +1,4 @@
-import { whileBusy } from "../../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 
 type AlbumPickHost = {
   host: Window["viewerHost"];
@@ -53,9 +53,10 @@ export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void
     const isIn = figure.dataset.album === button.dataset.album;
     const album = isIn ? null : Number(button.dataset.album);
     const res = await whileBusy(button, () =>
-      fetch(`${photoUrl(current()!.dataset.id!)}/album`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ album }) }),
+      fetch(`${photoUrl(current()!.dataset.id!)}/album`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ album }) }).catch(() => null),
     );
-    if (!res.ok) {
+    if (!res?.ok) {
+      refocusAfterBusy(button);
       host.showToast("Couldn’t change the album.");
       return;
     }

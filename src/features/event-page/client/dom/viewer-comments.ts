@@ -1,5 +1,6 @@
 import { commentInitials, keyboardOffset, recentTime } from "../../../../core/comment-format";
-import { withPosted } from "../_comment-list";
+import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
+import { saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
 
 type Comment = { id: number | string; guest_name: string; body: string; created_at?: number };
 
@@ -45,12 +46,32 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
     showCommentCount(n);
   }
 
-  async function loadComments() {
+  async function fetchComments(id: string): Promise<Comment[] | null> {
+    try {
+      const res = await fetch(commentsUrl(id));
+      if (!res.ok) return null;
+      return ((await res.json()) as { comments: Comment[] }).comments;
+    } catch {
+      return null;
+    }
+  }
+
+  let hasSaidLoadFailed = false;
+  function sayLoadFailed(isAskedFor: boolean) {
+    if (saysLoadFailed({ isAskedFor, hasSaidSo: hasSaidLoadFailed })) host.showToast("Couldn’t load the comments.");
+    hasSaidLoadFailed = true;
+  }
+
+  async function loadComments(isAskedFor = false) {
     const id = current()!.dataset.id!;
     if (!commentCache.has(id)) {
-      const res = await fetch(commentsUrl(id));
-      if (!res.ok) return;
-      const loaded = ((await res.json()) as { comments: Comment[] }).comments;
+      const loaded = await fetchComments(id);
+      if (!loaded) {
+        const isStillShown = viewer.open && current()?.dataset.id === id;
+        if (isStillShown) sayLoadFailed(isAskedFor);
+        return;
+      }
+      hasSaidLoadFailed = false;
       if (!commentCache.has(id)) commentCache.set(id, withPosted(loaded, postedBeforeLoad.get(id) ?? []));
     }
     if (current()!.dataset.id !== id) return;
@@ -85,12 +106,18 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       del.textContent = "Delete";
       del.setAttribute("aria-label", "Delete comment");
       del.addEventListener("click", async () => {
-        const res = await fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" });
-        if (!res.ok) return;
+        const res = await whileBusy(del, () => fetch(`${commentsUrl(photoId)}/${c.id}/delete`, { method: "POST" }).catch(() => null));
+        if (!res?.ok) {
+          refocusAfterBusy(del);
+          host.showToast("Couldn’t delete the comment.");
+          return;
+        }
         row.remove();
-        const left = commentCache.get(photoId)!.filter((x) => x.id !== c.id);
-        commentCache.set(photoId, left);
-        if (current()!.dataset.id === photoId) setCommentCount(left.length);
+        postedBeforeLoad.set(photoId, withoutComment(postedBeforeLoad.get(photoId) ?? [], c.id));
+        const loaded = commentCache.get(photoId);
+        const left = loaded && withoutComment(loaded, c.id);
+        if (left) commentCache.set(photoId, left);
+        if (current()?.dataset.id === photoId) setCommentCount(left?.length ?? commentsBox.children.length);
       });
       row.append(del);
     }
@@ -104,7 +131,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   function openComments() {
     commentsPanel.classList.add("open");
     commentsScrim.hidden = false;
-    loadComments();
+    loadComments(true);
     commentInput.focus();
   }
 

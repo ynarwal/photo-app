@@ -26,6 +26,10 @@ function errorFor(failure: SendFailure): UploadError {
   return err;
 }
 
+export function connectionDropped(): UploadError {
+  return errorFor(CONNECTION_DROPPED);
+}
+
 function photoForm({ prepared, album, takenAt }: Photo): FormData {
   const body = new FormData();
   body.append("original", prepared.original, prepared.originalName);

@@ -182,6 +182,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
 - `src/features/event-page/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
+- `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
 - `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
@@ -202,7 +203,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_band.ts`: when the guest page's header shrinks on scroll.
 - `src/features/event-page/client/dom/band.ts`: shrinks and grows the guest page's header as it scrolls.
 - `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
-- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading.
+- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading, and when to say the list did not load.
 - `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
@@ -269,7 +270,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
-- `src/client/dom/busy.ts`: marks a button busy while its work runs.
+- `src/client/dom/busy.ts`: marks a button busy while its work runs, and gives its focus back.
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.
 - `src/client/dom/toast.ts`: shows a short message for a few seconds.

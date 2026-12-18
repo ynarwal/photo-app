@@ -113,7 +113,7 @@
     "as-cast": 1
   },
   "src/features/event-page/client/dom/preparer.ts": {
-    "as-cast": 2
+    "as-cast": 1
   },
   "src/features/event-page/client/dom/send-photo.ts": {
     "as-cast": 3
@@ -122,7 +122,7 @@
     "html-write": 1
   },
   "src/features/event-page/client/prepare-worker.ts": {
-    "as-cast": 4
+    "as-cast": 3
   },
   "src/features/event-page/client/upload.ts": {
     "as-cast": 2,
@@ -137,7 +137,7 @@
   },
   "src/features/event-page/client/dom/viewer-comments.ts": {
     "as-cast": 4,
-    "non-null-assertion": 14
+    "non-null-assertion": 12
   },
   "src/features/event-page/client/dom/viewer-reactions.ts": {
     "as-cast": 6,

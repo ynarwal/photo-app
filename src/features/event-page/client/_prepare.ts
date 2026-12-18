@@ -17,6 +17,8 @@ export type Tools = {
   decodeHeic(file: Blob): Promise<object>;
 };
 
+export class ConverterMissing extends Error {}
+
 const THUMB_SHORT_SIDE = 400;
 const THUMB_MAX_LONG_SIDE = 1200;
 const DISPLAY_SIZE = 1600;

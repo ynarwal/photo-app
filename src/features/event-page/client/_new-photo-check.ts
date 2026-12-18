@@ -61,3 +61,9 @@ export function dayDividers(sort: string, labels: string[]): string[] {
   if (!isTimeOrder || !spansDays) return labels.map(() => "");
   return labels.map((label, i) => (label === labels[i - 1] ? "" : label));
 }
+
+export function photosPerDay(labels: string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+  return counts;
+}

@@ -1,5 +1,6 @@
 // Module worker that makes the photo copies off the main thread. See _prepare-in-worker.ts for the other side.
 
+import { createHeicLoader } from "./_heic-loader";
 import { prepare, type Tools } from "./_prepare";
 import type { WorkerReply, WorkerRequest } from "./dom/prepare-in-worker";
 
@@ -7,6 +8,8 @@ const workerScope = self as unknown as {
   onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
   postMessage(message: WorkerReply): void;
 };
+
+const loadHeic = createHeicLoader((url) => import(/* @vite-ignore */ url));
 
 // The OffscreenCanvas itself with toBlob added, so drawImage accepts it as a source.
 function createCanvas() {
@@ -28,10 +31,7 @@ function toolsFor(request: WorkerRequest): Tools {
       }),
     readSize: async () => request.size,
     createCanvas,
-    decodeHeic: async (file) => {
-      const heic = (await import(/* @vite-ignore */ request.heicUrl)) as typeof import("./heic");
-      return heic.decodeHeic(file);
-    },
+    decodeHeic: async (file) => (await loadHeic(request.heicUrl)).decodeHeic(file),
   };
 }
 

@@ -1,4 +1,4 @@
-import { isBarInUse, keyResult } from "../_viewer-bar";
+import { isBarInUse, keyResult, stopsScroll } from "../_viewer-bar";
 
 type BarHost = {
   viewer: HTMLDialogElement;
@@ -57,6 +57,7 @@ export function setUpBar({ viewer, bar, commentsPanel, commentsBox, commentsOpen
     if (!viewer.open) return;
     const isTyping = e.target instanceof HTMLInputElement;
     const result = keyResult({ key: e.key, isTyping, isSheetOpen: isSheetOpen() });
+    if (stopsScroll(result, e.altKey || e.ctrlKey || e.metaKey)) e.preventDefault();
     if (result.step !== 0) step(result.step);
     if (result.isBarShown) revealBar();
   });

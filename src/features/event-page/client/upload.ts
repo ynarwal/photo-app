@@ -2,7 +2,7 @@
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from document.body.dataset.uploadAlbum.
 import { createPreparer } from "./dom/preparer";
-import { isHeic, type Prepared } from "./_prepare";
+import { ConverterMissing, isHeic, type Prepared } from "./_prepare";
 import { createUnsentStore } from "./dom/unsent-store";
 import { readTakenAtFromFile } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
@@ -12,7 +12,7 @@ import { createUploadStatus } from "./_upload-status";
 import { uploadsAtOnce } from "./_upload-speed";
 import { startsAgain, waitingForSignal } from "./_signal";
 import { createStorageKeeper } from "./_keep-storage";
-import { findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./dom/send-photo";
+import { connectionDropped, findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./dom/send-photo";
 import { buildTile } from "./dom/upload-tile";
 import { createUnsentSheet } from "./dom/unsent-sheet";
 
@@ -30,7 +30,7 @@ type Item = {
   timer: number;
   thumbUrl: string;
   prepared: Prepared | null;
-  prepareFailed: boolean;
+  prepareFailure: "unreadable" | "no converter" | null;
   final?: boolean;
   refused?: boolean;
   limited?: boolean;
@@ -105,7 +105,7 @@ const { saveUnsent, saveCopies, forgetUnsent, readUnsent } = createUnsentStore(t
 
 function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
   const { tile, open, img, badge } = buildTile(file, album);
-  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", prepared: null, prepareFailed: false };
+  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", prepared: null, prepareFailure: null };
   open.addEventListener("click", () => unsentSheet.open(item));
   unsent.push(item);
   setState(item, "saving");
@@ -121,7 +121,7 @@ function fillPrepared(): void {
   const isQueued = (i: Item) => i.state === "waiting" || i.state === "saving";
   const readyCount = unsent.filter((i) => i.prepared && isQueued(i)).length;
   if (readyCount >= MAX_PREPARED_WAITING) return;
-  const next = unsent.find((i) => isQueued(i) && !i.prepared && !i.prepareFailed);
+  const next = unsent.find((i) => isQueued(i) && !i.prepared && !i.prepareFailure);
   if (!next) return;
   isPreparing = true;
   void makeCopies(next).then(() => {
@@ -133,8 +133,8 @@ function fillPrepared(): void {
 async function makeCopies(item: Item): Promise<void> {
   try {
     item.prepared = await prepare(item.file);
-  } catch {
-    item.prepareFailed = true;
+  } catch (err) {
+    item.prepareFailure = err instanceof ConverterMissing ? "no converter" : "unreadable";
     item.tile.classList.add("no-preview");
     return;
   }
@@ -165,7 +165,7 @@ function pump(): void {
   holdScreenAwake(unsent.some((i) => i.state !== "failed"));
   fillPrepared();
   if (inFlight >= uploadsAtOnce(measuredBytesPerSecond) || !navigator.onLine) return;
-  const item = unsent.find((i) => i.state === "waiting" && (i.prepared || i.prepareFailed));
+  const item = unsent.find((i) => i.state === "waiting" && (i.prepared || i.prepareFailure));
   if (!item) return;
   inFlight++;
   if (inFlight === 1) lastProgressAt = Date.now();
@@ -186,7 +186,7 @@ async function upload(item: Item): Promise<void> {
     if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
     const prepared = item.prepared;
-    if (!prepared) throw permanent(cantOpen, true);
+    if (!prepared) throw item.prepareFailure === "no converter" ? connectionDropped() : permanent(cantOpen, true);
     const known = await findKnown(token, prepared.original);
     if (known) {
       finishUnsent(item, known);
@@ -207,6 +207,7 @@ async function upload(item: Item): Promise<void> {
   } catch (caught) {
     const err = caught as UploadError;
     item.prepared = null;
+    item.prepareFailure = null;
     item.limited = Boolean(err.limited);
     item.refused = Boolean(err.permanent);
     if (err.noAnswer) isConnectionLost = true;
@@ -270,7 +271,6 @@ function retryItem(item: Item): void {
   failed--;
   item.attempts = 0;
   setProgress(item, 0);
-  item.prepareFailed = false;
   setState(item, "waiting");
   showStatus();
   pump();
@@ -300,6 +300,7 @@ const unsentSheet = createUnsentSheet<Item>({
 });
 
 function retryNow(): void {
+  for (const item of unsent.filter((i) => i.prepareFailure === "no converter")) item.prepareFailure = null;
   for (const item of unsent.filter((i) => i.state === "retrying")) {
     clearTimeout(item.timer);
     setState(item, "waiting");

@@ -18,9 +18,11 @@ export function photoAlt(name: string, createdAt: number): string {
   return `Photo by ${name}, ${time}`;
 }
 
+const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+
 // "SAT 14 JUN", in the viewer's time zone.
 export function dayLabel(createdAt: number): string {
-  const parts = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).formatToParts(new Date(createdAt));
+  const parts = DAY_FORMAT.formatToParts(new Date(createdAt));
   const part = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${part("weekday")} ${part("day")} ${part("month")}`.toUpperCase();
 }

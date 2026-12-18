@@ -12,3 +12,7 @@ export async function whileBusy<T>(button: HTMLButtonElement, work: () => Promis
     button.style.minWidth = "";
   }
 }
+
+export function refocusAfterBusy(button: HTMLButtonElement): void {
+  if (document.activeElement === document.body) button.focus();
+}
