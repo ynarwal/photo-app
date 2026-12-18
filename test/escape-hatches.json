@@ -270,10 +270,6 @@
   "src/features/slideshow/queries.ts": {
     "unchecked-d1-row": 3
   },
-  "src/features/stats/queries.ts": {
-    "non-null-assertion": 3,
-    "unchecked-d1-row": 5
-  },
   "src/features/wrapper/routes.ts": {
     "raw-request-body": 1
   },

@@ -42,13 +42,12 @@ routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
 
 export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
   const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
-  const { lastPhotoAt, partResults } = await loadPageData(env, event, loads.map((load) => load.statement));
+  const [{ lastPhotoAt, partResults }, stats] = await Promise.all([loadPageData(env, event, loads.map((load) => load.statement)), eventStats(env, event.id)]);
   const spots = loads.map((load, index) => {
     const result = partResults[index];
     if (!result) throw new Error("D1 batch returned fewer results than statements");
     return load.render(result);
   });
-  const stats = await eventStats(env, event.id);
   const url = new URL(request.url);
   // Parts read the URL themselves, as plans does for the upgrade link and the return from Checkout.
   return renderPage(
