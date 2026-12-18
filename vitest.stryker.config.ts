@@ -1,7 +1,7 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { relative } from "node:path";
 import { defineConfig, mergeConfig } from "vitest/config";
-import { testConfig } from "./vitest.config";
+import { testConfig } from "./vitest.config.ts";
 
 const RAW_IMPORT = /\?raw$/;
 

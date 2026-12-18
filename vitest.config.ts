@@ -1,6 +1,6 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
-import { buildClient } from "./scripts/build-client";
+import { buildClient } from "./scripts/build-client.ts";
 
 export async function testConfig() {
   const migrations = await readD1Migrations("./migrations");
