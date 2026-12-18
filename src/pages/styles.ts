@@ -75,10 +75,12 @@ button.icon[aria-busy="true"]::before, button.pill[aria-busy="true"]::before { m
 @media (prefers-reduced-motion: reduce) { button[aria-busy="true"]::before { animation-duration: 2s; } }
 #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 2px; }
 #viewer button:focus-visible, #viewer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-#delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-md) var(--space-md) calc(var(--space-md) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); }
+#delete-sheet { position: fixed; inset: auto 0 0 0; margin: 0; max-width: none; width: 100%; padding: var(--space-lg) 20px calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); color: var(--print-white); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); }
 #delete-sheet::backdrop { background: var(--scrim); }
 #delete-sheet button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; border-radius: var(--radius-button); font-size: 17px; }
-#delete-sheet .danger { background: var(--counter-black); color: var(--void-red); border: 1px solid var(--void-red); }
+#delete-sheet .danger { background: color-mix(in srgb, var(--void-red) 12%, transparent); color: var(--void-red); border-color: transparent; }
+#delete-sheet .danger:active { background: color-mix(in srgb, var(--void-red) 20%, transparent); }
+#delete-title { margin: 0 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-fade { from { opacity: 0; } }
 @keyframes dialog-in { from { opacity: 0; transform: scale(0.98); } }

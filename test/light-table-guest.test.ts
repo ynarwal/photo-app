@@ -64,3 +64,28 @@ it("draws the download and filter sheets in ink, not the band colour", () => {
   expect(download).toContain("border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg);");
   expect(EVENT_PAGE_CSS).toContain('body.event dialog.sheet input[type="radio"]:checked { border-color: var(--fg); }');
 });
+
+const ROOT_DARK = SHARED_CSS.split("\n").find((rule) => rule.startsWith(":root { color-scheme: dark;"))!;
+const VIEWER_DARK = EVENT_PAGE_CSS.split("\n").find((rule) => rule.startsWith("#viewer { color-scheme: dark;"))!;
+
+function token(rule: string, name: string): string {
+  return rule.match(new RegExp(`--${name}: ([^;]+);`))![1]!;
+}
+
+it("gives the viewer the dark theme's own values, so its sheets and buttons never mix in light ones", () => {
+  for (const name of ["bg", "fg", "raised", "surface-2", "surface-3", "muted", "faint", "danger-text", "hairline", "hairline-strong", "scrim", "shadow-key", "shadow-2", "shadow-sheet"]) {
+    expect(token(VIEWER_DARK, name), name).toBe(token(ROOT_DARK, name));
+  }
+  expect(token(VIEWER_DARK, "accent-fg")).toBe("var(--bg)");
+});
+
+it("opens comments on the sheet glide, fades them for reduced motion and tucks Post inside the field", () => {
+  expect(EVENT_PAGE_CSS).toContain("#comments-panel.open { display: flex; animation: sheet-up var(--dur-sheet) var(--ease-sheet); touch-action: none; }");
+  expect(EVENT_PAGE_CSS).toContain("@media (prefers-reduced-motion: reduce) { #comments-panel.open { animation-name: sheet-fade; } }");
+  expect(EVENT_PAGE_CSS).toContain("border: 2px solid transparent; background-clip: padding-box; color: var(--body-black); min-width: 44px;");
+});
+
+it("asks before deleting with a Title and a tinted danger button", () => {
+  expect(SHARED_CSS).toContain("#delete-title { margin: 0 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }");
+  expect(SHARED_CSS).toContain("#delete-sheet .danger { background: color-mix(in srgb, var(--void-red) 12%, transparent); color: var(--void-red); border-color: transparent; }");
+});

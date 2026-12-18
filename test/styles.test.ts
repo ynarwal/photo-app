@@ -298,7 +298,7 @@ it("keeps the viewer comment button compact so the input fills the row", async (
 it("styles the viewer buttons evenly: red delete, no underline, readable comment delete, primary Post", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("#viewer #delete { color: var(--void-red); border-color: var(--void-red); }");
-  expect(page).toContain("#delete-sheet .danger { background: var(--counter-black); color: var(--void-red);");
+  expect(page).toContain("#delete-sheet .danger { background: color-mix(in srgb, var(--void-red) 12%, transparent); color: var(--void-red);");
   expect(page).toContain("#viewer a.pill { text-decoration: none; }");
   expect(page).toContain("font-size: 12px; background: transparent; color: var(--muted-dark);");
   expect(page).toContain("#comment-form button { width: auto; flex: none; min-height: 44px; margin: 0; background: var(--fg);");
@@ -470,7 +470,7 @@ it("draws the name as a Studio avatar with a mono count badge, and the camera an
   expect(EVENT_PAGE_CSS).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font);");});
 
 it("keeps the photo viewer dark on black with a frosted close button, a gradient bar and quiet pills", () => {
-  expect(EVENT_PAGE_CSS).toContain("#viewer { color-scheme: dark; --fg: #e8e8e8; --muted: #b4b4b4; --faint: #989898; --raised: #1f1f1f; --surface-2: #282828; --line: #303030; --accent: #e8e8e8; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(58, 58, 58, 0.92); }");
+  expect(EVENT_PAGE_CSS).toContain("#viewer { color-scheme: dark; --bg: #0f0f0f; --fg: #e8e8e8; --raised: #1f1f1f; --surface-2: #282828; --surface-3: #3a3a3a; --muted: #b4b4b4; --faint: #989898; --dim: #5c5c5c; --line: #303030; --accent: var(--fg); --accent-fg: var(--bg); --danger-text: #f37e61; --hairline: rgba(255, 255, 255, 0.12); --hairline-strong: rgba(255, 255, 255, 0.2); --toast-material: rgba(58, 58, 58, 0.92); --scrim: rgba(0, 0, 0, 0.62); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.56), 0 2px 3px rgba(0, 0, 0, 0.32); --shadow-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24), 0 32px 48px rgba(0, 0, 0, 0.28); --shadow-3: var(--shadow-2); --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8); }");
   expect(EVENT_PAGE_CSS).toContain("#viewer { background: color-mix(in srgb, var(--photo-ground) calc(var(--fade, 1) * 100%), transparent); }");
   expect(EVENT_PAGE_CSS).toContain("left: calc(12px + env(safe-area-inset-left)); z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg);");
   expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); transition: opacity var(--dur-base) var(--ease); }");
@@ -479,21 +479,21 @@ it("keeps the photo viewer dark on black with a frosted close button, a gradient
   expect(EVENT_PAGE_CSS).toContain("#viewer #who { flex: 1; font: 600 15px/20px var(--font); color: var(--fg);");
   expect(EVENT_PAGE_CSS).toContain("#viewer #when { color: var(--muted); font: 500 12px/16px var(--mono);");
   expect(EVENT_PAGE_CSS).toContain("#viewer #position { display: none; color: var(--muted); font: 500 12px/16px var(--mono);");
-  expect(EVENT_PAGE_CSS).toContain("border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--fg); font: 500 14px/1 var(--font);");
-  expect(EVENT_PAGE_CSS).toContain("#viewer .pill .n { order: 1; font: 500 14px/1 var(--mono); font-variant-numeric: tabular-nums; }");
+  expect(EVENT_PAGE_CSS).toContain("border-radius: var(--radius-pill); border: 0; background: transparent; color: var(--fg); font: 600 14px/1 var(--font);");
+  expect(EVENT_PAGE_CSS).toContain("#viewer .pill .n { order: 1; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; }");
   expect(EVENT_PAGE_CSS).toContain("@media (hover: hover) { #viewer .pill:hover { background: rgba(255, 255, 255, 0.1); } }");
   expect(EVENT_PAGE_CSS).not.toMatch(/#viewer (#position|\.pill \.label) \{[^}]*uppercase/);
 });
 
-it("puts viewer comments in a dark 28px sheet with round avatars, mono times and a pill field with a round Post", () => {
-  expect(EVENT_PAGE_CSS).toContain("max-height: 72vh; max-height: 72dvh; padding: 20px 0 env(safe-area-inset-bottom); border-radius: 28px 28px 0 0; background: var(--body-raised);");
+it("puts viewer comments in a dark 20px sheet with round avatars, mono times and a pill field with a round Post", () => {
+  expect(EVENT_PAGE_CSS).toContain("max-height: 72vh; max-height: 72dvh; padding: 20px 0 env(safe-area-inset-bottom); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised);");
   expect(EVENT_PAGE_CSS).toContain("@media (max-width: 599px) { #comments-panel::before { content: \"\"; position: absolute; top: var(--space-sm); left: 50%; width: 36px; height: 5px;");
-  expect(EVENT_PAGE_CSS).toContain("#comments-panel h2 { margin: 0; font: 600 17px/22px var(--font); }");
-  expect(EVENT_PAGE_CSS).toContain("border-left: 1px solid rgba(255, 255, 255, 0.08);");
+  expect(EVENT_PAGE_CSS).toContain("#comments-panel h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; }");
+  expect(EVENT_PAGE_CSS).toContain("border-left: 1px solid var(--hairline);");
   expect(EVENT_PAGE_CSS).toContain("border-radius: 50%; background: var(--line-dark); border: 1px solid var(--hairline); color: var(--fg); font: 600 13px/1 var(--font); }");
   expect(EVENT_PAGE_CSS).toContain("#comments .by { display: block; font: 600 14px/1.4 var(--font); }");
-  expect(EVENT_PAGE_CSS).toContain("color: var(--faint); font: 500 11.5px/20px var(--mono); }");
-  expect(EVENT_PAGE_CSS).toContain("margin: 0; font: 400 15px/1.45 var(--font); }");
-  expect(EVENT_PAGE_CSS).toContain("height: 52px; margin: 0; padding: 0 18px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); font: 450 16px/1.25 var(--font); }");
-  expect(EVENT_PAGE_CSS).toContain("color: var(--body-black); min-width: 44px; padding: 0 16px; border-radius: var(--radius-pill); font: 600 14px/1 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("color: var(--faint); font: 500 12px/20px var(--mono); }");
+  expect(EVENT_PAGE_CSS).toContain("margin: 0; font: 400 15px/1.6 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("height: 52px; margin: 0; padding: 0 76px 0 18px; border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); font: 400 16px/1.25 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain("color: var(--body-black); min-width: 44px; padding: 0 14px; border-radius: var(--radius-pill); font: 600 14px/1 var(--font); position: absolute; right: calc(var(--space-md) + 4px); }");
 });
