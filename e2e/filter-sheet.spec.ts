@@ -1,8 +1,16 @@
-import { expect, test } from "./test";
+import { expect, test, type Page } from "./test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./regressions/helpers";
 import { distinct } from "./worker";
 
 const ALBUMS = ["Ceremony", "Dinner", "Dancing", "Brunch"];
+
+// How far the chosen tab sticks out past the end of the tab row.
+function chosenTabOverflow(page: Page): Promise<number> {
+  return page.locator("#tabs").evaluate((row) => {
+    const tab = row.querySelector("[aria-pressed=true]")!;
+    return tab.getBoundingClientRect().right - row.getBoundingClientRect().right;
+  });
+}
 
 test("the tab row, filter button and shutter fit a 390px phone for a host", async ({ browser }) => {
   const host = await signedInHost(browser, "filter");
@@ -42,10 +50,10 @@ test("the tab row, filter button and shutter fit a 390px phone for a host", asyn
     expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width + 1);
   }
 
+  // The row is narrower while an album loads, so measure once its tab is the chosen one.
   await host.getByRole("button", { name: ALBUMS[3]! }).click();
-  const row = (await host.locator("#tabs").boundingBox())!;
-  const selected = (await host.locator("#tabs .tab[aria-pressed=true]").boundingBox())!;
-  expect(selected.x + selected.width).toBeLessThanOrEqual(row.x + row.width + 1);
+  await expect(host.locator("#tabs .tab", { hasText: ALBUMS[3]! })).toHaveAttribute("aria-pressed", "true");
+  expect(await chosenTabOverflow(host)).toBeLessThanOrEqual(1);
 
   const shutter = (await host.locator("#add").boundingBox())!;
   expect(Math.abs(shutter.x + shutter.width / 2 - viewport.width / 2)).toBeLessThanOrEqual(2);
@@ -141,4 +149,37 @@ test("the uploader filter shows each guest's photo count", async ({ browser }) =
   const choice = host.locator("#filter-sheet label.choice").filter({ has: host.locator('input[name="by"]:not([value=""])') });
   await expect(choice).toHaveCount(1);
   await expect(choice.locator(".choice-count")).toHaveText("2");
+});
+
+test("the chosen album's tab stays in view when the Select button comes back beside it", async ({ browser }) => {
+  const host = await signedInHost(browser, "chosen-tab");
+  await host.setViewportSize({ width: 390, height: 800 });
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Tab party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  await host.goto(new URL(link, BASE_URL).pathname);
+  for (const name of ALBUMS) {
+    await host.getByRole("button", { name: "Filter and sort" }).click();
+    await host.getByRole("button", { name: "New album" }).click();
+    await host.getByLabel("Album name").fill(name);
+    await host.getByRole("button", { name: "Create album" }).click();
+    await expect(host.locator("#tabs .tab", { hasText: name })).toBeVisible();
+  }
+  const empty = host.locator("#tabs .tab", { hasText: ALBUMS[2]! });
+  const withPhoto = host.locator("#tabs .tab", { hasText: ALBUMS[3]! });
+  await withPhoto.click();
+  await expect(withPhoto).toHaveAttribute("aria-pressed", "true");
+  await host.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: PNG }]);
+  await expect(host.locator("#grid figure:not(.uploading)")).toHaveCount(1);
+
+  await empty.click();
+  await expect(empty).toHaveAttribute("aria-pressed", "true");
+  await expect(host.locator("#select-toggle")).toBeHidden();
+  await withPhoto.click();
+  await expect(withPhoto).toHaveAttribute("aria-pressed", "true");
+  await expect(host.locator("#select-toggle")).toBeVisible();
+
+  expect(await chosenTabOverflow(host)).toBeLessThanOrEqual(1);
 });
