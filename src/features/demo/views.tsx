@@ -152,6 +152,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     hasPendingOthers: false,
     download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },
     logos: [],
+    tabsAfterMine: [],
     tabs: [],
     strips: [],
     settingsInYourName: [],

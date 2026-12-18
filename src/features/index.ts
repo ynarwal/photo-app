@@ -1,4 +1,5 @@
 import type { Feature } from "../core/feature";
+import { albums } from "./albums";
 import { auth } from "./auth";
 import { challenges } from "./challenges";
 import { demo } from "./demo";
@@ -12,6 +13,7 @@ import { invites } from "./invites";
 import { logo } from "./logo";
 import { messages } from "./messages";
 import { photoActions } from "./photo-actions";
+import { photoBook } from "./photo-book";
 import { photoFiles } from "./photo-files";
 import { photoReview } from "./photo-review";
 import { plans } from "./plans";
@@ -22,6 +24,7 @@ import { stats } from "./stats";
 import { wrapper } from "./wrapper";
 
 export const FEATURES: Feature[] = [
+  albums,
   auth,
   demo,
   eventPage,
@@ -36,6 +39,7 @@ export const FEATURES: Feature[] = [
   messages,
   challenges,
   photoActions,
+  photoBook,
   photoFiles,
   photoReview,
   printKit,

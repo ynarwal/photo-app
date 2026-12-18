@@ -6,7 +6,6 @@ type AlbumSheetsHost = {
   tabs: HTMLElement[];
   activeAlbum(): string;
   onTab(t: HTMLElement): void;
-  selectAlbum(id: string): void;
   setView(changes: Record<string, string>): Promise<boolean>;
 };
 
@@ -15,7 +14,7 @@ function showError(el: HTMLElement, message: string): void {
   el.hidden = false;
 }
 
-export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, selectAlbum, setView }: AlbumSheetsHost): void {
+export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: AlbumSheetsHost): void {
   const filterSheet = byId("filter-sheet", HTMLDialogElement);
   const albumNameSheet = document.getElementById("album-name-sheet") as HTMLDialogElement | null;
   const albumNameInput = document.getElementById("album-name-input") as HTMLInputElement | null;
@@ -58,7 +57,7 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, selectAlbum,
     radio.value = id;
     choice.append(radio, " " + name);
     find(albumSheet!, "#album-go").before(choice);
-    selectAlbum(id);
+    tab.click();
   }
   function activeTab(): HTMLElement {
     return tabs.find((t) => t.dataset.album === activeAlbum())!;

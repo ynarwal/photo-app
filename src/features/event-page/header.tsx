@@ -143,6 +143,7 @@ export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) 
               Mine
             </button>
           )}
+          {p.tabsAfterMine}
           {hasHighlights ? (
             <button type="button" class="tab" data-album="starred" aria-pressed="false">
               Highlights
