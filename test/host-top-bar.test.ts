@@ -74,8 +74,8 @@ it("lets host inputs and switches use the shared Studio looks", () => {
 
 it("lays the sign-in page out as one 380px column with a Lead line and a large primary button", () => {
   expect(SHARED_CSS).toContain("body.host.auth > main { box-sizing: content-box; max-width: 380px;");
-  expect(SHARED_CSS).toContain("body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.45 var(--font);");
-  expect(SHARED_CSS).toContain('body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-xl) 0 0; border-radius: 14px; font: 600 17px/1 var(--font); }');
+  expect(SHARED_CSS).toContain("body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.5 var(--font);");
+  expect(SHARED_CSS).toContain('body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }');
   expect(SHARED_CSS).toContain("body.host.auth > main a { color: var(--fg); text-decoration: underline;");
 });
 
