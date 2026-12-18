@@ -1,3 +1,4 @@
+import { byId } from "../../../../client/dom/find";
 import { formatSeconds } from "../_format-seconds";
 
 export type Mode = "write" | "recording" | "review";
@@ -13,14 +14,10 @@ type RecorderHost = {
   showVoiceError(message: string): void;
 };
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 export function setUpRecorder({ voiceMax, recordingType, setMode, showNoteError, showVoiceError }: RecorderHost) {
-  const elapsedText = byId<HTMLElement>("gb-elapsed");
-  const preview = byId<HTMLAudioElement>("gb-preview");
-  const sendVoice = byId<HTMLButtonElement>("gb-send-voice");
+  const elapsedText = byId("gb-elapsed");
+  const preview = byId("gb-preview", HTMLAudioElement);
+  const sendVoice = byId("gb-send-voice", HTMLButtonElement);
   let recorder: MediaRecorder | null = null;
   let stream: MediaStream | null = null;
   let chunks: Blob[] = [];
@@ -84,7 +81,7 @@ export function setUpRecorder({ voiceMax, recordingType, setMode, showNoteError,
     elapsedText.textContent = formatSeconds(0);
     ticker = setInterval(tick, TICK_MS);
     setMode("recording");
-    byId<HTMLButtonElement>("gb-stop").focus();
+    byId("gb-stop", HTMLButtonElement).focus();
   }
 
   function cancel() {

@@ -1,3 +1,4 @@
+import { byId } from "../../../../client/dom/find";
 import { recentTime } from "../../../../core/comment-format";
 import { formatSeconds } from "../_format-seconds";
 
@@ -11,10 +12,6 @@ const SPEED_KEY = "guestbook-voice-speed";
 function savedSpeed(): number {
   const speed = Number(localStorage.getItem(SPEED_KEY));
   return SPEEDS.includes(speed) ? speed : 1;
-}
-
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
 }
 
 type RowContext = { base: string; isHost: boolean; list: HTMLOListElement };
@@ -37,7 +34,7 @@ export function setUpRows({ base, isHost, list }: RowContext): (message: Message
       remove.type = "button";
       remove.className = "remove";
       remove.setAttribute("aria-label", `Delete message from ${message.guest_name}`);
-      remove.innerHTML = byId<HTMLTemplateElement>("gb-delete-icon").innerHTML;
+      remove.innerHTML = byId("gb-delete-icon", HTMLTemplateElement).innerHTML;
       meta.append(remove);
     }
     item.append(meta);

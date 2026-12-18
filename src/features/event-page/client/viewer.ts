@@ -4,6 +4,7 @@
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
+import { byId, closest, find } from "../../../client/dom/find";
 import { recentTime } from "../../../core/comment-format";
 import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
@@ -52,20 +53,16 @@ const FADE_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 const FALLBACK_EASING = "cubic-bezier(0.2, 0.9, 0.3, 1)";
 const LANDING_WAIT_MS = 400;
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 const host = window.viewerHost;
 const photoUrl = (id: string) => `/e/${host.token}/photos/${id}`;
 const displayUrl = (id: string) => `${photoUrl(id)}/display`;
 
-const viewer = byId<HTMLDialogElement>("viewer");
+const viewer = byId("viewer", HTMLDialogElement);
 const stage = byId("stage");
 const slidePrev = byId("slide-prev");
-const full = byId<HTMLImageElement>("full");
+const full = byId("full", HTMLImageElement);
 const grid = byId("grid");
-const deleteSheet = byId<HTMLDialogElement>("delete-sheet");
+const deleteSheet = byId("delete-sheet", HTMLDialogElement);
 const commentsPanel = byId("comments-panel");
 const commentsScrim = byId("comments-scrim");
 const commentsBox = byId("comments");
@@ -78,7 +75,7 @@ let focusAfterDelete: HTMLElement | null = null;
 const preloads: { warmed?: HTMLImageElement; touched?: HTMLImageElement } = {};
 
 function figureOf(button: HTMLElement): HTMLElement {
-  return button.closest("figure")!;
+  return closest(button, "figure");
 }
 
 function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
@@ -100,7 +97,7 @@ function fetchImage(fetch: PhotoFetch): HTMLImageElement {
 
 // A side with no photo hides both its slide and its arrow button.
 function showSlide(side: "prev" | "next", fetch: PhotoFetch | null) {
-  const img = byId<HTMLImageElement>(`${side}-img`);
+  const img = byId(`${side}-img`, HTMLImageElement);
   byId(side).hidden = !fetch;
   byId(`slide-${side}`).hidden = !fetch;
   if (fetch) {
@@ -167,10 +164,10 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   const isGoingBack = !!current && !!(button.compareDocumentPosition(current) & Node.DOCUMENT_POSITION_FOLLOWING);
   current = button;
   const id = button.dataset.id!;
-  const thumb = button.querySelector("img")!;
+  const thumb = find(button, "img", HTMLImageElement);
   const fullSlide = byId("slide-full");
   resetZoom();
-  const placeholder = byId<HTMLImageElement>("placeholder");
+  const placeholder = byId("placeholder", HTMLImageElement);
   placeholder.src = thumb.src;
   const width = Number(button.dataset.w);
   const height = Number(button.dataset.h);
@@ -192,7 +189,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   announceSoon(photoAnnouncement(name, place, totalShown));
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
   showReport(figure);
-  const saveLink = byId<HTMLAnchorElement>("download");
+  const saveLink = byId("download", HTMLAnchorElement);
   saveLink.href = `${photoUrl(id)}/original`;
   saveLink.download = button.dataset.saveName ?? "";
   const before = neighbour(figure, "previousElementSibling");
@@ -226,7 +223,7 @@ flyer.alt = "";
 flyer.hidden = true;
 viewer.prepend(flyer);
 const slideFull = byId("slide-full");
-const chrome = viewer.querySelector<HTMLElement>(".col")!;
+const chrome = find(viewer, ".col");
 const canSpring = CSS.supports("transition-timing-function", "linear(0, 1)");
 
 let flight: Animation | null = null;
@@ -238,7 +235,7 @@ function aspectOf(button: HTMLElement): number {
   const width = Number(button.dataset.w);
   const height = Number(button.dataset.h);
   if (width > 0 && height > 0) return width / height;
-  const thumb = button.querySelector("img")!;
+  const thumb = find(button, "img", HTMLImageElement);
   return thumb.naturalWidth > 0 ? thumb.naturalWidth / thumb.naturalHeight : 1;
 }
 
@@ -256,7 +253,7 @@ function zoomedPhoto(): Rect {
 
 function shownSource(): string {
   const isFullShown = !slideFull.classList.contains("loading") && full.currentSrc !== "";
-  return isFullShown ? full.currentSrc : current!.querySelector("img")!.currentSrc;
+  return isFullShown ? full.currentSrc : find(current!, "img", HTMLImageElement).currentSrc;
 }
 
 function tileOnScreen(button: HTMLElement | undefined): HTMLImageElement | null {
@@ -268,7 +265,7 @@ function tileOnScreen(button: HTMLElement | undefined): HTMLImageElement | null 
 }
 
 function bringTileIntoView(button: HTMLElement) {
-  const img = button.querySelector("img")!;
+  const img = find(button, "img", HTMLImageElement);
   const headerBottom = Math.max(0, document.getElementById("top")?.getBoundingClientRect().bottom ?? 0);
   const box = img.getBoundingClientRect();
   const isFullyShown = box.top >= headerBottom && box.bottom <= innerHeight;
@@ -567,7 +564,7 @@ function showReport(figure: HTMLElement) {
   button.hidden = !isOthers;
   button.disabled = isReported;
   const text = isReported ? "Reported" : "Report to host";
-  button.querySelector(".label")!.textContent = text;
+  find(button, ".label").textContent = text;
   button.setAttribute("aria-label", text);
 }
 
@@ -621,7 +618,7 @@ deleteSheet.addEventListener("pointerup", (e) => {
   if (sheetStartY !== null && e.clientY - sheetStartY >= SWIPE_DISTANCE) deleteSheet.close();
   sheetStartY = null;
 });
-byId<HTMLButtonElement>("delete-confirm").addEventListener("click", async (e) => {
+byId("delete-confirm", HTMLButtonElement).addEventListener("click", async (e) => {
   const button = e.currentTarget as HTMLButtonElement;
   const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" }).catch(() => null));
   if (!res?.ok) {

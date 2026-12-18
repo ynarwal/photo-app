@@ -1,3 +1,4 @@
+import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { showToast } from "../../../../client/dom/toast";
@@ -12,10 +13,6 @@ type SelectModeHost = {
   photosDeleted(removed: HTMLElement[], count: number): void;
 };
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function targetOf(e: Event): Element {
   return e.target as Element;
 }
@@ -25,10 +22,10 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   const SHARE_FETCHES_AT_ONCE = 3;
   const selectBar = byId("selectbar");
   const selectToggle = byId("select-toggle");
-  const shareButton = byId<HTMLButtonElement>("selected-share");
+  const shareButton = byId("selected-share", HTMLButtonElement);
   const canShareFiles = !!(navigator.canShare && typeof navigator.share === "function" && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] }));
-  const deleteButton = byId<HTMLButtonElement>("selected-delete");
-  const bulkDeleteSheet = byId<HTMLDialogElement>("bulk-delete-sheet");
+  const deleteButton = byId("selected-delete", HTMLButtonElement);
+  const bulkDeleteSheet = byId("bulk-delete-sheet", HTMLDialogElement);
   function selectedFigures(): HTMLElement[] {
     return [...grid.querySelectorAll<HTMLElement>("figure.selected")];
   }
@@ -46,7 +43,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     const n = selectedIds().length;
     byId("select-all").textContent = allVisibleSelected() ? "Deselect all" : "Select all";
     byId("selected-count").textContent = n + " selected";
-    const downloadButton = byId<HTMLButtonElement>("selected-download");
+    const downloadButton = byId("selected-download", HTMLButtonElement);
     const downloadLabel = n === 0 ? "Download" : "Download " + n;
     downloadButton.disabled = n === 0;
     downloadButton.textContent = downloadLabel;
@@ -84,7 +81,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     for (const f of figures) {
       const isSelected = chosen.includes(f);
       f.classList.toggle("selected", isSelected);
-      f.querySelector("button.open")!.setAttribute("aria-pressed", String(isSelected));
+      find(f, "button.open").setAttribute("aria-pressed", String(isSelected));
     }
     syncSelection();
   });
@@ -106,7 +103,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   bulkDeleteSheet.addEventListener("click", (e) => {
     if (e.target === bulkDeleteSheet) bulkDeleteSheet.close();
   });
-  byId<HTMLButtonElement>("bulk-delete-confirm").addEventListener("click", async (e) => {
+  byId("bulk-delete-confirm", HTMLButtonElement).addEventListener("click", async (e) => {
     const ids = selectedIds();
     const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete`, {
       method: "POST",
@@ -120,7 +117,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     const { deleted } = (await res.json()) as { deleted: string[] };
     const removed: HTMLElement[] = [];
     for (const f of selectedFigures()) {
-      if (!deleted.includes(f.querySelector<HTMLElement>("button.open")!.dataset.id!)) continue;
+      if (!deleted.includes(find(f, "button.open").dataset.id!)) continue;
       f.remove();
       removed.push(f);
     }
@@ -181,7 +178,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
         isLongPressed = true;
         setSelecting(true);
         figure.classList.add("selected");
-        figure.querySelector("button.open")!.setAttribute("aria-pressed", "true");
+        find(figure, "button.open").setAttribute("aria-pressed", "true");
         syncSelection();
       }, LONG_PRESS_MS);
     },
@@ -213,7 +210,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
         return;
       }
       const isSelected = figure.classList.toggle("selected");
-      figure.querySelector("button.open")!.setAttribute("aria-pressed", String(isSelected));
+      find(figure, "button.open").setAttribute("aria-pressed", String(isSelected));
       syncSelection();
       return;
     }

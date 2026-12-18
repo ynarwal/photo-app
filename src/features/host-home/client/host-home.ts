@@ -1,12 +1,13 @@
+import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
 import { openSheet } from "../../../client/dom/sheets";
 import "./dom/today";
 import { showToast } from "../../../client/dom/toast";
 
-const newSheet = document.getElementById("new-sheet") as HTMLDialogElement;
+const newSheet = byId("new-sheet", HTMLDialogElement);
 function openNewSheet(): void {
   openSheet(newSheet);
-  newSheet.querySelector("input")!.focus();
+  find(newSheet, "input").focus();
 }
 
 for (const opener of document.querySelectorAll("a.fab, a.new-event")) {

@@ -1,1 +1,3 @@
-document.querySelector(".print")!.addEventListener("click", () => print());
+import { find } from "../../../client/dom/find";
+
+find(document, ".print").addEventListener("click", () => print());

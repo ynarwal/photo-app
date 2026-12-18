@@ -1,3 +1,4 @@
+import { find } from "./find";
 import { friendlyTime, reloadWaitMs } from "../_reveal-time";
 
 function localInputValue(ms: number): string {
@@ -23,9 +24,9 @@ document.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
   const form = input.closest<HTMLFormElement>("form.reveal");
   if (!form || input.name !== "reveal") return;
-  const local = form.querySelector<HTMLInputElement>("input[name=reveal_local]")!;
+  const local = find(form, "input[name=reveal_local]", HTMLInputElement);
   const isTimed = input.value === "at";
-  form.querySelector<HTMLElement>(".reveal-time")!.hidden = !isTimed;
+  find(form, ".reveal-time").hidden = !isTimed;
   local.required = isTimed;
   if (isTimed) return local.focus();
   form.requestSubmit();
@@ -37,8 +38,8 @@ document.addEventListener(
   (e) => {
     const form = e.target as HTMLFormElement;
     if (!form.matches("form.reveal")) return;
-    const ms = new Date(form.querySelector<HTMLInputElement>("input[name=reveal_local]")!.value).getTime();
-    form.querySelector<HTMLInputElement>("input[name=reveal_at]")!.value = Number.isNaN(ms) ? "" : String(ms);
+    const ms = new Date(find(form, "input[name=reveal_local]", HTMLInputElement).value).getTime();
+    find(form, "input[name=reveal_at]", HTMLInputElement).value = Number.isNaN(ms) ? "" : String(ms);
   },
   true,
 );

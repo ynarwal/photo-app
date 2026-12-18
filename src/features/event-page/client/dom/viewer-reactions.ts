@@ -1,3 +1,5 @@
+import { byId, closest, find } from "../../../../client/dom/find";
+
 type ReactionsHost = {
   host: Window["viewerHost"];
   photoUrl(id: string): string;
@@ -6,25 +8,21 @@ type ReactionsHost = {
 
 const HIGHLIGHT_NOTE_MS = 4000;
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function figureOf(button: HTMLElement): HTMLElement {
-  return button.closest("figure")!;
+  return closest(button, "figure");
 }
 
 function buttonOf(figure: HTMLElement): HTMLElement {
-  return figure.querySelector<HTMLElement>("button.open")!;
+  return find(figure, "button.open");
 }
 
 export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   function syncLike() {
-    const src = figureOf(current()!).querySelector<HTMLElement>("button.like")!;
+    const src = find(figureOf(current()!), "button.like");
     const dst = byId("like-full");
     dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed")!);
-    const count = src.querySelector(".n")!.textContent!;
-    dst.querySelector(".n")!.textContent = count;
+    const count = find(src, ".n").textContent!;
+    find(dst, ".n").textContent = count;
     byId("like-label").textContent = count === "1" ? "Like" : "Likes";
   }
 
@@ -51,7 +49,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   }
 
   async function toggleStar(figure: HTMLElement) {
-    const button = figure.querySelector<HTMLElement>("button.star")!;
+    const button = find(figure, "button.star");
     const id = buttonOf(figure).dataset.id!;
     const starred = figure.dataset.starred !== "1";
     const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" }).catch(() => null);
@@ -75,10 +73,10 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
       host.askName("What’s your name?", () => toggleLike(figure));
       return;
     }
-    const button = figure.querySelector<HTMLElement>("button.like")!;
+    const button = find(figure, "button.like");
     const id = buttonOf(figure).dataset.id!;
     if (likesInFlight.has(id)) return;
-    const countEl = button.querySelector(".n")!;
+    const countEl = find(button, ".n");
     const wasLiked = button.getAttribute("aria-pressed") === "true";
     const oldCount = countEl.textContent!;
     const showLike = (isLiked: boolean, count: string) => {
@@ -107,7 +105,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   document.addEventListener("like-photo", (e) => toggleLike((e as CustomEvent<HTMLElement>).detail));
   document.addEventListener("star-photo", (e) => toggleStar((e as CustomEvent<HTMLElement>).detail));
   document.getElementById("star-full")?.addEventListener("click", () => toggleStar(figureOf(current()!)));
-  const likersSheet = byId<HTMLDialogElement>("likers-sheet");
+  const likersSheet = byId("likers-sheet", HTMLDialogElement);
   async function fetchLikers(id: string): Promise<string[] | null> {
     try {
       const res = await fetch(`${photoUrl(id)}/like`);
@@ -118,7 +116,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     }
   }
   async function showLikers() {
-    const count = byId("like-full").querySelector(".n")!.textContent;
+    const count = find(byId("like-full"), ".n").textContent;
     if (count === "0") return;
     const names = await fetchLikers(current()!.dataset.id!);
     if (!names) {

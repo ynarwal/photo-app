@@ -1,7 +1,8 @@
+import { byId, find } from "../../../../client/dom/find";
 import { shiftHours } from "../_hours";
 
 export function setUpHoursChart(): void {
-  const readout = document.getElementById("hour-readout")!;
+  const readout = byId("hour-readout");
   const bars = [...document.querySelectorAll<SVGElement>(".hours .bar")];
   const fills = [...document.querySelectorAll<SVGElement>(".hours .fill")];
   const localHours = shiftHours(bars.map((bar) => Number(bar.dataset.utcCount)), -new Date().getTimezoneOffset());
@@ -12,7 +13,7 @@ export function setUpHoursChart(): void {
     fills[hour]!.setAttribute("height", String(height));
     const label = `${String(hour).padStart(2, "0")}:00: ${n === 1 ? "1 photo" : `${n} photos`}`;
     bars[hour]!.dataset.label = label;
-    bars[hour]!.querySelector("title")!.textContent = label;
+    find(bars[hour]!, "title", SVGTitleElement).textContent = label;
   });
   fills[new Date().getHours()]?.classList.add("now");
   for (const bar of bars) {
@@ -20,7 +21,7 @@ export function setUpHoursChart(): void {
     bar.addEventListener("mouseenter", show);
     bar.addEventListener("focus", show);
   }
-  const chartSvg = document.querySelector<SVGElement>("svg.hours")!;
+  const chartSvg = find(document, "svg.hours", SVGElement);
   chartSvg.addEventListener("click", (e) => {
     const box = chartSvg.getBoundingClientRect();
     const share = (e.clientX - box.left) / box.width;

@@ -1,10 +1,8 @@
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
+import { byId } from "../../../../client/dom/find";
 
 export function setUpSave(current: () => HTMLElement | undefined): void {
   const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
-  const downloadLink = byId<HTMLAnchorElement>("download");
+  const downloadLink = byId("download", HTMLAnchorElement);
   let isSavingPhoto = false;
   let startedFetch: { url: string; response: Promise<Response> } | null = null;
 

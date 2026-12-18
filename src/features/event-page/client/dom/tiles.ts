@@ -1,3 +1,4 @@
+import { find } from "../../../../client/dom/find";
 import { photoAlt } from "../../../../core/comment-format";
 
 // The server doesn't know the guest's time zone, so the time joins the alt text here.
@@ -11,9 +12,9 @@ export function labelTiles(tiles: Iterable<Element>): void {
 }
 
 export function setLikeLabel(figure: HTMLElement): void {
-  const like = figure.querySelector("button.like")!;
-  const name = figure.querySelector<HTMLElement>("button.open")!.dataset.name;
-  const count = Number(like.querySelector(".n")!.textContent!.replace(/,/g, ""));
+  const like = find(figure, "button.like");
+  const name = find(figure, "button.open").dataset.name;
+  const count = Number(find(like, ".n").textContent!.replace(/,/g, ""));
   like.setAttribute("aria-label", "Like photo by " + name + ", " + count + (count === 1 ? " like" : " likes"));
 }
 
@@ -33,7 +34,7 @@ export async function fetchTiles(ids: string[]): Promise<Map<string, HTMLElement
     const page = document.createElement("template");
     page.innerHTML = await res.text();
     for (const figure of page.content.querySelectorAll<HTMLElement>("#grid > figure")) {
-      tiles.set(figure.querySelector<HTMLElement>("button.open")!.dataset.id!, figure);
+      tiles.set(find(figure, "button.open").dataset.id!, figure);
     }
     return tiles;
   }
