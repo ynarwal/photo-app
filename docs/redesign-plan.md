@@ -36,7 +36,7 @@ The app is moving from the Studio look to one modelled on the design language of
 6. Join, password, invite and sign-in screens.
 7. Host pages: event list, new event, event page and its sheets.
 8. Slideshow, reveal screen and print kit.
-9. Landing page.
+9. Landing page. It is being rebuilt around things people can try, so it has its own plan in `docs/landing-plan.md`.
 10. Not-found, privacy and terms pages, and emails.
 11. Review every page with the impeccable skill, and fix what it finds. The old font files stay served, because the route list in `test/access.test.ts` includes them, but no page uses them.
 
