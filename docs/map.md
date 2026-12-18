@@ -245,6 +245,14 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
+- `src/features/photo-book/index.ts`: the made album feature: the album page the app composes from an event's photos.
+- `src/features/photo-book/routes.ts`: the album page for one guest.
+- `src/features/photo-book/load.ts`: loads the photos a guest may see and composes their album.
+- `src/features/photo-book/queries.ts`: those photos with their likes, comments, size and camera time.
+- `src/features/photo-book/chapters.ts`: splits photos into chapters where the day paused, and names them.
+- `src/features/photo-book/compose.ts`: picks the photos for each chapter and lays them out as pages.
+- `src/features/photo-book/views.tsx`: the album page's markup.
+- `src/features/photo-book/styles.ts`: the album page's styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads, with the files other features add.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.

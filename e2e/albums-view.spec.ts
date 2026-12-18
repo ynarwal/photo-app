@@ -58,3 +58,26 @@ test("the Albums tab shows every album and person, and a card opens just its pho
   await expect(albums).toBeHidden();
   await expect(photos).toHaveCount(3);
 });
+
+test("the app makes an album from the event's photos, and a photo in it opens full screen", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, reveal_mode) VALUES ('book-${token}@example.com', 'Book party', '2027-01-15', '${token}', ${Date.now()}, ${Date.now() + 86_400_000}, 'now')`,
+  );
+  runSql(
+    `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 12) INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, taken_at, width, height) SELECT lower(hex(randomblob(4))) || '-0000-4000-8000-' || lower(hex(randomblob(6))), (SELECT id FROM events WHERE share_token = '${token}'), 'Guest ' || (i % 3), 'g' || (i % 3), 'image/jpeg', i, ${Date.UTC(2027, 0, 15, 14)} + i * 60000 + (i > 6) * 7200000, 1200, 900 FROM n`,
+  );
+  await page.goto(`/e/${token}`);
+  await joinAs(page, "Ann");
+  await page.locator("#tabs").getByRole("button", { name: "Albums" }).click();
+  await page.getByRole("link", { name: /The album/ }).click();
+
+  await expect(page.getByRole("heading", { name: "Book party" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How it began" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "The last of it" })).toBeVisible();
+
+  await page.getByRole("link", { name: /^Photo by/ }).first().click();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "How it began" })).toBeVisible();
+});

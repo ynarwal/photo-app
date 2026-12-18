@@ -13,6 +13,7 @@ import { invites } from "./invites";
 import { logo } from "./logo";
 import { messages } from "./messages";
 import { photoActions } from "./photo-actions";
+import { photoBook } from "./photo-book";
 import { photoFiles } from "./photo-files";
 import { photoReview } from "./photo-review";
 import { plans } from "./plans";
@@ -38,6 +39,7 @@ export const FEATURES: Feature[] = [
   messages,
   challenges,
   photoActions,
+  photoBook,
   photoFiles,
   photoReview,
   printKit,

@@ -1,5 +1,7 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { formatCount, trusted } from "../../core/html";
+import { photoCount, trusted } from "../../core/html";
+import type { EventRow } from "../../core/event";
+import type { Book } from "../photo-book";
 import type { Card, Shelf as ShelfCards } from "./shelf";
 
 export const PEOPLE_AT_FIRST = 12;
@@ -28,6 +30,11 @@ body.albums-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-
 #albums .print:nth-child(2) { z-index: 1; transform: rotate(-5deg); }
 #albums .print:nth-child(3) { transform: rotate(4deg); }
 #albums .face { display: block; width: 72px; height: 72px; margin: 0 auto var(--space-xs); border-radius: 50%; background: var(--surface-2); object-fit: cover; }
+#albums .made { display: block; margin-bottom: var(--space-xl); color: var(--fg); text-decoration: none; }
+#albums .made:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
+#albums .made img { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 60vh; object-fit: cover; background: var(--surface-2); }
+#albums .made .title { display: block; margin-top: var(--space-md); font: 300 40px/1 var(--font-display); }
+#albums .made .about { display: block; margin-top: var(--space-sm); color: var(--muted); font: 400 15px/1.5 var(--font); }
 #albums .card[aria-busy="true"] { cursor: progress; }
 @media (prefers-reduced-motion: no-preference) {
   #albums .card:is(:active, [aria-busy="true"]) .print:nth-child(2) { transform: rotate(-10deg) translateX(-6%); }
@@ -46,10 +53,6 @@ body.albums-open :is(#grid, #empty, #empty-mine, #chips, #highlights-note, #new-
 function caption({ show, photos, isChallenge }: Card): string {
   if (show === "liked") return "Most likes first";
   return isChallenge ? `Challenge · ${photoCount(photos)}` : photoCount(photos);
-}
-
-function photoCount(photos: number): string {
-  return `${formatCount(photos)} ${photos === 1 ? "photo" : "photos"}`;
 }
 
 function AlbumCard({ token, card }: { token: string; card: Card }) {
@@ -83,10 +86,26 @@ function PersonCard({ token, card }: { token: string; card: Card }) {
   );
 }
 
-export function Shelf({ token, shelf, isHost }: { token: string; shelf: ShelfCards; isHost: boolean }) {
+function MadeAlbum({ event, book }: { event: EventRow; book: Book }) {
+  return (
+    <a class="made" href={`/e/${event.share_token}/album`}>
+      <img src={`/e/${event.share_token}/photos/${book.cover.id}/display`} alt="" decoding="async" />
+      <span class="title">The album</span>
+      <span class="about">
+        {photoCount(book.used)} in {book.chapters.length} {book.chapters.length === 1 ? "chapter" : "chapters"}, chosen and laid out for you
+      </span>
+    </a>
+  );
+}
+
+type ShelfProps = { event: EventRow; book: Book | null; shelf: ShelfCards; isHost: boolean };
+
+export function Shelf({ event, book, shelf, isHost }: ShelfProps) {
   const { albums, people } = shelf;
+  const token = event.share_token;
   return (
     <>
+      {book ? <MadeAlbum event={event} book={book} /> : null}
       {albums.length > 0 || isHost ? (
         <>
           <div class="shelf-head">
