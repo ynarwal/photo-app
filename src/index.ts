@@ -8,6 +8,7 @@ import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
 import { SHARED_CSS } from "./pages/styles";
 import { setStylesheet } from "./pages/stylesheet";
 import { offlinePage } from "./pages/not-found";
+import { offlineWorkerScript } from "./pages/offline-worker";
 import {
   ALBERT_FONT_BASE64,
   ALBERT_FONT_PATH,
@@ -28,7 +29,6 @@ import {
   HOST_MANIFEST_PATH,
   OFFLINE_PATH,
   WORKER_PATH,
-  WORKER_SCRIPT,
   errorPage,
   html,
   manifestResponse,
@@ -77,7 +77,7 @@ function base64Bytes(text: string): Uint8Array {
 
 const INSTALL_FILES: Record<string, () => Response> = {
   [HOST_MANIFEST_PATH]: () => manifestResponse(APP_NAME, "/host", "/"),
-  [WORKER_PATH]: () => new Response(WORKER_SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
+  [WORKER_PATH]: () => new Response(offlineWorkerScript(offlinePage()), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
   [OFFLINE_PATH]: () => new Response(offlinePage(), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
   [WRAPPER_FONT_PATH]: () => new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [GEIST_FONT_PATH]: () => new Response(base64Bytes(GEIST_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),

@@ -1,9 +1,12 @@
+import { setUpDropPhotos } from "./drop-photos";
+
 export type PhotoSource = "camera" | "gallery";
 
 type PhotoPickerParts = {
   pick: HTMLInputElement;
   shutter: HTMLElement;
   camera: HTMLElement;
+  dropHint: HTMLElement;
   albumSheet: HTMLDialogElement | null;
   hasName(): boolean;
   askName(then: () => void, opener: HTMLElement): void;
@@ -40,6 +43,23 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     parts.askName(() => openPicker(source), uploadButton());
   }
 
+  // Hands photos to the upload queue as if they were picked.
+  function pickFiles(files: File[]): void {
+    const picked = new DataTransfer();
+    for (const file of files) picked.items.add(file);
+    pick.files = picked.files;
+    pick.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  function addPhotos(files: File[]): void {
+    uploadSource = "gallery";
+    if (parts.hasName()) {
+      pickFiles(files);
+      return;
+    }
+    parts.askName(() => pickFiles(files), uploadButton());
+  }
+
   function chooseAlbumThenUpload(source: PhotoSource): void {
     uploadSource = source;
     const albumChoices = albumSheet ? [...albumSheet.querySelectorAll("input")] : [];
@@ -51,6 +71,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     startUpload(source);
   }
 
+  setUpDropPhotos({ shutter, hint: parts.dropHint, addPhotos });
   shutter.addEventListener("click", () => chooseAlbumThenUpload("gallery"));
   camera.addEventListener("click", () => chooseAlbumThenUpload("camera"));
   if (albumSheet) {
