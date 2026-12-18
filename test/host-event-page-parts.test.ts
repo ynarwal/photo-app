@@ -17,7 +17,8 @@ import { wrapper } from "../src/features/wrapper";
 const HOST = "host-parts@example.com";
 const LATER = Date.now() + 86_400_000;
 const PARTS = [invites, wrapper, logo, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
-const MAX_ROUND_TRIPS = 6;
+const MAX_ROUND_TRIPS = 2;
+const STATS_STATEMENTS = 5;
 
 type EventOptions = { justMe?: boolean; inviteOnly?: boolean; revealAt?: number };
 
@@ -279,7 +280,7 @@ describe("the host event page with parts", () => {
     expect(await render([...PARTS, plans.hostEventPage!])).toBe("Free · 0 of 10 guests");
   });
 
-  it("loads the page in one batch that carries the parts' statements, plus the stats queries", async () => {
+  it("loads the page in one batch that carries the parts' statements, plus one for the stats", async () => {
     const full = await makeEvent("guests_50", { inviteOnly: true, revealAt: LATER });
     await addChallenge(full.id, "The cake", 1);
     await invite(full.id, "amy@example.com", 1);
@@ -296,7 +297,7 @@ describe("the host event page with parts", () => {
     const fullLoad = await load(full);
     const justMeLoad = await load(justMe);
 
-    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2]);
+    expect(fullLoad.batches).toEqual([justMeLoad.batches[0]! + 2, STATS_STATEMENTS]);
     expect(fullLoad.trips).toBeLessThanOrEqual(MAX_ROUND_TRIPS);
     expect(justMeLoad.trips).toBe(fullLoad.trips);
   });
