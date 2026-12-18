@@ -37,7 +37,9 @@ A section's script goes in its `data-nearby-script` attribute and loads when the
 
 Today's sample photos are drawings, which is the main reason the page looks plain. Each kind of event needs about eight real photos that we have the right to use. The demos are built to take them, and drawings stand in until then.
 
-To replace the drawings, make a folder with one folder in it per kind of event: `wedding`, `birthday`, `trip` and `work`. Name the photos in each `01.jpg`, `02.jpg` and so on, then run `node scripts/upload-demo-photos.ts <folder>`. The wedding takes 15 photos (`01.jpg` to `15.jpg`) and the others take 8 each (`01.jpg` to `08.jpg`). A kind with no folder keeps its drawings, so they can be done one at a time.
+To upload real photos, make a folder with one folder in it per kind of event: `wedding`, `birthday`, `trip` and `work`. Name the photos in each `01.jpg`, `02.jpg` and so on, then run `node scripts/upload-demo-photos.ts <folder>`. The wedding takes 15 photos (`01.jpg` to `15.jpg`) and the others take 8 each (`01.jpg` to `08.jpg`). A kind with no folder keeps its drawings, so they can be done one at a time.
+
+Uploaded photos are on trial and hidden behind a switch. Open `/e/demo/sample-photos/real` to see them in your own browser, and `/e/demo/sample-photos/drawn` to go back to the drawings. Everyone else sees the drawings. To show the photos to everyone, remove `seesRealPhotos` from `src/features/demo/routes.ts`.
 
 Use JPEGs at least 1600px on the long side and under 25 MB. Phones show them cropped square, so keep the subject in the middle. On a Mac the script makes the other sizes: 400px on the long side for the grid and 1600px for the full screen. To crop those by hand, put `01-thumb.jpg` and `01-display.jpg` next to `01.jpg`.
 
