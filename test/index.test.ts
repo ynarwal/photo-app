@@ -14,7 +14,7 @@ describe("home page", () => {
     expect(page).toContain('<button type="button" id="add"');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="table"')).toBeLessThan(page.indexOf("how-title"));
-    expect(page).toContain('<header class="band">\n<div class="brand"><span class="wordmark">localhost</span><a href="/login">Sign in</a></div>');
+    expect(page).toContain('<header class="band">\n<div class="brand"><span class="wordmark">everyone<span class="wm-dot">.</span>camera</span><a href="/login">Sign in</a></div>');
   });
 
   it("answers questions instead of showing tiles or the guest and host bullet lists", async () => {
@@ -33,7 +33,7 @@ describe("home page", () => {
     const page = await response.text();
     expect(page).toContain("<h1>Everyone’s photos.\nOne link.</h1>");
     expect(page).toContain('<a class="cta" href="/login">Create an event</a>');
-    expect(page).toContain("<title>Photos: one link for everyone’s photos</title>");
+    expect(page).toContain("<title>everyone.camera: one link for everyone’s photos</title>");
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");

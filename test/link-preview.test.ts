@@ -45,7 +45,7 @@ describe("link previews", () => {
     await makeEvent("Secret Party", INVITE, "invite_only=1");
     const page = await getPage(INVITE);
     expect(page).not.toContain("Secret Party");
-    expect(tags(page)["og:title"]).toBe("Photos");
+    expect(tags(page)["og:title"]).toBe("everyone.camera");
     expect(tags(page)["og:image"]).toMatch(/\/preview\.png$/);
   });
 
@@ -57,7 +57,7 @@ describe("link previews", () => {
 
   it("gives the landing page its own preview", async () => {
     const found = tags(await (await exports.default.fetch(`${ORIGIN}/`)).text());
-    expect(found["og:title"]).toContain("Photos");
+    expect(found["og:title"]).toContain("everyone.camera");
     expect(found["og:image"]).toMatch(/\/preview\.png$/);
   });
 

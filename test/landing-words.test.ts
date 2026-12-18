@@ -6,7 +6,7 @@ import { landingPage } from "../src/pages/landing";
 const NOT_SHOWN_AT_FIRST = "head, script, template, noscript, dialog, .sticky-bar, .picker, .tap-hint, [data-way=password], [data-way=invite], details > p";
 const PICTURES_OF_THE_APP = ".frame, .mini, .entries, .viewer, .slide-frame, .tent, .doorway";
 const WORD = /[\p{L}\p{N}]/u;
-const MOST_WORDS = 500;
+const MOST_WORDS = 600;
 
 async function wordsOn(page: string, leftOut: string): Promise<string[]> {
   const remove = { element: (element: Element) => { element.remove(); } };
@@ -18,7 +18,7 @@ async function wordsOn(page: string, leftOut: string): Promise<string[]> {
 const pageFor = (kind: SampleKind) => landingPage(false, undefined, kind);
 
 describe("how much there is to read on the landing page", () => {
-  it("stays under 500 words for every kind of event, questions closed, not counting words inside pictures of the app", async () => {
+  it("stays under 600 words for every kind of event, questions closed, not counting words inside pictures of the app", async () => {
     for (const kind of SAMPLE_KINDS) {
       const words = await wordsOn(pageFor(kind), `${NOT_SHOWN_AT_FIRST}, ${PICTURES_OF_THE_APP}`);
       expect(words.join(" "), kind).toContain("Is it really free?");

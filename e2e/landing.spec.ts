@@ -309,7 +309,7 @@ test.describe("without JavaScript", () => {
 test("the footer has the app name, a sample link and the lost-guest line, reachable by keyboard", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
-  await expect(footer.locator(".wordmark")).toHaveText("localhost");
+  await expect(footer.locator(".wordmark")).toHaveText("everyone.camera");
   await expect(footer).toContainText("Looking for an event?");
   const sample = footer.getByRole("link", { name: "Sample event" });
   await expect(sample).toHaveAttribute("href", "/demo");

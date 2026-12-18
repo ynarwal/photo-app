@@ -63,10 +63,10 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: Sample
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photos: one link for everyone’s photos</title>
+<title>everyone.camera: one link for everyone’s photos</title>
 <meta name="description" content="${LANDING_DESCRIPTION}">
 <link rel="canonical" href="${escapeHtml(origin)}/">
-${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
+${previewTags("everyone.camera: one link for everyone’s photos", LANDING_SUBHEAD)}
 ${stylesheetLink()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
