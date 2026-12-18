@@ -269,7 +269,7 @@ function tileOnScreen(button: HTMLElement | undefined): HTMLImageElement | null 
 
 function bringTileIntoView(button: HTMLElement) {
   const img = button.querySelector("img")!;
-  const headerBottom = document.getElementById("top")?.getBoundingClientRect().bottom ?? 0;
+  const headerBottom = Math.max(0, document.getElementById("top")?.getBoundingClientRect().bottom ?? 0);
   const box = img.getBoundingClientRect();
   const isFullyShown = box.top >= headerBottom && box.bottom <= innerHeight;
   if (!isFullyShown) img.scrollIntoView({ block: "center", behavior: "instant" });

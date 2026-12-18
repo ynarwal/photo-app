@@ -4,7 +4,7 @@ import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
-import { ALBERT_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { ALBERT_FONT_PRELOAD, SHARE_ORIGIN, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
 import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
 export const REVEAL_STYLESHEET_CSS = `
@@ -155,7 +155,9 @@ main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: 
 .qr svg { width: 100%; height: 100%; }
 .hint { margin: 0; font-size: max(17px, 2.5vh); font-weight: 600; color: #b4b4b4; }
 #exit { position: fixed; right: 24px; bottom: 24px; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; font-size: 15px; font-weight: 600; text-decoration: none; }
-#exit:focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }`;
+#exit { margin: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) 0; }
+#exit:focus-visible { outline: 2px solid #e8e8e8; outline-offset: 2px; }
+body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }`;
 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
 export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string): Response {
@@ -164,7 +166,7 @@ export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string)
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${ALBERT_FONT_PRELOAD}
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${ALBERT_FONT_PRELOAD}
 <style>:root { --wrapper: ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }
 ${WAITING_STYLES}</style></head>
 <body>

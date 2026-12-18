@@ -11,6 +11,8 @@ export function safeHtml(strings: TemplateStringsArray, ...values: SafeHtml[]): 
   return markup as SafeHtml;
 }
 
+export const VIEWPORT_META = safeHtml`<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`;
+
 export function escapeHtml(text: string): SafeHtml {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as SafeHtml;
 }
