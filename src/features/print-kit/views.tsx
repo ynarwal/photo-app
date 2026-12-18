@@ -26,57 +26,62 @@ function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
   return `
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-sm); }
 .tabs a { flex: none; display: inline-flex; align-items: center; text-decoration: none; }
-.kit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: var(--space-sm) 0 0; }
-.kit-line { display: flex; flex-direction: column; gap: 6px; margin: var(--space-sm) 0 0; }
+.kit-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin: var(--space-md) 0 0; }
+.kit-line { display: flex; flex-direction: column; gap: 8px; margin: var(--space-md) 0 0; }
 .kit-line .row { display: flex; gap: var(--space-sm); }
 .kit-line input[type=text] { flex: 1; min-width: 0; }
-.kit-line button { width: auto; margin: 0; padding: 0 20px; }
-.kit-line .note { margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
-.kit-bar .note { flex: 1 1 12rem; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
-button.print { width: auto; min-height: 48px; margin: 0; padding: 0 24px; border-radius: var(--radius-control); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font: 550 15px/1 var(--font); }
-.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 18, 24, 0.12), 0 12px 32px -12px rgba(16, 18, 24, 0.28); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.kit-line label { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
+.kit-line .row input[type=text] { margin: 0; }
+.kit-line button { width: auto; min-height: 52px; margin: 0; }
+.kit-line .note { margin: 0; color: var(--faint); font: 400 13px/1.5 var(--font); }
+.kit-bar .note { flex: 1 1 12rem; margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
+button.print { width: auto; min-height: 44px; margin: 0; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font: 600 15px/1 var(--font); }
+.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 0; box-shadow: var(--shadow-1); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md) auto; }
 .sheet.tent { max-width: 40rem; }
 .sheet.a4 { max-width: 30rem; }
 .face { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
-.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 9cqw/1.1 var(--font); letter-spacing: -0.03em; color: #1b1b1b; margin: 0; overflow-wrap: normal; text-wrap: balance; }
-.face h2.long { font-size: 6.5cqw; }
-.face p { margin: 1cqw 0; }
-.face .when { font-size: 4cqw; color: #666666; }
-.face .qr { flex: none; width: 55cqw; margin: 4cqw auto; line-height: 0; background: #fff; }
+.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: #1b1b1b; margin: 0; overflow-wrap: normal; text-wrap: balance; }
+.face h2.long { font-size: 4.2cqw; }
+.face p { margin: 1cqw 0; line-height: 1.4; }
+.face .when { order: -1; font-size: 3.2cqw; color: #666666; }
+.face .qr { flex: none; width: 64cqw; margin: 3cqw auto; line-height: 0; background: #fff; }
 .face .qr svg { width: 100%; height: auto; }
-.face .how { font-size: 4.5cqw; font-weight: 500; text-wrap: balance; }
-.face .pw { font-size: 3.5cqw; }
-.face .url { font: 500 3.5cqw/1.3 var(--mono); white-space: nowrap; }
+.face .how { font-size: 3.8cqw; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+.face .pw { font-size: 3.2cqw; }
+.face .url { font: 500 3.2cqw/1.4 var(--mono); white-space: nowrap; }
 .face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }
-.face .url.full span { display: block; font: 400 2.6cqw/1.3 var(--font); color: #666666; }
+.face .url.full .or { display: block; font: 400 2.6cqw/1.4 var(--font); color: #666666; }
+.face .url .origin { color: #666666; }
 .sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }
 .sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${fill}; }
 .sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }
 .sheet.tent .face .qr { flex: none; width: 26cqw; margin: 0; }
-.sheet.tent .face .text { flex: 1; min-width: 0; }
-.sheet.tent .face h2 { -webkit-line-clamp: 2; font-size: 5cqw; }
+.sheet.tent .face .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sheet.tent .face h2 { -webkit-line-clamp: 2; font: 300 4.4cqw/1.04 var(--font-display); letter-spacing: 0; }
 .sheet.tent .face h2.long { font-size: 3.6cqw; }
+.sheet.tent .face p { margin: 0.5cqw 0; }
 .sheet.tent .face .when, .sheet.tent .face .how { font-size: 2.4cqw; }
 .sheet.tent .face .pw { font-size: 1.8cqw; }
-.sheet.tent .face .url.full { font-size: 2cqw; margin-top: 1.5cqw; }
-.sheet.tent .face .url.full span { font-size: 1.5cqw; }
-.sheet.a4 .band { flex: none; padding: 4cqw 6cqw; background: ${fill}; color: #fff; font: 600 5cqw/1 var(--font); letter-spacing: normal; text-align: center; }
+.sheet.tent .face .url.full { font-size: 1.8cqw; margin: 0.8cqw 0 0; }
+.sheet.tent .face .url.full .or { font-size: 1.5cqw; }
+.sheet.a4 .band { flex: none; padding: 4cqw 6cqw 0; background: #fff; border-top: 4cqw solid ${fill}; color: #1b1b1b; font: 600 3.6cqw/1.2 var(--font); letter-spacing: normal; text-align: center; }
 .sheet .logo { flex: none; display: block; width: auto; height: auto; object-fit: contain; }
 .sheet.a6 .logo { max-width: 40cqw; max-height: 7cqw; margin: 0 auto 1.5cqw; }
 .sheet.a6 .face.has-logo { padding-block: 3.5cqw; }
 .sheet.tent .face .title { display: flex; align-items: center; gap: 2cqw; }
 .sheet.tent .face .title h2 { flex: 1; min-width: 0; }
 .sheet.tent .logo { max-width: 16cqw; max-height: 5cqw; }
-.sheet.a4 .band.has-logo { display: flex; align-items: center; justify-content: center; gap: 3cqw; padding-block: 3cqw; }
+.sheet.a4 .band.has-logo { display: flex; align-items: center; justify-content: center; gap: 3cqw; padding-block: 3cqw 0; }
 .sheet.a4 .logo { max-width: 24cqw; max-height: 7cqw; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
-.sheet.a4 .face h2 { font-size: 10cqw; }
-.sheet.a4 .face h2.long { font-size: 7cqw; }
-.sheet.a4 .face .url.full { font-size: 3.8cqw; }
-.sheet.a4 .face .url.full span { font-size: 3cqw; }
-.sheet.a4 .face .qr { width: 48cqw; margin: 2cqw auto; }
+.sheet.a4 .face h2 { font: 300 12cqw/1.04 var(--font-display); letter-spacing: 0; }
+.sheet.a4 .face h2.long { font-size: 9cqw; }
+.sheet.a4 .face .how { font-size: 4cqw; }
+.sheet.a4 .face .url.full { font-size: 3cqw; }
+.sheet.a4 .face .url.full .or { font-size: 2.4cqw; }
+.sheet.a4 .face .qr { width: 46cqw; margin: 1cqw auto; }
 @page { size: ${PAGE_SIZE[paper][layout]}; margin: 0; }
 @media print {
   html, body.host { height: 100%; }
@@ -98,9 +103,7 @@ type CardFaceProps = { event: OwnedEvent; link: string; layout: CardLayout; logo
 
 // The cards stack the logo above the name and the tent sets it beside the name; the welcome sign has it in its band instead.
 function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
-  const bare = link.replace(/^https?:\/\//, "");
-  const shortUrl = `${bare.slice(0, -event.share_token.length + SHORT_LINK_TOKEN_CHARS)}…`;
-  const linkStart = bare.slice(0, -event.share_token.length);
+  const { host } = new URL(link);
   const isFullLink = layout !== "a6";
   const isTent = layout === "tent";
   const isLongName = Array.from(event.name).length > LONG_NAME_CHARS;
@@ -117,13 +120,15 @@ function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
       {event.protected === 1 ? <p class="pw">You’ll also need the password. Ask your host.</p> : null}
       {isFullLink ? (
         <p class="url full">
-          <span>Or type</span>
-          {linkStart}
+          <span class="or">Or type</span>
+          <span class="origin">{host}</span>/e/
           <wbr />
           {event.share_token}
         </p>
       ) : (
-        <p class="url">{shortUrl}</p>
+        <p class="url">
+          <span class="origin">{host}</span>/e/{event.share_token.slice(0, SHORT_LINK_TOKEN_CHARS)}…
+        </p>
       )}
     </>
   );
