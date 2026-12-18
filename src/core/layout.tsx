@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD,contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, wordmark, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, wordmark, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
@@ -57,16 +57,18 @@ type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: strin
 
 // `css` is a page's own rules; it comes after the shared styles so it wins the cascade.
 export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
+  const isHostPage = bodyClass.split(" ").includes("host");
   return (
     <>
       {raw(DOCTYPE)}
       <html lang="en">
         <head>
           <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          {raw(VIEWPORT_META)}
           <meta name="referrer" content="no-referrer" />
           <title>{title}</title>
           {head}
+          {isHostPage ? raw(HOST_PAGE_TRANSITION) : null}
           <link rel="stylesheet" href={stylesheetUrl()} />
           {css ? <style>{raw(styleText(css))}</style> : null}
         </head>

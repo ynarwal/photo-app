@@ -11,7 +11,7 @@ it("heads the sign-in and unsubscribed pages in thin Alumni Sans, 40px and 34px 
 
 it("centres the sign-in column under a wordmark at the top left of the screen", () => {
   expect(SHARED_CSS).toMatch(/body\.auth \{ display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh;/);
-  expect(SHARED_CSS).toContain("body.auth .wordmark { position: absolute; top: env(safe-area-inset-top); left: var(--space-md); display: flex; align-items: center; height: 56px; margin: 0; }");
+  expect(SHARED_CSS).toContain("body.auth .wordmark { position: absolute; top: env(safe-area-inset-top); left: calc(var(--space-md) + env(safe-area-inset-left)); display: flex; align-items: center; height: 56px; margin: 0; }");
   expect(SHARED_CSS).not.toMatch(/body\.auth[^}]*uppercase/);
   expect(SHARED_CSS).not.toMatch(/body\.auth[^}]*border-radius: 1[46]px/);
 });
