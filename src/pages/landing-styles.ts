@@ -12,7 +12,7 @@ body.landing > footer, .landing main > :is(.chat, .pricing, .faq) { margin-inlin
 @media (max-width: 1199px) { .landing .hero { --pad: 48px; } }
 @media (max-width: 719px) { .landing .hero { --pad: 20px; } }
 .landing .band { padding: env(safe-area-inset-top) var(--pad) 0; background: var(--bg); color: var(--fg); border-bottom: 0; }
-.landing .band h1 { margin: var(--space-lg) 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.landing .band h1 { margin: 12px 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; overflow-wrap: normal; word-break: normal; hyphens: none; }
 .landing .lead { margin: 0; max-width: 27rem; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .landing .hero .ctas { flex-direction: column; }
 .landing .hero .ctas a.cta { gap: 10px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font); transition: none; }
@@ -22,7 +22,8 @@ body.landing > footer, .landing main > :is(.chat, .pricing, .faq) { margin-inlin
 .landing .hero .ctas a.cta:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
 .landing .hero .ctas a.cta.ghost:hover { background: color-mix(in srgb, var(--fg) 6%, var(--raised)); border-color: var(--hairline); }
 .landing .hero .ctas a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.landing .hero-actions { padding: var(--space-xl) var(--pad) 0; }
+.landing .hero-create { padding: 20px var(--pad) 0; }
+.landing .hero-try { padding: var(--space-lg) var(--pad) 0; }
 .scan { display: none; }
 .hero-tabs { display: flex; justify-content: center; width: fit-content; max-width: 100%; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }
 .hero-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
@@ -30,7 +31,7 @@ body.landing > footer, .landing main > :is(.chat, .pricing, .faq) { margin-inlin
 .hero-tabs button[aria-pressed="true"] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }
 .hero-tabs button[aria-pressed="true"]::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--live); vertical-align: 1px; }
 .hero-tabs button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.landing .hero-phone { display: grid; gap: var(--space-lg); justify-items: start; padding: var(--space-lg) var(--pad) 0; }
+.landing .hero-phone { display: grid; gap: var(--space-md); justify-items: start; padding: var(--space-lg) var(--pad) 0; }
 .landing .pair { --zoom: 0.61; position: relative; display: grid; grid-template-columns: auto 1fr; width: 100%; isolation: isolate; }
 @media (min-width: 360px) { .landing .pair { --zoom: 0.72; } }
 @media (min-width: 390px) { .landing .pair { --zoom: 0.78; } }
@@ -113,22 +114,26 @@ body.landing > footer, .landing main > :is(.chat, .pricing, .faq) { margin-inlin
   .landing .back-owner { grid-area: 2 / 2; justify-self: start; }
 }
 @media (min-width: 900px) {
-  .landing .hero { grid-template-columns: var(--pad) minmax(0, 5fr) minmax(0, 7fr) var(--pad); grid-template-rows: 63fr 37fr; }
+  .landing .hero { grid-template-columns: var(--pad) max-content minmax(0, 1fr) calc((100% - 2 * var(--pad)) * 7 / 12) var(--pad); grid-template-rows: 70fr auto auto 30fr; }
   .landing .band { display: flex; flex-direction: column; grid-area: 1 / 1 / 2 / -1; }
   .landing .hero-text { width: calc((100% - 24px) * 5 / 12); margin-top: auto; }
-  .landing .hero-actions { grid-area: 2 / 2; padding: var(--space-xl) 0 0; }
-  .landing .hero-phone { grid-area: 1 / 3 / 3 / 4; align-content: center; justify-items: end; padding: calc(60px + var(--space-lg)) 0 0 24px; }
+  .landing .hero-create { grid-area: 2 / 2; padding: var(--space-xl) 0 0; }
+  .landing .hero-try { grid-area: 3 / 2 / 4 / 4; padding: var(--space-sm) 0 0; }
+  .landing .hero-phone { grid-area: 1 / 4 / 5 / 5; gap: var(--space-lg); align-content: center; justify-items: end; padding: calc(60px + var(--space-lg)) 0 0 24px; }
   .landing .pair { --zoom: 0.56; width: auto; column-gap: 24px; }
   .landing .frame { height: 700px; }
   .landing .hero-tabs { justify-self: center; }
-  .scan { display: flex; align-items: center; gap: var(--space-md); width: fit-content; margin-top: var(--space-xl); color: var(--muted); font: 400 13px/1.5 var(--font); text-decoration: none; }
+  .scan { display: flex; grid-area: 4 / 2 / 5 / 4; align-self: start; align-items: center; gap: var(--space-md); width: fit-content; margin-top: var(--space-xl); color: var(--muted); font: 400 13px/1.5 var(--font); text-decoration: none; }
   .scan:hover { color: var(--fg); }
   .scan:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
   .scan-qr { flex: none; width: 5rem; line-height: 0; background: #fff; padding: 6px; border-radius: var(--radius-control); box-shadow: var(--shadow-1); }
   .scan-qr svg { width: 100%; height: auto; }
 }
 @media (min-width: 1040px) { .landing .pair { --zoom: 0.66; } }
-@media (min-width: 1200px) { .landing .pair { --zoom: 0.74; column-gap: var(--space-xl); } }
+@media (min-width: 1200px) {
+  .landing .pair { --zoom: 0.74; column-gap: var(--space-xl); }
+  .landing .hero-try { grid-area: 2 / 3; padding: var(--space-xl) 0 0 var(--space-sm); }
+}
 @media (min-width: 1360px) { .landing .pair { --zoom: 0.84; } }
 .landing ::selection { background: color-mix(in srgb, var(--gold) 30%, transparent); }
 .landing .ctas { display: flex; flex-wrap: wrap; gap: var(--space-sm); }

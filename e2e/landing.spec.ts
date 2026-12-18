@@ -121,7 +121,7 @@ test("a bar with both actions shows after the hero and hides over the closing ca
   const bar = page.locator(".sticky-bar");
   await expect(bar).toBeHidden();
   await page.locator(".hero-phone .phone").scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo(0, document.querySelector(".landing .hero")!.getBoundingClientRect().height + 50));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height + 200));
   await expect(bar).toBeVisible();
   await expect(bar.getByRole("link", { name: "Create an event" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", "/demo");
@@ -139,9 +139,8 @@ test("a returning host can tap Sign in", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
 
-test("the Create an event button is on screen under the phones once the headline scrolls away", async ({ page }) => {
+test("the Create an event pill is visible without scrolling on a phone", async ({ page }) => {
   await page.goto("/");
-  await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height));
   const box = await page.getByRole("link", { name: "Create an event" }).boundingBox();
   expect(box).not.toBeNull();
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);

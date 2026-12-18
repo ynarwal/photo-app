@@ -63,7 +63,7 @@ const observer = new IntersectionObserver((entries) => {
   }
   bar.hidden = onScreen.size > 0;
 });
-for (const place of document.querySelectorAll(".landing :is(.band, .hero-actions, .closing)")) observer.observe(place);
+for (const place of document.querySelectorAll(".landing :is(.band, .hero-create, .closing)")) observer.observe(place);
 })();
 `)}</script>`;
 

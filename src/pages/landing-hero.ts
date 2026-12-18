@@ -108,6 +108,7 @@ export function heroSection(ctaHref: string, ctaLabel: string, bandLabel: string
 <p class="lead">${HERO_LEAD}</p>
 </div>
 </header>
+<div class="ctas hero-create"><a class="cta" href="${ctaHref}">${ctaLabel}${ARROW_ICON}</a></div>
 <div class="hero-phone">
 ${heroTabs()}
 <div class="pair" data-next="${next ? thumbUrl(next) : ""}">
@@ -126,10 +127,8 @@ ${picker(choices)}
 </div>
 <p id="hero-news" role="status"></p>
 </div>
-<div class="hero-actions">
-<div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}${ARROW_ICON}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
+<div class="ctas hero-try"><a class="cta ghost" href="/demo">Try a sample event</a></div>
 <a class="scan" href="/demo"><span class="scan-qr">${qrSvg(`${SHARE_ORIGIN}/demo`)}</span><span>Scan to try it on your phone</span></a>
-</div>
 </div>`;
 }
 

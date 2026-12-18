@@ -27,7 +27,7 @@ describe("landing hero", () => {
   });
 
   it("sets the headline in Display type and the lede in Lead type", () => {
-    expect(LANDING_CSS).toContain(".landing .band h1 { margin: var(--space-lg) 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line;");
+    expect(LANDING_CSS).toContain(".landing .band h1 { margin: 12px 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line;");
     expect(HERO_TITLE.split("\n")).toEqual(["Everyone’s photos.", "One link."]);
     expect(LANDING_CSS).toContain(".landing .lead { margin: 0; max-width: 27rem; color: var(--muted); font: 400 18px/1.5 var(--font);");
     expect(HERO_LEAD.match(/[.!?]/g)).toHaveLength(1);
@@ -54,12 +54,12 @@ describe("landing hero", () => {
     expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\);/);
   });
 
-  it("puts the buttons after the phones on a phone, where the sticky bar covers until they show", () => {
+  it("keeps Create an event above the phones and Try a sample event after them, in reading order", () => {
     const page = landingPage(false);
-    const order = ['class="hero-text"', 'class="hero-tabs"', 'class="device phone"', 'class="hero-actions"', "<main>"].map((part) => page.indexOf(part));
+    const order = ['class="hero-text"', "Create an event<svg", 'class="hero-tabs"', 'class="device phone"', "Try a sample event</a>", "<main>"].map((part) => page.indexOf(part));
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(page).toContain('".landing :is(.band, .hero-actions, .closing)"');
+    expect(page).toContain('".landing :is(.band, .hero-create, .closing)"');
   });
 
   it("animates nothing but transform and opacity", () => {
