@@ -40,5 +40,5 @@ export function notFoundPage(): string {
 }
 
 export function offlinePage(): string {
-  return messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online.");
+  return messagePage("You’re offline", "You’re offline", "Your photos will upload when you’re back online and open the event again.");
 }

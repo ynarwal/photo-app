@@ -57,6 +57,10 @@ describe("screens with a notch", () => {
     expect(await emailPage("Done", "You’re off the list.").text()).toContain(COVER_VIEWPORT);
   });
 
+  it("keeps the open photo's text and buttons clear of a notch at the side", () => {
+    expect(EVENT_PAGE_CSS).toContain("margin: 0; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); border: 0; color: var(--fg); }");
+  });
+
   it("keeps pages and fixed buttons clear of a notch at the side", async () => {
     expect(SHARED_CSS).toContain("html { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }");
     expect(SHARED_CSS).toContain("margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom));");

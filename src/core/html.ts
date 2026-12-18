@@ -45,17 +45,6 @@ const THEME_LIGHT = "#f8f8f8";
 export const OFFLINE_PATH = "/offline";
 export const WORKER_PATH = "/sw.js";
 
-// Caches only the offline page, so the worker never stores event data.
-export const WORKER_SCRIPT = `const CACHE = "offline-v1";
-self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.add("${OFFLINE_PATH}")));
-});
-self.addEventListener("fetch", (event) => {
-  if (event.request.mode !== "navigate") return;
-  event.respondWith(fetch(event.request).catch(() => caches.match("${OFFLINE_PATH}")));
-});
-`;
-
 // `wrapperColour` is an event's own colour (null for cobalt, which keeps the app's theme).
 export function installHead(manifestHref: string, wrapperColour: string | null = null): SafeHtml {
   const themes = wrapperColour
