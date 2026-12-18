@@ -1,6 +1,6 @@
 export const HOST_EVENT_STYLESHEET_CSS = `
 section.event { border-top: 1px solid var(--line); }
-.appbar + section.event { border-top: 0; }
+.appbar + main > section.event { border-top: 0; }
 .switch-row.saving::before { content: ""; order: 1; margin-left: auto; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; }
 .switch-row.saving input[role="switch"] { order: 2; opacity: 0.6; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .switch-row.saving::before { animation-duration: 2s; } }

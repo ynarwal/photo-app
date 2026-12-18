@@ -26,7 +26,7 @@ describe("not found page", () => {
 
   it("names the site with the wordmark, with no uppercase label and no Wrapper font", async () => {
     const body = await (await exports.default.fetch(`${ORIGIN}/e/${"0".repeat(32)}`)).text();
-    expect(body).toContain('<header class="band"><span class="wordmark">localhost</span></header>');
+    expect(body).toContain('<header class="band"><a class="wordmark" href="/">localhost</a></header>');
     expect(body).not.toContain("uppercase");
     expect(body).not.toContain("--font-wrapper");
     expect(body).toContain(".not-found .label { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");

@@ -12,8 +12,8 @@ dialog.sheet legend.visually-hidden { position: absolute; width: 1px; height: 1p
 `;
 
 export const REVEAL_CSS = `
-body.event > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); padding: var(--space-md); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-control); }
-body.event > #reveal[hidden] { display: none; }
+.event > main > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)); padding: var(--space-md); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius-control); }
+.event > main > #reveal[hidden] { display: none; }
 #reveal .lead { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 #reveal .detail { margin: var(--space-xs) 0 0; color: var(--muted); font-size: 0.875rem; }
 form.reveal fieldset.mode .reveal-time { margin: var(--space-xs) 0 var(--space-md) 32px; }

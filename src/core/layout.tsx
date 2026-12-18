@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, wordmark, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
@@ -147,7 +147,7 @@ export function renderHostAuthPage(title: string, lead: string, content: SafeHtm
     <Layout title={title} bodyClass="host auth">
       <header class="appbar">
         <h1>{title}</h1>
-        {raw(wordmark())}
+        {raw(homeLink())}
       </header>
       <main>
         <p>{lead}</p>

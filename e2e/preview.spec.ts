@@ -28,6 +28,6 @@ test("a host previews the event as a guest sees it", async ({ browser }) => {
   await expect(host.locator("#delete")).toBeHidden();
   await expect(host.locator("button.star")).toHaveCount(0);
 
-  await host.getByRole("link", { name: "← Back to event" }).click();
+  await host.getByRole("link", { name: "Back to event" }).click();
   await expect(host).toHaveURL(eventPage);
 });

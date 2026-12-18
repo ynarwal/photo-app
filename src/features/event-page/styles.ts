@@ -114,13 +114,14 @@ body.event .action-label { max-width: 6rem; overflow: hidden; text-overflow: ell
   body.event #top.compact .actions { display: none; }
 }
 body.event #admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-md); padding: 0 max(var(--space-md), calc((100% - var(--photos)) / 2)); padding-top: env(safe-area-inset-top); background: var(--surface-2); color: var(--muted); font-size: 13px; }
-body.event #admin-bar a { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font-weight: 600; text-decoration: none; }
+body.event #admin-bar a svg { flex: none; width: 20px; height: 20px; margin-left: -6px; }
+body.event #admin-bar a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--fg); font-weight: 600; text-decoration: none; }
 @media (max-width: 479px) { body.event #admin-bar span { display: none; } }
 body.event #new-photos:not([hidden]) { flex: none; width: auto; margin: var(--space-sm) 0 0; min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); box-shadow: var(--shadow-2); }
 body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: var(--hairline); }
 body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }
 body.event #top.compact #dateline { display: none; }
-body.event > :is(#toolbar, #chips, #digest, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
+.event > main > :is(#toolbar, #chips, #digest, #empty, #highlights-note) { margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); width: auto; }
 body.event #toolbar #tabs[hidden] { display: none; }
 body.event #filter-btn { width: 44px; height: 44px; min-height: 44px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--muted); border: 0; }
 body.event #filter-btn svg { width: 22px; height: 22px; }

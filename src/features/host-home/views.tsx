@@ -5,7 +5,7 @@ import type { EventRow } from "../../core/event";
 import { daysLeft } from "../expiry";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON } from "../../icons";
-import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
+import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 
 export const EVENT_NAME_MAX = 200;
 
@@ -76,7 +76,7 @@ a.new-event { display: none; }
 .empty-state ol { margin: 0 0 var(--space-lg); padding-left: 20px; color: var(--muted); font: 400 15px/1.6 var(--font); }
 .empty-state a.start { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 var(--space-lg); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1.2 var(--font); text-decoration: none; }
 @media (min-width: 480px) { .empty-state a.start { display: inline-flex; } }
-body.host .appbar:has(+ .who) { margin-bottom: 0; }
+body.host .appbar:has(+ main > .who) { margin-bottom: 0; }
 .who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 #new-sheet .new-sheet-hint { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
@@ -146,31 +146,33 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
   return (
     <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS} bodyClass="host">
       <AppBar title="Your events" right={account} />
-      <p class="who" title={`Signed in as ${email}`}>
-        {email}
-      </p>
-      <a class="new-event" href="/host/new">
-        New event
-      </a>
-      {events.length ? (
-        <>
-          <EventGroup title="Upcoming" events={upcoming} />
-          <EventGroup title="Past" events={past} />
-        </>
-      ) : (
-        <section class="empty-state" aria-labelledby="empty-title">
-          {raw(CAMERA_ICON)}
-          <h2 id="empty-title">No events yet</h2>
-          <ol>
-            <li>Create an event.</li>
-            <li>Print the QR code.</li>
-            <li>Watch photos arrive.</li>
-          </ol>
-          <a class="start" href="/host/new">
-            Create an event
-          </a>
-        </section>
-      )}
+      <HostMain>
+        <p class="who" title={`Signed in as ${email}`}>
+          {email}
+        </p>
+        <a class="new-event" href="/host/new">
+          New event
+        </a>
+        {events.length ? (
+          <>
+            <EventGroup title="Upcoming" events={upcoming} />
+            <EventGroup title="Past" events={past} />
+          </>
+        ) : (
+          <section class="empty-state" aria-labelledby="empty-title">
+            {raw(CAMERA_ICON)}
+            <h2 id="empty-title">No events yet</h2>
+            <ol>
+              <li>Create an event.</li>
+              <li>Print the QR code.</li>
+              <li>Watch photos arrive.</li>
+            </ol>
+            <a class="start" href="/host/new">
+              Create an event
+            </a>
+          </section>
+        )}
+      </HostMain>
       <a class="fab" href="/host/new" aria-label="New event">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
@@ -188,51 +190,53 @@ function NewEventPage({ error, field, values }: { error: string; field: "name" |
   const dateError = error && field === "date" ? error : "";
   return (
     <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={NEW_EVENT_CSS} bodyClass="host">
-      <AppBar title="New event" />
-      <form method="post" action="/host" class="card">
-        <label>
-          Event name{" "}
-          <input
-            type="text"
-            name="name"
-            autofocus={!error || field === "name"}
-            enterkeyhint="next"
-            autocapitalize="words"
-            value={values.name}
-            maxlength={EVENT_NAME_MAX}
-            required
-            autocomplete="off"
-            aria-invalid={nameError ? "true" : undefined}
-            aria-describedby={nameError ? "name-error" : undefined}
-          />
-        </label>
-        {nameError ? (
-          <p id="name-error" class="field-error" role="alert">
-            {nameError}
-          </p>
-        ) : null}
-        <label>
-          Date{" "}
-          <input
-            type="date"
-            name="date"
-            value={values.date}
-            data-default-today={error ? undefined : ""}
-            autofocus={field === "date" && !!error}
-            required
-            autocomplete="off"
-            aria-invalid={dateError ? "true" : undefined}
-            aria-describedby={dateError ? "date-error" : undefined}
-          />
-        </label>
-        {dateError ? (
-          <p id="date-error" class="field-error" role="alert">
-            {dateError}
-          </p>
-        ) : null}
-        <ModeChoice />
-        <button type="submit">Create event</button>
-      </form>
+      <AppBar title="New event" back={BACK_TO_EVENTS} />
+      <HostMain>
+        <form method="post" action="/host" class="card">
+          <label>
+            Event name{" "}
+            <input
+              type="text"
+              name="name"
+              autofocus={!error || field === "name"}
+              enterkeyhint="next"
+              autocapitalize="words"
+              value={values.name}
+              maxlength={EVENT_NAME_MAX}
+              required
+              autocomplete="off"
+              aria-invalid={nameError ? "true" : undefined}
+              aria-describedby={nameError ? "name-error" : undefined}
+            />
+          </label>
+          {nameError ? (
+            <p id="name-error" class="field-error" role="alert">
+              {nameError}
+            </p>
+          ) : null}
+          <label>
+            Date{" "}
+            <input
+              type="date"
+              name="date"
+              value={values.date}
+              data-default-today={error ? undefined : ""}
+              autofocus={field === "date" && !!error}
+              required
+              autocomplete="off"
+              aria-invalid={dateError ? "true" : undefined}
+              aria-describedby={dateError ? "date-error" : undefined}
+            />
+          </label>
+          {dateError ? (
+            <p id="date-error" class="field-error" role="alert">
+              {dateError}
+            </p>
+          ) : null}
+          <ModeChoice />
+          <button type="submit">Create event</button>
+        </form>
+      </HostMain>
       <script type="module" src={clientScriptUrl("new-event")} />
     </Layout>
   );

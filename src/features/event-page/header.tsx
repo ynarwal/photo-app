@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "../../icons";
+import { BACK_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "../../icons";
 import { SORT_LABELS, type PageProps, type Sort } from "./page";
 import { trusted, photoCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
@@ -12,7 +12,10 @@ function counterDigits(n: number): string {
 export function PreviewBar({ event }: { event: EventRow }) {
   return (
     <nav id="admin-bar" aria-label="Guest preview">
-      <a href={`/host/events/${event.id}`}>← Back to event</a>
+      <a href={`/host/events/${event.id}`}>
+        {raw(BACK_ICON)}
+        Back to event
+      </a>
       <span>Guest preview</span>
     </nav>
   );
@@ -21,7 +24,10 @@ export function PreviewBar({ event }: { event: EventRow }) {
 export function AdminBar({ event }: { event: EventRow }) {
   return (
     <nav id="admin-bar" aria-label="Host">
-      <a href="/host">← Back to dashboard</a>
+      <a href="/host">
+        {raw(BACK_ICON)}
+        Your events
+      </a>
       <span>Viewing as guest</span>
       <a href={`/host/events/${event.id}`}>Event settings</a>
     </nav>

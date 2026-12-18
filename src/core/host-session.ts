@@ -1,7 +1,7 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie, guestName, toHex, type EventRow } from "./event";
 import { findOwnedEvent, findSessionEmail, type OwnedEvent } from "./queries";
-import { notFound } from "./html";
+import { hostOnly, notFound } from "./html";
 import type { HostEnv } from "./feature";
 
 export type { OwnedEvent };
@@ -50,10 +50,13 @@ export async function eventHost(request: Request, env: Env, event: { id: number;
 // The only place that builds an OwnedEvent: handlers that take one never check ownership again.
 export async function ownedEvent(request: Request, env: Env, id: string): Promise<OwnedEvent | Response> {
   const email = await sessionEmail(request, env);
+  const event = email ? await findOwnedEvent(env, id, email) : null;
+  if (event) return event;
+  const url = new URL(request.url);
   const isPage = request.method === "GET";
-  if (!email && isPage) return notFound();
-  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  return (await findOwnedEvent(env, id, email)) ?? notFound();
+  if (isPage && url.searchParams.has("sign-in")) return Response.redirect(new URL(`/login?next=${encodeURIComponent(url.pathname)}`, url).href, 302);
+  if (email || isPage) return hostOnly();
+  return Response.redirect(new URL("/login", url).href, 302);
 }
 
 // The gate in front of every route under HOST_EVENT_BASE_PATH: the signed-in host's own event, then that event on c.var.event.

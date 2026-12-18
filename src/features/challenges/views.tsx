@@ -21,7 +21,7 @@ export type Challenge = { id: number; name: string; done: number; photos: number
 export type HostChallenge = { id: number; name: string };
 
 export const CHALLENGE_STRIP_CSS = `
-body.event > #challenges { margin: var(--space-sm) 0 0; }
+.event > main > #challenges { margin: var(--space-sm) 0 0; }
 #challenges .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); }
 #challenges h2 { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
 #challenges .tally { color: var(--faint); font: 400 13px/1.25 var(--font); font-variant-numeric: tabular-nums; }

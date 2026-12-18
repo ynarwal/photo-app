@@ -9,7 +9,7 @@ import type { HostEventPageParts, HostEventPageSpots } from "../../core/feature"
 import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
-import { AppBar, HOST_THEME_COLOUR } from "../../core/host-layout";
+import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
 
@@ -195,20 +195,22 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
-      <AppBar title={event.name} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
-      <section class="event">
-        {spots.map((spot) => spot.cardBeforeHeader)}
-        <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
-        {parts.map((part) => part.cardAfterHeader?.(event, url))}
-        <Checklist event={event} hasPhotos={hasPhotos} />
-        <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
-        {spots.map((spot) => spot.cardAfterShare)}
-        <GuestPageGroup event={event} parts={parts} spots={spots} />
-        <SettingsGroup event={event} parts={parts} />
-        <StatsCard stats={stats} justMe={event.just_me === 1} />
-        <DangerGroup event={event} />
-        <SettingsSheets event={event} hasPhotos={hasPhotos} parts={parts} spots={spots} />
-      </section>
+      <AppBar title={event.name} back={BACK_TO_EVENTS} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
+      <HostMain>
+        <section class="event">
+          {spots.map((spot) => spot.cardBeforeHeader)}
+          <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
+          {parts.map((part) => part.cardAfterHeader?.(event, url))}
+          <Checklist event={event} hasPhotos={hasPhotos} />
+          <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
+          {spots.map((spot) => spot.cardAfterShare)}
+          <GuestPageGroup event={event} parts={parts} spots={spots} />
+          <SettingsGroup event={event} parts={parts} />
+          <StatsCard stats={stats} justMe={event.just_me === 1} />
+          <DangerGroup event={event} />
+          <SettingsSheets event={event} hasPhotos={hasPhotos} parts={parts} spots={spots} />
+        </section>
+      </HostMain>
       <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
         <SheetHeader>
           <h2 id="cover-title">Cover photo</h2>

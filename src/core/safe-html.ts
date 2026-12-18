@@ -19,7 +19,14 @@ export function escapeHtml(text: string): SafeHtml {
 
 // The site's name is its own host name, with each dot in Safelight.
 export function wordmark(hostname = new URL(SITE_ORIGIN).hostname): SafeHtml {
+  return safeHtml`<span class="wordmark">${siteName(hostname)}</span>`;
+}
+
+export function homeLink(hostname = new URL(SITE_ORIGIN).hostname): SafeHtml {
+  return safeHtml`<a class="wordmark" href="/">${siteName(hostname)}</a>`;
+}
+
+function siteName(hostname: string): SafeHtml {
   const dot = safeHtml`<span class="wm-dot">.</span>`;
-  const name = hostname.toLowerCase().split(".").map(escapeHtml).reduce((joined, part) => safeHtml`${joined}${dot}${part}`);
-  return safeHtml`<span class="wordmark">${name}</span>`;
+  return hostname.toLowerCase().split(".").map(escapeHtml).reduce((joined, part) => safeHtml`${joined}${dot}${part}`);
 }
