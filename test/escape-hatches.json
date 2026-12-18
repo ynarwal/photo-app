@@ -31,7 +31,7 @@
     "unchecked-d1-row": 10
   },
   "src/core/zip.ts": {
-    "non-null-assertion": 22
+    "non-null-assertion": 2
   },
   "src/features/auth/queries.ts": {
     "non-null-assertion": 2,
