@@ -105,7 +105,7 @@ button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) 20px calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-sheet) ease-out; } }
 dialog.sheet::backdrop { background: var(--scrim); }
-.section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
+.section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
 dialog.sheet .hint { margin: 0; color: var(--muted); }
 dialog.sheet .sheet-header { margin-bottom: var(--space-sm); display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
@@ -177,21 +177,30 @@ body.host > :not(.appbar, dialog, .fab, script) { margin-inline: var(--pad); }
 body.host a { color: var(--link); }
 body.host .appbar { position: relative; display: grid; grid-template-columns: max-content 1fr auto; grid-template-rows: 56px; align-items: center; column-gap: var(--space-sm); min-height: 0; margin: 0 0 var(--space-md); padding: env(safe-area-inset-top) var(--pad) 0; background: var(--material); color: var(--fg); border-bottom: 0; -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 body.host .appbar::after { content: ""; position: absolute; inset: calc(56px + env(safe-area-inset-top)) 0 auto; border-top: 1px solid var(--hairline); }
-body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-xs); color: var(--fg); font: 600 34px/1.04 var(--font); letter-spacing: -0.036em; text-transform: none; text-wrap: balance; }
-@media (max-width: 599px) { body.host .appbar h1 { font-size: 28px; } }
+body.host .appbar h1 { grid-row: 2; grid-column: 1 / -1; margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 300 40px/1.04 var(--font-display); letter-spacing: normal; text-transform: none; text-wrap: balance; }
+@media (max-width: 599px) { body.host .appbar h1 { font-size: 34px; } }
 body.host .appbar .back, body.host .appbar .wordmark { grid-row: 1; grid-column: 1 / 3; justify-self: start; }
 body.host .appbar .back { margin-left: -12px; color: var(--fg); }
 body.host .appbar .wordmark { margin: 0; font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); }
 body.host .appbar > form, body.host .appbar > button { grid-row: 1; grid-column: 3; }
-body.host .appbar button { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font: 550 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
+body.host .appbar button { min-height: 44px; margin-right: -12px; padding: 0 12px; border: 0; border-radius: var(--radius-button); color: var(--muted); background: transparent; font: 600 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
 @media (hover: hover) { body.host .appbar button:hover { background: var(--surface-2); color: var(--fg); } }
 body.host .appbar :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.host input[type="file"] { height: 52px; padding: 0 var(--space-md); background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }
 body.host button.secondary, body.host button.copy, body.host button.share { color: var(--fg); border-color: var(--hairline); }
-body.host .appbar button.secondary { color: var(--muted); background: transparent; border: 0; }
+body.host .appbar button.secondary { color: var(--muted); background: transparent; border: 0; box-shadow: none; }
 body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
 body.host button.danger { color: var(--danger-text); border-color: transparent; background: color-mix(in srgb, var(--danger-text) 12%, transparent); }
-body.host div.card, body.host form.card { background: var(--raised); border-color: var(--line); border-radius: var(--radius-control); }
+body.host div.card, body.host form.card { padding: 20px; border: 0; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); }
+body.host fieldset.mode { margin: var(--space-lg) 0 0; }
+body.host fieldset.mode legend { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); }
+body.host fieldset.mode label { row-gap: 2px; min-height: 44px; margin: 0; padding: var(--space-sm) 0; font: 600 15px/1.4 var(--font); cursor: pointer; }
+body.host fieldset.mode .note { color: var(--faint); font: 400 13px/1.5 var(--font); }
+body.host fieldset.mode input[type="radio"] { appearance: none; display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0; border: 1.5px solid var(--dim); border-radius: 50%; background: var(--raised); cursor: pointer; }
+body.host fieldset.mode input[type="radio"]::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); transform: scale(0); }
+body.host fieldset.mode input[type="radio"]:checked { border-color: var(--fg); }
+body.host fieldset.mode input[type="radio"]:checked::before { transform: none; }
+@media (prefers-reduced-motion: no-preference) { body.host fieldset.mode input[type="radio"]::before { transition: transform var(--dur-base) cubic-bezier(0.34, 1.56, 0.64, 1); } }
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
 body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--space-lg); text-align: left; }
 body.host.auth > main { box-sizing: content-box; max-width: 380px; margin: 0 auto var(--space-lg); padding-inline: var(--space-md); }
