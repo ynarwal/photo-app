@@ -584,14 +584,19 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **Layout.** Content sits in a 12-column grid up to 1280px wide, with 80px side margins (48px under 1200px, 20px under 720px) and 24px gutters (16px under 720px). Everything is left-aligned, headings included. Each section has `clamp(72px, 8vw, 120px)` of space above and below. Its heading is in Headline type across at most eight columns, with a one-or-two-sentence lede in 18px Ink 2 directly under it, at most 60 characters wide, and its demo 48px below.
 
-**Hero.** No coloured band: the hero sits on the Ground, and it is the first demo. From 900px the headline takes five columns on the left and the two phones take seven on the right, centred on each other. The headline is in Display type on two lines, one phrase per line, with one sentence in 18px Ink 2 under it and then two large buttons side by side ("Create an event" primary, "Try a sample event" secondary), stacked when the column is too narrow for both. The event switcher sits directly above the phones: a segmented control with Wedding, Birthday, Trip and Work. Under 900px the order is headline, sentence, "Create an event" (full width on phones), switcher, then one phone at full width with the second tucked behind its right edge, then "Try a sample event". "Create an event" is always on the first screen, and the gold button is one short scroll away. The sticky bar keeps "Create an event" in reach after that.
+**Hero.** No coloured band: the hero sits on the Ground, and it is the first demo. From 900px the headline takes five columns on the left and the table takes seven on the right, centred on each other. The headline is in Display type on two lines, one phrase per line, with one sentence in 18px Ink 2 under it and then two large buttons side by side ("Create an event" primary, "Try a sample event" secondary), stacked when the column is too narrow for both. Under 900px the order is headline, sentence, "Create an event" (full width on phones), the kinds of event, the table, then "Try a sample event". "Create an event" is always on the first screen. The sticky bar keeps it in reach after that.
 
-**Phones.** Each phone is the real guest page at a small scale (header with the band rule and count, tabs, the grid and the Add photos button) inside a thin dark device frame with 44px corners around a 34px screen, with Shadow 2. Only the front phone's gold button is live, and it is the one thing on the page that asks to be pressed. Labels under the phones say whose they are in Small Ink 2 ("Priya’s phone", "Everyone else’s").
+**The table.** The photos become the event. They lie on the table as small prints with a thin white edge and square corners, and slide into a shape for each kind of event: two linked rings for a wedding, a cake for a birthday, a winding route for a trip, a mirror ball for an office party. A thin Ink 4 sketch lies under them. One photo is always missing, and its gold gap is the one thing on the page that asks to be pressed. Three loose photos and "Use your own" sit below it, to tap or drag in. Filling the gap makes the whole shape move once.
+- The kinds of event are words in Alumni Sans 300 at 30px in a row, the chosen one in Ink with a 2px underline. On phones the row scrolls sideways. A text field, "or type yours", ends the row: the photos spell what is typed, and the main button takes its name.
+- Photos slide on a soft spring, each a few milliseconds after the one before. Each shape has one movement of its own when it lands, such as the mirror ball turning, and then everything is still.
+- Until the visitor does anything, the table shows each kind once, 4.6 seconds each, with a Pause button. A link to one kind doesn't tour, and neither does the page with reduced motion, where photos change place at once.
+
+**Phones.** The demos further down show the real guest page at a small scale inside a thin dark device frame with 44px corners around a 34px screen, with Shadow 2.
 
 **Demos.** Every section after the hero is one thing to do, with a Headline, one sentence and the demo. Rules for all of them:
 - The control is a normal one from Components (segmented control, range slider, text field, switch or button), at least 44px tall, and works by touch, mouse and keyboard.
 - The change shows within 100ms of the action, in the thing itself rather than in a message about it. A polite live region tells screen readers what changed.
-- One movement per action, on the house curve, using transforms and opacity. A new photo arrives with Develop. Changing the kind of event uses a view transition where the browser has one and changes at once where it doesn't.
+- One movement per action, on the house curve, using transforms and opacity. A new photo arrives with Develop. Below the hero, changing the kind of event changes every demo at once.
 - With reduced motion the result appears without the movement. Without scripts each demo shows a finished state that still makes its point.
 - The kind of event chosen in the hero carries through every demo below it.
 - Demos never save or send anything. A photo a visitor picks stays in their browser, and the page says so beside the button.
@@ -633,7 +638,7 @@ The redesign is a restyle. Every behaviour the tests check stays; only the look 
 - `/fonts/wrapper-800.woff2`, `/fonts/geist-variable.woff2` and `/fonts/geist-mono-500.woff2` stay served (the route list in the tests includes them) even when no page uses them.
 - The accent custom properties are `--gold`, `--gold-lit`, `--on-gold`, `--live` and `--live-ink`. The ones they replace go away in the same change.
 - The stylesheet's semantic variables `--bg`, `--fg`, `--muted`, `--line`, `--raised`, `--accent`, `--accent-fg`, `--link` and `--danger-text` stay and point at the tokens in this file; the contrast tests read them. The list of allowed colours in `test/styles.test.ts` is the `colors` list at the top of this file.
-- The landing page keeps the hooks its screenshots use (`.landing .hero`, `section.how`, `section.pricing`, `body > footer`) and its phone frame's `#top`, `#counter` and `#bar #add`.
+- The landing page keeps the hooks its screenshots use (`.landing .hero`, `section.how`, `section.pricing`, `body > footer`) and its table's `#counter` and `#add`.
 
 ## Do's and Don'ts
 

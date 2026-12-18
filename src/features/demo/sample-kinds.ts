@@ -21,6 +21,7 @@ export type SampleContent = {
   name: string;
   daysAgo: number;
   note: string;
+  gap: string;
   wrapper: "cobalt" | "plum" | "terracotta" | "forest";
   albums: { id: number; name: string }[];
   challenges: [string, string, string];
@@ -96,6 +97,7 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     name: "Maya & Theo’s wedding",
     daysAgo: 2,
     note: "So glad you’re here. Add everything you catch, even the blurry ones.",
+    gap: "The rings are one short.",
     wrapper: "cobalt",
     albums: [{ id: 1, name: "Ceremony" }, { id: 2, name: "Party" }],
     challenges: ["The first dance", "Happy tears", "The oldest and youngest guest"],
@@ -110,6 +112,7 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     name: "Sam turns 30",
     daysAgo: 1,
     note: "Thirty, somehow. Add your photos, flattering or not.",
+    gap: "One candle to go.",
     wrapper: "plum",
     albums: [{ id: 1, name: "The cake" }, { id: 2, name: "Garden" }],
     challenges: ["Sam mid-laugh", "The cake before it’s gone", "The worst dancing"],
@@ -124,6 +127,7 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     name: "Lisbon trip",
     daysAgo: 4,
     note: "Four days, five of us, one very long lunch. Put them all here.",
+    gap: "The last stop is yours.",
     wrapper: "terracotta",
     albums: [{ id: 1, name: "Old town" }, { id: 2, name: "By the water" }],
     challenges: ["The best breakfast", "A tram going uphill", "All five of us at once"],
@@ -138,6 +142,7 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     name: "Office party",
     daysAgo: 3,
     note: "No slides tonight. Just add your photos.",
+    gap: "The mirror ball is one short.",
     wrapper: "forest",
     albums: [{ id: 1, name: "Food and drinks" }, { id: 2, name: "Dance floor" }],
     challenges: ["The boss, dancing", "Someone who never leaves their desk", "Your whole team"],

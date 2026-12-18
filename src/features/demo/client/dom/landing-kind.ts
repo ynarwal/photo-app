@@ -10,9 +10,8 @@ export function chosenSample(): LandingSample {
   return sampleFor(samples, document.body.dataset.kind);
 }
 
-export function otherSamples(): LandingSample[] {
-  const chosen = chosenSample();
-  return Object.values(samples).filter((sample) => sample !== chosen);
+export function allSamples(): LandingSample[] {
+  return Object.values(samples);
 }
 
 export function onKindChange(show: (sample: LandingSample) => void): void {

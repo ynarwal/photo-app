@@ -14,7 +14,7 @@ function capitalised(text: string): string {
 }
 
 export function landingSample(kind: SampleKind): LandingSample {
-  const { note, challenges, photos, firstTen, lookers, guestbook } = SAMPLES[kind];
+  const { gap, photos, firstTen, lookers, guestbook } = SAMPLES[kind];
   const event = sampleEvent(kind);
   const base = `/e/${event.share_token}`;
   const date = formatEventDate(event.event_date);
@@ -24,8 +24,7 @@ export function landingSample(kind: SampleKind): LandingSample {
     kind,
     name: event.name,
     date,
-    note,
-    challenges,
+    gap: `${gap} Drop yours in.`,
     photos: photos.map(({ id, guest }) => ({ src: `${base}/photos/${id}`, guest })),
     wide: photos.flatMap((photo, index) => (photo.portrait ? [] : [index])).slice(0, PHOTOS_TO_SEND),
     words: {

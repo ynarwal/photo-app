@@ -13,7 +13,7 @@ const WAYS: Way[] = [
     value: "link",
     label: "Link only",
     isPaid: false,
-    rule: "Anyone with the link gets in. Without it, there’s nothing to open.",
+    rule: "Anyone with the link gets in. Nobody else can.",
     guest: "has the link",
     stranger: "guesses at a link",
   },

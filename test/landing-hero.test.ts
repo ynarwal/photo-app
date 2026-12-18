@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SAMPLE_KINDS } from "../src/features/demo";
 import { landingPage } from "../src/pages/landing";
 import { HERO_LEAD, HERO_TITLE } from "../src/pages/landing-copy";
 import { LANDING_CSS } from "../src/pages/landing-styles";
@@ -44,19 +45,19 @@ describe("landing hero", () => {
   it("draws each phone as a device frame with a thin dark bezel and Shadow 2", () => {
     expect(LANDING_CSS).toContain(".landing .device { width: fit-content; padding: 10px; border-radius: 44px; background: #1f1f1f; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-2);");
     expect(LANDING_CSS).toContain(".landing .screen { position: relative; overflow: hidden; border-radius: 34px;");
-    expect(LANDING_CSS).toContain(".landing .device-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }");
+    expect(LANDING_CSS).toContain(".landing .table-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }");
   });
 
-  it("makes the sample tabs a track with a raised key and the QR a white rounded tile", () => {
-    expect(LANDING_CSS).toContain(".hero-tabs label { position: relative; display: grid; place-items: center; min-height: 44px; margin: 0; border-radius: var(--radius-pill); color: var(--muted); font: 600 14px/1.2 var(--font);");
-    expect(LANDING_CSS).toContain(".hero-tabs .key { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / 4); border-radius: var(--radius-pill); background: var(--surface-3); box-shadow: var(--shadow-key); transition: transform var(--dur-base) var(--ease); }");
+  it("sets the kinds of event in thin headline type, the chosen one underlined, and the QR on a white rounded tile", () => {
+    expect(LANDING_CSS).toContain(".hero-tabs label { position: relative; display: grid; place-items: center; min-height: 48px; margin: 0; color: var(--muted); font: 300 30px/1 var(--font-display); white-space: nowrap; cursor: pointer; }");
+    expect(LANDING_CSS).toContain(".hero-tabs label:has(:checked)::after { transform: none; }");
     expect(LANDING_CSS).toContain(".scan-qr { flex: none; width: 5rem; line-height: 0; background: #fff; padding: 6px; border-radius: var(--radius-control);");
     expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\);/);
   });
 
-  it("keeps Create an event above the phones and Try a sample event after them, in reading order", () => {
+  it("keeps Create an event above the table and Try a sample event after them, in reading order", () => {
     const page = landingPage(false);
-    const order = ['class="hero-text"', "Create an event<svg", 'class="hero-tabs"', 'class="device phone"', "Try a sample event</a>", "<main>"].map((part) => page.indexOf(part));
+    const order = ['class="hero-text"', "Create an event</span><svg", 'class="hero-tabs"', 'class="table"', "Try a sample event</a>", "<main>"].map((part) => page.indexOf(part));
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(page).toContain('".landing :is(.band, .hero-create, .closing)"');
@@ -64,10 +65,21 @@ describe("landing hero", () => {
 
   it("animates nothing but transform and opacity", () => {
     const hero = LANDING_CSS.slice(LANDING_CSS.indexOf(".landing .hero {"), LANDING_CSS.indexOf(".landing ::selection"));
-    const keyframes = [...hero.matchAll(/@keyframes [\w-]+ \{ from \{ ([^}]*) \} \}/g)].map((match) => match[1]!);
-    expect(keyframes).toEqual(["opacity: 0; transform: translateY(16px) scale(0.94);", "opacity: 0;", "opacity: 0; transform: scale(0.88);", "opacity: 0.9;"]);
+    const keyframes = [...hero.matchAll(/@keyframes [\w-]+ \{ [\w%]+ \{ ([^}]*) \} \}/g)].map((match) => match[1]!);
+    expect(keyframes).toEqual(["transform: scale(1.3);"]);
     const moving = [...hero.matchAll(/transition: ([^;]+);/g)].flatMap((match) => match[1]!.replace(/\([^)]*\)/g, "").split(",").map((part) => part.trim().split(" ")[0]!));
-    expect(new Set(moving)).toEqual(new Set(["none", "opacity", "transform", "visibility"]));
+    expect(new Set(moving)).toEqual(new Set(["none", "opacity", "transform"]));
+  });
+
+  it("lies each photo on the table as a small white-edged print, and the gap in gold above them", () => {
+    expect(LANDING_CSS).toContain(".landing .snap { padding: calc(0.7 * var(--unit)); background: var(--print-white); box-shadow: var(--shadow-1); cursor: pointer; }");
+    expect(LANDING_CSS).toMatch(/\.landing \.table #add \{ z-index: 1;[^}]*background: var\(--gold\); box-shadow: var\(--shadow-add\); color: var\(--on-gold\); \}/);
+    expect(LANDING_CSS).toContain(".landing .table #add::before { content: \"\"; position: absolute; inset: -30%; }");
+  });
+
+  it("shows one sketch at a time, the one for the shape on the table", () => {
+    expect(LANDING_CSS).toContain(".landing .sketches g { opacity: 0;");
+    for (const kind of SAMPLE_KINDS) expect(LANDING_CSS).toContain(`.landing [data-shape="${kind}"] .sketch-${kind}`);
   });
 
   it("tints selected text with the safelight", () => {

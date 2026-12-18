@@ -37,6 +37,6 @@ describe("what the landing tiles and the group chat list used to say", () => {
 
   it("has one Create an event link outside the hidden sticky bar", () => {
     const withoutBar = page.replace(/<div class="sticky-bar" hidden>.*?<\/div>/, "");
-    expect(withoutBar.match(/>Create an event(?:<svg.*?<\/svg>)?<\/a>/g)).toHaveLength(1);
+    expect(withoutBar.match(/>Create an event(?:<\/span>)?(?:<svg.*?<\/svg>)?<\/a>/g)).toHaveLength(1);
   });
 });
