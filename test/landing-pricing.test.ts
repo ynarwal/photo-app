@@ -43,7 +43,7 @@ describe("landing price list", () => {
       ["250", "$44.99"],
       ["500", "$69.99"],
     ]);
-    expect(page).toContain("Free for small events, pay once for bigger ones.");
+    expect(page).toContain("free for small events, pay once for bigger ones.");
     expect(section).toContain("No subscription");
     expect(section).toContain("A guest counts once they add a photo or a guestbook note. Just looking never counts.");
     expect(page).not.toContain("free to start");

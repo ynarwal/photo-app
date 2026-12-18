@@ -4,33 +4,38 @@ import { renderPage } from "../../core/layout";
 import { EventDocument, type PageProps, type PartsCss, type PhotoRow } from "../event-page";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
-import { SAMPLE_PHOTOS } from "./sample-photos";
+import { SAMPLES, type SampleKind, type SamplePhotos } from "./sample-kinds";
 
 export const DEMO_GUEST = "You";
 const DEMO_TOKEN = "demo";
-const DEMO_DAYS_AGO = 2;
 const DEMO_DAYS_LEFT = 88;
 const SAMPLE_NOTE = "This is a sample event with made-up guests. Tap a photo, like it, read the comments. Nothing you do here is saved.";
-const SAMPLE_ALBUMS = [
-  { id: 1, name: "Ceremony" },
-  { id: 2, name: "Party" },
-];
+const SAMPLE_LINE = "This is a sample event, so nothing you do here is saved.";
 
-export function sampleEvent(now = Date.now()): EventRow {
+export function sampleToken(kind: SampleKind): string {
+  return kind === "wedding" ? DEMO_TOKEN : `${DEMO_TOKEN}/${kind}`;
+}
+
+export function demoPath(kind: SampleKind): string {
+  return kind === "wedding" ? "/demo" : `/demo?kind=${kind}`;
+}
+
+export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): EventRow {
+  const { name, daysAgo, wrapper } = SAMPLES[kind];
   return {
     id: 0,
     host_email: "",
-    name: "Maya & Theo’s wedding",
-    event_date: new Date(now - DEMO_DAYS_AGO * DAY_MS).toISOString().slice(0, 10),
-    share_token: DEMO_TOKEN,
-    wrapper: "cobalt",
+    name,
+    event_date: new Date(now - daysAgo * DAY_MS).toISOString().slice(0, 10),
+    share_token: sampleToken(kind),
+    wrapper,
     expires_at: now + DEMO_DAYS_LEFT * DAY_MS,
   };
 }
 
-function photoRows(sort: PageProps["sort"], by: string, mine: boolean): PhotoRow[] {
+function photoRows(photos: SamplePhotos, sort: PageProps["sort"], by: string, mine: boolean): PhotoRow[] {
   if (mine) return [];
-  const rows = SAMPLE_PHOTOS.filter((p) => by === "" || p.guest === by).map((p) => ({
+  const rows = photos.filter((p) => by === "" || p.guest === by).map((p) => ({
     pending: 0,
     id: p.id,
     guest_name: p.guest,
@@ -122,11 +127,12 @@ function demoEndBar(makeHref: string): string {
 
 const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; } #demo-end p { margin: 0; color: var(--muted); } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 24rem; min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); } #demo-end a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
 
-export type DemoView = { sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; css: PartsCss };
+export type DemoView = { kind: SampleKind; sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; css: PartsCss };
 
-export async function demoDocument({ sort, by, mine, isSignedIn, css }: DemoView): Promise<Response> {
-  const event = sampleEvent();
-  const photoRowsList = photoRows(sort, by, mine);
+export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: DemoView): Promise<Response> {
+  const { photos, albums, note } = SAMPLES[kind];
+  const event = sampleEvent(kind);
+  const photoRowsList = photoRows(photos, sort, by, mine);
   const props: PageProps = {
     event,
     name: DEMO_GUEST,
@@ -136,10 +142,10 @@ export async function demoDocument({ sort, by, mine, isSignedIn, css }: DemoView
     by,
     mine,
     photos: photoRowsList,
-    albums: SAMPLE_ALBUMS,
-    uploaders: [...new Set(SAMPLE_PHOTOS.map((p) => p.guest))].sort().map((name) => ({ name, count: SAMPLE_PHOTOS.filter((p) => p.guest === name).length })),
+    albums,
+    uploaders: [...new Set(photos.map((p) => p.guest))].sort().map((name) => ({ name, count: photos.filter((p) => p.guest === name).length })),
     eventDate: "Sample event",
-    welcome: { note: SAMPLE_NOTE, signature: null, cover: null },
+    welcome: { note: kind === "wedding" ? SAMPLE_NOTE : `${note} ${SAMPLE_LINE}`, signature: null, cover: null },
     viewOnly: false,
     shareable: false,
     hasHiddenPhotos: false,

@@ -1,38 +1,4 @@
-type SceneKind = "dusk" | "lights" | "sea" | "peaks" | "petals";
-export type SamplePhoto = {
-  id: string;
-  guest: string;
-  album: number | null;
-  likes: number;
-  starred: boolean;
-  scene: SceneKind;
-  colors: [string, string, string];
-  portrait: boolean;
-  people: number;
-  comments: { guest_name: string; body: string }[];
-};
-
-function sampleId(n: number): string {
-  return `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-}
-
-export const SAMPLE_PHOTOS: [SamplePhoto, ...SamplePhoto[]] = [
-  { id: sampleId(1), guest: "Priya", album: 1, likes: 12, starred: true, scene: "dusk", colors: ["#f6a35b", "#e0566b", "#3b1d4a"], portrait: false, people: 2, comments: [{ guest_name: "Nana Rose", body: "My favourite of the whole day" }, { guest_name: "Leo", body: "Frame this one!" }] },
-  { id: sampleId(2), guest: "Sam", album: 2, likes: 8, starred: true, scene: "lights", colors: ["#1a1430", "#ffcf7a", "#ff8a5c"], portrait: false, people: 5, comments: [{ guest_name: "Jordan", body: "Best dance floor ever" }] },
-  { id: sampleId(3), guest: "Jordan", album: null, likes: 3, starred: false, scene: "sea", colors: ["#8fd3f4", "#2a7fb8", "#f1d9a7"], portrait: false, people: 0, comments: [] },
-  { id: sampleId(4), guest: "Nana Rose", album: 1, likes: 9, starred: false, scene: "petals", colors: ["#f7e4e8", "#e88aa0", "#ffffff"], portrait: true, people: 0, comments: [{ guest_name: "Priya", body: "So pretty" }] },
-  { id: sampleId(5), guest: "Leo", album: null, likes: 2, starred: false, scene: "peaks", colors: ["#bcd7f2", "#4f6d8f", "#ffffff"], portrait: true, people: 0, comments: [] },
-  { id: sampleId(6), guest: "Priya", album: 2, likes: 5, starred: false, scene: "lights", colors: ["#0f1a2e", "#9fd8ff", "#ffe9a8"], portrait: true, people: 3, comments: [] },
-  { id: sampleId(7), guest: "Ana", album: null, likes: 1, starred: false, scene: "dusk", colors: ["#ffd9a0", "#f08a4b", "#2e4a3a"], portrait: false, people: 0, comments: [] },
-  { id: sampleId(8), guest: "Sam", album: 1, likes: 4, starred: false, scene: "petals", colors: ["#e9f1e4", "#9cc59a", "#fdf3c4"], portrait: false, people: 0, comments: [] },
-  { id: sampleId(9), guest: "Jordan", album: null, likes: 6, starred: true, scene: "sea", colors: ["#ffb38a", "#5a4a8a", "#d9b48f"], portrait: false, people: 2, comments: [{ guest_name: "Ana", body: "That sky!" }] },
-  { id: sampleId(10), guest: "Leo", album: 2, likes: 2, starred: false, scene: "lights", colors: ["#20112a", "#ff9ecf", "#ffd27a"], portrait: false, people: 4, comments: [] },
-  { id: sampleId(11), guest: "Nana Rose", album: 1, likes: 7, starred: false, scene: "dusk", colors: ["#fbc2a4", "#c45d7c", "#2a2340"], portrait: true, people: 2, comments: [] },
-  { id: sampleId(12), guest: "Ana", album: null, likes: 0, starred: false, scene: "peaks", colors: ["#ffcfa8", "#7a5c7e", "#fff4e6"], portrait: false, people: 0, comments: [] },
-  { id: sampleId(13), guest: "Priya", album: 2, likes: 3, starred: false, scene: "petals", colors: ["#fff1d6", "#f4b942", "#e85d4a"], portrait: true, people: 0, comments: [] },
-  { id: sampleId(14), guest: "Sam", album: null, likes: 1, starred: false, scene: "sea", colors: ["#cbe9f7", "#3e9cc4", "#efe1c0"], portrait: true, people: 1, comments: [] },
-  { id: sampleId(15), guest: "Jordan", album: 2, likes: 10, starred: false, scene: "lights", colors: ["#1c1020", "#ffb45c", "#fff0c2"], portrait: false, people: 6, comments: [{ guest_name: "Sam", body: "Who taught Theo to dance?" }, { guest_name: "Priya", body: "Nobody, clearly" }] },
-];
+import type { SamplePhoto } from "./sample-kinds";
 
 function seeded(seed: number): () => number {
   let state = seed;
@@ -91,6 +57,56 @@ function scene(photo: SamplePhoto, width: number, height: number): string {
     const peak = (x: number, top: number, span: number, fill: string) =>
       `<path d="M${x - span} ${height}L${x} ${top}L${x + span} ${height}Z" fill="${fill}"/><path d="M${x - span * 0.22} ${top + (height - top) * 0.22}L${x} ${top}L${x + span * 0.22} ${top + (height - top) * 0.22}L${x + span * 0.08} ${top + (height - top) * 0.18}L${x - span * 0.06} ${top + (height - top) * 0.25}Z" fill="${c}"/>`;
     return sky + peak(width * 0.3, height * 0.32, width * 0.5, b) + peak(width * 0.75, height * 0.42, width * 0.45, b) + `<rect y="${height * 0.86}" width="${width}" height="${height * 0.14}" fill="#2f3b33"/>`;
+  }
+  if (photo.scene === "balloons") {
+    const balloon = (i: number) => {
+      const x = width * (0.1 + (0.8 * (i + 0.5)) / 9) + (random() - 0.5) * width * 0.08;
+      const y = height * (0.14 + random() * 0.42);
+      const radius = width * (0.05 + random() * 0.035);
+      const string = `<path d="M${x} ${y + radius * 1.2}Q${x + radius} ${height * 0.8} ${width * 0.5} ${height * 1.02}" fill="none" stroke="#ffffff" stroke-width="3" opacity="0.6"/>`;
+      const body = `<ellipse cx="${x}" cy="${y}" rx="${radius}" ry="${radius * 1.2}" fill="${[b, c, "#ffffff"][i % 3]}"/><ellipse cx="${x - radius * 0.35}" cy="${y - radius * 0.45}" rx="${radius * 0.16}" ry="${radius * 0.3}" fill="#ffffff" opacity="0.5"/>`;
+      return { string, body };
+    };
+    const balloons = Array.from({ length: 9 }, (_, i) => balloon(i));
+    const people = crowd(photo.people, width, height, "#2b2430", random);
+    return `${backdrop(a, "#ffffff", width / 90)}${balloons.map((each) => each.string).join("")}${balloons.map((each) => each.body).join("")}${people}`;
+  }
+  if (photo.scene === "candles") {
+    const top = height * 0.58;
+    const left = width * 0.22;
+    const cakeWidth = width * 0.56;
+    const cake = `<rect x="${left}" y="${top}" width="${cakeWidth}" height="${height * 0.3}" rx="18" fill="${b}"/><rect x="${left}" y="${top + height * 0.13}" width="${cakeWidth}" height="${height * 0.03}" fill="#ffffff" opacity="0.7"/><ellipse cx="${width / 2}" cy="${height * 0.89}" rx="${width * 0.36}" ry="${height * 0.025}" fill="#ffffff" opacity="0.5"/>`;
+    const candles = Array.from({ length: 7 }, (_, i) => {
+      const x = left + (cakeWidth * (i + 0.5)) / 7;
+      return `<circle cx="${x}" cy="${top - height * 0.13}" r="${width * 0.06}" fill="${c}" opacity="0.35" filter="url(#f)"/><rect x="${x - 6}" y="${top - height * 0.1}" width="12" height="${height * 0.1}" fill="#ffffff"/><ellipse cx="${x}" cy="${top - height * 0.13}" rx="9" ry="${height * 0.025}" fill="${c}"/>`;
+    }).join("");
+    return `${backdrop(a, "#000000", width / 40)}${crowd(photo.people, width, height * 0.66, "#0b0709", random)}${candles}${cake}`;
+  }
+  if (photo.scene === "rooftops") {
+    const sun = `<circle cx="${width * 0.74}" cy="${height * 0.24}" r="${width * 0.07}" fill="#fff6dc" opacity="0.9"/>`;
+    const row = (level: number, size: number, opacity: number) =>
+      Array.from({ length: Math.ceil(width / size) + 1 }, (_, i) => {
+        const x = i * size - size * random() * 0.3;
+        const y = height * level + (random() - 0.5) * height * 0.09;
+        const panes = [0.22, 0.6].map((at) => `<rect x="${x + size * at}" y="${y + size * 0.3}" width="${size * 0.16}" height="${size * 0.26}" fill="${b}" opacity="0.45"/>`).join("");
+        return `<g opacity="${opacity}"><rect x="${x}" y="${y}" width="${size}" height="${height}" fill="${c}"/><path d="M${x - size * 0.06} ${y + 2}L${x + size * 0.5} ${y - size * 0.32}L${x + size * 1.06} ${y + 2}Z" fill="${b}"/>${panes}</g>`;
+      }).join("");
+    return `${backdrop(a, "#ffffff", width / 90)}${sun}${row(0.5, width * 0.12, 0.55)}${row(0.64, width * 0.16, 0.8)}${row(0.8, width * 0.22, 1)}`;
+  }
+  if (photo.scene === "bunting") {
+    const line = (y: number) => {
+      const dip = height * 0.1;
+      const flags = Array.from({ length: 11 }, (_, i) => {
+        const t = (i + 0.5) / 11;
+        const x = width * t;
+        const top = y + 4 * dip * t * (1 - t);
+        const half = width * 0.032;
+        return `<path d="M${x - half} ${top}H${x + half}L${x} ${top + half * 2.2}Z" fill="${[c, "#ffffff", b][i % 3]}"/>`;
+      }).join("");
+      return `<path d="M0 ${y}Q${width / 2} ${y + 2 * dip} ${width} ${y}" fill="none" stroke="#ffffff" stroke-width="4"/>${flags}`;
+    };
+    const lawn = `<path d="M0 ${height * 0.68}Q${width * 0.5} ${height * 0.62} ${width} ${height * 0.7}V${height}H0Z" fill="${b}"/>`;
+    return `${backdrop(a, "#ffffff", width / 90)}${lawn}${line(height * 0.1)}${line(height * 0.27)}${crowd(photo.people, width, height, "#2f3a33", random)}`;
   }
   const petals: string[] = [];
   for (let i = 0; i < 38; i++) {

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { landingPage } from "../src/pages/landing";
+import { HERO_LEAD, HERO_TITLE } from "../src/pages/landing-copy";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
-describe("landing hero in Studio", () => {
+describe("landing hero", () => {
   it("names the site with the wordmark instead of a bold app name", () => {
     const page = landingPage(false);
     const brand = page.slice(page.indexOf('<div class="brand">'), page.indexOf('<div class="hero-text">'));
@@ -12,8 +13,8 @@ describe("landing hero in Studio", () => {
   });
 
   it("puts the hero on the ground with no band fill or border, and the page's side margins", () => {
-    expect(LANDING_CSS).toContain(".landing .band { padding: env(safe-area-inset-top) var(--pad) 48px; background: var(--bg); color: var(--fg); border-bottom: 0; }");
-    expect(LANDING_CSS).toContain(".landing .hero { --pad: 80px; }");
+    expect(LANDING_CSS).toContain(".landing .band { padding: env(safe-area-inset-top) var(--pad) 0; background: var(--bg); color: var(--fg); border-bottom: 0; }");
+    expect(LANDING_CSS).toContain(".landing .hero { --pad: max(80px, calc((100vw - 1280px) / 2));");
     expect(LANDING_CSS).toContain("@media (max-width: 1199px) { .landing .hero { --pad: 48px; } }");
     expect(LANDING_CSS).toContain("@media (max-width: 719px) { .landing .hero { --pad: 20px; } }");
   });
@@ -26,31 +27,47 @@ describe("landing hero in Studio", () => {
   });
 
   it("sets the headline in Display type and the lede in Lead type", () => {
-    expect(LANDING_CSS).toContain(".landing .band h1 { margin: var(--space-lg) 0 var(--space-md); color: var(--fg); font: 600 clamp(40px, 11vw, 46px)/0.95 var(--font); letter-spacing: -0.056em; text-transform: none; white-space: pre-line; text-wrap: balance;");
-    expect(LANDING_CSS).toContain("@media (min-width: 900px) { .landing .band h1 { font-size: clamp(42px, 5.83vw, 84px); line-height: 0.92; } }");
-    expect(LANDING_CSS).toContain(".landing .lead { margin: 0 0 var(--space-lg); max-width: 34rem; color: var(--muted); font: 400 17px/1.45 var(--font);");
-    expect(LANDING_CSS).toContain("@media (min-width: 900px) { .landing .lead { font-size: 18px; } }");
+    expect(LANDING_CSS).toContain(".landing .band h1 { margin: 12px 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line;");
+    expect(HERO_TITLE.split("\n")).toEqual(["Everyone’s photos.", "One link."]);
+    expect(LANDING_CSS).toContain(".landing .lead { margin: 0; max-width: 27rem; color: var(--muted); font: 400 18px/1.5 var(--font);");
+    expect(HERO_LEAD.match(/[.!?]/g)).toHaveLength(1);
   });
 
   it("makes the hero buttons large, primary and secondary, stacked on phones", () => {
-    expect(LANDING_CSS).toContain(".landing .band .ctas a.cta { min-height: 52px; padding: 0 24px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font);");
-    expect(LANDING_CSS).toContain(".landing .band .ctas a.cta.ghost { border-color: var(--hairline); background: var(--surface-2); color: var(--fg); }");
-    expect(LANDING_CSS).toContain(".landing .band .ctas { flex-direction: column; }");
-    expect(LANDING_CSS).toContain("@media (min-width: 600px) { .landing .band .ctas { flex-direction: row; } }");
-    expect(LANDING_CSS).toContain(".landing .band .ctas a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
+    expect(LANDING_CSS).toContain(".landing .hero .ctas a.cta { gap: 10px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font);");
+    expect(LANDING_CSS).toContain(".landing .hero .ctas a.cta.ghost { border-color: var(--hairline); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); }");
+    expect(LANDING_CSS).toContain(".landing .hero .ctas { flex-direction: column; }");
+    expect(LANDING_CSS).toContain("@media (min-width: 600px) { .landing .hero .ctas { flex-direction: row; } }");
+    expect(LANDING_CSS).toContain(".landing .hero .ctas a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
   });
 
-  it("draws the phone as a device frame with a dark bezel and Shadow 3", () => {
-    expect(LANDING_CSS).toContain(".phone { display: block; width: calc(15rem + 4px); border: 10px solid #1f1f1f; border-radius: 44px; background: #1f1f1f; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-3);");
-    expect(LANDING_CSS).toContain(".screen { position: relative; border-radius: 34px;");
-    expect(LANDING_CSS).toContain(".phone:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }");
+  it("draws each phone as a device frame with a thin dark bezel and Shadow 2", () => {
+    expect(LANDING_CSS).toContain(".landing .device { width: fit-content; padding: 10px; border-radius: 44px; background: #1f1f1f; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-2);");
+    expect(LANDING_CSS).toContain(".landing .screen { position: relative; overflow: hidden; border-radius: 34px;");
+    expect(LANDING_CSS).toContain(".landing .device-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }");
   });
 
-  it("gives the sample tabs the Studio tab look and the QR a white rounded tile", () => {
-    expect(LANDING_CSS).toContain(".hero-tabs button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font);");
-    expect(LANDING_CSS).toContain('.hero-tabs button[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }');
-    expect(LANDING_CSS).toContain(".scan-qr { flex: none; width: 6rem; line-height: 0; background: #fff; padding: 6px; border-radius: 12px; }");
-    expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 550 14px\/1\.4 var\(--font\);/);
+  it("makes the sample tabs a track with a raised key and the QR a white rounded tile", () => {
+    expect(LANDING_CSS).toContain(".hero-tabs label { position: relative; display: grid; place-items: center; min-height: 44px; margin: 0; border-radius: var(--radius-pill); color: var(--muted); font: 600 14px/1.2 var(--font);");
+    expect(LANDING_CSS).toContain(".hero-tabs .key { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / 4); border-radius: var(--radius-pill); background: var(--surface-3); box-shadow: var(--shadow-key); transition: transform var(--dur-base) var(--ease); }");
+    expect(LANDING_CSS).toContain(".scan-qr { flex: none; width: 5rem; line-height: 0; background: #fff; padding: 6px; border-radius: var(--radius-control);");
+    expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\);/);
+  });
+
+  it("keeps Create an event above the phones and Try a sample event after them, in reading order", () => {
+    const page = landingPage(false);
+    const order = ['class="hero-text"', "Create an event<svg", 'class="hero-tabs"', 'class="device phone"', "Try a sample event</a>", "<main>"].map((part) => page.indexOf(part));
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(page).toContain('".landing :is(.band, .hero-create, .closing)"');
+  });
+
+  it("animates nothing but transform and opacity", () => {
+    const hero = LANDING_CSS.slice(LANDING_CSS.indexOf(".landing .hero {"), LANDING_CSS.indexOf(".landing ::selection"));
+    const keyframes = [...hero.matchAll(/@keyframes [\w-]+ \{ from \{ ([^}]*) \} \}/g)].map((match) => match[1]!);
+    expect(keyframes).toEqual(["opacity: 0; transform: translateY(16px) scale(0.94);", "opacity: 0;", "opacity: 0; transform: scale(0.88);", "opacity: 0.9;"]);
+    const moving = [...hero.matchAll(/transition: ([^;]+);/g)].flatMap((match) => match[1]!.replace(/\([^)]*\)/g, "").split(",").map((part) => part.trim().split(" ")[0]!));
+    expect(new Set(moving)).toEqual(new Set(["none", "opacity", "transform", "visibility"]));
   });
 
   it("tints selected text with the safelight", () => {

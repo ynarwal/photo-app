@@ -36,6 +36,7 @@ import {
   withSecurityHeaders,
 } from "./core/html";
 import { passwordForm, refusedOrNotFound } from "./core/access";
+import { parseSampleKind } from "./features/demo";
 import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
 import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
@@ -161,7 +162,7 @@ app.get("/sitemap.xml", (c) => {
 });
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
-app.all("/", async (c) => html(landingPage((await sessionEmail(c.req.raw, c.env)) !== null, new URL(c.req.url).origin)));
+app.all("/", async (c) => html(landingPage((await sessionEmail(c.req.raw, c.env)) !== null, new URL(c.req.url).origin, parseSampleKind(c.req.query("for")))));
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }

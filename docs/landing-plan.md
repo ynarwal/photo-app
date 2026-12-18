@@ -17,6 +17,10 @@ The landing page stops describing the app and lets people use it. A visitor play
 
 The chosen kind of event stays chosen all the way down, so a trip never turns back into a wedding.
 
+The chosen kind is in three places. The address has it as `?for=trip`, so a link opens on a trip even with scripts off. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, note, challenges and photos as JSON.
+
+When the visitor changes it, `document` gets a `landing:kind` event, after `data-kind` is already the new kind. The event carries nothing itself, so read the attribute. Any script on the page can follow the choice with those three. Scripts inside `src/features/demo/client/` use `chosenSample()` and `onKindChange(show)` from `dom/landing-kind.ts` there, which do it for them. On the server, `landingPage` gets the kind, and each section starts from `landingSample(kind)` in `src/pages/landing-hero.ts`, so nothing changes when the script loads. Links that start with `/demo` follow the choice by themselves.
+
 ## Limits
 
 - Under 500 words before the questions.
@@ -28,3 +32,15 @@ The chosen kind of event stays chosen all the way down, so a trip never turns ba
 ## Photos
 
 Today's sample photos are drawings, which is the main reason the page looks plain. Each kind of event needs about eight real photos that we have the right to use. The demos are built to take them, and drawings stand in until then.
+
+To replace the drawings, make a folder with one folder in it per kind of event: `wedding`, `birthday`, `trip` and `work`. Name the photos in each `01.jpg`, `02.jpg` and so on, then run `node scripts/upload-demo-photos.ts <folder>`. The wedding takes 15 photos (`01.jpg` to `15.jpg`) and the others take 8 each (`01.jpg` to `08.jpg`). A kind with no folder keeps its drawings, so they can be done one at a time.
+
+Use JPEGs at least 1600px on the long side and under 25 MB. Phones show them cropped square, so keep the subject in the middle. On a Mac the script makes the other sizes: 400px on the long side for the grid and 1600px for the full screen. To crop those by hand, put `01-thumb.jpg` and `01-display.jpg` next to `01.jpg`.
+
+The sample comments talk about the photos, so match these scenes:
+
+- **Birthday:** 1 a cake with candles, 2 balloons, 3 people in the garden, 4 the dance floor, 5 two people at sunset, 6 confetti, 7 people with balloons, 8 another cake, cut close.
+- **Trip:** 1 windows over the rooftops, 2 a cold swim, 3 rooftops in the evening, 4 two people at a viewpoint at sunset, 5 rooftops by day, 6 dinner outside at night, 7 one person by the sea, 8 a hill.
+- **Work:** 1 people on a raft, 2 people at the barbecue, 3 a hill walk, 4 the quiz, 5 two people by the water at sunset, 6 wildflowers, 7 a group on the grass, 8 a cake with candles.
+
+The script saves each photo in the photo bucket as `demo/<id>/original`, `demo/<id>/display` and `demo/<id>/thumb`. The ids are in `src/features/demo/sample-kinds.ts`.

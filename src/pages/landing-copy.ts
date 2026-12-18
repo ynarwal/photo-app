@@ -1,6 +1,6 @@
 export const HERO_TITLE = "Everyone’s photos.\nOne link.";
 
-export const HERO_LEAD = "Guests scan a QR code and add the photos they took from their phone. Nothing to install. Free for small events, pay once for bigger ones.";
+export const HERO_LEAD = "Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.";
 
 export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 

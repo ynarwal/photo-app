@@ -3,19 +3,14 @@
 // Uploads real photographs for the sample event and landing page to demo/<sample id>/ in R2.
 // Only use photos you have the right to publish: your own, or CC0.
 //
-// The folder holds JPEGs sorted by name, matching the order of SAMPLE_PHOTOS in src/demo-photos.tsx.
-// Either provide 01.jpg, 02.jpg, ... and the script makes the sizes with macOS's `sips`,
-// or provide pre-sized 01-thumb.jpg and 01-display.jpg next to 01.jpg.
+// The folder has one folder per kind of event (wedding, birthday, trip, work), each holding 01.jpg, 02.jpg, ...
+// in the order of that kind's photos in src/features/demo/sample-kinds.ts. Kinds without a folder are skipped.
+// The script makes the sizes with macOS's `sips`, or uses 01-thumb.jpg and 01-display.jpg when they are there.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
-// Node can't load .tsx files, so read the ids out of the source.
-const DEMO_SOURCE = readFileSync(join(import.meta.dirname, "../src/demo-photos.tsx"), "utf8");
-const SAMPLE_PHOTOS = [...DEMO_SOURCE.matchAll(/^ {2}\{ id: sampleId\((\d+)\),/gm)].map((m) => ({
-  id: `00000000-0000-4000-8000-${m[1]!.padStart(12, "0")}`,
-}));
+import { SAMPLE_KINDS, SAMPLES } from "../src/features/demo/sample-kinds.ts";
 
 const THUMB_SIZE = 400;
 const DISPLAY_SIZE = 1600;
@@ -29,11 +24,22 @@ if (!folder || !existsSync(folder)) {
   process.exit(1);
 }
 
-const originals = readdirSync(folder)
-  .filter((name) => /\.jpe?g$/i.test(name) && !/-(thumb|display)\.jpe?g$/i.test(name))
-  .sort();
-if (originals.length !== SAMPLE_PHOTOS.length) {
-  console.error(`Expected ${SAMPLE_PHOTOS.length} JPEGs (one per sample photo), found ${originals.length}.`);
+function originalsIn(kindFolder: string): string[] {
+  return readdirSync(kindFolder)
+    .filter((name) => /\.jpe?g$/i.test(name) && !/-(thumb|display)\.jpe?g$/i.test(name))
+    .sort();
+}
+
+const uploads = SAMPLE_KINDS.map((kind) => ({ photos: SAMPLES[kind].photos, kindFolder: join(folder, kind) }))
+  .filter(({ kindFolder }) => existsSync(kindFolder))
+  .map((upload) => ({ ...upload, originals: originalsIn(upload.kindFolder) }));
+if (uploads.length === 0) {
+  console.error(`Expected a folder named ${SAMPLE_KINDS.join(", ")} in ${folder}.`);
+  process.exit(1);
+}
+for (const { photos, kindFolder, originals } of uploads) {
+  if (originals.length === photos.length) continue;
+  console.error(`Expected ${photos.length} JPEGs in ${kindFolder} (one per sample photo), found ${originals.length}.`);
   process.exit(1);
 }
 
@@ -48,16 +54,18 @@ function put(key: string, file: string): void {
 }
 
 const work = mkdtempSync(join(tmpdir(), "demo-photos-"));
-originals.forEach((name, i) => {
-  const id = SAMPLE_PHOTOS[i]!.id;
-  const original = join(folder, name);
-  const base = join(folder, name.replace(/\.jpe?g$/i, ""));
-  const preThumb = `${base}-thumb.jpg`;
-  const preDisplay = `${base}-display.jpg`;
-  const thumb = existsSync(preThumb) ? preThumb : resized(original, THUMB_SIZE, join(work, `${i}-thumb.jpg`));
-  const display = existsSync(preDisplay) ? preDisplay : resized(original, DISPLAY_SIZE, join(work, `${i}-display.jpg`));
-  put(`demo/${id}/thumb`, thumb);
-  put(`demo/${id}/display`, display);
-  put(`demo/${id}/original`, original);
-  console.log(`Uploaded ${name} as demo/${id}`);
-});
+for (const { photos, kindFolder, originals } of uploads) {
+  originals.forEach((name, i) => {
+    const id = photos[i]!.id;
+    const original = join(kindFolder, name);
+    const base = join(kindFolder, name.replace(/\.jpe?g$/i, ""));
+    const preThumb = `${base}-thumb.jpg`;
+    const preDisplay = `${base}-display.jpg`;
+    const thumb = existsSync(preThumb) ? preThumb : resized(original, THUMB_SIZE, join(work, `${id}-thumb.jpg`));
+    const display = existsSync(preDisplay) ? preDisplay : resized(original, DISPLAY_SIZE, join(work, `${id}-display.jpg`));
+    put(`demo/${id}/thumb`, thumb);
+    put(`demo/${id}/display`, display);
+    put(`demo/${id}/original`, original);
+    console.log(`Uploaded ${original} as demo/${id}`);
+  });
+}

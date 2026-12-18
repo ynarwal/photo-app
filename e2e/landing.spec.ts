@@ -182,17 +182,18 @@ for (const width of [360, 1280]) {
     expect(box!.x).toBe(0);
     expect(box!.width).toBe(width);
     await expect(band.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
-    await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
-    await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
+    const hero = page.locator(".landing .hero");
+    await expect(hero.getByRole("link", { name: "Create an event" })).toBeVisible();
+    await expect(hero.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(band.getByText("Guests scan a QR code and add the photos they took from their phone. Nothing to install. Free for small events, pay once for bigger ones.")).toBeVisible();
+    await expect(band.getByText("Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
 }
 
-for (const [width, size] of [[360, 40], [1280, 74.624]]) {
-  test(`the headline is sentence-case Albert Sans at ${size}px at ${width}px wide`, async ({ page }) => {
+for (const [width, size] of [[360, 52], [1280, 79.36]]) {
+  test(`the headline is thin sentence-case Alumni Sans at ${size}px at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
@@ -200,10 +201,10 @@ for (const [width, size] of [[360, 40], [1280, 74.624]]) {
       const css = getComputedStyle(el);
       return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
     });
-    expect(style.family.replace(/"/g, "")).toMatch(/^Albert Sans/);
+    expect(style.family.replace(/"/g, "")).toMatch(/^Alumni Sans/);
     expect(style.size).toBe(`${size}px`);
     expect(style.transform).toBe("none");
-    expect(style.weight).toBe("600");
+    expect(style.weight).toBe("200");
   });
 }
 
@@ -252,11 +253,11 @@ test.describe("with reduced motion", () => {
   });
 });
 
-test("the phone frame holds the real band, tab row, grid and shutter and links to the demo", async ({ page }) => {
+test("the phone frame holds the real band, tab row, grid and a shutter that works", async ({ page }) => {
   await page.goto("/");
-  const phone = page.locator("a.phone");
-  await expect(phone).toHaveAttribute("href", "/demo");
-  await expect(phone.locator("header#top h1")).toHaveText("Maya & Theo’s wedding");
+  const phone = page.locator(".phone");
+  await expect(phone.getByRole("button", { name: "Add photos" })).toBeEnabled();
+  await expect(phone.locator("#top h1")).toHaveText("Maya & Theo’s wedding");
   await expect(phone.locator("#counter")).toBeVisible();
   await expect(phone.locator("#tabs .tab").first()).toHaveText("All photos");
   await expect(phone.locator("#grid figure").first()).toBeVisible();
@@ -267,18 +268,18 @@ test("the phone frame holds the real band, tab row, grid and shutter and links t
   expect(addBox.x + addBox.width).toBeLessThanOrEqual(phoneBox.x + phoneBox.width);
 });
 
-test("tabs under the phone switch the band between a wedding, a trip and a birthday", async ({ page }) => {
+test("the switcher above the phones changes the band between a wedding, a trip and a birthday", async ({ page }) => {
   await page.goto("/");
   const title = page.locator(".phone #top h1");
-  const wedding = page.getByRole("button", { name: "Wedding" });
-  await expect(wedding).toHaveAttribute("aria-pressed", "true");
+  const wedding = page.getByRole("radio", { name: "Wedding" });
+  await expect(wedding).toBeChecked();
   await expect(title).toHaveText("Maya & Theo’s wedding");
-  await page.getByRole("button", { name: "Trip" }).click();
+  await page.getByRole("radio", { name: "Trip" }).check();
   await expect(title).toHaveText("Lisbon trip");
-  await expect(page.getByRole("button", { name: "Trip" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Birthday" }).click();
+  await expect(page.getByRole("radio", { name: "Trip" })).toBeChecked();
+  await page.getByRole("radio", { name: "Birthday" }).check();
   await expect(title).toHaveText("Sam turns 30");
-  await wedding.click();
+  await wedding.check();
   await expect(title).toHaveText("Maya & Theo’s wedding");
 });
 

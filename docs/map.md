@@ -53,7 +53,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
-- `src/features/demo/sample-photos.tsx`: the drawn sample photos the demo event shows.
+- `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and a work do: names, notes, challenges, guests and photos.
+- `src/features/demo/client/hero-demo.ts`: makes the landing page's two phones work: the photo picker, and a photo arriving on both, and the change from one kind of event to another.
+- `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
+- `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, and the address that keeps it.
+- `src/features/demo/client/dom/landing-kind.ts`: the kind of event chosen on the landing page: read it, change it, or run something when it changes.
+- `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, and which of its photos are left to send.
+- `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
 - `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
@@ -201,8 +207,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 ## src/pages/
 
 - `src/pages/landing.ts`: the landing page.
+- `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the two phones that work.
 - `src/pages/landing-copy.ts`: the landing page's words.
-- `src/pages/landing-styles.ts`: the landing page's styles.
+- `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.
+- `src/pages/landing-styles.ts`: the styles of the rest of the landing page.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
 - `src/pages/styles.ts`: the shared rules for app pages.
 - `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
