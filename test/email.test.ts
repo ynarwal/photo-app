@@ -24,7 +24,7 @@ type Mail = { to: string; subject: string; text: string; html: string };
 const mockEmail = () => vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
 const mailAt = (spy: ReturnType<typeof mockEmail>, i = 0) => JSON.parse(String((spy.mock.calls[i]![1] as RequestInit).body)) as Mail;
 const hrefs = (html: string) => [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replaceAll("&amp;", "&"));
-const buttons = (html: string) => html.match(/border-radius:8px;background:/g) ?? [];
+const buttons = (html: string) => html.match(/border-radius:3px;background:#1b1b1b;/g) ?? [];
 
 async function makeEvent(opts: { createdAt?: number; expiresAt?: number; wrapper?: string } = {}) {
   const row = await env.DB.prepare(

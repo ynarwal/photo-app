@@ -64,9 +64,11 @@ figure { margin: 0; }
 img { max-width: 100%; }
 .wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }
 .wordmark .wm-dot { color: var(--gold); }
-body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-bottom: 16px; max-width: 24rem; text-align: center; }
-body.auth .wordmark { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-body.auth form { text-align: left; border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
+body.auth { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; min-height: 100dvh; padding-block: calc(80px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom)); max-width: 412px; }
+body.auth h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); text-wrap: balance; }
+@media (max-width: 599px) { body.auth h1 { font-size: 34px; } }
+body.auth > p:not(.wordmark) { margin: 0; color: var(--muted); font-size: 17px; text-wrap: pretty; }
+body.auth .wordmark { position: absolute; top: env(safe-area-inset-top); left: var(--space-md); display: flex; align-items: center; height: 56px; margin: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 button[aria-busy="true"] { cursor: progress; }
 button[aria-busy="true"] svg { display: none; }
@@ -193,14 +195,18 @@ body.host a.outline { color: var(--link); border-color: var(--wrapper-cobalt); }
 body.host button.danger { color: var(--danger-text); border-color: transparent; background: color-mix(in srgb, var(--danger-text) 12%, transparent); }
 body.host div.card, body.host form.card { background: var(--raised); border-color: var(--line); border-radius: var(--radius-control); }
 body.host .empty { margin-block: var(--space-xl); text-align: center; color: var(--muted); }
-body.host.auth { display: block; min-height: 100vh; min-height: 100dvh; padding-bottom: var(--space-lg); text-align: left; }
-body.host.auth > main { box-sizing: content-box; max-width: 380px; margin: 0 auto var(--space-lg); padding-inline: var(--space-md); }
-body.host.auth .appbar h1 { max-width: 380px; margin-inline: auto; width: 100%; }
-body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.45 var(--font); letter-spacing: normal; text-wrap: pretty; }
+body.host.auth { padding-block: calc(80px + env(safe-area-inset-top)) calc(80px + env(safe-area-inset-bottom)); }
+body.host.auth > main { box-sizing: content-box; max-width: 380px; width: calc(100% - 2 * var(--space-md)); margin: 0 auto; padding-inline: var(--space-md); }
+body.host.auth .appbar { position: static; display: block; width: 100%; max-width: 412px; margin: 0 auto; padding: 0 var(--space-md); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.host.auth .appbar h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); letter-spacing: normal; }
+@media (max-width: 599px) { body.host.auth .appbar h1 { font-size: 34px; } }
+body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.5 var(--font); letter-spacing: normal; text-wrap: pretty; }
 body.host.auth > main > p + p { margin-top: var(--space-lg); font: 400 15px/1.5 var(--font); }
-body.host.auth > main > form { border: 0; padding: 0; margin: var(--space-lg) 0 0; }
-body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-xl) 0 0; border-radius: 14px; font: 600 17px/1 var(--font); }
-body.host.auth > main a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+body.host.auth > main > form { margin: var(--space-xl) 0 0; }
+body.host.auth > main > form label { margin: 0; }
+body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }
+body.host.auth > main a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+@media (hover: hover) { body.host.auth > main a:hover { text-decoration-color: currentColor; } }
 dialog.sheet button.danger { background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); border-color: transparent; }
 dialog.sheet button.danger:active { background: color-mix(in srgb, var(--danger-text) 20%, transparent) }
 dialog.sheet .error { margin: var(--space-sm) 0; color: var(--danger-text); }
