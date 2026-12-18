@@ -3,7 +3,9 @@ import { routes } from "./routes";
 
 export { SAMPLE_KINDS, SAMPLE_PHOTOS, SAMPLES, parseSampleKind } from "./sample-kinds";
 export type { SampleKind, SamplePhoto } from "./sample-kinds";
-export { sampleEvent } from "./views";
+export { demoPath, sampleEvent } from "./views";
+export { dealPhotos } from "./landing-sample";
+export type { LandingSample, LandingSamples } from "./landing-sample";
 
 export const demo: Feature = {
   name: "demo",

@@ -48,8 +48,8 @@ describe("landing hero", () => {
   });
 
   it("makes the sample tabs a track with a raised key and the QR a white rounded tile", () => {
-    expect(LANDING_CSS).toContain(".hero-tabs button { min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 14px/1.2 var(--font);");
-    expect(LANDING_CSS).toContain('.hero-tabs button[aria-pressed="true"] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }');
+    expect(LANDING_CSS).toContain(".hero-tabs label { position: relative; display: grid; place-items: center; min-height: 44px; margin: 0; border-radius: var(--radius-pill); color: var(--muted); font: 600 14px/1.2 var(--font);");
+    expect(LANDING_CSS).toContain(".hero-tabs .key { position: absolute; inset: 3px auto 3px 3px; width: calc((100% - 6px) / 4); border-radius: var(--radius-pill); background: var(--surface-3); box-shadow: var(--shadow-key); transition: transform var(--dur-base) var(--ease); }");
     expect(LANDING_CSS).toContain(".scan-qr { flex: none; width: 5rem; line-height: 0; background: #fff; padding: 6px; border-radius: var(--radius-control);");
     expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\);/);
   });
@@ -65,7 +65,7 @@ describe("landing hero", () => {
   it("animates nothing but transform and opacity", () => {
     const hero = LANDING_CSS.slice(LANDING_CSS.indexOf(".landing .hero {"), LANDING_CSS.indexOf(".landing ::selection"));
     const keyframes = [...hero.matchAll(/@keyframes [\w-]+ \{ from \{ ([^}]*) \} \}/g)].map((match) => match[1]!);
-    expect(keyframes).toEqual(["opacity: 0; transform: scale(0.88);", "opacity: 0.9;"]);
+    expect(keyframes).toEqual(["opacity: 0; transform: translateY(16px) scale(0.94);", "opacity: 0;", "opacity: 0; transform: scale(0.88);", "opacity: 0.9;"]);
     const moving = [...hero.matchAll(/transition: ([^;]+);/g)].flatMap((match) => match[1]!.replace(/\([^)]*\)/g, "").split(",").map((part) => part.trim().split(" ")[0]!));
     expect(new Set(moving)).toEqual(new Set(["none", "opacity", "transform", "visibility"]));
   });

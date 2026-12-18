@@ -1,5 +1,5 @@
 import { PRICE_LIST } from "../features/plans";
-import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
+import { SAMPLE_PHOTOS, sampleEvent, type SampleKind } from "../features/demo";
 import { SHARE_ORIGIN, escapeHtml, formatEventDate, previewTags, qrSvg, trusted, wordmark } from "../core/html";
 import { ARROW_ICON, DOWNLOAD_ICON } from "../icons";
 import {
@@ -24,7 +24,7 @@ import {
   TILES,
   TILES_TITLE,
 } from "./landing-copy";
-import { HERO_SCRIPTS, heroSection } from "./landing-hero";
+import { heroScripts, heroSection } from "./landing-hero";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 
@@ -90,7 +90,7 @@ function items(list: string[]): string {
   return list.map((text) => `<li>${text}</li>`).join("");
 }
 
-export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
+export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: SampleKind = "wedding"): string {
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
   const ctaLabel = isHost ? "Your events" : "Create an event";
@@ -161,8 +161,8 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
 ${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
 ${stylesheetLink()}
 </head>
-<body class="landing">
-${heroSection(ctaHref, ctaLabel, bandLabel)}
+<body class="landing" data-kind="${kind}">
+${heroSection(kind, ctaHref, ctaLabel, bandLabel)}
 <main>
 ${splitSections}
 <section class="tiles" aria-labelledby="tiles-title">
@@ -191,7 +191,7 @@ ${questions}
 </main>
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
 <footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
-${HERO_SCRIPTS}
+${heroScripts()}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}

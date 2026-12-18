@@ -73,6 +73,7 @@
         "rule": "border-accent-on-rounded",
         "value": "*",
         "files": [
+          "src/pages/landing-hero-styles.ts",
           "src/pages/landing-styles.ts"
         ],
         "createdAt": "2026-12-17T23:46:43.266Z",

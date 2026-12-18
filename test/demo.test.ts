@@ -124,7 +124,7 @@ describe("the landing page", () => {
     const page = await (await get("/")).text();
     expect(page).toContain('<a class="cta ghost" href="/demo">Try a sample event</a>');
     expect(page).toContain('<noscript><a class="device-link" href="/demo" aria-label="Open the sample event"></a></noscript>');
-    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(2 * 11);
+    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(2 * 12);
   });
 
   it("fades sections in only through a script that skips reduced motion", async () => {

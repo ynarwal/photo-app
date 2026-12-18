@@ -16,6 +16,10 @@ export function sampleToken(kind: SampleKind): string {
   return kind === "wedding" ? DEMO_TOKEN : `${DEMO_TOKEN}/${kind}`;
 }
 
+export function demoPath(kind: SampleKind): string {
+  return kind === "wedding" ? "/demo" : `/demo?kind=${kind}`;
+}
+
 export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): EventRow {
   const { name, daysAgo, wrapper } = SAMPLES[kind];
   return {

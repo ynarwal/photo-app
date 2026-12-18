@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv, EventPageParts } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
-import { SHARE_ORIGIN, notFound } from "../../core/html";
+import { SHARE_ORIGIN, notFound, qrSvg } from "../../core/html";
 import { SORTS, partsCss } from "../event-page";
 import { COMMENT_MAX } from "../photo-actions";
 import { slideshowDocument } from "../slideshow";
@@ -9,7 +9,7 @@ import { zipStream } from "../../core/zip";
 import { findUploadedSample, type PhotoKind } from "./queries";
 import { SAMPLES, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
 import { samplePhotoSvg } from "./sample-photos";
-import { DEMO_GUEST, demoDocument, sampleToken } from "./views";
+import { DEMO_GUEST, demoDocument, demoPath, sampleToken } from "./views";
 
 const DEMO_PATH_PREFIX = "/e/demo";
 const KIND_PATTERN = /^\/(birthday|trip|work)(?=\/)/;
@@ -77,10 +77,6 @@ async function postedComment(request: Request): Promise<string | null> {
   return fits ? body : null;
 }
 
-function demoPath(kind: SampleKind): string {
-  return kind === "wedding" ? "/demo" : `/demo?kind=${kind}`;
-}
-
 function sampleSlideshow(kind: SampleKind): Promise<Response> {
   return slideshowDocument({
     name: SAMPLES[kind].name,
@@ -101,6 +97,7 @@ async function demoRoute(request: Request, env: Env): Promise<Response> {
   const method = request.method;
   if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: demoPath(kind) } });
   if (rest === "/slideshow" && method === "GET") return sampleSlideshow(kind);
+  if (rest === "/qr.svg" && method === "GET") return new Response(qrSvg(`${SHARE_ORIGIN}${demoPath(kind)}`), { headers: SVG_HEADERS });
   if (rest === "/photos.zip" && method === "GET") return zipResponse(kind, url.searchParams.get("ids"));
   const action = PHOTO_ACTION_PATTERN.exec(rest);
   const photo = photos.find((p) => p.id === action?.[1]);

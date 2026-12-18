@@ -1,11 +1,8 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, qrSvg, trusted, wordmark } from "../core/html";
-import { SAMPLES, sampleEvent, type SampleKind, type SamplePhoto } from "../features/demo";
-import { ARROW_ICON, CLOSE_ICON, PLUS_ICON } from "../icons";
+import { SAMPLES, SAMPLE_KINDS, dealPhotos, demoPath, sampleEvent, type LandingSample, type LandingSamples, type SampleKind } from "../features/demo";
+import { ARROW_ICON, CAMERA_PLUS_ICON, CLOSE_ICON, PLUS_ICON } from "../icons";
 import { HERO_LEAD, HERO_TITLE } from "./landing-copy";
-
-const TAB_KINDS: SampleKind[] = ["wedding", "trip", "birthday"];
-const GRID_PHOTO_COUNT = 11;
 
 // Same steps as the real counter: 180ms each, at most 5, after a jump. It gives way to a photo that arrives meanwhile.
 const COUNTER_SCRIPT = `<script>${trusted(`
@@ -27,42 +24,37 @@ for (const counter of document.querySelectorAll(".device .counter")) {
 })();
 `)}</script>`;
 
-const TABS_SCRIPT = `<script>${trusted(`
-(() => {
-const tabs = document.querySelector(".hero-tabs");
-const pair = document.querySelector(".pair");
-tabs.hidden = false;
-tabs.addEventListener("click", (event) => {
-  const tab = event.target.closest("button");
-  if (!tab) return;
-  for (const other of tabs.children) other.setAttribute("aria-pressed", String(other === tab));
-  for (const name of pair.querySelectorAll(".top > :first-child")) name.textContent = tab.dataset.name;
-  for (const date of pair.querySelectorAll(".dateline")) date.textContent = tab.dataset.date;
-  for (const note of pair.querySelectorAll(".hello")) note.textContent = tab.dataset.note;
-});
-})();
-`)}</script>`;
+const SWITCHER_SCRIPT = `<script>${trusted(`document.querySelector(".hero-tabs").hidden = false;`)}</script>`;
 
-function tile(photo: SamplePhoto): string {
-  return `<figure><img class="thumb loaded" src="${thumbUrl(photo)}" alt=""></figure>`;
+export function landingSample(kind: SampleKind): LandingSample {
+  const { note, challenges, photos } = SAMPLES[kind];
+  const event = sampleEvent(kind);
+  const base = `/e/${event.share_token}`;
+  return {
+    kind,
+    name: event.name,
+    date: formatEventDate(event.event_date),
+    note,
+    challenges,
+    photos: photos.map(({ id, guest }) => ({ src: `${base}/photos/${id}`, guest })),
+    demo: demoPath(kind),
+    qr: `${base}/qr.svg`,
+  };
 }
 
-function thumbUrl(photo: SamplePhoto): string {
-  return `/e/demo/photos/${photo.id}/thumb`;
+function samplesData(): string {
+  const samples: LandingSamples = { wedding: landingSample("wedding"), birthday: landingSample("birthday"), trip: landingSample("trip"), work: landingSample("work") };
+  return `<template id="landing-samples">${escapeHtml(JSON.stringify(samples))}</template>`;
 }
 
-function heroTabs(): string {
-  const tabs = TAB_KINDS.map((kind, i) => {
-    const event = sampleEvent(kind);
-    const words = `data-name="${escapeHtml(event.name)}" data-date="${escapeHtml(formatEventDate(event.event_date))}" data-note="${escapeHtml(SAMPLES[kind].note)}"`;
-    return `<button type="button" aria-pressed="${i === 0}" ${words}>${SAMPLES[kind].label}</button>`;
-  });
-  return `<div class="hero-tabs" role="group" aria-label="Sample event" hidden>${tabs.join("")}</div>`;
+function switcher(chosen: SampleKind): string {
+  const choices = SAMPLE_KINDS.map((kind) => `<label><input type="radio" name="kind" value="${kind}" autocomplete="off"${kind === chosen ? " checked" : ""}><span>${SAMPLES[kind].label}</span></label>`);
+  return `<div class="hero-tabs" role="radiogroup" aria-label="Kind of event" hidden><span class="key"></span>${choices.join("")}</div>`;
 }
 
-function picker(choices: SamplePhoto[]): string {
-  const buttons = choices
-    .map((photo, i) => `<button type="button" data-src="${thumbUrl(photo)}" aria-label="Photo ${i + 1} of ${choices.length}"><img src="${thumbUrl(photo)}" alt=""></button>`)
+function picker(photos: LandingSample["photos"]): string {
+  const buttons = photos
+    .map(({ src }, i) => `<button type="button" data-src="${src}/thumb" aria-label="Photo ${i + 1} of ${photos.length}"><img src="${src}/thumb" alt=""></button>`)
     .join("");
   return `<div class="picker-scrim"></div>
 <div class="picker" id="hero-picker" role="dialog" aria-label="Pick a photo" inert>
@@ -80,26 +72,28 @@ type Page = { tag: "h1" | "b"; hook: (id: string) => string };
 const FRONT: Page = { tag: "h1", hook: (id) => ` id="${id}"` };
 const BACK: Page = { tag: "b", hook: () => "" };
 
-function guestPage({ tag, hook }: Page, photos: SamplePhoto[]): string {
-  const event = sampleEvent();
+function guestPage({ tag, hook }: Page, sample: LandingSample): string {
+  const { shown } = dealPhotos(sample.photos);
+  const tiles = shown.map(({ src }) => `<figure><img class="thumb loaded" src="${src}/thumb" alt=""></figure>`).join("");
+  const challenges = sample.challenges.map((prompt) => `<li>${CAMERA_PLUS_ICON}<b>${escapeHtml(prompt)}</b></li>`).join("");
   return `<div class="page" aria-hidden="true">
 <div${hook("top")} class="top">
-<${tag}>${escapeHtml(event.name)}</${tag}>
-<p${hook("dateline")} class="dateline">${formatEventDate(event.event_date)}</p>
+<${tag}>${escapeHtml(sample.name)}</${tag}>
+<p${hook("dateline")} class="dateline">${sample.date}</p>
 <span class="live-dot"></span>
-<span${hook("counter")} class="counter" role="img" aria-label="${photoCount(photos.length)}">${String(photos.length).padStart(3, "0")}</span>
+<span${hook("counter")} class="counter" role="img" aria-label="${photoCount(shown.length)}">${String(shown.length).padStart(3, "0")}</span>
 <span class="count-word">photos</span>
 </div>
+<div class="challenges"><p>Photo challenges</p><ul>${challenges}</ul></div>
 <div${hook("tabs")} class="track"><span class="tab" aria-pressed="true">All photos</span><span class="tab" aria-pressed="false">Mine</span><span class="tab" aria-pressed="false">Highlights</span></div>
-<p class="hello">${escapeHtml(SAMPLES.wedding.note)}</p>
-<div${hook("grid")} class="photos">${photos.map(tile).join("")}</div>
+<p class="hello">${escapeHtml(sample.note)}</p>
+<div${hook("grid")} class="photos">${tiles}</div>
 </div>`;
 }
 
-export function heroSection(ctaHref: string, ctaLabel: string, bandLabel: string): string {
-  const [first, second, third, next, ...rest] = SAMPLES.wedding.photos;
-  const choices = [first, second, third].filter((photo) => photo !== undefined);
-  const photos = rest.slice(0, GRID_PHOTO_COUNT);
+export function heroSection(kind: SampleKind, ctaHref: string, ctaLabel: string, bandLabel: string): string {
+  const sample = landingSample(kind);
+  const owner = `${escapeHtml(sample.photos[0]?.guest ?? "")}’s phone`;
   return `<div class="hero">
 <header class="band">
 <div class="brand">${wordmark()}<a href="${ctaHref}">${bandLabel}</a></div>
@@ -110,28 +104,29 @@ export function heroSection(ctaHref: string, ctaLabel: string, bandLabel: string
 </header>
 <div class="ctas hero-create"><a class="cta" href="${ctaHref}">${ctaLabel}${ARROW_ICON}</a></div>
 <div class="hero-phone">
-${heroTabs()}
-<div class="pair" data-next="${next ? thumbUrl(next) : ""}">
+${switcher(kind)}
+<div class="pair">
 <div class="device back" aria-hidden="true"><div class="screen"><div class="frame">
-${guestPage(BACK, photos)}
+${guestPage(BACK, sample)}
 <div class="bar"><span class="shutter">${PLUS_ICON}</span></div>
 </div></div></div>
-<div class="device phone" role="group" aria-label="Priya’s phone"><div class="screen"><div class="frame">
-${guestPage(FRONT, photos)}
+<div class="device phone" role="group" aria-label="${owner}"><div class="screen"><div class="frame">
+${guestPage(FRONT, sample)}
 <p class="tap-hint" aria-hidden="true" hidden>Tap to add a photo</p>
 <div id="bar" class="bar"><button type="button" id="add" class="shutter" aria-label="Add photos" aria-expanded="false" aria-controls="hero-picker">${PLUS_ICON}</button></div>
-${picker(choices)}
-</div></div><noscript><a class="device-link" href="/demo" aria-label="Open the sample event"></a></noscript></div>
-<p class="owner">Priya’s phone</p>
+${picker(dealPhotos(sample.photos).toSend)}
+</div></div><noscript><a class="device-link" href="${sample.demo}" aria-label="Open the sample event"></a></noscript></div>
+<p class="owner">${owner}</p>
 <p class="owner back-owner">Everyone else’s</p>
 </div>
 <p id="hero-news" role="status"></p>
 </div>
-<div class="ctas hero-try"><a class="cta ghost" href="/demo">Try a sample event</a></div>
-<a class="scan" href="/demo"><span class="scan-qr">${qrSvg(`${SHARE_ORIGIN}/demo`)}</span><span>Scan to try it on your phone</span></a>
+<div class="ctas hero-try"><a class="cta ghost" href="${sample.demo}">Try a sample event</a></div>
+<a class="scan" href="${sample.demo}"><span class="scan-qr">${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</span><span>Scan to try it on your phone</span></a>
 </div>`;
 }
 
-export const HERO_SCRIPTS = `${COUNTER_SCRIPT}
-${TABS_SCRIPT}
+export const heroScripts = () => `${COUNTER_SCRIPT}
+${SWITCHER_SCRIPT}
+${samplesData()}
 <script type="module" src="${clientScriptUrl("hero-demo")}"></script>`;

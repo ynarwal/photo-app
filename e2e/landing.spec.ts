@@ -268,18 +268,18 @@ test("the phone frame holds the real band, tab row, grid and a shutter that work
   expect(addBox.x + addBox.width).toBeLessThanOrEqual(phoneBox.x + phoneBox.width);
 });
 
-test("tabs under the phone switch the band between a wedding, a trip and a birthday", async ({ page }) => {
+test("the switcher above the phones changes the band between a wedding, a trip and a birthday", async ({ page }) => {
   await page.goto("/");
   const title = page.locator(".phone #top h1");
-  const wedding = page.getByRole("button", { name: "Wedding" });
-  await expect(wedding).toHaveAttribute("aria-pressed", "true");
+  const wedding = page.getByRole("radio", { name: "Wedding" });
+  await expect(wedding).toBeChecked();
   await expect(title).toHaveText("Maya & Theo’s wedding");
-  await page.getByRole("button", { name: "Trip" }).click();
+  await page.getByRole("radio", { name: "Trip" }).check();
   await expect(title).toHaveText("Lisbon trip");
-  await expect(page.getByRole("button", { name: "Trip" })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Birthday" }).click();
+  await expect(page.getByRole("radio", { name: "Trip" })).toBeChecked();
+  await page.getByRole("radio", { name: "Birthday" }).check();
   await expect(title).toHaveText("Sam turns 30");
-  await wedding.click();
+  await wedding.check();
   await expect(title).toHaveText("Maya & Theo’s wedding");
 });
 

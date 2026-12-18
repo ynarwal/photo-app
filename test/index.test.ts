@@ -6,7 +6,7 @@ import { wordmark } from "../src/core/html";
 describe("home page", () => {
   it("draws the phone preview with a band, counter, tile grid and shutter, right after the hero", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
-    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(2 * 11);
+    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]+\/thumb" alt="">/g)]).toHaveLength(2 * 12);
     expect(page).toContain('<a class="device-link" href="/demo" aria-label="Open the sample event">');
     expect(page).toContain('<div id="top" class="top">');
     expect(page).toContain('<span id="counter"');

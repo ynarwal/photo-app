@@ -49,13 +49,12 @@ describe("the two phones before any script runs", () => {
   it("shows the same photos and count on both, with room for the ones to send", () => {
     const tiles = (html: string) => [...html.matchAll(/<figure><img class="thumb loaded" src="([^"]+)"/g)].map((match) => match[1]!);
     const front = tiles(phone(page, "phone"));
-    expect(front).toHaveLength(11);
+    expect(front).toHaveLength(12);
     expect(tiles(phone(page, "back"))).toEqual(front);
-    expect([...page.matchAll(/aria-label="11 photos">011</g)]).toHaveLength(2);
+    expect([...page.matchAll(/aria-label="12 photos">012</g)]).toHaveLength(2);
     const toSend = [...page.matchAll(/data-src="([^"]+)"/g)].map((match) => match[1]!);
-    const next = /data-next="([^"]+)"/.exec(page)![1]!;
     expect(toSend).toHaveLength(3);
-    expect([...toSend, next, ...front]).toEqual(SAMPLES.wedding.photos.map((photo) => `/e/demo/photos/${photo.id}/thumb`));
+    expect([...toSend, ...front]).toEqual(SAMPLES.wedding.photos.map((photo) => `/e/demo/photos/${photo.id}/thumb`));
   });
 
   it("repeats no id, and hides the pictures of phones from screen readers but not the button", () => {

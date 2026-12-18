@@ -17,6 +17,10 @@ The landing page stops describing the app and lets people use it. A visitor play
 
 The chosen kind of event stays chosen all the way down, so a trip never turns back into a wedding.
 
+The chosen kind is in three places. The address has it as `?for=trip`, so a link opens on a trip even with scripts off. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, note, challenges and photos as JSON.
+
+When the visitor changes it, `document` gets a `landing:kind` event, after `data-kind` is already the new kind. The event carries nothing itself, so read the attribute. Any script on the page can follow the choice with those three. Scripts inside `src/features/demo/client/` use `chosenSample()` and `onKindChange(show)` from `dom/landing-kind.ts` there, which do it for them. On the server, `landingPage` gets the kind, and each section starts from `landingSample(kind)` in `src/pages/landing-hero.ts`, so nothing changes when the script loads. Links that start with `/demo` follow the choice by themselves.
+
 ## Limits
 
 - Under 500 words before the questions.
