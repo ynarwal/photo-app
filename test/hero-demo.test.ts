@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FORMATIONS, SAMPLES, SAMPLE_KINDS, dealPhotos } from "../src/features/demo";
-import { TOUR_EVERY_MS, atRest, filledNews, frameCount, isMoving, isOnTable, liftedSize, shapeNews, slide, tourStops } from "../src/features/demo/client/_hero-demo";
+import { TOUR_EVERY_MS, atRest, filledNews, frameCount, isMoving, isOnTable, liftedSize, secondsSince, shapeNews, slide, tourStops } from "../src/features/demo/client/_hero-demo";
 import { landingPage } from "../src/pages/landing";
 
 const PLACE = { x: 10, y: 20, size: 12, turn: 0, squash: 1 };
@@ -28,6 +28,12 @@ describe("a photo sliding to its place", () => {
   it("doesn't jump after a long pause between frames", () => {
     const to = { ...PLACE, x: 100 };
     expect(slide(atRest(PLACE), to, 30)).toEqual(slide(atRest(PLACE), to, 0.032));
+  });
+
+  it("counts no time, never less, for a frame that began before the click it draws", () => {
+    expect(secondsSince(1000, 1500)).toBe(0.5);
+    expect(secondsSince(1000, 1000)).toBe(0);
+    expect(secondsSince(1000, 984)).toBe(0);
   });
 
   it("grows as the pointer nears it, but stays where it is so it can be clicked", () => {

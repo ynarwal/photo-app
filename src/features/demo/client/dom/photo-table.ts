@@ -1,5 +1,5 @@
 import { AT_REST, TABLE, photoFor, type Formation, type Place } from "../../formations";
-import { SETTLE_SECONDS, atRest, isMoving, liftedSize, slide, type Moving, type Point } from "../_hero-demo";
+import { SETTLE_SECONDS, atRest, isMoving, liftedSize, secondsSince, slide, type Moving, type Point } from "../_hero-demo";
 import { find } from "./find";
 
 type Print = { element: HTMLElement; image: HTMLImageElement; src: string; index: number; delay: number; moving: Moving };
@@ -53,6 +53,7 @@ function addPrint(index: number, from: Place): Print {
   image.alt = "";
   edge.append(image);
   element.append(edge);
+  paint(element, from);
   gap.before(element);
   return adopt(element, index, from);
 }
@@ -70,8 +71,8 @@ function destination(print: Print, seconds: number): Place {
 }
 
 function drawFrame(now: number): void {
-  const frameSeconds = (now - lastFrameAt) / 1000;
-  const sinceArranged = (now - arrangedAt) / 1000;
+  const frameSeconds = secondsSince(lastFrameAt, now);
+  const sinceArranged = secondsSince(arrangedAt, now);
   const seconds = REDUCED_MOTION.matches ? AT_REST : Math.max(0, sinceArranged - SETTLE_SECONDS);
   lastFrameAt = now;
   const step = (from: Moving, to: Place) => (REDUCED_MOTION.matches ? atRest(to) : slide(from, to, frameSeconds));

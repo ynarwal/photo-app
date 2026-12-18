@@ -44,6 +44,11 @@ export function slide(photo: Moving, to: Place, frameSeconds: number): Moving {
   };
 }
 
+// A frame is stamped with when it began, which can be just before the click it draws.
+export function secondsSince(start: number, now: number): number {
+  return Math.max(0, (now - start) / 1000);
+}
+
 export function isMoving({ speed }: Moving): boolean {
   return Math.abs(speed.x) + Math.abs(speed.y) + Math.abs(speed.size) > STILL_BELOW;
 }
