@@ -149,6 +149,7 @@ function setState(item: Item, state: State): void {
   item.state = state;
   item.tile.dataset.state = state === "failed" || state === "retrying" ? state : "uploading";
   item.badge.setAttribute("aria-label", state === "failed" ? "Didn’t upload" : "Uploading");
+  unsentSheet.refresh(item);
 }
 
 function setProgress(item: Item, pct: number): void {
@@ -239,7 +240,6 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
     }, LIMIT_RETRY_MS);
   }
   if (!item.isReported) void reportFailure(item);
-  unsentSheet.refresh(item);
 }
 
 // A photo that starts again by itself counts once in the host's failed uploads, however often it fails.
