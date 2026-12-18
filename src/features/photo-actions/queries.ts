@@ -2,6 +2,7 @@ import type { AlbumsRow, CommentsRow, LikesRow, PhotosRow } from "../../core/db-
 import { PHOTO_TABLES } from "../../core/photos";
 import { SHARED_SQL } from "../../core/reveal";
 import type { ViewablePhoto } from "../photo-files";
+import { GUEST_LIMITS } from "../plans";
 
 export async function saveAlbum(env: Env, eventId: number, name: string): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
@@ -125,14 +126,47 @@ export async function dropUploaderClaim(env: Env, eventId: number, photoId: stri
   return dropped.meta.changes !== 0;
 }
 
+// A guest's own photo goes to another guest who added the same file, or is deleted when nobody else did. It is all one
+// batch, and every step needs the guest to still own the photo, so a second tap can't delete the next guest's photo.
+// The next guest is the one counted earliest, and the plan's limit decides whether their photo is held.
+// Claims don't record a name, so it comes from that guest's latest other photo, if they have one.
+export async function leaveOwnPhoto(env: Env, eventId: number, photoId: string, guestId: string): Promise<void> {
+  const handOver = env.DB.prepare(
+    `UPDATE photos SET guest_id = next.guest_id,
+        guest_name = COALESCE(
+          (SELECT other.guest_name FROM photos AS other WHERE other.event_id = ?2 AND other.guest_id = next.guest_id ORDER BY other.created_at DESC LIMIT 1),
+          'A guest'),
+        held = COALESCE(next.ahead >= (SELECT json_extract(?4, '$.' || plan) FROM events WHERE id = ?2), 0)
+      FROM (
+        SELECT claim.guest_id, (SELECT COUNT(*) FROM event_guests WHERE event_id = ?2 AND rowid < counted.rowid) AS ahead
+        FROM photo_uploaders AS claim LEFT JOIN event_guests AS counted ON counted.event_id = ?2 AND counted.guest_id = claim.guest_id
+        WHERE claim.photo_id = ?1 ORDER BY counted.rowid LIMIT 1
+      ) AS next
+      WHERE photos.id = ?1 AND photos.event_id = ?2 AND photos.guest_id = ?3`,
+  ).bind(photoId, eventId, guestId, JSON.stringify(GUEST_LIMITS));
+  const dropClaim = env.DB.prepare("DELETE FROM photo_uploaders WHERE photo_id = ?1 AND guest_id = (SELECT guest_id FROM photos WHERE id = ?1 AND event_id = ?2)").bind(photoId, eventId);
+  await runDelete(env, eventId, photoId, [handOver, dropClaim, ...deleteStatements(env, eventId, photoId, guestId)]);
+}
+
 export async function deletePhotoAndFiles(env: Env, eventId: number, photoId: string): Promise<boolean> {
+  return runDelete(env, eventId, photoId, deleteStatements(env, eventId, photoId, null));
+}
+
+// With an owner, they match nothing once the photo belongs to someone else. The photo's own row goes last.
+function deleteStatements(env: Env, eventId: number, photoId: string, owner: string | null): D1PreparedStatement[] {
+  const photo = "SELECT id FROM photos WHERE id = ?1 AND event_id = ?2 AND (?3 IS NULL OR guest_id = ?3)";
   const statements = [
-    "UPDATE events SET cover_photo_id = NULL WHERE cover_photo_id = ? AND id = ?",
-    ...PHOTO_TABLES.map((table) => `DELETE FROM ${table} WHERE photo_id IN (SELECT id FROM photos WHERE id = ? AND event_id = ?)`),
-    "DELETE FROM photos WHERE id = ? AND event_id = ?",
+    `UPDATE events SET cover_photo_id = NULL WHERE id = ?2 AND cover_photo_id IN (${photo})`,
+    ...PHOTO_TABLES.map((table) => `DELETE FROM ${table} WHERE photo_id IN (${photo})`),
+    `DELETE FROM photos WHERE id IN (${photo})`,
   ];
-  const results = await env.DB.batch(statements.map((sql) => env.DB.prepare(sql).bind(photoId, eventId)));
-  if (results.at(-1)!.meta.changes === 0) return false;
+  return statements.map((sql) => env.DB.prepare(sql).bind(photoId, eventId, owner));
+}
+
+async function runDelete(env: Env, eventId: number, photoId: string, statements: D1PreparedStatement[]): Promise<boolean> {
+  const results = await env.DB.batch(statements);
+  const isDeleted = (results.at(-1)?.meta.changes ?? 0) > 0;
+  if (!isDeleted) return false;
   await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`]);
   return true;
 }
