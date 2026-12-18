@@ -11,6 +11,10 @@ export function keyResult({ key, isTyping, isSheetOpen }: KeyPress): KeyResult {
   return { step: 0, isBarShown };
 }
 
+export function stopsScroll({ step }: KeyResult, hasModifier: boolean): boolean {
+  return step !== 0 && !hasModifier;
+}
+
 export function isBarInUse({ isHovered, hasFocus, isSheetOpen, isCommentsOpen }: BarUse): boolean {
   return isHovered || hasFocus || isSheetOpen || isCommentsOpen;
 }

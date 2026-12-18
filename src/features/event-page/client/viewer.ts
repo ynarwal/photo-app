@@ -5,7 +5,7 @@
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
 import { recentTime } from "../../../core/comment-format";
-import { whileBusy } from "../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
 import { ANNOUNCE_WAIT_MS, photoAnnouncement } from "./_photo-announcement";
 import { setUpPhotoLink } from "./dom/photo-link";
@@ -582,10 +582,6 @@ document.getElementById("report")?.addEventListener("click", async () => {
   showReport(figure);
   host.showToast("Reported. The host will take a look.");
 });
-
-function refocusAfterBusy(button: HTMLButtonElement) {
-  if (document.activeElement === document.body) button.focus();
-}
 
 // ---- Cover
 document.getElementById("use-as-cover")?.addEventListener("click", async (e) => {

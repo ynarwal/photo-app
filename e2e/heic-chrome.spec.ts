@@ -97,3 +97,43 @@ test("a HEIC file with no MIME type uploads from a browser that can't decode HEI
   await expect.poll(() => page.locator("#full").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator("#full")).toHaveAttribute("src", /\/photos\//);
 });
+
+test("a HEIC file picked with no signal waits, then uploads when the converter can be downloaded", async ({ browser, page }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'heic-offline-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Heic offline ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+
+  let hasSignal = false;
+  await page.route(/\/assets\/heic\.[0-9a-f]+\.js/, (route) => {
+    if (!hasSignal) return route.abort("internetdisconnected");
+    return route.fulfill({
+      contentType: "text/javascript",
+      body: `export async function decodeHeic() {
+        return new ImageData(new Uint8ClampedArray(8 * 8 * 4).fill(120), 8, 8);
+      }`,
+    });
+  });
+
+  await page.goto(new URL(link).pathname);
+  await joinAs(page, "Cleo");
+  await page.context().setOffline(true);
+  await page.locator("#pick").setInputFiles([{ name: "IMG_0003.HEIC", mimeType: "", buffer: Buffer.from("not really heic") }]);
+  await expect(page.locator(".uploading.no-preview")).toHaveCount(1);
+  await expect(page.locator("#status")).toHaveText("1 photo waiting for signal");
+
+  await page.context().setOffline(false);
+  await expect(page.locator('.uploading[data-state="retrying"]')).toHaveCount(1);
+  await expect(page.locator("#status")).toHaveText("1 photo waiting for signal");
+  hasSignal = true;
+  await page.evaluate(() => dispatchEvent(new Event("online")));
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator(".uploading")).toHaveCount(0);
+});

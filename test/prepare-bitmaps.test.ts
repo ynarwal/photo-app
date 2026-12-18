@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { prepare as prepareFile } from "../src/features/event-page/client/_prepare";
+import { ConverterMissing, prepare as prepareFile } from "../src/features/event-page/client/_prepare";
 
 type Prepare = (file: File) => Promise<unknown>;
 
@@ -280,4 +280,17 @@ it("decodes a panorama straight to its larger display size", async () => {
   const calls: unknown[] = [];
   await prepareFile(sizedTools({ width: 12000, height: 2000 }, calls), new File(["x"], "a.jpg", { type: "image/jpeg" }));
   expect(calls).toEqual([{ resizeWidth: 3873 }]);
+});
+
+it("says the converter is missing, not that the photo is unreadable, when the HEIC converter doesn't download", async () => {
+  const tools = {
+    ...sizedTools(null, []),
+    createBitmap: async () => {
+      throw new Error("can't decode HEIC");
+    },
+    decodeHeic: async () => {
+      throw new ConverterMissing("didn't download");
+    },
+  };
+  await expect(prepareFile(tools, new File(["x"], "a.heic", { type: "image/heic" }))).rejects.toBeInstanceOf(ConverterMissing);
 });

@@ -134,3 +134,96 @@ test("a link to the oldest of 1,200 photos asks for big pages and says the photo
   await expect(page.locator("#who")).toHaveText("Dan");
   expect(pages.length).toBeLessThanOrEqual(4);
 });
+
+test("an arrow key moves one photo when the photo strip has focus", async ({ browser, page }) => {
+  const { path } = await createParty(browser, "strip", 6);
+  await openFirstPhoto(page, path);
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (e) => {
+      document.body.dataset.stripScroll = e.defaultPrevented ? "stopped" : "running";
+    });
+  });
+  for (const [key, position] of [["ArrowRight", "2 of 6"], ["ArrowRight", "3 of 6"], ["ArrowLeft", "2 of 6"]] as const) {
+    await page.locator("#stage").focus();
+    await expect(page.locator("#stage")).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(page.locator("body")).toHaveAttribute("data-strip-scroll", "stopped");
+    await expect(page.locator("#position")).toHaveText(position);
+  }
+});
+
+test("comments, Highlights, likers and albums say when the request never reaches the server", async ({ browser }) => {
+  const { path, host } = await createParty(browser, "silent", 2);
+  const eventId = `(SELECT id FROM events WHERE share_token = '${path.split("/")[2]}')`;
+  const newest = `silent${RUN}-2`;
+  runSql(`INSERT INTO albums (event_id, name, created_at) VALUES (${eventId}, 'Ceremony', 1000)`);
+  runSql(`INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES ('${newest}', 'Ana', 'Lovely', 1000)`);
+  runSql(`INSERT INTO likes (photo_id, guest_name, created_at) VALUES ('${newest}', 'Ana', 1000)`);
+  const requests = /\/photos\/[^/]+\/(comments|comments\/\d+\/delete|star|like|album)$/;
+  const toast = host.locator("#toast");
+  const comment = host.locator("#comments .comment");
+
+  await host.route(requests, (route) => route.abort());
+  await openFirstPhoto(host, path);
+  await host.locator("#comments-btn").click();
+  await expect(toast).toHaveText("Couldn’t load the comments.");
+  await expect(comment).toHaveCount(0);
+  await host.locator("#comments-close").click();
+
+  await host.unroute(requests);
+  await host.locator("#comments-btn").click();
+  await expect(comment).toHaveCount(1);
+
+  await host.route(requests, (route) => route.abort());
+  const deleteComment = host.getByRole("button", { name: "Delete comment" });
+  await deleteComment.click();
+  await expect(toast).toHaveText("Couldn’t delete the comment.");
+  await expect(comment).toHaveCount(1);
+  await expect(deleteComment).toBeEnabled();
+  await host.locator("#comments-close").click();
+
+  await host.locator("#star-full").click();
+  await expect(toast).toHaveText("Couldn’t add the photo to Highlights.");
+  await expect(host.locator("#star-full")).toHaveAttribute("aria-pressed", "false");
+
+  await host.locator("#like-full .n").click();
+  await expect(toast).toHaveText("Couldn’t show who liked the photo.");
+  await expect(host.locator("#likers-sheet")).toBeHidden();
+
+  await host.locator("#add-to-album").click();
+  const album = host.getByRole("button", { name: "Ceremony" }).and(host.locator(".album-choice"));
+  await album.click();
+  await expect(toast).toHaveText("Couldn’t change the album.");
+  await expect(album).toBeEnabled();
+
+  await host.unroute(requests);
+  await album.click();
+  await expect(toast).toHaveText("Added to album");
+});
+
+test("a comment deleted before the list loaded stays gone once it loads", async ({ browser }) => {
+  const { path, host } = await createParty(browser, "gone", 1);
+  const isList = /\/photos\/[^/]+\/comments$/;
+  await host.route(isList, (route) => (route.request().method() === "GET" ? route.abort() : route.continue()));
+  await host.context().addCookies([{ name: "guest_name", value: "Ana", url: BASE_URL }]);
+  await openFirstPhoto(host, path);
+  await host.locator("#comments-btn").click();
+  await expect(host.locator("#toast")).toHaveText("Couldn’t load the comments.");
+
+  const comments = host.locator("#comments .comment");
+  for (const text of ["First", "Second"]) {
+    await host.locator("#comment-input").fill(text);
+    await host.getByRole("button", { name: "Post" }).click();
+    await expect(comments.filter({ hasText: text })).toHaveCount(1);
+  }
+  await comments.filter({ hasText: "First" }).getByRole("button", { name: "Delete comment" }).click();
+  await expect(comments).toHaveCount(1);
+  await host.locator("#comments-close").click();
+
+  await host.unroute(isList);
+  const listed = host.waitForResponse(isList);
+  await host.locator("#comments-btn").click();
+  await listed;
+  await expect(comments).toHaveCount(1);
+  await expect(comments).toContainText("Second");
+});

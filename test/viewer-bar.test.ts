@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBarInUse, keyResult } from "../src/features/event-page/client/_viewer-bar";
+import { isBarInUse, keyResult, stopsScroll } from "../src/features/event-page/client/_viewer-bar";
 
 function press(key: string, overrides: { isTyping?: boolean; isSheetOpen?: boolean } = {}) {
   return keyResult({ key, isTyping: false, isSheetOpen: false, ...overrides });
@@ -39,5 +39,18 @@ describe("isBarInUse", () => {
     expect(isBarInUse({ ...idle, hasFocus: true })).toBe(true);
     expect(isBarInUse({ ...idle, isSheetOpen: true })).toBe(true);
     expect(isBarInUse({ ...idle, isCommentsOpen: true })).toBe(true);
+  });
+});
+
+describe("stopsScroll", () => {
+  it("keeps the focused photo strip still on an arrow key that already moves a photo", () => {
+    expect(stopsScroll(press("ArrowRight"), false)).toBe(true);
+    expect(stopsScroll(press("ArrowLeft"), false)).toBe(true);
+  });
+
+  it("leaves other keys, typing and the browser's own shortcuts alone", () => {
+    for (const key of ["ArrowUp", "ArrowDown", "Tab", " ", "Escape"]) expect(stopsScroll(press(key), false), key).toBe(false);
+    expect(stopsScroll(press("ArrowLeft", { isTyping: true }), false)).toBe(false);
+    expect(stopsScroll(press("ArrowLeft"), true)).toBe(false);
   });
 });

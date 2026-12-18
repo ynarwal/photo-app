@@ -54,8 +54,11 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     const button = figure.querySelector<HTMLElement>("button.star")!;
     const id = buttonOf(figure).dataset.id!;
     const starred = figure.dataset.starred !== "1";
-    const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" });
-    if (!res.ok) return;
+    const res = await fetch(`${photoUrl(id)}/star`, { method: starred ? "POST" : "DELETE" }).catch(() => null);
+    if (!res?.ok) {
+      host.showToast(starred ? "Couldn’t add the photo to Highlights." : "Couldn’t remove the photo from Highlights.");
+      return;
+    }
     if (starred) figure.dataset.starred = "1";
     else delete figure.dataset.starred;
     button.setAttribute("aria-pressed", String(starred));
@@ -105,12 +108,23 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   document.addEventListener("star-photo", (e) => toggleStar((e as CustomEvent<HTMLElement>).detail));
   document.getElementById("star-full")?.addEventListener("click", () => toggleStar(figureOf(current()!)));
   const likersSheet = byId<HTMLDialogElement>("likers-sheet");
+  async function fetchLikers(id: string): Promise<string[] | null> {
+    try {
+      const res = await fetch(`${photoUrl(id)}/like`);
+      if (!res.ok) return null;
+      return ((await res.json()) as { names: string[] }).names;
+    } catch {
+      return null;
+    }
+  }
   async function showLikers() {
     const count = byId("like-full").querySelector(".n")!.textContent;
     if (count === "0") return;
-    const res = await fetch(`${photoUrl(current()!.dataset.id!)}/like`);
-    if (!res.ok) return;
-    const { names } = (await res.json()) as { names: string[] };
+    const names = await fetchLikers(current()!.dataset.id!);
+    if (!names) {
+      host.showToast("Couldn’t show who liked the photo.");
+      return;
+    }
     byId("likers").replaceChildren(
       ...names.map((name) => {
         const item = document.createElement("li");
