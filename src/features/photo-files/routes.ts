@@ -63,7 +63,7 @@ async function zipResponse(env: Env, event: EventRow, selected: string[] | null,
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
   }
   const photos = await listZipPhotos(env, event.id, viewer, selected);
-  const sizes = await originalSizes(env, event.id);
+  const sizes = await originalSizes(env, event.id, photos.map((p) => p.id));
   const entries = photos.map((p): ZipEntry => {
     const size = sizes.get(p.id);
     return {
