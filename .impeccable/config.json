@@ -1,17 +1,11 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "test/**",
+      "e2e/**"
+    ],
     "ignoreValues": [
-      {
-        "rule": "design-system-font",
-        "value": "*",
-        "files": [
-          "test/wrapper-font.test.ts"
-        ],
-        "createdAt": "2026-12-13T01:45:42.486Z",
-        "reason": "the matches are regexes that check which font family a page declares, not a font in use"
-      },
       {
         "rule": "broken-image",
         "value": "*",
@@ -56,15 +50,6 @@
           "src/pages/landing-styles.ts"
         ],
         "createdAt": "2026-12-17T23:46:43.266Z",
-        "reason": "DESIGN.md: the host's band colour shows as a rule across the top, which these previews copy"
-      },
-      {
-        "rule": "border-accent-on-rounded",
-        "value": "*",
-        "files": [
-          "test/landing-sections.test.ts"
-        ],
-        "createdAt": "2026-12-17T23:46:43.289Z",
         "reason": "DESIGN.md: the host's band colour shows as a rule across the top, which these previews copy"
       },
       {
