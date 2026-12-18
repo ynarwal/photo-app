@@ -1,12 +1,6 @@
 export const WRAPPER_FONT_PATH = "/fonts/wrapper-800.woff2";
-export const WRAPPER_FONT_FACE = `@font-face { font-family: "Wrapper"; src: url("${WRAPPER_FONT_PATH}") format("woff2"); font-weight: 800; font-style: normal; font-display: swap; }`;
-export const WRAPPER_FONT_STACK = `"Wrapper", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif`;
 export const GEIST_FONT_PATH = "/fonts/geist-variable.woff2";
 export const GEIST_MONO_FONT_PATH = "/fonts/geist-mono-500.woff2";
-export const GEIST_FONT_FACE = `@font-face { font-family: "Geist"; src: url("${GEIST_FONT_PATH}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`;
-export const GEIST_MONO_FONT_FACE = `@font-face { font-family: "Geist Mono"; src: url("${GEIST_MONO_FONT_PATH}") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }`;
-export const GEIST_FONT_STACK = `"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-export const GEIST_MONO_FONT_STACK = `"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
 export const ALUMNI_FONT_PATH = "/fonts/alumni-sans-variable.woff2";
 export const ALBERT_FONT_PATH = "/fonts/albert-sans-variable.woff2";
 export const JETBRAINS_MONO_FONT_PATH = "/fonts/jetbrains-mono-500.woff2";
