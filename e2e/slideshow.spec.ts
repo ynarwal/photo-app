@@ -124,7 +124,7 @@ test("the slideshow frame counter sits by the event name and goes up when a phot
 });
 
 test("slideshow drops a photo the host deleted within five polls, asking only for newer photos in between", async ({ browser, page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(60_000);
   const host = await signedInHost(browser, `show-del-${RUN}@example.com`);
   const path = await createEvent(host, `Show Del ${RUN}`);
   await addPhoto(page, path, "Alma");
@@ -155,7 +155,12 @@ test("slideshow drops a photo the host deleted within five polls, asking only fo
   host.on("request", (req) => {
     if (feedUrl(req.url())) feedQueries.push(new URL(req.url()).search);
   });
-  await expect.poll(() => feedQueries.length, { timeout: 120_000 }).toBeGreaterThanOrEqual(5);
+  for (let poll = 2; poll <= 6; poll++) {
+    const answer = host.waitForResponse((res) => feedUrl(res.url()));
+    await host.clock.fastForward(POLL_MS);
+    await (await answer).finished();
+  }
+  expect(feedQueries.length).toBeGreaterThanOrEqual(5);
   expect(feedQueries.slice(0, 4).every((q) => q === `?after=${encodeURIComponent(kept)}`)).toBe(true);
   expect(feedQueries[4]).toBe("");
   await expect(shown).toHaveAttribute("src", keptUrl, { timeout: 15_000 });

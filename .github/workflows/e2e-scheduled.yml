@@ -74,7 +74,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -90,18 +90,18 @@ jobs:
           REPEAT: ${{ inputs.repeat || '1' }}
         run: |
           if [ -z "$SPEC" ] && [ "$REPEAT" = "1" ]; then
-            npx playwright test --shard="$SHARD/8" --retries=1 --reporter=list,blob
+            npx playwright test --shard="$SHARD/10" --retries=1 --reporter=list,blob
             exit
           fi
           if [ -z "$SPEC" ]; then echo "::error::repeat needs a spec."; exit 1; fi
           if ! [[ "$SPEC" =~ ^e2e/[A-Za-z0-9._/-]+\.spec\.ts$ ]] || [ ! -f "$SPEC" ]; then
             echo "::error::spec must name a spec file such as e2e/viewer.spec.ts, not '$SPEC'."; exit 1
           fi
-          # Capped because every repeat costs Actions minutes on eight runners.
+          # Capped because every repeat costs Actions minutes on ten runners.
           if ! [[ "$REPEAT" =~ ^[0-9]+$ ]] || [ "$REPEAT" -lt 1 ] || [ "$REPEAT" -gt 50 ]; then
             echo "::error::repeat must be a whole number from 1 to 50, not '$REPEAT'."; exit 1
           fi
-          npx playwright test "$SPEC" --shard="$SHARD/8" --repeat-each="$REPEAT" --retries=0 --pass-with-no-tests --reporter=list,blob
+          npx playwright test "$SPEC" --shard="$SHARD/10" --repeat-each="$REPEAT" --retries=0 --pass-with-no-tests --reporter=list,blob
       # Also after a pass, so a test that passed only on its retry keeps the failed attempt's trace.
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -212,8 +212,8 @@ jobs:
           failed=$(jq '[.. | objects | select(has("specs")) | .specs[] | select(.ok == false)] | length' results.json)
           if [ "$failed" -gt 0 ]; then echo "::error::$failed tests in $SPEC failed at least once."; exit 1; fi
 
-      - if: steps.merge.outputs.reports != '8'
+      - if: steps.merge.outputs.reports != '10'
         env:
           REPORTS: ${{ steps.merge.outputs.reports }}
         run: |
-          echo "::error::Only $REPORTS of 8 shards wrote a report, so the tests in the other shards were not filed or closed."; exit 1
+          echo "::error::Only $REPORTS of 10 shards wrote a report, so the tests in the other shards were not filed or closed."; exit 1
