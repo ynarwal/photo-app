@@ -30,7 +30,7 @@ body.host .sharecard, body.host .card.stats { margin: 16px 0; padding: 20px; bor
 #stats ol.top { margin: 0 0 12px; padding-left: 20px; color: var(--fg); font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; }
 #stats ol.top .count { color: var(--muted); font: 500 14px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
 #stats svg.hours { color: var(--dim); }
-.hours .fill.now { fill: var(--safelight); }
+.hours .fill.now { fill: var(--live); }
 .chart { position: relative; }
 .chart-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; text-align: center; color: var(--muted); pointer-events: none; }
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }

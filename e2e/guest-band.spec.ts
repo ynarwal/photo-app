@@ -6,8 +6,9 @@ import { BASE_URL, distinct, runSql } from "./worker";
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
 const COBALT = "rgb(31, 79, 216)";
-const YELLOW = "rgb(255, 95, 31)";
-const LIGHT_FG = "rgb(14, 15, 17)";
+const GOLD = "rgb(255, 186, 0)";
+const LIVE = "rgb(15, 182, 172)";
+const LIGHT_FG = "rgb(27, 27, 27)";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -45,7 +46,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   expect(box!.width).toBe(VIEWPORT.width);
   await expect(page.locator("#counter")).toHaveText("000");
   await expect(page.locator("#counter")).toHaveCSS("color", LIGHT_FG);
-  await expect(page.locator("#top .live-dot")).toHaveCSS("background-color", YELLOW);
+  await expect(page.locator("#top .live-dot")).toHaveCSS("background-color", LIVE);
   await expect(page.locator("#top .count-word")).toHaveText("photos");
   await expect(page.locator("#empty")).toBeVisible();
   await expect(page.locator("#empty")).toContainText("Tap the + button below to add the first one.");
@@ -53,7 +54,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
 
   const shutter = page.getByRole("button", { name: "Add photos" });
   await expect(shutter).toBeInViewport();
-  await expect(shutter).toHaveCSS("background-color", YELLOW);
+  await expect(shutter).toHaveCSS("background-color", GOLD);
   const s = await shutter.boundingBox();
   expect(s!.width).toBe(72);
   expect(Math.abs(s!.x + s!.width / 2 - VIEWPORT.width / 2)).toBeLessThan(2);
@@ -166,7 +167,7 @@ test.describe("light mode", () => {
     await expect(page.locator("#top")).toHaveCSS("border-top-color", COBALT);
     await expect(page.locator("#counter")).toHaveCSS("color", LIGHT_FG);
     await expect(page.locator("#counter")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(page.getByRole("button", { name: "Add photos" })).toHaveCSS("background-color", YELLOW);
-    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 245, 247)");
+    await expect(page.getByRole("button", { name: "Add photos" })).toHaveCSS("background-color", GOLD);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(248, 248, 248)");
   });
 });

@@ -1,6 +1,6 @@
 import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
-import { GEIST_FONT_PATH, WRAPPER_FONT_PATH } from "../fonts";
+import { ALBERT_FONT_PATH, WRAPPER_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
 import { messagePage, notFoundPage } from "../pages/not-found";
 
@@ -36,8 +36,8 @@ export function qrSvg(text: string): SafeHtml {
 }
 
 export const APP_NAME = "Photos";
-export const THEME_DARK = "#0e0e0f";
-const THEME_LIGHT = "#f4f5f7";
+export const THEME_DARK = "#0f0f0f";
+const THEME_LIGHT = "#f8f8f8";
 
 export const OFFLINE_PATH = "/offline";
 export const WORKER_PATH = "/sw.js";
@@ -62,7 +62,7 @@ export function installHead(manifestHref: string, wrapperColour: string | null =
 }
 
 export const WRAPPER_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(WRAPPER_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
-export const GEIST_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(GEIST_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
+export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 
 // Link-preview tags. The image is always the static app image, never an event photo.
 export function previewTags(title: string, description: string): SafeHtml {

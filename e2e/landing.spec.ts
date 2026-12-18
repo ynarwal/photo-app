@@ -192,7 +192,7 @@ for (const width of [360, 1280]) {
 }
 
 for (const [width, size] of [[360, 40], [1280, 74.624]]) {
-  test(`the headline is sentence-case Geist at ${size}px at ${width}px wide`, async ({ page }) => {
+  test(`the headline is sentence-case Albert Sans at ${size}px at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
@@ -200,7 +200,7 @@ for (const [width, size] of [[360, 40], [1280, 74.624]]) {
       const css = getComputedStyle(el);
       return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
     });
-    expect(style.family.replace(/"/g, "")).toMatch(/^Geist/);
+    expect(style.family.replace(/"/g, "")).toMatch(/^Albert Sans/);
     expect(style.size).toBe(`${size}px`);
     expect(style.transform).toBe("none");
     expect(style.weight).toBe("600");
@@ -336,7 +336,7 @@ test("the closing call to action is a full-width section on the ground with two 
   await page.goto("/");
   const closing = page.locator("section.closing");
   await closing.scrollIntoViewIfNeeded();
-  await expect(closing).toHaveCSS("background-color", "rgb(244, 245, 247)");
+  await expect(closing).toHaveCSS("background-color", "rgb(248, 248, 248)");
   await expect(closing.getByRole("heading")).toHaveCount(1);
   await expect(closing.getByRole("link")).toHaveCount(2);
   const box = await closing.boundingBox();

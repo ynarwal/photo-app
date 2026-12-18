@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 const ORIGIN = "https://example.com";
 const TOKEN = "f0".repeat(16);
 const FONT_PATH = "/fonts/wrapper-800.woff2";
-const GEIST_PATH = "/fonts/geist-variable.woff2";
+const ALBERT_PATH = "/fonts/albert-sans-variable.woff2";
 
 async function makeEvent(token: string, revealMode = "now") {
   await env.DB.prepare(
@@ -32,26 +32,26 @@ describe("the Wrapper font", () => {
     expect(bytes.length).toBeLessThan(40_000);
   });
 
-  it("leaves the event page to Geist, which is named first, preloaded and set on the event name", async () => {
+  it("leaves the event page to Albert Sans, which is named first, preloaded and set on the event name", async () => {
     await makeEvent(TOKEN);
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`));
-    expect(page).toContain(`@font-face { font-family: "Geist"; src: url("${GEIST_PATH}") format("woff2");`);
+    expect(page).toContain(`@font-face { font-family: "Albert Sans"; src: url("${ALBERT_PATH}") format("woff2");`);
     expect(page).toContain("font-display: swap;");
     const stack = page.match(/--font: ([^;]+);/)![1]!;
-    expect(firstFamily(stack)).toBe('"Geist"');
-    expect(page).toContain(`<link rel="preload" href="${GEIST_PATH}" as="font" type="font/woff2" crossorigin>`);
+    expect(firstFamily(stack)).toBe('"Albert Sans"');
+    expect(page).toContain(`<link rel="preload" href="${ALBERT_PATH}" as="font" type="font/woff2" crossorigin>`);
     expect(page).toContain("body.event #top h1 { margin: 0; font: 650 17px/1.2 var(--font);");
   });
 
-  it("names Geist first on the slideshow and the reveal waiting screen", async () => {
+  it("names Albert Sans first on the slideshow and the reveal waiting screen", async () => {
     await makeEvent("f1".repeat(16));
     const slideshow = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f1".repeat(16)}/slideshow`));
-    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Geist"');
-    expect(slideshow).toContain('@font-face { font-family: "Geist";');
+    expect(firstFamily(slideshow.match(/#join \.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Albert Sans"');
+    expect(slideshow).toContain('@font-face { font-family: "Albert Sans";');
 
     await makeEvent("f2".repeat(16), "manual");
     const waiting = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${"f2".repeat(16)}/slideshow`));
-    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Geist"');
-    expect(waiting).toContain('@font-face { font-family: "Geist";');
+    expect(firstFamily(waiting.match(/\.name \{[^}]*font-family: ([^;]+);/)![1]!)).toBe('"Albert Sans"');
+    expect(waiting).toContain('@font-face { font-family: "Albert Sans";');
   });
 });

@@ -41,19 +41,19 @@ describe("landing hero in Studio", () => {
   });
 
   it("draws the phone as a device frame with a dark bezel and Shadow 3", () => {
-    expect(LANDING_CSS).toContain(".phone { display: block; width: calc(15rem + 4px); border: 10px solid #161617; border-radius: 44px; background: #161617; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-3);");
+    expect(LANDING_CSS).toContain(".phone { display: block; width: calc(15rem + 4px); border: 10px solid #1f1f1f; border-radius: 44px; background: #1f1f1f; color: inherit; text-decoration: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-3);");
     expect(LANDING_CSS).toContain(".screen { position: relative; border-radius: 34px;");
     expect(LANDING_CSS).toContain(".phone:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }");
   });
 
   it("gives the sample tabs the Studio tab look and the QR a white rounded tile", () => {
     expect(LANDING_CSS).toContain(".hero-tabs button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font);");
-    expect(LANDING_CSS).toContain('.hero-tabs button[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--safelight-ink); }');
+    expect(LANDING_CSS).toContain('.hero-tabs button[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }');
     expect(LANDING_CSS).toContain(".scan-qr { flex: none; width: 6rem; line-height: 0; background: #fff; padding: 6px; border-radius: 12px; }");
     expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 550 14px\/1\.4 var\(--font\);/);
   });
 
   it("tints selected text with the safelight", () => {
-    expect(LANDING_CSS).toContain(".landing ::selection { background: color-mix(in srgb, var(--safelight) 30%, transparent); }");
+    expect(LANDING_CSS).toContain(".landing ::selection { background: color-mix(in srgb, var(--gold) 30%, transparent); }");
   });
 });

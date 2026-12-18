@@ -24,25 +24,25 @@ describe("the Geist fonts", () => {
     });
   }
 
-  it("declares both faces and sets the body in Geist", async () => {
+  it("declares the new faces and sets the body in Albert Sans", async () => {
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/login`));
-    expect(page).toContain('@font-face { font-family: "Geist"; src: url("/fonts/geist-variable.woff2") format("woff2");');
-    expect(page).toContain('@font-face { font-family: "Geist Mono"; src: url("/fonts/geist-mono-500.woff2") format("woff2");');
+    expect(page).toContain('@font-face { font-family: "Albert Sans"; src: url("/fonts/albert-sans-variable.woff2") format("woff2");');
+    expect(page).toContain('@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-500.woff2") format("woff2");');
     expect(page).toMatch(/^body \{ font: 400 15px\/1\.5 var\(--font\); letter-spacing: -0\.006em;/m);
     const stack = page.match(/--font: ([^;]+);/)![1]!;
-    expect(stack.split(",")[0]!.trim()).toBe('"Geist"');
+    expect(stack.split(",")[0]!.trim()).toBe('"Albert Sans"');
     const mono = page.match(/--mono: ([^;]+);/)![1]!;
-    expect(mono.split(",")[0]!.trim()).toBe('"Geist Mono"');
+    expect(mono.split(",")[0]!.trim()).toBe('"JetBrains Mono"');
   });
 
-  it("preloads Geist but not Geist Mono on the guest page", async () => {
+  it("preloads Albert Sans but not JetBrains Mono on the guest page", async () => {
     await env.DB.prepare(
       "INSERT INTO events (host_email, name, event_date, share_token, created_at, reveal_mode) VALUES (?, ?, ?, ?, ?, ?)",
     )
       .bind("geist@example.com", "Geist party", "2026-06-01", TOKEN, Date.now(), "now")
       .run();
     const html = await (await exports.default.fetch(`${ORIGIN}/e/${TOKEN}`)).text();
-    expect(html).toContain('<link rel="preload" href="/fonts/geist-variable.woff2" as="font" type="font/woff2" crossorigin>');
-    expect(html).not.toContain('rel="preload" href="/fonts/geist-mono-500.woff2"');
+    expect(html).toContain('<link rel="preload" href="/fonts/albert-sans-variable.woff2" as="font" type="font/woff2" crossorigin>');
+    expect(html).not.toContain('rel="preload" href="/fonts/jetbrains-mono-500.woff2"');
   });
 });

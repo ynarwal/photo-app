@@ -88,12 +88,12 @@ it("draws the guest header as bar material under a band-colour rule, with a quie
   expect(lines.find((line) => line.startsWith("#counter {"))).toContain("color: var(--fg); font: 500 12.5px/16px var(--mono);");
   expect(page).toContain("#dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }");
   expect(page).toContain('#dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }');
-  expect(page).toContain(".live-dot { order: 3; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--safelight); box-shadow: 0 0 0 3px color-mix(in srgb, var(--safelight) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }");
+  expect(page).toContain(".live-dot { order: 3; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }");
   expect(page).toContain("@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }");
   expect(page).toContain(".count-word { order: 5; color: var(--muted);");
   expect(page).toContain("body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: var(--hairline); }");
   expect(page).toContain("body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }");
-  expect(page).toContain("color: var(--safelight-ink); font: inherit; text-decoration: underline; }");
+  expect(page).toContain("color: var(--live-ink); font: inherit; text-decoration: underline; }");
 });
 
 it("sets tabular figures on the like, comment, photo and upload counts", async () => {
@@ -221,7 +221,7 @@ it("lifts raised surfaces above the page in light mode with readable muted text"
   const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
   const raised = resolve(light, "raised");
-  expect(raised).toBe("#ffffff");
+  expect(raised).toBe("#fdfdfd");
   expect(luminance(raised)).toBeGreaterThan(luminance(resolve(light, "bg")));
   expect(contrast(resolve(light, "muted"), raised)).toBeGreaterThanOrEqual(4.5);
 });
@@ -251,7 +251,7 @@ it("keeps every documented text and background pair at 4.5:1 in both themes", as
 
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.ts", { query: "?raw", import: "default", eager: true });
 const DESIGN_PALETTE = new Set(
-  ["#0e0e0f", "#f4f5f7", "#161617", "#ffffff", "#1e1e20", "#eceef1", "#2a2a2d", "#f2f2f3", "#0e0f11", "#a8a8b0", "#4b4e55", "#8f8f98", "#62656d", "#55555b", "#a3a6ad", "#e2e4e8", "#ff5f1f", "#ff8f62", "#170801", "#ff6a2b", "#bb3e0b", "#ff5c7a", "#c4213f", "#000000", "#8a8d94", "#e4e5e8", "#1f4fd8", "#163a9e", "#1f6b4a", "#14503a", "#6d2f7a", "#4f1f59", "#c2335f", "#8f2347", "#b4532a", "#8a3d1d", "#2b2f38", "#14161b", "#0f1115", "#5b606b"],
+  ["#0f0f0f", "#f8f8f8", "#1f1f1f", "#fdfdfd", "#3a3a3a", "#0fb6ac", "#ffffff", "#282828", "#eeeeee", "#303030", "#e8e8e8", "#1b1b1b", "#b4b4b4", "#585858", "#989898", "#666666", "#5c5c5c", "#929292", "#e4e4e4", "#ffba00", "#ffc700", "#0b0903", "#8ed3cc", "#035d57", "#f37e61", "#b23b1d", "#000000", "#666666", "#e4e5e8", "#1f4fd8", "#163a9e", "#1f6b4a", "#14503a", "#6d2f7a", "#4f1f59", "#c2335f", "#8f2347", "#b4532a", "#8a3d1d", "#2b2f38", "#14161b", "#1b1b1b", "#585858"],
 );
 const PLAIN_BLACK_WHITE = new Set(["#000", "#fff", "#000000", "#ffffff"]);
 
@@ -353,9 +353,9 @@ it("prints information pages as black text on white without the band or footer",
   expect(print).toContain("body.info .band .wordmark { display: none; }");
 });
 
-it("sets the wordmark in lowercase Geist with safelight dots", () => {
+it("sets the wordmark in lowercase Albert Sans with gold dots", () => {
   expect(SHARED_CSS).toContain(".wordmark { font: 600 17px/1 var(--font); letter-spacing: -0.02em; text-transform: lowercase; color: var(--fg); white-space: nowrap; }");
-  expect(SHARED_CSS).toContain(".wordmark .wm-dot { color: var(--safelight); }");
+  expect(SHARED_CSS).toContain(".wordmark .wm-dot { color: var(--gold); }");
 });
 
 it("restyles the information pages in Studio type under a hairline wordmark row", async () => {
@@ -377,23 +377,26 @@ it("restyles the information pages in Studio type under a hairline wordmark row"
 it("uses the full text colour for muted text and stronger lines when more contrast is asked for", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("@media (prefers-contrast: more) { :root { --muted: var(--fg);");
-  expect(page).toContain("--line-dark: #8f8f98;");
+  expect(page).toContain("--line-dark: #989898;");
 });
 
-it("sets the Studio tokens: neutral grounds, safelight orange and motion that shortens for reduced motion", async () => {
+it("sets the light table tokens: neutral grounds, gold, live teal and motion that shortens for reduced motion", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   const dark = vars(page.match(/^:root \{[^\n]*$/gm)!.join("\n"));
   const light = { ...dark, ...vars(page.match(/prefers-color-scheme: light\) \{[^\n]*$/m)![0]) };
-  expect(resolve(dark, "bg")).toBe("#0e0e0f");
-  expect(resolve(dark, "raised")).toBe("#161617");
-  expect(resolve(light, "bg")).toBe("#f4f5f7");
-  expect(resolve(light, "raised")).toBe("#ffffff");
-  expect(resolve(dark, "flash-yellow")).toBe("#ff5f1f");
-  expect(resolve(light, "danger-text")).toBe("#c4213f");
+  expect(resolve(dark, "bg")).toBe("#0f0f0f");
+  expect(resolve(dark, "raised")).toBe("#1f1f1f");
+  expect(resolve(light, "bg")).toBe("#f8f8f8");
+  expect(resolve(light, "raised")).toBe("#fdfdfd");
+  expect(resolve(light, "live")).toBe("#0fb6ac");
+  expect(resolve(light, "switch-on")).toBe("#035d57");
+  expect(resolve(dark, "switch-on")).toBe("#0fb6ac");
+  expect(resolve(dark, "flash-yellow")).toBe("#ffba00");
+  expect(resolve(light, "danger-text")).toBe("#b23b1d");
   expect(page).toContain("--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);");
-  expect(page).toContain("--shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -20px 60px -20px rgba(0, 0, 0, 0.8);");
+  expect(page).toContain("--shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8);");
   expect(page).toContain("@media (prefers-reduced-motion: reduce) { :root { --dur-base: 120ms; --dur-sheet: 160ms; --dur-slow: 160ms; --dur-develop: 200ms; } }");
-  expect(page).toContain("--faint: var(--fg); --muted-dark: var(--print-white); --muted-light: var(--ink); --line-dark: #8f8f98; --line-light: #62656d;");
+  expect(page).toContain("--faint: var(--fg); --muted-dark: var(--print-white); --muted-light: var(--ink); --line-dark: #989898; --line-light: #666666;");
 });
 
 it("keeps form fields at 16px so iOS does not zoom, under the 15px body", async () => {
@@ -416,13 +419,13 @@ it("colours danger text with the theme-following danger colour", () => {
   expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
 });
 
-it("draws the guest tabs as quiet Studio segments with the selected one in safelight ink", () => {
+it("draws the guest tabs as quiet Studio segments with the selected one in live ink", () => {
   expect(SHARED_CSS).toContain(
     ".phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }",
   );
   expect(SHARED_CSS).toContain(".phone .tab:hover, body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
   expect(SHARED_CSS).toContain(
-    '.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--safelight-ink); }',
+    '.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }',
   );
 });
 
@@ -446,15 +449,15 @@ it("sets the welcome note as a full-width letter above the photos, not a cobalt 
   expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
 
-it("fills the Add photos button with safelight and a glow, on a frosted bottom bar", () => {
+it("fills the Add photos button with gold and a low shadow, on a frosted bottom bar", () => {
   expect(SHARED_CSS).toContain(
-    "body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--safelight); color: var(--on-safelight); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 8px 24px -10px rgba(255, 95, 31, 0.55);",
+    "body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px; min-height: 72px; border: 0; background: var(--gold); color: var(--on-gold); box-shadow: var(--shadow-add);",
   );
   expect(SHARED_CSS).toContain("body.event #add svg { width: 28px; height: 28px; stroke-width: 2.25; }");
   expect(SHARED_CSS).toContain(
     "padding: 8px var(--space-md) calc(8px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }",
   );
-  expect(EVENT_PAGE_CSS).toContain("height: 2px; background: var(--safelight); box-shadow: 0 0 12px var(--safelight);");
+  expect(EVENT_PAGE_CSS).toContain("height: 2px; background: var(--gold); box-shadow: 0 0 12px var(--gold);");
   expect(EVENT_PAGE_CSS).toContain("color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }");
 });
 
@@ -467,7 +470,7 @@ it("draws the name as a Studio avatar with a mono count badge, and the camera an
   expect(EVENT_PAGE_CSS).toContain("background: var(--toast-material); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); color: var(--fg); font: 500 14px/20px var(--font);");});
 
 it("keeps the photo viewer dark on black with a frosted close button, a gradient bar and quiet pills", () => {
-  expect(EVENT_PAGE_CSS).toContain("#viewer { color-scheme: dark; --fg: #f2f2f3; --muted: #a8a8b0; --faint: #8f8f98; --raised: #161617; --surface-2: #1e1e20; --line: #2a2a2d; --accent: #f2f2f3; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(42, 42, 45, 0.86); }");
+  expect(EVENT_PAGE_CSS).toContain("#viewer { color-scheme: dark; --fg: #e8e8e8; --muted: #b4b4b4; --faint: #989898; --raised: #1f1f1f; --surface-2: #282828; --line: #303030; --accent: #e8e8e8; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(58, 58, 58, 0.92); }");
   expect(EVENT_PAGE_CSS).toContain("#viewer { background: color-mix(in srgb, var(--photo-ground) calc(var(--fade, 1) * 100%), transparent); }");
   expect(EVENT_PAGE_CSS).toContain("left: calc(12px + env(safe-area-inset-left)); z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg);");
   expect(EVENT_PAGE_CSS).toContain("width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); transition: opacity var(--dur-base) var(--ease); }");

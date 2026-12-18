@@ -43,7 +43,7 @@ test("the host sees event stats and a guest does not", async ({ browser, page })
   const nowBar = host.locator("#stats .hours .fill.now");
   await expect(nowBar).toHaveCount(1);
   expect(await nowBar.evaluate((el) => [...el.parentNode!.children].filter((c) => c.classList.contains("fill")).indexOf(el))).toBe(await host.evaluate(() => new Date().getHours()));
-  await expect(nowBar).toHaveCSS("fill", "rgb(255, 95, 31)");
+  await expect(nowBar).toHaveCSS("fill", "rgb(15, 182, 172)");
 });
 
 test("tapping the hours chart shows the nearest hour's count", async ({ browser }) => {

@@ -34,23 +34,23 @@ function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
 .kit-line .note { margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 .kit-bar .note { flex: 1 1 12rem; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 button.print { width: auto; min-height: 48px; margin: 0; padding: 0 24px; border-radius: var(--radius-control); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font: 550 15px/1 var(--font); }
-.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: #fff; color: #0e0f11; font-family: var(--font); border: 0; border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 18, 24, 0.12), 0 12px 32px -12px rgba(16, 18, 24, 0.28); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 4px; box-shadow: 0 1px 2px rgba(16, 18, 24, 0.12), 0 12px 32px -12px rgba(16, 18, 24, 0.28); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body.host > .sheet { width: calc(100% - 2 * var(--pad)); margin: var(--space-md) auto; }
 .sheet.tent { max-width: 40rem; }
 .sheet.a4 { max-width: 30rem; }
 .face { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
-.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 9cqw/1.1 var(--font); letter-spacing: -0.03em; color: #0e0f11; margin: 0; overflow-wrap: normal; text-wrap: balance; }
+.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 9cqw/1.1 var(--font); letter-spacing: -0.03em; color: #1b1b1b; margin: 0; overflow-wrap: normal; text-wrap: balance; }
 .face h2.long { font-size: 6.5cqw; }
 .face p { margin: 1cqw 0; }
-.face .when { font-size: 4cqw; color: #8a8d94; }
+.face .when { font-size: 4cqw; color: #666666; }
 .face .qr { flex: none; width: 55cqw; margin: 4cqw auto; line-height: 0; background: #fff; }
 .face .qr svg { width: 100%; height: auto; }
 .face .how { font-size: 4.5cqw; font-weight: 500; text-wrap: balance; }
 .face .pw { font-size: 3.5cqw; }
 .face .url { font: 500 3.5cqw/1.3 var(--mono); white-space: nowrap; }
 .face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }
-.face .url.full span { display: block; font: 400 2.6cqw/1.3 var(--font); color: #8a8d94; }
+.face .url.full span { display: block; font: 400 2.6cqw/1.3 var(--font); color: #666666; }
 .sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }
 .sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${fill}; }
 .sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }

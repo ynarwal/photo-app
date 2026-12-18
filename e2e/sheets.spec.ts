@@ -5,7 +5,7 @@ import { joinAs } from "./join";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
-const VOID_RED = "rgb(255, 92, 122)";
+const VOID_RED = "rgb(243, 126, 97)";
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",

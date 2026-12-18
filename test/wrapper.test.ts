@@ -70,9 +70,9 @@ describe("event wrapper colour", () => {
     const { token } = await makeEvent("cobalt1");
     const page = await (await get(`/e/${token}`)).text();
     expect(page).not.toContain("html:root");
-    expect(page).toContain('content="#0e0e0f" media="(prefers-color-scheme: dark)"');
+    expect(page).toContain('content="#0f0f0f" media="(prefers-color-scheme: dark)"');
     const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
-    expect(manifest.theme_color).toBe("#0e0e0f");
+    expect(manifest.theme_color).toBe("#0f0f0f");
     expect(await (await get("/")).text()).not.toContain(WRAPPERS.rose.fill);
   });
 
@@ -138,7 +138,7 @@ describe("the band colour follows the plan", () => {
     expect(guestPage).not.toContain("html:root");
     expect(guestPage).not.toContain(ROSE);
     const manifest = (await (await get(`/e/${token}/manifest.webmanifest`, "")).json()) as { theme_color: string };
-    expect(manifest.theme_color).toBe("#0e0e0f");
+    expect(manifest.theme_color).toBe("#0f0f0f");
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).not.toContain(ROSE);
     expect(await (await get("/host", host)).text()).not.toContain(ROSE);
 
@@ -182,7 +182,7 @@ describe("the band colour follows the plan", () => {
 describe("host page theme colour", () => {
   it("sets the browser top bar to the Studio ground on the host home, new event and event pages", async () => {
     const { id, host } = await makeEvent("hosttheme");
-    const tag = `<meta name="theme-color" content="#0e0e0f">`;
+    const tag = `<meta name="theme-color" content="#0f0f0f">`;
     for (const path of ["/host", "/host/new", `/host/events/${id}`]) {
       expect(await (await get(path, host)).text()).toContain(tag);
     }

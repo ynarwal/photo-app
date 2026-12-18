@@ -209,7 +209,7 @@ describe("stat tiles", () => {
     expect(html).toContain(".tile-label { color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: normal; text-transform: none; }");
     expect(html).toContain(".tile-hint { color: var(--faint); font: 400 12.5px/1.4 var(--font); }");
     expect(html).toContain("#stats svg.hours { color: var(--dim); }");
-    expect(html).toContain(".hours .fill.now { fill: var(--safelight); }");
+    expect(html).toContain(".hours .fill.now { fill: var(--live); }");
     expect(html).toContain("#stats ol.top .count { color: var(--muted); font: 500 14px/1.5 var(--mono);");
     expect(html).toContain('<li>Ann · <span class="count">2 photos</span></li>');
   });

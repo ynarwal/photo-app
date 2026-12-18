@@ -3,7 +3,7 @@ import { expect, test } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
-const MATERIAL = "rgba(244, 245, 247, 0.8)";
+const MATERIAL = "rgba(248, 248, 248, 0.92)";
 
 async function hostOnCardsPage(browser: import("@playwright/test").Browser, name: string) {
   const token = randomBytes(32).toString("hex");
