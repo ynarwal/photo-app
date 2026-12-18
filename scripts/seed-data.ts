@@ -4,6 +4,16 @@ export const SEED_LOGIN_TOKEN_TTL_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PHOTO_BASE_TIME = Date.UTC(2026, 11, 5, 14, 0);
 const GUESTS = ["Ana", "Ben", "Chloe Martin", "Dev", "Maximiliana Wolfeschlegelsteinhausen-Bergerdorff", "Zoë"];
+// Four stretches of one day, so the made album has chapters: the photo each starts at, the minutes after two o'clock and the seconds between photos.
+const STRETCHES = [
+  { from: 37, minute: 510, every: 240 },
+  { from: 21, minute: 300, every: 180 },
+  { from: 9, minute: 130, every: 240 },
+  { from: 1, minute: 0, every: 420 },
+];
+const SAME_MOMENT = [24, 25, 26, 27];
+const BURST = [40, 41, 42, 43];
+const SIZES = { landscape: [1200, 900], portrait: [900, 1200], square: [1080, 1080] } as const;
 const SHAPES = ["landscape", "portrait", "square"] as const;
 
 export type PhotoShape = (typeof SHAPES)[number];
@@ -54,6 +64,19 @@ const COMMENTS = [
   "😂😂😂",
 ];
 
+function takenAt(n: number): number {
+  const stretch = STRETCHES.find((it) => n >= it.from)!;
+  const at = (k: number) => PHOTO_BASE_TIME + stretch.minute * 60_000 + (k - stretch.from) * stretch.every * 1000;
+  if (SAME_MOMENT.includes(n)) return at(SAME_MOMENT[0]!) + (n - SAME_MOMENT[0]!) * 12_000;
+  if (BURST.includes(n)) return at(BURST[0]!) + (n - BURST[0]!) * 4_000;
+  return at(n);
+}
+
+function guestOf(spec: EventSpec, n: number): string {
+  if (spec.justMe) return "Host";
+  return BURST.includes(n) ? "Ben" : GUESTS[n % GUESTS.length]!;
+}
+
 function sqlText(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
 }
@@ -82,12 +105,13 @@ function eventSql(spec: EventSpec, now: number): string[] {
   const pendingFrom = spec.photos - (spec.pendingPhotos ?? 0);
   for (let n = 1; n <= spec.photos; n++) {
     const id = photoId(spec.id, n);
-    const guest = spec.justMe ? "Host" : GUESTS[n % GUESTS.length]!;
+    const guest = guestOf(spec, n);
+    const [width, height] = SIZES[SHAPES[n % SHAPES.length]!];
     const albumId = albums.length > 0 && n % 4 !== 0 ? spec.id * 10 + (n % albums.length) : "NULL";
     const starredAt = spec.social && n % 7 === 0 ? PHOTO_BASE_TIME : "NULL";
     const approved = n <= pendingFrom ? 1 : 0;
     rows.push(
-      `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, starred_at, approved) VALUES (${sqlText(id)}, ${spec.id}, ${sqlText(guest)}, 'image/png', ${PHOTO_BASE_TIME + n * 60_000}, ${albumId}, ${starredAt}, ${approved});`,
+      `INSERT INTO photos (id, event_id, guest_name, content_type, created_at, album_id, starred_at, width, height, taken_at, approved) VALUES (${sqlText(id)}, ${spec.id}, ${sqlText(guest)}, 'image/png', ${PHOTO_BASE_TIME + n * 60_000}, ${albumId}, ${starredAt}, ${width}, ${height}, ${takenAt(n)}, ${approved});`,
     );
     if (!spec.social) continue;
     for (let g = 0; g < n % 5; g++) {
