@@ -36,6 +36,16 @@ describe("the deploy job in ci.yml", () => {
     expect(steps[deployIndex]).toContain("SITE_DOMAIN: ${{ secrets.SITE_DOMAIN }}");
   });
 
+  it("keeps the redirect domain attached on every deploy, and refuses one that would redirect to itself", () => {
+    const secretsStep = steps.find((step) => step.includes("id: site-secrets"));
+    const deployStep = steps.find((step) => step.includes("wrangler deploy"));
+    expect(secretsStep).toContain('[ "$REDIRECT_DOMAIN" = "$SITE_DOMAIN" ]');
+    expect(deployStep).toContain('if [ -n "$REDIRECT_DOMAIN" ]; then domains+=(--domain "$REDIRECT_DOMAIN"); fi');
+    expect(deployStep).toContain(`--define "REDIRECT_DOMAIN:\\"\${REDIRECT_DOMAIN}\\""`);
+    expect(deployStep).toContain('"${domains[@]}"');
+    expect(deployStep).toContain("REDIRECT_DOMAIN: ${{ secrets.REDIRECT_DOMAIN }}");
+  });
+
   it("reads the Cloudflare secrets from the repository, not a production environment", () => {
     const header = CI_SOURCE.slice(CI_SOURCE.indexOf("\n  deploy:"), CI_SOURCE.indexOf("\n    steps:", CI_SOURCE.indexOf("\n  deploy:")));
     const secretsStep = steps.find((step) => step.includes("id: site-secrets"));

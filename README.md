@@ -23,6 +23,17 @@ gh secret set EMAIL_FROM --body photos@example.com
 
 `SITE_DOMAIN` is a bare host name, without `https://`. The deploy attaches it to the Worker as a custom domain, so it must be on a zone in your Cloudflare account. `EMAIL_FROM` is a bare address on a domain you have verified in Resend. The privacy page also shows it as the contact address. Locally, links use `http://localhost:8787` and email comes from `hello@example.test`, the defaults in `wrangler.jsonc`.
 
+### Moving to a new domain
+
+`REDIRECT_DOMAIN` is an optional second address that sends visitors to the same page on `SITE_DOMAIN`, so printed QR codes and shared links keep working after a move. Someone who has used that address before stays on it, because their sign-in, their own photos and any unsent uploads are stored in the browser under it.
+
+The Cloudflare token needs access to both zones. Move in two steps, so a problem with the new domain never takes the site down:
+
+1. Set `REDIRECT_DOMAIN` to the new domain and deploy. Open it and check that it lands on the current site.
+2. Set `SITE_DOMAIN` to the new domain and `REDIRECT_DOMAIN` to the old one, and deploy again.
+
+Keep `REDIRECT_DOMAIN` set after that. A deploy without it detaches the old address.
+
 ## Post-deploy smoke test
 
 `npm run smoke` checks a live site: guest page, upload, thumbnail, delete, and that another event's link gets 404. It needs a long-lived hidden event and these env variables:
