@@ -1,4 +1,3 @@
-import { PRICE_LIST } from "../features/plans";
 import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
 import { SHARE_ORIGIN, escapeHtml, formatEventDate, previewTags, qrSvg, trusted, wordmark } from "../core/html";
 import { ARROW_ICON, DOWNLOAD_ICON } from "../icons";
@@ -12,10 +11,6 @@ import {
   HOW,
   ORIGINALS,
   PAID_MARK,
-  PRICING_FEATURES,
-  PRICING_NOTE,
-  PRICING_TEXT,
-  PRICING_TITLE,
   PRINT,
   QUESTIONS,
   SLIDESHOW,
@@ -26,6 +21,7 @@ import {
 import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS } from "./landing-demo";
 import { HERO_SCRIPTS, heroSection } from "./landing-hero";
+import { pricingSection } from "./landing-price";
 import { revealSection } from "./landing-reveal";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
@@ -148,7 +144,6 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
   const splitSections = splits.map((split, i) => splitSection(split, i % 2 === 1)).join("\n");
   const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${paidMark(tile.paid)}${tile.text}</p></div>`).join("");
   const demoTile = `<a class="tile link" href="/demo" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
-  const prices = PRICE_LIST.map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -175,13 +170,7 @@ ${revealSection()}
 <h2 id="chat-title">${CHAT_TITLE}</h2>
 <ul class="chat-points">${items(CHAT_POINTS)}</ul>
 </section>
-<section class="pricing" aria-labelledby="pricing-title">
-<h2 id="pricing-title">${PRICING_TITLE}</h2>
-<p>${PRICING_TEXT}</p>
-<ul class="price-list">${prices}</ul>
-<p class="price-features">${PRICING_FEATURES}</p>
-<p class="price-note">${PRICING_NOTE}</p>
-</section>
+${pricingSection()}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 ${questions}

@@ -60,6 +60,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
 - `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
 - `src/features/demo/client/_reveal-demo.ts`: what a guest sees at each time before and after the reveal.
+- `src/features/demo/client/price-demo.ts`: makes the landing page's guest slider show the price and the guests at the door.
+- `src/features/demo/client/_price-demo.ts`: the price for a number of guests, and whose photos wait for the host on a free event.
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
@@ -213,6 +215,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
 - `src/pages/landing-access.ts`: the landing page's demo of who gets into an event.
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
+- `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door and the full price list.
 - `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.

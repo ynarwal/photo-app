@@ -33,8 +33,11 @@ ${notice}<div class="photos">${photos}</div>
 export const NEARBY_SCRIPTS = `<script>${trusted(`
 (() => {
 const sections = document.querySelectorAll("[data-nearby-script]");
-const setControls = (section, isHidden) => { for (const control of section.querySelectorAll("[data-needs-script]")) control.hidden = isHidden; };
-const load = (section) => import(section.dataset.nearbyScript).catch(() => setControls(section, true));
+const setScripted = (section, isScripted) => {
+  section.toggleAttribute("data-scripted", isScripted);
+  for (const control of section.querySelectorAll("[data-needs-script]")) control.hidden = !isScripted;
+};
+const load = (section) => import(section.dataset.nearbyScript).catch(() => setScripted(section, false));
 const observer = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
@@ -43,7 +46,7 @@ const observer = "IntersectionObserver" in window && new IntersectionObserver((e
   }
 }, { rootMargin: "800px 0px" });
 for (const section of sections) {
-  setControls(section, false);
+  setScripted(section, true);
   if (observer) observer.observe(section);
   else load(section);
 }
