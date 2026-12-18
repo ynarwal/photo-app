@@ -6,7 +6,10 @@ const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/
   eager: true,
 });
 
+const EVERY_SOURCE_FILE = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/**/*.generated.ts"], { query: "?raw", import: "default", eager: true });
+
 const MAX_LINES = 300;
+const MAX_LINE_LENGTH = 1500;
 
 // Files already over the limit, at their current length. This list only shrinks.
 const CEILINGS: Record<string, number> = {
@@ -30,6 +33,23 @@ function tooLong(files: Record<string, string>, ceilings: Record<string, number>
     return [];
   });
 }
+
+function embeddedFiles(files: Record<string, string>): string[] {
+  return Object.entries(files).flatMap(([file, source]) =>
+    source.split("\n").flatMap((line, i) => (line.length > MAX_LINE_LENGTH ? [`${file}:${i + 1} is ${line.length} characters long. Put the data in a file and import it, like fonts/ and images/.`] : [])),
+  );
+}
+
+describe("line length", () => {
+  it("keeps fonts, images and other data in files, since source text is parsed on every cold start and by every test", () => {
+    expect(embeddedFiles(EVERY_SOURCE_FILE)).toEqual([]);
+  });
+
+  it("flags a line that holds a file", () => {
+    const source = `const a = 1;\nconst FONT = "${"A".repeat(MAX_LINE_LENGTH)}";`;
+    expect(embeddedFiles({ "a.ts": source })).toEqual([expect.stringMatching(/^a\.ts:2 is \d+ characters long\./)]);
+  });
+});
 
 describe("file length", () => {
   it("reads source files and leaves out icons, fonts and generated files", () => {
