@@ -21,15 +21,14 @@ describe("feature type in Studio", () => {
   });
 
   it("sets the challenges and messages headings in Label type, Ink 2", () => {
-    const LABEL = "color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em;";
-    expect(ruleFor(CHALLENGE_STRIP_CSS, "#challenges h2")).toContain(LABEL);
+    expect(ruleFor(CHALLENGE_STRIP_CSS, "#challenges h2")).toContain("color: var(--muted); font: 600 13px/1.25 var(--font);");
     const HOST_LABEL = "color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal;";
     expect(ruleFor(CHALLENGE_SECTION_CSS, "#challenges .suggestions .label")).toContain(HOST_LABEL);
     expect(ruleFor(MESSAGES_CSS, "#messages-sheet .msg h3")).toContain(HOST_LABEL);
   });
 
   it("sets the guestbook heading in Title type", () => {
-    expect(ruleFor(GUESTBOOK_CSS, "#guestbook h2")).toContain("font: 600 20px/1.2 var(--font); letter-spacing: -0.02em;");
+    expect(ruleFor(GUESTBOOK_CSS, "#guestbook h2")).toContain("font: 600 20px/1.25 var(--font); letter-spacing: -0.01em;");
   });
 
   it("draws the held stamp as a badge", () => {

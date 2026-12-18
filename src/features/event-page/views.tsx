@@ -47,7 +47,7 @@ function HostQrSheet({ link }: { link: string }) {
   return (
     <dialog id="host-qr-sheet" class="sheet" aria-label="QR code">
       <h2>QR code</h2>
-      <div style="background:#fff;padding:16px;border-radius:16px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
+      <div style="background:#fff;padding:16px;border-radius:8px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
     </dialog>
   );
 }
