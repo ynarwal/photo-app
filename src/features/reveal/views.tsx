@@ -16,11 +16,11 @@ body.event > #reveal { margin: var(--space-sm) max(var(--space-md), calc((100% -
 body.event > #reveal[hidden] { display: none; }
 #reveal .lead { margin: 0; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 #reveal .detail { margin: var(--space-xs) 0 0; color: var(--muted); font-size: 0.875rem; }
-form.reveal fieldset.mode .reveal-time { margin: 0 0 var(--space-md) 36px; }
+form.reveal fieldset.mode .reveal-time { margin: var(--space-xs) 0 var(--space-md) 32px; }
 form.reveal fieldset.mode .reveal-time[hidden] { display: none; }
-form.reveal fieldset.mode .reveal-time label { display: block; margin: 0 0 var(--space-sm); }
-form.reveal fieldset.mode .reveal-time input { width: 100%; height: auto; min-height: 48px; margin-top: var(--space-xs); padding: 8px 12px; }
-form.reveal .reveal-status { margin: 0 0 var(--space-sm); color: var(--muted); font-size: 0.875rem; }
+form.reveal fieldset.mode .reveal-time label { display: block; margin: 0 0 var(--space-sm); padding: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
+form.reveal fieldset.mode .reveal-time input { width: 100%; height: auto; min-height: 52px; margin-top: var(--space-sm); padding: 0 var(--space-md); }
+form.reveal .reveal-status { margin: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 `;
 
 // The browser rewrites this in the viewer's own time zone; the server only knows UTC.

@@ -123,3 +123,30 @@ for (const scheme of ["light", "dark"] as const) {
     expect(await host.evaluate(() => navigator.clipboard.readText())).toBe(link);
   });
 }
+
+test("the share card shows the QR code beside the link, with Copy link in view, on a phone and a laptop", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'sharecard-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Card party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+
+  const card = host.locator(".sharecard");
+  for (const [width, size] of [[360, 124], [1280, 172]] as const) {
+    await host.setViewportSize({ width, height: 800 });
+    const qr = card.locator(".share-qr");
+    await expect(qr).toBeVisible();
+    const qrBox = (await qr.boundingBox())!;
+    const linkBox = (await card.locator(".link").boundingBox())!;
+    expect(qrBox.width).toBeCloseTo(size, 0);
+    expect(linkBox.x).toBeGreaterThanOrEqual(qrBox.x + qrBox.width);
+    expect(linkBox.y).toBeLessThan(qrBox.y + qrBox.height);
+    await expect(card.getByRole("button", { name: "Copy link" })).toHaveText("Copy link");
+    expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+});

@@ -3,18 +3,18 @@ import { HOST_EVENT_CSS } from "../src/features/host-event-page/styles";
 import { UPGRADE_CSS } from "../src/features/plans/views";
 
 it("draws each settings group as a Studio panel of rows split by hairlines", () => {
-  expect(HOST_EVENT_CSS).toContain(".settings-group { margin: 0 0 24px; }");
-  expect(HOST_EVENT_CSS).toContain(".settings-group .group { margin: 0; padding: 0; border: 0; border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline); overflow: hidden; }");
+  expect(HOST_EVENT_CSS).toContain(".settings-group { margin: var(--space-xl) 0 0; }");
+  expect(HOST_EVENT_CSS).toContain(".settings-group .group { margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); overflow: hidden; }");
   expect(HOST_EVENT_CSS).toContain("min-height: 56px; margin: 0; padding: 12px 16px; border: 0; border-top: 1px solid var(--hairline);");
   expect(HOST_EVENT_CSS).toContain("body.host .settings-group .group > .setting-row { border-top-color: var(--hairline); }");
-  expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row .title { flex: 1; min-width: 0; color: var(--fg); font: 550 14.5px/1.3 var(--font); }");
-  expect(HOST_EVENT_CSS).toContain("color: var(--faint); font: 400 12.5px/1.4 var(--font); }");
+  expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row .title { flex: 1; min-width: 0; color: var(--fg); font: 600 15px/1.3 var(--font); }");
+  expect(HOST_EVENT_CSS).toContain("color: var(--faint); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; text-align: right; }");
   expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--faint); }");
   expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row.paid-only { opacity: 0.5; }");
 });
 
 it("draws the checklist as 48px rows with a 20px round tick that fills with ink when done", () => {
-  expect(HOST_EVENT_CSS).toContain("min-height: 48px; margin: 0; padding: 0 16px; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 550 14px/1.3 var(--font); }");
+  expect(HOST_EVENT_CSS).toContain("min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }");
   expect(HOST_EVENT_CSS).toContain("width: 20px; height: 20px; border: 1.5px solid var(--dim); border-radius: 50%;");
   expect(HOST_EVENT_CSS).toContain(".check-row .tick.done { background: var(--fg); border-color: var(--fg); color: var(--bg); }");
   expect(HOST_EVENT_CSS).toContain('.check-row[data-done="1"] .title { color: var(--muted); }');
@@ -22,7 +22,7 @@ it("draws the checklist as 48px rows with a 20px round tick that fills with ink 
 
 it("shows the upgrade price in mono and the welcome note as a Studio input with a mono count", () => {
   expect(UPGRADE_CSS).toContain(".upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono);");
-  expect(UPGRADE_CSS).toContain(".upgrade-card #payment-confirming { margin: 0; padding: 4px 0 8px; color: var(--muted); font: 400 13px/1.45 var(--font); }");
-  expect(HOST_EVENT_CSS).toContain("background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: 12px; }");
-  expect(HOST_EVENT_CSS).toContain(".welcome-form .note.char-count { margin: 4px 0 0; text-align: right; color: var(--faint); font: 500 12px/1.4 var(--mono);");
+  expect(UPGRADE_CSS).toContain(".upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }");
+  expect(HOST_EVENT_CSS).toContain("background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }");
+  expect(HOST_EVENT_CSS).toContain(".welcome-form .note.char-count { margin: 4px 0 0; text-align: right; color: var(--faint); font: 500 13px/1.5 var(--mono);");
 });
