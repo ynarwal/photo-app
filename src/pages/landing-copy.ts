@@ -53,7 +53,7 @@ export const ACCESS = {
 export const REVEAL = {
   title: "Keep it a surprise\nuntil you’re ready",
   paid: true,
-  text: "Let guests see each other’s photos right away, from a time you pick, or never. They always see their own.",
+  text: "Pick the hour guests see each other’s photos. Until then, they see only their own.",
 };
 
 export const TILES_TITLE = "The small things,\nalready handled";

@@ -58,6 +58,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
 - `src/features/demo/client/access-demo.ts`: tells screen readers what each phone shows in the landing page's demo of who gets in.
 - `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
+- `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
+- `src/features/demo/client/_reveal-demo.ts`: what a guest sees at each time before and after the reveal.
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
@@ -210,6 +212,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-demo.ts`: what the landing page's demos share: their headings, a small event screen, and loading each demo's script when it comes near.
 - `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
 - `src/pages/landing-access.ts`: the landing page's demo of who gets into an event.
+- `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
 - `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
