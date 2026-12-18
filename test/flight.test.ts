@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { containRect, dragPose, fling, type Pose, poseCss, poseFor, progressSpeed, type Rect, spring, springProgress } from "../src/features/event-page/client/_flight";
+import { containRect, dragPose, fling, glide, type Pose, poseCss, poseFor, progressSpeed, type Rect, spring, springProgress } from "../src/features/event-page/client/_flight";
 
 const STAGE: Rect = { x: 0, y: 60, width: 400, height: 700 };
 
@@ -88,6 +88,25 @@ describe("spring", () => {
   it("caps how fast a fling can start it", () => {
     expect(spring(1000)).toEqual(spring(8));
     expect(spring(-1000)).toEqual(spring(-8));
+  });
+});
+
+describe("glide", () => {
+  const points = (easing: string) => easing.slice("linear(".length, -1).split(", ").map(Number);
+
+  it("starts at the speed it is handed and only ever slows down", () => {
+    const { easing, durationMs } = glide(4);
+    const steps = points(easing);
+    const stepMs = durationMs / (steps.length - 1);
+    expect(steps[1]! / (stepMs / 1000)).toBeCloseTo(4, 0);
+    const gains = steps.slice(1).map((at, i) => at - steps[i]!);
+    for (let i = 1; i < gains.length - 1; i++) expect(gains[i]!).toBeLessThanOrEqual(gains[i - 1]! + 0.0002);
+    expect(steps.at(-1)).toBe(1);
+  });
+
+  it("stops sooner the faster it covers its path", () => {
+    expect(glide(4).durationMs).toBe(1554);
+    expect(glide(8).durationMs).toBe(777);
   });
 });
 

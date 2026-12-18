@@ -13,9 +13,11 @@ import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
 import { setUpBar } from "./dom/viewer-bar";
 import { setUpComments } from "./dom/viewer-comments";
+import { setUpSideSlides } from "./dom/side-slides";
 import { setUpReactions } from "./dom/viewer-reactions";
 import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
+import { timingOf } from "./dom/motion";
 import { setUpZoom } from "./dom/viewer-zoom";
 
 type ViewerHost = {
@@ -50,7 +52,6 @@ const FLICK_SPEED = 500;
 const DRAG_SHRINK = 0.4;
 const FADE_MS = 250;
 const FADE_EASING = "cubic-bezier(0.2, 0, 0, 1)";
-const FALLBACK_EASING = "cubic-bezier(0.2, 0.9, 0.3, 1)";
 const LANDING_WAIT_MS = 400;
 
 const host = window.viewerHost;
@@ -86,25 +87,8 @@ function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
 
 // ---- Opening, closing and moving between photos
 
+const { fetchImage, showSlide, isSharp } = setUpSideSlides(displayUrl);
 const idOf = (button: HTMLElement | null) => button?.dataset.id ?? null;
-
-function fetchImage(fetch: PhotoFetch): HTMLImageElement {
-  const img = new Image();
-  img.fetchPriority = fetch.priority;
-  img.src = displayUrl(fetch.id);
-  return img;
-}
-
-// A side with no photo hides both its slide and its arrow button.
-function showSlide(side: "prev" | "next", fetch: PhotoFetch | null) {
-  const img = byId(`${side}-img`, HTMLImageElement);
-  byId(side).hidden = !fetch;
-  byId(`slide-${side}`).hidden = !fetch;
-  if (fetch) {
-    img.fetchPriority = fetch.priority;
-    img.src = displayUrl(fetch.id);
-  } else img.removeAttribute("src");
-}
 
 function startFetches(fetches: PhotoFetch[]) {
   for (const fetch of fetches) {
@@ -119,8 +103,8 @@ function swapFullWhenDecoded(fetch: PhotoFetch, retriesLeft: number) {
   const loader = fetchImage(fetch);
   const swap = () => {
     if (current?.dataset.id !== fetch.id) return;
-    full.src = displayUrl(fetch.id);
-    byId("slide-full").classList.remove("loading");
+    if (slideFull.classList.contains("loading")) full.src = displayUrl(fetch.id);
+    slideFull.classList.remove("loading");
     const screen = { isCoarsePointer: matchMedia("(pointer: coarse)").matches, width: stage.clientWidth, height: stage.clientHeight, pixelRatio: devicePixelRatio };
     if (needsFullSize(screen)) loadFullSize();
   };
@@ -165,7 +149,6 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   current = button;
   const id = button.dataset.id!;
   const thumb = find(button, "img", HTMLImageElement);
-  const fullSlide = byId("slide-full");
   resetZoom();
   const placeholder = byId("placeholder", HTMLImageElement);
   placeholder.src = thumb.src;
@@ -177,7 +160,11 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
     placeholder.style.setProperty("--ar", `${width} / ${height}`);
     placeholder.style.setProperty("--ar-num", String(width / height));
   }
-  fullSlide.classList.add("loading");
+  const isSharpAlready = isSharp(id);
+  // Sync only here, so the strip never jumps back to the centre before its new photo is painted.
+  full.decoding = isSharpAlready ? "sync" : "async";
+  if (isSharpAlready) full.src = displayUrl(id);
+  slideFull.classList.toggle("loading", !isSharpAlready);
   full.alt = thumb.alt;
   const name = button.dataset.name!;
   byId("who").textContent = name;
@@ -224,7 +211,6 @@ flyer.hidden = true;
 viewer.prepend(flyer);
 const slideFull = byId("slide-full");
 const chrome = find(viewer, ".col");
-const canSpring = CSS.supports("transition-timing-function", "linear(0, 1)");
 
 let flight: Animation | null = null;
 let fades: Animation[] = [];
@@ -301,8 +287,7 @@ function flyTo(pose: Pose, speed: number): Animation {
   flight?.commitStyles();
   flight?.cancel();
   const from = { transform: flyer.style.transform, clipPath: flyer.style.clipPath };
-  const motion = spring(speed);
-  flight = flyer.animate([from, poseCss(pose)], { duration: motion.durationMs, easing: canSpring ? motion.easing : FALLBACK_EASING, fill: "both" });
+  flight = flyer.animate([from, poseCss(pose)], { ...timingOf(spring(speed)), fill: "both" });
   return flight;
 }
 
@@ -496,7 +481,9 @@ stage.addEventListener("scrollend", () => {
 const { zoomNow, isPinching, resetZoom, loadFullSize } = setUpZoom({
   stage,
   full,
+  reducedMotion,
   current: () => current,
+  photoSize: restingPhoto,
   photoUrl,
   cancelDrag: () => {
     drag = null;

@@ -176,7 +176,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls stay on screen.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
-- `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, pan clamping and what a double-tap does.
+- `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
 - `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it, showing it again, and the arrow keys.
@@ -184,6 +184,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
 - `src/features/event-page/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
 - `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
+- `src/features/event-page/client/dom/side-slides.ts`: the photos waiting on either side of the open one, and whether one has already loaded.
+- `src/features/event-page/client/dom/motion.ts`: turns a spring or a glide into animation timing, with a plain curve for browsers that can't follow one.
 - `src/features/event-page/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
 - `src/features/event-page/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
