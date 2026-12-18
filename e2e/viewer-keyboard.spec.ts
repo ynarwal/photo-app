@@ -8,7 +8,7 @@ const PAST_ANNOUNCE_MS = 1_000;
 const CLOCK_JUMP_MS = 60_000;
 const GUESTS = ["Cleo", "Dan", "Ana"];
 
-type Party = { path: string; host: Page };
+type Party = { path: string; host: Page; photoId(place: number): string };
 
 async function createParty(browser: Browser, name: string, photoCount: number): Promise<Party> {
   const token = randomBytes(32).toString("hex");
@@ -23,13 +23,14 @@ async function createParty(browser: Browser, name: string, photoCount: number): 
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
   const path = new URL(link).pathname;
+  const idStart = `00000000-0000-4000-8000-${randomBytes(3).toString("hex")}`;
   const guest = `CASE i % 3 ${GUESTS.map((g, i) => `WHEN ${i} THEN '${g}'`).join(" ")} END`;
   runSql(
     `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${photoCount})
      INSERT INTO photos (id, event_id, guest_name, content_type, created_at)
-     SELECT '${name}${RUN}-' || i, (SELECT id FROM events WHERE share_token = '${path.split("/")[2]}'), ${guest}, 'image/jpeg', 1000 + i FROM n`,
+     SELECT '${idStart}' || printf('%06x', i), (SELECT id FROM events WHERE share_token = '${path.split("/")[2]}'), ${guest}, 'image/jpeg', 1000 + i FROM n`,
   );
-  return { path, host };
+  return { path, host, photoId: (place) => idStart + place.toString(16).padStart(6, "0") };
 }
 
 async function openFirstPhoto(page: Page, path: string) {
@@ -113,7 +114,7 @@ test("cover, delete and report say when the request never reaches the server, an
 });
 
 test("a link to the oldest of 1,200 photos asks for big pages and says the photo is being opened", async ({ browser, page }) => {
-  const { path } = await createParty(browser, "link", 1200);
+  const { path, photoId } = await createParty(browser, "link", 1200);
   const pages: string[] = [];
   let release = () => {};
   const held = new Promise<void>((resolve) => {
@@ -124,7 +125,7 @@ test("a link to the oldest of 1,200 photos asks for big pages and says the photo
     await held;
     await route.continue();
   });
-  await page.goto(`${path}#photo-link${RUN}-1`);
+  await page.goto(`${path}#photo-${photoId(1)}`);
   await expect(page.locator("#toast")).toHaveText("Opening the photo…");
   await expect(page.locator("#toast")).toBeVisible();
   await expect(page.locator("#shutter-hint")).toBeHidden();
@@ -153,9 +154,9 @@ test("an arrow key moves one photo when the photo strip has focus", async ({ bro
 });
 
 test("comments, Highlights, likers and albums say when the request never reaches the server", async ({ browser }) => {
-  const { path, host } = await createParty(browser, "silent", 2);
+  const { path, host, photoId } = await createParty(browser, "silent", 2);
   const eventId = `(SELECT id FROM events WHERE share_token = '${path.split("/")[2]}')`;
-  const newest = `silent${RUN}-2`;
+  const newest = photoId(2);
   runSql(`INSERT INTO albums (event_id, name, created_at) VALUES (${eventId}, 'Ceremony', 1000)`);
   runSql(`INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES ('${newest}', 'Ana', 'Lovely', 1000)`);
   runSql(`INSERT INTO likes (photo_id, guest_name, created_at) VALUES ('${newest}', 'Ana', 1000)`);
