@@ -1,5 +1,5 @@
 import { SHARE_ORIGIN, escapeHtml, formatEventDate, trusted } from "../core/html";
-import { SAMPLES, SAMPLE_KINDS, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind } from "../features/demo";
+import { SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind } from "../features/demo";
 
 const PAID_TAG = `<span class="paid-tag">Paid</span>`;
 const GRID_PHOTO_COUNT = 12;
@@ -47,7 +47,7 @@ export function landingSample(kind: SampleKind): LandingSample {
 }
 
 export function samplesData(): string {
-  const samples = Object.fromEntries(SAMPLE_KINDS.map((kind) => [kind, landingSample(kind)])) as LandingSamples;
+  const samples: LandingSamples = { wedding: landingSample("wedding"), birthday: landingSample("birthday"), trip: landingSample("trip"), work: landingSample("work") };
   return `<template id="landing-samples">${escapeHtml(JSON.stringify(samples))}</template>`;
 }
 

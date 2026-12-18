@@ -64,6 +64,21 @@ test("the keyboard moves the clock a quarter of an hour at a time, up to the hou
   await expect(clock).toHaveAttribute("aria-valuetext", /^9:00\sAM, the next morning$/i);
 });
 
+test("the clock, its slider and the whole phone fit above the sticky bar on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await openSection(page);
+  const { section, clock } = reveal(page);
+  await section.locator(".tray").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+  const bar = page.locator(".sticky-bar");
+  await expect(bar).toBeVisible();
+  const top = (await bar.boundingBox())!.y;
+  const slider = (await clock.boundingBox())!;
+  const phone = (await section.locator(".device").boundingBox())!;
+  expect(slider.y).toBeGreaterThanOrEqual(0);
+  expect(slider.y + slider.height).toBeLessThanOrEqual(phone.y);
+  expect(phone.y + phone.height).toBeLessThanOrEqual(top);
+});
+
 test.describe("with reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 

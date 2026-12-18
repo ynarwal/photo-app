@@ -2,8 +2,8 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
 import { SAMPLES, type LandingSample } from "../features/demo";
 import { PRICE_LIST } from "../features/plans";
-import { PRICING_FEATURES, PRICING_NOTE, PRICING_OVER, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
-import { samplePhoto, say } from "./landing-demo";
+import { PRICING_FEATURES, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
+import { demoHeading, samplePhoto, say } from "./landing-demo";
 
 const FREE_TERMS = `kept for ${EVENT_LIFETIME_MS / DAY_MS} days`;
 const PAID_TERMS = "once, kept for a year";
@@ -36,8 +36,7 @@ export function pricingSection(sample: LandingSample): string {
   const prices = PRICE_LIST.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const faces = [0, 1, 2].map((i) => say(sample, `looker-${i}`, "i")).join("");
   return `<section class="pricing" aria-labelledby="pricing-title" data-nearby-script="${clientScriptUrl("price-demo")}">
-<h2 id="pricing-title">${PRICING_TITLE}</h2>
-<p>${PRICING_TEXT}</p>
+${demoHeading({ name: "pricing", title: PRICING_TITLE, lede: PRICING_TEXT })}
 <div class="price-demo">
 <div class="tray">
 <div data-needs-script hidden>
@@ -52,10 +51,8 @@ ${doorway(sample)}
 </div>
 <div>
 <ul class="price-list">${prices}</ul>
-<p class="price-over">${PRICING_OVER}</p>
+<details class="price-more"><summary>${PRICING_MORE}</summary><p class="price-features">${PRICING_FEATURES}</p><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></details>
 </div>
 </div>
-<p class="price-features">${PRICING_FEATURES}</p>
-<p class="price-note">${PRICING_NOTE}</p>
 </section>`;
 }

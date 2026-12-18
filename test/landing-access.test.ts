@@ -6,6 +6,7 @@ import { SAMPLES } from "../src/features/demo";
 import { accessNews, parseWay } from "../src/features/demo/client/_access-demo";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_DEMO_CSS } from "../src/pages/landing-demo-styles";
+import { LANDING_CSS } from "../src/pages/landing-styles";
 
 const PAID_TAG = '<span class="paid-tag">Paid</span>';
 const TOKENS = { password: "a1".repeat(16), invite: "b2".repeat(16), nobody: "c3".repeat(16) };
@@ -84,7 +85,7 @@ describe("landing demo of who gets in", () => {
 
 describe("landing demo styles", () => {
   it("sets the headings in Headline type and lays each demo in a sunken tray", () => {
-    expect(LANDING_DEMO_CSS).toContain("font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display);");
+    expect(LANDING_CSS).toContain("font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display);");
     expect(LANDING_DEMO_CSS).toContain("border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess);");
     expect(LANDING_DEMO_CSS).toMatch(/\.landing :is\(\.paid-tag, \.free-tag\) \{[^}]*background: var\(--gold\); color: var\(--on-gold\);/);
   });

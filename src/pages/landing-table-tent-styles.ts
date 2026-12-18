@@ -1,7 +1,7 @@
 export const TABLE_TENT_CSS = `
 .landing .print .tray { display: grid; gap: var(--space-lg); margin-inline: calc(-1 * var(--pad)); padding: 32px 16px 40px; border-radius: 0; }
 .landing .tent-field { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
-.landing .tent-field[hidden] { display: none; }
+.landing [data-scripted] .tent-field[hidden] { display: block !important; visibility: hidden; }
 .landing .tent-field input { max-width: none; margin: 8px 0 0; font-size: 18px; }
 .landing .tent-stand { container-type: inline-size; perspective: 1400px; padding: 12px 0; }
 .landing .tent { position: relative; display: flex; align-items: center; gap: 16px; min-height: 35.35cqw; padding: 22px 16px 16px; background: #ffffff; color: #1b1b1b; box-shadow: var(--shadow-2); font-family: var(--font); transform: rotateX(9deg); transform-origin: bottom; }
@@ -24,7 +24,7 @@ export const TABLE_TENT_CSS = `
 .landing .print a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (min-width: 720px) {
   .landing .print .tray { grid-template-columns: minmax(0, 26rem) auto 1fr; align-items: end; gap: 32px var(--space-md); margin-inline: 0; padding: 40px 48px 56px; border-radius: var(--radius-control); }
-  .landing .tent-stand { grid-area: 2 / 1 / 3 / -1; width: 100%; max-width: 960px; }
+  .landing .tent-stand { grid-area: 2 / 1 / 3 / -1; width: 100%; }
   .landing .tent { gap: 4cqw; min-height: 35.35cqw; padding: 3.5cqw 6cqw; }
   .landing .tent-qr { width: 26cqw; }
   .landing .tent h3 { font-size: 4.4cqw; }
@@ -33,6 +33,6 @@ export const TABLE_TENT_CSS = `
   .landing .tent .tent-url, .landing .tent .tent-url b { font-weight: 500; }
 .landing .tent .tent-url span { font-size: max(11px, 1.8cqw); }
   .landing .tent-create { grid-area: 1 / 2; }
-  .landing .tent-field[hidden] ~ .tent-create { grid-column: 1; justify-self: start; }
+  .landing .print:not([data-scripted]) .tent-create { grid-column: 1; justify-self: start; }
 }
 `;

@@ -11,9 +11,16 @@ function section(page: string, name: string): string {
   return page.slice(start, page.indexOf("</section>", start));
 }
 
-function tile(page: string, title: string): string {
-  const start = page.indexOf(`<h3>${title}</h3>`);
-  return page.slice(start, page.indexOf("</div>", start));
+function choice(page: string, label: string): string {
+  const start = page.indexOf(`<span>${label}</span>`);
+  expect(start, label).toBeGreaterThan(0);
+  return page.slice(start, page.indexOf("</label>", start));
+}
+
+function answer(page: string, question: string): string {
+  const start = page.indexOf(`<summary>${question}</summary>`);
+  expect(start, question).toBeGreaterThan(0);
+  return page.slice(start, page.indexOf("</details>", start));
 }
 
 describe("landing claims match pricing", () => {
@@ -39,9 +46,9 @@ describe("landing claims match pricing", () => {
     for (const name of ["screen-show", "guestbook"]) expect(section(page, name)).toContain(mark);
     expect(section(page, "reveal")).toContain(mark);
     for (const name of ["how", "originals", "print"]) expect(section(page, name)).not.toContain(mark);
-    expect(tile(page, "Approve photos\nbefore they show")).toContain(mark);
-    expect(tile(page, "A password,\nor invite-only")).toContain(mark);
-    expect(tile(page, "Everything\nin one zip")).not.toContain(mark);
+    expect(answer(page, "Can I approve photos first?")).toContain("Yes, on a paid event: turn on approval and nothing appears until you’ve seen it.");
+    for (const label of ["Password", "Invite-only"]) expect(choice(page, label)).toContain(mark);
+    expect(answer(page, "Do I get the original files?")).not.toMatch(/paid/i);
     expect(section(page, "pricing")).toContain("A paid event also gets the slideshow, the guestbook and host controls");
   });
 });

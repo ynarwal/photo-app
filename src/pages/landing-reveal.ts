@@ -21,8 +21,6 @@ export function revealSection(sample: LandingSample): string {
   return `<section class="reveal demo" aria-labelledby="reveal-title" data-nearby-script="${clientScriptUrl("reveal-demo")}">
 ${demoHeading({ name: "reveal", title: REVEAL.title, lede: REVEAL.text, isPaid: REVEAL.paid })}
 <div class="tray">
-<figure class="guest-phone" aria-hidden="true"><figcaption>A guest’s phone</figcaption><div class="device"><div class="screen"><div class="frame">${eventScreen(sample, { count: `<span class="counter">${String(OWN_PHOTO_COUNT).padStart(3, "0")}</span>`, notice, tileAttributes: addedAt })}
-<div class="bar"><span class="shutter">${PLUS_ICON}</span></div></div></div></div></figure>
 <div class="clock" data-needs-script hidden style="--reveal-point: ${revealPoint}">
 <p class="clock-now" aria-hidden="true"><span class="clock-time">6:00 pm</span><span class="clock-day">In the evening</span></p>
 <label class="clock-label" for="reveal-clock">Drag the clock</label>
@@ -30,6 +28,8 @@ ${demoHeading({ name: "reveal", title: REVEAL.title, lede: REVEAL.text, isPaid: 
 <p class="clock-mark"><span><b class="clock-reveal">9:00 pm</b>, the hour you picked</span></p>
 </div>
 <noscript><p class="clock">Until 9 pm, the hour you picked, this guest sees only their own photos. Then everyone’s appear together.</p></noscript>
+<figure class="guest-phone" aria-hidden="true"><figcaption>A guest’s phone</figcaption><div class="device"><div class="screen"><div class="frame">${eventScreen(sample, { count: `<span class="counter">${String(OWN_PHOTO_COUNT).padStart(3, "0")}</span>`, notice, tileAttributes: addedAt })}
+<div class="bar"><span class="shutter">${PLUS_ICON}</span></div></div></div></div></figure>
 <p class="demo-news" role="status"></p>
 </div>
 </section>`;

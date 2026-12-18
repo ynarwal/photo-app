@@ -74,6 +74,13 @@ describe("landing demo of the surprise reveal", () => {
     for (const minutes of addedAt) expect(minutes).toBeLessThan(NINE_PM);
   });
 
+  it("puts the clock before the phone, so on a phone both are in view, and beside it from 900px", () => {
+    const section = revealSection();
+    expect(section.indexOf('class="clock"')).toBeGreaterThan(0);
+    expect(section.indexOf('class="clock"')).toBeLessThan(section.indexOf('class="guest-phone"'));
+    expect(LANDING_DEMO_CSS).toContain(".landing .reveal .clock { grid-area: 1 / 2; }");
+  });
+
   it("gives the clock a name and a spoken time, and hides it where scripts are off", () => {
     const section = revealSection();
     expect(section).toContain('<div class="clock" data-needs-script hidden');

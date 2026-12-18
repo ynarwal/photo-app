@@ -1,23 +1,10 @@
 import type { SampleKind } from "../features/demo";
-import { SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
-import { ARROW_ICON, DOWNLOAD_ICON } from "../icons";
-import {
-  CHAT_POINTS,
-  CHAT_TITLE,
-  CLOSING_TITLE,
-  DEMO_TILE,
-  FAQ_TITLE,
-  GUESTBOOK,
-  HOW,
-  ORIGINALS,
-  QUESTIONS,
-  STEP_TEXTS,
-  TILES,
-  TILES_TITLE,
-} from "./landing-copy";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
+import { CLOSING_TITLE, FAQ_TITLE, QUESTIONS } from "./landing-copy";
 import { accessSection } from "./landing-access";
-import { NEARBY_SCRIPTS, landingSample, planTag, samplePhoto, say } from "./landing-demo";
+import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
+import { guestbookSection, howSection, originalsSection } from "./landing-pictures";
 import { pricingSection } from "./landing-price";
 import { revealSection } from "./landing-reveal";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
@@ -40,14 +27,14 @@ const observer = new IntersectionObserver((entries) => {
     observer.unobserve(entry.target);
   }
 });
-for (const section of document.querySelectorAll(".landing main > section")) {
+for (const section of document.querySelectorAll(".landing main section")) {
   section.classList.add("fade");
   observer.observe(section);
 }
 })();
 `)}</script>`;
 
-// The bar shows once the headline is gone and hides wherever the same buttons are already on screen.
+// The bar shows once the headline is gone and hides wherever a button that starts an event is already on screen.
 const STICKY_BAR_SCRIPT = `<script>${trusted(`
 (() => {
 if (!("IntersectionObserver" in window)) return;
@@ -61,62 +48,15 @@ const observer = new IntersectionObserver((entries) => {
   bar.hidden = onScreen.size > 0;
 });
 for (const place of document.querySelectorAll(".landing :is(.band, .hero-create, .closing)")) observer.observe(place);
+observer.observe(document.querySelector(".tent-create"));
 })();
 `)}</script>`;
-
-type Split = { name: string; title: string; text: string; frame: string; noteClass?: string; paid?: boolean };
-
-function paidMark(paid: boolean | undefined): string {
-  return paid ? planTag(true) : "";
-}
-
-function splitSection({ name, title, text, frame, noteClass, paid }: Split, flipped: boolean): string {
-  const layout = flipped ? "split flip" : "split";
-  const stage = flipped ? "stage raised" : "stage cobalt";
-  const note = noteClass ? `<p class="${noteClass}">` : "<p>";
-  return `<section class="${name}" aria-labelledby="${name}-title">
-<div class="${layout}">
-<h2 id="${name}-title">${title}</h2>
-<div class="${stage}">${frame}</div>
-${note}${paidMark(paid)}${text}</p>
-</div>
-</section>`;
-}
-
-function items(list: string[]): string {
-  return list.map((text) => `<li>${text}</li>`).join("");
-}
 
 export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: SampleKind = "wedding"): string {
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
-  const miniBand = say(sample, "name", "div", "mini-band");
-  const miniGrid = (places: number[]) => `<div class="mini-grid">${places.map((place) => samplePhoto(sample, `${place}/thumb`)).join("")}</div>`;
-  const before = `${miniBand}${miniGrid([1, 2, 3, 4, 5, 6])}<div class="mini-dim"></div>`;
-  const screens = [
-    `${before}<div class="mini-sheet">${say(sample, "guest-0", "div", "mini-field")}<div class="mini-btn">Join</div></div>`,
-    `${before}<div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
-<div class="mini-shutter"></div>`,
-    `${miniBand}${miniGrid([0, 1, 2, 3, 4, 5, 6])}`,
-  ];
-  const steps = STEP_TEXTS.map((text, i) => `<li><figure class="mini" role="img" aria-label="${text}">${screens[i]}</figure><p class="step-text" aria-hidden="true">${text}</p></li>`).join("");
-  const viewerScreen = `<figure class="mini single mini-viewer" role="img" aria-label="A guest’s photo, shown whole, with a full-size download">
-${samplePhoto(sample, "0/thumb")}
-<div class="mini-viewer-bar">${say(sample, "sender", "b")}<span class="mini-pill">${DOWNLOAD_ICON}</span></div>
-</figure>`;
-  const guestbookScreen = `<figure class="mini single" role="img" aria-label="Guestbook: notes and voice messages from guests">${miniBand}<div class="mini-notes"><p>${say(sample, "note-0-guest", "b")}${say(sample, "note-0")}</p><p>${say(sample, "voice", "b")}<span class="mini-voice"></span>0:24</p><p>${say(sample, "note-1-guest", "b")}${say(sample, "note-1")}</p></div></figure>`;
-  const splits: Split[] = [
-    { name: "how", ...HOW, frame: `<ol class="steps">${steps}</ol>` },
-    { name: "originals", ...ORIGINALS, frame: viewerScreen },
-    { name: "guestbook", ...GUESTBOOK, frame: guestbookScreen },
-  ];
-  const sections = splits.map((split, i) => splitSection(split, i % 2 === 1));
-  sections.splice(2, 0, bigScreenSection(sample), tableTentSection(isHost, sample));
-  const splitSections = sections.join("\n");
-  const tiles = TILES.map((tile) => `<div class="tile"><h3>${tile.title}</h3><p>${paidMark(tile.paid)}${tile.text}</p></div>`).join("");
-  const demoTile = `<a class="tile link" href="${sample.demo}" aria-labelledby="demo-tile-title"><h3 id="demo-tile-title">${DEMO_TILE.title}</h3><p>${DEMO_TILE.text}</p><span class="tile-arrow">${ARROW_ICON}</span></a>`;
   const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
@@ -128,25 +68,24 @@ ${samplePhoto(sample, "0/thumb")}
 <link rel="canonical" href="${escapeHtml(origin)}/">
 ${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
 ${stylesheetLink()}
+${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing" data-kind="${kind}">
 ${heroSection(sample, ctaHref, ctaLabel, bandLabel)}
 <main>
-${splitSections}
+${howSection(sample)}
+${bigScreenSection(sample)}
+${tableTentSection(isHost, sample)}
 ${accessSection(sample)}
+<div class="twins">
+${guestbookSection(sample)}
+${originalsSection(sample)}
+</div>
 ${revealSection(sample)}
-<section class="tiles" aria-labelledby="tiles-title">
-<h2 id="tiles-title">${TILES_TITLE}</h2>
-<div class="tile-grid">${tiles}${demoTile}</div>
-</section>
-<section class="chat" aria-labelledby="chat-title">
-<h2 id="chat-title">${CHAT_TITLE}</h2>
-<ul class="chat-points">${items(CHAT_POINTS)}</ul>
-</section>
 ${pricingSection(sample)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
-${questions}
+<div class="questions">${questions}</div>
 </section>
 <section class="closing">
 <h2>${CLOSING_TITLE}</h2>

@@ -21,7 +21,7 @@ ${say(sample, "sender", "span", "slide-credit")}
 </div>
 </a>
 <div class="sender" inert>
-<div class="sender-phone"><div class="sender-screen"><p class="sender-title">Tap a photo to send it</p><div class="sender-photos">${choices}</div>${say(sample, "sender-phone", "p", "sender-name")}</div></div>
+<div class="sender-phone"><div class="sender-screen"><p class="sender-title">Tap one to send it</p><div class="sender-photos">${choices}</div>${say(sample, "sender-phone", "p", "sender-name")}</div></div>
 </div>
 </div></div>
 <p class="demo-news" role="status"></p>

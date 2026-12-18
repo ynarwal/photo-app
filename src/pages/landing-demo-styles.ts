@@ -1,11 +1,5 @@
 const TRAY_CSS = `
-.landing .demo { padding-inline: var(--pad); }
-.landing main :is(.demo, .pricing) h2 { max-width: 13em; margin: 0; font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; }
-.landing .demo .lede { max-width: 60ch; margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .landing .tray { margin-top: 48px; border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess); color: var(--fg); }
-.landing .fade .tray { opacity: 0; transform: translateY(16px); }
-.landing .fade.shown .tray { opacity: 1; transform: none; transition: opacity var(--dur-slow) var(--ease) 70ms, transform var(--dur-slow) var(--ease) 70ms; }
-@media (prefers-reduced-motion: reduce) { .landing .fade .tray { transform: none; } }
 .landing :is(.paid-tag, .free-tag) { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); }
 .landing .free-tag { background: var(--surface-2); color: var(--muted); }
 .landing .lede .paid-tag { margin-right: 10px; vertical-align: 2px; }
@@ -99,11 +93,11 @@ const SLIDER_CSS = `
 `;
 
 const REVEAL_CSS = `
-.landing .reveal .tray { display: grid; justify-items: center; gap: var(--space-lg); padding: var(--space-md) 16px var(--space-lg); }
+.landing .reveal .tray { display: grid; justify-items: center; gap: 20px; padding: var(--space-md) 16px; }
 .landing .guest-phone { --zoom: 0.72; margin: 0; }
 @media (min-width: 390px) { .landing .guest-phone { --zoom: 0.78; } }
 .landing .guest-phone figcaption { margin: 0 0 var(--space-sm) 10px; color: var(--muted); font: 400 13px/1.5 var(--font); }
-.landing .guest-phone .frame { width: 300px; height: 490px; }
+.landing .guest-phone .frame { width: 300px; height: 440px; }
 .landing .guest-phone .page { --notice: 136px; }
 .landing .guest-phone .notice { position: absolute; left: 12px; right: 12px; z-index: 1; height: calc(var(--notice) - 24px); margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--raised); transition: opacity var(--dur-fast) var(--ease); }
 .landing .notice p { margin: 0; }
@@ -133,7 +127,8 @@ const REVEAL_CSS = `
 .landing .clock-mark span { display: block; width: max-content; max-width: 100%; margin-left: -2ch; }
 @media (min-width: 900px) {
   .landing .reveal .tray { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 48px; padding: 48px 64px; }
-  .landing .guest-phone { --zoom: 0.96; }
+  .landing .reveal .clock { grid-area: 1 / 2; }
+  .landing .guest-phone { --zoom: 0.96; grid-area: 1 / 1; }
   .landing .guest-phone .frame { height: 540px; }
   .landing .clock { max-width: none; }
   .landing .clock-time { font-size: 90px; }
@@ -142,10 +137,10 @@ const REVEAL_CSS = `
 `;
 
 const PRICE_CSS = `
-.landing main .pricing h2 { max-width: none; margin-bottom: var(--space-md); }
-.landing .price-demo { display: grid; gap: var(--space-lg); margin: 48px 0 var(--space-lg); }
+.landing .price-demo { display: grid; gap: var(--space-lg); margin-top: 48px; }
+.landing .price-more { margin-top: var(--space-sm); padding: 0 20px; }
 .landing .price-demo .tray { min-width: 0; margin: 0; padding: var(--space-md) 16px var(--space-lg); }
-.landing :where(.price-demo) p { margin: 0; }
+.landing :where(.price-demo .tray) p { margin: 0; }
 .landing .slider-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); }
 .landing .price-demo .price-now { display: flex; justify-content: space-between; margin: var(--space-md) 0 var(--space-lg); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .landing .price-now > span { display: grid; }
@@ -165,15 +160,13 @@ const PRICE_CSS = `
 .landing .price-demo .door-says { min-height: 4.5em; margin: var(--space-md) 0 12px; font: 400 17px/1.5 var(--font); text-wrap: pretty; }
 .landing .door-says[hidden] { display: none; }
 .landing .lookers { display: flex; align-items: center; gap: 12px; padding-top: var(--space-md); border-top: 1px solid var(--hairline); color: var(--muted); font: 400 13px/1.5 var(--font); }
-.landing .lookers span { display: flex; flex: none; }
+.landing .lookers [aria-hidden] { display: flex; flex: none; }
 .landing .lookers i { display: grid; place-items: center; width: 32px; height: 32px; margin-right: -8px; border-radius: 50%; background: var(--line); box-shadow: 0 0 0 2px var(--surface-2); color: var(--fg); font: 600 13px/1 var(--font); }
 .landing .lookers i:last-child { margin-right: 0; }
-.landing .price-demo .price-list { max-width: none; margin: 0; border-radius: var(--radius-control); }
 .landing .price-list .title { display: flex; align-items: center; }
 .landing .price-list .title::before { content: ""; width: 6px; height: 6px; margin-right: 10px; border-radius: 50%; background: var(--live); opacity: 0; transform: scale(0); transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 .landing .price-list [aria-current] .title::before { opacity: 1; transform: none; }
 .landing .price-list [aria-current] :is(.title, .price) { font-weight: 600; }
-.landing .price-demo .price-over { margin-top: var(--space-md); color: var(--fg); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
 @media (max-width: 389px) { .landing .price-demo .door-says { min-height: 6em; } }
 @media (min-width: 1200px) { .landing .price-demo .door-says { min-height: 3em; } }
 @media (min-width: 900px) {
@@ -181,7 +174,6 @@ const PRICE_CSS = `
   .landing .price-demo .tray { padding: 40px 48px; }
   .landing .price-demo .door-says { margin-top: var(--space-lg); }
   .landing .doorway { gap: 12px; }
-  .landing .price-demo .price-over { margin-top: var(--space-lg); padding: 0 20px; }
 }
 `;
 

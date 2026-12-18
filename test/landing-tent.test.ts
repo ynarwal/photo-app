@@ -4,6 +4,7 @@ import { EVENT_NAME_MAX } from "../src/features/host-home";
 import { LONG_NAME_CHARS } from "../src/features/print-kit";
 import { tentName, tentNews } from "../src/features/demo/client/_table-tent";
 import { landingPage } from "../src/pages/landing";
+import { LANDING_CSS } from "../src/pages/landing-styles";
 
 describe("landing table tent", () => {
   it("shows the sample event’s name, QR code and link", () => {
@@ -40,6 +41,7 @@ describe("a visitor's own name on the table tent", () => {
     const page = landingPage(false);
     expect(page).toMatch(new RegExp(`<label class="tent-field" hidden>Your event’s name <input type="text" maxlength="${EVENT_NAME_MAX}"`));
     expect(page).not.toMatch(/<label class="tent-field"[^>]*>[^<]*<input[^>]* name="/);
+    expect(LANDING_CSS).toContain(".landing [data-scripted] .tent-field[hidden] { display: block !important; visibility: hidden; }");
   });
 
   it("leads a visitor to sign in and a host straight to the form, with no name in the link", () => {

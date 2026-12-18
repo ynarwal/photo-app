@@ -9,7 +9,7 @@ function rule(selector: string): string {
   return LANDING_CSS.slice(start, LANDING_CSS.indexOf("}", start) + 1);
 }
 
-describe("landing pricing, questions, closing and footer in Studio", () => {
+describe("landing pricing, questions, closing and footer", () => {
   it("puts the footer's wordmark first, before the three links", () => {
     expect(landingPage(false)).toContain(`<footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(landingPage(false)).not.toContain("<footer><b>");
@@ -19,40 +19,41 @@ describe("landing pricing, questions, closing and footer in Studio", () => {
     const closingRules = LANDING_CSS.split("\n").filter((line) => line.includes(".closing"));
     expect(closingRules.length).toBeGreaterThan(0);
     for (const line of closingRules) expect(line).not.toContain("--wrapper-cobalt");
-    expect(rule(".landing .closing")).toContain("background: var(--bg); color: var(--fg); text-align: center;");
-    expect(rule(".landing main .closing h2")).toContain("margin: 0 0 32px; color: var(--fg); font: 600 clamp(36px, 5vw, 72px)/0.96 var(--font); letter-spacing: -0.045em;");
+    for (const line of closingRules) expect(line).not.toContain("text-align");
+    expect(rule(".landing .closing")).toContain("background: var(--bg); color: var(--fg);");
+    expect(rule(".landing main .closing h2")).toContain("margin: 0 0 32px; color: var(--fg); font: 200 clamp(44px, 5vw, 72px)/1 var(--font-display);");
   });
 
   it("makes the closing and sticky bar buttons large primary and secondary buttons", () => {
-    expect(rule(".landing :is(.closing, .sticky-bar) a.cta")).toContain("min-height: 52px; padding: 0 24px; border: 1px solid var(--accent); border-radius: 14px; background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font);");
-    expect(rule(".landing :is(.closing, .sticky-bar) a.cta.ghost")).toContain("border-color: var(--hairline); background: var(--surface-2); color: var(--fg);");
+    expect(rule(".landing :is(.closing, .sticky-bar) a.cta")).toContain("min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font);");
+    expect(rule(".landing :is(.closing, .sticky-bar) a.cta.ghost")).toContain("border-color: var(--hairline); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg);");
     expect(rule(".landing :is(.closing, .sticky-bar) a.cta:focus-visible")).toContain("outline: 2px solid var(--fg);");
   });
 
   it("sets the prices in one raised panel with mono figures", () => {
-    expect(rule(".landing .price-list")).toContain("border-radius: 16px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--hairline);");
-    expect(rule(".landing .price-list li")).toContain("min-height: 56px; padding: 16px 20px; color: var(--fg); font: 500 15px/1.2 var(--font);");
+    expect(rule(".landing .price-list")).toContain("border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1);");
+    expect(rule(".landing .price-list li")).toContain("min-height: 56px; padding: 16px 20px; color: var(--fg); font: 400 15px/1.2 var(--font);");
     expect(rule(".landing .price-list li + li")).toContain("border-top: 1px solid var(--hairline);");
     expect(rule(".landing .price-list .price")).toContain("color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums;");
-    expect(rule(".landing .pricing > p")).toContain("color: var(--muted); font: 400 18px/1.5 var(--font);");
-    expect(rule(".landing .pricing > :is(.price-features, .price-note)")).toContain("color: var(--muted); font: 400 13px/1.45 var(--font);");
+    expect(rule(".landing .lede")).toContain("color: var(--muted); font: 400 18px/1.5 var(--font);");
+    expect(LANDING_CSS).toContain(".landing .price-more > p,\n.landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font);");
   });
 
   it("divides the questions with hairlines, none above the first, and turns a faint chevron", () => {
     expect(rule(".landing .faq details + details")).toContain("border-top: 1px solid var(--hairline);");
     expect(LANDING_CSS).not.toContain(".landing .faq details {");
-    expect(rule(".landing .faq summary")).toContain("min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 550 17px/1.3 var(--font);");
+    expect(rule(".landing .faq summary")).toContain("min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 600 17px/1.3 var(--font);");
     expect(rule(".landing .faq summary::after")).toContain("border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform var(--dur-base) var(--ease);");
-    expect(rule(".landing .faq p")).toContain("max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.5 var(--font);");
+    expect(rule(".landing .faq p")).toContain("max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font);");
     expect(rule(".landing .faq summary:focus-visible")).toContain("outline: 2px solid var(--fg);");
   });
 
-  it("puts the footer under a hairline with 48px above, muted links and a faint lost-guest line", () => {
-    expect(rule("body.landing > footer")).toContain("margin-top: 48px;");
-    expect(rule("body.landing > footer")).toContain("border-top: 1px solid var(--hairline);");
-    expect(rule("body.landing > footer a")).toContain("color: var(--muted); font: 500 14px/1 var(--font);");
+  it("puts the footer on a full-width sunken area with 48px of padding, muted links and a faint lost-guest line", () => {
+    expect(rule("body.landing > footer")).toContain("padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom));");
+    expect(rule("body.landing > footer")).toContain("border-top: 1px solid var(--hairline); background: var(--surface-2);");
+    expect(rule("body.landing > footer a")).toContain("color: var(--muted); font: 600 15px/1 var(--font);");
     expect(LANDING_CSS).toContain("@media (hover: hover) { body.landing > footer a:hover { color: var(--fg); } }");
-    expect(rule("body.landing > footer small")).toContain("color: var(--faint); font: 400 13px/1.45 var(--font);");
+    expect(rule("body.landing > footer small")).toContain("color: var(--faint); font: 400 13px/1.5 var(--font);");
   });
 
   it("gives the phone sticky bar blurred material and a hairline top edge, padded for the safe area", () => {
