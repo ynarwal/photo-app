@@ -174,6 +174,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
 - `src/features/event-page/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
+- `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
+- `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
 - `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
@@ -186,9 +188,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
 - `src/features/event-page/client/dom/send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
+- `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
+- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading.
+- `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
+- `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
 - `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message.
@@ -200,6 +206,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/grid-keys.ts`: arrow key movement around the photo grid.
 - `src/features/event-page/client/dom/guest-sheets.ts`: how the guest page's sheets close: swiping down, Escape and the back button, keeping focus inside.
 - `src/features/event-page/client/dom/photo-picker.ts`: the shutter and camera buttons, and which picker each opens after the album and name sheets.
+- `src/features/event-page/client/dom/drop-photos.ts`: adding photos by dropping or pasting them onto the guest page.
+- `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
@@ -236,6 +244,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/styles.ts`: the shared rules for app pages.
 - `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
 - `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages.
+- `src/pages/offline-worker.ts`: the service worker that saves the offline page, its stylesheet and its font, and nothing about events.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.
 

@@ -1,7 +1,9 @@
+import type { Prepared } from "../_prepare";
 import { CONNECTION_DROPPED, bytesPerSecond, isStalled, responseOutcome, stallTiming, type SendFailure } from "../_send-photo";
 
 export type Saved = { id: string; pending: boolean; saveName: string };
-export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean };
+export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; noAnswer?: boolean };
+type Photo = { prepared: Prepared; album: string; takenAt: number | null };
 
 type SendWatch = {
   activity(): void;
@@ -20,10 +22,24 @@ function errorFor(failure: SendFailure): UploadError {
   if (failure.kind === "turned-down") return permanent(failure.message);
   const err: UploadError = new Error(failure.message);
   if (failure.kind === "limited") err.limited = true;
+  if (failure === CONNECTION_DROPPED) err.noAnswer = true;
   return err;
 }
 
-export function sendPhoto(token: string, body: FormData, { activity, progress, measured }: SendWatch): Promise<Saved> {
+function photoForm({ prepared, album, takenAt }: Photo): FormData {
+  const body = new FormData();
+  body.append("original", prepared.original, prepared.originalName);
+  body.append("album", album);
+  body.append("width", String(prepared.width));
+  body.append("height", String(prepared.height));
+  if (takenAt !== null) body.append("taken_at", String(takenAt));
+  body.append("thumb", prepared.thumb, "thumb.jpg");
+  body.append("display", prepared.display, "display.jpg");
+  return body;
+}
+
+export function sendPhoto(token: string, photo: Photo, { activity, progress, measured }: SendWatch): Promise<Saved> {
+  const body = photoForm(photo);
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/e/" + token + "/photos");
