@@ -413,9 +413,10 @@ window.addEventListener("popstate", () => {
 // A photo opened from the made album closes back into the album.
 let isFromAlbum = new URLSearchParams(location.search).has("from-album");
 viewer.addEventListener("close", () => {
-  const steps = (history.state?.viewer ? 1 : 0) + (isFromAlbum ? 1 : 0);
+  const isOnViewerEntry = history.state?.viewer === true;
+  if (isFromAlbum) history.go(isOnViewerEntry ? -2 : -1);
+  else if (isOnViewerEntry) history.back();
   isFromAlbum = false;
-  if (steps > 0) history.go(-steps);
 });
 viewer.addEventListener("close", () => {
   land();
