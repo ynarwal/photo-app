@@ -1,0 +1,73 @@
+name: Update screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch whose screenshots to retake
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-screenshots-${{ inputs.branch }}
+  cancel-in-progress: true
+
+jobs:
+  # The branch's own code runs here, so this job gets no token that can write.
+  take:
+    if: inputs.branch != 'main'
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --user 1001
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright test e2e/snapshots.spec.ts --update-snapshots
+        env:
+          WRANGLER_SEND_METRICS: "false"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: e2e/snapshots.spec.ts-snapshots/*.png
+          if-no-files-found: error
+          retention-days: 1
+
+  commit:
+    needs: take
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A push made with the default token would not start the pull request's checks.
+      - id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.branch }}
+          token: ${{ steps.app.outputs.token }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: e2e/snapshots.spec.ts-snapshots
+      - env:
+          SLUG: ${{ steps.app.outputs.app-slug }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git add -- 'e2e/snapshots.spec.ts-snapshots/*.png'
+          if git diff --cached --quiet; then echo "The screenshots already match."; exit 0; fi
+          git diff --cached --stat
+          git -c user.name="${SLUG}[bot]" -c user.email="${SLUG}[bot]@users.noreply.github.com" commit -m "Update screenshots"
+          git push origin "HEAD:refs/heads/${BRANCH}"
