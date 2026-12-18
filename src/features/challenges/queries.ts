@@ -5,10 +5,16 @@ export type Direction = "up" | "down";
 type Album = { id: number; position: number | null };
 type StoredChallenge = { id: number; position: number };
 
+// Counts every album in one pass over the photos, and skips that pass when the event has no challenges.
 export function challengesStatement(env: Env, eventId: number, gid: string, everyone: boolean): D1PreparedStatement {
   return env.DB.prepare(
-    `SELECT id, name, (SELECT COUNT(*) FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND ${gridVisibleSql("?3", "?1")}) AS photos, EXISTS (SELECT 1 FROM photos WHERE album_id = albums.id AND event_id = albums.event_id AND ${ownPhotoSql("?1")}) AS done
-    FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL ORDER BY challenge_position`,
+    `SELECT albums.id, albums.name, COALESCE(filed.photos, 0) AS photos, COALESCE(filed.done, 0) AS done
+    FROM albums LEFT JOIN (
+      SELECT album_id, SUM(${gridVisibleSql("?3", "?1")}) AS photos, MAX(${ownPhotoSql("?1")}) AS done
+      FROM photos WHERE event_id = ?2 AND album_id IS NOT NULL AND EXISTS (SELECT 1 FROM albums WHERE event_id = ?2 AND challenge_position IS NOT NULL)
+      GROUP BY album_id
+    ) AS filed ON filed.album_id = albums.id
+    WHERE albums.event_id = ?2 AND albums.challenge_position IS NOT NULL ORDER BY albums.challenge_position`,
   ).bind(gid, eventId, everyone ? 1 : 0);
 }
 
