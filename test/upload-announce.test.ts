@@ -96,6 +96,24 @@ function loadSlowDriver() {
   return { spoken, shown, show };
 }
 
+it("says how many photos wait for signal, once, and goes back to the count when it returns", () => {
+  const { spoken, shown, show } = loadSlowDriver();
+  const counts = { total: 3, finished: 0, failed: 0, blocked: 0, waitingOnLimit: false };
+  show({ ...counts, waitingForSignal: 3, slow: true });
+  show({ ...counts, waitingForSignal: 3 });
+  show({ ...counts, finished: 2, waitingForSignal: 1 });
+  show({ ...counts, finished: 2, waitingForSignal: 0 });
+  const three = "3 photos waiting for signal";
+  expect(shown).toEqual([three, three, "1 photo waiting for signal", "Uploading 3 of 3"]);
+  expect(spoken).toEqual([three, "1 photo waiting for signal", "Uploading 3 of 3"]);
+});
+
+it("says photos that gave up are waiting too while there is no signal, instead of asking for a tap", () => {
+  const { shown, show } = loadSlowDriver();
+  show({ total: 2, finished: 0, failed: 2, blocked: 0, waitingOnLimit: false, waitingForSignal: 2 });
+  expect(shown).toEqual(["2 photos waiting for signal"]);
+});
+
 it("calls onAllUploaded once when a batch finishes, not while uploading or after failures", () => {
   let buzzes = 0;
   const element = () => ({ hidden: true, textContent: "", replaceChildren() {} });

@@ -1,7 +1,7 @@
 import { SHARED_CSS } from "./styles";
 
-// FNV-1a: a short sync hash is enough to change the URL whenever the CSS changes.
-function hashText(text: string): string {
+// FNV-1a: a short sync hash is enough to change a name whenever the text changes.
+export function hashText(text: string): string {
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
     hash ^= text.charCodeAt(i);
