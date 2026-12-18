@@ -90,12 +90,15 @@ describe("deleting an expired event", () => {
     expect(left.results).toEqual([{ id: 70 }]);
   });
 
-  it("deletes every file when there are more than one listing returns", async () => {
+  it("deletes every file when there are more than one listing returns, and still only that event's", async () => {
     catchEmails();
     await makeEvent({ id: 8, expiresAt: NOW - DAY });
+    await makeEvent({ id: 80 });
     await addFiles(8, R2_LIST_LIMIT + 1);
+    await addFiles(80, 3);
     await runExpiry(env, NOW);
     expect(await fileCount(8)).toBe(0);
+    expect(await fileCount(80)).toBe(3);
   });
 
   it("keeps the last hour's sign-in attempts, so waiting for the nightly job doesn't reset the limit", async () => {
