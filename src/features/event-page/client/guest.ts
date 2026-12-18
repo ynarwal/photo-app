@@ -15,6 +15,7 @@ import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
+import { viewToRestore } from "./_saved-view";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
@@ -279,12 +280,8 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   return true;
 }
 
-const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
-const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
-const opensAlbum = location.hash.startsWith("#album");
-if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) {
-  setView({ sort: savedView.sort === "newest" ? "" : (savedView.sort ?? ""), by: savedView.by ?? "" });
-}
+const savedView = viewToRestore(localStorage.getItem(VIEW_KEY), location);
+if (savedView) void setView(savedView);
 
 let serverLoaded = gridFigures().length;
 renderDays();
