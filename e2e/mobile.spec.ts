@@ -79,8 +79,8 @@ test("event page is dark with an accent Add photos button", async ({ browser }) 
   await joinAs(page, "Cleo");
   const add = page.getByRole("button", { name: "Add photos" });
   await add.waitFor();
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 14, 15)");
-  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 95, 31)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(15, 15, 15)");
+  expect(await add.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 186, 0)");
   await expectNoSidewaysScroll(page);
 });
 

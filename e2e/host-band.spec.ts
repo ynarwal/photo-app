@@ -4,7 +4,7 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
-const MATERIAL = "rgba(244, 245, 247, 0.8)";
+const MATERIAL = "rgba(248, 248, 248, 0.92)";
 
 test.use({ viewport: VIEWPORT });
 

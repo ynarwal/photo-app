@@ -80,5 +80,5 @@ it("lays the sign-in page out as one 380px column with a Lead line and a large p
 });
 
 it("colours the phone's status bar on host pages with the Studio ground", () => {
-  expect(HOST_THEME_COLOUR).toBe("#0e0e0f");
+  expect(HOST_THEME_COLOUR).toBe("#0f0f0f");
 });

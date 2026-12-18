@@ -42,13 +42,13 @@ describe("landing feature sections in Studio", () => {
 
   it("draws the small pictures like the Studio product", () => {
     expect(LANDING_CSS).toMatch(/\.mini-band \{[^}]*background: var\(--material\); border-top: 4px solid var\(--wrapper-cobalt\);/);
-    expect(LANDING_CSS).toMatch(/\.mini-shutter \{[^}]*background: var\(--safelight\);/);
-    expect(LANDING_CSS).toMatch(/\.mini-shutter::before, \.mini-shutter::after \{[^}]*background: var\(--on-safelight\);/);
+    expect(LANDING_CSS).toMatch(/\.mini-shutter \{[^}]*background: var\(--gold\);/);
+    expect(LANDING_CSS).toMatch(/\.mini-shutter::before, \.mini-shutter::after \{[^}]*background: var\(--on-gold\);/);
     expect(LANDING_CSS).toMatch(/\.mini-btn \{[^}]*background: var\(--accent\); color: var\(--accent-fg\);/);
     expect(LANDING_CSS).toMatch(/\.mini-sheet \{[^}]*border-radius: 28px 28px 0 0; background: var\(--raised\);/);
-    expect(LANDING_CSS).toContain(".mini-grid .landed { outline: 3px solid var(--safelight); outline-offset: -3px; }");
-    expect(LANDING_CSS).toMatch(/\.landing \.slide-corner \{[^}]*border-top: 3px solid var\(--wrapper-cobalt\); border-radius: 8px; background: #161617;/);
-    expect(LANDING_CSS).toMatch(/\.landing \.tent \{[^}]*background: #ffffff; color: #0e0f11; border-top: 6px solid var\(--wrapper-cobalt\);/);
+    expect(LANDING_CSS).toContain(".mini-grid .landed { outline: 3px solid var(--gold); outline-offset: -3px; }");
+    expect(LANDING_CSS).toMatch(/\.landing \.slide-corner \{[^}]*border-top: 3px solid var\(--wrapper-cobalt\); border-radius: 8px; background: #1f1f1f;/);
+    expect(LANDING_CSS).toMatch(/\.landing \.tent \{[^}]*background: #ffffff; color: #1b1b1b; border-top: 6px solid var\(--wrapper-cobalt\);/);
   });
 
   it("makes the Paid mark a Studio badge", () => {

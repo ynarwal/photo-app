@@ -1,6 +1,6 @@
 export const BAR_CSS = `
 #status { margin: 0; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
-body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 2px; background: var(--safelight); box-shadow: 0 0 12px var(--safelight); transition: width var(--dur-base) var(--ease); }
+body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 2px; background: var(--gold); box-shadow: 0 0 12px var(--gold); transition: width var(--dur-base) var(--ease); }
 body.event #bar:has(#status:not([hidden]))::before { display: block; }
 @media (min-width: 900px) { body.event #bar { left: auto; right: max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; } body.event #bar:has(#status:not([hidden]))::before { display: none; } }
 body.event #add:active { transform: scale(0.94); filter: brightness(0.85); }

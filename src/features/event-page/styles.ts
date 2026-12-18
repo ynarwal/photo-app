@@ -72,7 +72,7 @@ dialog.sheet.springing { transition: transform 200ms ease-out; }
 @media (prefers-reduced-motion: reduce) { dialog.sheet.springing { transition: none; } }
 #skip-link { position: absolute; left: -9999px; top: 0; }
 #skip-link:focus-visible { left: var(--space-sm); top: var(--space-sm); z-index: 100; padding: 0 var(--space-md); background: var(--bg); color: var(--fg); border-radius: 999px; outline: 2px solid var(--fg); outline-offset: 2px; }
-#days-left.soon { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--safelight-ink); font: inherit; text-decoration: underline; }
+#days-left.soon { display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--live-ink); font: inherit; text-decoration: underline; }
 #download-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
 #download-sheet .hint + .hint { margin-top: var(--space-sm); }
 body.event #top h1.long { font-size: 15px; }
@@ -245,7 +245,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 @media (prefers-reduced-motion: reduce) { #selectbar button.busy::after { animation-duration: 2s; } }
 body.selecting figure button.like, body.selecting figure button.star { display: none; }
 #viewer { max-width: 100vw; max-height: 100vh; max-height: 100dvh; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; color: var(--fg); }
-#viewer { color-scheme: dark; --fg: #f2f2f3; --muted: #a8a8b0; --faint: #8f8f98; --raised: #161617; --surface-2: #1e1e20; --line: #2a2a2d; --accent: #f2f2f3; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(42, 42, 45, 0.86); }
+#viewer { color-scheme: dark; --fg: #e8e8e8; --muted: #b4b4b4; --faint: #989898; --raised: #1f1f1f; --surface-2: #282828; --line: #303030; --accent: #e8e8e8; --hairline: rgba(255, 255, 255, 0.08); --hairline-strong: rgba(255, 255, 255, 0.14); --toast-material: rgba(58, 58, 58, 0.92); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
 #viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); transition: opacity var(--dur-base) var(--ease); }
 #viewer .step[hidden], #viewer.bar-away .step { display: none; }

@@ -1,51 +1,51 @@
 import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { GEIST_FONT_FACE, GEIST_FONT_STACK, GEIST_MONO_FONT_FACE, GEIST_MONO_FONT_STACK } from "../../fonts";
-import { DOCTYPE, GEIST_FONT_PRELOAD, qrSvg, raw, styleText } from "../../core/html";
+import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, qrSvg, raw, styleText } from "../../core/html";
 
-const SLIDESHOW_STYLES = `${GEIST_FONT_FACE}
-${GEIST_MONO_FONT_FACE}
-html, body { margin: 0; height: 100%; background: #000000; color: #f2f2f3; font-family: ${GEIST_FONT_STACK}; overflow: hidden; }
+const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
+${JETBRAINS_MONO_FONT_FACE}
+html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; overflow: hidden; }
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
 #stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
-#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #f2f2f3; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
+#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #e8e8e8; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
 #empty[hidden] { display: none; }
-#empty .name { margin: 0; max-width: 100%; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: 6vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#empty .name { margin: 0; max-width: 100%; font-family: ${ALBERT_FONT_STACK}; font-weight: 600; font-size: 6vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 2.4vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #empty .qr svg { width: 100%; height: 100%; }
 #empty .first { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; }
-#empty .waiting { margin: 0; font-size: 2.4vh; font-weight: 400; color: #a8a8b0; }
-#highlights-fallback { position: fixed; top: 4.4vh; left: 50%; transform: translateX(-50%); margin: 0; padding: 1vh 2vh; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 999px; color: #f2f2f3; font-size: 2vh; font-weight: 600; }
+#empty .waiting { margin: 0; font-size: 2.4vh; font-weight: 400; color: #b4b4b4; }
+#highlights-fallback { position: fixed; top: 4.4vh; left: 50%; transform: translateX(-50%); margin: 0; padding: 1vh 2vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 999px; color: #e8e8e8; font-size: 2vh; font-weight: 600; }
 #highlights-fallback[hidden] { display: none; }
 #corner { position: fixed; left: 4.4vh; bottom: 4.4vh; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vh; max-width: 45vw; }
-#credit { margin: 0; padding: 0.9vh 1.8vh; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 999px; color: #f2f2f3; font-weight: 600; font-size: 2vh; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#credit { margin: 0; padding: 0.9vh 1.8vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border-radius: 999px; color: #e8e8e8; font-weight: 600; font-size: 2vh; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #credit[hidden] { display: none; }
-#join { display: flex; align-items: center; gap: 2.2vh; padding: 2.2vh; background: #0e0e0f; border-radius: 3vh; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85); max-width: 100%; box-sizing: border-box; }
+#join { display: flex; align-items: center; gap: 2.2vh; padding: 2.2vh; background: #0f0f0f; border-radius: 3vh; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85); max-width: 100%; box-sizing: border-box; }
 #join > :last-child { min-width: 0; }
 #join .qr { flex: none; width: 15vh; height: 15vh; background: #ffffff; border-radius: 2.2vh; padding: 1vh; box-sizing: border-box; line-height: 0; }
 #join .qr svg { width: 100%; height: 100%; }
-#join .name { margin: 0; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: 3.9vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#join .name { margin: 0; font-family: ${ALBERT_FONT_STACK}; font-weight: 600; font-size: 3.9vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #join .hint { margin: 0; font-size: 2.5vh; font-weight: 600; letter-spacing: -0.01em; }
 #join .title { display: flex; align-items: center; gap: 1.2vh; margin: 0 0 1vh; min-width: 0; }
 #join .title .name { min-width: 0; }
 #join .title .logo { flex: none; display: block; max-width: 10vh; max-height: 4vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
 #empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
-#frame-counter { flex: none; color: #a8a8b0; font-family: ${GEIST_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
+#frame-counter { flex: none; color: #b4b4b4; font-family: ${JETBRAINS_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
 #card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
 #card[hidden] { display: none; }
-#card .name { margin: 0; max-width: 100%; font-family: ${GEIST_FONT_STACK}; font-weight: 600; font-size: 6vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#card .name { margin: 0; max-width: 100%; font-family: ${ALBERT_FONT_STACK}; font-weight: 600; font-size: 6vh; line-height: 1.1; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #ffffff; border-radius: 2.4vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #card .qr svg { width: 100%; height: 100%; }
 #card .scan { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; }
 #controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 12px; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
-#controls button, #controls a, #controls select { font: inherit; font-weight: 500; color: #f2f2f3; background: rgba(42, 42, 45, 0.86); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
+#controls button, #controls a, #controls select { font: inherit; font-weight: 500; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px; padding: 12px 20px; text-decoration: none; }`;
 
 export type SlideshowDocumentProps = {
   name: string;
@@ -74,7 +74,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta name="referrer" content="no-referrer" />
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.name}</title>
-          {raw(GEIST_FONT_PRELOAD)}
+          {raw(ALBERT_FONT_PRELOAD)}
           <style>{raw(styleText(styles))}</style>
         </head>
         <body>
