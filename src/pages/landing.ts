@@ -24,6 +24,8 @@ import {
   TILES,
   TILES_TITLE,
 } from "./landing-copy";
+import { accessSection } from "./landing-access";
+import { NEARBY_SCRIPTS } from "./landing-demo";
 import { HERO_SCRIPTS, heroSection } from "./landing-hero";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
@@ -165,6 +167,7 @@ ${stylesheetLink()}
 ${heroSection(ctaHref, ctaLabel, bandLabel)}
 <main>
 ${splitSections}
+${accessSection()}
 <section class="tiles" aria-labelledby="tiles-title">
 <h2 id="tiles-title">${TILES_TITLE}</h2>
 <div class="tile-grid">${tiles}${demoTile}</div>
@@ -192,6 +195,7 @@ ${questions}
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
 <footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
 ${HERO_SCRIPTS}
+${NEARBY_SCRIPTS}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}

@@ -45,6 +45,11 @@ export const GUESTBOOK = {
   text: "Guests can leave the hosts a written note or a voice message of up to a minute from the event page. Everyone in the event sees them on the Guestbook tab.",
 };
 
+export const ACCESS = {
+  title: "You decide\nwho gets in",
+  lede: "Pick one, and see what a guest gets and what a stranger gets.",
+};
+
 export const REVEAL = {
   title: "Keep it a surprise\nuntil you’re ready",
   paid: true,
