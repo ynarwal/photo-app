@@ -2,7 +2,7 @@ import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { Viewer } from "./viewer";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { PAGE_TRANSITION, SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import type { Child } from "hono/jsx";
 import { Layout, guestHead } from "../../core/layout";
 import { Toast } from "../../core/toast";
@@ -55,7 +55,7 @@ function HostQrSheet({ link }: { link: string }) {
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
 export function EventShell({ event, css, children }: { event: EventRow; css: PartsCss; children?: Child }) {
   return (
-    <Layout title={event.name} bodyClass="event" css={css.afterStylesheet} head={<>{raw(guestHead(event))}<style>{raw(styleText("@view-transition { navigation: auto; }"))}</style>{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
+    <Layout title={event.name} bodyClass="event" css={css.afterStylesheet} head={<>{raw(guestHead(event))}{raw(PAGE_TRANSITION)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
       {children}
     </Layout>
   );
@@ -86,7 +86,9 @@ export function EventBody({ p }: { p: PageProps }) {
       <p id="highlights-note" class="hint" hidden>
         Highlights are photos picked by the host.
       </p>
-      <button type="button" id="new-photos" class="secondary" hidden></button>
+      <div id="new-photos-spot" role="status">
+        <button type="button" id="new-photos" class="secondary" hidden></button>
+      </div>
       <script dangerouslySetInnerHTML={{ __html: PRE_ALBUM_SCRIPT }} />
       <div id="roll">
         {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} collapsed={p.welcome.cover !== null} /> : null}

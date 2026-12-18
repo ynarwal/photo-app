@@ -13,7 +13,8 @@ ${JETBRAINS_MONO_FONT_FACE}
 @media (prefers-contrast: more) { :root { --muted: var(--fg); --faint: var(--fg); --muted-dark: var(--print-white); --muted-light: var(--ink); --line-dark: #989898; --line-light: #666666; } }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; margin: 0 auto; padding: 16px 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
+html { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+body { font: 400 15px/1.5 var(--font); letter-spacing: -0.006em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom)); max-width: 40rem; overflow-wrap: anywhere; background: var(--bg); color: var(--fg); }
 a { color: var(--link); }
 form.card, div.card { border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px 12px; margin: 16px 0; }
 button.danger { background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); border-color: transparent; }
@@ -68,7 +69,7 @@ body.auth { display: flex; flex-direction: column; justify-content: center; min-
 body.auth h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); text-wrap: balance; }
 @media (max-width: 599px) { body.auth h1 { font-size: 34px; } }
 body.auth > p:not(.wordmark) { margin: 0; color: var(--muted); font-size: 17px; text-wrap: pretty; }
-body.auth .wordmark { position: absolute; top: env(safe-area-inset-top); left: var(--space-md); display: flex; align-items: center; height: 56px; margin: 0; }
+body.auth .wordmark { position: absolute; top: env(safe-area-inset-top); left: calc(var(--space-md) + env(safe-area-inset-left)); display: flex; align-items: center; height: 56px; margin: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 button[aria-busy="true"] { cursor: progress; }
 button[aria-busy="true"] svg { display: none; }
@@ -108,6 +109,7 @@ button.open, #viewer .pill, .settings-group .setting-row { -webkit-tap-highlight
 #bar { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: calc(100vw - 32px); z-index: 2; }
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; max-width: var(--column); width: 100%; padding: var(--space-lg) 20px calc(var(--space-lg) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-sheet); animation: sheet-up var(--dur-sheet) var(--ease-sheet); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 @media (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-sheet) ease-out; } }
+@media (max-width: 599px) { dialog.sheet { max-height: calc(100vh - 40px - env(safe-area-inset-top)); max-height: calc(100dvh - 40px - env(safe-area-inset-top)); } }
 dialog.sheet::backdrop { background: var(--scrim); }
 .section-label, dialog.sheet h2.section-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }
 dialog.sheet h2 { margin: 0 0 var(--space-sm); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }

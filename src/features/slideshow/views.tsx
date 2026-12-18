@@ -1,28 +1,30 @@
 import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, qrSvg, raw, styleText } from "../../core/html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
 
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; overflow: hidden; }
+#stage { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
 #stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
 #stage img.on { opacity: 1; }
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
-#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #e8e8e8; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
+#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #e8e8e8; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #empty[hidden] { display: none; }
 #empty .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #empty .qr svg { width: 100%; height: 100%; }
 #empty .first { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 #empty .waiting { margin: 0; font-size: 2.4vh; font-weight: 400; color: #b4b4b4; }
-#highlights-fallback { position: fixed; top: 4.4vh; left: 50%; transform: translateX(-50%); margin: 0; padding: 1vh 2vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 999px; color: #e8e8e8; font-size: 2vh; font-weight: 600; }
+#highlights-fallback { margin: 0; padding: 1vh 2vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 999px; color: #e8e8e8; font-size: 2vh; font-weight: 600; }
 #highlights-fallback[hidden] { display: none; }
 #corner { position: fixed; left: 4.4vh; bottom: 4.4vh; display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vh; max-width: 45vw; }
+#corner { margin: 0 0 env(safe-area-inset-bottom) env(safe-area-inset-left); }
 @media (orientation: portrait) { #corner { max-width: calc(100vw - 8.8vh); } }
 #credit { margin: 0; padding: 0.9vh 1.8vh; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 999px; color: #e8e8e8; font-weight: 600; font-size: 2.04vh; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #credit[hidden] { display: none; }
@@ -38,13 +40,14 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #empty .logo, #card .logo { display: block; max-width: 40vw; max-height: 7vh; width: auto; height: auto; border-radius: 0.6vh; object-fit: contain; }
 #frame-counter { flex: none; color: #b4b4b4; font-family: ${JETBRAINS_MONO_FONT_STACK}; font-weight: 500; font-size: 2.1vh; line-height: 1; font-variant-numeric: tabular-nums; }
 #frame-counter[hidden] { display: none; }
-#card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: 4vh 4vw; box-sizing: border-box; }
+#card { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; background: #000000; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #card[hidden] { display: none; }
 #card .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #card .qr { width: min(55vh, 80vw); height: min(55vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
 #card .qr svg { width: 100%; height: 100%; }
 #card .scan { margin: 0; font-size: 4vh; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
-#controls { position: fixed; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; gap: 8px; transition: opacity 0.3s; }
+#overhead { position: fixed; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); pointer-events: none; }
+#controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; pointer-events: auto; transition: opacity 0.3s; }
 #controls[hidden] { display: flex; opacity: 0; pointer-events: none; }
 body:has(#controls[hidden]) { cursor: none; }
 #controls button, #controls a, #controls select { font: inherit; font-size: 15px; font-weight: 600; min-height: 44px; box-sizing: border-box; color: #e8e8e8; background: rgba(58, 58, 58, 0.92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 3px; padding: 0 18px; text-decoration: none; }
@@ -74,7 +77,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
       <html lang="en" data-base={p.base} data-sample-ids={p.samplePhotoIds?.join(",")}>
         <head>
           <meta charset="utf-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          {raw(VIEWPORT_META)}
           <meta name="referrer" content="no-referrer" />
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.name}</title>
@@ -93,9 +96,6 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <p class="first">Be the first to add a photo</p>
             <p class="waiting">Waiting for photos…</p>
           </div>
-          <p id="highlights-fallback" hidden>
-            No highlights yet, so showing all photos.
-          </p>
           <div id="corner">
             <p id="credit" hidden></p>
             <div id="join">
@@ -118,38 +118,43 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
             <div class="qr">{raw(qrSvg(p.joinUrl))}</div>
             <p class="scan">{p.hint}</p>
           </div>
-          <div id="controls" hidden>
-            <button type="button" id="pause">
-              Pause
-            </button>
-            <button type="button" id="next">
-              Next
-            </button>
-            <button type="button" id="names" aria-pressed="true">
-              Names: on
-            </button>
-            <button type="button" id="highlights" aria-pressed="false">
-              Highlights only: off
-            </button>
-            <select id="speed" aria-label="Seconds per photo">
-              <option value="5">5 seconds</option>
-              <option value="6" selected>
-                6 seconds
-              </option>
-              <option value="8">8 seconds</option>
-              <option value="12">12 seconds</option>
-            </select>
-            {albums.length > 0 ? (
-              <select id="album" aria-label="Album">
-                <option value="">All photos</option>
-                {albums.map((a) => (
-                  <option value={String(a.id)}>{a.name}</option>
-                ))}
+          <div id="overhead">
+            <div id="controls" hidden>
+              <button type="button" id="pause">
+                Pause
+              </button>
+              <button type="button" id="next">
+                Next
+              </button>
+              <button type="button" id="names" aria-pressed="true">
+                Names: on
+              </button>
+              <button type="button" id="highlights" aria-pressed="false">
+                Highlights only: off
+              </button>
+              <select id="speed" aria-label="Seconds per photo">
+                <option value="5">5 seconds</option>
+                <option value="6" selected>
+                  6 seconds
+                </option>
+                <option value="8">8 seconds</option>
+                <option value="12">12 seconds</option>
               </select>
-            ) : null}
-            <a id="exit" href={isSample ? "/demo" : p.base}>
-              Exit
-            </a>
+              {albums.length > 0 ? (
+                <select id="album" aria-label="Album">
+                  <option value="">All photos</option>
+                  {albums.map((a) => (
+                    <option value={String(a.id)}>{a.name}</option>
+                  ))}
+                </select>
+              ) : null}
+              <a id="exit" href={isSample ? "/demo" : p.base}>
+                Exit
+              </a>
+            </div>
+            <p id="highlights-fallback" hidden>
+              No highlights yet, so showing all photos.
+            </p>
           </div>
           <script type="module" src={clientScriptUrl("slideshow")}></script>
         </body>
