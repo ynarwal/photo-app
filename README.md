@@ -1,4 +1,4 @@
-# photo-app
+# everyone.camera
 
 Share photos from a wedding, trip or party in one place. Guests scan a QR code, upload from their phone and see everyone's photos. It runs on Cloudflare Workers.
 

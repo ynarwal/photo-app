@@ -27,7 +27,7 @@ A section's script goes in its `data-nearby-script` attribute and loads when the
 
 ## Limits
 
-- Under 500 words on the whole page with the questions closed, not counting the words drawn inside pictures of the app. `test/landing-words.test.ts` counts them.
+- Under 600 words on the whole page with the questions closed, not counting the words drawn inside pictures of the app. `test/landing-words.test.ts` counts them.
 - The first screen works before any script loads, and stays within 20 KB of today's page weight, not counting photos. Other demos load when they come near the screen.
 - Only transforms and opacity animate.
 - Every demo works by touch, mouse and keyboard, tells screen readers what changed, and has a still version for people who prefer less motion.

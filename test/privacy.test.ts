@@ -14,7 +14,7 @@ describe("privacy page", () => {
 
   it("shows the site wordmark in its header, before the title", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
-    expect(page).toMatch(/<header class="band"><a class="wordmark" href="\/">localhost<\/a><h1>Privacy<\/h1><\/header>/);
+    expect(page).toMatch(/<header class="band"><a class="wordmark" href="\/">everyone<span class="wm-dot">\.<\/span>camera<\/a><h1>Privacy<\/h1><\/header>/);
   });
 
   it("is linked from the landing footer", async () => {

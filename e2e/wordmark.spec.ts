@@ -4,7 +4,7 @@ test("the not-found page shows the wordmark in a material top bar and a Title la
   const res = await page.goto(`/e/${"0".repeat(32)}`);
   expect(res?.status()).toBe(404);
   const band = page.locator("header.band");
-  await expect(band.locator(".wordmark")).toHaveText("localhost");
+  await expect(band.locator(".wordmark")).toHaveText("everyone.camera");
   await expect(band.locator(".wordmark")).toHaveCSS("font-weight", "600");
   await expect(band.locator(".wordmark")).toHaveCSS("font-size", "17px");
   await expect(band).toHaveCSS("border-bottom-width", "1px");
@@ -25,7 +25,7 @@ test("the privacy and terms pages put the wordmark above a sentence-case Page ti
   for (const [path, title] of [["/privacy", "Privacy"], ["/terms", "Terms"]] as const) {
     await page.goto(path);
     const wordmark = page.locator("header.band .wordmark");
-    await expect(wordmark).toHaveText("localhost");
+    await expect(wordmark).toHaveText("everyone.camera");
     await expect(wordmark).toHaveCSS("border-bottom-width", "1px");
     expect((await wordmark.boundingBox())!.height).toBe(56);
     const heading = page.getByRole("heading", { level: 1, name: title });

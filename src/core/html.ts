@@ -6,7 +6,7 @@ import { hostOnlyPage, messagePage, notFoundPage } from "../pages/not-found";
 
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
-export { escapeHtml, homeLink, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
+export { APP_NAME, escapeHtml, homeLink, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
 
 // The app's only way to put markup into a page unescaped.
 export function raw(markup: SafeHtml) {
@@ -38,7 +38,7 @@ export function qrSvg(text: string): SafeHtml {
   return qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true }) as SafeHtml;
 }
 
-export const APP_NAME = "Photos";
+export const APP_SHORT_NAME = "everyone";
 export const THEME_DARK = "#0f0f0f";
 const THEME_LIGHT = "#f8f8f8";
 
@@ -212,10 +212,10 @@ export function untilEvent(isoDate: string, now = Date.now()): string | null {
 
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 
-export function manifestResponse(name: string, startUrl: string, scope: string, wrapperColour: string | null = null): Response {
+export function manifestResponse(name: string, startUrl: string, scope: string, wrapperColour: string | null = null, shortName = name): Response {
   const manifest = {
     name,
-    short_name: name,
+    short_name: shortName,
     display: "standalone",
     start_url: startUrl,
     scope,
@@ -225,6 +225,7 @@ export function manifestResponse(name: string, startUrl: string, scope: string, 
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-180.png", sizes: "180x180", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
   return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json" } });

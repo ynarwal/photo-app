@@ -17,16 +17,17 @@ export function escapeHtml(text: string): SafeHtml {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as SafeHtml;
 }
 
-// The site's name is its own host name, with each dot in Safelight.
-export function wordmark(hostname = new URL(SITE_ORIGIN).hostname): SafeHtml {
-  return safeHtml`<span class="wordmark">${siteName(hostname)}</span>`;
+export const APP_NAME = "everyone.camera";
+
+export function wordmark(name = APP_NAME): SafeHtml {
+  return safeHtml`<span class="wordmark">${siteName(name)}</span>`;
 }
 
-export function homeLink(hostname = new URL(SITE_ORIGIN).hostname): SafeHtml {
-  return safeHtml`<a class="wordmark" href="/">${siteName(hostname)}</a>`;
+export function homeLink(name = APP_NAME): SafeHtml {
+  return safeHtml`<a class="wordmark" href="/">${siteName(name)}</a>`;
 }
 
-function siteName(hostname: string): SafeHtml {
+function siteName(name: string): SafeHtml {
   const dot = safeHtml`<span class="wm-dot">.</span>`;
-  return hostname.toLowerCase().split(".").map(escapeHtml).reduce((joined, part) => safeHtml`${joined}${dot}${part}`);
+  return name.toLowerCase().split(".").map(escapeHtml).reduce((joined, part) => safeHtml`${joined}${dot}${part}`);
 }

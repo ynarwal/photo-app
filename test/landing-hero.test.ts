@@ -8,7 +8,7 @@ describe("landing hero", () => {
   it("names the site with the wordmark instead of a bold app name", () => {
     const page = landingPage(false);
     const brand = page.slice(page.indexOf('<div class="brand">'), page.indexOf('<div class="hero-text">'));
-    expect(brand).toContain('<span class="wordmark">localhost</span>');
+    expect(brand).toContain('<span class="wordmark">everyone<span class="wm-dot">.</span>camera</span>');
     expect(brand).not.toContain("<strong>");
     expect(brand).toContain(">Sign in</a>");
   });

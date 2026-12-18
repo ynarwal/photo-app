@@ -18,7 +18,8 @@ describe("installable app", () => {
     const res = await exports.default.fetch(`${ORIGIN}/manifest.webmanifest`);
     expect(res.status).toBe(200);
     const manifest = await res.json<Record<string, unknown>>();
-    expect(manifest.name).toBe("Photos");
+    expect(manifest.name).toBe("everyone.camera");
+    expect(manifest.short_name).toBe("everyone");
     expect(manifest.display).toBe("standalone");
     expect(manifest.start_url).toBe("/host");
   });
@@ -30,6 +31,7 @@ describe("installable app", () => {
     expect(res.status).toBe(200);
     const manifest = await res.json<Record<string, unknown>>();
     expect(manifest.name).toBe("Ana's wedding");
+    expect(manifest.short_name).toBe("Ana's wedding");
     expect(manifest.display).toBe("standalone");
     expect(manifest.start_url).toBe(`/e/${token}`);
   });
@@ -52,6 +54,15 @@ describe("installable app", () => {
     expect(guest).toContain(`<link rel="manifest" href="/e/${token}/manifest.webmanifest">`);
     expect(guest).toContain('name="theme-color"');
     expect(guest).toContain('rel="apple-touch-icon" href="/icon-180.png"');
+  });
+
+  it("gives Android an icon it can crop to its own shape, with every dot inside the part it always shows", async () => {
+    const manifest = await (await exports.default.fetch(`${ORIGIN}/manifest.webmanifest`)).json<{ icons: Record<string, string>[] }>();
+    expect(manifest.icons).toContainEqual({ src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" });
+    const svg = await (await exports.default.fetch(`${ORIGIN}/icon.svg`)).text();
+    const dots = [...svg.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)].map(([, x, y, r]) => Math.hypot(Number(x) - 256, Number(y) - 256) + Number(r));
+    expect(dots).toHaveLength(30);
+    expect(Math.max(...dots)).toBeLessThanOrEqual(512 * 0.4);
   });
 
   it("serves the icons", async () => {
