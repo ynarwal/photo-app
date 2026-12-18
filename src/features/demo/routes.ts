@@ -7,11 +7,12 @@ import { COMMENT_MAX } from "../photo-actions";
 import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
 import { findUploadedSample, type PhotoKind } from "./queries";
-import { SAMPLE_PHOTOS, samplePhotoSvg, type SamplePhoto } from "./sample-photos";
-import { DEMO_GUEST, demoDocument, sampleEvent } from "./views";
+import { SAMPLES, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
+import { samplePhotoSvg } from "./sample-photos";
+import { DEMO_GUEST, demoDocument, sampleToken } from "./views";
 
-const SAMPLE_LIKERS = ["Nana Rose", "Leo", "Sam", "Jordan", "Ana", "Priya", "Maya", "Theo", "Uncle Dev", "Kira", "Tomás", "Bea", "Felix"];
 const DEMO_PATH_PREFIX = "/e/demo";
+const KIND_PATTERN = /^\/(birthday|trip|work)(?=\/)/;
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
 const SVG_HEADERS = {
   "content-type": "image/svg+xml",
@@ -29,10 +30,11 @@ async function demoPage(request: Request, env: Env, parts: EventPageParts[]): Pr
   const params = new URL(request.url).searchParams;
   if (params.get("fragment") === "1") return notFound();
   const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
-  const by = SAMPLE_PHOTOS.some((p) => p.guest === params.get("by")) ? params.get("by")! : "";
+  const kind = parseSampleKind(params.get("kind"));
+  const by = SAMPLES[kind].photos.find((p) => p.guest === params.get("by"))?.guest ?? "";
   const mine = params.get("mine") === "1";
   const isSignedIn = (await sessionEmail(request, env)) !== null;
-  return demoDocument({ sort, by, mine, isSignedIn, css: partsCss(parts) });
+  return demoDocument({ kind, sort, by, mine, isSignedIn, css: partsCss(parts) });
 }
 
 async function photoFile(request: Request, env: Env, photo: SamplePhoto, kind: PhotoKind, download: boolean): Promise<Response> {
@@ -52,9 +54,9 @@ async function photoFile(request: Request, env: Env, photo: SamplePhoto, kind: P
   return new Response(samplePhotoSvg(photo), { headers: { ...SVG_HEADERS, ...disposition } });
 }
 
-function zipResponse(ids: string | null): Response {
+function zipResponse(kind: SampleKind, ids: string | null): Response {
   const wanted = ids === null ? null : new Set(ids.split(","));
-  const photos = SAMPLE_PHOTOS.filter((p) => wanted === null || wanted.has(p.id));
+  const photos = SAMPLES[kind].photos.filter((p) => wanted === null || wanted.has(p.id));
   const encoder = new TextEncoder();
   const entries = photos.map((p) => ({
     name: `${p.guest.toLowerCase().replace(/[^a-z]+/g, "-")}-${p.id.slice(-2)}.svg`,
@@ -75,36 +77,43 @@ async function postedComment(request: Request): Promise<string | null> {
   return fits ? body : null;
 }
 
-function sampleSlideshow(): Promise<Response> {
+function demoPath(kind: SampleKind): string {
+  return kind === "wedding" ? "/demo" : `/demo?kind=${kind}`;
+}
+
+function sampleSlideshow(kind: SampleKind): Promise<Response> {
   return slideshowDocument({
-    name: sampleEvent().name,
-    base: DEMO_PATH_PREFIX,
-    joinUrl: `${SHARE_ORIGIN}/demo`,
+    name: SAMPLES[kind].name,
+    base: `/e/${sampleToken(kind)}`,
+    joinUrl: `${SHARE_ORIGIN}${demoPath(kind)}`,
     hint: "Scan to add your photos",
-    wrapper: "cobalt",
-    samplePhotoIds: SAMPLE_PHOTOS.map((p) => p.id),
+    wrapper: SAMPLES[kind].wrapper,
+    samplePhotoIds: SAMPLES[kind].photos.map((p) => p.id),
   });
 }
 
 async function demoRoute(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const rest = url.pathname.slice(DEMO_PATH_PREFIX.length);
+  const path = url.pathname.slice(DEMO_PATH_PREFIX.length);
+  const kind = parseSampleKind(KIND_PATTERN.exec(path)?.[1]);
+  const { photos, likers } = SAMPLES[kind];
+  const rest = path.replace(KIND_PATTERN, "");
   const method = request.method;
-  if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: "/demo" } });
-  if (rest === "/slideshow" && method === "GET") return sampleSlideshow();
-  if (rest === "/photos.zip" && method === "GET") return zipResponse(url.searchParams.get("ids"));
+  if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: demoPath(kind) } });
+  if (rest === "/slideshow" && method === "GET") return sampleSlideshow(kind);
+  if (rest === "/photos.zip" && method === "GET") return zipResponse(kind, url.searchParams.get("ids"));
   const action = PHOTO_ACTION_PATTERN.exec(rest);
-  const photo = SAMPLE_PHOTOS.find((p) => p.id === action?.[1]);
+  const photo = photos.find((p) => p.id === action?.[1]);
   if (!action || !photo) return notFound();
-  const kind = action[2]!;
-  if ((kind === "thumb" || kind === "display" || kind === "original") && method === "GET") {
-    return photoFile(request, env, photo, kind, kind === "original" && url.searchParams.has("download"));
+  const wanted = action[2]!;
+  if ((wanted === "thumb" || wanted === "display" || wanted === "original") && method === "GET") {
+    return photoFile(request, env, photo, wanted, wanted === "original" && url.searchParams.has("download"));
   }
-  const isLike = kind === "like" && (method === "POST" || method === "DELETE");
+  const isLike = wanted === "like" && (method === "POST" || method === "DELETE");
   if (isLike) return Response.json({ liked: method === "POST", count: photo.likes + (method === "POST" ? 1 : 0) });
-  if (kind === "like" && method === "GET") return Response.json({ names: SAMPLE_LIKERS.slice(0, photo.likes) });
-  if (kind === "comments" && method === "GET") return Response.json({ comments: photo.comments.map((c, i) => ({ id: i + 1, ...c })) });
-  if (kind === "comments" && method === "POST") {
+  if (wanted === "like" && method === "GET") return Response.json({ names: likers.slice(0, photo.likes) });
+  if (wanted === "comments" && method === "GET") return Response.json({ comments: photo.comments.map((c, i) => ({ id: i + 1, ...c })) });
+  if (wanted === "comments" && method === "POST") {
     const body = await postedComment(request);
     if (body === null) return new Response(`Comments must be 1 to ${COMMENT_MAX} characters.`, { status: 400 });
     return Response.json({ id: photo.comments.length + 1, guest_name: DEMO_GUEST, body });
