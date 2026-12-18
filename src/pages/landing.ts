@@ -1,7 +1,7 @@
 import { PRICE_LIST } from "../features/plans";
 import { SAMPLE_PHOTOS, sampleEvent } from "../features/demo";
-import { SHARE_ORIGIN, escapeHtml, formatEventDate, photoCount, previewTags, qrSvg, trusted, wordmark } from "../core/html";
-import { ARROW_ICON, DOWNLOAD_ICON, PLUS_ICON } from "../icons";
+import { SHARE_ORIGIN, escapeHtml, formatEventDate, previewTags, qrSvg, trusted, wordmark } from "../core/html";
+import { ARROW_ICON, DOWNLOAD_ICON } from "../icons";
 import {
   CHAT_POINTS,
   CHAT_TITLE,
@@ -9,8 +9,6 @@ import {
   DEMO_TILE,
   FAQ_TITLE,
   GUESTBOOK,
-  HERO_LEAD,
-  HERO_TITLE,
   HOW,
   ORIGINALS,
   PAID_MARK,
@@ -26,29 +24,12 @@ import {
   TILES,
   TILES_TITLE,
 } from "./landing-copy";
+import { HERO_SCRIPTS, heroSection } from "./landing-hero";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 
 const LANDING_DESCRIPTION = "Photo sharing for weddings, trips and parties, free for small events. No cap on photos, and no app to install. Guests scan a QR code and add photos.";
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
-const PREVIEW_TILE_COUNT = 12;
-
-// Same steps as the real counter: 180ms each, at most 5, after a jump.
-const COUNTER_SCRIPT = `<script>${trusted(`
-(() => {
-const counter = document.querySelector(".phone #counter");
-const target = Number(counter.textContent);
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-let shown = Math.max(0, target - 5);
-const show = () => { counter.textContent = String(shown).padStart(3, "0"); };
-show();
-const timer = setInterval(() => {
-  shown += 1;
-  show();
-  if (shown >= target) clearInterval(timer);
-}, 180);
-})();
-`)}</script>`;
 
 // Without JavaScript or with reduced motion, nothing is hidden.
 const FADE_SCRIPT = `<script>${trusted(`
@@ -69,45 +50,20 @@ for (const section of document.querySelectorAll(".landing main > section")) {
 })();
 `)}</script>`;
 
-// The bar shows once the hero is gone and hides over the closing call to action.
+// The bar shows once the headline is gone and hides wherever the same buttons are already on screen.
 const STICKY_BAR_SCRIPT = `<script>${trusted(`
 (() => {
 if (!("IntersectionObserver" in window)) return;
 const bar = document.querySelector(".sticky-bar");
-const hero = document.querySelector(".landing .band");
-const closing = document.querySelector(".landing .closing");
-let heroInView = true;
-let closingInView = false;
-const update = () => { bar.hidden = heroInView || closingInView; };
-new IntersectionObserver((entries) => {
-  heroInView = entries[entries.length - 1].isIntersecting;
-  update();
-}).observe(hero);
-new IntersectionObserver((entries) => {
-  closingInView = entries[entries.length - 1].isIntersecting;
-  update();
-}).observe(closing);
-})();
-`)}</script>`;
-
-const HERO_EVENTS = [
-  { label: "Trip", name: "Lisbon trip", date: "2026-09-12" },
-  { label: "Birthday", name: "Sam turns 30", date: "2026-10-24" },
-];
-
-const HERO_TABS_SCRIPT = `<script>${trusted(`
-(() => {
-const tabs = document.querySelector(".hero-tabs");
-const title = document.querySelector(".phone #top h1");
-const dateline = document.querySelector(".phone #dateline");
-tabs.hidden = false;
-tabs.addEventListener("click", (event) => {
-  const tab = event.target.closest("button");
-  if (!tab) return;
-  for (const other of tabs.children) other.setAttribute("aria-pressed", String(other === tab));
-  title.textContent = tab.dataset.name;
-  dateline.textContent = tab.dataset.date;
+const onScreen = new Set([document.querySelector(".landing .band")]);
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) onScreen.add(entry.target);
+    else onScreen.delete(entry.target);
+  }
+  bar.hidden = onScreen.size > 0;
 });
+for (const place of document.querySelectorAll(".landing :is(.band, .hero-actions, .closing)")) observer.observe(place);
 })();
 `)}</script>`;
 
@@ -140,9 +96,6 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const event = sampleEvent();
   const eventName = escapeHtml(event.name);
-  const phoneTiles = SAMPLE_PHOTOS.slice(0, PREVIEW_TILE_COUNT)
-    .map((photo) => `<figure><img class="thumb loaded" src="/e/demo/photos/${photo.id}/thumb" alt=""></figure>`)
-    .join("");
   const miniBand = `<div class="mini-band">${eventName}</div>`;
   const miniTile = (photoId: string, className = "") => `<img class="${className}" src="/e/demo/photos/${photoId}/thumb" alt="">`;
   const miniGrid = (cells: string) => `<div class="mini-grid">${cells}</div>`;
@@ -166,12 +119,6 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN): string {
 </figure>`;
   const guestbookScreen = `<figure class="mini single" role="img" aria-label="Guestbook: notes and voice messages from guests">${miniBand}<div class="mini-notes"><p><b>Priya</b>So happy for you two!</p><p><b>Sam</b><span class="mini-voice"></span>0:24</p><p><b>Nana Rose</b>Dance floor at 80. Still got it.</p><p><b>Jordan</b><span class="mini-voice"></span>0:51</p><p><b>Sam</b>Best first dance I’ve ever seen.</p></div></figure>`;
   const revealScreen = `<figure class="mini single" role="img" aria-label="Surprise reveal: photos open Saturday, 6 pm">${miniBand}${miniGrid(SAMPLE_PHOTOS.map((photo) => miniTile(photo.id)).join(""))}<div class="mini-dim"></div><div class="mini-lock">Photos open Saturday, 6 pm</div></figure>`;
-  const heroChoices = [{ label: "Wedding", name: event.name, date: formatEventDate(event.event_date) }].concat(
-    HERO_EVENTS.map((choice) => ({ ...choice, date: formatEventDate(choice.date) })),
-  );
-  const heroTabs = heroChoices
-    .map((choice, i) => `<button type="button" aria-pressed="${i === 0}" data-name="${escapeHtml(choice.name)}" data-date="${escapeHtml(choice.date)}">${choice.label}</button>`)
-    .join("");
   const sampleLink = `${SHARE_ORIGIN}/e/${event.share_token}`;
   const sampleLinkText = escapeHtml(sampleLink.replace(/^https?:\/\//, ""));
   const slideFrame = `<a class="slide-frame" href="/demo" aria-label="Open the sample event">
@@ -215,36 +162,7 @@ ${previewTags("Photos: one link for everyone’s photos", LANDING_SUBHEAD)}
 ${stylesheetLink()}
 </head>
 <body class="landing">
-<div class="hero">
-<header class="band">
-<div class="brand">${wordmark()}<a href="${ctaHref}">${bandLabel}</a></div>
-<div class="hero-text">
-<h1>${HERO_TITLE}</h1>
-<p class="lead">${HERO_LEAD}</p>
-<div class="ctas"><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try a sample event</a></div>
-</div>
-</header>
-<div class="hero-phone">
-<a class="phone" href="/demo" aria-label="Open the sample event">
-<div class="screen">
-<div class="frame">
-<header id="top">
-<h1>${eventName}</h1>
-<span class="live-dot" aria-hidden="true"></span>
-<span id="counter" role="img" aria-label="${photoCount(SAMPLE_PHOTOS.length)}">${String(SAMPLE_PHOTOS.length).padStart(3, "0")}</span>
-<span class="count-word" aria-hidden="true">photos</span>
-<p id="dateline">${formatEventDate(event.event_date)}</p>
-</header>
-<div id="toolbar"><nav id="tabs" aria-label="Photos"><span class="tab" aria-pressed="true">All photos</span><span class="tab" aria-pressed="false">Mine</span></nav></div>
-<div id="roll"><div id="grid">${phoneTiles}</div></div>
-<div id="bar"><span id="add">${PLUS_ICON}</span></div>
-</div>
-</div>
-</a>
-<div class="hero-tabs" role="group" aria-label="Sample event" hidden>${heroTabs}</div>
-<a class="scan" href="/demo"><span class="scan-qr">${qrSvg(`${SHARE_ORIGIN}/demo`)}</span><span>Scan to try it on your phone</span></a>
-</div>
-</div>
+${heroSection(ctaHref, ctaLabel, bandLabel)}
 <main>
 ${splitSections}
 <section class="tiles" aria-labelledby="tiles-title">
@@ -273,8 +191,7 @@ ${questions}
 </main>
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="/demo">Try the sample</a></div>
 <footer>${wordmark()}<a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
-${COUNTER_SCRIPT}
-${HERO_TABS_SCRIPT}
+${HERO_SCRIPTS}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}

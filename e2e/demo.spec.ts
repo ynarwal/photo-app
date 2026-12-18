@@ -16,10 +16,24 @@ test("a visitor taps Try a sample event on the landing page and sees the sample 
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the phone preview on the landing page opens the sample event too", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Open the sample event" }).and(page.locator(".phone")).click();
-  await expect(page).toHaveURL(/\/demo$/);
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the phone preview on the landing page opens the sample event", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".phone").getByRole("link", { name: "Open the sample event" }).click();
+    await expect(page).toHaveURL(/\/demo$/);
+  });
+});
+
+test("a visitor can open the sample as a trip, and its photos load", async ({ page }) => {
+  await page.goto("/demo?kind=trip");
+  await expect(page.getByRole("heading", { name: "Lisbon trip" })).toBeVisible();
+  await expect(page.locator("#grid button.open")).toHaveCount(8);
+  const firstImage = page.locator("#grid button.open img").first();
+  await expect(firstImage).toBeVisible();
+  expect(await firstImage.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test("the sample's shutter opens the picker and shows a pretend upload without sending anything", async ({ page }) => {

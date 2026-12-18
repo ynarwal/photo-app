@@ -123,8 +123,8 @@ describe("the landing page", () => {
   it("lets a visitor open the sample event from the hero and from the phone preview", async () => {
     const page = await (await get("/")).text();
     expect(page).toContain('<a class="cta ghost" href="/demo">Try a sample event</a>');
-    expect(page).toContain('<a class="phone" href="/demo" aria-label="Open the sample event">');
-    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(12);
+    expect(page).toContain('<noscript><a class="device-link" href="/demo" aria-label="Open the sample event"></a></noscript>');
+    expect([...page.matchAll(/<img class="thumb loaded" src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(2 * 11);
   });
 
   it("fades sections in only through a script that skips reduced motion", async () => {
@@ -136,7 +136,7 @@ describe("the landing page", () => {
 
   it("makes only the claims that are true today", async () => {
     const page = await (await get("/")).text();
-    expect(page).toContain(`<p class="lead">Guests scan a QR code and add the photos they took from their phone. Nothing to install. Free for small events, pay once for bigger ones.</p>`);
+    expect(page).toContain(`<p class="lead">Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.</p>`);
     expect(page).not.toContain('class="promises"');
     expect(page).toContain("Each photo can be up to 25 MB.");
     expect(page).toContain("Nothing is sent to analytics or ad services.");

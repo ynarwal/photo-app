@@ -121,7 +121,7 @@ test("a bar with both actions shows after the hero and hides over the closing ca
   const bar = page.locator(".sticky-bar");
   await expect(bar).toBeHidden();
   await page.locator(".hero-phone .phone").scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height + 200));
+  await page.evaluate(() => window.scrollTo(0, document.querySelector(".landing .hero")!.getBoundingClientRect().height + 50));
   await expect(bar).toBeVisible();
   await expect(bar.getByRole("link", { name: "Create an event" })).toBeVisible();
   await expect(bar.getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", "/demo");
@@ -139,8 +139,9 @@ test("a returning host can tap Sign in", async ({ page }) => {
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
 
-test("the Create an event pill is visible without scrolling on a phone", async ({ page }) => {
+test("the Create an event button is on screen under the phones once the headline scrolls away", async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(() => window.scrollTo(0, document.querySelector("header.band")!.getBoundingClientRect().height));
   const box = await page.getByRole("link", { name: "Create an event" }).boundingBox();
   expect(box).not.toBeNull();
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
@@ -182,17 +183,18 @@ for (const width of [360, 1280]) {
     expect(box!.x).toBe(0);
     expect(box!.width).toBe(width);
     await expect(band.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
-    await expect(band.getByRole("link", { name: "Create an event" })).toBeVisible();
-    await expect(band.getByRole("link", { name: "Try a sample event" })).toBeVisible();
+    const hero = page.locator(".landing .hero");
+    await expect(hero.getByRole("link", { name: "Create an event" })).toBeVisible();
+    await expect(hero.getByRole("link", { name: "Try a sample event" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
-    await expect(band.getByText("Guests scan a QR code and add the photos they took from their phone. Nothing to install. Free for small events, pay once for bigger ones.")).toBeVisible();
+    await expect(band.getByText("Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);
     await expect(page.locator(".appbar")).toHaveCount(0);
   });
 }
 
-for (const [width, size] of [[360, 40], [1280, 74.624]]) {
-  test(`the headline is sentence-case Albert Sans at ${size}px at ${width}px wide`, async ({ page }) => {
+for (const [width, size] of [[360, 52], [1280, 79.36]]) {
+  test(`the headline is thin sentence-case Alumni Sans at ${size}px at ${width}px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
     const h1 = page.getByRole("heading", { level: 1, name: "Everyone’s photos. One link." });
@@ -200,10 +202,10 @@ for (const [width, size] of [[360, 40], [1280, 74.624]]) {
       const css = getComputedStyle(el);
       return { family: css.fontFamily, size: css.fontSize, transform: css.textTransform, weight: css.fontWeight };
     });
-    expect(style.family.replace(/"/g, "")).toMatch(/^Albert Sans/);
+    expect(style.family.replace(/"/g, "")).toMatch(/^Alumni Sans/);
     expect(style.size).toBe(`${size}px`);
     expect(style.transform).toBe("none");
-    expect(style.weight).toBe("600");
+    expect(style.weight).toBe("200");
   });
 }
 
@@ -252,11 +254,11 @@ test.describe("with reduced motion", () => {
   });
 });
 
-test("the phone frame holds the real band, tab row, grid and shutter and links to the demo", async ({ page }) => {
+test("the phone frame holds the real band, tab row, grid and a shutter that works", async ({ page }) => {
   await page.goto("/");
-  const phone = page.locator("a.phone");
-  await expect(phone).toHaveAttribute("href", "/demo");
-  await expect(phone.locator("header#top h1")).toHaveText("Maya & Theo’s wedding");
+  const phone = page.locator(".phone");
+  await expect(phone.getByRole("button", { name: "Add photos" })).toBeEnabled();
+  await expect(phone.locator("#top h1")).toHaveText("Maya & Theo’s wedding");
   await expect(phone.locator("#counter")).toBeVisible();
   await expect(phone.locator("#tabs .tab").first()).toHaveText("All photos");
   await expect(phone.locator("#grid figure").first()).toBeVisible();

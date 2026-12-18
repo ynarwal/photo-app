@@ -22,6 +22,6 @@ describe("landing tiles", () => {
   it("has one Create an event link outside the hidden sticky bar", () => {
     const page = landingPage(false);
     const withoutBar = page.replace(/<div class="sticky-bar" hidden>.*?<\/div>/, "");
-    expect(withoutBar.match(/>Create an event<\/a>/g)).toHaveLength(1);
+    expect(withoutBar.match(/>Create an event(?:<svg.*?<\/svg>)?<\/a>/g)).toHaveLength(1);
   });
 });

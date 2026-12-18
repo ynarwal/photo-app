@@ -54,6 +54,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and a work do: names, notes, challenges, guests and photos.
+- `src/features/demo/client/hero-demo.ts`: makes the landing page's two phones work: the photo picker, and a photo arriving on both.
+- `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
 - `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
@@ -201,6 +203,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 ## src/pages/
 
 - `src/pages/landing.ts`: the landing page.
+- `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the two phones that work.
 - `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
