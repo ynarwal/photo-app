@@ -7,7 +7,10 @@
 import { recentTime } from "../../../core/comment-format";
 import { whileBusy } from "../../../client/dom/busy";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
+import { ANNOUNCE_WAIT_MS, photoAnnouncement } from "./_photo-announcement";
+import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
+import { setUpBar } from "./dom/viewer-bar";
 import { setUpComments } from "./dom/viewer-comments";
 import { setUpReactions } from "./dom/viewer-reactions";
 import { setUpSave } from "./dom/viewer-save";
@@ -19,10 +22,11 @@ type ViewerHost = {
   token: string;
   guest(): string;
   askName(title: string, then: () => void): void;
-  showToast(message: string): void;
+  showToast(message: string, ms?: number): void;
+  hideToast(): void;
   unloaded(): number;
   activeAlbum(): string;
-  loadMore(): Promise<void>;
+  loadMore(limit?: number): Promise<void>;
   setLikeLabel(figure: HTMLElement): void;
   photoDeleted(): void;
   starChanged(): void;
@@ -41,7 +45,6 @@ const CLOSE_DRAG_START = 10;
 const MIN_FADE = 0.2;
 const FADE_RANGE = CLOSE_DRAG_DISTANCE * 3;
 const SWIPE_DISTANCE = 50;
-const BAR_HIDE_MS = 3000;
 const FLICK_SPEED = 500;
 const DRAG_SHRINK = 0.4;
 const FADE_MS = 250;
@@ -63,16 +66,14 @@ const slidePrev = byId("slide-prev");
 const full = byId<HTMLImageElement>("full");
 const grid = byId("grid");
 const deleteSheet = byId<HTMLDialogElement>("delete-sheet");
-const viewerBar = byId("viewer-bar");
 const commentsPanel = byId("comments-panel");
 const commentsScrim = byId("comments-scrim");
 const commentsBox = byId("comments");
-const likersSheet = byId<HTMLDialogElement>("likers-sheet");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const wide = matchMedia("(min-width: 900px)");
 
 let current: HTMLElement | undefined;
-let opener: HTMLElement | null = null;
+let focusAfterDelete: HTMLElement | null = null;
 // Holds the images that only preload, so they are not dropped before they finish.
 const preloads: { warmed?: HTMLImageElement; touched?: HTMLImageElement } = {};
 
@@ -152,6 +153,14 @@ function countPosition(figure: HTMLElement) {
   totalShown = shownFigures.length + host.unloaded();
 }
 
+let announceTimer: ReturnType<typeof setTimeout> | undefined;
+function announceSoon(text: string) {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => {
+    byId("photo-announce").textContent = text;
+  }, ANNOUNCE_WAIT_MS);
+}
+
 function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (!button) return;
   land();
@@ -173,12 +182,14 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   }
   fullSlide.classList.add("loading");
   full.alt = thumb.alt;
-  byId("who").textContent = button.dataset.name!;
+  const name = button.dataset.name!;
+  byId("who").textContent = name;
   byId("when").textContent = recentTime(Number(button.dataset.taken ?? button.dataset.at), Date.now());
   const figure = figureOf(button);
   if (step === 0) countPosition(figure);
   else place += step;
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
+  announceSoon(photoAnnouncement(name, place, totalShown));
   byId("delete").hidden = !host.isHost && figure.dataset.mine !== "1";
   showReport(figure);
   const saveLink = byId<HTMLAnchorElement>("download");
@@ -376,7 +387,6 @@ function settleBack(release: Point) {
 }
 
 function openViewer(button: HTMLElement) {
-  opener = button;
   const tile = reducedMotion.matches ? null : tileOnScreen(button);
   const from = tile?.getBoundingClientRect();
   show(button);
@@ -410,6 +420,10 @@ grid.addEventListener("pointerdown", (e) => {
   preloads.touched = fetchImage(pressedFetch(button.dataset.id!));
 }, { passive: true });
 
+const { showCommentCount, loadComments, commentsOpen, closeComments } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
+
+const { revealBar, stopHiding } = setUpBar({ viewer, bar: byId("viewer-bar"), commentsPanel, commentsBox, commentsOpen, step: (delta) => byId(delta < 0 ? "prev" : "next").click() });
+
 document.addEventListener("open-photo", (e) => openViewer((e as CustomEvent<HTMLElement>).detail));
 window.addEventListener("popstate", () => {
   if (!history.state?.viewer) closeViewer();
@@ -421,11 +435,17 @@ viewer.addEventListener("close", () => {
   land();
   viewer.style.removeProperty("--fade");
   for (const img of [full, byId("prev-img"), byId("next-img")]) img.removeAttribute("src");
-  clearTimeout(barTimer);
+  stopHiding();
+  announceSoon("");
   resetZoom();
   commentsPanel.classList.remove("open");
   commentsScrim.hidden = true;
-  opener?.focus({ preventScroll: true });
+  if (focusAfterDelete) focusAfterDelete.focus({ preventScroll: true });
+  else if (current) {
+    bringTileIntoView(current);
+    current.focus({ preventScroll: true });
+  }
+  focusAfterDelete = null;
 });
 viewer.addEventListener("cancel", (e) => {
   if (commentsOpen() && !wide.matches) {
@@ -531,78 +551,11 @@ function endDrag(e: PointerEvent) {
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 
-// ---- The info bar that fades away
-
-let barTimer: ReturnType<typeof setTimeout> | undefined;
-let barHovered = false;
-function revealBar() {
-  viewer.classList.remove("bar-away");
-  viewerBar.classList.remove("away");
-  clearTimeout(barTimer);
-  barTimer = setTimeout(() => {
-    const hasFocus = viewerBar.contains(document.activeElement) || commentsPanel.contains(document.activeElement);
-    if (barHovered || hasFocus || deleteSheet.open || commentsOpen()) {
-      revealBar();
-      return;
-    }
-    viewer.classList.add("bar-away");
-    viewerBar.classList.add("away");
-  }, BAR_HIDE_MS);
-}
-viewerBar.addEventListener("pointerenter", () => {
-  barHovered = true;
-  revealBar();
-});
-viewerBar.addEventListener("pointerleave", () => {
-  barHovered = false;
-  revealBar();
-});
-for (const part of [viewerBar, commentsPanel]) {
-  part.addEventListener("focusin", revealBar);
-  part.addEventListener("focusout", revealBar);
-}
-commentsBox.addEventListener("scroll", revealBar);
-viewerBar.addEventListener("click", revealBar);
-viewer.addEventListener("keydown", (e) => {
-  if (deleteSheet.open || likersSheet.open || (e.target as HTMLElement).matches("input")) return;
-  if (e.key === "ArrowRight") byId("next").click();
-  else if (e.key === "ArrowLeft") byId("prev").click();
-  else return;
-  revealBar();
-});
-
-const { showCommentCount, loadComments, commentsOpen, closeComments } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
-
 const { syncLike, syncStar } = setUpReactions({ host, photoUrl, current: () => current });
 
 setUpSave(() => current);
 
-// ---- Photo links
-
-const PHOTO_HASH = "#photo-";
-
-byId("copy-link").addEventListener("click", async () => {
-  const link = `${location.origin}/e/${host.token}${PHOTO_HASH}${current!.dataset.id!}`;
-  const isCopied = await navigator.clipboard.writeText(link).then(() => true, () => false);
-  host.showToast(isCopied ? "Link copied" : "Couldn’t copy the link.");
-});
-
-// A photo this guest can't see never reaches the grid, so an unknown id just leaves the grid showing.
-async function openPhotoFromHash() {
-  if (!location.hash.startsWith(PHOTO_HASH)) return;
-  const id = location.hash.slice(PHOTO_HASH.length);
-  history.replaceState(history.state, "", location.pathname + location.search);
-  const findTile = () => [...grid.querySelectorAll<HTMLElement>("button.open")].find((b) => b.dataset.id === id);
-  let tile = findTile();
-  while (!tile && host.unloaded() > 0) {
-    const before = host.unloaded();
-    await host.loadMore();
-    if (host.unloaded() === before) return;
-    tile = findTile();
-  }
-  if (tile) openViewer(tile);
-}
-openPhotoFromHash();
+setUpPhotoLink({ host, grid, viewer, current: () => current, openViewer });
 
 // ---- Report to host
 
@@ -620,8 +573,8 @@ function showReport(figure: HTMLElement) {
 
 document.getElementById("report")?.addEventListener("click", async () => {
   const figure = figureOf(current!);
-  const res = await fetch(`${photoUrl(current!.dataset.id!)}/report`, { method: "POST" });
-  if (!res.ok) {
+  const res = await fetch(`${photoUrl(current!.dataset.id!)}/report`, { method: "POST" }).catch(() => null);
+  if (!res?.ok) {
     host.showToast("Couldn’t report the photo.");
     return;
   }
@@ -630,10 +583,16 @@ document.getElementById("report")?.addEventListener("click", async () => {
   host.showToast("Reported. The host will take a look.");
 });
 
+function refocusAfterBusy(button: HTMLButtonElement) {
+  if (document.activeElement === document.body) button.focus();
+}
+
 // ---- Cover
 document.getElementById("use-as-cover")?.addEventListener("click", async (e) => {
-  const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`${photoUrl(current!.dataset.id!)}/cover`, { method: "POST" }));
-  host.showToast(res.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
+  const button = e.currentTarget as HTMLButtonElement;
+  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/cover`, { method: "POST" }).catch(() => null));
+  refocusAfterBusy(button);
+  host.showToast(res?.ok ? "Cover photo set" : "Couldn’t set the cover photo.");
 });
 
 setUpAlbumPick({ host, photoUrl, current: () => current });
@@ -668,13 +627,14 @@ deleteSheet.addEventListener("pointerup", (e) => {
 });
 byId<HTMLButtonElement>("delete-confirm").addEventListener("click", async (e) => {
   const button = e.currentTarget as HTMLButtonElement;
-  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" }));
-  if (!res.ok) {
+  const res = await whileBusy(button, () => fetch(`${photoUrl(current!.dataset.id!)}/delete`, { method: "POST" }).catch(() => null));
+  if (!res?.ok) {
+    refocusAfterBusy(button);
     host.showToast("Couldn’t delete the photo.");
     return;
   }
   const figure = figureOf(current!);
-  opener = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || byId("add");
+  focusAfterDelete = neighbour(figure, "nextElementSibling") || neighbour(figure, "previousElementSibling") || byId("add");
   figure.remove();
   deleteSheet.close();
   viewer.close();

@@ -8,5 +8,10 @@ export function showToast(message: string, ms = TOAST_MS): void {
   if (toast.matches(":popover-open")) toast.hidePopover();
   toast.showPopover();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.hidePopover(), ms);
+  toastTimer = setTimeout(hideToast, ms);
+}
+
+export function hideToast(): void {
+  clearTimeout(toastTimer);
+  toast.hidePopover();
 }
