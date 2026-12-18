@@ -40,7 +40,7 @@ describe("the Wrapper font", () => {
     const stack = page.match(/--font: ([^;]+);/)![1]!;
     expect(firstFamily(stack)).toBe('"Albert Sans"');
     expect(page).toContain(`<link rel="preload" href="${ALBERT_PATH}" as="font" type="font/woff2" crossorigin>`);
-    expect(page).toContain("body.event #top h1 { margin: 0; font: 650 17px/1.2 var(--font);");
+    expect(page).toContain("body.event #top h1 { margin: 0; font: 600 17px/1.25 var(--font);");
   });
 
   it("names Albert Sans first on the slideshow and the reveal waiting screen", async () => {

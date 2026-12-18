@@ -134,11 +134,11 @@ body.event a { color: var(--fg); }
 /* The blur sits on a layer behind, because a blurred header would trap the fixed bottom-bar buttons inside it. */
 .phone #top::after, body.event #top::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .phone #top::before, body.event #top::before { content: ""; order: 1; flex-basis: 100%; }
-.phone #top h1, body.event #top h1 { margin: 0; font: 650 17px/1.2 var(--font); letter-spacing: -0.024em; color: var(--fg); flex: 1 1 0; min-width: 0; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-#counter { order: 4; min-width: 4ch; text-align: right; color: var(--fg); font: 500 12.5px/16px var(--mono); font-variant-numeric: tabular-nums; }
+.phone #top h1, body.event #top h1 { margin: 0; font: 600 17px/1.25 var(--font); letter-spacing: -0.01em; color: var(--fg); flex: 1 1 0; min-width: 0; overflow-wrap: normal; word-break: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+#counter { order: 4; min-width: 4ch; text-align: right; color: var(--fg); font: 500 13px/16px var(--mono); font-variant-numeric: tabular-nums; }
 #dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }
 #dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }
-.live-dot { order: 3; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }
+.live-dot { order: 3; flex: none; margin-left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }
 @keyframes live-pulse { 50% { box-shadow: 0 0 0 3px transparent; } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 .count-word { order: 5; color: var(--muted); font: 400 13px/16px var(--font); }
@@ -149,15 +149,24 @@ body.event #top :focus-visible { outline: 2px solid var(--fg); outline-offset: 2
 body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margin: 0 auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--line); }
 @media (min-width: 601px) { body.event > .event-cover { max-height: 40vh; } }
 @media (min-width: 900px) { body.event > .event-cover { aspect-ratio: 21 / 9; } }
-.phone #toolbar, body.event #toolbar { flex-wrap: nowrap; overflow: visible; padding: var(--space-xs) 0 0; margin-block: 0; }
+.phone #toolbar, body.event #toolbar { flex-wrap: nowrap; gap: var(--space-xs); overflow: visible; padding: 2px 0 var(--space-sm); margin-block: 0; }
 .phone #toolbar > *, body.event #toolbar > * { flex: none; }
-.phone #toolbar #tabs, body.event #toolbar #tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent); }
+.phone #toolbar #tabs, body.event #toolbar #tabs { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.phone #toolbar #tabs, body.event #toolbar #tabs, body.host .tabs { flex: 0 1 auto; gap: 0; width: fit-content; max-width: 100%; padding: 3px; border-radius: var(--radius-pill); background: var(--surface-2); box-shadow: var(--shadow-recess); }
+.phone #toolbar #tabs, body.event #toolbar #tabs { margin-inline-end: auto; }
+#tabs::after { content: ""; position: sticky; right: 0; z-index: 1; flex: none; width: var(--space-lg); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: linear-gradient(to right, transparent, var(--surface-2)); pointer-events: none; }
+@supports (animation-timeline: scroll(x)) { #tabs::after { margin-inline-start: calc(-1 * var(--space-lg)); opacity: 0; animation: tabs-end linear; animation-timeline: scroll(x); } }
+@keyframes tabs-end { from, 90% { opacity: 1; } to { opacity: 0; } }
 dialog.sheet fieldset { margin: 0 0 var(--space-md); padding: 0; border: 0; }
 dialog.sheet legend { padding: 0; margin-bottom: var(--space-xs); color: var(--fg); font: inherit; }
 dialog.sheet input[type="radio"] { width: 20px; height: 20px; padding: 0; margin: 0; accent-color: var(--wrapper-cobalt); }
-.phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }
+.phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }
+.phone #toolbar { padding-inline: var(--space-md); }
+.phone .tab { display: flex; align-items: center; }
 .phone .tab:hover, body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }
-.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }
+.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }
+:is(.phone .tab, body.event .tab)[aria-pressed="true"]::before, body.host .tabs a[aria-current]::before { content: ""; display: inline-block; flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--live); vertical-align: 1px; }
+:is(body.event .tab, body.host .tabs a):focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .phone #roll, body.event #roll { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-inline: max(0px, calc((100% - var(--photos)) / 2)); }
 .phone #grid, body.event #grid { display: contents; }
 .phone #grid figure, body.event #grid figure { min-width: 0; background: var(--line); aspect-ratio: 1; content-visibility: auto; contain-intrinsic-size: auto 120px; }

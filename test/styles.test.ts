@@ -85,15 +85,15 @@ it("draws the guest header as bar material under a band-colour rule, with a quie
   expect(top).toContain("padding: calc(6px + env(safe-area-inset-top)) var(--pad) 10px;");
   expect(top).toContain("border-top: 4px solid var(--wrapper-cobalt);");
   expect(page).toContain("body.event #top::after { content: \"\"; position: absolute; inset: 0; z-index: -1; background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }");
-  expect(lines.find((line) => line.startsWith("#counter {"))).toContain("color: var(--fg); font: 500 12.5px/16px var(--mono);");
+  expect(lines.find((line) => line.startsWith("#counter {"))).toContain("color: var(--fg); font: 500 13px/16px var(--mono);");
   expect(page).toContain("#dateline { order: 2; margin: 0; color: var(--muted); font: 400 13px/16px var(--font); }");
   expect(page).toContain('#dateline::after { content: ""; display: inline-block; vertical-align: middle; width: 2px; height: 2px; margin-left: 6px; border-radius: 50%; background: var(--faint); }');
-  expect(page).toContain(".live-dot { order: 3; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }");
+  expect(page).toContain(".live-dot { order: 3; flex: none; margin-left: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 22%, transparent); animation: live-pulse 2.4s var(--ease) infinite; }");
   expect(page).toContain("@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }");
   expect(page).toContain(".count-word { order: 5; color: var(--muted);");
   expect(page).toContain("body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: var(--hairline); }");
   expect(page).toContain("body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }");
-  expect(page).toContain("color: var(--live-ink); font: inherit; text-decoration: underline; }");
+  expect(page).toContain("background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; vertical-align: middle; }");
 });
 
 it("sets tabular figures on the like, comment, photo and upload counts", async () => {
@@ -331,7 +331,7 @@ it("shows a grabber bar on phone bottom sheets and hides it on wide screens", as
 
 it("fades the end of the event tab row so a tab cut off by the filter and Select buttons reads as scrollable", async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
-  expect(page).toContain("padding-inline-end: var(--space-lg); mask-image: linear-gradient(to right, #000 calc(100% - var(--space-lg)), transparent);");
+  expect(page).toContain("width: var(--space-lg); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; background: linear-gradient(to right, transparent, var(--surface-2)); pointer-events: none; }");
 });
 
 it("keeps the shutter and selected tab visible in forced colours mode", async () => {
@@ -419,22 +419,22 @@ it("colours danger text with the theme-following danger colour", () => {
   expect(FEATURE_STYLES["../src/pages/not-found.ts"]).toContain(".not-found .label::before { content: \"\"; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger-text); }");
 });
 
-it("draws the guest tabs as quiet Studio segments with the selected one in live ink", () => {
+it("draws the guest tabs as quiet labels with the selected one as a raised key", () => {
   expect(SHARED_CSS).toContain(
-    ".phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--muted); font: 550 14px/1.2 var(--font); letter-spacing: normal; text-transform: none; }",
+    ".phone .tab, body.event .tab, body.host .tabs a { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }",
   );
   expect(SHARED_CSS).toContain(".phone .tab:hover, body.event .tab:hover, body.host .tabs a:hover { color: var(--fg); }");
   expect(SHARED_CSS).toContain(
-    '.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--hairline), var(--shadow-1); color: var(--live-ink); }',
+    '.phone .tab[aria-pressed="true"], body.event .tab[aria-pressed="true"], body.host .tabs a[aria-current] { background: var(--surface-3); box-shadow: var(--shadow-key); color: var(--fg); }',
   );
 });
 
-it("makes the filter and select buttons quiet and the chips Surface 2 pills", () => {
-  expect(EVENT_PAGE_CSS).toMatch(/#select-toggle \{[^}]*background: transparent; color: var\(--muted\); border: 0; font: 550 14px\/1\.2 var\(--font\); \}/);
+it("makes the filter and select buttons quiet and the chips Surface 1 pills", () => {
+  expect(EVENT_PAGE_CSS).toMatch(/#select-toggle \{[^}]*background: transparent; color: var\(--muted\); border: 0; font: 600 14px\/1 var\(--font\); \}/);
   expect(EVENT_PAGE_CSS).toMatch(/body\.event #filter-btn \{[^}]*background: transparent; color: var\(--muted\); border: 0; \}/);
   expect(EVENT_PAGE_CSS).toContain("body.event :is(#select-toggle, #filter-btn):hover { background: var(--surface-2); color: var(--fg); }");
   expect(EVENT_PAGE_CSS).toContain(
-    "body.event .chip { width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--surface-2); color: var(--fg); font: 500 13px/1.2 var(--font); }",
+    "body.event .chip { position: relative; width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); font: 600 13px/1.25 var(--font); }",
   );
 });
 
@@ -443,9 +443,9 @@ it("sets the welcome note as a full-width letter above the photos, not a cobalt 
   expect(welcome).toContain("grid-column: 1 / -1;");
   expect(welcome).toContain("padding: 22px 20px 20px 22px; color: var(--fg);");
   expect(welcome).not.toContain("background");
-  expect(EVENT_PAGE_CSS).toContain("font: 500 22px/1.24 var(--font); letter-spacing: -0.026em; text-wrap: balance; text-indent: -0.42em; }");
+  expect(EVENT_PAGE_CSS).toContain("font: 400 22px/1.32 var(--font); letter-spacing: -0.01em; text-wrap: balance; text-indent: -0.42em; }");
   expect(EVENT_PAGE_CSS).toContain('.welcome p::before { content: "“"; } .welcome p::after { content: "”"; }');
-  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); }");
+  expect(EVENT_PAGE_CSS).toContain(".welcome h2 { margin: 0; color: var(--muted); font: 600 13px/1.25 var(--font); }");
   expect(EVENT_PAGE_CSS).not.toContain("grid-row: span 2");
 });
 
