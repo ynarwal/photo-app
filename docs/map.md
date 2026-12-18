@@ -181,6 +181,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
+- `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading.
 - `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
