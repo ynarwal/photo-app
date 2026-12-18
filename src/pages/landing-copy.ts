@@ -36,7 +36,7 @@ export const SLIDESHOW = {
 
 export const PRINT = {
   title: "Print it.\nPut it on the tables.",
-  text: "Print QR cards, table tents and a welcome sign from your event’s print kit, each with the event name, the code and the link typed out.",
+  text: "Every event has a print kit: a table tent, QR cards and a welcome sign with its own name and code.",
 };
 
 export const GUESTBOOK = {

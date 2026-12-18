@@ -50,18 +50,20 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/challenges/queries.ts`: the challenge prompts in D1, the host's list of them for the host event page's batch, and the guest's progress through them for the event page's batch.
 - `src/features/challenges/views.tsx`: the host's row and sheet with the prompt list and its suggestions, and the strip guests see.
 - `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
+- `src/features/demo/sample-scenes.ts`: what the landing page's big screen and table tent show for each kind of sample event.
+- `src/features/demo/scene-types.ts`: the type of what those two sections show, which the page and its scripts share.
+- `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
+- `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
+- `src/features/demo/client/table-tent.ts`: puts the name a visitor types on the landing page's table tent, and keeps it for the new event form.
+- `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
+- `src/features/demo/client/_sample-scene.ts`: which kind of event the page's address asks for, and how its QR code is drawn.
+- `src/features/demo/client/dom/follow-scene.ts`: keeps a landing page section on the kind of event the visitor chose.
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow and zip.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and a work do: names, notes, challenges, guests and photos.
 - `src/features/demo/client/hero-demo.ts`: makes the landing page's two phones work: the photo picker, and a photo arriving on both.
 - `src/features/demo/client/_hero-demo.ts`: what happens when a photo is sent on the landing page, in what order, and what screen readers are told.
-- `src/features/demo/sample-scenes.ts`: what the landing page's big screen and table tent show for each kind of sample event.
-- `src/features/demo/scene-types.ts`: the type of what those two sections show, which the page and its scripts share.
-- `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
-- `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
-- `src/features/demo/client/_sample-scene.ts`: which kind of event the page's address asks for, and how its QR code is drawn.
-- `src/features/demo/client/dom/follow-scene.ts`: keeps a landing page section on the kind of event the visitor chose.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
 - `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
@@ -210,10 +212,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 - `src/pages/landing.ts`: the landing page.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the two phones that work.
+- `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
 - `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.
+- `src/pages/landing-table-tent.ts`: the landing page's print section: a table tent with the visitor's own event name.
+- `src/pages/landing-table-tent-styles.ts`: the print section's styles.
 - `src/pages/landing-demos.ts`: loads each landing page demo's script when its section comes near, and holds the data the demos share.
-- `src/pages/landing-copy.ts`: the landing page's words.
 - `src/pages/landing-styles.ts`: the landing page's styles.
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
 - `src/pages/styles.ts`: the shared rules for app pages.
@@ -229,6 +233,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
+- `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
+- `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.
 - `src/client/dom/busy.ts`: marks a button busy while its work runs.
 - `src/client/dom/reveal.ts`: shows reveal times in friendly local words and reloads the page when the reveal comes.
 - `src/client/dom/sheets.ts`: opening, closing and wiring up a sheet dialog.

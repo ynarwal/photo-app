@@ -1,4 +1,5 @@
 import { BIG_SCREEN_CSS } from "./landing-big-screen-styles";
+import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
 
 export const LANDING_CSS = `
 body.landing { --pad: max(var(--space-md), calc((100% - 60rem) / 2 + var(--space-md))); --house-curve: cubic-bezier(0.165, 0.84, 0.44, 1); max-width: none; padding: 0; }
@@ -188,20 +189,7 @@ a.cta:hover { background: var(--wrapper-cobalt-deep); border-color: var(--wrappe
 .mini-pill { display: inline-flex; align-items: center; gap: var(--space-xs); padding: 6px 10px; border: 0; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.1); color: #b4b4b4; font: 550 0.625rem/1 var(--font); }
 .mini-pill svg { width: 12px; height: 12px; }
 ${BIG_SCREEN_CSS}
-.landing .tent-stack { display: grid; width: 100%; max-width: 24rem; }
-.landing .tent-stack > * { grid-area: 1 / 1; }
-.landing .qr-card { justify-self: end; align-self: start; display: grid; justify-items: center; gap: var(--space-xs); width: 7.5rem; margin-right: var(--space-lg); padding: var(--space-sm); background: #ffffff; color: #1b1b1b; border-top: 4px solid var(--wrapper-cobalt); border-radius: 8px; box-shadow: var(--shadow-2); transform: rotate(6deg); font: 600 0.625rem/1.2 var(--font); letter-spacing: -0.01em; text-align: center; }
-.landing .qr-card-code { width: 100%; line-height: 0; }
-.landing .qr-card-code svg { width: 100%; height: auto; }
-.landing .tent { position: relative; container-type: inline-size; display: flex; align-items: center; gap: 4cqw; align-self: end; margin-top: 4.5rem; padding: var(--space-md); background: #ffffff; color: #1b1b1b; border-top: 6px solid var(--wrapper-cobalt); border-radius: 8px; box-shadow: var(--shadow-2); font-family: var(--font); }
-.landing .tent-qr { flex: none; width: 34%; line-height: 0; }
-.landing .tent-qr svg { width: 100%; height: auto; }
-.landing .tent-text { flex: 1; min-width: 0; }
-.landing .tent h3 { margin: 0; color: #1b1b1b; font: 600 1.125rem/1.1 var(--font); letter-spacing: -0.03em; text-wrap: balance; }
-.landing .tent p { margin: var(--space-xs) 0 0; font-size: 0.75rem; }
-.landing .tent .tent-how { font-weight: 550; }
-.landing .tent .tent-url { font: 500 0.625rem/1.3 var(--mono); overflow-wrap: anywhere; }
-.landing .tent .tent-url span { display: block; color: #666666; font: 400 0.625rem/1.3 var(--font); }
+${TABLE_TENT_CSS}
 .landing .tiles > h2 { margin-inline: var(--pad); }
 .landing .tile-grid { display: grid; gap: var(--space-md); margin: 56px var(--pad) 0; }
 @media (min-width: 600px) { .landing .tile { min-height: 13rem; } }

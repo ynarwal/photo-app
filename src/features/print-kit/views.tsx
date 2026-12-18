@@ -19,7 +19,7 @@ const PAGE_ASPECT: Record<Paper, Record<CardLayout, string>> = {
   letter: { a6: "105 / 148", tent: "11 / 8.5", a4: "8.5 / 11" },
 };
 const SHORT_LINK_TOKEN_CHARS = 6;
-const LONG_NAME_CHARS = 32;
+export const LONG_NAME_CHARS = 32;
 export const KIT_LINE_MAX = 60;
 
 function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {

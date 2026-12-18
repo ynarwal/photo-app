@@ -110,7 +110,8 @@ test("a table tent for the sample event shows its name, QR code and link", async
   await expect(tent.getByRole("heading", { name: "Maya & Theo’s wedding" })).toBeVisible();
   await expect(tent.locator(".tent-qr svg")).toBeVisible();
   await expect(tent.locator(".tent-how")).toHaveText("Scan to add your photos, no app needed");
-  await expect(tent.locator(".tent-url")).toContainText("/e/demo");
+  await expect(tent.locator(".tent-url")).toContainText("/demo");
+  await expect(tent.locator(".tent-url")).not.toContainText("/e/demo");
   const box = (await tent.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(360);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
