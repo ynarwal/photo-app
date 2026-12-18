@@ -1,10 +1,11 @@
+import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { setUpHoursChart } from "./dom/hours-chart";
 import { setUpLinkToggle } from "./dom/link-toggle";
 import { TOAST_MS, showToast } from "../../../client/dom/toast";
 
-const coverSheet = document.getElementById("cover-sheet") as HTMLDialogElement;
+const coverSheet = byId("cover-sheet", HTMLDialogElement);
 const EVENT_ID = coverSheet.dataset.eventId!;
 const SHARE_TOKEN = coverSheet.dataset.shareToken!;
 const NEAR_END_PX = 200;
@@ -20,12 +21,12 @@ if (upgradeOnLoad) {
   openSheet(upgradeOnLoad);
 }
 
-const welcomeForm = () => document.querySelector<HTMLFormElement>(".welcome-form")!;
+const welcomeForm = () => find(document, ".welcome-form", HTMLFormElement);
 const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputElement;
 
 const coverChange = document.getElementById("cover-change");
 if (coverChange) {
-  const coverGrid = document.getElementById("cover-grid")!;
+  const coverGrid = byId("cover-grid");
   const photoBase = `/e/${SHARE_TOKEN}/photos/`;
   let loaded = 0;
   let more = true;
@@ -69,7 +70,7 @@ if (coverChange) {
     openSheet(coverSheet);
     void loadCovers();
   });
-  document.getElementById("cover-none")!.addEventListener("click", () => chooseCover(""));
+  byId("cover-none").addEventListener("click", () => chooseCover(""));
   coverGrid.addEventListener("scroll", () => {
     if (coverGrid.scrollTop + coverGrid.clientHeight >= coverGrid.scrollHeight - NEAR_END_PX) void loadCovers();
   });
@@ -77,15 +78,15 @@ if (coverChange) {
 
 const reviewSheet = document.getElementById("review-sheet") as HTMLDialogElement | null;
 if (reviewSheet) {
-  const photo = document.getElementById("review-photo") as HTMLImageElement;
+  const photo = find(reviewSheet, "#review-photo", HTMLImageElement);
   document.addEventListener("click", (e) => {
     const thumb = (e.target as Element).closest<HTMLElement>(".view-pending");
     if (!thumb) return;
     const id = thumb.dataset.id!;
     photo.src = `${reviewSheet.dataset.photoBase}${id}/display`;
     photo.alt = `Photo by ${thumb.dataset.name}`;
-    (document.getElementById("review-approve") as HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/approve`;
-    (document.getElementById("review-delete") as HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/delete`;
+    find(reviewSheet, "#review-approve", HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/approve`;
+    find(reviewSheet, "#review-delete", HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/delete`;
     openSheet(reviewSheet);
   });
 }
@@ -95,7 +96,7 @@ if (reviewDeleteSheet) {
   document.addEventListener("click", (e) => {
     const button = (e.target as Element).closest<HTMLElement>(".delete-pending");
     if (!button) return;
-    (document.getElementById("review-delete-form") as HTMLFormElement).action = `${reviewDeleteSheet.dataset.reviewBase}${button.dataset.id}/delete`;
+    find(reviewDeleteSheet, "#review-delete-form", HTMLFormElement).action = `${reviewDeleteSheet.dataset.reviewBase}${button.dataset.id}/delete`;
     openSheet(reviewDeleteSheet);
   });
 }
@@ -139,7 +140,7 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
 }
 
 const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
-const settingsSheets = document.getElementById("settings-sheets")!;
+const settingsSheets = byId("settings-sheets");
 document.addEventListener("click", (e) => {
   const row = (e.target as Element).closest<HTMLElement>("[data-sheet]");
   if (row) openSheet(document.getElementById(row.dataset.sheet!) as HTMLDialogElement);
@@ -148,13 +149,13 @@ document.addEventListener("click", (e) => {
 // Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
 function refreshSettings(page: Document) {
   const openId = settingsSheets.querySelector("dialog[open]")?.id;
-  for (const id of ROW_GROUPS) document.getElementById(id)!.innerHTML = page.getElementById(id)!.innerHTML;
+  for (const id of ROW_GROUPS) byId(id).innerHTML = find(page, "#" + id).innerHTML;
   const checklist = document.getElementById("checklist");
   const savedChecklist = page.getElementById("checklist");
   if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
   if (checklist && !savedChecklist) checklist.remove();
-  document.querySelector(".cover-hero")!.innerHTML = page.querySelector(".cover-hero")!.innerHTML;
-  settingsSheets.innerHTML = page.getElementById("settings-sheets")!.innerHTML;
+  find(document, ".cover-hero").innerHTML = find(page, ".cover-hero").innerHTML;
+  settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
   for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
   const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
   if (reopened) {
@@ -171,8 +172,8 @@ settingsSheets.addEventListener("submit", (e) => {
   e.preventDefault();
   void saveInPlace(form, e.submitter as HTMLButtonElement | null, (page) => {
     refreshSettings(page);
-    document.getElementById("pw-note")!.innerHTML = page.getElementById("pw-note")!.innerHTML;
-    for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = page.getElementById(message.id)!.textContent;
+    byId("pw-note").innerHTML = find(page, "#pw-note").innerHTML;
+    for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = find(page, "#" + message.id).textContent;
   });
 });
 settingsSheets.addEventListener("change", (e) => {
@@ -181,8 +182,8 @@ settingsSheets.addEventListener("change", (e) => {
   if (input.getAttribute("role") !== "switch") return;
   if (!form.classList.contains("protect")) return form.requestSubmit();
   if (!input.checked) return form.requestSubmit();
-  const pw = form.querySelector<HTMLElement>(".pw")!;
-  const field = pw.querySelector("input")!;
+  const pw = find(form, ".pw");
+  const field = find(pw, "input", HTMLInputElement);
   pw.hidden = false;
   field.disabled = false;
   field.required = true;
@@ -190,7 +191,7 @@ settingsSheets.addEventListener("change", (e) => {
 });
 
 function updateNoteCount(note: HTMLTextAreaElement) {
-  const count = note.form!.querySelector<HTMLElement>(".char-count")!;
+  const count = find(note.form!, ".char-count");
   count.textContent = `${note.value.length} / ${count.dataset.max}`;
   count.classList.toggle("near-limit", note.value.length >= Number(count.dataset.near));
 }
@@ -217,18 +218,18 @@ wrapperForm?.addEventListener("submit", (e) => {
   (wrapperForm.elements.namedItem("wrapper") as HTMLInputElement).value = picked;
   void saveInPlace(wrapperForm, null, (page) => {
     refreshSettings(page);
-    wrapperForm.innerHTML = page.querySelector("#wrapper-sheet form")!.innerHTML;
+    wrapperForm.innerHTML = find(page, "#wrapper-sheet form").innerHTML;
     wrapperSheet!.close();
   });
 });
 
 setUpHoursChart();
 
-const qrSheet = document.getElementById("qr-sheet") as HTMLDialogElement;
-document.getElementById("show-qr")!.addEventListener("click", () => openSheet(qrSheet));
-document.querySelector(".print")!.addEventListener("click", () => print());
+const qrSheet = byId("qr-sheet", HTMLDialogElement);
+byId("show-qr").addEventListener("click", () => openSheet(qrSheet));
+find(document, ".print").addEventListener("click", () => print());
 const PNG_SIZE = 1200;
-const pngButton = document.getElementById("download-qr-png")!;
+const pngButton = byId("download-qr-png");
 pngButton.addEventListener("click", async () => {
   const svg = await (await fetch(pngButton.dataset.src!)).blob();
   const url = URL.createObjectURL(svg);
@@ -253,13 +254,13 @@ pngButton.addEventListener("click", async () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 });
 setUpLinkToggle();
-document.querySelector<HTMLElement>(".copy")!.addEventListener("click", async (e) => {
+find(document, ".copy").addEventListener("click", async (e) => {
   await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);
   showToast("Copied");
 });
 
 if (navigator.share) {
-  const button = document.querySelector<HTMLElement>(".share")!;
+  const button = find(document, ".share");
   button.hidden = false;
   button.addEventListener("click", () => {
     const { link, name } = button.dataset;
@@ -268,9 +269,9 @@ if (navigator.share) {
   });
 }
 
-const messagesSheet = document.getElementById("messages-sheet") as HTMLDialogElement;
-document.getElementById("messages")!.addEventListener("click", () => openSheet(messagesSheet));
-const messageText = (button: HTMLElement) => document.getElementById(button.dataset.for!)!.textContent!;
+const messagesSheet = byId("messages-sheet", HTMLDialogElement);
+byId("messages").addEventListener("click", () => openSheet(messagesSheet));
+const messageText = (button: HTMLElement) => byId(button.dataset.for!).textContent!;
 for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-copy")) {
   const label = button.firstChild!;
   button.addEventListener("click", async () => {

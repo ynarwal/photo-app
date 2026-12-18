@@ -1,9 +1,8 @@
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
-import { buildClient } from "./scripts/build-client";
+import { buildClient } from "./scripts/build-client.ts";
 
-export default defineConfig(async () => {
-  await buildClient();
+export async function testConfig() {
   const migrations = await readD1Migrations("./migrations");
   return {
     plugins: [
@@ -12,6 +11,11 @@ export default defineConfig(async () => {
         miniflare: { bindings: { TEST_MIGRATIONS: migrations, RESEND_API_KEY: "test-key", STRIPE_SECRET_KEY: "sk_test_stub", STRIPE_WEBHOOK_SECRET: "whsec_test_stub" } },
       }),
     ],
-    test: { include: ["test/**/*.test.ts"], setupFiles: ["./test/apply-migrations.ts"] },
+    test: { isolate: false, include: ["test/**/*.test.ts"], setupFiles: ["./test/apply-migrations.ts"] },
   };
+}
+
+export default defineConfig(async () => {
+  await buildClient();
+  return testConfig();
 });

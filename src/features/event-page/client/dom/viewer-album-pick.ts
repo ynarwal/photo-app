@@ -1,3 +1,4 @@
+import { closest, find } from "../../../../client/dom/find";
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 
 type AlbumPickHost = {
@@ -6,23 +7,19 @@ type AlbumPickHost = {
   current(): HTMLElement | undefined;
 };
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function figureOf(button: HTMLElement): HTMLElement {
-  return button.closest("figure")!;
+  return closest(button, "figure");
 }
 
 export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void {
   const albumSheet = document.getElementById("album-pick-sheet") as HTMLDialogElement | null;
   if (!albumSheet) return;
-  const list = byId("album-pick-list");
+  const list = find(albumSheet, "#album-pick-list");
   const albumTabs = () => [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")].filter((t) => /^[0-9]+$/.test(t.dataset.album!));
   const fillAlbumList = () => {
     const figure = figureOf(current()!);
     const tabs = albumTabs();
-    byId("album-pick-empty").hidden = tabs.length > 0;
+    find(albumSheet, "#album-pick-empty").hidden = tabs.length > 0;
     list.replaceChildren(
       ...tabs.map((tab) => {
         const button = document.createElement("button");
@@ -38,11 +35,11 @@ export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void
       }),
     );
   };
-  byId("add-to-album").addEventListener("click", () => {
+  document.getElementById("add-to-album")?.addEventListener("click", () => {
     fillAlbumList();
     albumSheet.showModal();
   });
-  byId("album-pick-close").addEventListener("click", () => albumSheet.close());
+  find(albumSheet, "#album-pick-close").addEventListener("click", () => albumSheet.close());
   albumSheet.addEventListener("click", (e) => {
     if (e.target === albumSheet) albumSheet.close();
   });

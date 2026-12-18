@@ -1,3 +1,4 @@
+import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 
 type AlbumSheetsHost = {
@@ -9,17 +10,13 @@ type AlbumSheetsHost = {
   setView(changes: Record<string, string>): Promise<boolean>;
 };
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function showError(el: HTMLElement, message: string): void {
   el.textContent = message;
   el.hidden = false;
 }
 
 export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, selectAlbum, setView }: AlbumSheetsHost): void {
-  const filterSheet = byId<HTMLDialogElement>("filter-sheet");
+  const filterSheet = byId("filter-sheet", HTMLDialogElement);
   const albumNameSheet = document.getElementById("album-name-sheet") as HTMLDialogElement | null;
   const albumNameInput = document.getElementById("album-name-input") as HTMLInputElement | null;
   const albumNameError = document.getElementById("album-name-error") as HTMLElement | null;
@@ -36,8 +33,8 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, selectAlbum,
   }
   function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
     albumNameMode = mode;
-    byId("album-name-title").textContent = mode === "new" ? "New album" : "Rename album";
-    byId("album-name-save").textContent = mode === "new" ? "Create album" : "Rename album";
+    find(albumNameSheet!, "#album-name-title").textContent = mode === "new" ? "New album" : "Rename album";
+    find(albumNameSheet!, "#album-name-save").textContent = mode === "new" ? "Create album" : "Rename album";
     albumNameInput!.value = current;
     albumNameError!.hidden = true;
     albumNameSheet!.showModal();
@@ -60,14 +57,14 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, selectAlbum,
     radio.name = "upload-album";
     radio.value = id;
     choice.append(radio, " " + name);
-    albumSheet!.querySelector("#album-go")!.before(choice);
+    find(albumSheet!, "#album-go").before(choice);
     selectAlbum(id);
   }
   function activeTab(): HTMLElement {
     return tabs.find((t) => t.dataset.album === activeAlbum())!;
   }
   function albumChoice(id: string): HTMLElement {
-    return albumSheet!.querySelector(`input[value="${id}"]`)!.parentElement!;
+    return find(albumSheet!, `input[value="${id}"]`).parentElement!;
   }
 
   document.getElementById("album-new")?.addEventListener("click", () => openAlbumNameSheet("new", ""));

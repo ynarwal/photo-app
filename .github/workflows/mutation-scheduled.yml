@@ -44,12 +44,17 @@ jobs:
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          open_titles=$(gh issue list --repo "$REPO" --state open --limit 1000 --json title --jq '.[].title')
           if [ ! -s reports/mutation/mutation.json ]; then
-            echo "::error::Stryker wrote no mutation.json, so the run stopped before scoring. See the log above."; exit 1
+            echo "::error::Stryker wrote no mutation.json, so the run stopped before scoring. See the log above."
+            title="The mutation run stops before scoring"
+            if grep -qxF -- "$title" <<<"$open_titles"; then echo "Already open."; exit 1; fi
+            body=$(printf 'The scheduled mutation run on main ended without a score, so nothing checks that the tests catch broken access and expiry code.\n\nReproduce it with `npm run mutate -- --dryRunOnly`, which names the test that fails on the instrumented source.\n\nRun: %s' "$RUN_URL")
+            gh issue create --repo "$REPO" --title "$title" --body "$body" --label ready
+            exit 1
           fi
           node scripts/mutation-issues.ts reports/mutation/mutation.json "$RUN_URL" > issues.jsonl
           echo "Files under the threshold: $(wc -l < issues.jsonl)"
-          open_titles=$(gh issue list --repo "$REPO" --state open --limit 1000 --json title --jq '.[].title')
           created=0
           while read -r issue; do
             title=$(jq -r .title <<<"$issue")

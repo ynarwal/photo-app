@@ -1,7 +1,8 @@
 import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
-import { EVENT_COLUMNS, EVENT_LIVE, type EventRow } from "../../core/event";
-import type { PreloadedPhoto } from "../../core/queries";
-import { approvedVisibleSql, type RevealColumns } from "../../core/reveal";
+import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
+import { eventHost } from "../../core/host-session";
+import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
+import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import { countGuest } from "../plans";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
@@ -26,12 +27,39 @@ export type NewPhoto = {
   takenAt: number | null;
 };
 
-export function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
+function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
   return env.DB.prepare(
     "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
   )
     .bind(id, eventId, guestId)
     .first<PreloadedPhoto & RevealColumns>();
+}
+
+// Not exported, and only viewablePhoto makes one, so a query that takes a ViewablePhoto can't run for a photo the visitor may not see.
+class CheckedPhoto {
+  protected readonly isViewable = true;
+  constructor(
+    readonly eventId: number,
+    readonly id: string,
+    readonly contentType: string,
+  ) {}
+}
+export type ViewablePhoto = CheckedPhoto;
+
+export async function viewablePhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<ViewablePhoto | null> {
+  const gid = guestId(request, event.share_token);
+  const preloaded = takePreloadedPhoto(env, id);
+  const photo =
+    preloaded !== undefined
+      ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
+      : await findPhotoAccess(env, event.id, id, gid);
+  if (!photo) return null;
+  const allowed = new CheckedPhoto(event.id, id, photo.content_type);
+  const isPublic = photo.approved === 1 && photo.held === 0 && isRevealed(parseReveal(photo));
+  if (isPublic) return allowed;
+  const isUploader = gid !== null && gid === photo.guest_id;
+  if (isUploader || photo.is_co_uploader === 1) return allowed;
+  return (await eventHost(request, env, event)) ? allowed : null;
 }
 
 export function findEventByDownloadToken(env: Env, token: string): Promise<EventRow | null> {
@@ -68,16 +96,16 @@ export async function readOriginal(env: Env, eventId: number, id: string): Promi
   return (await env.PHOTOS.get(`events/${eventId}/${id}/original`))?.body ?? null;
 }
 
-export function headOriginal(env: Env, eventId: number, id: string): Promise<R2Object | null> {
-  return env.PHOTOS.head(`events/${eventId}/${id}/original`);
+export function headOriginal(env: Env, photo: ViewablePhoto): Promise<R2Object | null> {
+  return env.PHOTOS.head(`events/${photo.eventId}/${photo.id}/original`);
 }
 
-export function getOriginalRange(env: Env, eventId: number, id: string, range: R2Range, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
-  return env.PHOTOS.get(`events/${eventId}/${id}/original`, { range, onlyIf });
+export function getOriginalRange(env: Env, photo: ViewablePhoto, range: R2Range, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
+  return env.PHOTOS.get(`events/${photo.eventId}/${photo.id}/original`, { range, onlyIf });
 }
 
-export function getPhotoFile(env: Env, eventId: number, id: string, kind: string, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
-  return env.PHOTOS.get(`events/${eventId}/${id}/${kind}`, { onlyIf });
+export function getPhotoFile(env: Env, photo: ViewablePhoto, kind: string, onlyIf: Headers): Promise<R2ObjectBody | R2Object | null> {
+  return env.PHOTOS.get(`events/${photo.eventId}/${photo.id}/${kind}`, { onlyIf });
 }
 
 function copyStatement(env: Env, eventId: number, contentHash: string | null): D1PreparedStatement {

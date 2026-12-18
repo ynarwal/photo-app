@@ -1,7 +1,8 @@
+import { byId } from "../../../../client/dom/find";
 import { counterRoll } from "../../../../client/_counter-roll";
 
 export function setUpFrameCounter(): (n: number) => void {
-  const frameCounter = document.getElementById("frame-counter")!;
+  const frameCounter = byId("frame-counter");
   const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)");
   let counterShown = 0;
   let counterRolling: ReturnType<typeof setInterval> | undefined;

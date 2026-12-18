@@ -21,6 +21,12 @@ export type Tab = number | "starred" | null;
 // The sort key of the last photo a guest was shown; the next page starts after it.
 export type Cursor = { createdAt: number; seq: number; likes: number };
 
+// Who is looking at the photos. `seesEveryone` is true for the host, and for guests once the photos are revealed.
+export type Viewer = { guestId: string; name: string; seesEveryone: boolean };
+
+// Which photos the viewer asked for. An empty `by` means every guest's.
+export type GridView = { sort: Sort; by: string; mine: boolean; tab: Tab };
+
 export type PageProps = {
   event: EventRow;
   name: string;

@@ -10,20 +10,22 @@ import { setStylesheet } from "./pages/stylesheet";
 import { offlinePage } from "./pages/not-found";
 import { offlineWorkerScript } from "./pages/offline-worker";
 import {
-  ALBERT_FONT_BASE64,
   ALBERT_FONT_PATH,
-  ALUMNI_FONT_BASE64,
   ALUMNI_FONT_PATH,
-  GEIST_FONT_BASE64,
   GEIST_FONT_PATH,
-  GEIST_MONO_FONT_BASE64,
   GEIST_MONO_FONT_PATH,
-  JETBRAINS_MONO_FONT_BASE64,
   JETBRAINS_MONO_FONT_PATH,
-  WRAPPER_FONT_BASE64,
   WRAPPER_FONT_PATH,
 } from "./fonts";
-import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
+import wrapperFont from "../fonts/wrapper-800.woff2";
+import geistFont from "../fonts/geist-variable.woff2";
+import geistMonoFont from "../fonts/geist-mono-500.woff2";
+import alumniFont from "../fonts/alumni-sans-variable.woff2";
+import albertFont from "../fonts/albert-sans-variable.woff2";
+import jetbrainsMonoFont from "../fonts/jetbrains-mono-500.woff2";
+import icon180 from "../images/icon-180.png";
+import icon512 from "../images/icon-512.png";
+import previewImage from "../images/preview.png";
 import {
   APP_NAME,
   HOST_MANIFEST_PATH,
@@ -71,24 +73,20 @@ const IMMUTABLE = "public, max-age=31536000, immutable";
 const ICON_CACHE = "public, max-age=86400";
 const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#1f4fd8"/><rect x="96" y="144" width="320" height="240" rx="36" fill="none" stroke="#fff" stroke-width="28"/><circle cx="196" cy="226" r="26" fill="#fff"/><path d="M112 352l96-92 64 60 48-44 80 76z" fill="#fff"/></svg>`;
 
-function base64Bytes(text: string): Uint8Array {
-  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
-}
-
 const INSTALL_FILES: Record<string, () => Response> = {
   [HOST_MANIFEST_PATH]: () => manifestResponse(APP_NAME, "/host", "/"),
   [WORKER_PATH]: () => new Response(offlineWorkerScript(offlinePage()), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
   [OFFLINE_PATH]: () => new Response(offlinePage(), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
-  [WRAPPER_FONT_PATH]: () => new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
-  [GEIST_FONT_PATH]: () => new Response(base64Bytes(GEIST_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
-  [GEIST_MONO_FONT_PATH]: () => new Response(base64Bytes(GEIST_MONO_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
-  [ALUMNI_FONT_PATH]: () => new Response(base64Bytes(ALUMNI_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
-  [ALBERT_FONT_PATH]: () => new Response(base64Bytes(ALBERT_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
-  [JETBRAINS_MONO_FONT_PATH]: () => new Response(base64Bytes(JETBRAINS_MONO_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [WRAPPER_FONT_PATH]: () => new Response(wrapperFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [GEIST_FONT_PATH]: () => new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [GEIST_MONO_FONT_PATH]: () => new Response(geistMonoFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [ALUMNI_FONT_PATH]: () => new Response(alumniFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [ALBERT_FONT_PATH]: () => new Response(albertFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [JETBRAINS_MONO_FONT_PATH]: () => new Response(jetbrainsMonoFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
-  "/icon-180.png": () => new Response(base64Bytes(ICON_180_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
-  "/icon-512.png": () => new Response(base64Bytes(ICON_512_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
-  "/preview.png": () => new Response(base64Bytes(PREVIEW_PNG_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
+  "/icon-180.png": () => new Response(icon180, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
+  "/icon-512.png": () => new Response(icon512, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
+  "/preview.png": () => new Response(previewImage, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
 };
 
 const ASSET_FILES: Record<string, () => Response> = {

@@ -52,7 +52,7 @@ beforeAll(async () => {
     await env.PHOTOS.put(`events/${eventId}/${photo.id}/thumb`, new Uint8Array([1, 2, 3]));
   }
   event = (await env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE id = ?`).bind(eventId).first<EventRow>())!;
-  page = await loadPage(env, event, "Vee", VIEWER_ID, false, EVERYONE, "newest", "", false, []);
+  page = await loadPage(env, event, { guestId: VIEWER_ID, name: "Vee", seesEveryone: EVERYONE }, { sort: "newest", by: "", mine: false, tab: null }, false, []);
 });
 
 async function get(path: string): Promise<Response> {

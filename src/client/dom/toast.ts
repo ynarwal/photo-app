@@ -1,6 +1,8 @@
+import { byId } from "./find";
+
 export const TOAST_MS = 3000;
 
-const toast = document.getElementById("toast")!;
+const toast = byId("toast");
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function showToast(message: string, ms = TOAST_MS): void {

@@ -56,7 +56,7 @@ jobs:
           changed=$(git diff --name-only "$BASE"...HEAD)
           added_or_changed=$(git diff --name-only --diff-filter=AMR "$BASE"...HEAD)
           full_suite=false
-          if grep -qE '^(src/|e2e/|migrations/|playwright\.config\.ts$|package-lock\.json$|wrangler\.jsonc$|\.github/workflows/ci\.yml$|\.github/workflows/e2e-scheduled\.yml$)' <<<"$changed"; then full_suite=true; fi
+          if grep -qE '^(src/|fonts/|images/|e2e/|migrations/|playwright\.config\.ts$|package-lock\.json$|wrangler\.jsonc$|\.github/workflows/ci\.yml$|\.github/workflows/e2e-scheduled\.yml$)' <<<"$changed"; then full_suite=true; fi
           specs_changed=false
           if grep -qE '^e2e/.*\.spec\.ts$' <<<"$added_or_changed"; then specs_changed=true; fi
           echo "Full suite: $full_suite. Specs added or changed: $specs_changed."

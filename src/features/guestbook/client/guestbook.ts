@@ -1,38 +1,35 @@
 // The Guestbook tab on the event page. It talks to the inline page script through the "guestbook-need-name" event on document.
 
+import { byId, find } from "../../../client/dom/find";
 import { whileBusy } from "../../../client/dom/busy";
 import { setUpRecorder, type Mode } from "./dom/guestbook-recorder";
 import { setUpRows, type Message } from "./dom/guestbook-row";
 
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
-const section = byId<HTMLElement>("guestbook");
+const section = byId("guestbook");
 const base = `/e/${section.dataset.token}/guestbook`;
 const isHost = section.dataset.host === "1";
 const voiceMax = Number(section.dataset.voiceMax);
-const tab = byId<HTMLButtonElement>("guestbook-tab");
-const tabCount = byId<HTMLElement>("guestbook-tab-count");
-const tabsNav = byId<HTMLElement>("tabs");
-const list = byId<HTMLOListElement>("gb-list");
-const empty = byId<HTMLElement>("gb-empty");
-const statusLine = byId<HTMLElement>("gb-status");
-const writeButton = byId<HTMLButtonElement>("gb-write");
-const sheet = byId<HTMLDialogElement>("gb-sheet");
-const sheetTitle = byId<HTMLElement>("gb-sheet-title");
-const noteForm = byId<HTMLFormElement>("gb-note-form");
-const note = byId<HTMLTextAreaElement>("gb-note");
-const count = byId<HTMLElement>("gb-count");
-const noteError = byId<HTMLElement>("gb-error");
-const sendNote = byId<HTMLButtonElement>("gb-send-note");
-const voiceEntry = byId<HTMLElement>("gb-voice-entry");
-const recorderPanel = byId<HTMLElement>("gb-recorder");
-const reviewPanel = byId<HTMLElement>("gb-review");
-const voiceError = byId<HTMLElement>("gb-voice-error");
-const sendVoice = byId<HTMLButtonElement>("gb-send-voice");
+const tab = byId("guestbook-tab", HTMLButtonElement);
+const tabCount = byId("guestbook-tab-count");
+const tabsNav = byId("tabs");
+const list = byId("gb-list", HTMLOListElement);
+const empty = byId("gb-empty");
+const statusLine = byId("gb-status");
+const writeButton = byId("gb-write", HTMLButtonElement);
+const sheet = byId("gb-sheet", HTMLDialogElement);
+const sheetTitle = byId("gb-sheet-title");
+const noteForm = byId("gb-note-form", HTMLFormElement);
+const note = byId("gb-note", HTMLTextAreaElement);
+const count = byId("gb-count");
+const noteError = byId("gb-error");
+const sendNote = byId("gb-send-note", HTMLButtonElement);
+const voiceEntry = byId("gb-voice-entry");
+const recorderPanel = byId("gb-recorder");
+const reviewPanel = byId("gb-review");
+const voiceError = byId("gb-voice-error");
+const sendVoice = byId("gb-send-voice", HTMLButtonElement);
 const deleteSheet = document.getElementById("gb-delete-sheet") as HTMLDialogElement | null;
 
 const canRecord = typeof MediaRecorder !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
@@ -89,7 +86,7 @@ tab.addEventListener("click", openGuestbook);
 tabsNav.addEventListener("click", (e) => {
   if ((e.target as Element).closest(".tab[data-album]")) closeGuestbook();
 });
-byId<HTMLInputElement>("pick").addEventListener("change", () => {
+byId("pick", HTMLInputElement).addEventListener("change", () => {
   if (isOpen()) tabsNav.querySelector<HTMLButtonElement>('.tab[data-album=""]')?.click();
 });
 
@@ -143,7 +140,7 @@ function openSheet() {
 writeButton.addEventListener("click", () => {
   document.dispatchEvent(new CustomEvent("guestbook-need-name", { detail: openSheet }));
 });
-byId<HTMLButtonElement>("gb-cancel").addEventListener("click", () => sheet.close());
+byId("gb-cancel", HTMLButtonElement).addEventListener("click", () => sheet.close());
 sheet.addEventListener("close", () => {
   recorder.cancel();
   writeButton.focus();
@@ -171,10 +168,10 @@ noteForm.addEventListener("submit", async (e) => {
   addMessage((await res.json()) as Message, "Your note is in the guestbook.");
 });
 
-byId<HTMLButtonElement>("gb-record").addEventListener("click", recorder.start);
-byId<HTMLButtonElement>("gb-stop").addEventListener("click", recorder.stop);
-byId<HTMLButtonElement>("gb-rerecord").addEventListener("click", recorder.start);
-byId<HTMLButtonElement>("gb-back").addEventListener("click", () => {
+byId("gb-record", HTMLButtonElement).addEventListener("click", recorder.start);
+byId("gb-stop", HTMLButtonElement).addEventListener("click", recorder.stop);
+byId("gb-rerecord", HTMLButtonElement).addEventListener("click", recorder.start);
+byId("gb-back", HTMLButtonElement).addEventListener("click", () => {
   recorder.clearPreview();
   setMode("write");
   note.focus();
@@ -204,12 +201,12 @@ list.addEventListener("click", (e) => {
   deleting = remove.closest("li");
   deleteSheet.showModal();
 });
-deleteSheet?.querySelector("#gb-delete-cancel")!.addEventListener("click", () => deleteSheet.close());
+if (deleteSheet) find(deleteSheet, "#gb-delete-cancel").addEventListener("click", () => deleteSheet.close());
 deleteSheet?.addEventListener("close", () => {
   const next = deleting?.isConnected ? deleting : null;
   (next?.querySelector<HTMLButtonElement>("button.remove") ?? writeButton).focus();
 });
-deleteSheet?.querySelector("#gb-delete-confirm")!.addEventListener("click", async (e) => {
+if (deleteSheet) find(deleteSheet, "#gb-delete-confirm").addEventListener("click", async (e) => {
   const item = deleting;
   if (!item) return;
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`${base}/${item.dataset.id}/delete`, { method: "POST" }).catch(() => null));

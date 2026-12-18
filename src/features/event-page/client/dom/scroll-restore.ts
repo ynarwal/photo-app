@@ -1,3 +1,5 @@
+import { byId } from "../../../../client/dom/find";
+
 type ScrollRestoreHost = {
   TOKEN: string;
   grid: HTMLElement;
@@ -34,7 +36,7 @@ export function setUpScrollRestore({ TOKEN, grid, pageSize, unloaded, serverLoad
     const WATCHER_MARGIN_SCREENS = 2;
     const missingHeight = saved + innerHeight * (1 + WATCHER_MARGIN_SCREENS) - document.documentElement.scrollHeight;
     const tile = grid.querySelector("figure");
-    const columns = getComputedStyle(document.getElementById("roll")!).gridTemplateColumns.split(" ").length;
+    const columns = getComputedStyle(byId("roll")).gridTemplateColumns.split(" ").length;
     const tileHeight = tile?.getBoundingClientRect().height ?? 0;
     if (unloaded() > 0 && missingHeight > 0 && tileHeight > 0) {
       const wanted = Math.ceil(missingHeight / tileHeight) * columns;

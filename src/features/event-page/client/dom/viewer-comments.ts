@@ -1,3 +1,4 @@
+import { byId, closest, find } from "../../../../client/dom/find";
 import { commentInitials, keyboardOffset, recentTime } from "../../../../core/comment-format";
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
 import { saysLoadFailed, withoutComment, withPosted } from "../_comment-list";
@@ -16,12 +17,8 @@ const SWIPE_DISTANCE = 50;
 const COMMENT_COUNT_WARNING = 50;
 const SPRING_MS = 200;
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function figureOf(button: HTMLElement): HTMLElement {
-  return button.closest("figure")!;
+  return closest(button, "figure");
 }
 
 export function setUpComments({ host, photoUrl, current, viewer, wide }: CommentsHost) {
@@ -29,7 +26,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   const commentsScrim = byId("comments-scrim");
   const commentsBtn = byId("comments-btn");
   const commentsBox = byId("comments");
-  const commentInput = byId<HTMLInputElement>("comment-input");
+  const commentInput = byId("comment-input", HTMLInputElement);
 
   const commentCache = new Map<string, Comment[]>();
   const postedBeforeLoad = new Map<string, Comment[]>();
@@ -212,7 +209,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
   }
   commentInput.addEventListener("input", updateCommentCount);
 
-  const commentForm = byId<HTMLFormElement>("comment-form");
+  const commentForm = byId("comment-form", HTMLFormElement);
   commentForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!host.guest()) {
@@ -220,7 +217,7 @@ export function setUpComments({ host, photoUrl, current, viewer, wide }: Comment
       return;
     }
     const id = current()!.dataset.id!;
-    const button = commentForm.querySelector("button")!;
+    const button = find(commentForm, "button", HTMLButtonElement);
     if (button.disabled) return;
     const idleLabel = button.textContent;
     button.disabled = true;

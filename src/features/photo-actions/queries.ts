@@ -1,6 +1,7 @@
 import type { AlbumsRow, CommentsRow, LikesRow, PhotosRow } from "../../core/db-rows.generated";
 import { PHOTO_TABLES } from "../../core/photos";
 import { SHARED_SQL } from "../../core/reveal";
+import type { ViewablePhoto } from "../photo-files";
 
 export async function saveAlbum(env: Env, eventId: number, name: string): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, ?, ?) RETURNING id")
@@ -36,36 +37,36 @@ export async function savePhotoAlbum(env: Env, eventId: number, photoId: string,
   await env.DB.prepare("UPDATE photos SET album_id = ? WHERE id = ? AND event_id = ?").bind(albumId, photoId, eventId).run();
 }
 
-export async function saveLike(env: Env, photoId: string, guestName: string, liked: boolean): Promise<number> {
+export async function saveLike(env: Env, photo: ViewablePhoto, guestName: string, liked: boolean): Promise<number> {
   const change = liked
-    ? env.DB.prepare("INSERT OR IGNORE INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, ?)").bind(photoId, guestName, Date.now())
-    : env.DB.prepare("DELETE FROM likes WHERE photo_id = ? AND guest_name = ?").bind(photoId, guestName);
+    ? env.DB.prepare("INSERT OR IGNORE INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, ?)").bind(photo.id, guestName, Date.now())
+    : env.DB.prepare("DELETE FROM likes WHERE photo_id = ? AND guest_name = ?").bind(photo.id, guestName);
   const [, count] = await env.DB.batch<{ n: number }>([
     change,
-    env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(photoId),
+    env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(photo.id),
   ]);
   return count!.results[0]!.n;
 }
 
-export async function loadLikers(env: Env, photoId: string): Promise<string[]> {
+export async function loadLikers(env: Env, photo: ViewablePhoto): Promise<string[]> {
   const rows = await env.DB.prepare("SELECT guest_name FROM likes WHERE photo_id = ? ORDER BY created_at DESC, rowid DESC")
-    .bind(photoId)
+    .bind(photo.id)
     .all<Pick<LikesRow, "guest_name">>();
   return rows.results.map((row) => row.guest_name);
 }
 
-export async function isOwnPhoto(env: Env, photoId: string, guestId: string): Promise<boolean> {
+export async function isOwnPhoto(env: Env, photo: ViewablePhoto, guestId: string): Promise<boolean> {
   const own = await env.DB.prepare(
     "SELECT 1 AS ok FROM photos WHERE id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))",
   )
-    .bind(photoId, guestId)
+    .bind(photo.id, guestId)
     .first();
   return own !== null;
 }
 
-export async function saveReport(env: Env, photoId: string, guestId: string): Promise<void> {
+export async function saveReport(env: Env, photo: ViewablePhoto, guestId: string): Promise<void> {
   await env.DB.prepare("INSERT OR IGNORE INTO photo_reports (photo_id, guest_id, created_at) VALUES (?, ?, ?)")
-    .bind(photoId, guestId, Date.now())
+    .bind(photo.id, guestId, Date.now())
     .run();
 }
 
@@ -83,21 +84,21 @@ export async function saveCover(env: Env, eventId: number, photoId: string): Pro
   return changed.meta.changes !== 0;
 }
 
-export async function loadComments(env: Env, photoId: string): Promise<Record<string, unknown>[]> {
-  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at FROM comments WHERE photo_id = ? ORDER BY id").bind(photoId).all();
+export async function loadComments(env: Env, photo: ViewablePhoto): Promise<Record<string, unknown>[]> {
+  const rows = await env.DB.prepare("SELECT id, guest_name, body, created_at FROM comments WHERE photo_id = ? ORDER BY id").bind(photo.id).all();
   return rows.results;
 }
 
-export async function saveComment(env: Env, photoId: string, guestName: string, body: string, createdAt: number): Promise<number> {
+export async function saveComment(env: Env, photo: ViewablePhoto, guestName: string, body: string, createdAt: number): Promise<number> {
   const row = await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, ?, ?, ?) RETURNING id")
-    .bind(photoId, guestName, body, createdAt)
+    .bind(photo.id, guestName, body, createdAt)
     .first<Pick<CommentsRow, "id">>();
   return row!.id;
 }
 
-export async function deleteComment(env: Env, eventId: number, photoId: string, commentId: number): Promise<boolean> {
+export async function deleteComment(env: Env, photo: ViewablePhoto, commentId: number): Promise<boolean> {
   const deleted = await env.DB.prepare("DELETE FROM comments WHERE id = ? AND photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = ?)")
-    .bind(commentId, photoId, eventId)
+    .bind(commentId, photo.id, photo.eventId)
     .run();
   return deleted.meta.changes !== 0;
 }

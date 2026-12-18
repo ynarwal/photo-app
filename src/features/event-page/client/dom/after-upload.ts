@@ -1,3 +1,4 @@
+import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
 
@@ -9,18 +10,14 @@ type FirstUploadHost = {
 
 const FIRST_UPLOAD_MS = 3000;
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 export function setUpDigest(TOKEN: string): () => void {
   let digestDone = false;
   const digestForm = byId("digest");
   digestForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const note = byId("digest-status");
-    const email = byId<HTMLInputElement>("digest-email").value;
-    const button = digestForm.querySelector("button")!;
+    const email = byId("digest-email", HTMLInputElement).value;
+    const button = find(digestForm, "button", HTMLButtonElement);
     const res = await whileBusy(button, () => fetch(`/e/${TOKEN}/digest`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email }) }));
     if (!res.ok) {
       note.textContent = "Please check the email address and try again.";
@@ -46,7 +43,8 @@ export function setUpHomeScreenOffer(TOKEN: string): () => void {
     localStorage.setItem(installKey, "1");
     installSheet.showModal();
   }
-  document.getElementById("install-close")?.addEventListener("click", () => document.querySelector<HTMLDialogElement>("#install-sheet")!.close());
+  const installClose = document.getElementById("install-close");
+  installClose?.addEventListener("click", () => closest(installClose, "dialog", HTMLDialogElement).close());
   return offerHomeScreen;
 }
 

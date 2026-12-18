@@ -1,10 +1,11 @@
+import { byId } from "../../../client/dom/find";
 import { keyAction } from "./_keys";
 import { setUpFrameCounter } from "./dom/frame-counter";
 import { setUpSlideLoader } from "./dom/slide-loader";
 
 const SPEED_KEY = "slideshow-seconds";
 const SPEED_CHOICES = ["5", "6", "8", "12"];
-const speedSelect = document.getElementById("speed") as HTMLSelectElement;
+const speedSelect = byId("speed", HTMLSelectElement);
 const savedSpeed = localStorage.getItem(SPEED_KEY) ?? "";
 let slideMs = (SPEED_CHOICES.includes(savedSpeed) ? Number(savedSpeed) : 6) * 1000;
 speedSelect.value = String(slideMs / 1000);
@@ -26,17 +27,17 @@ const RETRY_MS = 2000;
 
 const BASE = document.documentElement.dataset.base!;
 const slides = document.querySelectorAll<HTMLElement>("#stage .slide");
-const controls = document.getElementById("controls")!;
-const emptyNote = document.getElementById("empty")!;
-const pauseButton = document.getElementById("pause")!;
-const nextButton = document.getElementById("next")!;
-const credit = document.getElementById("credit")!;
-const namesButton = document.getElementById("names")!;
+const controls = byId("controls");
+const emptyNote = byId("empty");
+const pauseButton = byId("pause");
+const nextButton = byId("next");
+const credit = byId("credit");
+const namesButton = byId("names");
 const NAMES_KEY = "slideshow-names-off";
 const firstNames = new Map<string, string>();
 let showNames = localStorage.getItem(NAMES_KEY) !== "1";
-const highlightsButton = document.getElementById("highlights")!;
-const highlightsFallback = document.getElementById("highlights-fallback")!;
+const highlightsButton = byId("highlights");
+const highlightsFallback = byId("highlights-fallback");
 const HIGHLIGHTS_KEY = "slideshow-highlights-only";
 let highlightsOnly = localStorage.getItem(HIGHLIGHTS_KEY) === "1";
 const albumSelect = document.getElementById("album") as HTMLSelectElement | null;
@@ -155,7 +156,7 @@ const loadSlide = setUpSlideLoader({
 
 const CARD_MS = 8000;
 const cardEvery = Number(new URLSearchParams(location.search).get("card-every")) || 20;
-const card = document.getElementById("card")!;
+const card = byId("card");
 let shownSinceCard = 0;
 
 async function advance() {

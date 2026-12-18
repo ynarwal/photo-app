@@ -1,6 +1,7 @@
 // The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from document.body.dataset.uploadAlbum.
+import { byId, find } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { ConverterMissing, isHeic, type Prepared } from "./_prepare";
 import { createUnsentStore } from "./dom/unsent-store";
@@ -46,20 +47,16 @@ const SLOW_AFTER_MS = 15000;
 const FLASH_MS = 120;
 const BUZZ_MS = 30;
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
-const pick = byId<HTMLInputElement>("pick");
+const pick = byId("pick", HTMLInputElement);
 const token = pick.dataset.token!;
 const maxBytes = Number(pick.dataset.maxBytes);
 const heicUrl = pick.dataset.heicUrl!;
 const prepareWorkerUrl = pick.dataset.prepareWorkerUrl!;
-const grid = byId<HTMLElement>("grid");
-const status = byId<HTMLElement>("status");
-const uploadAnnounce = byId<HTMLElement>("upload-announce");
-const flash = byId<HTMLElement>("flash");
-const uploadSheet = byId<HTMLDialogElement>("upload-sheet");
+const grid = byId("grid");
+const status = byId("status");
+const uploadAnnounce = byId("upload-announce");
+const flash = byId("flash");
+const uploadSheet = byId("upload-sheet", HTMLDialogElement);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const unsent: Item[] = [];
@@ -77,7 +74,7 @@ function retryAllFailed(): void {
 }
 
 const renderStatus = createUploadStatus({
-  status, bar: byId<HTMLElement>("bar"),
+  status, bar: byId("bar"),
   announcer: uploadAnnounce,
   makeRetryButton: () => document.createElement("button"),
   retryAll: retryAllFailed,
@@ -155,7 +152,7 @@ function setState(item: Item, state: State): void {
 }
 
 function setProgress(item: Item, pct: number): void {
-  item.badge.querySelector(".ring")!.setAttribute("stroke-dasharray", pct + " " + (100 - pct));
+  find(item.badge, ".ring", SVGElement).setAttribute("stroke-dasharray", pct + " " + (100 - pct));
   item.tile.style.setProperty("--p", String(pct / 100));
 }
 
@@ -283,10 +280,10 @@ function retryByHand(item: Item): void {
 
 const unsentSheet = createUnsentSheet<Item>({
   sheet: uploadSheet,
-  img: byId<HTMLImageElement>("unsent-img"),
-  reason: byId<HTMLElement>("unsent-reason"),
-  retry: byId<HTMLButtonElement>("unsent-retry"),
-  remove: byId<HTMLButtonElement>("unsent-remove"),
+  img: byId("unsent-img", HTMLImageElement),
+  reason: byId("unsent-reason"),
+  retry: byId("unsent-retry", HTMLButtonElement),
+  remove: byId("unsent-remove", HTMLButtonElement),
   onRetry: retryByHand,
   onRemove: (item) => {
     if (item.final) blocked--;

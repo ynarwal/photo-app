@@ -3,6 +3,7 @@
 // It hands what the viewer needs to window.viewerHost, and talks to the upload module through events on document.
 // This module must be listed before the viewer script on the page, so viewerHost exists when the viewer starts.
 
+import { byId, closest, find } from "../../../client/dom/find";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
 import { setUpAlbumSheets } from "./dom/album-sheets";
 import { whileBusy } from "../../../client/dom/busy";
@@ -42,12 +43,8 @@ type PageConfig = {
   guestCookieTtlS: number;
 };
 
-function byId<T extends HTMLElement>(id: string): T {
-  return document.getElementById(id) as T;
-}
-
 function templateHtml(id: string): string {
-  return byId<HTMLTemplateElement>(id).innerHTML;
+  return byId(id, HTMLTemplateElement).innerHTML;
 }
 
 function targetOf(e: Event): Element {
@@ -67,9 +64,9 @@ let MINE = config.mine;
 
 const expirySheet = document.getElementById("expiry-sheet") as HTMLDialogElement | null;
 if (expirySheet) {
-  byId("days-left").addEventListener("click", () => expirySheet.showModal());
-  byId("expiry-close").addEventListener("click", () => expirySheet.close());
-  byId("expiry-download").addEventListener("click", () => expirySheet.close());
+  document.getElementById("days-left")?.addEventListener("click", () => expirySheet.showModal());
+  find(expirySheet, "#expiry-close").addEventListener("click", () => expirySheet.close());
+  find(expirySheet, "#expiry-download").addEventListener("click", () => expirySheet.close());
 }
 
 const downloadSheet = document.getElementById("download-sheet") as HTMLDialogElement | null;
@@ -88,7 +85,7 @@ const welcomeCard = document.getElementById("welcome");
 if (welcomeCard) {
   const key = "welcome-dismissed-" + TOKEN;
   welcomeCard.hidden = localStorage.getItem(key) === config.welcomeNote;
-  byId("welcome-dismiss").addEventListener("click", () => {
+  find(welcomeCard, "#welcome-dismiss").addEventListener("click", () => {
     localStorage.setItem(key, config.welcomeNote);
     welcomeCard.hidden = true;
   });
@@ -122,7 +119,7 @@ if (isHintDue) {
 
 const nameFormTemplate = document.createElement("template");
 nameFormTemplate.innerHTML = templateHtml("name-form-template");
-const meSheet = byId<HTMLDialogElement>("me-sheet");
+const meSheet = byId("me-sheet", HTMLDialogElement);
 const meButton = byId("me");
 setUpBand(byId("top"));
 meButton.addEventListener("click", () => {
@@ -132,9 +129,9 @@ meButton.addEventListener("click", () => {
   }
   if (!meSheet.querySelector("form")) {
     const form = (nameFormTemplate.content.cloneNode(true) as DocumentFragment).children;
-    meSheet.querySelector(".hint")!.after(...form);
+    find(meSheet, ".hint").after(...form);
   }
-  meSheet.querySelector<HTMLInputElement>("input[name=name]")!.value = GUEST;
+  find(meSheet, "input[name=name]", HTMLInputElement).value = GUEST;
   meSheet.showModal();
 });
 byId("me-close").addEventListener("click", () => meSheet.close());
@@ -150,7 +147,7 @@ function renderDays(): void {
   renderDayHeadings({ grid, figures: gridFigures(), sort: SORT, isHidden: activeAlbum !== "" });
 }
 const tabs = [...document.querySelectorAll<HTMLElement>("#tabs .tab[data-album]")];
-const filterSheet = byId<HTMLDialogElement>("filter-sheet");
+const filterSheet = byId("filter-sheet", HTMLDialogElement);
 let activeAlbum = "";
 // The album whose photos the grid holds, or "" for the whole event.
 let gridAlbum = "";
@@ -263,20 +260,20 @@ async function setView(changes: Record<string, string>, album = ""): Promise<boo
   history.replaceState(null, "", url);
   localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
-  const newGrid = view.content.getElementById("grid")!;
+  const newGrid = find(view.content, "#grid");
   serverLoaded = newGrid.children.length;
-  const newEnd = view.content.getElementById("grid-end")!;
+  const newEnd = find(view.content, "#grid-end");
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
   const waitingIds = new Set(checks.waiting.map((p) => p.id));
   for (const b of newGrid.querySelectorAll<HTMLElement>("button.open")) {
-    if (waitingIds.has(b.dataset.id!)) b.closest("figure")!.remove();
+    if (waitingIds.has(b.dataset.id!)) closest(b, "figure").remove();
   }
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
   renderDays();
-  byId("chips").replaceWith(view.content.getElementById("chips")!);
+  byId("chips").replaceWith(find(view.content, "#chips"));
   checkViewInputs(SORT, BY);
   if (document.body.classList.contains("selecting")) {
     for (const b of grid.querySelectorAll("button.open")) b.setAttribute("aria-pressed", "false");
@@ -324,13 +321,13 @@ function loadMore(limit?: number): Promise<void> {
     if (!res || !res.ok || request !== viewRequest) return;
     const page = document.createElement("template");
     page.innerHTML = await res.text();
-    const tiles = [...page.content.getElementById("grid")!.children] as HTMLElement[];
+    const tiles = [...find(page.content, "#grid").children] as HTMLElement[];
     const known = new Set([...grid.querySelectorAll<HTMLElement>("button.open")].map((b) => b.dataset.id));
-    const fresh = tiles.filter((f) => !known.has(f.querySelector<HTMLElement>("button.open")!.dataset.id));
+    const fresh = tiles.filter((f) => !known.has(find(f, "button.open").dataset.id));
     const isSelecting = document.body.classList.contains("selecting");
-    if (isSelecting) for (const f of fresh) f.querySelector("button.open")!.setAttribute("aria-pressed", "false");
+    if (isSelecting) for (const f of fresh) find(f, "button.open").setAttribute("aria-pressed", "false");
     serverLoaded += tiles.length;
-    gridEnd.dataset.cursor = page.content.getElementById("grid-end")!.dataset.cursor;
+    gridEnd.dataset.cursor = find(page.content, "#grid-end").dataset.cursor;
     unloaded = gridEnd.dataset.cursor === "" ? 0 : Math.max(0, unloaded - tiles.length);
     labelTiles(fresh);
     grid.append(...fresh);
@@ -442,8 +439,8 @@ function showError(el: HTMLElement, message: string): void {
 const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
 byDeleteButton?.addEventListener("click", () => {
   const n = serverLoaded + unloaded;
-  byId("by-delete-title").textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}?`;
-  byId("by-delete-error").hidden = true;
+  find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}?`;
+  find(byDeleteSheet!, "#by-delete-error").hidden = true;
   byDeleteSheet!.showModal();
 });
 document.getElementById("by-delete-cancel")?.addEventListener("click", () => byDeleteSheet!.close());
@@ -451,7 +448,7 @@ document.getElementById("by-delete-confirm")?.addEventListener("click", async (e
   const name = BY;
   const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete-by`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
   if (!res || !res.ok) {
-    showError(byId("by-delete-error"), "Couldn’t delete the photos. Try again.");
+    showError(find(byDeleteSheet!, "#by-delete-error"), "Couldn’t delete the photos. Try again.");
     return;
   }
   for (const input of document.querySelectorAll<HTMLInputElement>('#view input[name="by"]')) {
@@ -501,7 +498,7 @@ function isShown(id: string): boolean {
 }
 // Fits a server-built tile to what this page shows right now: the open tab, the name filter and select mode.
 function fitArrivedTile(figure: HTMLElement): void {
-  const button = figure.querySelector<HTMLElement>("button.open")!;
+  const button = find(figure, "button.open");
   labelTiles([figure]);
   const isOutsideTab = activeAlbum === "starred" ? figure.dataset.starred !== "1" : activeAlbum !== "" && figure.dataset.album !== activeAlbum;
   const isFilteredOut = BY !== "" && BY !== button.dataset.name;
@@ -697,7 +694,7 @@ document.addEventListener("unsent-removed", updateCount);
 const shutter = byId("add");
 const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
 const photoPicker = setUpPhotoPicker({
-  pick: byId<HTMLInputElement>("pick"),
+  pick: byId("pick", HTMLInputElement),
   shutter,
   camera: byId("camera"),
   dropHint: byId("drop-hint"),
@@ -708,9 +705,9 @@ const photoPicker = setUpPhotoPicker({
   setUploadAlbum,
 });
 
-const nameSheet = byId<HTMLDialogElement>("name-sheet");
-const nameForm = byId<HTMLFormElement>("name-form");
-const nameInput = byId<HTMLInputElement>("name-input");
+const nameSheet = byId("name-sheet", HTMLDialogElement);
+const nameForm = byId("name-form", HTMLFormElement);
+const nameInput = byId("name-input", HTMLInputElement);
 const nameError = byId("name-error");
 const hostShare = document.getElementById("host-share-link");
 if (hostShare) {
@@ -722,7 +719,7 @@ if (hostShare) {
     await navigator.clipboard.writeText(link).catch(() => {});
     showToast("Link copied");
   });
-  byId("host-show-qr").addEventListener("click", () => byId<HTMLDialogElement>("host-qr-sheet").showModal());
+  find(closest(hostShare, "#host-share"), "#host-show-qr").addEventListener("click", () => document.querySelector<HTMLDialogElement>("#host-qr-sheet")?.showModal());
 }
 
 function openerOf(sheet: HTMLDialogElement): HTMLElement {

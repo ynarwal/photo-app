@@ -11,7 +11,7 @@
     "db-rows": "node scripts/db-rows.ts",
     "escape-hatches": "node scripts/escape-hatches.ts",
     "e2e": "playwright test",
-    "mutate": "stryker run",
+    "mutate": "node scripts/build-client.ts && stryker run",
     "smoke": "node scripts/smoke.ts",
     "rehearsal": "node scripts/rehearsal.ts",
     "seed": "node scripts/seed.ts"
