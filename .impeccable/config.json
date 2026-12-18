@@ -7,6 +7,15 @@
         "rule": "design-system-font",
         "value": "*",
         "files": [
+          "src/fonts.ts"
+        ],
+        "createdAt": "2026-12-18T00:45:00.000Z",
+        "reason": "DESIGN.md Typography: the older geist-*.woff2 and wrapper-800.woff2 files stay served though no page uses them, so src/fonts.ts keeps declaring Wrapper, Geist and Geist Mono"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
           "test/wrapper-font.test.ts"
         ],
         "createdAt": "2026-12-13T01:45:42.486Z",

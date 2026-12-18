@@ -8,7 +8,20 @@ import { CLIENT_SCRIPTS } from "./core/client-scripts.generated";
 import { SHARED_CSS } from "./pages/styles";
 import { setStylesheet } from "./pages/stylesheet";
 import { offlinePage } from "./pages/not-found";
-import { GEIST_FONT_BASE64, GEIST_FONT_PATH, GEIST_MONO_FONT_BASE64, GEIST_MONO_FONT_PATH, WRAPPER_FONT_BASE64, WRAPPER_FONT_PATH } from "./fonts";
+import {
+  ALBERT_FONT_BASE64,
+  ALBERT_FONT_PATH,
+  ALUMNI_FONT_BASE64,
+  ALUMNI_FONT_PATH,
+  GEIST_FONT_BASE64,
+  GEIST_FONT_PATH,
+  GEIST_MONO_FONT_BASE64,
+  GEIST_MONO_FONT_PATH,
+  JETBRAINS_MONO_FONT_BASE64,
+  JETBRAINS_MONO_FONT_PATH,
+  WRAPPER_FONT_BASE64,
+  WRAPPER_FONT_PATH,
+} from "./fonts";
 import { ICON_180_BASE64, ICON_512_BASE64, PREVIEW_PNG_BASE64 } from "./icons";
 import {
   APP_NAME,
@@ -68,6 +81,9 @@ const INSTALL_FILES: Record<string, () => Response> = {
   [WRAPPER_FONT_PATH]: () => new Response(base64Bytes(WRAPPER_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [GEIST_FONT_PATH]: () => new Response(base64Bytes(GEIST_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [GEIST_MONO_FONT_PATH]: () => new Response(base64Bytes(GEIST_MONO_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [ALUMNI_FONT_PATH]: () => new Response(base64Bytes(ALUMNI_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [ALBERT_FONT_PATH]: () => new Response(base64Bytes(ALBERT_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
+  [JETBRAINS_MONO_FONT_PATH]: () => new Response(base64Bytes(JETBRAINS_MONO_FONT_BASE64), { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
   "/icon-180.png": () => new Response(base64Bytes(ICON_180_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/icon-512.png": () => new Response(base64Bytes(ICON_512_BASE64), { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
