@@ -6,16 +6,17 @@ import { price, upgradeOffers } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
-#upgrade-sheet .tier { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 52px; margin: 0; padding: 0 4px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
+#upgrade-sheet .tier { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
 #upgrade-sheet form:first-of-type .tier { border-top: 0; }
 #upgrade-sheet .tier .title { flex: 1; min-width: 0; }
-#upgrade-sheet .tier .price { flex: none; font-variant-numeric: tabular-nums; }
-#upgrade-sheet .tier svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); }
+#upgrade-sheet .tier .price { flex: none; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+#upgrade-sheet .tier svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); }
 #upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
+.upgrade-card .action { min-height: 44px; }
 .upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
 .upgrade-card .action { -webkit-tap-highlight-color: transparent; }
 .upgrade-card .action:active { background: var(--line); }
-.upgrade-card #payment-confirming { margin: 0; padding: 4px 0 8px; color: var(--muted); font: 400 13px/1.45 var(--font); }
+.upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 `;
 
 export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirming: boolean }) {

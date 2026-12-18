@@ -198,19 +198,19 @@ describe("stat tiles", () => {
     const html = await hostHtml(row!.id, "s-stats");
     const rule = html.split("\n").find((line) => line.startsWith(".tile-number {"));
     expect(rule).toContain("font-variant-numeric: tabular-nums;");
-    expect(rule).toContain("font: 600 28px/1 var(--font); letter-spacing: -0.03em;");
+    expect(rule).toContain("font: 500 24px/1 var(--mono); letter-spacing: normal;");
   });
 
   it("lays the tiles out four across from 600px with hairlines and Studio type", async () => {
     const row = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(TOKEN).first<{ id: number }>();
     const html = await hostHtml(row!.id, "s-stats");
-    expect(html).toContain("@media (min-width: 600px) {\n  .tiles { grid-template-columns: repeat(4, 1fr); }\n  .tile-number { font-size: 34px; }\n}");
-    expect(html).toContain(".tiles .tile { display: flex; flex-direction: column; gap: 6px; margin: -1px 0 0 -1px; padding: 14px 12px; border: 0; border-left: 1px solid var(--hairline); border-top: 1px solid var(--hairline); }");
-    expect(html).toContain(".tile-label { color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: normal; text-transform: none; }");
-    expect(html).toContain(".tile-hint { color: var(--faint); font: 400 12.5px/1.4 var(--font); }");
+    expect(html).toContain("@media (min-width: 600px) {\n  .tiles { grid-template-columns: repeat(4, 1fr); }\n  .tile-number { font-size: 30px; }\n}");
+    expect(html).toContain(".tiles .tile { display: flex; flex-direction: column; gap: 6px; margin: -1px 0 0 -1px; padding: 16px 12px 16px 20px; border: 0; border-left: 1px solid var(--hairline); border-top: 1px solid var(--hairline); }");
+    expect(html).toContain(".tile-label { color: var(--muted); font: 600 13px/1.25 var(--font); letter-spacing: normal; text-transform: none; }");
+    expect(html).toContain(".tile-hint { color: var(--faint); font: 400 12px/1.45 var(--font); text-wrap: pretty; }");
     expect(html).toContain("#stats svg.hours { color: var(--dim); }");
     expect(html).toContain(".hours .fill.now { fill: var(--live); }");
-    expect(html).toContain("#stats ol.top .count { color: var(--muted); font: 500 14px/1.5 var(--mono);");
+    expect(html).toContain("#stats ol.top .count { color: var(--muted); font: 500 13px/1.6 var(--mono);");
     expect(html).toContain('<li>Ann · <span class="count">2 photos</span></li>');
   });
 

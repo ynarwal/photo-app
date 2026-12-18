@@ -14,7 +14,7 @@ it("draws each settings group as a Studio panel of rows split by hairlines", () 
 });
 
 it("draws the checklist as 48px rows with a 20px round tick that fills with ink when done", () => {
-  expect(HOST_EVENT_CSS).toContain("min-height: 48px; margin: 0; padding: 0 16px; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 550 14px/1.3 var(--font); }");
+  expect(HOST_EVENT_CSS).toContain("min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }");
   expect(HOST_EVENT_CSS).toContain("width: 20px; height: 20px; border: 1.5px solid var(--dim); border-radius: 50%;");
   expect(HOST_EVENT_CSS).toContain(".check-row .tick.done { background: var(--fg); border-color: var(--fg); color: var(--bg); }");
   expect(HOST_EVENT_CSS).toContain('.check-row[data-done="1"] .title { color: var(--muted); }');
@@ -22,7 +22,7 @@ it("draws the checklist as 48px rows with a 20px round tick that fills with ink 
 
 it("shows the upgrade price in mono and the welcome note as a Studio input with a mono count", () => {
   expect(UPGRADE_CSS).toContain(".upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono);");
-  expect(UPGRADE_CSS).toContain(".upgrade-card #payment-confirming { margin: 0; padding: 4px 0 8px; color: var(--muted); font: 400 13px/1.45 var(--font); }");
+  expect(UPGRADE_CSS).toContain(".upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }");
   expect(HOST_EVENT_CSS).toContain("background: var(--surface-2); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: 12px; }");
   expect(HOST_EVENT_CSS).toContain(".welcome-form .note.char-count { margin: 4px 0 0; text-align: right; color: var(--faint); font: 500 12px/1.4 var(--mono);");
 });
