@@ -83,15 +83,15 @@ test.describe("with motion", () => {
     await expect(page.getByRole("radio", { name: "Birthday" })).toBeChecked();
     await expect(page).toHaveURL(/\/$/);
     await page.clock.runFor(4700);
-    await expect(title).toHaveText("Lisbon trip");
+    await expect(title).toHaveText("Harbour 10K");
     await page.getByRole("button", { name: "Pause" }).tap();
     await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
     await expect(page.getByRole("button", { name: "Add a photo to the gap" })).toBeVisible();
     await expect(page.locator(".snap.open")).toHaveCount(0);
-    await expect(page).toHaveURL(/\?for=trip$/);
-    await expect(page.getByRole("link", { name: "Try a sample event" })).toHaveAttribute("href", "/demo?kind=trip");
+    await expect(page).toHaveURL(/\?for=race$/);
+    await expect(page.getByRole("link", { name: "Try a sample event" })).toHaveAttribute("href", "/demo?kind=race");
     await page.clock.runFor(60_000);
-    await expect(title).toHaveText("Lisbon trip");
+    await expect(title).toHaveText("Harbour 10K");
   });
 
   test("photos added to spell a long name never show before they have a place", async ({ page }) => {
@@ -109,7 +109,7 @@ test.describe("with motion", () => {
   test("the tour goes round once and stops where it began", async ({ page }) => {
     await page.clock.install();
     await page.goto("/");
-    await page.clock.runFor(4 * 4700);
+    await page.clock.runFor(7 * 4700);
     await expect(page.locator(".table-name")).toHaveText("Maya & Theo’s wedding");
     await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
     await page.clock.runFor(60_000);
@@ -280,8 +280,11 @@ test.describe("without JavaScript", () => {
 
 const KINDS = [
   { kind: "birthday", label: "Birthday", name: "Sam turns 30", says: "One candle to go. Drop yours in.", count: "023", band: "#6d2f7a" },
+  { kind: "race", label: "Race", name: "Harbour 10K", says: "One short at the finish line. Drop yours in.", count: "023", band: "#c2335f" },
+  { kind: "conference", label: "Conference", name: "Spring conference", says: "One seat left, front row. Drop yours in.", count: "023", band: "#2b2f38" },
   { kind: "trip", label: "Trip", name: "Lisbon trip", says: "The last stop is yours. Drop yours in.", count: "020", band: "#b4532a" },
   { kind: "work", label: "Work", name: "Office party", says: "The mirror ball is one short. Drop yours in.", count: "032", band: "#1f6b4a" },
+  { kind: "street", label: "Street party", name: "Mill Lane street party", says: "One flag short. Drop yours in.", count: "023", band: "#1f4fd8" },
 ];
 
 async function expectKind(page: Page, { kind, label, name, says, count, band }: (typeof KINDS)[number]) {
@@ -329,28 +332,28 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       const { table, gap, counter } = hero(page);
       await gap.focus();
       await page.keyboard.press("Enter");
-      await expect(table.locator(".snap").last().locator("img")).toHaveAttribute("src", /^\/e\/demo\/work\/photos\//);
-      await expect(counter).toHaveText("033");
+      await expect(table.locator(".snap").last().locator("img")).toHaveAttribute("src", /^\/e\/demo\/street\/photos\//);
+      await expect(counter).toHaveText("024");
     });
   });
 }
 
 test("the photos of the other kinds load when the visitor reaches for the kinds, not before", async ({ page }) => {
   const others: string[] = [];
-  page.on("request", (request) => { if (/\/e\/demo\/(birthday|trip|work)\//.test(request.url())) others.push(request.url()); });
+  page.on("request", (request) => { if (/\/e\/demo\/(birthday|race|conference|trip|work|street)\//.test(request.url())) others.push(request.url()); });
   await page.goto("/", { waitUntil: "networkidle" });
   expect(others).toEqual([]);
   await page.getByRole("radio", { name: "Wedding" }).focus();
-  await expect.poll(() => others.length).toBe(24);
+  await expect.poll(() => others.length).toBe(48);
 });
 
 test("a link opens on its kind, and the kind is kept after a reload", async ({ page }) => {
   await page.goto("/?for=trip");
-  await expectKind(page, KINDS[1]!);
+  await expectKind(page, KINDS[3]!);
   await page.getByRole("radio", { name: "Work" }).tap();
-  await expectKind(page, KINDS[2]!);
+  await expectKind(page, KINDS[4]!);
   await page.reload();
-  await expectKind(page, KINDS[2]!);
+  await expectKind(page, KINDS[4]!);
   await page.goto("/?for=funeral");
   await expect(page.locator(".table-name")).toHaveText("Maya & Theo’s wedding");
 });
@@ -360,7 +363,7 @@ test.describe("a link to a kind without JavaScript", () => {
 
   test("shows that kind's shape and hides the kinds", async ({ page }) => {
     await page.goto("/?for=work");
-    await expectKind(page, KINDS[2]!);
+    await expectKind(page, KINDS[4]!);
     await expect(page.locator(".hero-tabs")).toBeHidden();
   });
 });

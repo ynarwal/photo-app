@@ -71,6 +71,38 @@ describe("the shapes the landing page's photos make", () => {
     expect(places("work", 1)[16]!.x).not.toBeCloseTo(ball[16]!.x);
   });
 
+  it("runs a race one lap round the track and back to the finish line", () => {
+    const start = places("race", 0);
+    const finish = places("race", AT_REST);
+    start.forEach((place, i) => {
+      expect(place.x).toBeCloseTo(finish[i]!.x);
+      expect(place.y).toBeCloseTo(finish[i]!.y);
+    });
+    const gap = finish[FORMATIONS.race.gap]!;
+    expect({ x: gap.x, y: gap.y }).toEqual({ x: TABLE.width / 2, y: Math.max(...finish.map(({ y }) => y)) });
+    expect(places("race", 1.7)[0]!.y).toBeLessThan(50);
+  });
+
+  it("seats a conference in three curved rows, with the empty seat front and centre", () => {
+    const seats = places("conference", AT_REST);
+    const gap = seats[FORMATIONS.conference.gap]!;
+    expect(gap.x).toBeCloseTo(TABLE.width / 2);
+    const middleOfRow = [seats[3]!, seats[11]!, seats[19]!].map(({ y }) => y);
+    expect(middleOfRow).toEqual([...middleOfRow].sort((a, b) => a - b));
+    expect(seats[0]!.y).toBeLessThan(gap.y);
+  });
+
+  it("hangs a street party's photos in three sagging strings that settle after the gust", () => {
+    const flags = places("street", AT_REST);
+    for (const string of [flags.slice(0, 8), flags.slice(8, 16), flags.slice(16)]) {
+      expect(string[3]!.y).toBeGreaterThan(string[0]!.y);
+      expect(string[4]!.y).toBeGreaterThan(string[7]!.y);
+    }
+    const tilt = (seconds: number) => Math.abs(places("street", seconds)[3]!.turn - flags[3]!.turn);
+    expect(Math.max(tilt(0.3), tilt(0.8))).toBeGreaterThan(2);
+    expect(tilt(30)).toBeLessThan(0.1);
+  });
+
   it("never lays a photo on its side once it is still", () => {
     for (const kind of SAMPLE_KINDS) for (const { turn } of places(kind, AT_REST)) expect(Math.abs(turn), kind).toBeLessThanOrEqual(45.001);
   });

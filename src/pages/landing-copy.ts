@@ -39,7 +39,7 @@ export const SLIDESHOW = {
 
 export const PRINT = {
   title: "Print it.\nPut it on the tables.",
-  text: "The print kit has table tents, QR cards and a welcome sign.",
+  text: "The print kit: table tents, QR cards, a welcome sign.",
 };
 
 export const ACCESS = {

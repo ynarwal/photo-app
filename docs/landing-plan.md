@@ -6,7 +6,7 @@ The landing page stops describing the app and lets people use it. A visitor play
 
 ## The page, top to bottom
 
-1. **Try it (first screen).** Choose Wedding, Birthday, Trip or Work, or type your own event. The photos slide into a shape for it, or spell what was typed. One photo is always missing, and the visitor drops one in. It can be a photo of their own, which never leaves their device. The shapes are in `src/features/demo/formations.ts`.
+1. **Try it (first screen).** Choose Wedding, Birthday, Race, Conference, Trip, Work or Street party, or type your own event. The photos slide into a shape for it, or spell what was typed. One photo is always missing, and the visitor drops one in. It can be a photo of their own, which never leaves their device. The shapes are in `src/features/demo/formations.ts`.
 2. **Nothing to install.** Three small phones show the steps: scan and type a name, pick photos, see everyone's.
 3. **On the big screen.** The same event on the venue slideshow. Send a photo from the phone and it appears there. Paid.
 4. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.

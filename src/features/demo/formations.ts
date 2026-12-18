@@ -102,11 +102,61 @@ function mirrorBall(index: number, seconds: number): Place {
   };
 }
 
+const TRACK = { straight: 36, radius: 34, photos: 24 };
+const LAP = TRACK.straight * 2 + FULL_TURN * TRACK.radius;
+function trackPoint(distance: number): { x: number; y: number; turn: number } {
+  const { straight, radius } = TRACK;
+  const bend = Math.PI * radius;
+  const run = distance % LAP;
+  if (run < straight) return { x: CENTRE - straight / 2 + run, y: 50 + radius, turn: 0 };
+  if (run < straight + bend) {
+    const angle = Math.PI / 2 - (run - straight) / radius;
+    return { x: CENTRE + straight / 2 + Math.cos(angle) * radius, y: 50 + Math.sin(angle) * radius, turn: degrees(angle) - 90 };
+  }
+  if (run < straight * 2 + bend) return { x: CENTRE + straight / 2 - (run - straight - bend), y: 50 - radius, turn: -180 };
+  const angle = -Math.PI / 2 - (run - straight * 2 - bend) / radius;
+  return { x: CENTRE - straight / 2 + Math.cos(angle) * radius, y: 50 + Math.sin(angle) * radius, turn: degrees(angle) - 90 };
+}
+
+function track(index: number, seconds: number): Place {
+  const home = TRACK.straight / 2 + (index / TRACK.photos) * LAP;
+  const { x, y, turn } = trackPoint(home + LAP * easeInOut(seconds / 3.4));
+  return { x, y, size: 11.6, turn: seconds < 3.4 ? turn : upright(turn), squash: 1 };
+}
+
+const SEAT_ROWS = [7, 8, 9] as const;
+function hall(index: number, seconds: number): Place {
+  const { row, place, count } = seat(index, SEAT_ROWS);
+  const depth = 30 + row * 13;
+  const angle = ((place - (count - 1) / 2) * 11.9) / (depth * 1.28);
+  const wave = Math.max(0, Math.sin(seconds * 4.4 - place * 0.55 - row * 0.5)) * fading(seconds, 1.8) * 4;
+  return {
+    x: CENTRE + Math.sin(angle) * depth * 1.28,
+    y: 20 + Math.cos(angle) * depth + row * 3 - wave,
+    size: 11.2,
+    turn: degrees(-angle) * 0.55,
+    squash: 1,
+  };
+}
+
+const FLAGS_EACH = 8;
+export const SWAGS = [{ top: 13, sag: 13 }, { top: 41, sag: 14 }, { top: 69, sag: 13 }] as const;
+function bunting(index: number, seconds: number): Place {
+  const { top, sag } = SWAGS[Math.floor(index / FLAGS_EACH)] ?? SWAGS[0];
+  const share = ((index % FLAGS_EACH) + 0.5) / FLAGS_EACH;
+  const slope = degrees(Math.atan2(4 * sag * (1 - 2 * share), 100));
+  const gust = Math.sin(seconds * 3.2 - share * 4) * fading(seconds, 2.2) * 12;
+  return { x: 5 + share * 100, y: top + 4 * sag * share * (1 - share) + 6, size: 12.2, turn: slope + gust, squash: 1 };
+}
+
 export const FORMATIONS: Record<SampleKind, Formation> = {
   wedding: { count: 24, gap: 11, at: rings },
   birthday: { count: 24, gap: 22, at: cake },
+  race: { count: TRACK.photos, gap: 0, at: track },
+  conference: { count: 24, gap: 3, at: hall },
   trip: { count: ROUTE_PHOTOS, gap: ROUTE_PHOTOS - 1, at: route },
   work: { count: 33, gap: 16, at: mirrorBall },
+  street: { count: SWAGS.length * FLAGS_EACH, gap: 12, at: bunting },
 };
 
 export function routeLine(): string {

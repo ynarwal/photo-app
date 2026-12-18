@@ -13,7 +13,7 @@ export type SamplePhoto = {
 };
 export type SamplePhotos = [SamplePhoto, ...SamplePhoto[]];
 
-export const SAMPLE_KINDS = ["wedding", "birthday", "trip", "work"] as const;
+export const SAMPLE_KINDS = ["wedding", "birthday", "race", "conference", "trip", "work", "street"] as const;
 export type SampleKind = (typeof SAMPLE_KINDS)[number];
 
 export type SampleContent = {
@@ -22,7 +22,7 @@ export type SampleContent = {
   daysAgo: number;
   note: string;
   gap: string;
-  wrapper: "cobalt" | "plum" | "terracotta" | "forest";
+  wrapper: "cobalt" | "plum" | "terracotta" | "forest" | "rose" | "ink";
   albums: { id: number; name: string }[];
   challenges: [string, string, string];
   likers: string[];
@@ -91,6 +91,39 @@ const WORK_PHOTOS: SamplePhotos = [
   { id: sampleId(308), guest: "Priti", album: 1, likes: 1, starred: false, scene: "candles", colors: ["#1e2a2a", "#e9d8b4", "#ffcf7a"], portrait: false, people: 3, comments: [] },
 ];
 
+const RACE_PHOTOS: SamplePhotos = [
+  { id: sampleId(401), guest: "Nadia", album: 1, likes: 9, starred: true, scene: "bunting", colors: ["#dceaf5", "#7f9aa8", "#f25f4c"], portrait: false, people: 6, comments: [{ guest_name: "Coach Bill", body: "Ninety seconds of calm" }, { guest_name: "Tunde", body: "I was already lost" }] },
+  { id: sampleId(402), guest: "Tunde", album: 1, likes: 5, starred: false, scene: "rooftops", colors: ["#ffe3c2", "#c2335f", "#f6ead9"], portrait: true, people: 2, comments: [] },
+  { id: sampleId(403), guest: "Iris", album: 1, likes: 6, starred: true, scene: "sea", colors: ["#cfe3ee", "#3f6f8c", "#d8dde0"], portrait: false, people: 1, comments: [{ guest_name: "Nadia", body: "Straight through it. Of course" }] },
+  { id: sampleId(404), guest: "Coach Bill", album: 2, likes: 8, starred: false, scene: "balloons", colors: ["#e6eefb", "#2f5fb3", "#e8b53c"], portrait: false, people: 0, comments: [{ guest_name: "Iris", body: "Mine is on the fridge" }] },
+  { id: sampleId(405), guest: "Iris’s dad", album: null, likes: 4, starred: false, scene: "bunting", colors: ["#e8f3dc", "#6fa05c", "#ffffff"], portrait: true, people: 5, comments: [] },
+  { id: sampleId(406), guest: "Nadia", album: 1, likes: 3, starred: false, scene: "lights", colors: ["#14181f", "#ffc94d", "#f5efe0"], portrait: false, people: 6, comments: [] },
+  { id: sampleId(407), guest: "Tunde", album: 1, likes: 2, starred: false, scene: "dusk", colors: ["#ffcf9e", "#d95f5f", "#2c3346"], portrait: true, people: 3, comments: [] },
+  { id: sampleId(408), guest: "Coach Bill", album: 2, likes: 5, starred: false, scene: "petals", colors: ["#e3f2ee", "#4fa39a", "#f3c04b"], portrait: true, people: 0, comments: [{ guest_name: "Tunde", body: "Worth all ten kilometres" }] },
+];
+
+const CONFERENCE_PHOTOS: SamplePhotos = [
+  { id: sampleId(501), guest: "Amara", album: 1, likes: 7, starred: true, scene: "lights", colors: ["#12203a", "#7fb2ff", "#f2f5ff"], portrait: false, people: 6, comments: [{ guest_name: "Jules", body: "Row two, best seat in the house" }] },
+  { id: sampleId(502), guest: "Jules", album: null, likes: 3, starred: false, scene: "petals", colors: ["#f3ebe0", "#8a6a4f", "#ffffff"], portrait: false, people: 0, comments: [] },
+  { id: sampleId(503), guest: "Front desk", album: null, likes: 2, starred: false, scene: "balloons", colors: ["#e4e9f2", "#2b4c8c", "#d9a441"], portrait: false, people: 0, comments: [] },
+  { id: sampleId(504), guest: "Amara", album: 1, likes: 5, starred: true, scene: "dusk", colors: ["#c7d3ea", "#54628f", "#1d2233"], portrait: false, people: 1, comments: [{ guest_name: "Lena", body: "Nobody ever asks the first question" }] },
+  { id: sampleId(505), guest: "Lena", album: 1, likes: 6, starred: false, scene: "lights", colors: ["#0f1a24", "#66d1c4", "#ffe2a0"], portrait: false, people: 6, comments: [] },
+  { id: sampleId(506), guest: "Viktor", album: 2, likes: 4, starred: false, scene: "petals", colors: ["#fff6d6", "#f2a03d", "#5b8def"], portrait: false, people: 0, comments: [{ guest_name: "Amara", body: "We still have the orange ones" }] },
+  { id: sampleId(507), guest: "Jules", album: null, likes: 5, starred: false, scene: "lights", colors: ["#231626", "#ffb27a", "#f7e6c8"], portrait: false, people: 4, comments: [{ guest_name: "Viktor", body: "The best session of the day" }] },
+  { id: sampleId(508), guest: "Lena", album: 2, likes: 1, starred: false, scene: "rooftops", colors: ["#e6edf3", "#5f7688", "#ffffff"], portrait: false, people: 1, comments: [] },
+];
+
+const STREET_PHOTOS: SamplePhotos = [
+  { id: sampleId(601), guest: "Mo", album: 1, likes: 9, starred: true, scene: "bunting", colors: ["#cfe8f7", "#7d9c6b", "#e2574c"], portrait: false, people: 6, comments: [{ guest_name: "Sheila at 12", body: "That took four ladders" }] },
+  { id: sampleId(602), guest: "Sheila at 12", album: 2, likes: 6, starred: false, scene: "bunting", colors: ["#fbeecb", "#b9855a", "#3f8f8a"], portrait: true, people: 5, comments: [] },
+  { id: sampleId(603), guest: "The Okafors", album: 2, likes: 8, starred: true, scene: "candles", colors: ["#3a2416", "#f4c95d", "#ffdf9e"], portrait: false, people: 3, comments: [{ guest_name: "Mo", body: "Seconds were had" }] },
+  { id: sampleId(604), guest: "Jess", album: null, likes: 5, starred: false, scene: "lights", colors: ["#1a1726", "#ff9f6b", "#ffd9a0"], portrait: true, people: 6, comments: [] },
+  { id: sampleId(605), guest: "Mo", album: 1, likes: 3, starred: false, scene: "rooftops", colors: ["#f9c98f", "#8b4a3c", "#ffe9c4"], portrait: false, people: 4, comments: [] },
+  { id: sampleId(606), guest: "Jess", album: null, likes: 4, starred: false, scene: "lights", colors: ["#0e1b24", "#ffd166", "#ef8fa8"], portrait: false, people: 3, comments: [{ guest_name: "The Okafors", body: "We left them up till August" }] },
+  { id: sampleId(607), guest: "Old Mr Finch", album: 1, likes: 7, starred: false, scene: "balloons", colors: ["#d3ecf5", "#e2574c", "#f2c14e"], portrait: true, people: 0, comments: [] },
+  { id: sampleId(608), guest: "Sheila at 12", album: null, likes: 2, starred: false, scene: "dusk", colors: ["#ffdba6", "#ee8a5f", "#3c3a2c"], portrait: false, people: 5, comments: [] },
+];
+
 export const SAMPLES: Record<SampleKind, SampleContent> = {
   wedding: {
     label: "Wedding",
@@ -151,5 +184,50 @@ export const SAMPLES: Record<SampleKind, SampleContent> = {
     lookers: ["Finance", "Reception", "the boss"],
     guestbook: { voice: "Marcus", notes: [{ guest: "Desk 4 Dave", body: "The cake lasted four minutes." }, { guest: "Priti", body: "Best Thursday in ages." }] },
     photos: WORK_PHOTOS,
+  },
+  race: {
+    label: "Race",
+    name: "Harbour 10K",
+    daysAgo: 1,
+    note: "You ran it or you shouted. Either way, add your photos.",
+    gap: "One short at the finish line.",
+    wrapper: "rose",
+    albums: [{ id: 1, name: "The course" }, { id: 2, name: "The finish" }],
+    challenges: ["A muddy shoe", "The loudest supporter", "Someone’s last ten metres"],
+    likers: ["Nadia", "Tunde", "Iris", "Coach Bill", "Iris’s dad", "Marshal Sue", "Bib 214", "Ola", "Gwen"],
+    firstTen: ["Nadia", "Tunde", "Iris", "Bill", "Sue", "Ola", "Gwen", "Raj", "Pete", "Mei"],
+    lookers: ["Iris’s dad", "two marshals", "the dog"],
+    guestbook: { voice: "Tunde", notes: [{ guest: "Coach Bill", body: "Nobody walked. I was watching." }, { guest: "Nadia", body: "Same again next year?" }] },
+    photos: RACE_PHOTOS,
+  },
+  conference: {
+    label: "Conference",
+    name: "Spring conference",
+    daysAgo: 2,
+    note: "Slides, people, coffee. Add whatever you caught.",
+    gap: "One seat left, front row.",
+    wrapper: "ink",
+    albums: [{ id: 1, name: "Talks" }, { id: 2, name: "Workshops" }],
+    challenges: ["The best slide", "Someone you just met", "The longest coffee queue"],
+    likers: ["Amara", "Jules", "Lena", "Viktor", "Front desk", "Table nine", "The AV team"],
+    firstTen: ["Amara", "Jules", "Lena", "Viktor", "Priya", "Sam", "Noor", "Ben", "Yuki", "Cleo"],
+    lookers: ["The AV team", "Front desk", "the caterers"],
+    guestbook: { voice: "Lena", notes: [{ guest: "Viktor", body: "I came for one talk and stayed for nine." }, { guest: "Amara", body: "See you all in the spring." }] },
+    photos: CONFERENCE_PHOTOS,
+  },
+  street: {
+    label: "Street party",
+    name: "Mill Lane street party",
+    daysAgo: 3,
+    note: "Every house, every dish, every dog. Put them all here.",
+    gap: "One flag short.",
+    wrapper: "cobalt",
+    albums: [{ id: 1, name: "The lane" }, { id: 2, name: "Food" }],
+    challenges: ["A neighbour you’d never met", "The whole table", "The best dish"],
+    likers: ["Mo", "Sheila at 12", "The Okafors", "Jess", "Old Mr Finch", "Number 9", "The twins", "Auntie Bev", "Kit"],
+    firstTen: ["Mo", "Sheila", "Ada", "Jess", "Finch", "Bev", "Kit", "Lou", "Emeka", "Dot"],
+    lookers: ["Number 9", "the twins", "the postman"],
+    guestbook: { voice: "Jess", notes: [{ guest: "Old Mr Finch", body: "First one since 1977. Better food." }, { guest: "Mo", body: "Leave the tables out, I say." }] },
+    photos: STREET_PHOTOS,
   },
 };
