@@ -35,6 +35,16 @@ function guestsIn(photos: BookPhoto[]): number {
   return new Set(photos.map((photo) => photo.guest)).size;
 }
 
+function byGuest(photos: BookPhoto[]): BookPhoto[][] {
+  const groups = new Map<string, BookPhoto[]>();
+  for (const photo of photos) {
+    const group = groups.get(photo.guest);
+    if (group) group.push(photo);
+    else groups.set(photo.guest, [photo]);
+  }
+  return [...groups.values()];
+}
+
 function runsWithin(photos: BookPhoto[], ms: number): BookPhoto[][] {
   const runs: BookPhoto[][] = [];
   for (const photo of photos) {
@@ -55,8 +65,7 @@ export function sameMoment(photos: BookPhoto[]): { photos: BookPhoto[]; guests: 
 
 // One person taking at least three photos in a row within seconds, like a photo booth.
 export function burst(photos: BookPhoto[]): BookPhoto[] | null {
-  const guests = [...new Set(photos.map((photo) => photo.guest))];
-  const runs = guests.flatMap((guest) => runsWithin(photos.filter((photo) => photo.guest === guest), STRIP_MS));
+  const runs = byGuest(photos).flatMap((group) => runsWithin(group, STRIP_MS));
   const longest = [...runs].sort((a, b) => b.length - a.length)[0];
   return longest && longest.length >= 3 ? longest.slice(0, STRIP_PHOTOS) : null;
 }
@@ -108,8 +117,7 @@ export function composeBook(photos: BookPhoto[], coverId: string | null): Book |
   const loved = best(photos.filter((photo) => photo !== cover && photo.likes + photo.comments > 0), FAVOURITES);
   const favourites = loved.length >= 3 && photos.length >= PHOTOS_FOR_FAVOURITES ? loved : [];
   const chapters = chaptersOf(photos.filter((photo) => photo !== cover && !favourites.includes(photo))).map(chapterOf);
-  const guests = [...new Set(photos.map((photo) => photo.guest))];
-  const people = guests.flatMap((guest) => best(photos.filter((photo) => photo.guest === guest), 1));
+  const people = byGuest(photos).flatMap((group) => best(group, 1));
   const shown = new Set([cover, ...chapters.flatMap((chapter) => chapter.pages.flatMap(photosOn)), ...favourites, ...people]);
   return { cover, chapters, favourites, people, used: shown.size, photos: photos.length };
 }
