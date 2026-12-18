@@ -23,7 +23,7 @@ export type HostChallenge = { id: number; name: string };
 export const CHALLENGE_STRIP_CSS = `
 body.event > #challenges { margin: var(--space-sm) 0 0; }
 #challenges .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); }
-#challenges h2 { margin: 0; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+#challenges h2 { margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em; }
 #challenges .tally { color: var(--muted); font-size: 0.8125rem; }
 #challenges ul { display: flex; gap: var(--space-sm); margin: 0; padding: var(--space-sm) max(var(--space-md), calc((100% - var(--photos)) / 2)) 0; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: max(var(--space-md), calc((100% - var(--photos)) / 2)); scrollbar-width: none; }
 #challenges ul::-webkit-scrollbar { display: none; }
@@ -97,7 +97,7 @@ export const CHALLENGE_SECTION_CSS = `
 #challenges .challenge-add label { flex: 1; margin: 0; }
 #challenges .challenge-add button { width: auto; margin: 0; }
 #challenges .suggestions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin: var(--space-md) 0 var(--space-sm); }
-#challenges .suggestions .label { flex: 0 0 100%; margin: 0; color: var(--muted); font: 700 0.8125rem/1.2 var(--font-wrapper); letter-spacing: 0.06em; text-transform: uppercase; }
+#challenges .suggestions .label { flex: 0 0 100%; margin: 0; color: var(--muted); font: 550 13px/1.2 var(--font); letter-spacing: -0.003em; }
 #challenges .suggestions button { width: auto; min-height: 44px; margin: 0; padding: 0 var(--space-md); background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: var(--radius-pill); font-size: 0.875rem; }
 #challenges .suggestions button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 `;

@@ -10,7 +10,7 @@ export const GUESTBOOK_CSS = `
 body.guestbook-open #guestbook { display: block; max-width: var(--column); margin: 0 auto; padding: var(--space-md) var(--space-md) 0; }
 body.guestbook-open :is(#grid, #empty, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome, .event-cover) { display: none; }
 #guestbook .gb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
-#guestbook h2 { margin: 0; font: 800 1.375rem/1.1 var(--font-wrapper); letter-spacing: 0.02em; text-transform: uppercase; }
+#guestbook h2 { margin: 0; font: 600 20px/1.2 var(--font); letter-spacing: -0.02em; text-wrap: balance; }
 #guestbook .hint { margin: var(--space-xs) 0 var(--space-md); color: var(--muted); }
 #gb-write { display: inline-flex; align-items: center; gap: var(--space-sm); width: auto; min-height: 48px; margin: 0; padding: 0 var(--space-lg); }
 #gb-write svg, #gb-record svg { width: 20px; height: 20px; flex: none; }
