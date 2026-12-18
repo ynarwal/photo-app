@@ -50,6 +50,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           </form>
         </section>
         <p id="highlight-note" role="status"></p>
+        <p id="photo-announce" role="status"></p>
         <div id="viewer-bar">
           <div class="info">
             <div class="who-box">
