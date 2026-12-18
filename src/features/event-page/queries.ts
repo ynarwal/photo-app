@@ -12,7 +12,8 @@ const SORT_ORDER: Record<Sort, string> = {
 };
 
 const IS_OWN = ownPhotoSql("?2");
-const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ${gridVisibleSql("?4", "?2")} AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
+const IS_VISIBLE = `${gridVisibleSql("?4", "?2")} AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
+const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ${IS_VISIBLE}`;
 
 const IN_TAB = "(?7 IS NULL OR album_id = ?7) AND (?8 = 0 OR starred_at IS NOT NULL)";
 
@@ -69,9 +70,10 @@ export async function loadGridPage(env: Env, event: EventRow, viewer: Viewer, vi
   return { photos: result!.results as PageRow[], meta: metaResult!.results[0] as PageMeta };
 }
 
+// The + keeps SQLite on the few ids asked for; without it, it walks every photo in the event.
 export async function loadArrivedPhotos(env: Env, event: EventRow, viewer: Viewer, ids: string[]): Promise<PageRow[]> {
   const result = await env.DB.prepare(
-    `SELECT ${PHOTO_COLUMNS} ${VISIBLE_PHOTOS} AND id IN (SELECT value FROM json_each(?7)) ORDER BY created_at DESC, rowid DESC`,
+    `SELECT ${PHOTO_COLUMNS} FROM photos WHERE id IN (SELECT value FROM json_each(?7)) AND +event_id = ?3 AND ${IS_VISIBLE} ORDER BY created_at DESC, rowid DESC`,
   )
     .bind(...visibleBinds(event, viewer, { by: "", mine: false }), JSON.stringify(ids))
     .all<PageRow>();
