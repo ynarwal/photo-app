@@ -159,11 +159,13 @@ function rememberGrid(): void {
 // Where new-photo checks start: the newest photo the server last sent. Never the guest's own upload, or the checks
 // would skip photos that arrived just before it.
 let newestSeen = "";
+// Whether `seenIds` has held every photo in the event, so any other photo is new.
+let hasSeenWholeEvent = false;
 function startChecksAtNewest(): void {
+  hasSeenWholeEvent ||= gridAlbum === "" && !MINE && BY === "" && unloaded === 0;
   const newest = grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id;
   if (gridAlbum === "" && SORT === "newest" && newest) newestSeen = newest;
 }
-startChecksAtNewest();
 let uploadAlbum = "";
 function setUploadAlbum(id: string): void {
   uploadAlbum = id;
@@ -294,6 +296,7 @@ let serverLoaded = gridFigures().length;
 renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
+startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
 function syncByDelete(): void {
@@ -562,7 +565,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   if (!res || !res.ok) return;
   rememberGrid();
   const photos: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
-  const isWholeEventShown = gridAlbum === "" && unloaded === 0;
+  const isWholeEventShown = hasSeenWholeEvent || (gridAlbum === "" && unloaded === 0);
   const taken = takeListing(checks, { photos, after, isFirstListing, seenIds, isWholeEventShown, by: BY });
   checks = taken.state;
   const fresh = taken.fresh;
