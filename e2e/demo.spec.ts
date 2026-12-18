@@ -21,7 +21,7 @@ test.describe("without JavaScript", () => {
 
   test("the phone preview on the landing page opens the sample event", async ({ page }) => {
     await page.goto("/");
-    await page.locator(".phone").getByRole("link", { name: "Open the sample event" }).click();
+    await page.locator(".table").getByRole("link", { name: "Open the sample event" }).click();
     await expect(page).toHaveURL(/\/demo$/);
   });
 });

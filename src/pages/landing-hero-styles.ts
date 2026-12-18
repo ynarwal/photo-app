@@ -51,7 +51,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .table #add::before { content: ""; position: absolute; inset: -30%; }
 .landing .table #add svg { width: calc(11 * var(--unit)); height: calc(11 * var(--unit)); stroke-width: 2.6; rotate: var(--level, 0deg); animation: hero-ask 1.6s var(--ease) infinite; }
 .landing .table #add:focus-visible { outline: 6px solid var(--fg); outline-offset: 4px; }
-@keyframes hero-ask { 50% { transform: scale(1.3) rotate(90deg); } }
+@keyframes hero-ask { 50% { transform: scale(1.3); } }
 .landing .table-link { position: absolute; inset: 0; z-index: 2; }
 .landing .table-link:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
 .landing .tour-pause { position: absolute; right: 0; top: 0; z-index: 2; display: grid; place-items: center; width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; color: var(--muted); }

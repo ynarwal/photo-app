@@ -66,7 +66,7 @@ describe("landing hero", () => {
   it("animates nothing but transform and opacity", () => {
     const hero = LANDING_CSS.slice(LANDING_CSS.indexOf(".landing .hero {"), LANDING_CSS.indexOf(".landing ::selection"));
     const keyframes = [...hero.matchAll(/@keyframes [\w-]+ \{ [\w%]+ \{ ([^}]*) \} \}/g)].map((match) => match[1]!);
-    expect(keyframes).toEqual(["transform: scale(1.3) rotate(90deg);"]);
+    expect(keyframes).toEqual(["transform: scale(1.3);"]);
     const moving = [...hero.matchAll(/transition: ([^;]+);/g)].flatMap((match) => match[1]!.replace(/\([^)]*\)/g, "").split(",").map((part) => part.trim().split(" ")[0]!));
     expect(new Set(moving)).toEqual(new Set(["none", "opacity", "transform"]));
   });
