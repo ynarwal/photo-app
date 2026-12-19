@@ -10,8 +10,8 @@ const HOST = "session=s-flags";
 const STRANGER = "guest_name=Bob";
 const HOUR_MS = 60 * 60 * 1000;
 
-type Scores = { nudity: number; violence: number; hate: number };
-const CLEAN: Scores = { nudity: 0.01, violence: 0.02, hate: 0.03 };
+type Scores = { nudity: number; suggestive: number; violence: number; hate: number };
+const CLEAN: Scores = { nudity: 0.01, suggestive: 0.04, violence: 0.02, hate: 0.03 };
 
 let eventCount = 0;
 let uploadCount = 0;
@@ -75,30 +75,33 @@ afterEach(() => {
 describe("checking a photo", () => {
   const thumb = new Blob([new Uint8Array([255, 216, 255])], { type: "image/jpeg" });
 
-  it("sends only the thumbnail, with three yes/no questions", async () => {
+  it("sends only the thumbnail, with four yes/no questions", async () => {
     const { aiEnv, model } = withScores(CLEAN);
     expect(await checkPhoto(aiEnv, 1, thumb)).toBeNull();
     const [name, input] = model.mock.calls[0]! as [string, Record<string, unknown>];
     expect(name).toBe("@cf/cloudflare/clef-2");
     expect(input).toMatchObject({ model: "clef-2", state: expect.any(String), images: [{ content_type: "image/jpeg", base64: "/9j/" }] });
-    expect(input.questions).toMatchObject({ nudity: { type: "noul" }, violence: { type: "noul" }, hate: { type: "noul" } });
+    expect(input.questions).toMatchObject({ nudity: { type: "noul" }, suggestive: { type: "noul" }, violence: { type: "noul" }, hate: { type: "noul" } });
   });
 
   it.each([
     ["nudity", { ...CLEAN, nudity: 0.7 }],
+    ["suggestive", { ...CLEAN, nudity: 0.69, suggestive: 0.7 }],
+    ["nudity", { ...CLEAN, nudity: 0.8, suggestive: 0.95 }],
+    ["hate", { ...CLEAN, suggestive: 0.95, violence: 0.75, hate: 0.8 }],
     ["violence", { ...CLEAN, violence: 0.9 }],
-    ["hate", { nudity: 0.8, violence: 0.1, hate: 0.95 }],
-    [null, { nudity: 0.69, violence: 0.69, hate: 0.69 }],
-  ])("answers %s for the likeliest problem over the threshold", async (flag, scores) => {
+    ["hate", { ...CLEAN, nudity: 0.8, violence: 0.1, hate: 0.95 }],
+    [null, { nudity: 0.69, suggestive: 0.69, violence: 0.69, hate: 0.69 }],
+  ])("answers %s for the likeliest problem over the threshold, with suggestive last", async (flag, scores) => {
     expect(await checkPhoto(withScores(scores).aiEnv, 1, thumb)).toBe(flag);
   });
 
   it.each([
     ["nothing", undefined],
     ["no answers", {}],
-    ["a missing answer", { answers: { nudity: { noul: 0.1 }, violence: { noul: 0.1 } } }],
-    ["text for a number", { answers: { nudity: { noul: "no" }, violence: { noul: 0.1 }, hate: { noul: 0.1 } } }],
-    ["a number that is no probability", { answers: { nudity: { noul: 7 }, violence: { noul: 0.1 }, hate: { noul: 0.1 } } }],
+    ["a missing answer", { answers: { nudity: { noul: 0.1 }, suggestive: { noul: 0.1 }, violence: { noul: 0.1 } } }],
+    ["text for a number", { answers: { nudity: { noul: "no" }, suggestive: { noul: 0.1 }, violence: { noul: 0.1 }, hate: { noul: 0.1 } } }],
+    ["a number that is no probability", { answers: { nudity: { noul: 7 }, suggestive: { noul: 0.1 }, violence: { noul: 0.1 }, hate: { noul: 0.1 } } }],
   ])("says the photo is unchecked when the model returns %s", async (_, output) => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await checkPhoto(withModel(async () => output).aiEnv, 1, thumb)).toBe("unchecked");
@@ -212,16 +215,16 @@ describe("the host's review list", () => {
 
   it("gives each flagged photo's reason, and Approve all leaves out the ones flagged for what they show", async () => {
     const { id } = await makeEvent();
-    const [waiting, unchecked, nudity, violence, hate] = [await addPending(id, null), await addPending(id, "unchecked"), await addPending(id, "nudity"), await addPending(id, "violence"), await addPending(id, "hate")];
+    const [waiting, unchecked, nudity, suggestive, violence, hate] = [await addPending(id, null), await addPending(id, "unchecked"), await addPending(id, "nudity"), await addPending(id, "suggestive"), await addPending(id, "violence"), await addPending(id, "hate")];
     const page = await (await get(`/host/events/${id}`, HOST)).text();
-    for (const label of ["May show nudity", "May show violence", "May show a hate symbol", "Couldn’t be checked"]) expect(page).toContain(`<small>${label}</small>`);
+    for (const label of ["May show nudity", "May be sexually suggestive", "May show violence", "May show a hate symbol", "Couldn’t be checked"]) expect(page).toContain(`<small>${label}</small>`);
     expect(page).toContain(`name="photos" value="${waiting},${unchecked}"`);
 
-    const everyId = [waiting, unchecked, nudity, violence, hate].join(",");
+    const everyId = [waiting, unchecked, nudity, suggestive, violence, hate].join(",");
     expect((await post(`/host/events/${id}/review/all/approve`, { photos: everyId })).status).toBe(303);
     expect((await post(`/host/events/${id}/review/all/approve`)).status).toBe(303);
     for (const photo of [waiting, unchecked]) expect((await stored(photo))!.approved).toBe(1);
-    for (const photo of [nudity, violence, hate]) expect((await stored(photo))!.approved).toBe(0);
+    for (const photo of [nudity, suggestive, violence, hate]) expect((await stored(photo))!.approved).toBe(0);
 
     expect(await (await get(`/host/events/${id}`, HOST)).text()).not.toContain("Approve all");
     expect((await post(`/host/events/${id}/review/${nudity}/approve`)).status).toBe(303);
