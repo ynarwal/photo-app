@@ -84,6 +84,7 @@ const COVERED_ROUTES = [
   "POST /e/:token{[0-9a-f]{32}}/photos/direct",
   "POST /e/:token{[0-9a-f]{32}}/photos/direct/:id{[0-9a-f-]{36}}",
   "GET /e/:token{[0-9a-f]{32}}/photos.zip",
+  "POST /e/:token{[0-9a-f]{32}}/photos.zip",
   "GET /download/:file{[0-9a-f]{32}\\.zip}",
   "POST /host/events/:id{[0-9]+}/download-link",
   "POST /host/events/:id{[0-9]+}/reports/:photoId{[0-9a-f-]{36}}/:action{keep|delete}",
@@ -283,6 +284,7 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/faces`],
     ["POST", `/e/${token}/upload-failed`],
     ["GET", `/e/${token}/photos.zip`],
+    ["POST", `/e/${token}/photos.zip`],
     ["GET", `/e/${token}/slideshow`],
     ["GET", `/e/${token}/slideshow/photos`],
     ["GET", `/e/${token}/photos/${photo}/thumb`],
@@ -690,6 +692,9 @@ describe("another guest of the same event before the reveal", () => {
       expect(res.text, path).not.toContain(H_PHOTO);
       expect(res.text, path).not.toContain(H_PHOTO.slice(0, 8));
     }
+    const found = await exports.default.fetch(`${ORIGIN}/e/${H_TOKEN}/photos.zip`, { method: "POST", headers: { cookie: bob }, body: new URLSearchParams({ ids: H_PHOTO }) });
+    expect(found.status).toBe(200);
+    expect(await found.text()).not.toContain(H_PHOTO.slice(0, 8));
     const ann = `guest_name=Ann; guest_id_${H_TOKEN}=a1a1a1a1-0000-0000-0000-000000000001`;
     expect((await call("GET", `/e/${H_TOKEN}/photos/${H_PHOTO}/thumb`, ann)).status).toBe(200);
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM comments JOIN photos ON photos.id = comments.photo_id WHERE photos.event_id = ?").bind(id).first()).toEqual({ n: 0 });

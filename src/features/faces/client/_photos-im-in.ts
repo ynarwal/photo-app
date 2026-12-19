@@ -18,6 +18,13 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
+// While the check runs, the button downloads only what is found so far, and says so.
+export function downloadLabel(found: number, checking: boolean): string {
+  if (checking) return `Download ${found} found so far`;
+  if (found === 1) return "Download the photo";
+  return `Download all ${found}`;
+}
+
 // What this phone keeps for one event: the face numbers of the guest's selfies, the photos checked and the ones that matched. Never the selfie, never anyone else's face.
 export type SavedCheck = { faces: Float32Array[]; checked: string[]; found: string[] };
 

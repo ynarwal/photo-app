@@ -8,6 +8,7 @@ import { createCheckStore } from "./dom/check-store";
 import { CheckerStopped, createFaceChecker, type FaceChecker } from "./dom/face-checker";
 import { tileFor, tilesFor, visiblePhotoIds } from "./dom/event-photos";
 import { isTabOpen, openTab, tab } from "./dom/found-tab";
+import { onDownload, showDownload } from "./dom/found-download";
 
 const section = byId("found");
 const start = byId("found-start");
@@ -62,6 +63,7 @@ function emptyTab(): void {
   more.hidden = true;
   void store.forget();
   grid.replaceChildren();
+  refreshDownload();
   progress.textContent = "";
   none.hidden = true;
   results.hidden = true;
@@ -102,6 +104,11 @@ function shownIds(): string[] {
   return [...grid.querySelectorAll<HTMLElement>("button.open")].map((button) => button.dataset.id ?? "");
 }
 
+// The button downloads exactly the photos the grid shows.
+function refreshDownload(): void {
+  showDownload(shownIds(), running !== -1 && running === current);
+}
+
 // Checks only the photos this check hasn't, saving after each one. firstReady settles once the first checker holds the face.
 async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<unknown>): Promise<void> {
   const [first, second] = checkers;
@@ -116,6 +123,7 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
   for (const id of shownIds()) {
     if (!matched.has(id)) grid.querySelector(`button.open[data-id="${id}"]`)?.closest("figure")?.remove();
   }
+  refreshDownload();
   const shown = shownIds();
   const tiles: Promise<void>[] = [];
   let count = done.size;
@@ -127,6 +135,7 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
     const beforeTile = before === null ? null : grid.querySelector(`button.open[data-id="${before}"]`)?.closest("figure") ?? null;
     grid.insertBefore(tile, beforeTile);
     shown.splice(before === null ? shown.length : shown.indexOf(before), 0, id);
+    refreshDownload();
   };
   // A photo that failed isn't saved as checked, so the next visit tries it again.
   const onScore = (id: string, score: number | null) => {
@@ -156,6 +165,7 @@ async function runCheck(run: number, check: SavedCheck, firstReady: Promise<unkn
     await checkPhotos(run, check, firstReady);
   } finally {
     if (running === run) running = -1;
+    if (run === current) refreshDownload();
     await awake?.release();
   }
 }
@@ -175,6 +185,7 @@ async function carryOn(check: SavedCheck, first = createFaceChecker(worker)): Pr
   const tiles = await tilesFor(token, check.found);
   if (run !== current) return;
   grid.replaceChildren(...tiles);
+  refreshDownload();
   await runCheck(run, check, firstReady);
 }
 
@@ -228,6 +239,7 @@ async function useSelfie(file: File): Promise<void> {
   const check: SavedCheck = { faces: [face], checked: [], found: [] };
   keep(check);
   grid.replaceChildren();
+  refreshDownload();
   progress.textContent = "Finding this event’s photos…";
   showResults();
   sheet.close();
@@ -253,6 +265,7 @@ document.getElementById("optin-switch")?.addEventListener("change", (e) => {
   const isTurnedOff = e.target instanceof HTMLInputElement && !e.target.checked;
   if (isTurnedOff) emptyTab();
 });
+onDownload(refreshDownload);
 grid.addEventListener("click", (e) => {
   const button = e.target instanceof Element ? e.target.closest<HTMLElement>("button.open") : null;
   if (button) document.dispatchEvent(new CustomEvent("open-photo", { detail: button }));

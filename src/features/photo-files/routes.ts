@@ -26,6 +26,8 @@ import {
 
 const NOINDEX = "noindex, noimageindex";
 export const SELECTION_MAX = 50;
+// Far more photos than one person is in at any real event, while keeping one request's list bounded.
+export const FOUND_MAX = 10_000;
 
 export const routes = new Hono<AppEnv>();
 
@@ -36,6 +38,17 @@ routes.post(`${EVENT_BASE_PATH}/photos/direct/:id{[0-9a-f-]{36}}`, eventGate(), 
 routes.get(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), (c) => {
   const ids = new URL(c.req.url).searchParams.get("ids");
   return downloadAll(c.req.raw, c.env, c.var.event, ids, c.var.zipFiles);
+});
+// The found photos can be far more than fit in a link, so they come in a form.
+routes.post(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), async (c) => {
+  const form = await c.req.raw.formData().catch(() => null);
+  const ids = form?.get("ids");
+  const selected = typeof ids === "string" ? [...new Set(ids.split(",").filter(Boolean))] : [];
+  if (selected.length === 0 || selected.length > FOUND_MAX) {
+    return new Response(`Choose between 1 and ${FOUND_MAX} photos.`, { status: 400 });
+  }
+  const viewer = { everyone: await seesEveryone(c.req.raw, c.env, c.var.event), guestId: guestId(c.req.raw, c.var.event.share_token) };
+  return zipResponse(c.env, c.var.event, selected, viewer);
 });
 routes.get(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|original}`, eventGate(), (c) => {
   const download = new URL(c.req.url).searchParams.has("download");
@@ -58,15 +71,15 @@ async function downloadByToken(env: Env, token: string): Promise<Response> {
 async function downloadAll(request: Request, env: Env, event: OpenEvent, ids: string | null, zipFiles: ZipFiles[]): Promise<Response> {
   const selected = ids === null ? null : [...new Set(ids.split(",").filter(Boolean))];
   const viewer = { everyone: await seesEveryone(request, env, event), guestId: guestId(request, event.share_token) };
+  if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
+    return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
+  }
   const host = await eventHost(request, env, event);
   const extras = host && selected === null ? (await Promise.all(zipFiles.map((files) => files(env, event)))).flat() : [];
   return zipResponse(env, event, selected, viewer, extras);
 }
 
 async function zipResponse(env: Env, event: EventRow, selected: string[] | null, viewer: ZipViewer, extras: ZipEntry[] = []): Promise<Response> {
-  if (selected && (selected.length === 0 || selected.length > SELECTION_MAX)) {
-    return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
-  }
   const photos = await listZipPhotos(env, event.id, viewer, selected);
   const sizes = await originalSizes(env, event.id, photos.map((p) => p.id));
   const entries = photos.map((p): ZipEntry => {

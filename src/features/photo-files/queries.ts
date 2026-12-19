@@ -78,11 +78,12 @@ export function findEventByDownloadToken(env: Env, token: string): Promise<Event
 }
 
 export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer, selected: string[] | null): Promise<ZipPhoto[]> {
-  const filter = selected ? ` AND id IN (${selected.map((_, i) => `?${i + 4}`).join(",")})` : "";
+  // One JSON list rather than a parameter per id, since D1 takes at most 100 parameters.
+  const filter = selected ? " AND id IN (SELECT value FROM json_each(?4))" : "";
   const photos = await env.DB.prepare(
     `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}${filter} ORDER BY created_at, rowid`,
   )
-    .bind(eventId, viewer.everyone ? 1 : 0, viewer.guestId, ...(selected ?? []))
+    .bind(eventId, viewer.everyone ? 1 : 0, viewer.guestId, ...(selected ? [JSON.stringify(selected)] : []))
     .all<ZipPhoto>();
   return photos.results;
 }
