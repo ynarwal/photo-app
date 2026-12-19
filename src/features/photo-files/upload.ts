@@ -96,7 +96,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
       height,
       takenAt,
     }));
-  if (stored) await addUploader(env, stored.id, event.id, gid, albumId);
+  const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? newId;
@@ -106,9 +106,13 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (isShown && mayBeHeld) await releaseHeld(env, id, event.id);
   const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? original.type;
-  const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
+  const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
+}
+
+function inAlbum(albumId: number | null): { album?: string } {
+  return albumId === null ? {} : { album: String(albumId) };
 }
 
 // Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
@@ -130,11 +134,11 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
 
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  await addUploader(env, copy.id, event.id, gid, albumId);
+  const filedIn = await addUploader(env, copy.id, event.id, gid, albumId);
   const isShown = isHost || (await countUploader(env, event.id, gid)).visibility === "shown";
   if (isShown) await releaseHeld(env, copy.id, event.id);
   if (!isHost) emit("guestContributed", { eventId: event.id });
-  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
+  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;
 }

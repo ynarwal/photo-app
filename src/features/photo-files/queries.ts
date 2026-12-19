@@ -190,8 +190,14 @@ function fileStatement(env: Env, photoId: string, eventId: number, albumId: numb
   ).bind(photoId, eventId, albumId);
 }
 
-export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null): Promise<void> {
-  await env.DB.batch([uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)]);
+// Returns the album the photo ends up in, which is another one when it was already filed.
+export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null): Promise<number | null> {
+  const [, , photos] = await env.DB.batch<Pick<PhotosRow, "album_id">>([
+    uploaderStatement(env, photoId, eventId, guestId),
+    fileStatement(env, photoId, eventId, albumId),
+    env.DB.prepare("SELECT album_id FROM photos WHERE id = ? AND event_id = ?").bind(photoId, eventId),
+  ]);
+  return photos?.results[0]?.album_id ?? null;
 }
 
 // Shows everyone a photo that was held because the guest who added it first was past the plan's limit.
