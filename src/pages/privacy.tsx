@@ -1,7 +1,7 @@
 import { APP_NAME, raw, homeLink } from "../core/html";
 import { Layout, renderPage } from "../core/layout";
 
-export const PRIVACY_UPDATED = "19 Dec 2026";
+export const PRIVACY_UPDATED = "20 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 const CSS = `
@@ -42,6 +42,9 @@ function PrivacyPage() {
 
         <h2>Who can see your photos</h2>
         <p>Only people who have the event link. Without it, nobody can see an event, its photos or its thumbnails. If the host adds a password, guests need the link and the password. If the host makes the event invite-only, only invited guests get in.</p>
+
+        <h2>Details inside a photo</h2>
+        <p>Phones can save details inside a photo, such as when and where it was taken. We keep most photos exactly as they were uploaded, so anyone who can download the original may be able to see those details. To keep a place private, remove the location from the photo before you add it.</p>
 
         <h2>AI photo check</h2>
         <p>A host can have new photos checked for anything inappropriate. It is off unless the host turns it on. Then an AI model run by Cloudflare checks a small copy of each new photo guests add. Cloudflare doesn’t keep it or train on it.</p>

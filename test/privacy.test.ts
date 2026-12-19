@@ -12,6 +12,12 @@ describe("privacy page", () => {
     }
   });
 
+  it("warns that an original photo can carry where it was taken", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("when and where it was taken");
+    expect(page).toContain("remove the location from the photo before you add it");
+  });
+
   it("shows the site wordmark in its header, before the title", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toMatch(/<header class="band"><a class="wordmark" href="\/">everyone<span class="wm-dot">\.<\/span>camera<\/a><h1>Privacy<\/h1><\/header>/);
