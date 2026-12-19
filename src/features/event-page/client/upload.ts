@@ -184,7 +184,7 @@ async function upload(item: Item): Promise<void> {
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
     const prepared = item.prepared;
     if (!prepared) throw item.prepareFailure === "no converter" ? connectionDropped() : permanent(cantOpen, true);
-    const known = await findKnown(token, prepared.original);
+    const known = await findKnown(token, prepared.original, item.album);
     if (known) {
       finishUnsent(item, known);
       return;
