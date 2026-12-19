@@ -58,6 +58,7 @@ describe("host ownership", () => {
       checklist_done: "",
       plan: "free",
       approval_required: 0,
+  flag_photos: 0,
       just_me: 0,
       invite_only: 0,
       reveal_mode: "now",

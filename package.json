@@ -4,7 +4,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --local",
     "deploy": "wrangler deploy",
     "typecheck": "node scripts/build-client.ts && tsc --noEmit && tsc --noEmit -p src/client",
     "test": "vitest run && node scripts/new-tests-fail-on-main.ts && node scripts/tests-not-removed.ts && node scripts/escape-hatches.ts && node scripts/db-rows.ts --check",

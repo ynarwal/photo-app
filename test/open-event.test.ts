@@ -65,6 +65,7 @@ describe("open event", () => {
       reveal_at: null,
       just_me: 0,
       approval_required: 0,
+  flag_photos: 0,
       plan: "free",
     };
     // @ts-expect-error A plain object is not an OpenEvent.

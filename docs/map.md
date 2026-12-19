@@ -43,6 +43,12 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 One folder per feature, each listed in the registry. A feature's browser code is in its `client/` folder. `docs/architecture.md` describes the pattern.
 
 - `src/features/index.ts`: the registry, a plain array of every feature. Only `src/index.ts` imports it.
+- `src/features/ai-check/index.ts`: the AI photo check feature: its route under `/host/events/:id`, the host's row and sheet on the host event page, and the check and email that photo uploads use.
+- `src/features/ai-check/routes.ts`: the host turning the AI photo check on or off.
+- `src/features/ai-check/check.ts`: asking the Workers AI model about a photo's thumbnail, and the reasons a photo is flagged.
+- `src/features/ai-check/flag-email.ts`: the email telling the host a flagged photo is waiting, at most once an hour per event.
+- `src/features/ai-check/queries.ts`: saving the event's setting, and claiming or releasing the hour's email.
+- `src/features/ai-check/views.tsx`: the host's "Flag inappropriate photos" row and sheet.
 - `src/features/albums/index.ts`: the albums view feature: its tab and section on the guest event page, and the route that fills it.
 - `src/features/albums/routes.ts`: the albums view's cards for one guest, as HTML.
 - `src/features/albums/queries.ts`: the photos behind each card: counts and the best-liked prints a guest may see.
