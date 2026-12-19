@@ -29,7 +29,7 @@ It stays off until the host turns it on, and works on free events, as the switch
 ## How it works
 
 - **Models.** YuNet (MIT, about 0.2 MB) finds faces. SFace (Apache 2.0, about 11 MB) turns each face into a list of numbers, and two lists that are close mean the same person. OpenCV measures this version of SFace at 99.4% on its benchmark. Party photos are harder, so expect less.
-- **Which SFace file.** Use `int8bq`, cleaned with the trial's `clean-model.mjs`, and load it with the session option `disable_quant_qdq: "1"`. On a laptop that takes 30 ms a face and agrees with the full model almost exactly. The plain `int8` file takes 90 ms and agrees much less. The full file is too big to serve.
+- **Which SFace file.** Use `int8bq`, with every graph input except `data` removed (`public/face/README.txt`), and load it with the session option `disable_quant_qdq: "1"`. On a laptop that takes 30 ms a face and agrees with the full model almost exactly. The plain `int8` file takes 90 ms and agrees much less. The full file is too big to serve.
 - **Download size.** About 14 MB, once: the models plus about 4 MB for the compressed runtime. It is fetched only after the guest agrees to the selfie, so the page and uploads are as fast as today.
 - **Serving the files.** Use `assets.directory` in `wrangler.jsonc` with no binding. Cloudflare serves these files free, without running the Worker, up to 25 MiB each. Put a hash in each filename and set a long cache time in a `_headers` file, because the default makes browsers check again every time.
 - **Keep the runtime out of the bundle.** Put its JavaScript in the assets folder too, and load it with a dynamic `import()`. It contains a `https://web.dev` link, so bundling it through `build-client` would fail the guard test that allows only known hosts.
@@ -53,10 +53,10 @@ The cost of this choice is a wait and some mobile data on the guest's side. If t
 
 ## Build order
 
-1. **Trial (owner, on the `face-trial` branch, not merged).** A bare page in `trial/faces/` that takes a selfie and checks a folder of real event photos, opened on an iPhone and a mid-range Android. It works in Chrome and Safari on a laptop, at about 50 ms for a photo of one person and half a second for a group of 13. Measure time, data used, missed photos and wrong matches, and pick the match threshold. Suggested bar for going ahead: 300 photos in under a minute, at least 85% of the photos where the person's face is clear, and at most 1 wrong photo in 50. These numbers are a starting guess.
-2. **Matcher.** The model files, how they are served, the web worker and the pure modules, with unit tests. Nothing visible yet.
+1. **Trial (owner).** The host of any event can open `/host/events/<id>/face-test`. It isn't linked from anywhere. They take a selfie, the phone checks that event's photos, and they tap the ones they're really in. "Copy results" copies the timings and scores. Try it on an iPhone and a mid-range Android, and pick the match threshold from the results. Suggested bar for going ahead: 300 photos in under a minute, at least 85% of the photos where the person's face is clear, and at most 1 wrong photo in 50. These numbers are a starting guess.
+2. **Matcher.** Done as part of the trial page: the model files in `public/face/`, the web worker and the pure modules.
 3. **Selfie and tab.** The sheet, the tab, progress, resuming, new photos and turning it off. Include the privacy page in this one: it says what happens on the phone and that we never receive it. Rewrite the note on the host's switch, for example: "Guests can take a selfie to find photos they're in. The matching happens on their phone, and we never store anyone's face."
-4. **Finishing.** Download everything in the tab as a zip, and add a true line to the landing page. The existing `photos.zip?ids=` takes at most 50 photos, so either raise that limit or split the download.
+4. **Finishing.** Remove the trial page. Download everything in the tab as a zip, and add a true line to the landing page. The existing `photos.zip?ids=` takes at most 50 photos, so either raise that limit or split the download.
 
 If this won't start soon, hide the host's switch in the meantime, since it offers something that doesn't work.
 
