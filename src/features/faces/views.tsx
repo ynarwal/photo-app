@@ -70,6 +70,8 @@ body.found-open :is(#roll, #empty, #empty-mine, #chips, #highlights-note, #new-p
 #found p { max-width: 36rem; margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }
 #found #found-progress { color: var(--fg); font-variant-numeric: tabular-nums; }
 #found #found-progress:empty { display: none; }
+#found-download { margin-bottom: var(--space-md); }
+#found-download button { width: auto; margin: 0; }
 #found-more { margin-top: var(--space-lg); }
 #found-more p { margin-bottom: var(--space-sm); }
 #found-more button { width: auto; margin: 0; }
@@ -116,6 +118,12 @@ export function FacesSection({ token, eventId, opted }: { token: string; eventId
         <div id="found-results" hidden>
           <p id="found-progress" role="status"></p>
           <p>Your phone can miss a photo you’re in, or show one you’re not.</p>
+          <form id="found-download" method="post" action={`/e/${token}/photos.zip`} hidden>
+            <input type="hidden" name="ids" id="found-ids" />
+            <button type="submit" id="found-download-button" class="secondary">
+              Download
+            </button>
+          </form>
           <div id="found-grid"></div>
           <p id="found-none" hidden>
             None of the photos look like you.

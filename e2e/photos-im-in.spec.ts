@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { expect, test, type BrowserContext, type Page } from "./test";
 import { joinAs } from "./join";
 import { ANA, BEN, drawFace } from "./drawn-faces";
@@ -309,6 +310,44 @@ test("found photos show in the tab as they're checked, and turning it off emptie
 
   await page.getByRole("button", { name: "All photos" }).click();
   await expect(page.locator("#grid figure")).toHaveCount(3);
+});
+
+async function downloadFound(page: Page): Promise<Buffer> {
+  const started = page.waitForEvent("download");
+  await page.locator("#found-download button").click();
+  const download = await started;
+  expect(download.suggestedFilename()).toMatch(/\.zip$/);
+  return readFile((await download.path())!);
+}
+
+test("the download button saves the photos found so far while the check runs, then all of them", async ({ page, context }) => {
+  const event = makeEvent("Keep", true);
+  await page.goto(event.path);
+  await joinAs(page, "Cy");
+  const [p4, p3, p2, p1] = await addPhotos(page, 4);
+  await standInFaceWorker(context, [p4!, p2!, p1!]);
+  const held = await holdChecks(context, [p1!]);
+  await page.reload();
+
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await expect(page.locator("#found-download")).toBeHidden();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-grid button.open")).toHaveCount(2);
+  const soFar = page.getByRole("button", { name: "Download 2 found so far" });
+  await expect(soFar).toBeVisible();
+  const partial = await downloadFound(page);
+  for (const id of [p4!, p2!]) expect(partial.includes(id.slice(0, 8))).toBe(true);
+  for (const id of [p3!, p1!]) expect(partial.includes(id.slice(0, 8))).toBe(false);
+
+  held.open();
+  await expect(page.locator("#found-progress")).toHaveText("Checked 4 of 4");
+  await expect(page.getByRole("button", { name: "Download all 3" })).toBeVisible();
+  const all = await downloadFound(page);
+  for (const id of [p4!, p2!, p1!]) expect(all.includes(id.slice(0, 8))).toBe(true);
+  expect(all.includes(p3!.slice(0, 8))).toBe(false);
+
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await expect(page.locator("#found-download")).toBeHidden();
 });
 
 test("a check that finds nothing says so, and the Your name switch turns it off too", async ({ page, context }) => {
