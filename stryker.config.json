@@ -16,8 +16,7 @@
     "src/features/auth/queries.ts",
     "src/features/auth/routes.ts",
     "src/features/host-event-page/routes.ts:71-77",
-    "src/core/zip.ts:1-21",
-    "src/core/zip.ts:34-10000"
+    "src/core/zip.ts"
   ],
   "coverageAnalysis": "perTest",
   "reporters": ["clear-text", "html", "json"],
