@@ -8,7 +8,7 @@ import { approvePhotos, isPending, resolveReports } from "./queries";
 export const routes = new Hono<AppEnv>();
 
 routes.post("/review/:target{all|[0-9a-f-]{36}}/:action{approve|delete}", ownedEventGate(), (c) =>
-  reviewPhoto(c.env, c.var.event, c.req.param("target"), c.req.param("action")),
+  reviewPhoto(c.req.raw, c.env, c.var.event, c.req.param("target"), c.req.param("action")),
 );
 routes.post("/reports/:photoId{[0-9a-f-]{36}}/:action{keep|delete}", ownedEventGate(), (c) =>
   resolveReport(c.env, c.var.event, c.req.param("photoId"), c.req.param("action")),
@@ -23,9 +23,17 @@ async function deleteAndGoBack(env: Env, event: OwnedEvent, photoId: string): Pr
   return removed.status === 204 ? backToEvent(event) : removed;
 }
 
-async function reviewPhoto(env: Env, event: OwnedEvent, target: string, action: string): Promise<Response> {
+// The photos "Approve all" listed when the host saw it, so one that arrived since still waits. A page opened before
+// the form sent them approves everything.
+async function listedPhotos(request: Request): Promise<"all" | string[]> {
+  const form = await request.formData().catch(() => null);
+  const listed = form?.get("photos");
+  return typeof listed === "string" ? listed.split(",") : "all";
+}
+
+async function reviewPhoto(request: Request, env: Env, event: OwnedEvent, target: string, action: string): Promise<Response> {
   if (action === "approve") {
-    const changes = await approvePhotos(env, event.id, target);
+    const changes = await approvePhotos(env, event.id, target === "all" ? await listedPhotos(request) : [target]);
     return changes === 0 && target !== "all" ? notFound() : backToEvent(event);
   }
   if (target === "all") return notFound();

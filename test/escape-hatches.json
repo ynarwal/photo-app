@@ -223,7 +223,7 @@
     "raw-request-body": 1
   },
   "src/features/photo-actions/queries.ts": {
-    "non-null-assertion": 6,
+    "non-null-assertion": 5,
     "unchecked-d1-row": 4
   },
   "src/features/photo-actions/routes.ts": {
@@ -241,6 +241,9 @@
   },
   "src/features/photo-files/upload.ts": {
     "raw-request-body": 2
+  },
+  "src/features/photo-review/routes.ts": {
+    "raw-request-body": 1
   },
   "src/features/plans/queries.ts": {
     "as-cast": 1,

@@ -54,6 +54,10 @@ describe("the merge gate in merge.yml", () => {
     expect(SOURCE).not.toContain("GITHUB_TOKEN }}");
   });
 
+  it("goes on to the other pull requests when GitHub refuses one, and still fails the run", () => {
+    expect(SOURCE).toMatch(/gh pr merge .* \\\n +\|\| \{ echo "::error::Could not merge #\$number; trying the rest\."; stuck=1; \}\n +done\n +exit "\$stuck"\n/);
+  });
+
   it("merges one pull request at a time and holds no production access", () => {
     expect(SOURCE).toMatch(/concurrency:\n  group: merge\n  cancel-in-progress: false\n/);
     expect(SOURCE).toContain("permissions: {}");
