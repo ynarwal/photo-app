@@ -64,11 +64,10 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
-  let albumId: number | null = null;
-  if (albumField) {
-    if (!checks.album) return badRequest("Unknown album.");
-    albumId = checks.album.id;
-  }
+  const isOtherEventsAlbum = checks.album !== undefined && checks.album.event_id !== event.id;
+  if (isOtherEventsAlbum) return badRequest("Unknown album.");
+  // The host may have removed the album since the guest opened the page. The photo still counts, without an album.
+  const albumId = checks.album?.id ?? null;
 
   const pending = event.approval_required === 1 && !isHost;
   const gid = existingGuestId ?? crypto.randomUUID();

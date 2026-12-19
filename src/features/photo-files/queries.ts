@@ -9,7 +9,7 @@ import { countGuest } from "../plans";
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
 export type ZipViewer = { everyone: boolean; guestId: string | null };
-export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id"> | undefined; copy: PhotoCopy | undefined };
+export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
 export type NewPhoto = {
   id: string;
@@ -139,12 +139,12 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?").bind(eventId, limitGuestId, since),
-    env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(albumId, eventId),
+    env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
   ]);
   return {
     recent: recentRows!.results[0] as { n: number },
-    album: albumRows!.results[0] as { id: number } | undefined,
+    album: albumRows!.results[0] as UploadChecks["album"],
     copy: copyRows!.results[0] as PhotoCopy | undefined,
   };
 }
