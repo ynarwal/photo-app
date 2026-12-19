@@ -3,6 +3,7 @@ import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/ev
 import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
+import type { Flag } from "../ai-check";
 import { countGuest } from "../plans";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
@@ -21,6 +22,7 @@ export type NewPhoto = {
   albumId: number | null;
   pending: boolean;
   held: boolean;
+  flag: Promise<Flag | null>;
   contentHash: string | null;
   width: number | null;
   height: number | null;
@@ -160,10 +162,12 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto): Promise<PhotoCop
   ];
   try {
     await Promise.all(puts);
+    const flag = await photo.flag;
+    const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, photo.pending ? 0 : 1, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0),
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0, flag),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     // Lost the race: our uploader row matched nothing, so the winner needs one.

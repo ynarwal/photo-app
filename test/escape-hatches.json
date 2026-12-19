@@ -40,6 +40,9 @@
   "src/features/auth/routes.ts": {
     "raw-request-body": 2
   },
+  "src/features/ai-check/routes.ts": {
+    "raw-request-body": 1
+  },
   "src/features/challenges/queries.ts": {
     "non-null-assertion": 1,
     "unchecked-d1-row": 4

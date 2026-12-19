@@ -17,5 +17,6 @@
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   "define": { "DEPLOYED_VERSION": "\"dev\"", "SITE_ORIGIN": "\"http://localhost:8787\"", "REDIRECT_DOMAIN": "\"redirect.localhost\"", "EMAIL_FROM": "\"hello@example.test\"" },
   "triggers": { "crons": ["0 3 * * *"] },
-  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-app-photos" }]
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "photo-app-photos" }],
+  "ai": { "binding": "AI" }
 }
