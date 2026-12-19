@@ -50,12 +50,12 @@ const BUZZ_MS = 30;
 
 const pick = byId("pick", HTMLInputElement);
 const token = pick.dataset.token!;
-const savesLocation = pick.dataset.savesLocation === "1";
 const maxBytes = Number(pick.dataset.maxBytes);
 const heicUrl = pick.dataset.heicUrl!;
 const prepareWorkerUrl = pick.dataset.prepareWorkerUrl!;
 const grid = byId("grid");
 const status = byId("status");
+const uploadAnnounce = byId("upload-announce");
 const flash = byId("flash");
 const uploadSheet = byId("upload-sheet", HTMLDialogElement);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -76,7 +76,7 @@ function retryAllFailed(): void {
 
 const renderStatus = createUploadStatus({
   status, bar: byId("bar"),
-  announcer: byId("upload-announce"),
+  announcer: uploadAnnounce,
   makeRetryButton: () => document.createElement("button"),
   retryAll: retryAllFailed,
   onAllUploaded: () => {
@@ -346,8 +346,8 @@ pick.addEventListener("change", () => {
   showStatus();
   const album = pick.dataset.album ?? document.body.dataset.uploadAlbum ?? "";
   for (const file of files) {
-    const item = addUnsent(file, album, savesLocation, undefined);
-    void saveUnsent(file, album, savesLocation).then((id) => {
+    const item = addUnsent(file, album, pick.dataset.savesLocation === "1", undefined);
+    void saveUnsent(file, album, item.sharesLocation).then((id) => {
       item.id = id;
       if (id !== undefined && item.prepared) saveCopies(id, item.prepared);
       setState(item, "waiting");
