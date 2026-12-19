@@ -9,6 +9,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
+import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
@@ -115,6 +116,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
     reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,
+    asksForLocation: asksForLocation(event, isHost),
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     hasHiddenPhotos: !revealed && data.othersCount > 0,
     hasPendingOthers: data.hasPendingOthers,
@@ -122,7 +124,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     logos: spots.flatMap((spot) => spot.logo ?? []),
     tabsAfterMine: parts.map((part) => part.tabAfterMine?.(event)),
     tabs: spots.flatMap((spot) => spot.tab ?? []),
-    strips: spots.flatMap((spot) => spot.strip ?? []),
+    strips: [...parts.map((part) => part.noticeBeforeStrips?.(event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],
     settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),

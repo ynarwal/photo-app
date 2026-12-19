@@ -56,6 +56,7 @@ export type PageProps = {
   eventDate: string;
   welcome: { note: string | null; signature: string | null; cover: string | null };
   viewOnly: boolean;
+  asksForLocation: boolean;
   reactions: Reactions;
   shareable: boolean;
   hasHiddenPhotos: boolean;

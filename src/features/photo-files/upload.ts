@@ -5,8 +5,9 @@ import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
+import { savesLocations } from "../photo-map";
 import { countUploader, emailHostAtLimits } from "../plans";
-import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks } from "./queries";
+import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -14,6 +15,7 @@ const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 const PIXEL_MAX = 100_000;
 const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
 const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
+const DEGREES_PATTERN = /^-?\d{1,3}(\.\d{1,10})?$/;
 const UPLOAD_LIMIT = 500;
 const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -50,6 +52,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const width = pixelCount(form.get("width"));
   const height = pixelCount(form.get("height"));
   const takenAt = takenAtMillis(form.get("taken_at"), Date.now());
+  const coordinates = savesLocations(event) ? parseCoordinates(form.get("latitude"), form.get("longitude")) : null;
 
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
   const contentHash = hashable ? await sha256Hex(original.stream()) : null;
@@ -95,6 +98,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
       width,
       height,
       takenAt,
+      coordinates,
     }));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
@@ -156,6 +160,21 @@ export function takenAtMillis(value: unknown, now: number): number | null {
   const millis = Number(value);
   const isInRange = millis >= TAKEN_AT_MIN && millis <= now + TAKEN_AT_FUTURE_MS;
   return isInRange ? millis : null;
+}
+
+function degreesWithin(value: unknown, max: number): number | null {
+  if (typeof value !== "string" || !DEGREES_PATTERN.test(value)) return null;
+  const degrees = Number(value);
+  return Math.abs(degrees) <= max ? degrees : null;
+}
+
+// Where a photo was taken, or null without two usable numbers. Cameras with no fix write 0, 0.
+export function parseCoordinates(latitudeField: unknown, longitudeField: unknown): Coordinates | null {
+  const latitude = degreesWithin(latitudeField, 90);
+  const longitude = degreesWithin(longitudeField, 180);
+  if (latitude === null || longitude === null) return null;
+  const isUnset = latitude === 0 && longitude === 0;
+  return isUnset ? null : { latitude, longitude };
 }
 
 async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {

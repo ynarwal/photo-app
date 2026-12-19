@@ -245,6 +245,9 @@
   "src/features/photo-files/upload.ts": {
     "raw-request-body": 2
   },
+  "src/features/photo-map/routes.ts": {
+    "raw-request-body": 1
+  },
   "src/features/photo-review/routes.ts": {
     "raw-request-body": 1
   },

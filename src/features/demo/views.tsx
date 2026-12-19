@@ -148,6 +148,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     welcome: { note: kind === "wedding" ? SAMPLE_NOTE : `${note} ${SAMPLE_LINE}`, signature: null, cover: null },
     reactions: { likes: true, comments: true },
     viewOnly: false,
+    asksForLocation: false,
     shareable: false,
     hasHiddenPhotos: false,
     hasPendingOthers: false,

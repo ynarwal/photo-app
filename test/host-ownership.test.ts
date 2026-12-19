@@ -59,6 +59,7 @@ describe("host ownership", () => {
       plan: "free",
       approval_required: 0,
   flag_photos: 0,
+      photo_map: 0,
       just_me: 0,
       likes_enabled: 1,
       comments_enabled: 1,

@@ -25,7 +25,7 @@ Small events are free. Bigger events pay once per event, by how many guests add 
 
 A guest counts once they add a photo or a guestbook note. Opening the link and looking never counts.
 
-A free event has the core: uploads, the grid, likes and comments, albums, full-size downloads and the zip, and it is kept for 90 days. A paid event also gets the slideshow, the guestbook, host controls (approval, an AI photo check, a password or invite-only, and the surprise reveal), branding, and is kept for a year. With the AI photo check, the host can have new photos checked by AI. A photo that looks inappropriate is hidden until the host approves it.
+A free event has the core: uploads, the grid, likes and comments, albums, full-size downloads and the zip, and it is kept for 90 days. A paid event also gets the slideshow, the guestbook, host controls (approval, an AI photo check, a password or invite-only, and the surprise reveal), branding, and is kept for a year. With the AI photo check, the host can have new photos checked by AI. A photo that looks inappropriate is hidden until the host approves it. With photo locations, the host can save where new photos were taken, ready for a map. It is off by default, and guests are told before they upload.
 
 When a free event goes past 10 guests, nobody is stopped. New guests still join and upload, and see their own photos. Their photos are held for the host, who is emailed and can upgrade from their phone in under a minute. Once paid, everyone sees everything. The same applies when a paid event outgrows its tier: the host pays the difference.
 

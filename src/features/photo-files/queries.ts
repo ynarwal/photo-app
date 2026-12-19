@@ -10,6 +10,8 @@ export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & {
 export type ZipViewer = { everyone: boolean; guestId: string | null };
 export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
+export type Coordinates = { latitude: number; longitude: number };
+
 export type NewPhoto = {
   id: string;
   eventId: number;
@@ -26,6 +28,7 @@ export type NewPhoto = {
   width: number | null;
   height: number | null;
   takenAt: number | null;
+  coordinates: Coordinates | null;
 };
 
 function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
@@ -165,8 +168,8 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto): Promise<PhotoCop
     const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0, flag),
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     // Lost the race: our uploader row matched nothing, so the winner needs one.

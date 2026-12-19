@@ -1,10 +1,11 @@
+import type { PhotoDetails } from "../_exif";
 import type { Prepared } from "../_prepare";
 import { CONNECTION_DROPPED, bytesPerSecond, isStalled, responseOutcome, stallTiming, type SendFailure } from "../_send-photo";
 
 // `album` is where the photo ended up: a photo already in another album stays there.
 export type Saved = { id: string; pending: boolean; saveName: string; album?: string };
 export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; noAnswer?: boolean };
-type Photo = { prepared: Prepared; album: string; takenAt: number | null };
+type Photo = { prepared: Prepared; album: string; details: PhotoDetails };
 
 type SendWatch = {
   activity(): void;
@@ -31,13 +32,17 @@ export function connectionDropped(): UploadError {
   return errorFor(CONNECTION_DROPPED);
 }
 
-function photoForm({ prepared, album, takenAt }: Photo): FormData {
+function photoForm({ prepared, album, details }: Photo): FormData {
   const body = new FormData();
   body.append("original", prepared.original, prepared.originalName);
   body.append("album", album);
   body.append("width", String(prepared.width));
   body.append("height", String(prepared.height));
-  if (takenAt !== null) body.append("taken_at", String(takenAt));
+  if (details.takenAt !== null) body.append("taken_at", String(details.takenAt));
+  if (details.location) {
+    body.append("latitude", details.location.latitude.toFixed(6));
+    body.append("longitude", details.location.longitude.toFixed(6));
+  }
   body.append("thumb", prepared.thumb, "thumb.jpg");
   body.append("display", prepared.display, "display.jpg");
   return body;
