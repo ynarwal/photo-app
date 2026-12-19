@@ -84,13 +84,13 @@ async function sha256Hex(blob: Blob): Promise<string> {
 }
 
 // Asks the server whether the event already has this file; any failure just means "send it".
-export async function findKnown(token: string, original: Blob): Promise<Saved | null> {
+export async function findKnown(token: string, original: Blob, album: string): Promise<Saved | null> {
   try {
     const hash = await sha256Hex(original);
     const res = await fetch("/e/" + token + "/photos/known", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hash }),
+      body: JSON.stringify({ hash, album }),
     });
     if (!res.ok) return null;
     const found = (await res.json()) as { known: boolean; id: string; pending: boolean; saveName: string };

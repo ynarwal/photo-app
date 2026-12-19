@@ -242,6 +242,9 @@
   "src/features/photo-files/upload.ts": {
     "raw-request-body": 2
   },
+  "src/features/photo-review/routes.ts": {
+    "raw-request-body": 1
+  },
   "src/features/plans/queries.ts": {
     "as-cast": 1,
     "non-null-assertion": 1
