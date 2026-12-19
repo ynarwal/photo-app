@@ -3,12 +3,12 @@ import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/ev
 import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
-import { countGuest } from "../plans";
+import type { Flag } from "../ai-check";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
 export type ZipViewer = { everyone: boolean; guestId: string | null };
-export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id"> | undefined; copy: PhotoCopy | undefined };
+export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
 export type NewPhoto = {
   id: string;
@@ -21,6 +21,7 @@ export type NewPhoto = {
   albumId: number | null;
   pending: boolean;
   held: boolean;
+  flag: Promise<Flag | null>;
   contentHash: string | null;
   width: number | null;
   height: number | null;
@@ -137,12 +138,12 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?").bind(eventId, limitGuestId, since),
-    env.DB.prepare("SELECT id FROM albums WHERE id = ? AND event_id = ?").bind(albumId, eventId),
+    env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
   ]);
   return {
     recent: recentRows!.results[0] as { n: number },
-    album: albumRows!.results[0] as { id: number } | undefined,
+    album: albumRows!.results[0] as UploadChecks["album"],
     copy: copyRows!.results[0] as PhotoCopy | undefined,
   };
 }
@@ -160,10 +161,12 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto): Promise<PhotoCop
   ];
   try {
     await Promise.all(puts);
+    const flag = await photo.flag;
+    const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, photo.pending ? 0 : 1, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0),
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0, flag),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     // Lost the race: our uploader row matched nothing, so the winner needs one.
@@ -187,11 +190,17 @@ function fileStatement(env: Env, photoId: string, eventId: number, albumId: numb
   ).bind(photoId, eventId, albumId);
 }
 
-export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null): Promise<void> {
-  await env.DB.batch([uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)]);
+// Returns the album the photo ends up in, which is another one when it was already filed.
+export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null): Promise<number | null> {
+  const [, , photos] = await env.DB.batch<Pick<PhotosRow, "album_id">>([
+    uploaderStatement(env, photoId, eventId, guestId),
+    fileStatement(env, photoId, eventId, albumId),
+    env.DB.prepare("SELECT album_id FROM photos WHERE id = ? AND event_id = ?").bind(photoId, eventId),
+  ]);
+  return photos?.results[0]?.album_id ?? null;
 }
 
-export async function claimCopy(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null, isHost: boolean): Promise<void> {
-  const claim = [uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)];
-  await env.DB.batch(isHost ? claim : [...claim, countGuest(env, eventId, guestId)]);
+// Shows everyone a photo that was held because the guest who added it first was past the plan's limit.
+export async function releaseHeld(env: Env, photoId: string, eventId: number): Promise<void> {
+  await env.DB.prepare("UPDATE photos SET held = 0 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
 }

@@ -21,7 +21,10 @@ function figureOf(button: HTMLElement): HTMLElement {
   return closest(button, "figure");
 }
 
+const COMMENTS_OFF = { showCommentCount: () => {}, loadComments: async () => {}, commentsOpen: () => false, closeComments: () => {} };
+
 export function setUpComments({ host, photoUrl, current, viewer, wide }: CommentsHost) {
+  if (!document.getElementById("comments-panel")) return COMMENTS_OFF;
   const commentsPanel = byId("comments-panel");
   const commentsScrim = byId("comments-scrim");
   const commentsBtn = byId("comments-btn");

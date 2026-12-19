@@ -146,6 +146,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     uploaders: [...new Set(photos.map((p) => p.guest))].sort().map((name) => ({ name, count: photos.filter((p) => p.guest === name).length })),
     eventDate: "Sample event",
     welcome: { note: kind === "wedding" ? SAMPLE_NOTE : `${note} ${SAMPLE_LINE}`, signature: null, cover: null },
+    reactions: { likes: true, comments: true },
     viewOnly: false,
     shareable: false,
     hasHiddenPhotos: false,

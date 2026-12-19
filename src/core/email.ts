@@ -92,7 +92,8 @@ export type EmailKind =
   | "digest"
   | "recap"
   | "host-summary"
-  | "guest-limit";
+  | "guest-limit"
+  | "flagged-photo";
 
 export type EmailMessage = {
   to: string;

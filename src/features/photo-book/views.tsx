@@ -1,6 +1,6 @@
 import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import { Layout, guestHead } from "../../core/layout";
-import type { EventRow } from "../../core/event";
+import type { EventRow, Reactions } from "../../core/event";
 import { BACK_ICON } from "../../icons";
 import type { BookPhoto } from "./chapters";
 import { PHOTOS_FOR_A_BOOK, type Book, type Chapter, type Page } from "./compose";
@@ -76,7 +76,12 @@ function ChapterView({ token, chapter }: { token: string; chapter: Chapter }) {
   );
 }
 
-function BookView({ event, book }: { event: EventRow; book: Book }) {
+function favouritesNote({ likes, comments }: Reactions): string {
+  if (!likes) return "The photos with the most comments";
+  return comments ? "The photos with the most likes and comments" : "The photos with the most likes";
+}
+
+function BookView({ event, book, reactions }: { event: EventRow; book: Book; reactions: Reactions }) {
   const token = event.share_token;
   return (
     <>
@@ -94,7 +99,7 @@ function BookView({ event, book }: { event: EventRow; book: Book }) {
         <section class="chapter favourites">
           <header>
             <h2>What everyone loved</h2>
-            <p class="facts">The photos with the most likes and comments</p>
+            <p class="facts">{favouritesNote(reactions)}</p>
           </header>
           {book.favourites.map((photo) => (
             <PageView token={token} page={{ kind: "full", photo }} />
@@ -116,13 +121,13 @@ function BookView({ event, book }: { event: EventRow; book: Book }) {
         </ul>
       </section>
       <p class="end">
-        {photoCount(book.used)} chosen from {formatCount(book.photos)}. The album remakes itself as people add and like photos.
+        {photoCount(book.used)} chosen from {formatCount(book.photos)}. The album remakes itself as people {reactions.likes ? "add and like" : "add"} photos.
       </p>
     </>
   );
 }
 
-export function BookPage({ event, book, photos }: { event: EventRow; book: Book | null; photos: number }) {
+export function BookPage({ event, book, photos, reactions }: { event: EventRow; book: Book | null; photos: number; reactions: Reactions }) {
   return (
     <Layout title={`${event.name}: the album`} head={raw(guestHead(event))} css={BOOK_CSS} bodyClass="book">
       <nav>
@@ -133,7 +138,7 @@ export function BookPage({ event, book, photos }: { event: EventRow; book: Book 
       </nav>
       <main>
         {book ? (
-          <BookView event={event} book={book} />
+          <BookView event={event} book={book} reactions={reactions} />
         ) : (
           <div class="soon">
             <h1>Your album starts at {PHOTOS_FOR_A_BOOK} photos</h1>

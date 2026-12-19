@@ -68,6 +68,27 @@ test("a pending photo is hidden from other guests until the host approves it", a
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(200);
 });
 
+test("the host of a paid event turns the AI photo check on, and it stays on", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const email = `ai-check-${RUN}@example.com`;
+  const shareToken = randomBytes(16).toString("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('${email}', 'AI check party ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()}, 'guests_25')`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host");
+  await host.locator("a.row", { hasText: `AI check party ${RUN}` }).click();
+  const row = host.getByRole("button", { name: /^Flag inappropriate photos/ });
+  await expect(row).toContainText("Off");
+  await row.click();
+  await host.getByRole("switch", { name: "Flag inappropriate photos" }).check();
+  await expect(row).toContainText("On");
+  await host.reload();
+  await expect(row).toContainText("On");
+});
+
 test("the host's event list shows how many photos are waiting", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

@@ -263,8 +263,8 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6)); transition: opacity var(--dur-base) var(--ease); }
 #viewer-bar.away { opacity: 0; visibility: hidden; transition: opacity var(--dur-base) var(--ease), visibility 0s var(--dur-base); }
 @media (min-width: 900px) {
-  #viewer-bar { right: 22rem; }
-  #viewer #next { right: calc(22rem + 12px); }
+  #viewer:has(#comments-panel) #viewer-bar { right: 22rem; }
+  #viewer:has(#comments-panel) #next { right: calc(22rem + 12px); }
 }
 @media (prefers-reduced-motion: reduce) { #viewer-bar { transition: none; } }
 #viewer .round { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 1; width: 44px; height: 44px; padding: 0; margin: 0; border-radius: 50%; border: 0; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); display: flex; align-items: center; justify-content: center; }

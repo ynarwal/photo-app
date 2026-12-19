@@ -7,7 +7,7 @@ function imgTag(html: string, id: string) {
 }
 
 describe("viewer image priority", () => {
-  const html = String(<Viewer isHost={false} />);
+  const html = String(<Viewer isHost={false} reactions={{ likes: true, comments: true }} />);
 
   it("loads the current photo at high priority", () => {
     const tag = imgTag(html, "full");

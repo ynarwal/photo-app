@@ -9,7 +9,7 @@ export function hasPaidFeatures(plan: Plan): boolean {
 }
 
 export function paidPlanOnly(): Response {
-  return new Response("Approval, a password, invite-only and the surprise reveal come with a paid plan.", { status: 403, headers: { "content-type": "text/plain" } });
+  return new Response("Approval, the AI photo check, a password, invite-only and the surprise reveal come with a paid plan.", { status: 403, headers: { "content-type": "text/plain" } });
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -83,4 +83,11 @@ export async function hashPassword(password: string, salt: string): Promise<stri
     256,
   );
   return toHex(new Uint8Array(bits));
+}
+
+// Which of likes and comments the host has left on.
+export type Reactions = { likes: boolean; comments: boolean };
+
+export function reactionsOf(event: { likes_enabled: number; comments_enabled: number }): Reactions {
+  return { likes: event.likes_enabled === 1, comments: event.comments_enabled === 1 };
 }

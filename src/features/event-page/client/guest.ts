@@ -15,6 +15,7 @@ import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
+import { viewToRestore } from "./_saved-view";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
@@ -252,7 +253,8 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const view = fromServer(answer.html);
   rememberGrid();
   gridAlbum = album;
-  SORT = url.searchParams.get("sort") || "newest";
+  const newEnd = find(view, "#grid-end");
+  SORT = newEnd.dataset.sort || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
   history.replaceState(history.state, "", url);
@@ -260,7 +262,6 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
-  const newEnd = find(view, "#grid-end");
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
@@ -284,12 +285,8 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   return true;
 }
 
-const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
-const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
-const opensAlbum = location.hash.startsWith("#album");
-if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) {
-  setView({ sort: savedView.sort === "newest" ? "" : (savedView.sort ?? ""), by: savedView.by ?? "" });
-}
+const savedView = viewToRestore(localStorage.getItem(VIEW_KEY), location);
+if (savedView) void setView(savedView);
 
 let serverLoaded = gridFigures().length;
 renderDays();
@@ -776,6 +773,6 @@ nameForm.addEventListener("submit", (e) => {
   next?.();
 });
 
-const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: photoPicker.startUpload });
+const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });
 
 setUpGridKeys(grid);

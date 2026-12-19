@@ -1,0 +1,89 @@
+export const FLAG_LABELS = {
+  nudity: "May show nudity",
+  violence: "May show violence",
+  hate: "May show a hate symbol",
+  unchecked: "Couldn’t be checked",
+};
+
+export type Flag = keyof typeof FLAG_LABELS;
+
+const MODEL = "@cf/cloudflare/clef-2";
+const CHECK_TIMEOUT_MS = 3000;
+// A starting guess, to tune on real photos.
+const FLAG_THRESHOLD = 0.7;
+
+const QUESTIONS = {
+  nudity: {
+    type: "noul",
+    instructions: "Does this photo show nudity or sexual activity?",
+    criteria: {
+      true: "Exposed genitals, buttocks or female nipples, or sexual activity.",
+      false: "Anything else, including swimwear, kissing, breastfeeding and shirtless dancing.",
+    },
+  },
+  violence: {
+    type: "noul",
+    instructions: "Does this photo show real gore or a serious injury?",
+    criteria: {
+      true: "Real gore, or a real and serious injury.",
+      false: "Anything else, including costumes, stage blood and cutting a cake with a knife.",
+    },
+  },
+  hate: {
+    type: "noul",
+    instructions: "Does this photo show a hate symbol or a hate gesture?",
+    criteria: {
+      true: "A symbol or gesture of a hate group, such as a Nazi swastika or salute.",
+      false: "Anything else, including religious and cultural symbols such as a Hindu, Buddhist or Jain swastika.",
+    },
+  },
+};
+
+const CATEGORIES = ["nudity", "violence", "hate"] as const;
+
+export function isFlag(value: unknown): value is Flag {
+  return typeof value === "string" && Object.hasOwn(FLAG_LABELS, value);
+}
+
+// Why a photo should wait for the host, or null when it looks fine. Never throws: a check that fails is "unchecked".
+export async function checkPhoto(env: Env, eventId: number, thumb: Blob, timeoutMs = CHECK_TIMEOUT_MS): Promise<Flag | null> {
+  try {
+    const input = {
+      model: "clef-2",
+      state: "A photo a guest added to a private event, such as a wedding or a party.",
+      questions: QUESTIONS,
+      images: [{ content_type: "image/jpeg", base64: toBase64(await thumb.arrayBuffer()) }],
+    };
+    const signal = AbortSignal.timeout(timeoutMs);
+    const timedOut = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new Error(`timed out after ${timeoutMs} ms`))));
+    const output = await Promise.race([env.AI.run(MODEL, input, { signal }), timedOut]);
+    return flagFrom(output);
+  } catch (error) {
+    console.error(`photo check failed for event ${eventId}: ${error instanceof Error ? error.message : "unknown error"}`);
+    return "unchecked";
+  }
+}
+
+function flagFrom(output: unknown): Flag | null {
+  const answers = property(output, "answers");
+  const scores = CATEGORIES.map((category) => ({ category, probability: probabilityIn(property(answers, category)) }));
+  const [likeliest] = scores.sort((a, b) => b.probability - a.probability);
+  return likeliest && likeliest.probability >= FLAG_THRESHOLD ? likeliest.category : null;
+}
+
+function probabilityIn(answer: unknown): number {
+  const probability = property(answer, "noul");
+  const isProbability = typeof probability === "number" && probability >= 0 && probability <= 1;
+  if (!isProbability) throw new Error("the model's answer has no probability");
+  return probability;
+}
+
+function property(value: unknown, name: string): unknown {
+  return typeof value === "object" && value !== null ? Reflect.get(value, name) : undefined;
+}
+
+function toBase64(data: ArrayBuffer): string {
+  let binary = "";
+  for (const byte of new Uint8Array(data)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}

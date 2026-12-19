@@ -341,3 +341,40 @@ test("after a reload, restored HEIC photos upload without the HEIC decoder", asy
   await expect(page.locator(".uploading")).toHaveCount(0);
   expect(decoderRequests).toBe(1);
 });
+
+test("a HEIC photo that keeps failing to send is converted once, not again for every try", async ({ browser, page }) => {
+  const [path] = await createEvents(browser, [`Unsent reuse ${RUN}`]);
+  const FAILED_TRIES = 3;
+  let decodes = 0;
+  let tries = 0;
+  await page.route("**/__decode", (route) => {
+    decodes += 1;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/assets/heic.*.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `export async function decodeHeic() {
+        await fetch("${BASE_URL}/__decode");
+        return new ImageData(new Uint8ClampedArray(8 * 8 * 4).fill(120), 8, 8);
+      }`,
+    }),
+  );
+  await page.route("**/photos", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    tries += 1;
+    return tries <= FAILED_TRIES ? route.abort() : route.continue();
+  });
+  await page.goto(path!);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "IMG_0011.HEIC", mimeType: "", buffer: Buffer.from("not really heic either") }]);
+
+  for (let failed = 1; failed <= FAILED_TRIES; failed++) {
+    await expect.poll(() => tries).toBe(failed);
+    await expect(page.locator('.uploading[data-state="retrying"]')).toHaveCount(1);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  }
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  expect(tries).toBe(FAILED_TRIES + 1);
+  expect(decodes).toBe(1);
+});

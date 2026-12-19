@@ -50,6 +50,16 @@ export function createUnsentStore(token: string) {
     });
   }
 
+  // The copies from an earlier try, so sending a photo again doesn't convert it again, which can take seconds.
+  // Null when there are none, or when the browser can no longer read them.
+  async function readCopies(id: IDBValidKey | undefined): Promise<Prepared | null> {
+    if (id === undefined) return null;
+    const prepared = parseUnsent(await unsentRequest<unknown>("readonly", (s) => s.get(id)))?.prepared ?? null;
+    if (!prepared) return null;
+    const isReadable = await prepared.original.slice(0, 1).arrayBuffer().then(() => true, () => false);
+    return isReadable ? prepared : null;
+  }
+
   function forgetUnsent(id: IDBValidKey | undefined): void {
     if (id === undefined) return;
     void unsentRequest("readwrite", (s) => s.delete(id));
@@ -60,5 +70,5 @@ export function createUnsentStore(token: string) {
     return stored.map(parseUnsent).filter((entry) => entry !== null);
   }
 
-  return { saveUnsent, saveCopies, forgetUnsent, readUnsent };
+  return { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent };
 }

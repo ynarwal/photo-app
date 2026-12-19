@@ -410,3 +410,10 @@ test("the sticky bar steps aside for the button that creates the visitor's own e
   await page.locator("section.faq").evaluate((el) => el.scrollIntoView({ block: "start" }));
   await expect(page.locator(".sticky-bar")).toBeVisible();
 });
+
+test("the top bar's link takes clicks on a wide screen, where the photo table sits beside it", async ({ page }) => {
+  await page.setViewportSize({ width: 1512, height: 755 });
+  await page.goto("/");
+  await page.locator(".landing .brand").getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+});
