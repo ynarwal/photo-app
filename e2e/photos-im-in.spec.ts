@@ -1,8 +1,9 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
+import { ANA, BEN, drawFace } from "./drawn-faces";
 import { standInFaceWorker } from "./face-stand-in";
-import { distinct, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
@@ -46,6 +47,18 @@ test("with the feature off, the event page has no Photos I'm in tab", async ({ p
   await expect(page.getByRole("button", { name: "Photos I’m in" })).toHaveCount(0);
 });
 
+test("the host sees the Photos I'm in tab on their event page too", async ({ page, context }) => {
+  const event = makeEvent("Host tab", true);
+  const session = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(session).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'pim-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  await context.addCookies([{ name: "session", value: session, url: BASE_URL }]);
+
+  await page.goto(event.path);
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await expect(page.locator("#selfie-sheet").getByText(SHEET_WORDS)).toBeVisible();
+});
+
 test("the sheet comes first, no model loads before the selfie, and a selfie with no face is turned down without leaving the phone", async ({ page, context }) => {
   const event = makeEvent("Real models", true);
   await page.goto(event.path);
@@ -75,6 +88,45 @@ test("the sheet comes first, no model loads before the selfie, and a selfie with
 
   expect(sent.map((request) => new URL(request.url).pathname)).toEqual([`${event.path}/faces`]);
   expect(sent[0]!.body?.toString()).toBe('{"optin":true}');
+});
+
+test("the real models find the photo of the person in the selfie and leave out someone else's, and the selfie never leaves the phone", async ({ page, context, browser }) => {
+  test.setTimeout(120_000);
+  const event = makeEvent("Drawn faces", true);
+  const anaPhoto = await drawFace(browser, ANA, { size: 480, background: "#506070", shiftX: 0 });
+  const benPhoto = await drawFace(browser, BEN, { size: 480, background: "#c0b080", shiftX: 0 });
+  const anaSelfie = await drawFace(browser, ANA, { size: 360, background: "#e0d0b0", shiftX: -30 });
+  await page.goto(event.path);
+  await joinAs(page, "Ana");
+  await page.locator("#pick").setInputFiles({ name: "ana.png", mimeType: "image/png", buffer: anaPhoto });
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
+  const anaId = await page.locator("#grid button.open").getAttribute("data-id");
+  await page.locator("#pick").setInputFiles({ name: "ben.png", mimeType: "image/png", buffer: benPhoto });
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(2);
+  await page.reload();
+
+  const modelFiles: string[] = [];
+  const sent: { url: string; body: Buffer | null }[] = [];
+  context.on("request", (request) => {
+    if (request.url().includes("/face/")) modelFiles.push(request.url());
+    if (request.method() !== "GET") sent.push({ url: request.url(), body: request.postDataBuffer() });
+  });
+
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await expect(page.locator("#selfie-sheet")).toBeVisible();
+  expect(modelFiles).toEqual([]);
+  await takeSelfie(page, anaSelfie);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2", { timeout: 90_000 });
+  await expect(page.locator("#found-grid button.open")).toHaveCount(1);
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", anaId!);
+  expect(modelFiles.length).toBeGreaterThan(0);
+
+  expect(sent.map((request) => new URL(request.url).pathname)).toEqual([`${event.path}/faces`]);
+  expect(sent[0]!.body?.toString()).toBe('{"optin":true}');
+
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await expect(page.locator("#found-grid figure")).toHaveCount(0);
+  await expect.poll(() => optins(event.id)).toBe(0);
 });
 
 test("found photos show in the tab as they're checked, and turning it off empties the tab and the opt-in", async ({ page, context }) => {
