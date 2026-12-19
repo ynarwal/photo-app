@@ -15,7 +15,7 @@ type PhotoPickerParts = {
 };
 
 export type PhotoPicker = {
-  startUpload(source?: PhotoSource): void;
+  startUpload(source?: PhotoSource, album?: string): void;
   uploadButton(): HTMLElement;
 };
 
@@ -27,24 +27,28 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     return uploadSource === "camera" ? camera : shutter;
   }
 
-  function openPicker(source: PhotoSource): void {
+  // `album` is where these photos go even if the tab changes while the guest is choosing; without it they follow the tab.
+  function openPicker(source: PhotoSource, album?: string): void {
+    if (album === undefined) delete pick.dataset.album;
+    else pick.dataset.album = album;
     if (source === "camera") pick.setAttribute("capture", "environment");
     else pick.removeAttribute("capture");
     pick.multiple = source === "gallery";
     pick.click();
   }
 
-  function startUpload(source: PhotoSource = "gallery"): void {
+  function startUpload(source: PhotoSource = "gallery", album?: string): void {
     uploadSource = source;
     if (parts.hasName()) {
-      openPicker(source);
+      openPicker(source, album);
       return;
     }
-    parts.askName(() => openPicker(source), uploadButton());
+    parts.askName(() => openPicker(source, album), uploadButton());
   }
 
   // Hands photos to the upload queue as if they were picked.
   function pickFiles(files: File[]): void {
+    delete pick.dataset.album;
     const picked = new DataTransfer();
     for (const file of files) picked.items.add(file);
     pick.files = picked.files;

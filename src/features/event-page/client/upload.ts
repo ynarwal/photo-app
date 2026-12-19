@@ -1,6 +1,6 @@
 // The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
-// and reads the target album from document.body.dataset.uploadAlbum.
+// and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
 import { byId, find } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { ConverterMissing, isHeic, type Prepared } from "./_prepare";
@@ -344,7 +344,7 @@ pick.addEventListener("change", () => {
   if (files.length) keepStorage();
   total += files.length;
   showStatus();
-  const album = document.body.dataset.uploadAlbum ?? "";
+  const album = pick.dataset.album ?? document.body.dataset.uploadAlbum ?? "";
   for (const file of files) {
     const item = addUnsent(file, album, undefined);
     void saveUnsent(file, album).then((id) => {

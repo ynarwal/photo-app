@@ -768,6 +768,6 @@ nameForm.addEventListener("submit", (e) => {
   next?.();
 });
 
-const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: photoPicker.startUpload });
+const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });
 
 setUpGridKeys(grid);
