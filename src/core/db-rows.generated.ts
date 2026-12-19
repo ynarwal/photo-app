@@ -141,6 +141,18 @@ export type PaymentsRow = {
   created_at: number;
 };
 
+export type PendingUploadsRow = {
+  id: string;
+  event_id: number;
+  guest_id: string;
+  content_type: string;
+  album_id: number | null;
+  width: number | null;
+  height: number | null;
+  taken_at: number | null;
+  created_at: number;
+};
+
 export type PhotoReportsRow = {
   photo_id: string;
   guest_id: string;

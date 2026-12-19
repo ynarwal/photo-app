@@ -8,6 +8,8 @@ import { notFound } from "../../core/html";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/photos";
 import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
 import { seesEveryone } from "../../core/reveal";
+import { finishDirectUpload, startDirectUpload } from "./direct-upload";
+import { directStorage, readLink } from "./presign";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
   findEventByDownloadToken,
@@ -16,6 +18,7 @@ import {
   headOriginal,
   listZipPhotos,
   originalSizes,
+  photoKeys,
   readOriginal,
   viewablePhoto,
   type ZipViewer,
@@ -28,6 +31,8 @@ export const routes = new Hono<AppEnv>();
 
 routes.post(`${EVENT_BASE_PATH}/photos`, eventGate(), (c) => uploadPhoto(c.req.raw, c.env, c.executionCtx, c.var.event));
 routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event, c.var.emit));
+routes.post(`${EVENT_BASE_PATH}/photos/direct`, eventGate(), (c) => startDirectUpload(c.req.raw, c.env, c.var.event, () => c.req.formData()));
+routes.post(`${EVENT_BASE_PATH}/photos/direct/:id{[0-9a-f-]{36}}`, eventGate(), (c) => finishDirectUpload(c.req.raw, c.env, c.executionCtx, c.var.event, c.req.param("id")));
 routes.get(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), (c) => {
   const ids = new URL(c.req.url).searchParams.get("ids");
   return downloadAll(c.req.raw, c.env, c.var.event, ids, c.var.zipFiles);
@@ -139,6 +144,12 @@ async function photoFileTimed(
   const photo = await viewablePhoto(request, env, event, id);
   timings.db = Date.now() - dbStart;
   if (!photo) return notFound();
+  const wantsLink = kind === "original" && new URL(request.url).searchParams.has("direct");
+  const storage = wantsLink ? directStorage(env) : null;
+  if (storage) {
+    const location = await readLink(storage, photoKeys(photo.eventId, photo.id).original);
+    return new Response(null, { status: 302, headers: { location, "cache-control": "private, no-store", "x-robots-tag": NOINDEX } });
+  }
   const rangeHeader = request.headers.get("range");
   if (kind === "original" && rangeHeader) {
     const headStart = Date.now();
