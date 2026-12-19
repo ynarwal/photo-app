@@ -15,9 +15,13 @@ export const NO_CHECKS_YET: CheckState = { hasChecked: false, newestChecked: "",
 export type Listing = {
   photos: WaitingPhoto[];
   after: string;
+  // Whether the server sent every photo instead, because the one at `after` has been deleted.
+  isStartDeleted: boolean;
   // Whether this check started before any other check had come back.
   isFirstListing: boolean;
   seenIds: ReadonlySet<string>;
+  // Photos this guest added during the visit. Others can arrive just before them, so they don't mark where old photos end.
+  ownUploads: ReadonlySet<string>;
   isWholeEventShown: boolean;
   // Only photos by this guest count, or every photo when "".
   by: string;
@@ -35,14 +39,21 @@ export function takeListing(state: CheckState, listing: Listing): { state: Check
   // A full listing of a partly loaded grid can't tell new photos from ones not loaded yet.
   const isFullListing = isFirstListing && listing.after === "";
   const canTellNew = !isFullListing || listing.isWholeEventShown;
-  const isNew = (p: WaitingPhoto) => !listing.seenIds.has(p.id) && !waitingIds.has(p.id) && (listing.by === "" || p.name === listing.by);
-  const fresh = canTellNew ? photos.filter(isNew) : [];
+  const isKnown = (p: WaitingPhoto) => listing.seenIds.has(p.id) || waitingIds.has(p.id);
+  const isNew = (p: WaitingPhoto) => !isKnown(p) && (listing.by === "" || p.name === listing.by);
+  // Among every photo, the ones before the last known are old, even those the grid hasn't loaded yet.
+  const isOldMark = (p: WaitingPhoto) => isKnown(p) && !listing.ownUploads.has(p.id);
+  const hasOldPhotos = listing.isStartDeleted && !listing.isWholeEventShown;
+  const candidates = hasOldPhotos ? photos.slice(photos.map(isOldMark).lastIndexOf(true) + 1) : photos;
+  const fresh = canTellNew ? candidates.filter(isNew) : [];
+  const listedIds = new Set(photos.map((p) => p.id));
+  const stillWaiting = listing.isStartDeleted ? state.waiting.filter((p) => listedIds.has(p.id)) : state.waiting;
   return {
     fresh,
     state: {
       hasChecked: true,
       newestChecked: newest ? newest.id : state.newestChecked,
-      waiting: isFirstListing ? fresh : [...state.waiting, ...fresh],
+      waiting: isFirstListing ? fresh : [...stillWaiting, ...fresh],
       emptyChecks: fresh.length > 0 ? 0 : state.emptyChecks + 1,
     },
   };
