@@ -1,8 +1,9 @@
 // The host's face test page: a selfie, a check of every photo in the event, and how well it did.
 
 import { MATCH_SCORE } from "./_matcher";
-import { resultRows, resultText, type CheckedPhoto, type TestRun } from "./_tally";
-import { createFaceChecker } from "./dom/face-checker";
+import { shareWork, type Helper } from "./_share-work";
+import { isMatch, resultRows, resultText, type CheckedPhoto, type TestRun } from "./_tally";
+import { CheckerStopped, createFaceChecker, type FaceChecker } from "./dom/face-checker";
 
 function element<T extends HTMLElement>(id: string, type: new () => T): T {
   const found = document.getElementById(id);
@@ -20,15 +21,21 @@ const matchScore = element("match-score", HTMLInputElement);
 const matchScoreValue = element("match-score-value", HTMLElement);
 const copyResults = element("copy-results", HTMLButtonElement);
 const foundGrid = element("face-found", HTMLElement);
+const notFound = element("face-not-found-part", HTMLElement);
 const notFoundGrid = element("face-not-found", HTMLElement);
 
 const { event = "", token = "", worker = "" } = page.dataset;
 const PHOTOS_URL = `/e/${token}/photos`;
 const MINE_KEY = `face-test-${event}`;
 
-const checker = createFaceChecker(worker);
+const firstChecker = createFaceChecker(worker);
+const secondChecker = createFaceChecker(worker);
 const mine = new Set<string>(savedMine());
-let run: TestRun = { photos: [], seconds: 0, loadSeconds: 0, failed: 0 };
+let run = newRun(0);
+
+function newRun(loadSeconds: number): TestRun {
+  return { photos: [], seconds: 0, loadSeconds, failed: 0, helpers: 0, firstMatchSeconds: null };
+}
 
 function savedMine(): string[] {
   try {
@@ -80,31 +87,63 @@ function tile(photo: CheckedPhoto): HTMLElement {
 
 function showResults(): void {
   const score = Number(matchScore.value);
+  const isFound = (photo: CheckedPhoto) => isMatch(photo, score);
   const closestFirst = [...run.photos].sort((a, b) => b.score - a.score);
-  foundGrid.replaceChildren(...closestFirst.filter((photo) => photo.score >= score).map(tile));
-  notFoundGrid.replaceChildren(...closestFirst.filter((photo) => photo.score < score).map(tile));
-  results.hidden = false;
+  foundGrid.replaceChildren(...closestFirst.filter(isFound).map(tile));
+  notFoundGrid.replaceChildren(...closestFirst.filter((photo) => !isFound(photo)).map(tile));
   showNumbers();
 }
 
-async function checkEveryPhoto(ids: string[], loadSeconds: number): Promise<void> {
-  run = { photos: [], seconds: 0, loadSeconds, failed: 0 };
-  const started = performance.now();
-  for (const id of ids) {
+function secondsSince(started: number): number {
+  return (performance.now() - started) / 1000;
+}
+
+// The second checker starts late on purpose: by then the models are saved on the phone, so they download once.
+function helper(checker: FaceChecker, getReady: () => Promise<unknown>, onPhoto: (photo: CheckedPhoto | null) => void): Helper {
+  let ready: Promise<unknown> | null = null;
+  return async (id) => {
     try {
-      run.photos.push({ id, ...(await checker.checkPhoto(`${PHOTOS_URL}/${id}`)) });
+      const isFirstPhoto = ready === null;
+      ready ??= getReady();
+      await ready;
+      if (isFirstPhoto) run.helpers++;
+    } catch (error) {
+      console.error("face test: a checker didn't start", error);
+      return "stopped";
+    }
+    try {
+      onPhoto({ id, ...(await checker.checkPhoto(`${PHOTOS_URL}/${id}`)) });
     } catch (error) {
       console.error("face test: a photo failed", error);
-      run.failed++;
+      if (error instanceof CheckerStopped) return "stopped";
+      onPhoto(null);
+    }
+    return "checked";
+  };
+}
+
+async function checkEveryPhoto(ids: string[], file: File, loadSeconds: number): Promise<void> {
+  run = newRun(loadSeconds);
+  const started = performance.now();
+  const onPhoto = (photo: CheckedPhoto | null) => {
+    run.seconds = secondsSince(started);
+    if (photo) run.photos.push(photo);
+    else run.failed++;
+    if (photo && isMatch(photo, Number(matchScore.value))) {
+      run.firstMatchSeconds ??= run.seconds;
+      foundGrid.append(tile(photo));
     }
     status.textContent = `Checked ${run.photos.length + run.failed} of ${ids.length}`;
-  }
-  run.seconds = (performance.now() - started) / 1000;
+    showNumbers();
+  };
+  const unchecked = await shareWork(ids, [helper(firstChecker, async () => {}, onPhoto), helper(secondChecker, () => secondChecker.readSelfie(file), onPhoto)]);
+  run.failed += unchecked;
+  run.seconds = secondsSince(started);
 }
 
 async function runTest(file: File): Promise<void> {
   status.textContent = "Getting ready. The first time downloads about 15 MB.";
-  const { faces, loadSeconds } = await checker.readSelfie(file);
+  const { faces, loadSeconds } = await firstChecker.readSelfie(file);
   if (faces === 0) {
     status.textContent = "No face found. Try again with more light.";
     return;
@@ -118,14 +157,21 @@ async function runTest(file: File): Promise<void> {
     status.textContent = "This event has no photos yet.";
     return;
   }
+  foundGrid.replaceChildren();
+  notFound.hidden = true;
+  copyResults.disabled = true;
+  copyResults.textContent = "Copy results";
+  results.hidden = false;
   // A locked phone pauses the check.
   const awake = await navigator.wakeLock?.request("screen").catch(() => null);
   try {
-    await checkEveryPhoto(ids, loadSeconds);
+    await checkEveryPhoto(ids, file, loadSeconds);
   } finally {
     await awake?.release();
   }
   status.textContent = "Done. Tap every photo you’re in, in both lists.";
+  notFound.hidden = false;
+  copyResults.disabled = false;
   showResults();
 }
 

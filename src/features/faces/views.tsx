@@ -97,8 +97,10 @@ export function FaceTestPage({ event }: { event: OwnedEvent }) {
             </button>
             <h2>Found</h2>
             <div id="face-found" class="face-grid"></div>
-            <h2>Not found, closest first</h2>
-            <div id="face-not-found" class="face-grid"></div>
+            <div id="face-not-found-part" hidden>
+              <h2>Not found, closest first</h2>
+              <div id="face-not-found" class="face-grid"></div>
+            </div>
           </div>
         </section>
       </HostMain>
