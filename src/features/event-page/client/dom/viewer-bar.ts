@@ -3,8 +3,8 @@ import { isBarInUse, keyResult, stopsScroll } from "../_viewer-bar";
 type BarHost = {
   viewer: HTMLDialogElement;
   bar: HTMLElement;
-  commentsPanel: HTMLElement;
-  commentsBox: HTMLElement;
+  commentsPanel: HTMLElement | null;
+  commentsBox: HTMLElement | null;
   commentsOpen(): boolean;
   step(delta: -1 | 1): void;
 };
@@ -19,7 +19,7 @@ export function setUpBar({ viewer, bar, commentsPanel, commentsBox, commentsOpen
   function hasFocus(): boolean {
     const focused = document.activeElement;
     const isOnArrow = focused !== null && focused.matches(".step:focus-visible");
-    return isOnArrow || bar.contains(focused) || commentsPanel.contains(focused);
+    return isOnArrow || bar.contains(focused) || commentsPanel?.contains(focused) === true;
   }
 
   function hideUnlessInUse() {
@@ -47,10 +47,10 @@ export function setUpBar({ viewer, bar, commentsPanel, commentsBox, commentsOpen
     revealBar();
   });
   for (const part of [bar, commentsPanel]) {
-    part.addEventListener("focusin", revealBar);
-    part.addEventListener("focusout", revealBar);
+    part?.addEventListener("focusin", revealBar);
+    part?.addEventListener("focusout", revealBar);
   }
-  commentsBox.addEventListener("scroll", revealBar);
+  commentsBox?.addEventListener("scroll", revealBar);
   bar.addEventListener("click", revealBar);
   // On document, because focus falls back to the body when the focused button hides or is disabled.
   document.addEventListener("keydown", (e) => {

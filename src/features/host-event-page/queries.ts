@@ -29,6 +29,14 @@ export async function coverPhotoIds(env: Env, eventId: number, limit: number, of
   return rows.map((row) => row.id);
 }
 
+export async function saveLikesEnabled(env: Env, eventId: number, enabled: number): Promise<void> {
+  await env.DB.prepare("UPDATE events SET likes_enabled = ? WHERE id = ?").bind(enabled, eventId).run();
+}
+
+export async function saveCommentsEnabled(env: Env, eventId: number, enabled: number): Promise<void> {
+  await env.DB.prepare("UPDATE events SET comments_enabled = ? WHERE id = ?").bind(enabled, eventId).run();
+}
+
 export async function saveJustMe(env: Env, eventId: number, justMe: number): Promise<void> {
   await env.DB.prepare("UPDATE events SET just_me = ? WHERE id = ?").bind(justMe, eventId).run();
 }

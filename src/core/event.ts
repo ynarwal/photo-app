@@ -84,3 +84,10 @@ export async function hashPassword(password: string, salt: string): Promise<stri
   );
   return toHex(new Uint8Array(bits));
 }
+
+// Which of likes and comments the host has left on.
+export type Reactions = { likes: boolean; comments: boolean };
+
+export function reactionsOf(event: { likes_enabled: number; comments_enabled: number }): Reactions {
+  return { likes: event.likes_enabled === 1, comments: event.comments_enabled === 1 };
+}

@@ -91,7 +91,11 @@ async function removeAlbum(request: Request, env: Env, event: OpenEvent, id: num
   return deleted ? new Response(null, { status: 204 }) : notFound();
 }
 
+const likesAreOff = () => badRequest("The host turned off likes for this event.", 403);
+const commentsAreOff = () => badRequest("The host turned off comments for this event.", 403);
+
 async function likePhoto(request: Request, env: Env, event: OpenEvent, id: string, liked: boolean): Promise<Response> {
+  if (event.likes_enabled !== 1) return likesAreOff();
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
   const photo = await viewablePhoto(request, env, event, id);
@@ -112,6 +116,7 @@ async function reportPhoto(request: Request, env: Env, event: OpenEvent, id: str
 }
 
 async function listLikers(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (event.likes_enabled !== 1) return likesAreOff();
   const photo = await viewablePhoto(request, env, event, id);
   if (!photo) return notFound();
   const names = (await loadLikers(env, photo)).map((name) => name.trim().split(/\s+/)[0]!);
@@ -149,12 +154,14 @@ async function moveToAlbum(request: Request, env: Env, event: OpenEvent, id: str
 }
 
 async function listComments(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (event.comments_enabled !== 1) return commentsAreOff();
   const photo = await viewablePhoto(request, env, event, id);
   if (!photo) return notFound();
   return Response.json({ comments: await loadComments(env, photo) });
 }
 
 async function addComment(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
+  if (event.comments_enabled !== 1) return commentsAreOff();
   const photo = await viewablePhoto(request, env, event, id);
   if (!photo) return notFound();
   const name = await actingName(request, env, event);

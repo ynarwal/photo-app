@@ -94,7 +94,7 @@ export function EventBody({ p }: { p: PageProps }) {
           {p.welcome.note ? <WelcomeNote event={event} note={p.welcome.note} signature={p.welcome.signature} filtered={p.mine || p.by !== ""} /> : null}
           <div id="grid">
             {photos.map((photo, index) => (
-              <Tile event={event} photo={photo} isHost={isHost} index={index} />
+              <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} />
             ))}
           </div>
           <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
@@ -124,7 +124,7 @@ export function EventBody({ p }: { p: PageProps }) {
           <p id="digest-status" role="status"></p>
         </form>
       </main>
-      <Viewer isHost={isHost} />
+      <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
       <div id="selectbar" hidden>
         <span id="selected-count">0 selected</span>

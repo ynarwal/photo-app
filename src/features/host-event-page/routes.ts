@@ -19,7 +19,7 @@ import {
   saveApproval,
   saveChecklist,
   saveDetails,
-  saveJustMe,
+  saveCommentsEnabled, saveJustMe, saveLikesEnabled,
   savePassword,
   saveWelcome,
 } from "./queries";
@@ -34,6 +34,8 @@ routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.en
 routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
 routes.post("/welcome", ownedEventGate(), (c) => setWelcome(c.req.raw, c.env, c.var.event));
 routes.post("/checklist", ownedEventGate(), (c) => setChecklist(c.req.raw, c.env, c.var.event));
+routes.post("/likes", ownedEventGate(), (c) => setLikes(c.req.raw, c.env, c.var.event));
+routes.post("/comments", ownedEventGate(), (c) => setComments(c.req.raw, c.env, c.var.event));
 routes.post("/just-me", ownedEventGate(), (c) => setJustMe(c.req.raw, c.env, c.var.event));
 routes.post("/approval", ownedEventGate(), (c) => setApproval(c.req.raw, c.env, c.var.event));
 routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, c.var.event));
@@ -77,17 +79,36 @@ function backToEvent(event: OwnedEvent): Response {
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
-async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+async function readSwitch(request: Request, field: string): Promise<0 | 1 | null> {
   const form = await request.formData().catch(() => null);
-  if (!form) return badRequest("Invalid form.");
-  await saveJustMe(env, event.id, form.get("just_me") === "1" ? 1 : 0);
+  if (!form) return null;
+  return form.get(field) === "1" ? 1 : 0;
+}
+
+async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const isOn = await readSwitch(request, "just_me");
+  if (isOn === null) return badRequest("Invalid form.");
+  await saveJustMe(env, event.id, isOn);
+  return backToEvent(event);
+}
+
+async function setLikes(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const isOn = await readSwitch(request, "likes");
+  if (isOn === null) return badRequest("Invalid form.");
+  await saveLikesEnabled(env, event.id, isOn);
+  return backToEvent(event);
+}
+
+async function setComments(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const isOn = await readSwitch(request, "comments");
+  if (isOn === null) return badRequest("Invalid form.");
+  await saveCommentsEnabled(env, event.id, isOn);
   return backToEvent(event);
 }
 
 async function setApproval(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const form = await request.formData().catch(() => null);
-  if (!form) return badRequest("Invalid form.");
-  const required = form.get("approval") === "1" ? 1 : 0;
+  const required = await readSwitch(request, "approval");
+  if (required === null) return badRequest("Invalid form.");
   if (required === 1 && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await saveApproval(env, event.id, required);
   return backToEvent(event);
