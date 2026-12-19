@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type Browser, type Page } from "./test";
+import { expect, test, type Browser, type Page, type Route } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -183,4 +183,42 @@ test("the offline page keeps its styles", async ({ browser, page }) => {
   await expect(page.getByText("Your photos will upload when you’re back online and open the event again.")).toBeVisible();
   await expect(page.locator("main .home")).toHaveCSS("border-radius", "3px");
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((font) => font.family.includes("Albert") && font.status === "loaded"))).toBe(true);
+});
+
+test("a photo that starts uploading again while its sheet is open can't be removed or retried from it", async ({ browser, page }) => {
+  const path = await createEvent(browser, "Signal sheet");
+  let tries = 0;
+  let isSignalBack = false;
+  const held: Route[] = [];
+  await page.route("**/photos", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    tries++;
+    if (!isSignalBack) return route.abort();
+    held.push(route);
+  });
+  await page.clock.install();
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  for (let done = 1; done < TRIES_BEFORE_GIVING_UP; done++) {
+    await expect.poll(() => tries).toBe(done);
+    await expect(page.locator('.uploading[data-state="retrying"]')).toHaveCount(1);
+    await page.clock.fastForward(LONGEST_RETRY_MS);
+  }
+  await page.locator('.uploading[data-state="failed"] button.local').click();
+  await expect(page.locator("#unsent-remove")).toBeVisible();
+  await expect(page.locator("#unsent-retry")).toBeVisible();
+
+  isSignalBack = true;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(() => held.length).toBe(1);
+  await expect(page.locator("#unsent-remove")).toBeHidden();
+  await expect(page.locator("#unsent-retry")).toBeHidden();
+  await expect(page.locator("#unsent-reason")).toContainText("Not shared yet");
+
+  await held[0]!.continue();
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  await expect(page.locator("#upload-sheet")).toBeHidden();
+  await expect(page.locator(".uploading")).toHaveCount(0);
+  expect(tries).toBe(TRIES_BEFORE_GIVING_UP + 1);
 });

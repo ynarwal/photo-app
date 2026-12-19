@@ -48,6 +48,7 @@ jobs:
             --json number,headRefOid,isDraft,isCrossRepository \
             --jq '.[] | select(.isDraft == false and .isCrossRepository == false) | "\(.number)@\(.headRefOid)"')
           if [ -z "$prs" ]; then echo "No open pull request into main."; exit 0; fi
+          stuck=0
           for pr in $prs; do
             number=${pr%@*}
             head=${pr#*@}
@@ -61,5 +62,7 @@ jobs:
               continue
             fi
             echo "#$number passed all four checks on $head; merging."
-            gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$head"
+            gh pr merge "$number" --repo "$REPO" --squash --delete-branch --match-head-commit "$head" \
+              || { echo "::error::Could not merge #$number; trying the rest."; stuck=1; }
           done
+          exit "$stuck"
