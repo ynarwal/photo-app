@@ -35,7 +35,7 @@ describe("the landing page's demo of the AI photo check", () => {
     expect(html).toContain('<span class="paid-tag">Paid</span>');
     expect(html).toContain("<small>May show nudity</small>");
     expect(html).toMatch(/<div class="check-slide"><img [^>]+><svg class="statue" [^>]*preserveAspectRatio="xMidYMid meet"/);
-    expect(html).toContain("<noscript>One waits for you</noscript>");
+    expect(html).toContain("<noscript><span>One waits for you</span></noscript>");
     expect(html.match(/class="check-phone[^"]*" inert>/g)).toHaveLength(2);
     expect(html).toMatch(/data-nearby-script="\/assets\/photo-check-demo\.[0-9a-f]{16}\.js"/);
   });

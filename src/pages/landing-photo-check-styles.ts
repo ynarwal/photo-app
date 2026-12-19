@@ -1,9 +1,9 @@
 export const PHOTO_CHECK_CSS = `
-.landing .photo-check .tray { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg) var(--space-sm); padding: var(--space-md) 12px var(--space-lg); }
+.landing .photo-check .tray { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg) var(--space-sm); padding: var(--space-md) 16px var(--space-lg); }
 .landing .photo-check figure { display: flex; flex-direction: column; min-width: 0; margin: 0; }
-.landing .photo-check figcaption { display: grid; margin-bottom: 12px; color: var(--muted); font: 400 13px/1.5 var(--font); }
+.landing .photo-check figcaption { display: grid; margin-bottom: 12px; color: var(--muted); font: 400 13px/20px var(--font); }
 .landing .photo-check figcaption [hidden] { display: none; }
-.landing .photo-check figcaption b { color: var(--fg); font: 600 15px/1.25 var(--font); }
+.landing .photo-check figcaption b { color: var(--fg); font: 600 15px/20px var(--font); }
 .landing .photo-check .statue { display: block; width: 100%; height: 100%; }
 .landing .check-venue { grid-column: 1 / -1; grid-row: 1; }
 .landing .check-slide { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--photo-ground); box-shadow: var(--shadow-2); overflow: hidden; }
@@ -24,10 +24,10 @@ export const PHOTO_CHECK_CSS = `
 .landing .check-host .check-phone { display: grid; }
 .landing .check-host .check-phone > * { grid-area: 1 / 1; }
 .landing .check-host p { margin: 0; }
-.landing .check-host .check-title { font: 600 17px/1.25 var(--font); }
-.landing .check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; font: 600 15px/1.3 var(--font); }
+.landing .check-host .check-title { font: 600 17px/22px var(--font); }
+.landing .check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 12px 0; font: 600 15px/20px var(--font); }
 .landing .check-row .statue { flex: none; width: 56px; height: 56px; border-radius: var(--radius-button); }
-.landing .check-row small { display: block; color: var(--muted); font: 400 13px/1.5 var(--font); }
+.landing .check-row small { display: block; color: var(--muted); font: 400 13px/20px var(--font); }
 .landing .check-host button { width: 100%; margin: 0 0 8px; padding: 0; }
 .landing .check-done:focus { outline: none; }
 .landing .check-done p + p { margin-top: 8px; color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; }

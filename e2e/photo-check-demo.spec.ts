@@ -83,7 +83,9 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     const { section, statueOnScreen } = demo(page);
     await expect(section.getByText("May show nudity")).toBeVisible();
-    await expect(section.getByText("One waits for you")).toBeVisible();
+    const explanation = section.locator("noscript span");
+    await expect(explanation).toBeVisible();
+    await expect(explanation).toHaveText("One waits for you");
     await expect(section.getByText("Tap one to send it")).toBeHidden();
     await expect(statueOnScreen).toHaveCSS("opacity", "0");
     await expect(section.locator(".check-phone[inert]")).toHaveCount(2);

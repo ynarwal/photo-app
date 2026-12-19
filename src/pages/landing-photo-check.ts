@@ -13,7 +13,7 @@ export function photoCheckSection(sample: LandingSample): string {
 ${demoHeading({ name: "photo-check", title: PHOTO_CHECK.title, lede: PHOTO_CHECK.text, isPaid: PHOTO_CHECK.paid })}
 ${STATUE_SYMBOL}
 <div class="tray">
-<figure class="check-guest"><figcaption><b>${sender}’s phone</b><span><span data-needs-script hidden>Tap one to send it</span><noscript>One waits for you</noscript></span></figcaption>
+<figure class="check-guest"><figcaption><b>${sender}’s phone</b><span><span data-needs-script hidden>Tap one to send it</span><noscript><span>One waits for you</span></noscript></span></figcaption>
 <div class="device"><div class="check-phone check-send" inert>
 <button type="button" class="send-photo" aria-label="Send a photo from the party"><img src="${src}/thumb" alt="" loading="lazy"></button>
 <button type="button" class="send-statue" aria-label="Send a photo of a marble statue">${statue("cropped")}<small class="check-clock">${CLOCK_ICON}</small></button>
