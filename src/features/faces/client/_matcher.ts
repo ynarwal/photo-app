@@ -155,6 +155,11 @@ export function similarity(a: Float32Array, b: Float32Array): number {
   return a.reduce((sum, n, i) => sum + n * at(b, i), 0);
 }
 
+// A face in a photo scores as well as it matches the closest of the person's selfies.
+export function selfieScore(selfies: readonly Float32Array[], face: Float32Array): number {
+  return Math.max(-1, ...selfies.map((selfie) => similarity(selfie, face)));
+}
+
 export function needsBiggerCopy(faces: Face[]): boolean {
   return faces.some((face) => face.width < SMALL_FACE_WIDTH);
 }

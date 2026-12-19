@@ -2,7 +2,7 @@
 
 import type { InferenceSession } from "onnxruntime-web/wasm";
 import { DETECTOR_URL, RECOGNIZER_URL, RUNTIME_FOLDER, RUNTIME_URL } from "./_face-files";
-import { CROP_SIZE, cropTransform, detectorInput, needsBiggerCopy, readFaces, recognizerInput, scaleFace, similarity, toUnitLength, usableFaces, type Face, type ImageInput } from "./_matcher";
+import { CROP_SIZE, cropTransform, detectorInput, needsBiggerCopy, readFaces, recognizerInput, scaleFace, selfieScore, toUnitLength, usableFaces, type Face, type ImageInput } from "./_matcher";
 import { noTime, type StepTimes } from "./_tally";
 import type { CheckReply, CheckRequest, PhotoResult, SelfieResult } from "./dom/face-checker";
 
@@ -17,7 +17,7 @@ const cropCanvas = new OffscreenCanvas(CROP_SIZE, CROP_SIZE);
 type Models = { detect(input: ImageInput): Promise<(name: string) => Float32Array>; describe(input: ImageInput): Promise<Float32Array> };
 
 let models: Promise<Models> | null = null;
-let myFace: Float32Array | null = null;
+let myFaces: Float32Array[] = [];
 let times = noTime();
 
 async function timed<T>(step: keyof StepTimes, work: () => T | Promise<T>): Promise<T> {
@@ -105,8 +105,9 @@ async function readSelfie(file: Blob): Promise<SelfieResult> {
   try {
     const faces = await facesIn(bitmap, THUMB_LONG_SIDE);
     const [face] = faces;
-    myFace = face && faces.length === 1 ? await describeFace(bitmap, face) : null;
-    return { faces: faces.length, loadSeconds, face: myFace };
+    const mine = face && faces.length === 1 ? await describeFace(bitmap, face) : null;
+    myFaces = mine ? [mine] : [];
+    return { faces: faces.length, loadSeconds, face: mine };
   } finally {
     bitmap.close();
   }
@@ -121,13 +122,13 @@ async function fetchPhoto(url: string): Promise<{ bitmap: ImageBitmap; bytes: nu
   return { bitmap: await timed("openPhoto", () => createImageBitmap(blob, { imageOrientation: "from-image" })), bytes: blob.size };
 }
 
-async function bestScore(bitmap: ImageBitmap, faces: Face[], mine: Float32Array): Promise<number> {
+async function bestScore(bitmap: ImageBitmap, faces: Face[], mine: Float32Array[]): Promise<number> {
   let best = -1;
-  for (const face of faces) best = Math.max(best, similarity(mine, await describeFace(bitmap, face)));
+  for (const face of faces) best = Math.max(best, selfieScore(mine, await describeFace(bitmap, face)));
   return best;
 }
 
-async function scorePhoto(url: string, longSide: number, mine: Float32Array): Promise<Omit<PhotoResult, "times">> {
+async function scorePhoto(url: string, longSide: number, mine: Float32Array[]): Promise<Omit<PhotoResult, "times">> {
   const { bitmap, bytes } = await fetchPhoto(url);
   try {
     const all = await facesIn(bitmap, longSide);
@@ -141,11 +142,11 @@ async function scorePhoto(url: string, longSide: number, mine: Float32Array): Pr
 }
 
 async function checkPhoto(photoUrl: string): Promise<PhotoResult> {
-  if (!myFace) throw new Error("Take a selfie first.");
+  if (myFaces.length === 0) throw new Error("Take a selfie first.");
   times = noTime();
-  const thumb = await scorePhoto(`${photoUrl}/thumb`, THUMB_LONG_SIDE, myFace);
+  const thumb = await scorePhoto(`${photoUrl}/thumb`, THUMB_LONG_SIDE, myFaces);
   if (!thumb.usedBiggerCopy) return { ...thumb, times };
-  const bigger = await scorePhoto(`${photoUrl}/display`, BIGGER_COPY_LONG_SIDE, myFace);
+  const bigger = await scorePhoto(`${photoUrl}/display`, BIGGER_COPY_LONG_SIDE, myFaces);
   return { ...bigger, bytes: thumb.bytes + bigger.bytes, times };
 }
 
@@ -153,10 +154,10 @@ async function answer(request: CheckRequest): Promise<CheckReply> {
   const { id } = request;
   try {
     if (request.job === "selfie") return { id, job: "selfie", result: await readSelfie(request.file) };
-    if (request.job === "face") {
+    if (request.job === "faces") {
       await ready();
-      myFace = request.face;
-      return { id, job: "face" };
+      myFaces = request.faces;
+      return { id, job: "faces" };
     }
     return { id, job: "photo", result: await checkPhoto(request.photoUrl) };
   } catch (error) {

@@ -48,7 +48,7 @@ export function createCheckStore(eventId: number): CheckStore {
     },
     // Copies the lists, so a later change to them is only stored by the next save.
     save(check) {
-      const copy = { face: check.face, checked: [...check.checked], found: [...check.found] };
+      const copy = { faces: [...check.faces], checked: [...check.checked], found: [...check.found] };
       void run("readwrite", (store) => store.put(copy, KEY));
     },
     async forget() {
