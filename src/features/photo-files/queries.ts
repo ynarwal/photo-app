@@ -4,7 +4,6 @@ import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
-import { countGuest } from "../plans";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
@@ -195,7 +194,7 @@ export async function addUploader(env: Env, photoId: string, eventId: number, gu
   await env.DB.batch([uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)]);
 }
 
-export async function claimCopy(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null, isHost: boolean): Promise<void> {
-  const claim = [uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)];
-  await env.DB.batch(isHost ? claim : [...claim, countGuest(env, eventId, guestId)]);
+// Shows everyone a photo that was held because the guest who added it first was past the plan's limit.
+export async function releaseHeld(env: Env, photoId: string, eventId: number): Promise<void> {
+  await env.DB.prepare("UPDATE photos SET held = 0 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
 }

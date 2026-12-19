@@ -103,10 +103,12 @@ export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount 
         WHERE id = ?1 AND plan IN (${placeholders})`,
     ).bind(eventId, tier.plan, ...lowerPlans),
     env.DB.prepare(
-      `UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
-        AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
-        AND guest_id IN (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
-          AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)`,
+      `WITH fitting AS (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
+          AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
+        UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
+          AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
+          AND (guest_id IN (SELECT guest_id FROM fitting)
+            OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,
     ).bind(eventId, tier.plan, tier.guests),
   ]);
   return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
