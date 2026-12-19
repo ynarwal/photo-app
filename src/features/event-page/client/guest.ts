@@ -202,8 +202,9 @@ function showAlbum(id: string): void {
   const keptHash = location.hash.startsWith("#album-") ? "" : location.hash;
   const allPhotosUrl = location.pathname + location.search + keptHash;
   history.replaceState(history.state, "", activeAlbum ? "#album-" + activeAlbum : allPhotosUrl);
-  revealPressedTab();
   updateCount();
+  // After the count, which shows or hides the Select button beside the tabs.
+  revealPressedTab();
   showWaiting();
 }
 
