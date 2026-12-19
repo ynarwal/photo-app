@@ -1,4 +1,6 @@
+// Whole-pixel line heights keep the sections below on whole pixels, so their reference screenshots hold still.
 export const PHOTO_CHECK_CSS = `
+.landing main .photo-check h2 { line-height: round(1.04em, 1px); }
 .landing .photo-check .tray { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg) var(--space-sm); padding: var(--space-md) 16px var(--space-lg); }
 .landing .photo-check figure { display: flex; flex-direction: column; min-width: 0; margin: 0; }
 .landing .photo-check figcaption { display: grid; margin-bottom: 12px; color: var(--muted); font: 400 13px/20px var(--font); }
