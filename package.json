@@ -30,6 +30,7 @@
   "dependencies": {
     "heic-decode": "^2.1.0",
     "hono": "^5.0.0",
+    "onnxruntime-web": "1.31.1",
     "qrcode-generator": "^2.0.4"
   }
 }

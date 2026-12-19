@@ -5,11 +5,14 @@ import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import type { OpenEvent } from "../../core/queries";
 import { guestId } from "../../core/event";
 import { badRequest, notFound } from "../../core/html";
+import { renderPage } from "../../core/layout";
+import { FaceTestPage } from "./views";
 import { hasFacesEnabled, saveFaceOptin, saveFaces } from "./queries";
 
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${HOST_EVENT_BASE_PATH}/faces`, ownedEventGate(), (c) => setFaces(c.req.raw, c.env, c.var.event));
+routes.get(`${HOST_EVENT_BASE_PATH}/face-test`, ownedEventGate(), (c) => renderPage(FaceTestPage({ event: c.var.event })));
 routes.post(`${EVENT_BASE_PATH}/faces`, eventGate(), (c) => setGuestFaces(c.req.raw, c.env, c.var.event));
 
 async function setFaces(request: Request, env: Env, event: OwnedEvent): Promise<Response> {

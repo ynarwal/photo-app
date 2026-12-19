@@ -11,3 +11,6 @@ playwright-report/
 reports/
 .stryker-tmp/
 stryker.log
+
+# Copied from node_modules by scripts/build-client.ts.
+public/face/ort-*/

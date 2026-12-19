@@ -60,6 +60,7 @@ const COVERED_ROUTES = [
   "GET /host/events/:id{[0-9]+}/cards",
   "POST /host/events/:id{[0-9]+}/kit-line",
   "GET /host/events/:id{[0-9]+}/qr.svg",
+  "GET /host/events/:id{[0-9]+}/face-test",
   "POST /host/events/:id{[0-9]+}/revoke",
   "POST /host/events/:id{[0-9]+}/faces",
   "POST /host/events/:id{[0-9]+}/approval",
@@ -325,6 +326,7 @@ describe("security headers", () => {
       ["GET", `/host/events/${aId}`],
       ["GET", `/host/events/${aId}/cards`],
       ["GET", `/host/events/${aId}/qr.svg`],
+      ["GET", `/host/events/${aId}/face-test`],
       ["GET", "/nowhere"],
     ];
     let htmlCount = 0;
@@ -432,6 +434,7 @@ describe("host B", () => {
       ["GET", `/host/events/${aId}`],
       ["GET", `/host/events/${aId}/cards`],
       ["GET", `/host/events/${aId}/qr.svg`],
+      ["GET", `/host/events/${aId}/face-test`],
       ["GET", `/host/events/${aId}/cover-photos`],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],

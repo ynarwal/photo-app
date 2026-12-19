@@ -3,6 +3,7 @@
   "main": "src/index.ts",
   "build": { "command": "node scripts/build-client.ts" },
   "rules": [{ "type": "Data", "globs": ["**/*.woff2", "**/*.png"] }],
+  "assets": { "directory": "public" },
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "d1_databases": [

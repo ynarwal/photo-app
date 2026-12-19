@@ -1,6 +1,8 @@
 import { clientScriptUrl } from "../../core/client-scripts";
 import { raw } from "../../core/html";
-import { SheetHeader } from "../../core/layout";
+import { AppBar, HostMain } from "../../core/host-layout";
+import type { OwnedEvent } from "../../core/host-session";
+import { Layout, NOINDEX_TAG, SheetHeader } from "../../core/layout";
 import { CHEVRON_ICON, FACE_ICON } from "../../icons";
 
 export const FACES_CSS = `
@@ -57,5 +59,50 @@ export function OptinSwitch({ token, opted }: { token: string; opted: boolean })
       <p id="optin-status" role="status"></p>
       <script type="module" src={clientScriptUrl("faces")} />
     </>
+  );
+}
+
+const FACE_TEST_CSS = `
+#face-results { margin-top: var(--space-lg); }
+#face-numbers { display: grid; grid-template-columns: 1fr auto; gap: var(--space-xs) var(--space-md); margin: 0 0 var(--space-lg); }
+#face-numbers dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+#match-score { width: 100%; }
+.face-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; }
+.face-tile { position: relative; min-height: 0; padding: 0; overflow: hidden; aspect-ratio: 1; border: 4px solid transparent; border-radius: 0; background: var(--surface-2); }
+.face-tile[aria-pressed="true"] { border-color: var(--live); }
+.face-tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.face-tile span { position: absolute; left: 4px; bottom: 4px; padding: 0 6px; background: var(--photo-ground); color: var(--print-white); font-size: 12px; }
+`;
+
+export function FaceTestPage({ event }: { event: OwnedEvent }) {
+  return (
+    <Layout title={`Face test · ${event.name}`} head={raw(NOINDEX_TAG)} css={FACE_TEST_CSS} bodyClass="host">
+      <AppBar title="Face test" back={{ href: `/host/events/${event.id}`, label: event.name }} />
+      <HostMain>
+        <section id="face-test" data-event={event.id} data-token={event.share_token} data-worker={clientScriptUrl("face-worker")}>
+          <p>Take a selfie, and this phone looks for you in every photo of this event. Your selfie and the results stay on this phone. Guests can’t see this page.</p>
+          <button type="button" id="take-selfie">
+            Take a selfie
+          </button>
+          <input type="file" id="selfie" accept="image/*" capture="user" aria-label="Selfie" hidden />
+          <p id="face-status" role="status"></p>
+          <div id="face-results" hidden>
+            <dl id="face-numbers"></dl>
+            <label for="match-score">
+              Match score needed: <span id="match-score-value"></span>
+            </label>
+            <input type="range" id="match-score" min="0.2" max="0.7" step="0.01" autocomplete="off" />
+            <button type="button" id="copy-results" class="secondary">
+              Copy results
+            </button>
+            <h2>Found</h2>
+            <div id="face-found" class="face-grid"></div>
+            <h2>Not found, closest first</h2>
+            <div id="face-not-found" class="face-grid"></div>
+          </div>
+        </section>
+      </HostMain>
+      <script type="module" src={clientScriptUrl("face-test")} />
+    </Layout>
   );
 }
