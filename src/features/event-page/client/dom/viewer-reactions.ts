@@ -21,6 +21,7 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     const src = find(figureOf(current()!), "button.like");
     const dst = byId("like-full");
     dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed")!);
+    dst.toggleAttribute("data-saving", src.hasAttribute("data-saving"));
     const count = find(src, ".n").textContent!;
     find(dst, ".n").textContent = count;
     byId("like-label").textContent = count === "1" ? "Like" : "Likes";
@@ -87,6 +88,8 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     };
     showLike(!wasLiked, LIKE_FORMAT.format(Math.max(0, Number(oldCount.replace(/,/g, "")) + (wasLiked ? -1 : 1))));
     likesInFlight.add(id);
+    button.setAttribute("data-saving", "");
+    if (isCurrent(figure)) syncLike();
     try {
       const res = await fetch(`${photoUrl(id)}/like`, { method: wasLiked ? "DELETE" : "POST" });
       if (!res.ok) {
@@ -99,6 +102,8 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
       showLike(wasLiked, oldCount);
     } finally {
       likesInFlight.delete(id);
+      button.removeAttribute("data-saving");
+      if (isCurrent(figure)) syncLike();
     }
   }
 

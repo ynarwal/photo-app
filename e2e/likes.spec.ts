@@ -80,9 +80,11 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await like.click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(like.locator(".n")).toHaveText("1");
+  await expect(like).toHaveAttribute("data-saving", "");
   await like.click();
   await expect(like).toHaveAttribute("aria-pressed", "true");
   release();
+  await expect(like).not.toHaveAttribute("data-saving");
   await expect(like.locator(".n")).toHaveText("1");
   expect(requests).toBe(1);
 
@@ -97,6 +99,7 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await expect(like).toHaveAttribute("aria-pressed", "false");
   await expect(like.locator(".n")).toHaveText("0");
   fail();
+  await expect(like).not.toHaveAttribute("data-saving");
   await expect(like).toHaveAttribute("aria-pressed", "true");
   await expect(like.locator(".n")).toHaveText("1");
 });
