@@ -41,7 +41,7 @@ function CheckBadge() {
 const EAGER_TILES = 12;
 const HIGH_PRIORITY_TILES = 6;
 
-export function Tile({ event, photo, isHost, index }: { event: EventRow; photo: PhotoRow; isHost: boolean; index: number }) {
+export function Tile({ event, photo, isHost, hasLikes, index }: { event: EventRow; photo: PhotoRow; isHost: boolean; hasLikes: boolean; index: number }) {
   const loading = index < EAGER_TILES ? "eager" : "lazy";
   const fetchPriority = index < HIGH_PRIORITY_TILES ? "high" : undefined;
   return (
@@ -51,7 +51,7 @@ export function Tile({ event, photo, isHost, index }: { event: EventRow; photo: 
         <CheckBadge />
       </button>
       {photo.pending === 1 ? <PendingLabel /> : null}
-      <LikeButton liked={photo.liked === 1} count={photo.likes} name={photo.guest_name} />
+      {hasLikes ? <LikeButton liked={photo.liked === 1} count={photo.likes} name={photo.guest_name} /> : null}
       {isHost ? <StarButton starred={photo.starred === 1} /> : null}
     </figure>
   );

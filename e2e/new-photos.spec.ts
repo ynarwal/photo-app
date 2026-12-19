@@ -192,6 +192,40 @@ test("a photo uploaded after an empty first check still reaches the new photos b
   await expect(page.locator("#new-photos")).toHaveText("1 new photo", { timeout: 20000 });
 });
 
+for (const { when, checksFirst } of [
+  { when: "before the first check", checksFirst: 0 },
+  { when: "after a check that found nothing", checksFirst: 1 },
+]) {
+  test(`another guest's photo still shows as new when it arrives just before your own, ${when}`, async ({ browser, page }) => {
+    test.setTimeout(90_000);
+    const path = await createEvent(browser, `NewPhotosOwn${checksFirst}`);
+    const other = await browser.newPage();
+    await other.goto(path);
+    await joinAs(other, "Cleo");
+    await other.locator("#pick").setInputFiles({ name: "first.png", mimeType: "image/png", buffer: distinct(PNG) });
+    await expect(other.locator("#grid button.open")).toHaveCount(1);
+
+    await page.clock.install();
+    await page.goto(path);
+    await joinAs(page, "Alma");
+    await expect(page.locator("#grid button.open")).toHaveCount(1);
+    for (let check = 0; check < checksFirst; check++) {
+      const answered = page.waitForResponse((r) => r.url().includes("/slideshow/photos"), { timeout: 20_000 });
+      await page.clock.fastForward(CHECK_MS);
+      await answered;
+    }
+
+    await other.locator("#pick").setInputFiles({ name: "second.png", mimeType: "image/png", buffer: distinct(PNG) });
+    await expect(other.locator("#grid button.open")).toHaveCount(2);
+    await page.locator("#pick").setInputFiles({ name: "own.png", mimeType: "image/png", buffer: distinct(PNG) });
+    await expect(page.locator("#grid button.open")).toHaveCount(2);
+    await expect(page.locator(".uploading")).toHaveCount(0);
+
+    await page.clock.fastForward(CHECK_MS * 2);
+    await expect(page.locator("#new-photos")).toHaveText("1 new photo", { timeout: 20_000 });
+  });
+}
+
 test("a hidden tab shows the number of new photos in its title and resets when visible", async ({ browser, page }) => {
   test.setTimeout(90_000);
   const path = await createEvent(browser, "NewPhotosTitle");

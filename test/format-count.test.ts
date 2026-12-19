@@ -13,7 +13,7 @@ describe("formatCount", () => {
 
   it("shows 1,204 in a stats tile", () => {
     const stats = { guests: 3, photos: 1204, likes: 0, comments: 0, failedUploads: 0, medianFirstUploadMs: null, hours: new Array(24).fill(0), top: [] } as unknown as EventStats;
-    const out = String(StatsCard({ stats, justMe: false }));
+    const out = String(StatsCard({ stats, justMe: false, hasLikes: true, hasComments: true }));
     expect(out).toContain('<span id="stat-photos">1,204</span>');
   });
 });

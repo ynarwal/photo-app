@@ -1,3 +1,4 @@
+import type { Reactions } from "../../core/event";
 import { approvedVisibleSql } from "../../core/reveal";
 import type { BookPhoto } from "./chapters";
 
@@ -14,13 +15,14 @@ function toBookPhoto(row: unknown): BookPhoto {
 }
 
 // The photos this viewer could already open, oldest first.
-export async function loadBookPhotos(env: Env, eventId: number, viewer: BookViewer): Promise<BookPhoto[]> {
+export async function loadBookPhotos(env: Env, eventId: number, viewer: BookViewer, reactions: Reactions): Promise<BookPhoto[]> {
   const rows = await env.DB.prepare(
     `SELECT id, guest_name AS guest, taken_at, width, height, starred_at IS NOT NULL AS starred,
-      (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) AS likes, (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments
+      CASE WHEN ?4 = 1 THEN (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) ELSE 0 END AS likes,
+      CASE WHEN ?5 = 1 THEN (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) ELSE 0 END AS comments
     FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")} ORDER BY COALESCE(taken_at, created_at), rowid`,
   )
-    .bind(eventId, viewer.seesEveryone ? 1 : 0, viewer.guestId)
+    .bind(eventId, viewer.seesEveryone ? 1 : 0, viewer.guestId, reactions.likes ? 1 : 0, reactions.comments ? 1 : 0)
     .all();
   return rows.results.map(toBookPhoto);
 }

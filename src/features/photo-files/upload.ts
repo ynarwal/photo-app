@@ -4,8 +4,9 @@ import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
+import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { countUploader, emailHostAtLimits } from "../plans";
-import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
+import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -20,6 +21,10 @@ const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 const FORM_OVERHEAD_BYTES = 64 * 1024;
 const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
+
+function logFlagEmailFailure(error: unknown): void {
+  console.error(`flagged photo email failed: ${error instanceof Error ? error.message : "unknown error"}`);
+}
 
 function logLimitEmailFailure(error: unknown): void {
   console.error(`limit emails failed: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -59,17 +64,18 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
-  let albumId: number | null = null;
-  if (albumField) {
-    if (!checks.album) return badRequest("Unknown album.");
-    albumId = checks.album.id;
-  }
+  const isOtherEventsAlbum = checks.album !== undefined && checks.album.event_id !== event.id;
+  if (isOtherEventsAlbum) return badRequest("Unknown album.");
+  // The host may have removed the album since the guest opened the page. The photo still counts, without an album.
+  const albumId = checks.album?.id ?? null;
 
   const pending = event.approval_required === 1 && !isHost;
   const gid = existingGuestId ?? crypto.randomUUID();
   const counted = isHost ? null : await countUploader(env, event.id, gid);
   const visibility = counted?.visibility ?? "shown";
   if (counted?.canTripLimitEmail) ctx.waitUntil(emailHostAtLimits(env, event.id).catch(logLimitEmailFailure));
+  const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
+  const aiCheck = needsAiCheck ? checkPhoto(env, event.id, thumb) : Promise.resolve(null);
   const newId = crypto.randomUUID();
   const stored =
     checks.copy ??
@@ -84,18 +90,29 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
       albumId,
       pending,
       held: visibility === "held",
+      flag: aiCheck,
       contentHash,
       width,
       height,
       takenAt,
     }));
-  if (stored) await addUploader(env, stored.id, event.id, gid, albumId);
+  const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
+  const flag = stored ? null : await aiCheck;
+  if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? newId;
-  const isPending = stored ? stored.approved === 0 : pending;
+  // A held photo is checked again, because the host may have paid while its files were being stored.
+  const isShown = visibility === "shown" || (await countUploader(env, event.id, gid)).visibility === "shown";
+  const mayBeHeld = stored !== null || visibility === "held";
+  if (isShown && mayBeHeld) await releaseHeld(env, id, event.id);
+  const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? original.type;
-  const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
+  const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
+}
+
+function inAlbum(albumId: number | null): { album?: string } {
+  return albumId === null ? {} : { album: String(albumId) };
 }
 
 // Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
@@ -117,9 +134,11 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
 
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  await claimCopy(env, copy.id, event.id, gid, albumId, isHost);
+  const filedIn = await addUploader(env, copy.id, event.id, gid, albumId);
+  const isShown = isHost || (await countUploader(env, event.id, gid)).visibility === "shown";
+  if (isShown) await releaseHeld(env, copy.id, event.id);
   if (!isHost) emit("guestContributed", { eventId: event.id });
-  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
+  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;
 }

@@ -8,7 +8,7 @@
 - Before committing, run `npm run typecheck` and `npm test`. Both must pass.
 - Every change in behaviour comes with a test that would fail without it.
 - You may change any workflow in `.github/workflows/`, including the ones that judge pull requests (`guard.yml`, `ci.yml` and `reviewer.yml`). Never give a workflow the `production` environment or the Cloudflare secrets.
-- Don't add a paid service or anything with a running cost. The one exception is Stripe, for hosts paying for an event: it charges per payment, with no monthly fee.
+- Don't add a paid service or anything with a running cost. There are two exceptions. Stripe, for hosts paying for an event, charges per payment, with no monthly fee. Workers AI, for checking new photos on paid events whose host turned it on, costs about $1.50 per 10,000 photos.
 
 ## Reading and writing big files
 
@@ -22,7 +22,7 @@ Hand large writes to a subagent. That covers changes across several files, scrip
 
 ## Storage and tests
 
-The Worker has two bindings, typed in `src/env.d.ts`: `DB` is a D1 (SQLite) database and `PHOTOS` is an R2 bucket for photo files.
+The Worker has three bindings, typed in `src/env.d.ts`: `DB` is a D1 (SQLite) database, `PHOTOS` is an R2 bucket for photo files and `AI` is Workers AI, which has no local version. Tests never call the real model: unit tests pass in a fake `AI`, and the end-to-end server runs with `--local`.
 
 Schema changes are new numbered SQL files in `migrations/`, made with `npx wrangler d1 migrations create photo-app <name>`. Never edit a migration that is already on main. Deploys apply new migrations before the new code goes live, so a migration must work with the code that is running now.
 

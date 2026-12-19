@@ -64,9 +64,9 @@ const slidePrev = byId("slide-prev");
 const full = byId("full", HTMLImageElement);
 const grid = byId("grid");
 const deleteSheet = byId("delete-sheet", HTMLDialogElement);
-const commentsPanel = byId("comments-panel");
-const commentsScrim = byId("comments-scrim");
-const commentsBox = byId("comments");
+const commentsPanel = document.getElementById("comments-panel");
+const commentsScrim = document.getElementById("comments-scrim");
+const commentsBox = document.getElementById("comments");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const wide = matchMedia("(min-width: 900px)");
 
@@ -196,7 +196,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (viewer.open) centerStage();
   syncLike();
   syncStar();
-  commentsBox.replaceChildren();
+  commentsBox?.replaceChildren();
   showCommentCount(Number(figure.dataset.comments || 0));
   if (commentsOpen() || wide.matches) loadComments();
 }
@@ -425,8 +425,8 @@ viewer.addEventListener("close", () => {
   stopHiding();
   announceSoon("");
   resetZoom();
-  commentsPanel.classList.remove("open");
-  commentsScrim.hidden = true;
+  commentsPanel?.classList.remove("open");
+  if (commentsScrim) commentsScrim.hidden = true;
   if (focusAfterDelete) focusAfterDelete.focus({ preventScroll: true });
   else if (current) {
     bringTileIntoView(current);

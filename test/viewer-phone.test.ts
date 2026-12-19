@@ -3,7 +3,7 @@ import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 import { Viewer } from "../src/features/event-page/viewer";
 
 const actionsOf = (isHost: boolean) => {
-  const html = String(Viewer({ isHost }));
+  const html = String(Viewer({ isHost, reactions: { likes: true, comments: true } }));
   return html.match(/<(button|a)[^>]*class="pill[^"]*"[\s\S]*?<\/\1>/g)!;
 };
 

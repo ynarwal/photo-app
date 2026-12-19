@@ -15,6 +15,7 @@ import { setUpChallenges } from "./dom/challenges";
 import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
+import { viewToRestore } from "./_saved-view";
 import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
@@ -153,13 +154,17 @@ let activeAlbum = "";
 let gridAlbum = "";
 // Photos this page has shown, kept across tab switches so they never count as new.
 const seenIds = new Set<string>();
-// The newest photo the whole event's grid has shown, where new-photo checks start.
-let newestSeen = "";
+const ownUploads = new Set<string>();
 function rememberGrid(): void {
   for (const b of grid.querySelectorAll<HTMLElement>("button.open")) seenIds.add(b.dataset.id!);
-  const isWholeEventByNewest = gridAlbum === "" && SORT === "newest";
+}
+// The newest photo the server sent, where new-photo checks start. The guest's own upload would hide any just before it.
+let newestSeen = "";
+let hasSeenWholeEvent = false;
+function startChecksAtNewest(): void {
+  hasSeenWholeEvent ||= gridAlbum === "" && !MINE && BY === "" && unloaded === 0;
   const newest = grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id;
-  if (isWholeEventByNewest && newest) newestSeen = newest;
+  if (gridAlbum === "" && SORT === "newest" && newest) newestSeen = newest;
 }
 let uploadAlbum = "";
 function setUploadAlbum(id: string): void {
@@ -249,7 +254,8 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const view = fromServer(answer.html);
   rememberGrid();
   gridAlbum = album;
-  SORT = url.searchParams.get("sort") || "newest";
+  const newEnd = find(view, "#grid-end");
+  SORT = newEnd.dataset.sort || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
   history.replaceState(history.state, "", url);
@@ -257,7 +263,6 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
-  const newEnd = find(view, "#grid-end");
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
@@ -267,6 +272,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   }
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
+  startChecksAtNewest();
   renderDays();
   byId("chips").replaceWith(find(view, "#chips"));
   checkViewInputs(SORT, BY);
@@ -280,17 +286,14 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   return true;
 }
 
-const savedView: { sort?: string; by?: string } = JSON.parse(localStorage.getItem(VIEW_KEY) || "{}");
-const urlHasView = ["sort", "by", "mine"].some((k) => new URLSearchParams(location.search).has(k));
-const opensAlbum = location.hash.startsWith("#album");
-if (!urlHasView && !opensAlbum && (savedView.sort || savedView.by)) {
-  setView({ sort: savedView.sort === "newest" ? "" : (savedView.sort ?? ""), by: savedView.by ?? "" });
-}
+const savedView = viewToRestore(localStorage.getItem(VIEW_KEY), location);
+if (savedView) void setView(savedView);
 
 let serverLoaded = gridFigures().length;
 renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
+startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
 function syncByDelete(): void {
@@ -558,9 +561,9 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
   if (!res || !res.ok) return;
   rememberGrid();
-  const photos: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
-  const isWholeEventShown = gridAlbum === "" && unloaded === 0;
-  const taken = takeListing(checks, { photos, after, isFirstListing, seenIds, isWholeEventShown, by: BY });
+  const { photos, after: sentAfter } = (await res.json()) as { photos: WaitingPhoto[]; after: string };
+  const isWholeEventShown = hasSeenWholeEvent || (gridAlbum === "" && unloaded === 0);
+  const taken = takeListing(checks, { photos, after, isStartDeleted: sentAfter !== after, isFirstListing, seenIds, ownUploads, isWholeEventShown, by: BY });
   checks = taken.state;
   const fresh = taken.fresh;
   showWaiting();
@@ -678,6 +681,7 @@ document.addEventListener("photo-uploaded", (e) => {
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
+  ownUploads.add(id);
   offerDigest();
   offerHomeScreen();
 });
@@ -771,6 +775,6 @@ nameForm.addEventListener("submit", (e) => {
   next?.();
 });
 
-const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: photoPicker.startUpload });
+const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });
 
 setUpGridKeys(grid);

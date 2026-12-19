@@ -29,6 +29,14 @@ export async function coverPhotoIds(env: Env, eventId: number, limit: number, of
   return rows.map((row) => row.id);
 }
 
+export async function saveLikesEnabled(env: Env, eventId: number, enabled: number): Promise<void> {
+  await env.DB.prepare("UPDATE events SET likes_enabled = ? WHERE id = ?").bind(enabled, eventId).run();
+}
+
+export async function saveCommentsEnabled(env: Env, eventId: number, enabled: number): Promise<void> {
+  await env.DB.prepare("UPDATE events SET comments_enabled = ? WHERE id = ?").bind(enabled, eventId).run();
+}
+
 export async function saveJustMe(env: Env, eventId: number, justMe: number): Promise<void> {
   await env.DB.prepare("UPDATE events SET just_me = ? WHERE id = ?").bind(justMe, eventId).run();
 }
@@ -37,8 +45,14 @@ export async function saveApproval(env: Env, eventId: number, required: number):
   await env.DB.prepare("UPDATE events SET approval_required = ? WHERE id = ?").bind(required, eventId).run();
 }
 
+// Moving the event to a day still to come means the morning-after and recap emails for the old date went out too early,
+// so they are sent again after the new one.
 export async function saveDetails(env: Env, eventId: number, name: string, date: string): Promise<void> {
-  await env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ?").bind(name, date, eventId).run();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE digest_subscribers SET recap_sent_at = NULL WHERE event_id = ?1 AND (SELECT event_date FROM events WHERE id = ?1) IS NOT ?2 AND ?2 >= date('now')").bind(eventId, date),
+    env.DB.prepare("UPDATE events SET summary_sent_at = NULL WHERE id = ?1 AND event_date IS NOT ?2 AND ?2 >= date('now')").bind(eventId, date),
+    env.DB.prepare("UPDATE events SET name = ?, event_date = ? WHERE id = ?").bind(name, date, eventId),
+  ]);
 }
 
 export async function saveChecklist(env: Env, eventId: number, done: string): Promise<void> {

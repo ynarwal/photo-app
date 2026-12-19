@@ -2,14 +2,15 @@ import { closest, find } from "../../../../client/dom/find";
 
 type ChallengesHost = {
   selectAlbum(id: string): void;
-  startUpload(): void;
+  startUpload(album: string): void;
 };
 
 export function setUpChallenges({ selectAlbum, startUpload }: ChallengesHost): (album: string) => void {
   for (const button of document.querySelectorAll<HTMLElement>("#challenges .challenge")) {
     button.addEventListener("click", () => {
-      selectAlbum(button.dataset.album!);
-      startUpload();
+      const album = button.dataset.album!;
+      selectAlbum(album);
+      startUpload(album);
     });
   }
   function markChallengeDone(album: string): void {

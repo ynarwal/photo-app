@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true });
 const source = Object.values(SOURCE_FILES).join("\n");
 
-const ALLOWED_BINDINGS = ["DB", "PHOTOS", "RESEND_API_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "TEST_MIGRATIONS"];
+const ALLOWED_BINDINGS = ["DB", "PHOTOS", "AI", "RESEND_API_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "TEST_MIGRATIONS"];
 const ALLOWED_HOSTS = ["api.resend.com", "api.stripe.com"];
 const DESTRUCTIVE_SQL = /\b(DROP|DELETE|UPDATE|RENAME|REPLACE|TRUNCATE)\b/i;
 const MIGRATIONS_ALLOWED_TO_CHANGE_DATA = ["0004_event_expiry.sql"];

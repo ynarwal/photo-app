@@ -1,5 +1,5 @@
 import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
-import { SORTS, SORT_LABELS, type PageProps } from "./page";
+import { SORT_LABELS, nameHint, sortsFor, type PageProps } from "./page";
 import { SHARE_ORIGIN } from "../../core/html";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../core/zip";
 
@@ -91,7 +91,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         <form id="view" method="get">
           <fieldset class="needs-photos" hidden={!hasPhotos}>
             <legend>Sort photos</legend>
-            {SORTS.map((k) => (
+            {sortsFor(p.reactions).map((k) => (
               <Choice name="sort" value={k} checked={p.sort === k} label={SORT_LABELS[k]} />
             ))}
           </fieldset>
@@ -189,7 +189,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
               Cancel
             </button>
           </div>
-          <p class="hint">Your name shows next to your photos, likes and comments.</p>
+          <p class="hint">{nameHint(p.reactions)}</p>
           <p id="name-error" class="error" role="alert" hidden></p>
           <label>
             Your name <input type="text" id="name-input" name="name" maxlength={GUEST_NAME_MAX} required autocomplete="off" autocapitalize="words" enterkeyhint="done" autofocus />

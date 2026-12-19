@@ -1,10 +1,25 @@
 import type { Child } from "hono/jsx";
-import type { EventRow } from "../../core/event";
+import type { EventRow, Reactions } from "../../core/event";
 import type { EventPageParts } from "../../core/feature";
 
 export const SORTS = ["newest", "oldest", "liked"] as const;
 export type Sort = (typeof SORTS)[number];
 export const SORT_LABELS: Record<Sort, string> = { newest: "Newest", oldest: "Oldest", liked: "Most liked" };
+
+export function sortsFor(reactions: Reactions): Sort[] {
+  return SORTS.filter((sort) => sort !== "liked" || reactions.likes);
+}
+
+export function parseSort(value: string | null, reactions: Reactions): Sort {
+  return sortsFor(reactions).find((sort) => sort === value) ?? "newest";
+}
+
+export function nameHint({ likes, comments }: Reactions): string {
+  if (likes && comments) return "Your name shows next to your photos, likes and comments.";
+  if (likes) return "Your name shows next to your photos and likes.";
+  if (comments) return "Your name shows next to your photos and comments.";
+  return "Your name shows next to your photos.";
+}
 
 export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null };
 
@@ -41,6 +56,7 @@ export type PageProps = {
   eventDate: string;
   welcome: { note: string | null; signature: string | null; cover: string | null };
   viewOnly: boolean;
+  reactions: Reactions;
   shareable: boolean;
   hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;

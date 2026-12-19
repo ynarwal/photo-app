@@ -1,13 +1,38 @@
 import { raw, safeHtml } from "../../core/html";
 import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "../../icons";
 import { COMMENT_MAX } from "../photo-actions";
+import type { Reactions } from "../../core/event";
 
 const SYMBOL_ATTRS = safeHtml`viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"`;
 // The paths live once in the page's icon sprite; every tile and button just points at them.
 export const HEART = safeHtml`<svg ${SYMBOL_ATTRS}><use href="#icon-heart"/></svg>`;
 export const STAR = safeHtml`<svg ${SYMBOL_ATTRS}><use href="#icon-star"/></svg>`;
 
-export function Viewer({ isHost }: { isHost: boolean }) {
+function CommentsPanel() {
+  return (
+    <>
+      <div id="comments-scrim" hidden></div>
+      <section id="comments-panel" role="dialog" aria-label="Comments">
+        <div class="panel-head">
+          <h2>
+            Comments <span id="comment-count">0</span>
+          </h2>
+          <button type="button" id="comments-close" class="secondary" aria-label="Close comments">
+            {raw(CLOSE_ICON)}
+          </button>
+        </div>
+        <div id="comments"></div>
+        <form id="comment-form">
+          <input type="text" id="comment-input" autocomplete="off" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
+          <span id="comment-chars" hidden></span>
+          <button type="submit">Post</button>
+        </form>
+      </section>
+    </>
+  );
+}
+
+export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reactions }) {
   return (
     <dialog id="viewer" aria-label="Photo">
       <div class="col">
@@ -32,23 +57,7 @@ export function Viewer({ isHost }: { isHost: boolean }) {
         <button type="button" id="next" class="step" aria-label="Next photo">
           {raw(CHEVRON_ICON)}
         </button>
-        <div id="comments-scrim" hidden></div>
-        <section id="comments-panel" role="dialog" aria-label="Comments">
-          <div class="panel-head">
-            <h2>
-              Comments <span id="comment-count">0</span>
-            </h2>
-            <button type="button" id="comments-close" class="secondary" aria-label="Close comments">
-              {raw(CLOSE_ICON)}
-            </button>
-          </div>
-          <div id="comments"></div>
-          <form id="comment-form">
-            <input type="text" id="comment-input" autocomplete="off" enterkeyhint="send" maxlength={COMMENT_MAX} placeholder="Add a comment…" aria-label="Add a comment" required />
-            <span id="comment-chars" hidden></span>
-            <button type="submit">Post</button>
-          </form>
-        </section>
+        {reactions.comments ? <CommentsPanel /> : null}
         <p id="highlight-note" role="status"></p>
         <p id="photo-announce" role="status"></p>
         <div id="viewer-bar">
@@ -59,18 +68,22 @@ export function Viewer({ isHost }: { isHost: boolean }) {
               <span id="position"></span>
             </div>
             <div class="actions">
-              <button type="button" id="comments-btn" class="pill" aria-label="Comments">
-                {raw(COMMENT_ICON)}
-                <span class="label">Comment</span>
-                <span class="n" id="comments-btn-count">
-                  0
-                </span>
-              </button>
-              <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
-                {raw(HEART)}
-                <span class="label" id="like-label">Likes</span>
-                <span class="n">0</span>
-              </button>
+              {reactions.comments ? (
+                <button type="button" id="comments-btn" class="pill" aria-label="Comments">
+                  {raw(COMMENT_ICON)}
+                  <span class="label">Comment</span>
+                  <span class="n" id="comments-btn-count">
+                    0
+                  </span>
+                </button>
+              ) : null}
+              {reactions.likes ? (
+                <button type="button" id="like-full" class="pill like" aria-pressed="false" aria-label="Like">
+                  {raw(HEART)}
+                  <span class="label" id="like-label">Likes</span>
+                  <span class="n">0</span>
+                </button>
+              ) : null}
               {isHost ? (
                 <button type="button" id="star-full" class="pill star" aria-pressed="false" aria-label="Highlight">
                   {raw(STAR)}
@@ -137,15 +150,17 @@ export function Viewer({ isHost }: { isHost: boolean }) {
           <ul id="album-pick-list"></ul>
         </dialog>
       ) : null}
-      <dialog id="likers-sheet" class="sheet" aria-labelledby="likers-title">
-        <div class="sheet-header">
-          <h2 id="likers-title">Liked by</h2>
-          <button type="button" id="likers-close" class="sheet-close" aria-label="Close">
-            {raw(CLOSE_ICON)}
-          </button>
-        </div>
-        <ul id="likers"></ul>
-      </dialog>
+      {reactions.likes ? (
+        <dialog id="likers-sheet" class="sheet" aria-labelledby="likers-title">
+          <div class="sheet-header">
+            <h2 id="likers-title">Liked by</h2>
+            <button type="button" id="likers-close" class="sheet-close" aria-label="Close">
+              {raw(CLOSE_ICON)}
+            </button>
+          </div>
+          <ul id="likers"></ul>
+        </dialog>
+      ) : null}
     </dialog>
   );
 }
