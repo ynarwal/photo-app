@@ -47,7 +47,7 @@ Free events expire 90 days after creation and paid events a year after. The host
 
 ## Roadmap
 
-Version 1 and the first two roadmaps are built: zip download, likes, comments, albums, "photos I'm in", uploads that are never lost, photos that open everywhere, live updates, host stats, invite-only events, the rehearsal script, the recap email and zip links before expiry.
+Version 1 and the first two roadmaps are built: zip download, likes, comments, albums, uploads that are never lost, photos that open everywhere, live updates, host stats, invite-only events, the rehearsal script, the recap email and zip links before expiry.
 
 Paid apps in this space charge about $5 to $120 per event, and the best known is free only up to 10 guests. The goal is to be clearly better for guests and hosts at about half the price: the features guests actually use, with fewer steps than anyone else.
 
@@ -65,12 +65,13 @@ In this order:
 10. Duplicates don't pile up. When the same photo file is uploaded twice to an event, it's stored once and the guest sees it as uploaded.
 11. The morning after. The morning after the event date, the host gets an email saying how many photos came in from how many guests, with a link to the event and a link to download everything.
 12. A fair-use limit that real guests never meet. One guest can upload at most 500 photos an hour to an event. Past that, uploads are refused with a clear message, which keeps a script or a stuck phone from running up the bill.
+13. Photos I'm in. When the host has turned it on, a guest or the host can take a selfie and see only the photos they're in. The matching happens on their phone, and the selfie never leaves it. Don't start until the owner says the phone trial in `docs/face-search-spec.md` has passed.
 
 ## Out of scope
 
 Video. Public or discoverable events. Native mobile apps. Subscriptions.
 
-Face search from a selfie: it needs a paid face-matching service, and "photos I'm in" already covers it. Film filters, date stamps and shot limits: photos stay as they were taken. Upload by email or text message: it needs an outside mail or SMS service.
+Face matching on a server, or across events: "photos I'm in" runs on the guest's phone, one event at a time. Film filters, date stamps and shot limits: photos stay as they were taken. Upload by email or text message: it needs an outside mail or SMS service.
 
 For now: storing photos anywhere but our own storage, such as the host's Google Drive. Decide after the first real event.
 
