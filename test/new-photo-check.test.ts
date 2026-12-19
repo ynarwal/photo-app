@@ -4,7 +4,7 @@ import { checkAfter, dayDividers, type Listing, NO_CHECKS_YET, photosPerDay, sho
 const photo = (id: string, name = "Ana", album = "") => ({ id, name, album });
 
 function listing(overrides: Partial<Listing>): Listing {
-  return { photos: [], after: "p1", isFirstListing: false, seenIds: new Set(), isWholeEventShown: true, by: "", ...overrides };
+  return { photos: [], after: "p1", isStartDeleted: false, isFirstListing: false, seenIds: new Set(), ownUploads: new Set(), isWholeEventShown: true, by: "", ...overrides };
 }
 
 describe("checkAfter", () => {
@@ -49,6 +49,38 @@ describe("takeListing", () => {
     expect(takeListing(NO_CHECKS_YET, partly).fresh).toEqual([]);
     expect(takeListing(NO_CHECKS_YET, { ...partly, isWholeEventShown: true }).fresh).toEqual([photo("p1"), photo("p2")]);
     expect(takeListing(NO_CHECKS_YET, { ...partly, after: "p0" }).fresh).toEqual([photo("p1"), photo("p2")]);
+  });
+
+  describe("when the photo the check started from was deleted, so every photo came back", () => {
+    const everyPhoto = Array.from({ length: 300 }, (_, i) => photo(`p${i + 1}`));
+    const firstPage = new Set(everyPhoto.slice(-120).map((p) => p.id));
+    const partlyLoaded = listing({ after: "p301", isStartDeleted: true, seenIds: firstPage, isWholeEventShown: false });
+    const beforeDelete = takeListing(NO_CHECKS_YET, listing({ photos: [photo("p301")], after: "p300", isFirstListing: true, seenIds: firstPage, isWholeEventShown: false })).state;
+
+    it("doesn't count photos the grid hasn't loaded yet as new, and stops waiting for the deleted one", () => {
+      const { fresh, state } = takeListing(beforeDelete, { ...partlyLoaded, photos: everyPhoto });
+      expect(fresh).toEqual([]);
+      expect(state.waiting).toEqual([]);
+      expect(state.newestChecked).toBe("p300");
+    });
+
+    it("still finds a photo added since", () => {
+      const { fresh, state } = takeListing(beforeDelete, { ...partlyLoaded, photos: [...everyPhoto, photo("p302")] });
+      expect(fresh).toEqual([photo("p302")]);
+      expect(state.waiting).toEqual([photo("p302")]);
+    });
+
+    it("finds a photo added just before the guest's own upload", () => {
+      const own = photo("p303", "Cleo");
+      const photos = [...everyPhoto, photo("p302"), own];
+      const { fresh } = takeListing(beforeDelete, { ...partlyLoaded, photos, seenIds: new Set([...firstPage, own.id]), ownUploads: new Set([own.id]) });
+      expect(fresh).toEqual([photo("p302")]);
+    });
+
+    it("finds every unseen photo when the page has shown the whole event", () => {
+      const whole = listing({ photos: [photo("p1"), photo("p2"), photo("p3")], after: "p0", isStartDeleted: true, seenIds: new Set(["p1", "p3"]) });
+      expect(takeListing(NO_CHECKS_YET, whole).fresh).toEqual([photo("p2")]);
+    });
   });
 
   it("counts empty checks and resets the count when a photo arrives", () => {

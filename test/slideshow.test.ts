@@ -40,6 +40,16 @@ describe("slideshow photos after a given photo", () => {
     await env.DB.prepare("UPDATE photos SET approved = 0 WHERE id = ?").bind(all[2]).run();
     expect(await after(all[0]!)).toEqual([all[1]]);
   });
+
+  it("says where the list starts, or nothing when that photo is gone and every photo comes back", async () => {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    await addEvent(token, "Start");
+    await upload(token);
+    const [id] = await photoIds(token);
+    const startOf = async (after: string) => ((await (await exports.default.fetch(`${ORIGIN}/e/${token}/slideshow/photos?after=${after}`)).json()) as { after: string }).after;
+    expect(await startOf(id!)).toBe(id);
+    expect(await startOf("deleted")).toBe("");
+  });
 });
 
 describe("slideshow highlights", () => {

@@ -20,12 +20,12 @@ routes.get("/slideshow/photos", eventGate(), (c) => slideshowPhotos(c.req.raw, c
 async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Promise<Response> {
   const reveal = parseReveal(event);
   const viewer = { guestId: guestId(request, event.share_token), seesEveryone: await seesEveryone(request, env, event) };
-  // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list.
+  // `?after=<photo id>` lists only photos newer than that one; an unknown id gets the full list, and `after` comes back empty.
   const afterId = new URL(request.url).searchParams.get("after") ?? "";
   const anchor = await findAnchor(env, event.id, afterId);
   const photos = await loadFeed(env, event.id, viewer, anchor);
   // `reveal` is the event's setting, not the viewer's: the venue screen keeps the surprise even when a host is signed in.
-  const body = { ids: photos.map((r) => r.id), starred: photos.filter((r) => r.starred_at !== null).map((r) => r.id),photos: photos.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at, ...(r.taken_at !== null ? { taken: r.taken_at } : {}),...(r.width && r.height ? { w: r.width, h: r.height } : {}) })), reveal, revealed: isRevealed(reveal) };
+  const body = { after: anchor ? afterId : "", ids: photos.map((r) => r.id), starred: photos.filter((r) => r.starred_at !== null).map((r) => r.id),photos: photos.map((r) => ({ id: r.id, name: r.guest_name, album: r.album_id === null ? "" : String(r.album_id), at: r.created_at, ...(r.taken_at !== null ? { taken: r.taken_at } : {}),...(r.width && r.height ? { w: r.width, h: r.height } : {}) })), reveal, revealed: isRevealed(reveal) };
   const text = JSON.stringify(body);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   const etag = `"${[...new Uint8Array(digest).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("")}"`;

@@ -154,6 +154,7 @@ let activeAlbum = "";
 let gridAlbum = "";
 // Photos this page has shown, kept across tab switches so they never count as new.
 const seenIds = new Set<string>();
+const ownUploads = new Set<string>();
 function rememberGrid(): void {
   for (const b of grid.querySelectorAll<HTMLElement>("button.open")) seenIds.add(b.dataset.id!);
 }
@@ -560,9 +561,9 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   const res = await fetch(`/e/${TOKEN}/slideshow/photos${query}`).catch(() => null);
   if (!res || !res.ok) return;
   rememberGrid();
-  const photos: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
+  const { photos, after: sentAfter } = (await res.json()) as { photos: WaitingPhoto[]; after: string };
   const isWholeEventShown = hasSeenWholeEvent || (gridAlbum === "" && unloaded === 0);
-  const taken = takeListing(checks, { photos, after, isFirstListing, seenIds, isWholeEventShown, by: BY });
+  const taken = takeListing(checks, { photos, after, isStartDeleted: sentAfter !== after, isFirstListing, seenIds, ownUploads, isWholeEventShown, by: BY });
   checks = taken.state;
   const fresh = taken.fresh;
   showWaiting();
@@ -680,6 +681,7 @@ document.addEventListener("photo-uploaded", (e) => {
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
+  ownUploads.add(id);
   offerDigest();
   offerHomeScreen();
 });
