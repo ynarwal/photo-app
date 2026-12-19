@@ -208,6 +208,39 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   expect((await ana.request.get(thumb)).status()).toBe(200);
 });
 
+test("a photo the AI check flagged stays hidden from other guests until the host approves it", async ({ browser, page }) => {
+  const ana = await signedInHost(browser, `flag-ana-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Flagged ${RUN}`);
+  await page.goto(anaPath);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
+  const photoId = thumb.split("/").at(-2)!;
+  const urls = ["thumb", "display", "original"].map((kind) => thumb.replace(/thumb$/, kind));
+  runSql(`UPDATE photos SET approved = 0, flag = 'nudity' WHERE id = '${photoId}'`);
+
+  const ben = await (await browser.newContext()).newPage();
+  await ben.goto(anaPath);
+  await joinAs(ben, "Ben");
+  await expect(ben.locator("#grid figure")).toHaveCount(0);
+  for (const url of urls) expect((await ben.request.get(url)).status(), url).toBe(404);
+
+  await page.reload();
+  await expect(page.getByRole("img", { name: "Waiting for the host" })).toBeVisible();
+  await expect(page.getByText("May show nudity")).toHaveCount(0);
+
+  await ana.reload();
+  await expect(ana.getByText("May show nudity")).toBeVisible();
+  await expect(ana.getByRole("button", { name: "Approve all" })).toHaveCount(0);
+  await ana.locator(".pending-photo").getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(ana.getByRole("heading", { name: /To review/ })).toHaveCount(0);
+
+  await ben.reload();
+  await expect(ben.locator("#grid figure")).toHaveCount(1);
+  for (const url of urls) expect((await ben.request.get(url)).status(), url).toBe(200);
+});
+
 function downloadToken(eventId: string): string {
   const out = runSql(`SELECT download_token FROM events WHERE id = ${Number(eventId)}`);
   return JSON.parse(out.toString())[0].results[0].download_token;

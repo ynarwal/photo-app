@@ -1,0 +1,33 @@
+import { emailBody, sendEmail } from "../../core/email";
+import { SHARE_ORIGIN } from "../../core/html";
+import type { Flag } from "./check";
+import { claimFlagEmail, releaseFlagEmail } from "./queries";
+
+const REASONS: Record<Flag, string> = {
+  nudity: "The AI check thinks it may show nudity.",
+  violence: "The AI check thinks it may show violence.",
+  hate: "The AI check thinks it may show a hate symbol.",
+  unchecked: "The AI check couldn't look at it.",
+};
+
+// Emails the host that a photo waits for them, at most once an hour per event. A failed send gives the hour back.
+export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, now = Date.now()): Promise<void> {
+  const event = await claimFlagEmail(env, eventId, now);
+  if (!event) return;
+  const isSent = await sendEmail(env, "flagged-photo", {
+    to: event.hostEmail,
+    subject: `A photo at ${event.name} is waiting for you`,
+    ...emailBody({
+      preheader: REASONS[flag],
+      eventName: event.name,
+      wrapper: event.wrapper,
+      paragraphs: [
+        `A new photo at "${event.name}" is hidden until you approve it. ${REASONS[flag]}`,
+        "It can make mistakes, so have a look and approve or delete the photo. Other guests can't see it until you do.",
+        "More photos may be waiting by the time you look. We send this email at most once an hour.",
+      ],
+      button: { label: "Review photos", url: `${SHARE_ORIGIN}/host/events/${eventId}` },
+    }),
+  }).catch(() => false);
+  if (!isSent) await releaseFlagEmail(env, eventId, now);
+}

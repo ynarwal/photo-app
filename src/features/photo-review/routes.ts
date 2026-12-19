@@ -3,7 +3,7 @@ import type { AppEnv } from "../../core/feature";
 import { notFound } from "../../core/html";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { removePhoto } from "../photo-actions";
-import { approvePhotos, isPending, resolveReports } from "./queries";
+import { approveAll, approvePhoto, isPending, resolveReports } from "./queries";
 
 export const routes = new Hono<AppEnv>();
 
@@ -33,8 +33,12 @@ async function listedPhotos(request: Request): Promise<"all" | string[]> {
 
 async function reviewPhoto(request: Request, env: Env, event: OwnedEvent, target: string, action: string): Promise<Response> {
   if (action === "approve") {
-    const changes = await approvePhotos(env, event.id, target === "all" ? await listedPhotos(request) : [target]);
-    return changes === 0 && target !== "all" ? notFound() : backToEvent(event);
+    if (target === "all") {
+      await approveAll(env, event.id, await listedPhotos(request));
+      return backToEvent(event);
+    }
+    const changes = await approvePhoto(env, event.id, target);
+    return changes === 0 ? notFound() : backToEvent(event);
   }
   if (target === "all") return notFound();
   if (!(await isPending(env, event.id, target))) return notFound();

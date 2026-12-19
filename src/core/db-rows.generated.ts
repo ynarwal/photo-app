@@ -66,6 +66,8 @@ export type EventsRow = {
   past_limit_emailed_at: number | null;
   logo: string | null;
   tier_limit_emailed_plan: string | null;
+  flag_photos: number;
+  flag_emailed_at: number | null;
 };
 
 export type FaceOptinsRow = {
@@ -165,6 +167,7 @@ export type PhotosRow = {
   height: number | null;
   taken_at: number | null;
   held: number;
+  flag: string | null;
 };
 
 export type SessionsRow = {

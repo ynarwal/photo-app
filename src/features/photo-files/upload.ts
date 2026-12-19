@@ -4,6 +4,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
+import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { countUploader, emailHostAtLimits } from "../plans";
 import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
 
@@ -20,6 +21,10 @@ const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
 const FORM_OVERHEAD_BYTES = 64 * 1024;
 const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
+
+function logFlagEmailFailure(error: unknown): void {
+  console.error(`flagged photo email failed: ${error instanceof Error ? error.message : "unknown error"}`);
+}
 
 function logLimitEmailFailure(error: unknown): void {
   console.error(`limit emails failed: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -70,6 +75,8 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const counted = isHost ? null : await countUploader(env, event.id, gid);
   const visibility = counted?.visibility ?? "shown";
   if (counted?.canTripLimitEmail) ctx.waitUntil(emailHostAtLimits(env, event.id).catch(logLimitEmailFailure));
+  const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
+  const aiCheck = needsAiCheck ? checkPhoto(env, event.id, thumb) : Promise.resolve(null);
   const newId = crypto.randomUUID();
   const stored =
     checks.copy ??
@@ -84,14 +91,17 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
       albumId,
       pending,
       held: visibility === "held",
+      flag: aiCheck,
       contentHash,
       width,
       height,
       takenAt,
     }));
   if (stored) await addUploader(env, stored.id, event.id, gid, albumId);
+  const flag = stored ? null : await aiCheck;
+  if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? newId;
-  const isPending = stored ? stored.approved === 0 : pending;
+  const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? original.type;
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
