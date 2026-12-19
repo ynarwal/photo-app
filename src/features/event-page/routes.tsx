@@ -9,6 +9,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
+import { directStorage } from "../photo-files";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
@@ -82,7 +83,7 @@ type PageRequest = { event: OpenEvent; parts: EventPageParts[]; isHost: boolean;
 function eventPage(env: Env, request: PageRequest): Promise<Response> {
   const { event, parts } = request;
   const css = partsCss(parts);
-  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, eventBody(env, request));
+  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
 }
 
 async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
@@ -126,6 +127,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
+    sendsDirect: directStorage(env) !== null,
   };
   return <EventBody p={props} />;
 }

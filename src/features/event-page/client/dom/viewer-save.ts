@@ -1,3 +1,4 @@
+import { fetchOriginal } from "./fetch-original";
 import { byId } from "../../../../client/dom/find";
 
 export function setUpSave(current: () => HTMLElement | undefined): void {
@@ -7,9 +8,9 @@ export function setUpSave(current: () => HTMLElement | undefined): void {
   let startedFetch: { url: string; response: Promise<Response> } | null = null;
 
   // Safari drops the tap's permission for the share sheet if the original takes too long, so start early.
-  function fetchOriginal(url: string) {
+  function startFetch(url: string) {
     if (startedFetch?.url === url) return startedFetch.response;
-    const response = fetch(url);
+    const response = fetchOriginal(url);
     response.catch(() => {});
     startedFetch = { url, response };
     return response;
@@ -17,7 +18,7 @@ export function setUpSave(current: () => HTMLElement | undefined): void {
 
   downloadLink.addEventListener("pointerdown", () => {
     if (!canShareFiles || isSavingPhoto) return;
-    fetchOriginal(downloadLink.href);
+    startFetch(downloadLink.href);
   });
 
   downloadLink.addEventListener("click", async (e) => {
@@ -29,7 +30,7 @@ export function setUpSave(current: () => HTMLElement | undefined): void {
     downloadLink.classList.add("busy");
     const url = downloadLink.href;
     try {
-      const response = await fetchOriginal(url);
+      const response = await startFetch(url);
       if (!response.ok) throw new Error("fetch failed");
       const blob = await response.blob();
       const fallbackName = `${current()!.dataset.id!.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;

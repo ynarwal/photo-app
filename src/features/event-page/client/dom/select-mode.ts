@@ -1,6 +1,7 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { mapFewAtATime } from "../_few-at-a-time";
+import { fetchOriginal } from "./fetch-original";
 import { showToast } from "../../../../client/dom/toast";
 
 type SelectModeHost = {
@@ -139,7 +140,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     showProgress();
     try {
       const files = await mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
-        const response = await fetch(`/e/${TOKEN}/photos/${id}/original`);
+        const response = await fetchOriginal(`/e/${TOKEN}/photos/${id}/original`);
         if (!response.ok) throw new Error("fetch failed");
         const blob = await response.blob();
         readyFiles++;

@@ -6,7 +6,7 @@ import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { countUploader, emailHostAtLimits } from "../plans";
-import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks } from "./queries";
+import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -15,12 +15,12 @@ const PIXEL_MAX = 100_000;
 const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
 const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
 const UPLOAD_LIMIT = 500;
-const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
-const THUMB_MAX_BYTES = 2 * 1024 * 1024;
-const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
-const FORM_OVERHEAD_BYTES = 64 * 1024;
+export const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+export const THUMB_MAX_BYTES = 2 * 1024 * 1024;
+export const DISPLAY_MAX_BYTES = 5 * 1024 * 1024;
+export const FORM_OVERHEAD_BYTES = 64 * 1024;
 const UPLOAD_BODY_MAX_BYTES = PHOTO_MAX_BYTES + THUMB_MAX_BYTES + DISPLAY_MAX_BYTES + FORM_OVERHEAD_BYTES;
-const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
+export const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif"]);
 
 function logFlagEmailFailure(error: unknown): void {
   console.error(`flagged photo email failed: ${error instanceof Error ? error.message : "unknown error"}`);
@@ -30,14 +30,31 @@ function logLimitEmailFailure(error: unknown): void {
   console.error(`limit emails failed: ${error instanceof Error ? error.message : "unknown error"}`);
 }
 
-export async function uploadPhoto(request: Request, env: Env, ctx: Pick<ExecutionContext, "waitUntil">, event: OpenEvent): Promise<Response> {
-  const token = event.share_token;
+export type Sender = { isHost: boolean; name: string; existingGuestId: string | null };
+
+// The person adding a photo, or the response that turns them away.
+export async function parseSender(request: Request, env: Env, event: OpenEvent): Promise<Sender | Response> {
   const isHost = (await eventHost(request, env, event)) !== null;
   if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
+  return { isHost, name, existingGuestId: guestId(request, event.share_token) };
+}
 
-  const existingGuestId = guestId(request, token);
+export function refuseOverLimit(checks: UploadChecks): Response | null {
+  if (checks.recent.n < UPLOAD_LIMIT) return null;
+  return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
+}
+
+export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {
+  const isOtherEventsAlbum = checks.album !== undefined && checks.album.event_id !== event.id;
+  return isOtherEventsAlbum ? badRequest("Unknown album.") : null;
+}
+
+export async function uploadPhoto(request: Request, env: Env, ctx: Pick<ExecutionContext, "waitUntil">, event: OpenEvent): Promise<Response> {
+  const sender = await parseSender(request, env, event);
+  if (sender instanceof Response) return sender;
+
   const declaredBytes = Number(request.headers.get("content-length"));
   if (declaredBytes > UPLOAD_BODY_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
 
@@ -53,10 +70,11 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
 
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
   const contentHash = hashable ? await sha256Hex(original.stream()) : null;
-  const limitGuestId = isHost ? null : existingGuestId;
+  const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, albumField ? Number(albumField) : null, contentHash);
 
-  if (checks.recent.n >= UPLOAD_LIMIT) return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
+  const overLimit = refuseOverLimit(checks);
+  if (overLimit) return overLimit;
   if (!(original instanceof File) || !(thumb instanceof File)) return badRequest("Missing photo.");
   if (!IMAGE_TYPES.has(original.type) || thumb.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
   if (display && display.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
@@ -64,8 +82,27 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
-  const isOtherEventsAlbum = checks.album !== undefined && checks.album.event_id !== event.id;
-  if (isOtherEventsAlbum) return badRequest("Unknown album.");
+  const otherEventsAlbum = refuseOtherEventsAlbum(checks, event);
+  if (otherEventsAlbum) return otherEventsAlbum;
+
+  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, readThumb: async () => thumb };
+  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }));
+}
+
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt"> & { readThumb: () => Promise<Blob> };
+
+// Every photo goes through here, however its files reached R2: plan limits, the host's approval, the AI check and duplicates.
+export async function recordPhoto(
+  env: Env,
+  ctx: Pick<ExecutionContext, "waitUntil">,
+  event: OpenEvent,
+  { isHost, name, existingGuestId }: Sender,
+  upload: Upload,
+  checks: UploadChecks,
+  store: (photo: NewPhoto) => Promise<PhotoCopy | null>,
+): Promise<Response> {
+  const token = event.share_token;
+  const { readThumb, ...details } = upload;
   // The host may have removed the album since the guest opened the page. The photo still counts, without an album.
   const albumId = checks.album?.id ?? null;
 
@@ -75,37 +112,29 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const visibility = counted?.visibility ?? "shown";
   if (counted?.canTripLimitEmail) ctx.waitUntil(emailHostAtLimits(env, event.id).catch(logLimitEmailFailure));
   const needsAiCheck = event.flag_photos === 1 && !isHost && !pending && !checks.copy;
-  const aiCheck = needsAiCheck ? checkPhoto(env, event.id, thumb) : Promise.resolve(null);
-  const newId = crypto.randomUUID();
+  const aiCheck = needsAiCheck ? readThumb().then((thumb) => checkPhoto(env, event.id, thumb)) : Promise.resolve(null);
   const stored =
     checks.copy ??
-    (await storeNewPhoto(env, {
-      id: newId,
+    (await store({
+      ...details,
       eventId: event.id,
       guestName: name,
       guestId: gid,
-      original,
-      thumb,
-      display,
       albumId,
       pending,
       held: visibility === "held",
       flag: aiCheck,
-      contentHash,
-      width,
-      height,
-      takenAt,
     }));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
-  const id = stored?.id ?? newId;
+  const id = stored?.id ?? upload.id;
   // A held photo is checked again, because the host may have paid while its files were being stored.
   const isShown = visibility === "shown" || (await countUploader(env, event.id, gid)).visibility === "shown";
   const mayBeHeld = stored !== null || visibility === "held";
   if (isShown && mayBeHeld) await releaseHeld(env, id, event.id);
   const isPending = stored ? stored.approved === 0 : pending || flag !== null;
-  const contentType = stored?.content_type ?? original.type;
+  const contentType = stored?.content_type ?? upload.contentType;
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
@@ -118,10 +147,9 @@ function inAlbum(albumId: number | null): { album?: string } {
 // Lets the page skip sending a file the event already has: the guest becomes an uploader of the stored copy.
 export async function claimKnownPhoto(request: Request, env: Env, event: OpenEvent, emit: Emit): Promise<Response> {
   const token = event.share_token;
-  const isHost = (await eventHost(request, env, event)) !== null;
-  if (event.just_me === 1 && !isHost) return badRequest("Only the host can add photos to this event.", 403);
-  const name = await actingName(request, env, event);
-  if (!name) return badRequest("Enter your name first.", 403);
+  const sender = await parseSender(request, env, event);
+  if (sender instanceof Response) return sender;
+  const { isHost, existingGuestId } = sender;
 
   const data: unknown = await request.json().catch(() => null);
   const hash = data && typeof data === "object" && "hash" in data ? data.hash : null;
@@ -132,7 +160,6 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   const copy = await findCopy(env, event.id, hash);
   if (!copy) return Response.json({ known: false });
 
-  const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
   const filedIn = await addUploader(env, copy.id, event.id, gid, albumId);
   const isShown = isHost || (await countUploader(env, event.id, gid)).visibility === "shown";
@@ -158,7 +185,7 @@ export function takenAtMillis(value: unknown, now: number): number | null {
   return isInRange ? millis : null;
 }
 
-async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
+export async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
   const stream = new crypto.DigestStream("SHA-256");
   await data.pipeTo(stream);
   const digest = await stream.digest;
