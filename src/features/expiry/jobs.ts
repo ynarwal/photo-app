@@ -126,16 +126,16 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
 export async function runHostSummaries(env: Env, now = Date.now()): Promise<void> {
   const failed = await eachItem("host summaries", await dueSummaries(env, now), async (event) => {
     const zip = await downloadLink(env, event.id);
-    const guests = `${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
+    const fromGuests = event.guests === 0 ? "" : ` from ${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
     const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
     const sent = await sendEmail(env, "host-summary", {
       to: event.host_email,
-      subject: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
+      subject: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
       ...emailBody({
-        preheader: `${photoCount(event.photos)} from ${guests} at ${event.name}`,
+        preheader: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
         eventName: event.name,
         wrapper: event.wrapper,
-        paragraphs: [`${photoCount(event.photos)} came in from ${guests} at "${event.name}".`, ...(event.waiting > 0 ? [waiting.trim()] : [])],
+        paragraphs: [`${photoCount(event.photos)} came in${fromGuests} at "${event.name}".`, ...(event.waiting > 0 ? [waiting.trim()] : [])],
         button: { label: "See the event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
         secondary: { intro: "Or download every photo:", label: "Download a zip", url: zip },
       }),
