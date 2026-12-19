@@ -1,7 +1,8 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, storeName } from "../src/features/faces/client/_photos-im-in";
+import { addSelfie, canAddSelfie, isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, storeName } from "../src/features/faces/client/_photos-im-in";
+import { selfieScore, toUnitLength } from "../src/features/faces/client/_matcher";
 
 const ORIGIN = "https://example.com";
 const GID = "33333333-3333-3333-3333-333333333333";
@@ -71,12 +72,46 @@ describe("what the phone keeps between visits", () => {
   });
 
   it("reads back what it saved, and nothing else", () => {
-    expect(parseSaved({ face, checked: ["a"], found: [] })).toEqual({ face, checked: ["a"], found: [] });
+    expect(parseSaved({ face, checked: ["a"], found: [] })).toEqual({ faces: [face], checked: ["a"], found: [] });
     expect(parseSaved(undefined)).toBeNull();
     expect(parseSaved({ face: [0.6, 0.8], checked: [], found: [] })).toBeNull();
     expect(parseSaved({ face: new Float32Array(0), checked: [], found: [] })).toBeNull();
     expect(parseSaved({ face, checked: [1], found: [] })).toBeNull();
     expect(parseSaved({ face, checked: [] })).toBeNull();
+  });
+
+  it("reads back one or two selfies' faces, and no more", () => {
+    const glasses = new Float32Array([0.8, 0.6]);
+    expect(parseSaved({ faces: [face, glasses], checked: [], found: [] })).toEqual({ faces: [face, glasses], checked: [], found: [] });
+    expect(parseSaved({ faces: [face], checked: [], found: [] })).toEqual({ faces: [face], checked: [], found: [] });
+    expect(parseSaved({ faces: [], checked: [], found: [] })).toBeNull();
+    expect(parseSaved({ faces: [face, glasses, face], checked: [], found: [] })).toBeNull();
+    expect(parseSaved({ faces: [face, [0.8, 0.6]], checked: [], found: [] })).toBeNull();
+  });
+});
+
+describe("a second selfie", () => {
+  const plain = toUnitLength(new Float32Array([1, 0, 0]));
+  const glasses = toUnitLength(new Float32Array([0, 1, 0]));
+
+  it("finds a face that matches only the second selfie, and not one that matches neither", () => {
+    const inGlasses = toUnitLength(new Float32Array([0.1, 1, 0]));
+    const someoneElse = toUnitLength(new Float32Array([0, 0, 1]));
+    expect(isFound(selfieScore([plain], inGlasses))).toBe(false);
+    expect(isFound(selfieScore([plain, glasses], inGlasses))).toBe(true);
+    expect(isFound(selfieScore([plain, glasses], someoneElse))).toBe(false);
+    expect(selfieScore([plain, glasses], plain)).toBeCloseTo(1);
+  });
+
+  it("keeps the photos found and checks again only the ones not found yet", () => {
+    const check = addSelfie({ faces: [plain], checked: ["d", "c", "b"], found: ["c"] }, glasses);
+    expect(check).toEqual({ faces: [plain, glasses], checked: ["c"], found: ["c"] });
+    expect(resumeCheck(check, ["e", "d", "c", "b", "a"])).toEqual({ checked: ["c"], found: ["c"], toCheck: ["e", "d", "b", "a"] });
+  });
+
+  it("is allowed once, so there are two selfies at most", () => {
+    expect(canAddSelfie({ faces: [plain] })).toBe(true);
+    expect(canAddSelfie({ faces: [plain, glasses] })).toBe(false);
   });
 });
 
@@ -115,6 +150,15 @@ describe("the Photos I'm in tab on the event page", () => {
     expect(html).toContain('capture="user"');
     expect(html).toMatch(/<script type="module" src="\/assets\/photos-im-in\.[0-9a-f]+\.js"><\/script>/);
     expect(html).toMatch(/data-worker="\/assets\/face-worker\.[0-9a-f]+\.js"/);
+  });
+
+  it("offers a second selfie for people who wear glasses some of the time, hidden until there is a first", async () => {
+    const token = "9".repeat(32);
+    await makeEvent(token, true);
+    const html = await page(token);
+    expect(html).toContain('<div id="found-more" hidden>');
+    expect(html).toContain("Wear glasses some of the time?");
+    expect(html).toMatch(/<button type="button" id="found-add" class="secondary">\s*Add another selfie\s*<\/button>/);
   });
 
   it("waits until the guest has given their name, like the opt-in switch", async () => {

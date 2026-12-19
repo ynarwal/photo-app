@@ -5,17 +5,17 @@ import type { StepTimes } from "../_tally";
 // face is the selfie's numbers when it holds exactly one face.
 export type SelfieResult = { faces: number; loadSeconds: number; face: Float32Array | null };
 export type PhotoResult = { score: number; faces: number; bytes: number; usedBiggerCopy: boolean; times: StepTimes };
-export type CheckRequest = { id: number; job: "selfie"; file: Blob } | { id: number; job: "face"; face: Float32Array } | { id: number; job: "photo"; photoUrl: string };
+export type CheckRequest = { id: number; job: "selfie"; file: Blob } | { id: number; job: "faces"; faces: Float32Array[] } | { id: number; job: "photo"; photoUrl: string };
 export type CheckReply =
   | { id: number; job: "selfie"; result: SelfieResult }
-  | { id: number; job: "face" }
+  | { id: number; job: "faces" }
   | { id: number; job: "photo"; result: PhotoResult }
   | { id: number; job: "failed"; message: string };
 
 // The worker died, and the face it held went with it.
 export class CheckerStopped extends Error {}
 
-export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; useFace(face: Float32Array): Promise<void>; checkPhoto(photoUrl: string): Promise<PhotoResult>; stop(): void };
+export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; useFaces(faces: Float32Array[]): Promise<void>; checkPhoto(photoUrl: string): Promise<PhotoResult>; stop(): void };
 
 // The worker, and so the face models, start with the first selfie.
 export function createFaceChecker(workerUrl: string): FaceChecker {
@@ -57,10 +57,10 @@ export function createFaceChecker(workerUrl: string): FaceChecker {
       if (reply.job !== "selfie") throw new Error("The face worker answered the wrong question.");
       return reply.result;
     },
-    // Loads the models and hands over face numbers saved earlier, instead of a selfie.
-    async useFace(face) {
-      const reply = await send({ id: nextId++, job: "face", face });
-      if (reply.job !== "face") throw new Error("The face worker answered the wrong question.");
+    // Loads the models and hands over the face numbers of every selfie, in place of the one read last.
+    async useFaces(faces) {
+      const reply = await send({ id: nextId++, job: "faces", faces });
+      if (reply.job !== "faces") throw new Error("The face worker answered the wrong question.");
     },
     async checkPhoto(photoUrl) {
       const reply = await send({ id: nextId++, job: "photo", photoUrl });

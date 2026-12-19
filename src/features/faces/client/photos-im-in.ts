@@ -3,21 +3,19 @@
 
 import { byId } from "../../../client/dom/find";
 import { shareWork, type Helper } from "./_share-work";
-import { isFound, placeBefore, progressText, resumeCheck, selfieProblem, type SavedCheck } from "./_photos-im-in";
+import { addSelfie, canAddSelfie, isFound, placeBefore, progressText, resumeCheck, selfieProblem, type SavedCheck } from "./_photos-im-in";
 import { createCheckStore } from "./dom/check-store";
 import { CheckerStopped, createFaceChecker, type FaceChecker } from "./dom/face-checker";
 import { tileFor, tilesFor, visiblePhotoIds } from "./dom/event-photos";
-
-const HASH = "#found";
+import { isTabOpen, openTab, tab } from "./dom/found-tab";
 
 const section = byId("found");
-const tab = byId("found-tab", HTMLButtonElement);
-const tabsNav = byId("tabs");
 const start = byId("found-start");
 const results = byId("found-results");
 const progress = byId("found-progress");
 const grid = byId("found-grid");
 const none = byId("found-none");
+const more = byId("found-more");
 const sheet = byId("selfie-sheet", HTMLDialogElement);
 const sheetStatus = byId("selfie-status");
 const takeSelfie = byId("selfie-take", HTMLButtonElement);
@@ -33,24 +31,11 @@ let checkers: FaceChecker[] = [];
 let optinSaved: Promise<boolean> | null = null;
 // What this phone has for this event, or null before a selfie.
 let kept: SavedCheck | null = null;
+// Whether the open sheet adds a second selfie rather than starting again.
+let adding = false;
 
-function isOpen(): boolean {
-  return document.body.classList.contains("found-open");
-}
-
-function openTab(): void {
-  document.body.classList.add("found-open");
-  for (const other of tabsNav.querySelectorAll(".tab")) other.setAttribute("aria-pressed", String(other === tab));
-  history.replaceState(null, "", `${location.pathname}${location.search}${HASH}`);
-}
-
-function closeTab(): void {
-  document.body.classList.remove("found-open");
-  tab.setAttribute("aria-pressed", "false");
-  if (location.hash === HASH) history.replaceState(null, "", location.pathname + location.search);
-}
-
-function openSheet(): void {
+function openSheet(toAdd: boolean): void {
+  adding = toAdd;
   sheetStatus.textContent = "";
   takeSelfie.disabled = false;
   sheet.showModal();
@@ -74,6 +59,7 @@ function stopCheck(): void {
 function emptyTab(): void {
   stopCheck();
   kept = null;
+  more.hidden = true;
   void store.forget();
   grid.replaceChildren();
   progress.textContent = "";
@@ -90,6 +76,7 @@ function showResults(): void {
 
 function keep(check: SavedCheck): void {
   kept = check;
+  more.hidden = !canAddSelfie(check);
   store.save(check);
 }
 
@@ -124,7 +111,7 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
   const { checked, found, toCheck } = resumeCheck(check, ids);
   const done = new Set(checked);
   const matched = new Set(found);
-  const save = () => keep({ face: check.face, checked: [...done], found: ids.filter((id) => matched.has(id)) });
+  const save = () => keep({ faces: check.faces, checked: [...done], found: ids.filter((id) => matched.has(id)) });
   save();
   for (const id of shownIds()) {
     if (!matched.has(id)) grid.querySelector(`button.open[data-id="${id}"]`)?.closest("figure")?.remove();
@@ -154,7 +141,7 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
     }
     save();
   };
-  const secondReady = () => firstReady.then(() => second.useFace(check.face));
+  const secondReady = () => firstReady.then(() => second.useFaces(check.faces));
   await shareWork(toCheck, [helper(run, first, () => firstReady, onScore), helper(run, second, secondReady, onScore)]);
   await Promise.all(tiles);
   if (run !== current) return;
@@ -174,15 +161,14 @@ async function runCheck(run: number, check: SavedCheck, firstReady: Promise<unkn
 }
 
 // Shows the photos found before straight away, then checks only the ones not checked yet.
-async function carryOn(check: SavedCheck): Promise<void> {
+async function carryOn(check: SavedCheck, first = createFaceChecker(worker)): Promise<void> {
   const isRunning = running === current;
   if (isRunning) return;
   stopCheck();
   const run = current;
   running = run;
-  const first = createFaceChecker(worker);
   checkers = [first, createFaceChecker(worker)];
-  const firstReady = first.useFace(check.face);
+  const firstReady = first.useFaces(check.faces);
   firstReady.catch(() => {});
   showResults();
   progress.textContent = "Looking for new photos…";
@@ -208,6 +194,7 @@ async function restore(): Promise<void> {
     return;
   }
   kept = await store.read();
+  more.hidden = kept === null || !canAddSelfie(kept);
 }
 
 async function useSelfie(file: File): Promise<void> {
@@ -227,9 +214,18 @@ async function useSelfie(file: File): Promise<void> {
     sheetStatus.textContent = problem ?? selfieProblem(0);
     return;
   }
+  const isSecond = adding && kept !== null && canAddSelfie(kept);
+  if (isSecond && kept) {
+    const check = addSelfie(kept, face);
+    stopCheck();
+    keep(check);
+    sheet.close();
+    await carryOn(check, first);
+    return;
+  }
   stopCheck();
   checkers = fresh;
-  const check: SavedCheck = { face, checked: [], found: [] };
+  const check: SavedCheck = { faces: [face], checked: [], found: [] };
   keep(check);
   grid.replaceChildren();
   progress.textContent = "Finding this event’s photos…";
@@ -244,17 +240,11 @@ tab.addEventListener("click", async () => {
   openTab();
   await restored;
   if (kept) await resumeKept();
-  else if (results.hidden) openSheet();
+  else if (results.hidden) openSheet(false);
 });
-tabsNav.addEventListener("click", (e) => {
-  const isOtherTab = e.target instanceof Element && e.target.closest(".tab:not(#found-tab)") !== null;
-  if (isOtherTab) closeTab();
-});
-document.getElementById("pick")?.addEventListener("change", () => {
-  if (isOpen()) tabsNav.querySelector<HTMLButtonElement>('.tab[data-album=""]')?.click();
-});
-byId("found-begin", HTMLButtonElement).addEventListener("click", openSheet);
-byId("found-again", HTMLButtonElement).addEventListener("click", openSheet);
+byId("found-begin", HTMLButtonElement).addEventListener("click", () => openSheet(false));
+byId("found-again", HTMLButtonElement).addEventListener("click", () => openSheet(false));
+byId("found-add", HTMLButtonElement).addEventListener("click", () => openSheet(true));
 byId("found-off", HTMLButtonElement).addEventListener("click", () => {
   emptyTab();
   saveOptin(false);
@@ -288,7 +278,7 @@ selfieInput.addEventListener("change", async () => {
     takeSelfie.disabled = false;
   }
 });
-if (isOpen()) addEventListener("DOMContentLoaded", openTab);
+if (isTabOpen()) addEventListener("DOMContentLoaded", openTab);
 void restored.then(() => {
-  if (isOpen()) void resumeKept();
+  if (isTabOpen()) void resumeKept();
 });

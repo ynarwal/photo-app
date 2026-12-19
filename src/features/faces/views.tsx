@@ -70,6 +70,9 @@ body.found-open :is(#roll, #empty, #empty-mine, #chips, #highlights-note, #new-p
 #found p { max-width: 36rem; margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }
 #found #found-progress { color: var(--fg); font-variant-numeric: tabular-nums; }
 #found #found-progress:empty { display: none; }
+#found-more { margin-top: var(--space-lg); }
+#found-more p { margin-bottom: var(--space-sm); }
+#found-more button { width: auto; margin: 0; }
 #found .found-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
 #found .found-actions button { width: auto; margin: 0; }
 #found-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 calc(-1 * var(--space-md)); }
@@ -117,6 +120,12 @@ export function FacesSection({ token, eventId, opted }: { token: string; eventId
           <p id="found-none" hidden>
             None of the photos look like you.
           </p>
+          <div id="found-more" hidden>
+            <p>Wear glasses some of the time? Add a second selfie, with or without them, so both looks are found.</p>
+            <button type="button" id="found-add" class="secondary">
+              Add another selfie
+            </button>
+          </div>
           <div class="found-actions">
             <button type="button" id="found-again" class="secondary">
               Take a new selfie

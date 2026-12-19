@@ -18,8 +18,22 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
-// What this phone keeps for one event: the guest's own face numbers, the photos checked and the ones that matched. Never the selfie, never anyone else's face.
-export type SavedCheck = { face: Float32Array; checked: string[]; found: string[] };
+// What this phone keeps for one event: the face numbers of the guest's selfies, the photos checked and the ones that matched. Never the selfie, never anyone else's face.
+export type SavedCheck = { faces: Float32Array[]; checked: string[]; found: string[] };
+
+// A second selfie covers a second look, such as with glasses and without.
+export const MOST_SELFIES = 2;
+
+export function canAddSelfie(check: Pick<SavedCheck, "faces">): boolean {
+  return check.faces.length < MOST_SELFIES;
+}
+
+// Photos found already stay found. Every other photo is checked again, now against both selfies.
+export function addSelfie(check: SavedCheck, face: Float32Array): SavedCheck {
+  const checked = new Set(check.checked);
+  const found = check.found.filter((id) => checked.has(id));
+  return { faces: [...check.faces, face], checked: found, found };
+}
 
 export const STORE_PREFIX = "photos-im-in-";
 
@@ -28,15 +42,28 @@ export function storeName(eventId: number): string {
   return `${STORE_PREFIX}${eventId}`;
 }
 
+function isFace(face: unknown): face is Float32Array {
+  return face instanceof Float32Array && face.length > 0;
+}
+
+// One face, as phones saved it before a second selfie, or a list of one or two.
+function readFaces(value: object): Float32Array[] | null {
+  if ("face" in value) return isFace(value.face) ? [value.face] : null;
+  if (!("faces" in value)) return null;
+  const { faces } = value;
+  const isFaceList = Array.isArray(faces) && faces.length > 0 && faces.length <= MOST_SELFIES && faces.every(isFace);
+  return isFaceList ? faces : null;
+}
+
 // Null when nothing is saved, or when what is saved isn't a check this code wrote.
 export function parseSaved(value: unknown): SavedCheck | null {
-  const hasFields = typeof value === "object" && value !== null && "face" in value && "checked" in value && "found" in value;
+  const hasFields = typeof value === "object" && value !== null && "checked" in value && "found" in value;
   if (!hasFields) return null;
-  const { face, checked, found } = value;
+  const faces = readFaces(value);
+  const { checked, found } = value;
   const isIdList = (list: unknown): list is string[] => Array.isArray(list) && list.every((id) => typeof id === "string");
-  const isFace = face instanceof Float32Array && face.length > 0;
-  if (!isFace || !isIdList(checked) || !isIdList(found)) return null;
-  return { face, checked, found };
+  if (!faces || !isIdList(checked) || !isIdList(found)) return null;
+  return { faces, checked, found };
 }
 
 // Where a saved check stands against the photos this person can see now, newest first.
