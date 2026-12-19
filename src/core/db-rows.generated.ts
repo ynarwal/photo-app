@@ -68,6 +68,8 @@ export type EventsRow = {
   tier_limit_emailed_plan: string | null;
   flag_photos: number;
   flag_emailed_at: number | null;
+  likes_enabled: number;
+  comments_enabled: number;
 };
 
 export type FaceOptinsRow = {

@@ -250,7 +250,8 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const view = fromServer(answer.html);
   rememberGrid();
   gridAlbum = album;
-  SORT = url.searchParams.get("sort") || "newest";
+  const newEnd = find(view, "#grid-end");
+  SORT = newEnd.dataset.sort || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
   history.replaceState(history.state, "", url);
@@ -258,7 +259,6 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
-  const newEnd = find(view, "#grid-end");
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;

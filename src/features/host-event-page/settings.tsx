@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CHECK_CIRCLE_ICON, CHEVRON_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
+import { CHECK_CIRCLE_ICON, CHEVRON_ICON, COMMENT_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDate, raw, type SafeHtml } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
@@ -43,6 +43,19 @@ function joinValue(event: OwnedEvent): string {
   if (event.invite_only) return "Invite-only";
   if (event.protected) return "Password";
   return "Link";
+}
+
+function likesAndCommentsValue(event: OwnedEvent): string {
+  const hasLikes = event.likes_enabled === 1;
+  const hasComments = event.comments_enabled === 1;
+  if (hasLikes && hasComments) return "On";
+  if (hasLikes) return "Likes only";
+  return hasComments ? "Comments only" : "Off";
+}
+
+function justMeNote(event: OwnedEvent): string {
+  const actions = ["view", "download", event.likes_enabled === 1 ? "like" : "", event.comments_enabled === 1 ? "comment" : ""].filter((action) => action !== "");
+  return `Only you can add photos. Everyone with the link can still ${actions.slice(0, -1).join(", ")} and ${actions[actions.length - 1]}.`;
 }
 
 export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
@@ -136,6 +149,7 @@ export function SettingsGroup({ event, parts }: { event: OwnedEvent; parts: Host
           </div>
         )}
         {parts.map((part) => part.settingBeforeJustMe?.(event))}
+        <SettingRow sheet="reactions-sheet" icon={COMMENT_ICON} title="Likes and comments" value={likesAndCommentsValue(event)} />
         <SettingRow sheet="just-me-sheet" icon={PERSON_ICON} title="Just me" value={onOff(event.just_me === 1)} />
       </div>
     </div>
@@ -184,6 +198,26 @@ export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: Owne
         </SettingSheet>
       ) : null}
       {parts.map((part) => part.sheetBeforeJustMe?.(event))}
+      <SettingSheet id="reactions-sheet" title="Likes and comments">
+        <SwitchForm
+          event={event}
+          path="likes"
+          cls="likes"
+          field="likes"
+          label="Likes"
+          checked={event.likes_enabled === 1}
+          note="Guests can like photos and sort by most liked."
+        />
+        <SwitchForm
+          event={event}
+          path="comments"
+          cls="comments"
+          field="comments"
+          label="Comments"
+          checked={event.comments_enabled === 1}
+          note="Guests can comment on photos. Turning either off hides what’s already there. Nothing is deleted, so it all comes back if you turn it on again."
+        />
+      </SettingSheet>
       <SettingSheet id="just-me-sheet" title="Just me">
         <SwitchForm
           event={event}
@@ -192,7 +226,7 @@ export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: Owne
           field="just_me"
           label="Just me"
           checked={event.just_me === 1}
-          note="Only you can add photos. Everyone with the link can still view, download, like and comment."
+          note={justMeNote(event)}
         />
       </SettingSheet>
       {event.extended ? null : (

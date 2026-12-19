@@ -226,7 +226,7 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
           {spots.map((spot) => spot.cardAfterShare)}
           <GuestPageGroup event={event} parts={parts} spots={spots} />
           <SettingsGroup event={event} parts={parts} />
-          <StatsCard stats={stats} justMe={event.just_me === 1} />
+          <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />
           <DangerGroup event={event} />
           <SettingsSheets event={event} hasPhotos={hasPhotos} parts={parts} spots={spots} />
         </section>

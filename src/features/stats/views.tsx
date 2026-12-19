@@ -36,7 +36,7 @@ function StatTile({ id, value, label, sentence, hint }: { id: string; value: num
   );
 }
 
-export function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolean }) {
+export function StatsCard({ stats, justMe, hasLikes, hasComments }: { stats: EventStats; justMe: boolean; hasLikes: boolean; hasComments: boolean }) {
   const max = Math.max(1, ...stats.hours);
   const hasUploads = stats.hours.some((n) => n > 0);
   return (
@@ -45,8 +45,8 @@ export function StatsCard({ stats, justMe }: { stats: EventStats; justMe: boolea
       <div class="tiles">
         <StatTile id="stat-guests" value={stats.guests} label={justMe ? "Visitors" : "Guests"} />
         <StatTile id="stat-photos" value={stats.photos} label="Photos" />
-        <StatTile id="stat-likes" value={stats.likes} label="Likes" />
-        <StatTile id="stat-comments" value={stats.comments} label="Comments" />
+        {hasLikes ? <StatTile id="stat-likes" value={stats.likes} label="Likes" /> : null}
+        {hasComments ? <StatTile id="stat-comments" value={stats.comments} label="Comments" /> : null}
         {justMe ? null : (
           <>
             <StatTile

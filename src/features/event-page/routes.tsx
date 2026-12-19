@@ -4,7 +4,7 @@ import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie } from "../../core/event";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -13,7 +13,7 @@ import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
 import { Tile } from "./tile";
-import { PAGE_SIZE, PAGE_SIZE_MAX, SORTS, nextCursor, parseCursor, parseLimit, parseTab, partsCss, type Cursor, type GridView, type PageProps, type Viewer } from "./page";
+import { PAGE_SIZE, PAGE_SIZE_MAX, nextCursor, parseCursor, parseLimit, parseSort, parseTab, partsCss, type Cursor, type GridView, type PageProps, type Viewer } from "./page";
 import { loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure } from "./queries";
 
 export const routes = new Hono<AppEnv>();
@@ -53,10 +53,10 @@ async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer:
       <Chips sort={view.sort} by={view.by} />
       <div id="grid">
         {photos.map((photo, index) => (
-          <Tile event={event} photo={photo} isHost={isHost} index={index} />
+          <Tile event={event} photo={photo} isHost={isHost} hasLikes={event.likes_enabled === 1} index={index} />
         ))}
       </div>
-      <div id="grid-end" data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(view.sort, photos, limit)}></div>
+      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(view.sort, photos, limit)}></div>
     </>,
   );
 }
@@ -71,7 +71,7 @@ async function arrivedTiles(env: Env, event: OpenEvent, isHost: boolean, viewer:
   return renderPage(
     <div id="grid">
       {photos.map((photo, index) => (
-        <Tile event={event} photo={photo} isHost={isHost} index={index} />
+        <Tile event={event} photo={photo} isHost={isHost} hasLikes={event.likes_enabled === 1} index={index} />
       ))}
     </div>,
   );
@@ -113,6 +113,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     uploaders: data.uploaders.map((u) => ({ name: u.guest_name, count: u.n })),
     eventDate: formatEventDate(event.event_date),
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
+    reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     hasHiddenPhotos: !revealed && data.othersCount > 0,
@@ -140,7 +141,7 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   const isHost = isEventHost && !isPreview;
   const revealed = isRevealed(parseReveal(event));
   const viewer: Viewer = { guestId: gid, name, seesEveryone: isHost || revealed };
-  const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
+  const sort = parseSort(params.get("sort"), reactionsOf(event));
   const view: GridView = { sort, by: params.get("by") ?? "", mine: params.get("mine") === "1", tab: parseTab(params) };
   const isFragment = params.get("fragment") === "1";
   const ids = params.get("ids");

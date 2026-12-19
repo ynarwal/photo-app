@@ -60,6 +60,8 @@ describe("host ownership", () => {
       approval_required: 0,
   flag_photos: 0,
       just_me: 0,
+      likes_enabled: 1,
+      comments_enabled: 1,
       invite_only: 0,
       reveal_mode: "now",
       reveal_at: null,

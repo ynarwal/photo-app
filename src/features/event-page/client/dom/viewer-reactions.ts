@@ -18,8 +18,9 @@ function buttonOf(figure: HTMLElement): HTMLElement {
 
 export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   function syncLike() {
+    const dst = document.getElementById("like-full");
+    if (!dst) return;
     const src = find(figureOf(current()!), "button.like");
-    const dst = byId("like-full");
     dst.setAttribute("aria-pressed", src.getAttribute("aria-pressed")!);
     dst.toggleAttribute("data-saving", src.hasAttribute("data-saving"));
     const count = find(src, ".n").textContent!;
@@ -110,6 +111,8 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
   document.addEventListener("like-photo", (e) => toggleLike((e as CustomEvent<HTMLElement>).detail));
   document.addEventListener("star-photo", (e) => toggleStar((e as CustomEvent<HTMLElement>).detail));
   document.getElementById("star-full")?.addEventListener("click", () => toggleStar(figureOf(current()!)));
+  if (!document.getElementById("like-full")) return { syncLike, syncStar };
+
   const likersSheet = byId("likers-sheet", HTMLDialogElement);
   async function fetchLikers(id: string): Promise<string[] | null> {
     try {
