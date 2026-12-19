@@ -15,6 +15,7 @@ const RECAP_THUMBS = 8;
 
 export type Subscriber = { wrapper: string; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
 export type RecapSubscriber = { wrapper: string; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+export type ExpiringEvent = EventRow & Pick<EventsRow, "extended">;
 export type SummaryEvent = EventRow & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
@@ -22,7 +23,8 @@ export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_opt
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(
-    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1 WHERE id = ? AND extended = 0`,
+    `UPDATE events SET expires_at = COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) + ${EVENT_LIFETIME_MS}, extended = 1, warned_60_at = NULL, warned_80_at = NULL
+      WHERE id = ? AND extended = 0`,
   )
     .bind(id)
     .run();
@@ -160,12 +162,12 @@ export async function deleteStaleSignIns(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();
 }
 
-export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number): Promise<EventRow[]> {
+export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+    `SELECT ${EVENT_COLUMNS}, extended FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
   )
     .bind(daysBefore * DAY_MS, now, now)
-    .all<EventRow>();
+    .all<ExpiringEvent>();
   return due.results;
 }
 

@@ -180,11 +180,18 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto): Promise<PhotoCop
   }
 }
 
-export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string): Promise<void> {
-  await uploaderStatement(env, photoId, eventId, guestId).run();
+// Files a photo added again from an album or a challenge, unless it is already in an album.
+function fileStatement(env: Env, photoId: string, eventId: number, albumId: number | null): D1PreparedStatement {
+  return env.DB.prepare(
+    "UPDATE photos SET album_id = (SELECT id FROM albums WHERE id = ?3 AND event_id = ?2) WHERE id = ?1 AND event_id = ?2 AND album_id IS NULL",
+  ).bind(photoId, eventId, albumId);
 }
 
-export async function claimCopy(env: Env, photoId: string, eventId: number, guestId: string, isHost: boolean): Promise<void> {
-  const claim = uploaderStatement(env, photoId, eventId, guestId);
-  await env.DB.batch(isHost ? [claim] : [claim, countGuest(env, eventId, guestId)]);
+export async function addUploader(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null): Promise<void> {
+  await env.DB.batch([uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)]);
+}
+
+export async function claimCopy(env: Env, photoId: string, eventId: number, guestId: string, albumId: number | null, isHost: boolean): Promise<void> {
+  const claim = [uploaderStatement(env, photoId, eventId, guestId), fileStatement(env, photoId, eventId, albumId)];
+  await env.DB.batch(isHost ? claim : [...claim, countGuest(env, eventId, guestId)]);
 }

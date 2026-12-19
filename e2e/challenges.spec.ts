@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { joinAs } from "./join";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -79,4 +80,30 @@ test("viewers of a Just me event see no challenges", async ({ browser, page }) =
   await page.goto(new URL(link).pathname);
   await expect(page.locator("#grid")).toBeAttached();
   await expect(page.locator("#challenges")).toHaveCount(0);
+});
+
+test("a photo already added counts for the challenge it is picked for, and still does after a reload", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('again-${RUN}@example.com', 'Again ${RUN}', '2027-01-15', '${token}', ${Date.now()})`);
+  runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) SELECT id, 'The cake', ${Date.now()}, 1 FROM events WHERE share_token = '${token}'`);
+  const photo = [{ name: "cake.png", mimeType: "image/png", buffer: distinct(PNG) }];
+
+  await page.goto(`/e/${token}`);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles(photo);
+  await expect(page.locator("#grid button.open")).toHaveCount(1);
+  await expect(page.locator(".uploading")).toHaveCount(0);
+
+  const challenge = page.locator("#challenges .challenge", { hasText: "The cake" });
+  await expect(challenge).not.toHaveClass(/done/);
+  const chooser = page.waitForEvent("filechooser");
+  await challenge.click();
+  await (await chooser).setFiles(photo);
+  await expect(challenge).toHaveClass(/done/);
+
+  await page.reload();
+  await expect(challenge).toHaveClass(/done/);
+  await expect(challenge.locator(".count")).toHaveText("1 photo");
+  await page.locator("#tabs").getByRole("button", { name: "The cake" }).click();
+  await expect(page.locator("#grid figure:visible")).toHaveCount(1);
 });
