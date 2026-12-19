@@ -6,7 +6,7 @@ import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { countUploader, emailHostAtLimits } from "../plans";
-import { addUploader, claimCopy, findCopy, storeNewPhoto, uploadChecks } from "./queries";
+import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -100,6 +100,10 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
   const id = stored?.id ?? newId;
+  // A held photo is checked again, because the host may have paid while its files were being stored.
+  const isShown = visibility === "shown" || (await countUploader(env, event.id, gid)).visibility === "shown";
+  const mayBeHeld = stored !== null || visibility === "held";
+  if (isShown && mayBeHeld) await releaseHeld(env, id, event.id);
   const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? original.type;
   const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType) }, { status: 201 });
@@ -126,7 +130,9 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
 
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  await claimCopy(env, copy.id, event.id, gid, albumId, isHost);
+  await addUploader(env, copy.id, event.id, gid, albumId);
+  const isShown = isHost || (await countUploader(env, event.id, gid)).visibility === "shown";
+  if (isShown) await releaseHeld(env, copy.id, event.id);
   if (!isHost) emit("guestContributed", { eventId: event.id });
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
