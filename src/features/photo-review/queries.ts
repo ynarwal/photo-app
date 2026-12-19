@@ -36,9 +36,10 @@ export function reviewLists(result: D1Result): ReviewLists {
   return lists;
 }
 
-export async function approvePhotos(env: Env, eventId: number, target: string): Promise<number> {
-  const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ? AND approved = 0 AND (? = 'all' OR id = ?)")
-    .bind(eventId, target, target)
+export async function approvePhotos(env: Env, eventId: number, photos: "all" | string[]): Promise<number> {
+  const ids = photos === "all" ? null : JSON.stringify(photos);
+  const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ?1 AND approved = 0 AND (?2 IS NULL OR id IN (SELECT value FROM json_each(?2)))")
+    .bind(eventId, ids)
     .run();
   return approved.meta.changes;
 }
