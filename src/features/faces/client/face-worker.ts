@@ -7,6 +7,7 @@ import type { CheckReply, CheckRequest, PhotoResult, SelfieResult } from "./dom/
 
 const THUMB_LONG_SIDE = 640;
 const BIGGER_COPY_LONG_SIDE = 1280;
+const LOG_ERRORS_ONLY = 3;
 
 // Safari slows to a crawl when every face gets a new canvas, so all drawing happens on these two.
 const photoCanvas = new OffscreenCanvas(1, 1);
@@ -33,9 +34,8 @@ async function loadModels(): Promise<Models> {
   const ort: typeof import("onnxruntime-web/wasm") = await import(/* @vite-ignore */ RUNTIME_URL);
   ort.env.wasm.wasmPaths = RUNTIME_FOLDER;
   ort.env.wasm.numThreads = 1;
-  ort.env.logLevel = "error";
   // SFace's weights are stored small. This unpacks them once at load, which makes each face three times faster.
-  const options = { executionProviders: ["wasm"], extra: { session: { disable_quant_qdq: "1" } } };
+  const options: InferenceSession.SessionOptions = { executionProviders: ["wasm"], logSeverityLevel: LOG_ERRORS_ONLY, extra: { session: { disable_quant_qdq: "1" } } };
   const [detector, recognizer] = await Promise.all([ort.InferenceSession.create(DETECTOR_URL, options), ort.InferenceSession.create(RECOGNIZER_URL, options)]);
   const tensor = ({ values, width, height }: ImageInput) => new ort.Tensor("float32", values, [1, 3, height, width]);
   return {
