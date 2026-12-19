@@ -1,9 +1,14 @@
 // Hands selfies and photos to the face worker and gets the scores back. The worker keeps the face; the page never sees it.
 
+import type { StepTimes } from "../_tally";
+
 export type SelfieResult = { faces: number; loadSeconds: number };
-export type PhotoResult = { score: number; faces: number; bytes: number; usedBiggerCopy: boolean };
+export type PhotoResult = { score: number; faces: number; bytes: number; usedBiggerCopy: boolean; times: StepTimes };
 export type CheckRequest = { id: number; job: "selfie"; file: Blob } | { id: number; job: "photo"; photoUrl: string };
 export type CheckReply = { id: number; job: "selfie"; result: SelfieResult } | { id: number; job: "photo"; result: PhotoResult } | { id: number; job: "failed"; message: string };
+
+// The worker died, and the face it held went with it.
+export class CheckerStopped extends Error {}
 
 export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; checkPhoto(photoUrl: string): Promise<PhotoResult> };
 
@@ -16,7 +21,7 @@ export function createFaceChecker(workerUrl: string): FaceChecker {
   function failAll(message: string): void {
     worker?.terminate();
     worker = null;
-    for (const job of waiting.values()) job.reject(new Error(message));
+    for (const job of waiting.values()) job.reject(new CheckerStopped(message));
     waiting.clear();
   }
 

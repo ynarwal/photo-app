@@ -100,6 +100,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/faces/client/face-worker.ts`: a worker that loads the face models, reads the selfie and scores photos against it.
 - `src/features/faces/client/_face-files.ts`: where the face models and their runtime are served from.
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
+- `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
 - `src/features/faces/client/_tally.ts`: how well a face test did, as rows on the page and as text to copy.
 - `src/features/faces/client/dom/face-checker.ts`: hands the selfie and photos to the face worker and gets the scores back.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
