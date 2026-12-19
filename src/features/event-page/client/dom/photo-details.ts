@@ -1,0 +1,25 @@
+import type { PhotoDetails } from "../_exif";
+import type { Prepared } from "../_prepare";
+
+// `album` is where the photo ended up: a photo already in another album stays there.
+export type Saved = { id: string; pending: boolean; saveName: string; album?: string };
+export type Photo = { prepared: Prepared; album: string; details: PhotoDetails };
+
+export type SendWatch = {
+  activity(): void;
+  progress(pct: number): void;
+  measured(bytesPerSecond: number): void;
+};
+
+export function photoDetails({ prepared, album, details }: Photo): FormData {
+  const form = new FormData();
+  form.append("album", album);
+  form.append("width", String(prepared.width));
+  form.append("height", String(prepared.height));
+  if (details.takenAt !== null) form.append("taken_at", String(details.takenAt));
+  if (details.location) {
+    form.append("latitude", details.location.latitude.toFixed(6));
+    form.append("longitude", details.location.longitude.toFixed(6));
+  }
+  return form;
+}

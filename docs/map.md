@@ -228,7 +228,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_wake-lock.ts`: keeps the screen awake while photos upload.
 - `src/features/event-page/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
 - `src/features/event-page/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
-- `src/features/event-page/client/dom/send-photo.ts`: sending one photo to the server, and asking whether a file is already there.
+- `src/features/event-page/client/dom/send-photo.ts`: sending one photo, straight to R2 or through the server, and asking whether a file is already there.
+- `src/features/event-page/client/dom/send-direct.ts`: sending one photo's files straight to R2 when that is switched on.
+- `src/features/event-page/client/dom/photo-details.ts`: what is sent about a photo besides its files, and what comes back once it is saved.
+- `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
+- `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
+- `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
@@ -275,7 +280,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-book/styles.ts`: the album page's styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads, with the files other features add.
-- `src/features/photo-files/upload.ts`: receiving an uploaded photo, and recognising a file already uploaded.
+- `src/features/photo-files/upload.ts`: receiving an uploaded photo, recording it however its files reached R2, and recognising a file already uploaded.
+- `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
+- `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.
 - `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
 - `src/features/photo-map/index.ts`: the photo map feature: whether an event saves where photos were taken, its row and sheet on the host event page, and the notice on the guest event page. There is no map yet.
 - `src/features/photo-map/routes.ts`: the host turning saved photo locations on or off.

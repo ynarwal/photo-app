@@ -1,87 +1,43 @@
-import type { PhotoDetails } from "../_exif";
-import type { Prepared } from "../_prepare";
-import { CONNECTION_DROPPED, bytesPerSecond, isStalled, responseOutcome, stallTiming, type SendFailure } from "../_send-photo";
+import { bytesPerSecond, responseOutcome } from "../_send-photo";
+import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
+import { sendDirect } from "./send-direct";
+import { errorFor, watchedRequest } from "./watched-request";
 
-// `album` is where the photo ended up: a photo already in another album stays there.
-export type Saved = { id: string; pending: boolean; saveName: string; album?: string };
-export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; noAnswer?: boolean };
-type Photo = { prepared: Prepared; album: string; details: PhotoDetails };
+export type { Saved } from "./photo-details";
+export { connectionDropped, permanent, type UploadError } from "./watched-request";
 
-type SendWatch = {
-  activity(): void;
-  progress(pct: number): void;
-  measured(bytesPerSecond: number): void;
-};
+let hasDirectFailed = false;
 
-export function permanent(message: string, final = false): UploadError {
-  const err: UploadError = new Error(message);
-  err.permanent = true;
-  err.final = final;
-  return err;
-}
-
-function errorFor(failure: SendFailure): UploadError {
-  if (failure.kind === "turned-down") return permanent(failure.message);
-  const err: UploadError = new Error(failure.message);
-  if (failure.kind === "limited") err.limited = true;
-  if (failure === CONNECTION_DROPPED) err.noAnswer = true;
-  return err;
-}
-
-export function connectionDropped(): UploadError {
-  return errorFor(CONNECTION_DROPPED);
-}
-
-function photoForm({ prepared, album, details }: Photo): FormData {
-  const body = new FormData();
-  body.append("original", prepared.original, prepared.originalName);
-  body.append("album", album);
-  body.append("width", String(prepared.width));
-  body.append("height", String(prepared.height));
-  if (details.takenAt !== null) body.append("taken_at", String(details.takenAt));
-  if (details.location) {
-    body.append("latitude", details.location.latitude.toFixed(6));
-    body.append("longitude", details.location.longitude.toFixed(6));
+// Straight to R2 when that is switched on. After one failure there, this page sends every photo through the Worker.
+export async function sendPhoto(token: string, photo: Photo, watch: SendWatch): Promise<Saved> {
+  if (!hasDirectFailed) {
+    const result = await sendDirect(token, photo, watch);
+    if (result.kind === "saved") return result.saved;
+    if (result.kind === "failed") {
+      hasDirectFailed = true;
+      watch.progress(0);
+    }
   }
+  return sendThroughWorker(token, photo, watch);
+}
+
+async function sendThroughWorker(token: string, photo: Photo, { activity, progress, measured }: SendWatch): Promise<Saved> {
+  const { prepared } = photo;
+  const body = photoDetails(photo);
+  body.append("original", prepared.original, prepared.originalName);
   body.append("thumb", prepared.thumb, "thumb.jpg");
   body.append("display", prepared.display, "display.jpg");
-  return body;
-}
-
-export function sendPhoto(token: string, photo: Photo, { activity, progress, measured }: SendWatch): Promise<Saved> {
-  const body = photoForm(photo);
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/e/" + token + "/photos");
-    const startedAt = Date.now();
-    let lastMoveAt = startedAt;
-    const { stallMs, checkEveryMs } = stallTiming((window as { uploadStallMs?: number }).uploadStallMs);
-    const watchdog = setInterval(() => {
-      if (!isStalled(Date.now(), lastMoveAt, stallMs)) return;
-      clearInterval(watchdog);
-      xhr.abort();
-      reject(errorFor(CONNECTION_DROPPED));
-    }, checkEveryMs);
-    xhr.onloadend = () => clearInterval(watchdog);
-    xhr.upload.onprogress = (p) => {
-      lastMoveAt = Date.now();
-      activity();
-      if (p.lengthComputable) progress(Math.round((p.loaded / p.total) * 100));
-    };
-    xhr.onload = () => {
-      activity();
-      const outcome = responseOutcome(xhr.status, xhr.responseText);
-      if (outcome.kind !== "saved") {
-        reject(errorFor(outcome));
-        return;
-      }
-      const sentBytes = [...body.values()].reduce((sum, part) => sum + (part instanceof Blob ? part.size : 0), 0);
-      measured(bytesPerSecond(sentBytes, Date.now() - startedAt));
-      resolve(JSON.parse(xhr.responseText) as Saved);
-    };
-    xhr.onerror = () => reject(errorFor(CONNECTION_DROPPED));
-    xhr.send(body);
-  });
+  const startedAt = Date.now();
+  const onSent = (bytes: number, total: number) => {
+    activity();
+    if (total > 0) progress(Math.round((bytes / total) * 100));
+  };
+  const { status, text } = await watchedRequest({ method: "POST", url: "/e/" + token + "/photos", body, onSent });
+  activity();
+  const outcome = responseOutcome(status, text);
+  if (outcome.kind !== "saved") throw errorFor(outcome);
+  measured(bytesPerSecond(prepared.original.size + prepared.thumb.size + prepared.display.size, Date.now() - startedAt));
+  return JSON.parse(text) as Saved;
 }
 
 async function sha256Hex(blob: Blob): Promise<string> {

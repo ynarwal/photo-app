@@ -10,7 +10,7 @@ Each feature lives in `src/features/<name>/`:
 
 - `index.ts` is the feature's only front door. It exports a `Feature` with its name, its Hono routes, its base path, any hooks and any scheduled jobs. A feature with no routes of its own, like stats, leaves out `basePath` and `routes`. Other features import only this file.
 - `routes.ts` is a `new Hono<AppEnv>()`. It parses input into precise types, calls queries and renders views. The logic lives here or in plain functions beside it. There is no service layer.
-- `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`.
+- `queries.ts` is the only file in the feature that uses `env.DB` or `env.PHOTOS`. With the `FEATURE_FLAG_PRESIGNED_URLS` flag on, browsers also read and write photo files in R2 themselves: see `docs/presigned-urls.md`.
 - `views.tsx` is JSX only, with no `env`, no `Request` and no queries.
 
 `src/features/index.ts` is the registry, a plain array of features. Only `src/index.ts` imports it. Its lines are sorted by name, except where a feature's parts on a page need another place: registry order decides where parts appear within a spot, and also the order the scheduled jobs run in. `src/index.ts` mounts each feature with `app.route(basePath, feature.routes)` and runs each feature's scheduled jobs from `scheduled()`. Middleware puts the loaded event on the context (`c.var`), along with `emit`, which passes an announcement to every feature that reacts to it.

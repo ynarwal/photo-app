@@ -9,6 +9,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
+import { directStorage } from "../photo-files";
 import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
@@ -83,7 +84,7 @@ type PageRequest = { event: OpenEvent; parts: EventPageParts[]; isHost: boolean;
 function eventPage(env: Env, request: PageRequest): Promise<Response> {
   const { event, parts } = request;
   const css = partsCss(parts);
-  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, eventBody(env, request));
+  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
 }
 
 async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
@@ -116,7 +117,6 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     welcome: { note: welcome?.note ?? null, signature: welcome?.signature ?? null, cover: welcome?.cover ?? null },
     reactions: reactionsOf(event),
     viewOnly: welcome?.just_me === 1 && !isHost,
-    asksForLocation: asksForLocation(event, isHost),
     shareable: welcome?.shareable === 1 && welcome.just_me !== 1,
     hasHiddenPhotos: !revealed && data.othersCount > 0,
     hasPendingOthers: data.hasPendingOthers,
@@ -128,6 +128,8 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
     sections: parts.map((part) => part.section?.(event, isHost)),
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
+    sendsDirect: directStorage(env) !== null,
+    asksForLocation: asksForLocation(event, isHost),
   };
   return <EventBody p={props} />;
 }

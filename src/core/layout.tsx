@@ -106,8 +106,9 @@ export async function renderPage(page: Child, status = 200): Promise<Response> {
 
 const BODY_MARKER = safeHtml`<!--page-body-->`;
 
+// `connectOrigin` is another origin the page's scripts may send requests to.
 // Sends everything up to the body at once so the browser can fetch styles and scripts while `body` is still being built.
-export async function streamPage(layout: (children: Child) => { toString(): string | Promise<string> }, body: Promise<Child>): Promise<Response> {
+export async function streamPage(layout: (children: Child) => { toString(): string | Promise<string> }, body: Promise<Child>, connectOrigin = ""): Promise<Response> {
   const shell = pageSyntax(await layout(raw(BODY_MARKER)).toString());
   const [before, after] = shell.split(BODY_MARKER) as [string, string];
   const encoder = new TextEncoder();
@@ -126,7 +127,7 @@ export async function streamPage(layout: (children: Child) => { toString(): stri
       }
     },
   });
-  const policy = await contentSecurityPolicy(shell, true);
+  const policy = await contentSecurityPolicy(shell, true, connectOrigin);
   return new Response(stream, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": policy } });
 }
 

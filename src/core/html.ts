@@ -108,7 +108,7 @@ async function hashSources(texts: string[]): Promise<string> {
 
 // Inline scripts and handlers run only if the app registered them with `trusted`. Styles stay open.
 // With `anyTrustedScript`, every registered script is allowed too, for a page whose body is not written yet.
-export async function contentSecurityPolicy(page: string, anyTrustedScript = false): Promise<string> {
+export async function contentSecurityPolicy(page: string, anyTrustedScript = false, connectOrigin = ""): Promise<string> {
   const onPageScripts = [...page.matchAll(INLINE_SCRIPT)].map((m) => m[1] ?? "").filter((code) => TRUSTED_CODE.has(code));
   const scripts = anyTrustedScript ? [...onPageScripts, ...TRUSTED_CODE] : onPageScripts;
   const onPage = [...page.matchAll(INLINE_HANDLER)].map((m) => unescapeAttribute(m[1] ?? "")).filter((code) => TRUSTED_CODE.has(code));
@@ -123,7 +123,7 @@ export async function contentSecurityPolicy(page: string, anyTrustedScript = fal
     "img-src 'self' blob: data:",
     "media-src 'self' blob:",
     // The HEIC decoder reads its own blob: URLs with fetch.
-    "connect-src 'self' blob:",
+    `connect-src 'self' blob: ${connectOrigin}`.trim(),
     "object-src 'none'",
     "base-uri 'none'",
     "frame-ancestors 'none'",

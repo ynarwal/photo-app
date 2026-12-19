@@ -1,4 +1,4 @@
-import type { AlbumsRow, PhotosRow } from "../../core/db-rows.generated";
+import type { AlbumsRow, PendingUploadsRow, PhotosRow } from "../../core/db-rows.generated";
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
 import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
@@ -17,9 +17,8 @@ export type NewPhoto = {
   eventId: number;
   guestName: string;
   guestId: string;
-  original: File;
-  thumb: File;
-  display: File | null;
+  contentType: string;
+  originalBytes: number;
   albumId: number | null;
   pending: boolean;
   held: boolean;
@@ -30,6 +29,12 @@ export type NewPhoto = {
   takenAt: number | null;
   coordinates: Coordinates | null;
 };
+export type PhotoFiles = { original: File; thumb: File; display: File | null };
+
+export function photoKeys(eventId: number, id: string): { original: string; thumb: string; display: string } {
+  const folder = `events/${eventId}/${id}`;
+  return { original: `${folder}/original`, thumb: `${folder}/thumb`, display: `${folder}/display` };
+}
 
 function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
   return env.DB.prepare(
@@ -140,7 +145,9 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
 // A NULL parameter makes a read match nothing, so all three always run in one batch.
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
-    env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ? AND guest_id = ? AND created_at > ?").bind(eventId, limitGuestId, since),
+    env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n",
+    ).bind(eventId, limitGuestId, since),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
   ]);
@@ -152,37 +159,101 @@ export async function uploadChecks(env: Env, eventId: number, limitGuestId: stri
 }
 
 // Null when the new photo went in. Otherwise a parallel upload of the same file won, and this is its copy.
-export async function storeNewPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null> {
-  const originalKey = `events/${photo.eventId}/${photo.id}/original`;
-  const thumbKey = `events/${photo.eventId}/${photo.id}/thumb`;
-  const displayKey = `events/${photo.eventId}/${photo.id}/display`;
-  const { original, thumb, display, contentHash } = photo;
+export async function storeNewPhoto(env: Env, photo: NewPhoto, { original, thumb, display }: PhotoFiles): Promise<PhotoCopy | null> {
+  const keys = photoKeys(photo.eventId, photo.id);
+  const { contentHash } = photo;
   const puts = [
-    env.PHOTOS.put(originalKey, original.stream(), { httpMetadata: { contentType: original.type }, ...(contentHash === null ? {} : { sha256: contentHash }) }),
-    env.PHOTOS.put(thumbKey, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
-    display ? env.PHOTOS.put(displayKey, display.stream(), { httpMetadata: { contentType: "image/jpeg" } }) : null,
+    env.PHOTOS.put(keys.original, original.stream(), { httpMetadata: { contentType: original.type }, ...(contentHash === null ? {} : { sha256: contentHash }) }),
+    env.PHOTOS.put(keys.thumb, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
+    display ? env.PHOTOS.put(keys.display, display.stream(), { httpMetadata: { contentType: "image/jpeg" } }) : null,
   ];
   try {
     await Promise.all(puts);
+  } catch (err) {
+    // Promise.all rejects early; let the other writes land so the delete removes them.
+    await Promise.allSettled(puts);
+    await env.PHOTOS.delete(Object.values(keys));
+    throw err;
+  }
+  return insertPhoto(env, photo);
+}
+
+// Adds the row of a photo whose files are already in R2, and deletes the files when the row doesn't go in.
+async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null> {
+  const files = Object.values(photoKeys(photo.eventId, photo.id));
+  try {
     const flag = await photo.flag;
     const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
         "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, original.type, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, contentHash, original.size, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag),
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     // Lost the race: our uploader row matched nothing, so the winner needs one.
     const lostRace = inserted!.meta.changes === 0;
     if (!lostRace) return null;
-    await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
-    const winner = await findCopy(env, photo.eventId, contentHash);
+    await env.PHOTOS.delete(files);
+    const winner = await findCopy(env, photo.eventId, photo.contentHash);
     return { id: winner!.id, approved: winner!.approved, content_type: winner!.content_type };
   } catch (err) {
-    // Promise.all rejects early; let the other writes land so the delete removes them.
-    await Promise.allSettled(puts);
-    await env.PHOTOS.delete([originalKey, thumbKey, displayKey]);
+    await env.PHOTOS.delete(files);
     throw err;
+  }
+}
+
+export type PendingUpload = Omit<PendingUploadsRow, "created_at">;
+
+export async function addPendingUpload(env: Env, upload: PendingUpload): Promise<void> {
+  await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now())
+    .run();
+}
+
+function parsePendingUpload(row: Record<string, unknown>): PendingUpload {
+  const { id, event_id, guest_id, content_type } = row;
+  const hasTypes = typeof id === "string" && typeof event_id === "number" && typeof guest_id === "string" && typeof content_type === "string";
+  if (!hasTypes) throw new Error("A pending upload has a column of the wrong type");
+  const numberOrNull = (value: unknown) => (typeof value === "number" ? value : null);
+  return { id, event_id, guest_id, content_type, album_id: numberOrNull(row.album_id), width: numberOrNull(row.width), height: numberOrNull(row.height), taken_at: numberOrNull(row.taken_at), latitude: numberOrNull(row.latitude), longitude: numberOrNull(row.longitude) };
+}
+
+export async function findPendingUpload(env: Env, eventId: number, id: string, guestId: string, since: number): Promise<PendingUpload | null> {
+  const row = await env.DB.prepare("SELECT * FROM pending_uploads WHERE id = ? AND event_id = ? AND guest_id = ? AND created_at > ?").bind(id, eventId, guestId, since).first();
+  return row ? parsePendingUpload(row) : null;
+}
+
+// Only one request can take the pending row, so a repeated finish can't record the photo twice or delete its files.
+export async function recordPendingUpload(env: Env, photo: NewPhoto): Promise<PhotoCopy | null> {
+  const taken = await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ?").bind(photo.id).run();
+  if (taken.meta.changes === 0) throw new Error("this upload was already finished");
+  return insertPhoto(env, photo);
+}
+
+export type UploadedSizes = { original: number; thumb: number; display: number };
+
+export async function uploadedSizes(env: Env, eventId: number, id: string): Promise<UploadedSizes | null> {
+  const keys = photoKeys(eventId, id);
+  const [original, thumb, display] = await Promise.all([env.PHOTOS.head(keys.original), env.PHOTOS.head(keys.thumb), env.PHOTOS.head(keys.display)]);
+  if (!original || !thumb || !display) return null;
+  return { original: original.size, thumb: thumb.size, display: display.size };
+}
+
+export async function readThumb(env: Env, eventId: number, id: string): Promise<Blob> {
+  const thumb = await env.PHOTOS.get(photoKeys(eventId, id).thumb);
+  if (!thumb) throw new Error("the uploaded thumbnail is gone");
+  return thumb.blob();
+}
+
+const CLEARED_AT_ONCE = 300;
+
+export async function clearPendingUploads(env: Env, before: number): Promise<void> {
+  for (;;) {
+    const rows = await env.DB.prepare("SELECT * FROM pending_uploads WHERE created_at <= ? LIMIT ?").bind(before, CLEARED_AT_ONCE).all();
+    const stale = rows.results.map(parsePendingUpload);
+    if (stale.length === 0) return;
+    await env.PHOTOS.delete(stale.flatMap((upload) => Object.values(photoKeys(upload.event_id, upload.id))));
+    await env.DB.prepare("DELETE FROM pending_uploads WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(stale.map((upload) => upload.id))).run();
   }
 }
 
