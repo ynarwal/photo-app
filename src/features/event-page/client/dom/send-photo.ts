@@ -1,7 +1,8 @@
 import type { Prepared } from "../_prepare";
 import { CONNECTION_DROPPED, bytesPerSecond, isStalled, responseOutcome, stallTiming, type SendFailure } from "../_send-photo";
 
-export type Saved = { id: string; pending: boolean; saveName: string };
+// `album` is where the photo ended up: a photo already in another album stays there.
+export type Saved = { id: string; pending: boolean; saveName: string; album?: string };
 export type UploadError = Error & { permanent?: boolean; final?: boolean; limited?: boolean; noAnswer?: boolean };
 type Photo = { prepared: Prepared; album: string; takenAt: number | null };
 
@@ -93,8 +94,8 @@ export async function findKnown(token: string, original: Blob, album: string): P
       body: JSON.stringify({ hash, album }),
     });
     if (!res.ok) return null;
-    const found = (await res.json()) as { known: boolean; id: string; pending: boolean; saveName: string };
-    return found.known ? { id: found.id, pending: found.pending, saveName: found.saveName } : null;
+    const found = (await res.json()) as Saved & { known: boolean };
+    return found.known ? found : null;
   } catch {
     return null;
   }
