@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { isFound, placeBefore, progressText, selfieProblem } from "../src/features/faces/client/_photos-im-in";
+import { isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, storeName } from "../src/features/faces/client/_photos-im-in";
 
 const ORIGIN = "https://example.com";
 const GID = "33333333-3333-3333-3333-333333333333";
@@ -34,11 +34,60 @@ describe("what the Photos I'm in tab decides", () => {
   });
 });
 
-async function makeEvent(token: string, faces: boolean, justMe = false): Promise<void> {
-  await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, just_me) VALUES (?, ?, ?, ?, ?, ?, ?)")
+describe("what the phone keeps between visits", () => {
+  const face = new Float32Array([0.6, 0.8]);
+
+  it("checks every photo the first time, newest first", () => {
+    expect(resumeCheck({ checked: [], found: [] }, ["c", "b", "a"])).toEqual({ checked: [], found: [], toCheck: ["c", "b", "a"] });
+  });
+
+  it("picks up halfway, keeping what was found and checking only the rest", () => {
+    const saved = { checked: ["d", "b"], found: ["b"] };
+    expect(resumeCheck(saved, ["d", "c", "b", "a"])).toEqual({ checked: ["d", "b"], found: ["b"], toCheck: ["c", "a"] });
+  });
+
+  it("checks only photos added since the last visit", () => {
+    const saved = { checked: ["b", "a"], found: ["a"] };
+    expect(resumeCheck(saved, ["e", "d", "b", "a"]).toCheck).toEqual(["e", "d"]);
+  });
+
+  it("drops photos deleted or hidden since, from the found and the checked", () => {
+    const saved = { checked: ["c", "b", "a"], found: ["c", "a"] };
+    expect(resumeCheck(saved, ["b", "a"])).toEqual({ checked: ["b", "a"], found: ["a"], toCheck: [] });
+  });
+
+  it("checks again a photo that comes back after it was hidden", () => {
+    const hidden = resumeCheck({ checked: ["b", "a"], found: ["a"] }, ["b"]);
+    expect(resumeCheck(hidden, ["b", "a"])).toEqual({ checked: ["b"], found: [], toCheck: ["a"] });
+  });
+
+  it("never counts a found photo that wasn't checked", () => {
+    expect(resumeCheck({ checked: [], found: ["a"] }, ["a"]).found).toEqual([]);
+  });
+
+  it("keeps each event in its own database", () => {
+    expect(storeName(12)).toBe("photos-im-in-12");
+    expect(storeName(12)).not.toBe(storeName(120));
+  });
+
+  it("reads back what it saved, and nothing else", () => {
+    expect(parseSaved({ face, checked: ["a"], found: [] })).toEqual({ face, checked: ["a"], found: [] });
+    expect(parseSaved(undefined)).toBeNull();
+    expect(parseSaved({ face: [0.6, 0.8], checked: [], found: [] })).toBeNull();
+    expect(parseSaved({ face: new Float32Array(0), checked: [], found: [] })).toBeNull();
+    expect(parseSaved({ face, checked: [1], found: [] })).toBeNull();
+    expect(parseSaved({ face, checked: [] })).toBeNull();
+  });
+});
+
+async function makeEvent(token: string, faces: boolean, justMe = false): Promise<number> {
+  const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, just_me) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
     .bind("pim@example.com", "Party", "2026-06-01", token, Date.now(), faces ? 1 : 0, justMe ? 1 : 0)
-    .run();
+    .first<{ id: number }>();
+  return row!.id;
 }
+
+const FORGET = /<script data-event="(\d+)">try \{ indexedDB\.deleteDatabase\("photos-im-in-" \+ document\.currentScript\.dataset\.event\); \} catch \{\}<\/script>/;
 
 const page = async (token: string) => (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: `guest_name=Bob; guest_id_${token}=${GID}` } })).text();
 
@@ -80,5 +129,37 @@ describe("the Photos I'm in tab on the event page", () => {
     const token = "3".repeat(32);
     await makeEvent(token, true, true);
     expect(await page(token)).not.toContain('id="found-tab"');
+  });
+
+  it("tells the tab's script which event it is in and whether the guest opted in, and keeps what the phone saved", async () => {
+    const token = "5".repeat(32);
+    const id = await makeEvent(token, true);
+    const html = await page(token);
+    expect(html).toContain(`data-event="${id}" data-opted="false"`);
+    expect(html).not.toMatch(FORGET);
+    await env.DB.prepare("INSERT INTO face_optins (event_id, guest_id, created_at) VALUES (?, ?, ?)").bind(id, GID, Date.now()).run();
+    expect(await page(token)).toContain(`data-event="${id}" data-opted="true"`);
+  });
+
+  it("deletes what the phone kept for the event once the host turns it off", async () => {
+    const token = "6".repeat(32);
+    const id = await makeEvent(token, false);
+    expect((await page(token)).match(FORGET)?.[1]).toBe(String(id));
+  });
+
+  it("deletes what the phone kept on a Just me event, where the tab isn't shown", async () => {
+    const token = "7".repeat(32);
+    const id = await makeEvent(token, true, true);
+    expect((await page(token)).match(FORGET)?.[1]).toBe(String(id));
+  });
+
+  it("lets the browser run the delete under the page's security policy", async () => {
+    const token = "8".repeat(32);
+    await makeEvent(token, false);
+    const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: `guest_name=Bob; guest_id_${token}=${GID}` } });
+    const code = (await response.text()).match(FORGET)![0].replace(/^<script[^>]*>|<\/script>$/g, "");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+    const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+    expect(response.headers.get("content-security-policy")).toContain(`'sha256-${hash}'`);
   });
 });

@@ -1,10 +1,12 @@
 // The "Photos I'm in" tab: the selfie sheet, the check on this phone, and the photos it finds. Nothing about the face leaves the phone.
+// The guest's face numbers and the check's progress are kept on the phone, so the check picks up where it stopped.
 
 import { byId } from "../../../client/dom/find";
 import { shareWork, type Helper } from "./_share-work";
-import { isFound, placeBefore, progressText, selfieProblem } from "./_photos-im-in";
+import { isFound, placeBefore, progressText, resumeCheck, selfieProblem, type SavedCheck } from "./_photos-im-in";
+import { createCheckStore } from "./dom/check-store";
 import { CheckerStopped, createFaceChecker, type FaceChecker } from "./dom/face-checker";
-import { tileFor, visiblePhotoIds } from "./dom/event-photos";
+import { tileFor, tilesFor, visiblePhotoIds } from "./dom/event-photos";
 
 const HASH = "#found";
 
@@ -21,12 +23,16 @@ const sheetStatus = byId("selfie-status");
 const takeSelfie = byId("selfie-take", HTMLButtonElement);
 const selfieInput = byId("selfie-input", HTMLInputElement);
 
-const { token = "", worker = "" } = section.dataset;
+const { token = "", worker = "", event = "", opted = "" } = section.dataset;
+const store = createCheckStore(Number(event));
 
 // Each check gets a number; a check whose number is no longer current has been stopped and changes nothing.
 let current = 0;
+let running = -1;
 let checkers: FaceChecker[] = [];
 let optinSaved: Promise<boolean> | null = null;
+// What this phone has for this event, or null before a selfie.
+let kept: SavedCheck | null = null;
 
 function isOpen(): boolean {
   return document.body.classList.contains("found-open");
@@ -64,13 +70,27 @@ function stopCheck(): void {
   checkers = [];
 }
 
+// Turning it off deletes everything this phone kept for the event.
 function emptyTab(): void {
   stopCheck();
+  kept = null;
+  void store.forget();
   grid.replaceChildren();
   progress.textContent = "";
   none.hidden = true;
   results.hidden = true;
   start.hidden = false;
+}
+
+function showResults(): void {
+  none.hidden = true;
+  start.hidden = true;
+  results.hidden = false;
+}
+
+function keep(check: SavedCheck): void {
+  kept = check;
+  store.save(check);
 }
 
 // The second checker starts late on purpose: by then the models are saved on the phone, so they download once.
@@ -91,15 +111,28 @@ function helper(run: number, checker: FaceChecker, getReady: () => Promise<unkno
   };
 }
 
-async function checkEveryPhoto(run: number, file: File): Promise<void> {
+function shownIds(): string[] {
+  return [...grid.querySelectorAll<HTMLElement>("button.open")].map((button) => button.dataset.id ?? "");
+}
+
+// Checks only the photos this check hasn't, saving after each one. firstReady settles once the first checker holds the face.
+async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<unknown>): Promise<void> {
   const [first, second] = checkers;
   if (!first || !second) return;
   const ids = await visiblePhotoIds(token);
   if (run !== current) return;
-  const shown: string[] = [];
+  const { checked, found, toCheck } = resumeCheck(check, ids);
+  const done = new Set(checked);
+  const matched = new Set(found);
+  const save = () => keep({ face: check.face, checked: [...done], found: ids.filter((id) => matched.has(id)) });
+  save();
+  for (const id of shownIds()) {
+    if (!matched.has(id)) grid.querySelector(`button.open[data-id="${id}"]`)?.closest("figure")?.remove();
+  }
+  const shown = shownIds();
   const tiles: Promise<void>[] = [];
-  let checked = 0;
-  progress.textContent = progressText(checked, ids.length);
+  let count = done.size;
+  progress.textContent = progressText(count, ids.length);
   const showTile = async (id: string) => {
     const tile = await tileFor(token, id);
     if (!tile || run !== current) return;
@@ -108,16 +141,73 @@ async function checkEveryPhoto(run: number, file: File): Promise<void> {
     grid.insertBefore(tile, beforeTile);
     shown.splice(before === null ? shown.length : shown.indexOf(before), 0, id);
   };
+  // A photo that failed isn't saved as checked, so the next visit tries it again.
   const onScore = (id: string, score: number | null) => {
     if (run !== current) return;
-    checked++;
-    progress.textContent = progressText(checked, ids.length);
-    if (score !== null && isFound(score)) tiles.push(showTile(id));
+    count++;
+    progress.textContent = progressText(count, ids.length);
+    if (score === null) return;
+    done.add(id);
+    if (isFound(score)) {
+      matched.add(id);
+      tiles.push(showTile(id));
+    }
+    save();
   };
-  await shareWork(ids, [helper(run, first, async () => {}, onScore), helper(run, second, () => second.readSelfie(file), onScore)]);
+  const secondReady = () => firstReady.then(() => second.useFace(check.face));
+  await shareWork(toCheck, [helper(run, first, () => firstReady, onScore), helper(run, second, secondReady, onScore)]);
   await Promise.all(tiles);
   if (run !== current) return;
   none.hidden = ids.length === 0 || grid.childElementCount > 0;
+}
+
+// A locked phone pauses the check.
+async function runCheck(run: number, check: SavedCheck, firstReady: Promise<unknown>): Promise<void> {
+  running = run;
+  const awake = await navigator.wakeLock?.request("screen").catch(() => null);
+  try {
+    await checkPhotos(run, check, firstReady);
+  } finally {
+    if (running === run) running = -1;
+    await awake?.release();
+  }
+}
+
+// Shows the photos found before straight away, then checks only the ones not checked yet.
+async function carryOn(check: SavedCheck): Promise<void> {
+  const isRunning = running === current;
+  if (isRunning) return;
+  stopCheck();
+  const run = current;
+  running = run;
+  const first = createFaceChecker(worker);
+  checkers = [first, createFaceChecker(worker)];
+  const firstReady = first.useFace(check.face);
+  firstReady.catch(() => {});
+  showResults();
+  progress.textContent = "Looking for new photos…";
+  const tiles = await tilesFor(token, check.found);
+  if (run !== current) return;
+  grid.replaceChildren(...tiles);
+  await runCheck(run, check, firstReady);
+}
+
+async function resumeKept(): Promise<void> {
+  if (!kept) return;
+  try {
+    await carryOn(kept);
+  } catch (error) {
+    progress.textContent = `It stopped: ${error instanceof Error ? error.message : "unknown error"}`;
+  }
+}
+
+// A guest who turned it off since keeps nothing here.
+async function restore(): Promise<void> {
+  if (opted !== "true") {
+    await store.forget();
+    return;
+  }
+  kept = await store.read();
 }
 
 async function useSelfie(file: File): Promise<void> {
@@ -130,34 +220,31 @@ async function useSelfie(file: File): Promise<void> {
   sheetStatus.textContent = "Getting ready. The first time downloads about 15 MB.";
   const first = createFaceChecker(worker);
   const fresh = [first, createFaceChecker(worker)];
-  const { faces } = await first.readSelfie(file);
+  const { faces, face } = await first.readSelfie(file);
   const problem = selfieProblem(faces);
-  if (problem) {
+  if (problem || !face) {
     for (const checker of fresh) checker.stop();
-    sheetStatus.textContent = problem;
+    sheetStatus.textContent = problem ?? selfieProblem(0);
     return;
   }
   stopCheck();
   checkers = fresh;
-  const run = current;
+  const check: SavedCheck = { face, checked: [], found: [] };
+  keep(check);
   grid.replaceChildren();
-  none.hidden = true;
   progress.textContent = "Finding this event’s photos…";
-  start.hidden = true;
-  results.hidden = false;
+  showResults();
   sheet.close();
-  // A locked phone pauses the check.
-  const awake = await navigator.wakeLock?.request("screen").catch(() => null);
-  try {
-    await checkEveryPhoto(run, file);
-  } finally {
-    await awake?.release();
-  }
+  await runCheck(current, check, Promise.resolve());
 }
 
-tab.addEventListener("click", () => {
+const restored = restore();
+
+tab.addEventListener("click", async () => {
   openTab();
-  if (results.hidden) openSheet();
+  await restored;
+  if (kept) await resumeKept();
+  else if (results.hidden) openSheet();
 });
 tabsNav.addEventListener("click", (e) => {
   const isOtherTab = e.target instanceof Element && e.target.closest(".tab:not(#found-tab)") !== null;
@@ -202,3 +289,6 @@ selfieInput.addEventListener("change", async () => {
   }
 });
 if (isOpen()) addEventListener("DOMContentLoaded", openTab);
+void restored.then(() => {
+  if (isOpen()) void resumeKept();
+});

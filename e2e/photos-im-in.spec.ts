@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type Page } from "./test";
+import { expect, test, type BrowserContext, type Page } from "./test";
 import { joinAs } from "./join";
 import { ANA, BEN, drawFace } from "./drawn-faces";
 import { standInFaceWorker } from "./face-stand-in";
@@ -36,6 +36,120 @@ async function takeSelfie(page: Page, buffer: Buffer): Promise<void> {
   await page.locator("#selfie-sheet").getByRole("button", { name: "Take a selfie" }).click();
   await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer });
 }
+
+type Kept = { keys: string[]; face: number; checked: string[]; found: string[] };
+
+// What this phone keeps for the event, or null when it keeps nothing. Reads without creating the database.
+function keptOnPhone(page: Page, eventId: number): Promise<Kept | null> {
+  return page.evaluate(async (name) => {
+    const names = (await indexedDB.databases()).map((db) => db.name);
+    if (!names.includes(name)) return null;
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      if (!db.objectStoreNames.contains("check")) return null;
+      const value = await new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
+        const request = db.transaction("check").objectStore("check").get("check");
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      if (!value) return null;
+      return { keys: Object.keys(value).sort(), face: (value.face as Float32Array).length, checked: [...(value.checked as string[])].sort(), found: value.found as string[] };
+    } finally {
+      db.close();
+    }
+  }, `photos-im-in-${eventId}`);
+}
+
+// Holds the face worker's fetch of these photos' thumbnails until open() is called. The grid's own images pass.
+async function holdChecks(context: BrowserContext, ids: readonly string[]): Promise<{ open(): void }> {
+  let open = () => {};
+  const gate = new Promise<void>((resolve) => (open = resolve));
+  await context.route(/\/photos\/[0-9a-f-]+\/thumb$/, async (route) => {
+    const request = route.request();
+    const isHeld = request.resourceType() === "fetch" && ids.some((id) => request.url().includes(`/photos/${id}/thumb`));
+    if (isHeld) await gate;
+    await route.fallback().catch(() => {});
+  });
+  return { open };
+}
+
+function thumbsChecked(context: BrowserContext): string[] {
+  const asked: string[] = [];
+  context.on("request", (request) => {
+    const match = request.url().match(/\/photos\/([0-9a-f-]+)\/thumb$/);
+    if (match && request.resourceType() === "fetch") asked.push(match[1]!);
+  });
+  return asked;
+}
+
+test("closing the page partway loses nothing: found photos show straight away, only unchecked photos are checked, and turning it off leaves nothing on the phone", async ({ page, context }) => {
+  const event = makeEvent("Resume", true);
+  await page.goto(event.path);
+  await joinAs(page, "Dee");
+  const [p4, p3, p2, p1] = await addPhotos(page, 4);
+  await standInFaceWorker(context, [p4!, p1!]);
+  const held = await holdChecks(context, [p2!, p1!]);
+  await page.reload();
+
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 4");
+  await expect(page.locator("#found-grid button.open")).toHaveCount(1);
+  await expect.poll(() => keptOnPhone(page, event.id)).toEqual({ keys: ["checked", "face", "found"], face: 2, checked: [p3, p4].sort(), found: [p4] });
+
+  const asked = thumbsChecked(context);
+  await page.reload();
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", p4!);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 4");
+  await expect(page.locator("#selfie-sheet")).toBeHidden();
+
+  held.open();
+  await expect(page.locator("#found-progress")).toHaveText("Checked 4 of 4");
+  await expect(page.locator("#found-grid button.open")).toHaveCount(2);
+  expect(await page.locator("#found-grid button.open").evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).dataset.id))).toEqual([p4, p1]);
+  expect([...asked].sort()).toEqual([p1, p2].sort());
+  await expect.poll(() => keptOnPhone(page, event.id)).toEqual({ keys: ["checked", "face", "found"], face: 2, checked: [p1, p2, p3, p4].sort(), found: [p4, p1] });
+
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await expect(page.locator("#found-results")).toBeHidden();
+  await expect.poll(() => keptOnPhone(page, event.id)).toBeNull();
+  await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((db) => db.name))).not.toContain(`photos-im-in-${event.id}`);
+});
+
+test("coming back later checks only new photos, deleted ones drop out, and the host turning it off deletes it all on the next visit", async ({ page, context }) => {
+  const event = makeEvent("Later", true);
+  await page.goto(event.path);
+  await joinAs(page, "Eve");
+  const [p2, p1] = await addPhotos(page, 2);
+  await standInFaceWorker(context, [p2!, p1!]);
+  await page.reload();
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2");
+  await expect.poll(async () => (await keptOnPhone(page, event.id))?.checked.length).toBe(2);
+
+  await page.getByRole("button", { name: "All photos" }).click();
+  const [p3] = await addPhotos(page, 1);
+  runSql(`DELETE FROM photos WHERE id = '${p1}'`);
+  await standInFaceWorker(context, [p3!]);
+  const asked = thumbsChecked(context);
+  await page.reload();
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2");
+  await expect(page.locator("#found-grid button.open")).toHaveCount(2);
+  expect(await page.locator("#found-grid button.open").evaluateAll((buttons) => buttons.map((b) => (b as HTMLElement).dataset.id))).toEqual([p3, p2]);
+  expect(asked).toEqual([p3]);
+  await expect.poll(async () => (await keptOnPhone(page, event.id))?.found).toEqual([p3, p2]);
+
+  runSql(`UPDATE events SET faces_enabled = 0 WHERE id = ${event.id}`);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Photos I’m in" })).toHaveCount(0);
+  await expect.poll(() => keptOnPhone(page, event.id)).toBeNull();
+});
 
 test("with the feature off, the event page has no Photos I'm in tab", async ({ page }) => {
   const event = makeEvent("Off", false);

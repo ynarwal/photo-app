@@ -91,11 +91,18 @@ export function FacesTab() {
 
 const OPEN_FROM_HASH = trusted('if (location.hash === "#found") document.body.classList.add("found-open");');
 
-export function FacesSection({ token }: { token: string }) {
+// Where the tab isn't shown, nothing the phone kept for this event stays. The database name matches storeName in client/_photos-im-in.ts.
+const FORGET_FACES = trusted('try { indexedDB.deleteDatabase("photos-im-in-" + document.currentScript.dataset.event); } catch {}');
+
+export function ForgetFaces({ eventId }: { eventId: number }) {
+  return <script data-event={eventId} dangerouslySetInnerHTML={{ __html: FORGET_FACES }} />;
+}
+
+export function FacesSection({ token, eventId, opted }: { token: string; eventId: number; opted: boolean }) {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: OPEN_FROM_HASH }} />
-      <section id="found" aria-labelledby="found-title" data-token={token} data-worker={clientScriptUrl("face-worker")}>
+      <section id="found" aria-labelledby="found-title" data-token={token} data-event={eventId} data-opted={String(opted)} data-worker={clientScriptUrl("face-worker")}>
         <h2 id="found-title">Photos I’m in</h2>
         <div id="found-start">
           <p>Take a selfie, and your phone finds the photos you’re in.</p>
