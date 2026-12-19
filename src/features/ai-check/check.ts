@@ -1,5 +1,6 @@
 export const FLAG_LABELS = {
   nudity: "May show nudity",
+  suggestive: "May be sexually suggestive",
   violence: "May show violence",
   hate: "May show a hate symbol",
   unchecked: "Couldn’t be checked",
@@ -21,6 +22,14 @@ const QUESTIONS = {
       false: "Anything else, including swimwear, kissing, breastfeeding and shirtless dancing.",
     },
   },
+  suggestive: {
+    type: "noul",
+    instructions: "Is this photo sexually suggestive, or taken from pornography or an adult website?",
+    criteria: {
+      true: "Someone posing in lingerie or underwear, a sexual pose, or a picture or screenshot from pornography or an adult website, even if everyone in it is dressed.",
+      false: "Anything else, including low-cut or short party clothes, swimwear, costumes, kissing, dancing, a garter toss and breastfeeding.",
+    },
+  },
   violence: {
     type: "noul",
     instructions: "Does this photo show real gore or a serious injury?",
@@ -39,7 +48,7 @@ const QUESTIONS = {
   },
 };
 
-const CATEGORIES = ["nudity", "violence", "hate"] as const;
+const CATEGORIES = ["nudity", "suggestive", "violence", "hate"] as const;
 
 export function isFlag(value: unknown): value is Flag {
   return typeof value === "string" && Object.hasOwn(FLAG_LABELS, value);
@@ -67,8 +76,10 @@ export async function checkPhoto(env: Env, eventId: number, thumb: Blob, timeout
 function flagFrom(output: unknown): Flag | null {
   const answers = property(output, "answers");
   const scores = CATEGORIES.map((category) => ({ category, probability: probabilityIn(property(answers, category)) }));
-  const [likeliest] = scores.sort((a, b) => b.probability - a.probability);
-  return likeliest && likeliest.probability >= FLAG_THRESHOLD ? likeliest.category : null;
+  const [likeliest, ...others] = scores.filter(({ probability }) => probability >= FLAG_THRESHOLD).sort((a, b) => b.probability - a.probability);
+  // Nude photos score as suggestive too, so the more serious reason wins.
+  const moreSerious = likeliest?.category === "suggestive" ? others[0] : undefined;
+  return (moreSerious ?? likeliest)?.category ?? null;
 }
 
 function probabilityIn(answer: unknown): number {

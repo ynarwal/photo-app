@@ -5,6 +5,7 @@ import { claimFlagEmail, releaseFlagEmail } from "./queries";
 
 const REASONS: Record<Flag, string> = {
   nudity: "The AI check thinks it may show nudity.",
+  suggestive: "The AI check thinks it may be sexually suggestive.",
   violence: "The AI check thinks it may show violence.",
   hate: "The AI check thinks it may show a hate symbol.",
   unchecked: "The AI check couldn't look at it.",
