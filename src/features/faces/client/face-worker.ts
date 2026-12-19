@@ -106,7 +106,7 @@ async function readSelfie(file: Blob): Promise<SelfieResult> {
     const faces = await facesIn(bitmap, THUMB_LONG_SIDE);
     const [face] = faces;
     myFace = face && faces.length === 1 ? await describeFace(bitmap, face) : null;
-    return { faces: faces.length, loadSeconds };
+    return { faces: faces.length, loadSeconds, face: myFace };
   } finally {
     bitmap.close();
   }
@@ -153,6 +153,11 @@ async function answer(request: CheckRequest): Promise<CheckReply> {
   const { id } = request;
   try {
     if (request.job === "selfie") return { id, job: "selfie", result: await readSelfie(request.file) };
+    if (request.job === "face") {
+      await ready();
+      myFace = request.face;
+      return { id, job: "face" };
+    }
     return { id, job: "photo", result: await checkPhoto(request.photoUrl) };
   } catch (error) {
     return { id, job: "failed", message: error instanceof Error ? error.message : "failed" };

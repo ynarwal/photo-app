@@ -23,12 +23,27 @@ export async function visiblePhotoIds(token: string): Promise<string[]> {
   }
 }
 
+// More ids than this won't fit in Cloudflare's URL limit.
+const IDS_PER_TILE_REQUEST = 300;
+
+// The grid's own tiles for these photos, newest first. A photo deleted or hidden since has no tile.
+export async function tilesFor(token: string, ids: readonly string[]): Promise<HTMLElement[]> {
+  const tiles: HTMLElement[] = [];
+  for (let start = 0; start < ids.length; start += IDS_PER_TILE_REQUEST) {
+    const batch = ids.slice(start, start + IDS_PER_TILE_REQUEST).map(encodeURIComponent).join(",");
+    const response = await fetch(`/e/${token}?fragment=1&ids=${batch}`).catch(() => null);
+    if (!response?.ok) continue;
+    for (const tile of parse(await response.text()).querySelectorAll<HTMLElement>("#grid figure")) {
+      const image = tile.querySelector("img");
+      image?.addEventListener("load", () => image.classList.add("loaded"), { once: true });
+      tiles.push(tile);
+    }
+  }
+  return tiles;
+}
+
 // The grid's own tile for one photo, or null when it is no longer there.
 export async function tileFor(token: string, id: string): Promise<HTMLElement | null> {
-  const response = await fetch(`/e/${token}?fragment=1&ids=${encodeURIComponent(id)}`).catch(() => null);
-  if (!response?.ok) return null;
-  const tile = parse(await response.text()).querySelector<HTMLElement>("#grid figure");
-  const image = tile?.querySelector("img");
-  image?.addEventListener("load", () => image.classList.add("loaded"), { once: true });
+  const [tile] = await tilesFor(token, [id]);
   return tile ?? null;
 }
