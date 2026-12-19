@@ -246,7 +246,9 @@ test.describe("with motion", () => {
   test("the landing counter rolls up and ends on the sample count", async ({ page }) => {
     const count = await servedSampleCount(page);
     const start = String(Math.max(0, Number(count) - 5)).padStart(3, "0");
-    await page.clock.install();
+    // A paused clock, so the roll can't finish on its own before the first check.
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
     await page.goto("/");
     await expect(page.locator("#counter")).toHaveText(start);
     await page.clock.runFor(900);
