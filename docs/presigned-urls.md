@@ -1,6 +1,6 @@
 # Sending photos straight to R2
 
-Normally every photo passes through the Worker on its way to and from R2. With the `PRESIGNED_URLS` flag on, the guest page sends and fetches photo files straight from R2 instead, using signed links that work for five minutes. This keeps big uploads out of the Worker's memory. The flag is off by default.
+Normally every photo passes through the Worker on its way to and from R2. With the `FEATURE_FLAG_PRESIGNED_URLS` flag on, the guest page sends and fetches photo files straight from R2 instead, using signed links that work for five minutes. This keeps big uploads out of the Worker's memory. The flag is off by default.
 
 If R2 refuses a file or can't be reached, the page sends that photo, and every later one until it is reloaded, through the Worker.
 
@@ -40,12 +40,12 @@ If R2 refuses a file or can't be reached, the page sends that photo, and every l
 4. Turn the flag on by entering `on`:
 
    ```
-   npx wrangler secret put PRESIGNED_URLS
+   npx wrangler secret put FEATURE_FLAG_PRESIGNED_URLS
    ```
 
 Then add a photo to a test event with the browser's Network tab open. Three `PUT` requests should go to `r2.cloudflarestorage.com` and answer 200. If they fail, the photo still arrives, and the console says it went through the server.
 
-To turn it off, put any other value in `PRESIGNED_URLS`. Pages that are already open go back to the Worker by themselves.
+To turn it off, put any other value in `FEATURE_FLAG_PRESIGNED_URLS`. Pages that are already open go back to the Worker by themselves.
 
 ## What to know
 

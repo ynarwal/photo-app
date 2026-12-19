@@ -14,13 +14,13 @@ type LinkRequest = {
   now: Date;
 };
 
-// Null unless the PRESIGNED_URLS flag is on, so every caller falls back to sending files through the Worker.
+// Null unless the FEATURE_FLAG_PRESIGNED_URLS flag is on, so every caller falls back to sending files through the Worker.
 export function directStorage(env: Env): DirectStorage | null {
-  if (env.PRESIGNED_URLS !== "on") return null;
+  if (env.FEATURE_FLAG_PRESIGNED_URLS !== "on") return null;
   const { R2_BUCKET_URL, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = env;
   const isConfigured = R2_BUCKET_URL && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY;
   if (!isConfigured || !URL.canParse(R2_BUCKET_URL)) {
-    console.error("PRESIGNED_URLS is on, but R2_BUCKET_URL, R2_ACCESS_KEY_ID or R2_SECRET_ACCESS_KEY is missing or not valid");
+    console.error("FEATURE_FLAG_PRESIGNED_URLS is on, but R2_BUCKET_URL, R2_ACCESS_KEY_ID or R2_SECRET_ACCESS_KEY is missing or not valid");
     return null;
   }
   return {

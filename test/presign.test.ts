@@ -18,7 +18,7 @@ describe("signLink", () => {
 
 describe("writeLink", () => {
   it("lasts five minutes and fixes the file's type and size, without replacing a file", async () => {
-    const storage = directStorage({ ...env, ...SECRETS, PRESIGNED_URLS: "on" })!;
+    const storage = directStorage({ ...env, ...SECRETS, FEATURE_FLAG_PRESIGNED_URLS: "on" })!;
     const link = await writeLink(storage, "events/1/a/original", "image/png", 1234);
     const url = new URL(link.url);
     expect(url.origin + url.pathname).toBe("https://account.r2.example/bucket/events/1/a/original");
@@ -30,17 +30,17 @@ describe("writeLink", () => {
   });
 });
 
-describe("the PRESIGNED_URLS flag", () => {
+describe("the FEATURE_FLAG_PRESIGNED_URLS flag", () => {
   it("is off unless it says on", () => {
     expect(directStorage({ ...env, ...SECRETS })).toBeNull();
-    expect(directStorage({ ...env, ...SECRETS, PRESIGNED_URLS: "off" })).toBeNull();
-    expect(directStorage({ ...env, ...SECRETS, PRESIGNED_URLS: "on" })).toMatchObject({ origin: "https://account.r2.example" });
+    expect(directStorage({ ...env, ...SECRETS, FEATURE_FLAG_PRESIGNED_URLS: "off" })).toBeNull();
+    expect(directStorage({ ...env, ...SECRETS, FEATURE_FLAG_PRESIGNED_URLS: "on" })).toMatchObject({ origin: "https://account.r2.example" });
   });
 
   it("stays off and logs why when a secret is missing or the address isn't one", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(directStorage({ ...env, PRESIGNED_URLS: "on" })).toBeNull();
-    expect(directStorage({ ...env, ...SECRETS, PRESIGNED_URLS: "on", R2_BUCKET_URL: "photos" })).toBeNull();
+    expect(directStorage({ ...env, FEATURE_FLAG_PRESIGNED_URLS: "on" })).toBeNull();
+    expect(directStorage({ ...env, ...SECRETS, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: "photos" })).toBeNull();
     expect(log).toHaveBeenCalledTimes(2);
     log.mockRestore();
   });

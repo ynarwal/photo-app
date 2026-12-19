@@ -8,7 +8,7 @@ const BUCKET_URL = "https://account.r2.example/bucket";
 const ANN_ID = "aaaaaaaa-1111-1111-1111-111111111111";
 const BOB_ID = "bbbbbbbb-2222-2222-2222-222222222222";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const FLAG_ON: Env = { ...env, PRESIGNED_URLS: "on", R2_BUCKET_URL: BUCKET_URL, R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
+const FLAG_ON: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: BUCKET_URL, R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
 
 type Link = { url: string; headers: Record<string, string> };
 type Started = { id: string; original: Link; thumb: Link; display: Link };
