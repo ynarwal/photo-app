@@ -7,7 +7,7 @@ const prepared = { ...copies, width: 4000, height: 3000 };
 
 it("reads back a current entry with its copies", () => {
   const entry = parseUnsent({ v: UNSENT_VERSION, id: 3, token: "tok", file, album: "Dance", prepared });
-  expect(entry).toEqual({ id: 3, token: "tok", file, album: "Dance", prepared });
+  expect(entry).toEqual({ id: 3, token: "tok", file, album: "Dance", sharesLocation: false, prepared });
 });
 
 it("reads back an entry saved before its copies were made", () => {
@@ -18,7 +18,7 @@ it("reads back an entry saved before its copies were made", () => {
 
 it("drops copies saved without width and height so the photo is prepared again", () => {
   const entry = parseUnsent({ id: 3, token: "tok", file, album: "", prepared: copies });
-  expect(entry).toEqual({ id: 3, token: "tok", file, album: "", prepared: null });
+  expect(entry).toEqual({ id: 3, token: "tok", file, album: "", sharesLocation: false, prepared: null });
 });
 
 it("drops copies of an entry with no version even when their shape matches", () => {
@@ -42,4 +42,11 @@ it("skips entries that can't be sent at all", () => {
 
 it("treats a missing album as no album", () => {
   expect(parseUnsent({ v: UNSENT_VERSION, id: 3, token: "tok", file })?.album).toBe("");
+});
+
+it("keeps whether the page said it saves locations when the photo was picked, and takes a missing answer as no", () => {
+  const entry = { v: UNSENT_VERSION, id: 3, token: "tok", file, album: "" };
+  expect(parseUnsent({ ...entry, sharesLocation: true })?.sharesLocation).toBe(true);
+  expect(parseUnsent(entry)?.sharesLocation).toBe(false);
+  expect(parseUnsent({ ...entry, sharesLocation: "true" })?.sharesLocation).toBe(false);
 });

@@ -114,6 +114,45 @@ describe("a direct upload", () => {
     expect(await countRows("pending_uploads")).toBe(0);
   });
 
+  describe("with a location", () => {
+    const SYDNEY = { latitude: "-33.856800", longitude: "151.215300" };
+    const NOWHERE = { latitude: null, longitude: null };
+    const pendingLocation = (id: string) => env.DB.prepare("SELECT latitude, longitude FROM pending_uploads WHERE id = ?").bind(id).first();
+    const savedLocation = (id: string) => env.DB.prepare("SELECT latitude, longitude FROM photos WHERE id = ?").bind(id).first();
+    const finish = async (started: Started, cookie: string) => {
+      await sendFiles(started);
+      expect((await call("POST", `/photos/direct/${started.id}`, cookie)).status).toBe(201);
+    };
+
+    it("saves it while the event saves locations", async () => {
+      await addEvent({ plan: "guests_50", photo_map: 1 });
+      const ann = guest("Ann", ANN_ID);
+      const started = await start(ann, FILES, SYDNEY);
+      await finish(started, ann);
+      expect(await savedLocation(started.id)).toEqual({ latitude: -33.8568, longitude: 151.2153 });
+    });
+
+    it("never keeps it, not even until the upload finishes, when the setting is off or the event is free", async () => {
+      for (const settings of [{ plan: "guests_50", photo_map: 0 }, { plan: "free", photo_map: 1 }]) {
+        await addEvent(settings);
+        const ann = guest("Ann", ANN_ID);
+        const started = await start(ann, FILES, SYDNEY);
+        expect(await pendingLocation(started.id)).toEqual(NOWHERE);
+        await finish(started, ann);
+        expect(await savedLocation(started.id)).toEqual(NOWHERE);
+      }
+    });
+
+    it("drops it when the host turns the setting off before the upload finishes", async () => {
+      await addEvent({ plan: "guests_50", photo_map: 1 });
+      const ann = guest("Ann", ANN_ID);
+      const started = await start(ann, FILES, SYDNEY);
+      await env.DB.prepare("UPDATE events SET photo_map = 0 WHERE id = ?").bind(eventId).run();
+      await finish(started, ann);
+      expect(await savedLocation(started.id)).toEqual(NOWHERE);
+    });
+  });
+
   it("gives a new guest an id they can finish with", async () => {
     const started = await call("POST", "/photos/direct", "guest_name=Cleo", details(FILES));
     const cookie = started.headers.get("set-cookie")!.split(";")[0]!;

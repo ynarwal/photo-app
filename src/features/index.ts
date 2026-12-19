@@ -16,6 +16,7 @@ import { messages } from "./messages";
 import { photoActions } from "./photo-actions";
 import { photoBook } from "./photo-book";
 import { photoFiles } from "./photo-files";
+import { photoMap } from "./photo-map";
 import { photoReview } from "./photo-review";
 import { plans } from "./plans";
 import { printKit } from "./print-kit";
@@ -43,6 +44,7 @@ export const FEATURES: Feature[] = [
   photoActions,
   photoBook,
   photoFiles,
+  photoMap,
   photoReview,
   printKit,
   reveal,

@@ -10,6 +10,8 @@ export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & {
 export type ZipViewer = { everyone: boolean; guestId: string | null };
 export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
+export type Coordinates = { latitude: number; longitude: number };
+
 export type NewPhoto = {
   id: string;
   eventId: number;
@@ -25,6 +27,7 @@ export type NewPhoto = {
   width: number | null;
   height: number | null;
   takenAt: number | null;
+  coordinates: Coordinates | null;
 };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
@@ -183,8 +186,8 @@ async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null>
     const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.held ? 1 : 0, flag),
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     // Lost the race: our uploader row matched nothing, so the winner needs one.
@@ -202,8 +205,8 @@ async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null>
 export type PendingUpload = Omit<PendingUploadsRow, "created_at">;
 
 export async function addPendingUpload(env: Env, upload: PendingUpload): Promise<void> {
-  await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, Date.now())
+  await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now())
     .run();
 }
 
@@ -212,7 +215,7 @@ function parsePendingUpload(row: Record<string, unknown>): PendingUpload {
   const hasTypes = typeof id === "string" && typeof event_id === "number" && typeof guest_id === "string" && typeof content_type === "string";
   if (!hasTypes) throw new Error("A pending upload has a column of the wrong type");
   const numberOrNull = (value: unknown) => (typeof value === "number" ? value : null);
-  return { id, event_id, guest_id, content_type, album_id: numberOrNull(row.album_id), width: numberOrNull(row.width), height: numberOrNull(row.height), taken_at: numberOrNull(row.taken_at) };
+  return { id, event_id, guest_id, content_type, album_id: numberOrNull(row.album_id), width: numberOrNull(row.width), height: numberOrNull(row.height), taken_at: numberOrNull(row.taken_at), latitude: numberOrNull(row.latitude), longitude: numberOrNull(row.longitude) };
 }
 
 export async function findPendingUpload(env: Env, eventId: number, id: string, guestId: string, since: number): Promise<PendingUpload | null> {

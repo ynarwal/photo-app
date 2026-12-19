@@ -1,8 +1,9 @@
 import { guestIdSetCookie } from "../../core/event";
 import type { OpenEvent } from "../../core/queries";
 import { badRequest, notFound } from "../../core/html";
+import { savesLocations } from "../photo-map";
 import { directStorage, writeLink } from "./presign";
-import { addPendingUpload, findPendingUpload, photoKeys, readOriginal, readThumb, recordPendingUpload, uploadChecks, uploadedSizes, type UploadedSizes } from "./queries";
+import { addPendingUpload, findPendingUpload, photoKeys, readOriginal, readThumb, recordPendingUpload, uploadChecks, uploadedSizes, type Coordinates, type UploadedSizes } from "./queries";
 import {
   DISPLAY_MAX_BYTES,
   FORM_OVERHEAD_BYTES,
@@ -10,6 +11,7 @@ import {
   PHOTO_MAX_BYTES,
   THUMB_MAX_BYTES,
   UPLOAD_LIMIT_WINDOW_MS,
+  parseCoordinates,
   parseSender,
   pixelCount,
   recordPhoto,
@@ -22,7 +24,7 @@ import {
 // The links last five minutes to start sending, and a big photo on poor wifi can take much longer to arrive.
 const FINISH_WITHIN_MS = 60 * 60 * 1000;
 
-type PhotoDetails = { contentType: string; sizes: UploadedSizes; albumId: number | null; width: number | null; height: number | null; takenAt: number | null };
+type PhotoDetails = { contentType: string; sizes: UploadedSizes; albumId: number | null; width: number | null; height: number | null; takenAt: number | null; coordinates: Coordinates | null };
 
 // What the browser says about the photo it wants to send, or the response that turns it down.
 function parseDetails(form: FormData): PhotoDetails | Response {
@@ -38,6 +40,7 @@ function parseDetails(form: FormData): PhotoDetails | Response {
     width: pixelCount(form.get("width")),
     height: pixelCount(form.get("height")),
     takenAt: takenAtMillis(form.get("taken_at"), Date.now()),
+    coordinates: parseCoordinates(form.get("latitude"), form.get("longitude")),
   };
 }
 
@@ -60,7 +63,8 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   const id = crypto.randomUUID();
   const gid = sender.existingGuestId ?? crypto.randomUUID();
   const { contentType, sizes, albumId, width, height, takenAt } = details;
-  await addPendingUpload(env, { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt });
+  const coordinates = savesLocations(event) ? details.coordinates : null;
+  await addPendingUpload(env, { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null });
   const keys = photoKeys(event.id, id);
   const [original, thumb, display] = await Promise.all([
     writeLink(storage, keys.original, contentType, sizes.original),
@@ -98,6 +102,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     width: pending.width,
     height: pending.height,
     takenAt: pending.taken_at,
+    coordinates: pending.latitude === null || pending.longitude === null ? null : { latitude: pending.latitude, longitude: pending.longitude },
     readThumb: () => readThumb(env, event.id, id),
   };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo));

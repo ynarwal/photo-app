@@ -6,7 +6,7 @@ const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 declare const OPEN: unique symbol;
 
 // Only this file builds an OpenEvent, so a handler holding one got it through the event link.
-export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; likes_enabled: number; comments_enabled: number; plan: Plan };
+export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; plan: Plan };
 
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
 const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
@@ -42,7 +42,7 @@ async function preloadOpenPhotoFile(env: Env, request: Request, token: string, p
     : "0 AS photo_is_co_uploader";
   const row = await env.DB.prepare(
     `WITH open_event AS (
-       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan FROM events
+       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events
        WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
      )
      SELECT open_event.*, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type,
@@ -71,7 +71,7 @@ export async function preloadOpenEvent(env: Env, request: Request, pathname: str
   if (!match) return env;
   const token = match[1]!;
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
   )
     .bind(token, Date.now())
     .first<OpenEvent>();
@@ -93,7 +93,7 @@ export async function findEvent(token: string, env: Env): Promise<OpenEvent | nu
     preloaded!.delete(token);
     return event;
   }
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, likes_enabled, comments_enabled, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
     .first<OpenEvent>();
 }
@@ -124,6 +124,7 @@ export type OwnedEvent = EventRow & {
   checklist_done: string;
   approval_required: number;
   flag_photos: number;
+  photo_map: number;
   just_me: number;
   likes_enabled: number;
   comments_enabled: number;
@@ -136,7 +137,7 @@ export type OwnedEvent = EventRow & {
 
 export async function findOwnedEvent(env: Env, id: string, email: string): Promise<OwnedEvent | null> {
   return env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo FROM events WHERE id = ? AND host_email = ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo FROM events WHERE id = ? AND host_email = ?`,
   )
     .bind(id, email)
     .first<OwnedEvent>();
