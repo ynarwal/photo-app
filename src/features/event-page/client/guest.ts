@@ -154,13 +154,16 @@ let activeAlbum = "";
 let gridAlbum = "";
 // Photos this page has shown, kept across tab switches so they never count as new.
 const seenIds = new Set<string>();
-// The newest photo the whole event's grid has shown, where new-photo checks start.
-let newestSeen = "";
 function rememberGrid(): void {
   for (const b of grid.querySelectorAll<HTMLElement>("button.open")) seenIds.add(b.dataset.id!);
-  const isWholeEventByNewest = gridAlbum === "" && SORT === "newest";
+}
+// The newest photo the server sent, where new-photo checks start. The guest's own upload would hide any just before it.
+let newestSeen = "";
+let hasSeenWholeEvent = false;
+function startChecksAtNewest(): void {
+  hasSeenWholeEvent ||= gridAlbum === "" && !MINE && BY === "" && unloaded === 0;
   const newest = grid.querySelector<HTMLElement>("figure:not(.uploading) button.open")?.dataset.id;
-  if (isWholeEventByNewest && newest) newestSeen = newest;
+  if (gridAlbum === "" && SORT === "newest" && newest) newestSeen = newest;
 }
 let uploadAlbum = "";
 function setUploadAlbum(id: string): void {
@@ -268,6 +271,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   }
   labelTiles(newGrid.children);
   grid.replaceChildren(...uploading, ...newGrid.children);
+  startChecksAtNewest();
   renderDays();
   byId("chips").replaceWith(find(view, "#chips"));
   checkViewInputs(SORT, BY);
@@ -288,6 +292,7 @@ let serverLoaded = gridFigures().length;
 renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
+startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
 function syncByDelete(): void {
@@ -556,7 +561,7 @@ async function checkNewPhotos(whileHidden = false): Promise<void> {
   if (!res || !res.ok) return;
   rememberGrid();
   const photos: WaitingPhoto[] = ((await res.json()) as { photos: WaitingPhoto[] }).photos;
-  const isWholeEventShown = gridAlbum === "" && unloaded === 0;
+  const isWholeEventShown = hasSeenWholeEvent || (gridAlbum === "" && unloaded === 0);
   const taken = takeListing(checks, { photos, after, isFirstListing, seenIds, isWholeEventShown, by: BY });
   checks = taken.state;
   const fresh = taken.fresh;
