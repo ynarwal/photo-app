@@ -158,7 +158,6 @@ function rememberGrid(): void {
 }
 // The newest photo the server sent, where new-photo checks start. The guest's own upload would hide any just before it.
 let newestSeen = "";
-// Whether `seenIds` has held every photo in the event, so any other photo is new.
 let hasSeenWholeEvent = false;
 function startChecksAtNewest(): void {
   hasSeenWholeEvent ||= gridAlbum === "" && !MINE && BY === "" && unloaded === 0;
