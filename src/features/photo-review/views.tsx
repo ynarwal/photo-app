@@ -29,6 +29,7 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
     <div class="card review">
       <h2>To review ({formatCount(pending.length)})</h2>
       <form method="post" action={`/host/events/${event.id}/review/all/approve`}>
+        <input type="hidden" name="photos" value={pending.map((p) => p.id).join(",")} />
         <button type="submit" class="secondary">
           Approve all
         </button>

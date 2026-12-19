@@ -89,7 +89,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
       height,
       takenAt,
     }));
-  if (stored) await addUploader(env, stored.id, event.id, gid);
+  if (stored) await addUploader(env, stored.id, event.id, gid, albumId);
   const id = stored?.id ?? newId;
   const isPending = stored ? stored.approved === 0 : pending;
   const contentType = stored?.content_type ?? original.type;
@@ -109,13 +109,15 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   const data: unknown = await request.json().catch(() => null);
   const hash = data && typeof data === "object" && "hash" in data ? data.hash : null;
   if (typeof hash !== "string" || !SHA256_HEX_PATTERN.test(hash)) return badRequest("Missing photo hash.");
+  const album = data && typeof data === "object" && "album" in data ? data.album : null;
+  const albumId = typeof album === "string" && /^\d{1,15}$/.test(album) ? Number(album) : null;
 
   const copy = await findCopy(env, event.id, hash);
   if (!copy) return Response.json({ known: false });
 
   const existingGuestId = guestId(request, token);
   const gid = existingGuestId ?? crypto.randomUUID();
-  await claimCopy(env, copy.id, event.id, gid, isHost);
+  await claimCopy(env, copy.id, event.id, gid, albumId, isHost);
   if (!isHost) emit("guestContributed", { eventId: event.id });
   const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));

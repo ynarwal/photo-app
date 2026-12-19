@@ -1,6 +1,6 @@
 // The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
-// and reads the target album from document.body.dataset.uploadAlbum.
+// and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
 import { byId, find } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { ConverterMissing, isHeic, type Prepared } from "./_prepare";
@@ -98,7 +98,7 @@ function showStatus(): void {
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const { saveUnsent, saveCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
+const { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
 
 function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
   const { tile, open, img, badge } = buildTile(file, album);
@@ -129,7 +129,7 @@ function fillPrepared(): void {
 
 async function makeCopies(item: Item): Promise<void> {
   try {
-    item.prepared = await prepare(item.file);
+    item.prepared = (await readCopies(item.id)) ?? (await prepare(item.file));
   } catch (err) {
     item.prepareFailure = err instanceof ConverterMissing ? "no converter" : "unreadable";
     item.tile.classList.add("no-preview");
@@ -149,6 +149,7 @@ function setState(item: Item, state: State): void {
   item.state = state;
   item.tile.dataset.state = state === "failed" || state === "retrying" ? state : "uploading";
   item.badge.setAttribute("aria-label", state === "failed" ? "Didn’t upload" : "Uploading");
+  unsentSheet.refresh(item);
 }
 
 function setProgress(item: Item, pct: number): void {
@@ -184,7 +185,7 @@ async function upload(item: Item): Promise<void> {
     if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
     const prepared = item.prepared;
     if (!prepared) throw item.prepareFailure === "no converter" ? connectionDropped() : permanent(cantOpen, true);
-    const known = await findKnown(token, prepared.original);
+    const known = await findKnown(token, prepared.original, item.album);
     if (known) {
       finishUnsent(item, known);
       return;
@@ -239,7 +240,6 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
     }, LIMIT_RETRY_MS);
   }
   if (!item.isReported) void reportFailure(item);
-  unsentSheet.refresh(item);
 }
 
 // A photo that starts again by itself counts once in the host's failed uploads, however often it fails.
@@ -344,7 +344,7 @@ pick.addEventListener("change", () => {
   if (files.length) keepStorage();
   total += files.length;
   showStatus();
-  const album = document.body.dataset.uploadAlbum ?? "";
+  const album = pick.dataset.album ?? document.body.dataset.uploadAlbum ?? "";
   for (const file of files) {
     const item = addUnsent(file, album, undefined);
     void saveUnsent(file, album).then((id) => {
