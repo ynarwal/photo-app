@@ -67,6 +67,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
 - `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
 - `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
+- `src/features/demo/client/photo-check-demo.ts`: makes the landing page's demo of the AI photo check work: send a photo, then approve or delete the one that waits.
+- `src/features/demo/client/_photo-check-demo.ts`: what is on the big screen and what waits for the host after each step of that demo, and what screen readers are told.
 - `src/features/demo/client/table-tent.ts`: puts the name a visitor types on the landing page's table tent, and keeps it for the new event form.
 - `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow, zip and the trial link for real photos.
@@ -88,7 +90,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/price-demo.ts`: makes the landing page's guest slider show the price and the guests at the door.
 - `src/features/demo/client/_price-demo.ts`: the price for a number of guests, and whose photos wait for the host on a free event.
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
-- `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos.
+- `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos, and the marble statue in the landing page's demo of the AI photo check.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, and the guest's opt-in switch in the "Your name" sheet.
 - `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the host's face test page.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
@@ -290,6 +292,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.
 - `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
 - `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.
+- `src/pages/landing-photo-check.ts`: the landing page's demo of the AI photo check: a guest's phone, the big screen and the host's phone.
+- `src/pages/landing-photo-check-styles.ts`: that demo's styles.
 - `src/pages/landing-table-tent.ts`: the landing page's print section: a table tent with the visitor's own event name.
 - `src/pages/landing-table-tent-styles.ts`: the print section's styles.
 - `src/pages/landing-styles.ts`: the styles of the rest of the landing page.

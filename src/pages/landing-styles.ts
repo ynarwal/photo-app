@@ -1,5 +1,6 @@
 import { LANDING_HERO_CSS } from "./landing-hero-styles";
 import { BIG_SCREEN_CSS } from "./landing-big-screen-styles";
+import { PHOTO_CHECK_CSS } from "./landing-photo-check-styles";
 import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
 
 export const LANDING_CSS = `
@@ -110,5 +111,6 @@ body.landing > footer small { flex-basis: 100%; color: var(--faint); font: 400 1
   .landing .questions { margin-top: 0; }
 }
 ${BIG_SCREEN_CSS}
+${PHOTO_CHECK_CSS}
 ${TABLE_TENT_CSS}
 `;

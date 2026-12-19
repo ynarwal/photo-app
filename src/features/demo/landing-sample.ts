@@ -28,6 +28,13 @@ export function dealToScreen({ photos, wide }: Pick<LandingSample, "photos" | "w
   return { toSend, photoCount: photos.length - toSend.length + 1, sender: photos[0]?.guest ?? "" };
 }
 
+// The ordinary photo in the demo of the AI check: one that fills the venue's screen.
+export function photoToCheck({ photos, wide }: Pick<LandingSample, "photos" | "wide">): { src: string; guest: string } {
+  const photo = photos[wide[0] ?? 0];
+  if (!photo) throw new Error("The landing sample has no photos");
+  return photo;
+}
+
 // `spot` is a place in the sample and a size, such as "3/thumb". Kinds with fewer photos start again from the first.
 export function photoAt({ photos }: Pick<LandingSample, "photos">, spot: string): string {
   const [place, size] = spot.split("/");

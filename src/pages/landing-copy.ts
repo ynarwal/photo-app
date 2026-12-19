@@ -47,6 +47,12 @@ export const ACCESS = {
   lede: "Try each way in.",
 };
 
+export const PHOTO_CHECK = {
+  title: "You see it before\nthe room does",
+  paid: true,
+  text: "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+};
+
 export const GUESTBOOK = {
   title: "Hear them say it,\nnot just write it",
   paid: true,

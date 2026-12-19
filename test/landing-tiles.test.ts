@@ -26,7 +26,7 @@ describe("what the landing tiles and the group chat list used to say", () => {
     for (const point of points) expect(said).toContain(point);
     expect(page).not.toContain("tile-grid");
     const headings = [...page.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]!).filter((heading) => heading !== "Sign in" && heading !== "Check your email");
-    expect(headings).toHaveLength(10);
+    expect(headings).toHaveLength(11);
     for (const heading of headings) expect(heading).toContain("\n");
   });
 

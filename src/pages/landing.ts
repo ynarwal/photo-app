@@ -5,6 +5,7 @@ import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
 import { guestbookSection, howSection, originalsSection } from "./landing-pictures";
+import { photoCheckSection } from "./landing-photo-check";
 import { pricingSection } from "./landing-price";
 import { revealSection } from "./landing-reveal";
 import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
@@ -77,6 +78,7 @@ ${howSection(sample)}
 ${bigScreenSection(sample)}
 ${tableTentSection(isHost, sample)}
 ${accessSection(sample)}
+${photoCheckSection(sample)}
 <div class="twins">
 ${guestbookSection(sample)}
 ${originalsSection(sample)}
