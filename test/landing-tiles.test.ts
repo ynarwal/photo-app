@@ -13,7 +13,7 @@ describe("what the landing tiles and the group chat list used to say", () => {
     const said = answers();
     const points = [
       "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost.",
-      "Yes, when the host turns it on. Each guest opts in, then sees every photo they appear in.",
+      "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in.",
       "Take every photo in one zip, or just the ones you like.",
       "turn on approval and nothing appears until you’ve seen it.",
       "you can add a password, or make it invite-only so each guest gets their own link by email.",

@@ -10,7 +10,7 @@ export type CheckReply = { id: number; job: "selfie"; result: SelfieResult } | {
 // The worker died, and the face it held went with it.
 export class CheckerStopped extends Error {}
 
-export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; checkPhoto(photoUrl: string): Promise<PhotoResult> };
+export type FaceChecker = { readSelfie(file: Blob): Promise<SelfieResult>; checkPhoto(photoUrl: string): Promise<PhotoResult>; stop(): void };
 
 // The worker, and so the face models, start with the first selfie.
 export function createFaceChecker(workerUrl: string): FaceChecker {
@@ -56,6 +56,10 @@ export function createFaceChecker(workerUrl: string): FaceChecker {
       const reply = await send({ id: nextId++, job: "photo", photoUrl });
       if (reply.job !== "photo") throw new Error("The face worker answered the wrong question.");
       return reply.result;
+    },
+    // Ending the worker forgets the selfie's face.
+    stop() {
+      failAll("The check was stopped.");
     },
   };
 }

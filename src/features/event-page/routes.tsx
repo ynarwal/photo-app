@@ -88,7 +88,7 @@ function eventPage(env: Env, request: PageRequest): Promise<Response> {
 
 async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
   const isCounted = !isHost && !isPreview;
-  const partViewer: EventPageViewer = { event, isHost, guestId: viewer.guestId, seesEveryone: viewer.seesEveryone, revealed };
+  const partViewer: EventPageViewer = { event, isHost, guestId: viewer.guestId, seesEveryone: viewer.seesEveryone, revealed, hasName: viewer.name !== "" };
   const loads = parts.flatMap((part) => part.load?.(env, partViewer) ?? []);
   const data = await loadPage(env, event, viewer, view, isCounted, loads.map((load) => load.statement));
   const spots = loads.map((load, index) => {
@@ -121,11 +121,11 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
     logos: spots.flatMap((spot) => spot.logo ?? []),
-    tabsAfterMine: parts.map((part) => part.tabAfterMine?.(event)),
+    tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: spots.flatMap((spot) => spot.strip ?? []),
     settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
-    sections: parts.map((part) => part.section?.(event, isHost)),
+    sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
   };

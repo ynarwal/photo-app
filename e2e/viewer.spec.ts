@@ -356,7 +356,7 @@ test("host turns on photos I am in and it stays after reload", async ({ browser 
   await host.getByRole("button", { name: /^Let guests find photos/ }).click();
   const box = host.getByRole("switch", { name: "Let guests find photos they’re in" });
   await expect(box).not.toBeChecked();
-  await expect(host.getByText("Nobody is matched unless they turn it on")).toBeVisible();
+  await expect(host.getByText("we never store anyone’s face")).toBeVisible();
   const saved = expect(host.locator("#toast")).toHaveText("Saved");
   await box.check();
   await saved;

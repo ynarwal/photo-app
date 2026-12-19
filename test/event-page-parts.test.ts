@@ -32,7 +32,7 @@ async function addChallenge(eventId: number, name: string, position: number) {
 
 async function viewerOf(token: string, isHost: boolean): Promise<EventPageViewer> {
   const event = (await findEvent(token, env))!;
-  return { event, isHost, guestId: GUEST_ID, seesEveryone: isHost, revealed: isRevealed(parseReveal(event)) };
+  return { event, isHost, guestId: GUEST_ID, seesEveryone: isHost, revealed: isRevealed(parseReveal(event)), hasName: true };
 }
 
 async function renderSpots(parts: EventPageParts, token: string, isHost: boolean) {

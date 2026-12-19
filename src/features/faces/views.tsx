@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../../core/client-scripts";
-import { raw } from "../../core/html";
+import { raw, trusted } from "../../core/html";
 import { AppBar, HostMain } from "../../core/host-layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { Layout, NOINDEX_TAG, SheetHeader } from "../../core/layout";
@@ -36,7 +36,7 @@ export function FacesSheet({ eventId, enabled }: { eventId: number; enabled: boo
           <span>{TITLE}</span>
           <input type="checkbox" role="switch" name="faces" value="1" checked={enabled} />
         </label>
-        <p class="note">Guests can choose to find photos of themselves. Nobody is matched unless they turn it on.</p>
+        <p class="note">Guests can take a selfie to find photos they’re in. The matching happens on their phone, and we never store anyone’s face.</p>
         <noscript>
           <button type="submit" class="secondary">
             Save
@@ -58,6 +58,81 @@ export function OptinSwitch({ token, opted }: { token: string; opted: boolean })
       </label>
       <p id="optin-status" role="status"></p>
       <script type="module" src={clientScriptUrl("faces")} />
+    </>
+  );
+}
+
+export const FACES_TAB_CSS = `
+#found { display: none; }
+body.found-open #found { display: block; max-width: calc(var(--photos) + 2 * var(--space-md)); margin: 0 auto; padding: var(--space-md) var(--space-md) var(--space-xl); }
+body.found-open :is(#roll, #empty, #empty-mine, #chips, #highlights-note, #new-photos, #digest, #filter-btn, #select-toggle, .welcome) { display: none; }
+#found h2 { margin: 0; font: 600 20px/1.25 var(--font); letter-spacing: -0.01em; text-wrap: balance; }
+#found p { max-width: 36rem; margin: var(--space-sm) 0 var(--space-md); color: var(--muted); line-height: 1.6; text-wrap: pretty; }
+#found #found-progress { color: var(--fg); font-variant-numeric: tabular-nums; }
+#found #found-progress:empty { display: none; }
+#found .found-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+#found .found-actions button { width: auto; margin: 0; }
+#found-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin: 0 calc(-1 * var(--space-md)); }
+@media (min-width: 600px) { #found-grid { grid-template-columns: repeat(4, 1fr); } }
+#found-grid figure { min-width: 0; aspect-ratio: 1; background: var(--line); }
+#found-grid figure > :not(button.open) { display: none; }
+#selfie-sheet .note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+#selfie-status { color: var(--fg); font-weight: 600; }
+#selfie-status:empty { display: none; }
+`;
+
+export function FacesTab() {
+  return (
+    <button type="button" class="tab" id="found-tab" aria-pressed="false" aria-controls="found">
+      Photos I’m in
+    </button>
+  );
+}
+
+const OPEN_FROM_HASH = trusted('if (location.hash === "#found") document.body.classList.add("found-open");');
+
+export function FacesSection({ token }: { token: string }) {
+  return (
+    <>
+      <script dangerouslySetInnerHTML={{ __html: OPEN_FROM_HASH }} />
+      <section id="found" aria-labelledby="found-title" data-token={token} data-worker={clientScriptUrl("face-worker")}>
+        <h2 id="found-title">Photos I’m in</h2>
+        <div id="found-start">
+          <p>Take a selfie, and your phone finds the photos you’re in.</p>
+          <button type="button" id="found-begin">
+            Take a selfie
+          </button>
+        </div>
+        <div id="found-results" hidden>
+          <p id="found-progress" role="status"></p>
+          <p>Your phone can miss a photo you’re in, or show one you’re not.</p>
+          <div id="found-grid"></div>
+          <p id="found-none" hidden>
+            None of the photos look like you.
+          </p>
+          <div class="found-actions">
+            <button type="button" id="found-again" class="secondary">
+              Take a new selfie
+            </button>
+            <button type="button" id="found-off" class="secondary">
+              Turn off
+            </button>
+          </div>
+        </div>
+      </section>
+      <dialog id="selfie-sheet" class="sheet" aria-labelledby="selfie-sheet-title">
+        <SheetHeader>
+          <h2 id="selfie-sheet-title">Find photos you’re in</h2>
+        </SheetHeader>
+        <p>Take a selfie to find your photos. Your phone does the matching. Your selfie isn’t uploaded or shared.</p>
+        <p class="note">The first time downloads about 15 MB, plus this event’s photos, so wifi is best.</p>
+        <p id="selfie-status" role="status"></p>
+        <button type="button" id="selfie-take">
+          Take a selfie
+        </button>
+        <input type="file" id="selfie-input" accept="image/*" capture="user" aria-label="Selfie" hidden />
+      </dialog>
+      <script type="module" src={clientScriptUrl("photos-im-in")} />
     </>
   );
 }
