@@ -115,7 +115,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
   .landing .hero-text { width: calc((100% - 24px) * 5 / 12); margin-top: auto; }
   .landing .hero-create { grid-area: 2 / 2; padding: var(--space-xl) 0 0; }
   .landing .hero-try { grid-area: 3 / 2 / 4 / 4; padding: var(--space-sm) 0 0; }
-  .landing .hero-play { --wide: clamp(24rem, (var(--tall) - 280px) * 1.1, 46rem); grid-area: 1 / 4 / 5 / 5; align-self: center; padding: calc(60px + var(--space-sm)) 0 0 24px; }
+  .landing .hero-play { --wide: clamp(24rem, (var(--tall) - 280px) * 1.1, 46rem); grid-area: 1 / 4 / 5 / 5; align-self: center; margin: calc(60px + var(--space-sm)) 0 0 24px; padding: 0; }
   .hero-kinds, .hero-tabs { flex-wrap: wrap; gap: 0 22px; }
   .hero-kinds { margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .landing .hero-typed { margin-right: 0; }
