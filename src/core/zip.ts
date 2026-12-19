@@ -1,38 +1,10 @@
+import { crc32 as nativeCrc32 } from "node:zlib";
+
 export type ZipEntry = { name: string; time: number; size?: number; open: () => Promise<ReadableStream<Uint8Array> | null> };
 
-// Slice-by-8: table t (at offset t * 256) maps byte n to its CRC followed by t zero bytes.
-const CRC_TABLES = new Uint32Array(256 * 8);
-for (let n = 0; n < 256; n++) {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  CRC_TABLES[n] = c >>> 0;
-}
-for (let n = 0; n < 256; n++) {
-  for (let t = 1; t < 8; t++) {
-    const prev = CRC_TABLES[(t - 1) * 256 + n]!;
-    CRC_TABLES[t * 256 + n] = (CRC_TABLES[prev & 0xff]! ^ (prev >>> 8)) >>> 0;
-  }
-}
-
+// Native, because every byte of a download passes through here and a big event is many gigabytes.
 export function crc32(crc: number, chunk: Uint8Array): number {
-  const T = CRC_TABLES;
-  let c = ~crc;
-  let i = 0;
-  const lastBlockStart = chunk.length - 8;
-  for (; i <= lastBlockStart; i += 8) {
-    const lo = c ^ (chunk[i]! | (chunk[i + 1]! << 8) | (chunk[i + 2]! << 16) | (chunk[i + 3]! << 24));
-    c =
-      T[1792 + (lo & 0xff)]! ^
-      T[1536 + ((lo >>> 8) & 0xff)]! ^
-      T[1280 + ((lo >>> 16) & 0xff)]! ^
-      T[1024 + (lo >>> 24)]! ^
-      T[768 + chunk[i + 4]!]! ^
-      T[512 + chunk[i + 5]!]! ^
-      T[256 + chunk[i + 6]!]! ^
-      T[chunk[i + 7]!]!;
-  }
-  for (; i < chunk.length; i++) c = T[(c ^ chunk[i]!) & 0xff]! ^ (c >>> 8);
-  return ~c >>> 0;
+  return nativeCrc32(chunk, crc);
 }
 
 function dosDateTime(ms: number): { date: number; time: number } {
