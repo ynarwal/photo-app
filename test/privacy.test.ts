@@ -7,7 +7,7 @@ describe("privacy page", () => {
     expect(res.status).toBe(200);
     const page = await res.text();
     expect(page).toContain("Last updated");
-    for (const phrase of ["guestbook notes", "event link", "analytics or ad services", "Resend", "90 days", "Deleting sooner"]) {
+    for (const phrase of ["guestbook notes", "Where each photo was taken, if the host turns that on", "event link", "analytics or ad services", "Resend", "90 days", "Deleting sooner"]) {
       expect(page).toContain(phrase);
     }
   });

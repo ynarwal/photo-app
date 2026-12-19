@@ -4,7 +4,7 @@ import type { Prepared } from "./_prepare";
 
 export const UNSENT_VERSION = 1;
 
-export type UnsentEntry = { id: number | string; token: string; file: File; album: string; prepared: Prepared | null };
+export type UnsentEntry = { id: number | string; token: string; file: File; album: string; sharesLocation: boolean; prepared: Prepared | null };
 
 type Fields = Record<string, unknown>;
 
@@ -37,6 +37,7 @@ export function parseUnsent(stored: unknown): UnsentEntry | null {
     token,
     file,
     album: typeof album === "string" ? album : "",
+    sharesLocation: stored.sharesLocation === true,
     prepared: isCurrent ? parsePrepared(stored.prepared) : null,
   };
 }

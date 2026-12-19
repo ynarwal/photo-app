@@ -50,6 +50,8 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
 
   expect(Math.abs((await host.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
 
+  // The toast can cover the next row, and Playwright scrolls the page to click around it.
+  await expect(host.locator("#toast")).toBeHidden({ timeout: 8000 });
   const approvalRow = host.getByRole("button", { name: /^Approve photos first/ });
   await approvalRow.scrollIntoViewIfNeeded();
   const beforeSheet = await host.evaluate(() => window.scrollY);

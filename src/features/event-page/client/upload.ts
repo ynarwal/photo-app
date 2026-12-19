@@ -5,7 +5,7 @@ import { byId, find } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { ConverterMissing, isHeic, type Prepared } from "./_prepare";
 import { createUnsentStore } from "./dom/unsent-store";
-import { readTakenAtFromFile } from "./_exif";
+import { readPhotoDetails } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
 import { showToast } from "../../../client/dom/toast";
@@ -21,6 +21,7 @@ type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
 type Item = {
   file: File;
   album: string;
+  sharesLocation: boolean;
   id: IDBValidKey | undefined;
   tile: HTMLElement;
   img: HTMLImageElement;
@@ -100,9 +101,9 @@ const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
 const { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
 
-function addUnsent(file: File, album: string, id: IDBValidKey | undefined): Item {
+function addUnsent(file: File, album: string, sharesLocation: boolean, id: IDBValidKey | undefined): Item {
   const { tile, open, img, badge } = buildTile(file, album);
-  const item: Item = { file, album, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", prepared: null, prepareFailure: null };
+  const item: Item = { file, album, sharesLocation, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", prepared: null, prepareFailure: null };
   open.addEventListener("click", () => unsentSheet.open(item));
   unsent.push(item);
   setState(item, "saving");
@@ -190,8 +191,7 @@ async function upload(item: Item): Promise<void> {
       finishUnsent(item, known);
       return;
     }
-    const takenAt = await readTakenAtFromFile(file);
-    const saved = await sendPhoto(token, { prepared, album: item.album, takenAt }, {
+    const saved = await sendPhoto(token, { prepared, album: item.album, details: await readPhotoDetails(file, item.sharesLocation) }, {
       activity: () => {
         lastProgressAt = Date.now();
         isConnectionLost = false;
@@ -346,8 +346,8 @@ pick.addEventListener("change", () => {
   showStatus();
   const album = pick.dataset.album ?? document.body.dataset.uploadAlbum ?? "";
   for (const file of files) {
-    const item = addUnsent(file, album, undefined);
-    void saveUnsent(file, album).then((id) => {
+    const item = addUnsent(file, album, pick.dataset.savesLocation === "1", undefined);
+    void saveUnsent(file, album, item.sharesLocation).then((id) => {
       item.id = id;
       if (id !== undefined && item.prepared) saveCopies(id, item.prepared);
       setState(item, "waiting");
@@ -363,7 +363,7 @@ async function restoreUnsent(): Promise<void> {
   const mine = stored.filter((entry) => entry.token === token);
   for (const entry of mine) {
     total++;
-    const item = addUnsent(entry.file, entry.album, entry.id);
+    const item = addUnsent(entry.file, entry.album, entry.sharesLocation, entry.id);
     if (entry.prepared) {
       item.prepared = entry.prepared;
       showThumb(item);

@@ -37,6 +37,7 @@ function PrivacyPage() {
           <li>For each host: their email address.</li>
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
+          <li>Where each photo was taken, if the host turns that on and the guest’s phone shares it.</li>
           <li>Likes, comments, and guestbook notes (written or voice).</li>
         </ul>
 

@@ -10,6 +10,7 @@ import { componentHtml, formatEventDate, manifestResponse, notFound } from "../.
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
 import { directStorage } from "../photo-files";
+import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
 import { Chips } from "./header";
@@ -123,11 +124,12 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     logos: spots.flatMap((spot) => spot.logo ?? []),
     tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
     tabs: spots.flatMap((spot) => spot.tab ?? []),
-    strips: spots.flatMap((spot) => spot.strip ?? []),
+    strips: [...parts.map((part) => part.noticeBeforeStrips?.(event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],
     settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
     sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
+    asksForLocation: asksForLocation(event, isHost),
   };
   return <EventBody p={props} />;
 }

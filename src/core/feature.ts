@@ -42,6 +42,7 @@ export type EventPageSpots = {
 export type EventPageParts = {
   cssBeforeStylesheet?: string;
   cssAfterStylesheet?: string;
+  noticeBeforeStrips?: (event: OpenEvent, isHost: boolean) => Child;
   tabAfterMine?: (event: OpenEvent) => Child;
   section?: (event: OpenEvent, isHost: boolean) => Child;
   sheetAfterYourName?: (event: OpenEvent) => Child;
