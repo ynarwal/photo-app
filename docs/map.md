@@ -218,7 +218,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
 - `src/features/event-page/client/_keep-storage.ts`: asks the browser once not to clear the photos waiting on the phone.
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
-- `src/features/event-page/client/_exif.ts`: reading when a photo was taken from its EXIF data.
+- `src/features/event-page/client/_exif.ts`: reading when and where a photo was taken from its EXIF data.
 - `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
 - `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
@@ -284,6 +284,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
 - `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.
 - `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
+- `src/features/photo-map/index.ts`: the photo map feature: whether an event saves where photos were taken, its row and sheet on the host event page, and the notice on the guest event page. There is no map yet.
+- `src/features/photo-map/routes.ts`: the host turning saved photo locations on or off.
+- `src/features/photo-map/queries.ts`: saving the event's setting, and counting its photos that have a location.
+- `src/features/photo-map/views.tsx`: the host's "Save photo locations" row and sheet, and the notice guests see.
 
 ## src/pages/
 

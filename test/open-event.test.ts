@@ -66,6 +66,7 @@ describe("open event", () => {
       just_me: 0,
       approval_required: 0,
   flag_photos: 0,
+      photo_map: 0,
       likes_enabled: 1,
       comments_enabled: 1,
       plan: "free",

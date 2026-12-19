@@ -70,6 +70,7 @@ export type EventsRow = {
   flag_emailed_at: number | null;
   likes_enabled: number;
   comments_enabled: number;
+  photo_map: number;
 };
 
 export type FaceOptinsRow = {
@@ -151,6 +152,8 @@ export type PendingUploadsRow = {
   height: number | null;
   taken_at: number | null;
   created_at: number;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type PhotoReportsRow = {
@@ -182,6 +185,8 @@ export type PhotosRow = {
   taken_at: number | null;
   held: number;
   flag: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 export type SessionsRow = {

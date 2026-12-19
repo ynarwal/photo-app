@@ -9,7 +9,7 @@ export function hasPaidFeatures(plan: Plan): boolean {
 }
 
 export function paidPlanOnly(): Response {
-  return new Response("Approval, the AI photo check, a password, invite-only and the surprise reveal come with a paid plan.", { status: 403, headers: { "content-type": "text/plain" } });
+  return new Response("Approval, the AI photo check, saving photo locations, a password, invite-only and the surprise reveal come with a paid plan.", { status: 403, headers: { "content-type": "text/plain" } });
 }
 
 export const DAY_MS = 24 * 60 * 60 * 1000;

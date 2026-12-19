@@ -35,8 +35,8 @@ export function createUnsentStore(token: string) {
     });
   }
 
-  function saveUnsent(file: File, album: string): Promise<IDBValidKey | undefined> {
-    return unsentRequest("readwrite", (s) => s.add({ v: UNSENT_VERSION, token, file, album }));
+  function saveUnsent(file: File, album: string, sharesLocation: boolean): Promise<IDBValidKey | undefined> {
+    return unsentRequest("readwrite", (s) => s.add({ v: UNSENT_VERSION, token, file, album, sharesLocation }));
   }
 
   // Keeps the copies with the photo's record so a reload doesn't make them again. A removed record stays removed.

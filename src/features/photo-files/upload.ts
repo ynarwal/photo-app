@@ -5,8 +5,9 @@ import { badRequest } from "../../core/html";
 import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
+import { savesLocations } from "../photo-map";
 import { countUploader, emailHostAtLimits } from "../plans";
-import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type NewPhoto, type PhotoCopy, type UploadChecks } from "./queries";
+import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -14,6 +15,7 @@ const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
 const PIXEL_MAX = 100_000;
 const TAKEN_AT_MIN = Date.UTC(2000, 0, 1);
 const TAKEN_AT_FUTURE_MS = 24 * 60 * 60 * 1000;
+const DEGREES_PATTERN = /^-?\d{1,3}(\.\d{1,10})?$/;
 const UPLOAD_LIMIT = 500;
 export const UPLOAD_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 export const THUMB_MAX_BYTES = 2 * 1024 * 1024;
@@ -67,6 +69,7 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const width = pixelCount(form.get("width"));
   const height = pixelCount(form.get("height"));
   const takenAt = takenAtMillis(form.get("taken_at"), Date.now());
+  const coordinates = parseCoordinates(form.get("latitude"), form.get("longitude"));
 
   const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
   const contentHash = hashable ? await sha256Hex(original.stream()) : null;
@@ -85,11 +88,11 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const otherEventsAlbum = refuseOtherEventsAlbum(checks, event);
   if (otherEventsAlbum) return otherEventsAlbum;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, readThumb: async () => thumb };
+  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, readThumb: async () => thumb };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }));
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt"> & { readThumb: () => Promise<Blob> };
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates"> & { readThumb: () => Promise<Blob> };
 
 // Every photo goes through here, however its files reached R2: plan limits, the host's approval, the AI check and duplicates.
 export async function recordPhoto(
@@ -117,6 +120,7 @@ export async function recordPhoto(
     checks.copy ??
     (await store({
       ...details,
+      coordinates: savesLocations(event) ? details.coordinates : null,
       eventId: event.id,
       guestName: name,
       guestId: gid,
@@ -183,6 +187,21 @@ export function takenAtMillis(value: unknown, now: number): number | null {
   const millis = Number(value);
   const isInRange = millis >= TAKEN_AT_MIN && millis <= now + TAKEN_AT_FUTURE_MS;
   return isInRange ? millis : null;
+}
+
+function degreesWithin(value: unknown, max: number): number | null {
+  if (typeof value !== "string" || !DEGREES_PATTERN.test(value)) return null;
+  const degrees = Number(value);
+  return Math.abs(degrees) <= max ? degrees : null;
+}
+
+// Where a photo was taken, or null without two usable numbers. Cameras with no fix write 0, 0.
+export function parseCoordinates(latitudeField: unknown, longitudeField: unknown): Coordinates | null {
+  const latitude = degreesWithin(latitudeField, 90);
+  const longitude = degreesWithin(longitudeField, 180);
+  if (latitude === null || longitude === null) return null;
+  const isUnset = latitude === 0 && longitude === 0;
+  return isUnset ? null : { latitude, longitude };
 }
 
 export async function sha256Hex(data: ReadableStream<Uint8Array>): Promise<string> {
