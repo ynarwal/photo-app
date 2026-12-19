@@ -28,11 +28,13 @@ export type HostEventPageSpots = {
   joinSheetSection?: Child;
 };
 
-export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean };
+export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 
 export type EventPageSpots = {
   logo?: Child;
+  tabAfterMine?: Child;
   tab?: Child;
+  section?: Child;
   strip?: Child;
   settingInYourName?: Child;
 };

@@ -79,7 +79,7 @@ test("the questions open on what the small-things tiles used to say, and the til
   const questions = page.locator("section.faq details");
   const facts = [
     ["What if the wifi is bad at the venue?", "try again when the signal comes back"],
-    ["Can guests find photos they’re in?", "sees every photo they appear in"],
+    ["Can guests find photos they’re in?", "their own phone finds the photos they’re in"],
     ["Can I approve photos first?", "nothing appears until you’ve seen it"],
     ["Do I get the original files?", "every photo in one zip"],
     ["Who can see the photos?", "make it invite-only"],

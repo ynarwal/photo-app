@@ -163,7 +163,9 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 ### EventPageSpots
 
 - `logo`: a logo at the top of the band, above the event's name.
+- `tabAfterMine`: a tab right after "Mine", for a tab that depends on the part's loaded data.
 - `tab`: a tab after the album tabs.
+- `section`: a section after the parts' own sections, for one that depends on the part's loaded data.
 - `strip`: a strip below the band and cover.
 - `settingInYourName`: a setting in the "Your name" sheet, after the invite button, shown only to a viewer with a name.
 

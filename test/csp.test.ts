@@ -137,6 +137,7 @@ describe("content security policy", () => {
   it("gives a hash to every inline script and handler on every page", async () => {
     const eventId = await addEvent(OPEN_TOKEN, null);
     await addPhoto(eventId);
+    await env.DB.prepare("UPDATE events SET faces_enabled = 1 WHERE id = ?").bind(eventId).run();
     await addEvent(LOCKED_TOKEN, "not-a-real-hash");
     const cookies = { visitor: "", guest: "guest_name=Ann", host: await hostCookie() };
     const pages: [keyof typeof cookies, string][] = [

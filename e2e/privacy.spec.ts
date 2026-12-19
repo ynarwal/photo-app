@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { standInFaceWorker } from "./face-stand-in";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -303,4 +304,38 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
   expect(await ana.content()).not.toContain(benLogo);
   expect((await request.get(`${anaPath}/logo/${benLogo}`)).status()).toBe(404);
   expect((await request.get(`/e/${randomBytes(16).toString("hex")}/slideshow/photos`)).status()).toBe(404);
+});
+
+test("before the reveal, a guest's Photos I'm in tab never shows or fetches someone else's photo", async ({ browser, page, context }) => {
+  const token = randomBytes(16).toString("hex");
+  const path = `/e/${token}`;
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, faces_enabled, reveal_mode) VALUES ('faces-reveal-${RUN}@example.com', 'Reveal faces ${RUN}', '2027-01-15', '${token}', ${Date.now()}, 1, 'never')`);
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(path);
+  await joinAs(other, "Olga");
+  await other.locator("#pick").setInputFiles({ name: "o.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(other.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
+  const otherId = (await other.locator("#grid button.open").getAttribute("data-id"))!;
+
+  await page.goto(path);
+  await joinAs(page, "Pia");
+  await page.locator("#pick").setInputFiles({ name: "p.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
+  const ownId = (await page.locator("#grid button.open").getAttribute("data-id"))!;
+  await standInFaceWorker(context, [otherId, ownId]);
+  const asked: string[] = [];
+  context.on("request", (request) => asked.push(request.url()));
+  await page.reload();
+
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  const chooser = page.waitForEvent("filechooser");
+  await page.locator("#selfie-sheet").getByRole("button", { name: "Take a selfie" }).click();
+  await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("#found-progress")).toHaveText("Checked 1 of 1");
+  await expect(page.locator("#found-grid button.open")).toHaveCount(1);
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", ownId);
+  expect(asked.some((url) => url.includes(`/photos/${ownId}/thumb`))).toBe(true);
+  expect(asked.filter((url) => url.includes(otherId))).toEqual([]);
+  expect(await page.content()).not.toContain(otherId);
 });
