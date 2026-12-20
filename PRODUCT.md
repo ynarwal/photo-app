@@ -66,6 +66,7 @@ In this order:
 11. The morning after. The morning after the event date, the host gets an email saying how many photos came in from how many guests, with a link to the event and a link to download everything.
 12. A fair-use limit that real guests never meet. One guest can upload at most 500 photos an hour to an event. Past that, uploads are refused with a clear message, which keeps a script or a stuck phone from running up the bill.
 13. Photos I'm in. When the host has turned it on, a guest or the host can take a selfie and see only the photos they're in. The matching happens on their phone, and the selfie never leaves it. Don't start until the owner says the phone trial in `docs/face-search-spec.md` has passed.
+14. An AI assistant for hosts. A host can ask it to set up and run their event. It asks before it emails anyone, changes a setting or changes when guests see photos. It never approves or deletes photos, and never sees them.
 
 ## Out of scope
 

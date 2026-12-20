@@ -8,7 +8,7 @@
 - Before committing, run `npm run typecheck` and `npm test`. Both must pass.
 - Every change in behaviour comes with a test that would fail without it.
 - You may change any workflow in `.github/workflows/`, including the ones that judge pull requests (`guard.yml`, `ci.yml` and `reviewer.yml`). Never give a workflow the `production` environment or the Cloudflare secrets.
-- Don't add a paid service or anything with a running cost. There are two exceptions. Stripe, for hosts paying for an event, charges per payment, with no monthly fee. Workers AI, for checking new photos on paid events whose host turned it on, costs about $3.50 per 10,000 photos.
+- Don't add a paid service or anything with a running cost. There are two exceptions. Stripe, for hosts paying for an event, charges per payment, with no monthly fee. Workers AI has two uses. Checking new photos on paid events whose host turned it on costs about $3.50 per 10,000 photos. The host assistant (`docs/host-agent.md`) is capped at 90 model calls a day for the whole site, at most about 10 cents.
 
 ## Reading and writing big files
 

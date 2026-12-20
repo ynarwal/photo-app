@@ -1,3 +1,4 @@
+import type { Child } from "hono/jsx";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper, renderPage, SheetHeader } from "../../core/layout";
@@ -130,11 +131,11 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-export function hostHomePage(email: string, events: EventCard[]): Promise<Response> {
-  return renderPage(<HostHomePage email={email} events={events} />);
+export function hostHomePage(email: string, events: EventCard[], assistants: Child[]): Promise<Response> {
+  return renderPage(<HostHomePage email={email} events={events} assistants={assistants} />);
 }
 
-function HostHomePage({ email, events }: { email: string; events: EventCard[] }) {
+function HostHomePage({ email, events, assistants }: { email: string; events: EventCard[]; assistants: Child[] }) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const account = (
     <form method="post" action="/logout" class="account">
@@ -150,6 +151,7 @@ function HostHomePage({ email, events }: { email: string; events: EventCard[] })
         <p class="who" title={`Signed in as ${email}`}>
           {email}
         </p>
+        {assistants}
         <a class="new-event" href="/host/new">
           New event
         </a>

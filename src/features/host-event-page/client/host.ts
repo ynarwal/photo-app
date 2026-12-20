@@ -3,6 +3,7 @@ import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
 import { setUpHoursChart } from "./dom/hours-chart";
 import { setUpLinkToggle } from "./dom/link-toggle";
+import { setUpQrPng } from "./dom/qr-png";
 import { setUpSectionNav } from "./dom/section-nav";
 import { TOAST_MS, showToast } from "../../../client/dom/toast";
 
@@ -166,16 +167,18 @@ function refreshSettings(page: Document) {
   document.dispatchEvent(new Event("settings-refreshed"));
 }
 
+function refreshAfterSave(page: Document) {
+  refreshSettings(page);
+  byId("pw-note").innerHTML = find(page, "#pw-note").innerHTML;
+  for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = find(page, "#" + message.id).textContent;
+}
+
 settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
   const leavesPage = form.classList.contains("extend") || form.classList.contains("revoke") || form.classList.contains("details");
   if (leavesPage) return;
   e.preventDefault();
-  void saveInPlace(form, e.submitter as HTMLButtonElement | null, (page) => {
-    refreshSettings(page);
-    byId("pw-note").innerHTML = find(page, "#pw-note").innerHTML;
-    for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = find(page, "#" + message.id).textContent;
-  });
+  void saveInPlace(form, e.submitter as HTMLButtonElement | null, refreshAfterSave);
 });
 settingsSheets.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
@@ -213,15 +216,29 @@ settingsSheets.addEventListener("beforeclose", (e) => {
 
 const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement | null;
 const wrapperForm = wrapperSheet?.querySelector("form");
+function refreshWrapper(page: Document) {
+  if (wrapperForm) wrapperForm.innerHTML = find(page, "#wrapper-sheet form").innerHTML;
+}
 wrapperForm?.addEventListener("submit", (e) => {
   e.preventDefault();
   const picked = (e.submitter as HTMLButtonElement).dataset.wrapper!;
   (wrapperForm.elements.namedItem("wrapper") as HTMLInputElement).value = picked;
   void saveInPlace(wrapperForm, null, (page) => {
     refreshSettings(page);
-    wrapperForm.innerHTML = find(page, "#wrapper-sheet form").innerHTML;
+    refreshWrapper(page);
     wrapperSheet!.close();
   });
+});
+
+// The assistant can change anything on the page, so its saves refresh every part a save can change.
+document.addEventListener("page-saved", (e) => {
+  if (!(e instanceof CustomEvent)) return;
+  const page: Document = e.detail;
+  refreshAfterSave(page);
+  refreshWrapper(page);
+  for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
+  find(document, ".share").dataset.name = find(page, ".share").dataset.name;
+  document.title = page.title;
 });
 
 setUpHoursChart();
@@ -230,31 +247,7 @@ setUpSectionNav();
 const qrSheet = byId("qr-sheet", HTMLDialogElement);
 byId("show-qr").addEventListener("click", () => openSheet(qrSheet));
 find(document, ".print").addEventListener("click", () => print());
-const PNG_SIZE = 1200;
-const pngButton = byId("download-qr-png");
-pngButton.addEventListener("click", async () => {
-  const svg = await (await fetch(pngButton.dataset.src!)).blob();
-  const url = URL.createObjectURL(svg);
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-  const canvas = document.createElement("canvas");
-  canvas.width = PNG_SIZE;
-  canvas.height = PNG_SIZE;
-  const context = canvas.getContext("2d")!;
-  context.fillStyle = "white";
-  context.fillRect(0, 0, PNG_SIZE, PNG_SIZE);
-  context.imageSmoothingEnabled = false;
-  context.drawImage(image, 0, 0, PNG_SIZE, PNG_SIZE);
-  URL.revokeObjectURL(url);
-  const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!png) return;
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(png);
-  link.download = pngButton.dataset.filename!;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-});
+setUpQrPng();
 setUpLinkToggle();
 find(document, ".copy").addEventListener("click", async (e) => {
   await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);

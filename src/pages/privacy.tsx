@@ -50,6 +50,9 @@ function PrivacyPage() {
         <h2>AI photo check</h2>
         <p>A host can have new photos checked for anything inappropriate. It is off unless the host turns it on. Then an AI model run by Cloudflare checks a small copy of each new photo guests add. Cloudflare doesn’t keep it or train on it.</p>
 
+        <h2>AI assistant for hosts</h2>
+        <p>When a host asks the AI assistant to set up or change an event, an AI model run by Cloudflare reads what the host typed, the event’s settings and how many photos and guests it has. It doesn’t see photos, guests’ names or anything guests write.</p>
+
         <h2>Finding photos you’re in</h2>
         <p>A host can let guests find the photos they’re in. It is off unless the host turns it on, and a guest uses it only by taking a selfie. Their own phone then looks at every face in the event’s photos they can already open, keeps the ones that look like them and forgets the rest. The selfie and the face data stay on that phone: we never receive them. So a long check can carry on later, the phone keeps the numbers that describe the guest’s own face and which photos it has checked and found, for that event only. It never keeps the selfie or anyone else’s face. We only store that the guest turned it on. Turning it off deletes that and everything the phone kept, and if the host turns it off, the phone deletes it on the next visit.</p>
 

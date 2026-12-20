@@ -1,3 +1,4 @@
+import type { Child } from "hono/jsx";
 import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
@@ -29,6 +30,7 @@ type HostEventProps = {
   url: URL;
   parts: HostEventPageParts[];
   spots: HostEventPageSpots[];
+  assistants: Child[];
 };
 
 function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean; parts: HostEventPageParts[] }) {
@@ -210,7 +212,7 @@ function SectionNav() {
   );
 }
 
-export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSent, url, parts, spots }: HostEventProps) {
+export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSent, url, parts, spots, assistants }: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
@@ -218,6 +220,7 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
       <HostMain>
         <SectionNav />
         <section class="event">
+          {assistants}
           {spots.map((spot) => spot.cardBeforeHeader)}
           <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
           {parts.map((part) => part.cardAfterHeader?.(event, url))}

@@ -1,5 +1,5 @@
 import { Hono, type Context, type Next } from "hono";
-import type { AppEnv, HostEventPageParts } from "../../core/feature";
+import type { AppEnv, AssistantCards, HostEventPageParts } from "../../core/feature";
 import { sendEmail } from "../../core/email";
 import { badRequest } from "../../core/html";
 import { renderPage } from "../../core/layout";
@@ -28,8 +28,8 @@ const COVER_PAGE_SIZE = 30;
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts));
-routes.get("/upgrade", signInFromUpgradeLink, ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts));
+routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards));
+routes.get("/upgrade", signInFromUpgradeLink, ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards));
 routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.env, c.var.event));
 routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
 routes.post("/welcome", ownedEventGate(), (c) => setWelcome(c.req.raw, c.env, c.var.event));
@@ -42,7 +42,7 @@ routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, 
 routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
 routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
 
-export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[]): Promise<Response> {
+export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[], assistantCards: AssistantCards[] = []): Promise<Response> {
   const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
   const [{ lastPhotoAt, partResults }, stats] = await Promise.all([loadPageData(env, event, loads.map((load) => load.statement)), eventStats(env, event.id)]);
   const spots = loads.map((load, index) => {
@@ -62,6 +62,7 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
       url,
       parts,
       spots,
+      assistants: assistantCards.map((card) => card.forEvent(env, event)),
     }),
   );
 }

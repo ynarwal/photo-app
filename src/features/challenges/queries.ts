@@ -48,6 +48,10 @@ export function hostChallenges(result: D1Result): HostChallenge[] {
   return result.results.map(toHostChallenge);
 }
 
+export async function eventChallenges(env: Env, eventId: number): Promise<HostChallenge[]> {
+  return hostChallenges(await hostChallengesStatement(env, eventId).all());
+}
+
 export function findAlbumByName(env: Env, eventId: number, name: string): Promise<Album | null> {
   return env.DB.prepare("SELECT id, challenge_position AS position FROM albums WHERE event_id = ? AND lower(name) = lower(?) ORDER BY id LIMIT 1")
     .bind(eventId, name)

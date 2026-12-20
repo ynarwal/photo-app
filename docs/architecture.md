@@ -124,6 +124,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `css`: rules added to the site's one stylesheet, after the shared rules.
 - `hostEventPage`: parts the feature adds to the host event page.
 - `eventPage`: parts the feature adds to the guest event page.
+- `assistantCards`: the AI assistant's card for the host home page and for the host event page.
 - `on`: functions that react to announcements.
 - `scheduled`: a function the scheduled job runs.
 
