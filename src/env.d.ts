@@ -6,6 +6,7 @@ declare namespace Cloudflare {
     RESEND_API_KEY: string;
     STRIPE_SECRET_KEY: string;
     STRIPE_WEBHOOK_SECRET?: string;
+    FEATURE_FLAG_PHOTO_LOCATION?: string;
     FEATURE_FLAG_PRESIGNED_URLS?: string;
     R2_BUCKET_URL?: string;
     R2_ACCESS_KEY_ID?: string;
