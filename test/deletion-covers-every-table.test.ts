@@ -4,7 +4,8 @@ import { PHOTO_TABLES } from "../src/core/photos";
 import { EVENT_TABLES } from "../src/features/expiry/queries";
 
 // Tables that keep rows with an event_id or photo_id after the event is deleted, on purpose. Say why beside each.
-const KEPT: string[] = [];
+// pack_credits: a used credit stays used after its event is deleted, or deleting events would refill the pack.
+const KEPT: string[] = ["pack_credits"];
 
 async function tablesWithColumn(column: string): Promise<string[]> {
   const rows = await env.DB.prepare(

@@ -133,6 +133,17 @@ export type LoginTokensRow = {
   code_attempts: number;
 };
 
+export type PackCreditsRow = {
+  id: number;
+  stripe_session_id: string;
+  number: number;
+  buyer_email: string;
+  plan: string;
+  event_id: number | null;
+  used_at: number | null;
+  created_at: number;
+};
+
 export type PasswordAttemptsRow = {
   event_id: number;
   ip: string;

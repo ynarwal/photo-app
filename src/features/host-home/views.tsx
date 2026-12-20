@@ -79,6 +79,7 @@ a.new-event { display: none; }
 @media (min-width: 480px) { .empty-state a.start { display: inline-flex; } }
 body.host .appbar:has(+ main > .who) { margin-bottom: 0; }
 .who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }
+a.prepaid { display: flex; width: fit-content; align-items: center; min-height: 44px; margin: calc(-1 * var(--space-md)) 0 var(--space-sm); color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
 #new-sheet .new-sheet-hint { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .event-group { margin: 0 0 var(--space-xl); }
@@ -131,11 +132,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-export function hostHomePage(email: string, events: EventCard[], assistants: Child[]): Promise<Response> {
-  return renderPage(<HostHomePage email={email} events={events} assistants={assistants} />);
+type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number };
+
+export function hostHomePage(props: HostHomeProps): Promise<Response> {
+  return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, assistants }: { email: string; events: EventCard[]; assistants: Child[] }) {
+function HostHomePage({ email, events, assistants, prepaidLeft }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const account = (
     <form method="post" action="/logout" class="account">
@@ -151,6 +154,11 @@ function HostHomePage({ email, events, assistants }: { email: string; events: Ev
         <p class="who" title={`Signed in as ${email}`}>
           {email}
         </p>
+        {prepaidLeft > 0 ? (
+          <a class="prepaid" href="/host/packs">
+            {prepaidLeft} prepaid {prepaidLeft === 1 ? "event" : "events"} left
+          </a>
+        ) : null}
         {assistants}
         <a class="new-event" href="/host/new">
           New event

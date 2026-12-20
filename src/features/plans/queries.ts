@@ -1,5 +1,6 @@
 import { EVENT_LIFETIME_MS, EVENT_WRAPPER, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, type Tier } from "./tiers";
+import type { PackPurchase, Payment } from "./stripe";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -77,8 +78,6 @@ export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promi
   await env.DB.prepare("UPDATE events SET past_limit_emailed_at = NULL WHERE id = ?1").bind(claim.eventId).run();
 }
 
-export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number };
-
 // planBefore is null when the event no longer exists. isNew is false when Stripe sent this session before.
 export type RecordedPayment = { planBefore: Plan | null; isNew: boolean };
 
@@ -110,4 +109,28 @@ export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount 
     ).bind(eventId, tier.plan, tier.guests),
   ]);
   return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
+}
+
+// Adds a pack's credits to the host who paid. Stripe can send the same purchase twice, and the second adds nothing.
+export async function addPackCredits(env: Env, { sessionId, hostEmail }: PackPurchase): Promise<void> {
+  const numbers = Array.from({ length: PACK.events }, (_, i) => i + 1);
+  await env.DB.prepare(
+    `INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at)
+      SELECT ?1, value, ?2, ?3, ?4 FROM json_each(?5)`,
+  )
+    .bind(sessionId, hostEmail, PACK.tier.plan, Date.now(), JSON.stringify(numbers))
+    .run();
+}
+
+// hasArrived says whether the purchase the host is coming back from has been added yet.
+export type PackCredits = { total: number; left: number; hasArrived: boolean };
+
+export async function findPackCredits(env: Env, hostEmail: string, boughtSession: string | null = null): Promise<PackCredits> {
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS total, COUNT(*) - COUNT(used_at) AS unused, COUNT(CASE WHEN stripe_session_id = ?2 THEN 1 END) AS arrived
+      FROM pack_credits WHERE buyer_email = ?1`,
+  )
+    .bind(hostEmail, boughtSession)
+    .first();
+  return { total: Number(row?.total), left: Number(row?.unused), hasArrived: Number(row?.arrived) > 0 };
 }

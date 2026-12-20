@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv, AssistantCards } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
+import { findPackCredits } from "../plans";
 import { insertEvent } from "./queries";
 import { EVENT_NAME_MAX, hostHomePage, newEventPage } from "./views";
 
@@ -26,7 +27,8 @@ function toLogin(request: Request): Response {
 async function hostHome(request: Request, env: Env, assistantCards: AssistantCards[]): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return toLogin(request);
-  return hostHomePage(email, await findHostEvents(env, email), assistantCards.map((card) => card.forNewEvent(env)));
+  const [events, credits] = await Promise.all([findHostEvents(env, email), findPackCredits(env, email)]);
+  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: credits.left });
 }
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {
