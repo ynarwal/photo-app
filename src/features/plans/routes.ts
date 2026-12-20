@@ -4,7 +4,7 @@ import { badRequest, notFound } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { isWrapper } from "../../core/layout";
 import { logoResponse, parseLogoUpload } from "../logo";
-import { addGift, addPackCredits, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
+import { addGift, addPackCredits, releaseGiftEmail, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
 import { isSignedByStripe, openCheckout, parsePurchase, type GiftPurchase, type Payment } from "./stripe";
 import { PACK, paidTier, price, upgradeOffers } from "./tiers";
@@ -173,9 +173,9 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
   if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
   const purchase = parsePurchase(body);
+  if (purchase?.kind === "gift") return applyGift(env, purchase);
   if (purchase?.kind === "pack") await addPackCredits(env, purchase);
   if (purchase?.kind === "event") await applyPayment(env, purchase);
-  if (purchase?.kind === "gift") await applyGift(env, purchase);
   return new Response(null, { status: 204 });
 }
 
@@ -185,12 +185,18 @@ async function applyPayment(env: Env, payment: Payment): Promise<void> {
   if (problem) console.warn(problem);
 }
 
-// A repeated webhook adds nothing, so the recipient is emailed once.
-async function applyGift(env: Env, gift: GiftPurchase): Promise<void> {
+// The credit is added once and kept. A failed email answers 500, so Stripe delivers the webhook again and the retry sends it.
+async function applyGift(env: Env, gift: GiftPurchase): Promise<Response> {
+  const done = new Response(null, { status: 204 });
   if (gift.amount < gift.tier.cents) {
     console.warn(`gift ${gift.sessionId} paid ${price(gift.amount)} for ${gift.tier.plan}, less than its ${price(gift.tier.cents)}, so no credit was added`);
-    return;
+    return done;
   }
-  const isNew = await addGift(env, gift);
-  if (isNew) await emailGiftRecipient(env, gift);
+  const claim = await addGift(env, gift);
+  if (!claim) return done;
+  const isSent = await emailGiftRecipient(env, gift);
+  if (isSent) return done;
+  await releaseGiftEmail(env, claim);
+  console.error(`gift ${gift.sessionId} email not sent, so Stripe will retry the webhook`);
+  return new Response("Gift email not sent", { status: 500, headers: { "content-type": "text/plain" } });
 }

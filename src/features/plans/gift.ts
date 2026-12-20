@@ -52,8 +52,8 @@ export function giftEmail({ tier, recipientEmail, fromName, note }: GiftOrder): 
   };
 }
 
-// The credit is already added, so a failed send is logged by sendEmail and the recipient still finds the gift on /host.
-export async function emailGiftRecipient(env: Env, order: GiftOrder): Promise<void> {
+// Returns false when the send failed, which sendEmail has logged without the address.
+export async function emailGiftRecipient(env: Env, order: GiftOrder): Promise<boolean> {
   const { to, subject, content } = giftEmail(order);
-  await sendEmail(env, "gift", { to, subject, ...emailBody(content) }).catch(() => false);
+  return sendEmail(env, "gift", { to, subject, ...emailBody(content) }).catch(() => false);
 }

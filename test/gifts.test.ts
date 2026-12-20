@@ -196,6 +196,49 @@ describe("the webhook for a gift", () => {
     expect(emails[0].html).not.toContain("<the>");
   });
 
+  it("answers 500 and keeps the credit when the email fails, then the retry sends it once", async () => {
+    let isResendDown = true;
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => (isResendDown ? new Response("down", { status: 500 }) : Response.json({ id: "email" })));
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const webhook = giftWebhook("cs_gift_retry", { ...metadata, recipient_email: "retry@example.com" });
+    expect(await sendWebhook(webhook)).toBe(500);
+    expect(await creditsOf("retry@example.com")).toEqual([{ stripe_session_id: "cs_gift_retry", number: 1, plan: "guests_100", used_at: null }]);
+    expect(await env.DB.prepare("SELECT emailed_at FROM gifts WHERE stripe_session_id = 'cs_gift_retry'").first()).toEqual({ emailed_at: null });
+    expect(error).toHaveBeenCalledWith("gift cs_gift_retry email not sent, so Stripe will retry the webhook");
+    expect(error.mock.calls.flat().join(" ")).not.toContain("retry@example.com");
+    isResendDown = false;
+    expect(await sendWebhook(webhook)).toBe(204);
+    expect(await sendWebhook(webhook)).toBe(204);
+    expect(resendCalls(spy).map((email) => email.to)).toEqual(["retry@example.com", "retry@example.com"]);
+    expect(await creditsOf("retry@example.com")).toHaveLength(1);
+  });
+
+  it("sends once when two deliveries of the same webhook race", async () => {
+    const spy = mockFetch();
+    const webhook = giftWebhook("cs_gift_race", { ...metadata, recipient_email: "race@example.com" });
+    expect(await Promise.all([sendWebhook(webhook), sendWebhook(webhook)])).toEqual([204, 204]);
+    expect(resendCalls(spy)).toHaveLength(1);
+  });
+
+  it("doesn't email again for a gift made before emails were tracked", async () => {
+    const spy = mockFetch();
+    await giveGift("older@example.com", "guests_100", "cs_gift_older");
+    expect(await sendWebhook(giftWebhook("cs_gift_older", { ...metadata, recipient_email: "older@example.com" }))).toBe(204);
+    expect(resendCalls(spy)).toEqual([]);
+  });
+
+  it("leaves pack and event payments answering 204 when email is down", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("down", { status: 500 }));
+    const cookie = await signIn("payer@example.com");
+    const eventId = await createEvent("payer@example.com", cookie);
+    const pack = { type: "checkout.session.completed", data: { object: { id: "cs_pack_down", amount_total: 17900, payment_status: "paid", metadata: { kind: "pack", host_email: "payer@example.com" } } } };
+    const event = { type: "checkout.session.completed", data: { object: { id: "cs_event_down", amount_total: HUNDRED.cents, payment_status: "paid", metadata: { event_id: String(eventId), plan: "guests_100" } } } };
+    expect(await sendWebhook(JSON.stringify(pack))).toBe(204);
+    expect(await sendWebhook(JSON.stringify(event))).toBe(204);
+    expect((await creditsOf("payer@example.com")).length).toBeGreaterThan(0);
+    expect(await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId).first()).toEqual({ plan: "guests_100" });
+  });
+
   it("reads a gift with no note, which Stripe sends without the key", async () => {
     mockFetch();
     const { note: _note, ...noNote } = metadata;
