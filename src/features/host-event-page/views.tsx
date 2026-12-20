@@ -246,7 +246,7 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
       <QrSheet event={event} />
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {spots.map((spot) => spot.sheetAtEnd)}
-      {parts.map((part) => part.sheet?.(event, url))}
+      {parts.map((part) => part.sheet?.(event, url, spots))}
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>
   );

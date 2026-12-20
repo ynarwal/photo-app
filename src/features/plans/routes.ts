@@ -2,9 +2,9 @@ import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { badRequest } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
-import { addPackCredits, findPackCredits, upgradeEvent } from "./queries";
+import { addPackCredits, findPackCredits, spendPackCredit, upgradeEvent } from "./queries";
 import { isSignedByStripe, openCheckout, parsePurchase, type Payment } from "./stripe";
-import { PACK, price, upgradeOffers } from "./tiers";
+import { canUsePack, PACK, price, upgradeOffers } from "./tiers";
 import { packsPage } from "./views";
 import type { Plan } from "../../core/event";
 
@@ -13,6 +13,7 @@ const PACKS_PATH = "/host/packs";
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${HOST_EVENT_BASE_PATH}/upgrade`, ownedEventGate(), (c) => startCheckout(c.req.raw, c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => usePrepaidEvent(c.env, c.var.event));
 routes.get(PACKS_PATH, (c) => showPacks(c.req.raw, c.env));
 routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
@@ -38,6 +39,14 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
     reference: String(event.id),
   });
   return toCheckout(checkoutUrl);
+}
+
+async function usePrepaidEvent(env: Env, event: OwnedEvent): Promise<Response> {
+  const isBigEnough = !canUsePack(event.plan);
+  if (isBigEnough) return badRequest("This event already has all the room a prepaid event gives.");
+  const outcome = await spendPackCredit(env, event.id, event.host_email);
+  if (outcome === "none-left") return badRequest("You have no prepaid events left.");
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?checkout=prepaid` } });
 }
 
 async function showPacks(request: Request, env: Env): Promise<Response> {

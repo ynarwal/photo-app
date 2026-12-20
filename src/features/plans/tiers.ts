@@ -42,6 +42,10 @@ export function price(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
+export function canUsePack(plan: Plan): boolean {
+  return upgradeOffers(plan).some((offer) => offer.plan === PACK.tier.plan);
+}
+
 type Offer = Tier & { due: number };
 
 // The tiers above the event's plan, each priced at the difference from what the host already paid.
@@ -54,11 +58,12 @@ export function upgradeOffers(plan: Plan): Offer[] {
   return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: tier.cents - paidCents }));
 }
 
-export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded"; guests: number };
+export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded" | "prepaid"; guests: number };
 
 // What to tell a host coming back from Checkout, whose link names the tier they bought. Stripe usually confirms before
 // sending them back. A delayed payment, such as a bank debit, can take days.
 export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutReturn | null {
+  if (params.get("checkout") === "prepaid" && plan === PACK.tier.plan) return { kind: "prepaid", guests: PACK.tier.guests };
   if (params.get("checkout") !== "done") return null;
   const bought = PAID_TIERS.find((tier) => tier.plan === params.get("tier"));
   const current = PAID_TIERS.find((tier) => tier.plan === plan);

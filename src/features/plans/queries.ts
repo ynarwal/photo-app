@@ -1,6 +1,6 @@
 import { EVENT_LIFETIME_MS, EVENT_WRAPPER, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import type { PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, type Tier } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -81,24 +81,22 @@ export async function releaseLimitEmail(env: Env, claim: LimitEmailClaim): Promi
 // planBefore is null when the event no longer exists. isNew is false when Stripe sent this session before.
 export type RecordedPayment = { planBefore: Plan | null; isNew: boolean };
 
-// Records the payment, moves the event up to the paid tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
-// Only ever moves up, so a repeated or late webhook changes nothing but its own payment row.
-export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount }: Payment): Promise<RecordedPayment> {
-  const lowerPlans: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
-  const placeholders = lowerPlans.map(() => "?").join(", ");
-  const [before, recorded] = await env.DB.batch<{ plan: Plan }>([
-    env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
-    env.DB.prepare(
-      `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, applied, created_at)
-        SELECT ?1, id, ?2, ?3, plan IN (SELECT value FROM json_each(?4)), ?5 FROM events WHERE id = ?6`,
-    ).bind(sessionId, tier.plan, amount, JSON.stringify(lowerPlans), Date.now(), eventId),
+function plansBelow(tier: Tier): string {
+  const lower: Plan[] = ["free", ...PAID_TIERS.filter((other) => other.guests < tier.guests).map((other) => other.plan)];
+  return JSON.stringify(lower);
+}
+
+// Moves the event up to the tier, keeps it a year from creation, and shows the held photos of guests who now fit inside it.
+// Only ever moves up. The condition is SQL that must also hold, where ?1 is the event and ?2 the tier.
+function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "TRUE"): D1PreparedStatement[] {
+  return [
     env.DB.prepare(
       `UPDATE events SET plan = ?2,
         expires_at = MAX(COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}), created_at + ${PAID_EVENT_LIFETIME_MS}),
         warned_60_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_60_at END,
         warned_80_at = CASE WHEN plan = 'free' THEN NULL ELSE warned_80_at END
-        WHERE id = ?1 AND plan IN (${placeholders})`,
-    ).bind(eventId, tier.plan, ...lowerPlans),
+        WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?3)) AND ${condition}`,
+    ).bind(eventId, tier.plan, plansBelow(tier)),
     env.DB.prepare(
       `WITH fitting AS (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
           AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
@@ -107,6 +105,18 @@ export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount 
           AND (guest_id IN (SELECT guest_id FROM fitting)
             OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,
     ).bind(eventId, tier.plan, tier.guests),
+  ];
+}
+
+// Records the payment and upgrades the event. A repeated or late webhook changes nothing but its own payment row.
+export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount }: Payment): Promise<RecordedPayment> {
+  const [before, recorded] = await env.DB.batch<{ plan: Plan }>([
+    env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, applied, created_at)
+        SELECT ?1, id, ?2, ?3, plan IN (SELECT value FROM json_each(?4)), ?5 FROM events WHERE id = ?6`,
+    ).bind(sessionId, tier.plan, amount, plansBelow(tier), Date.now(), eventId),
+    ...upgradeStatements(env, eventId, tier),
   ]);
   return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
 }
@@ -125,12 +135,36 @@ export async function addPackCredits(env: Env, { sessionId, hostEmail }: PackPur
 // hasArrived says whether the purchase the host is coming back from has been added yet.
 export type PackCredits = { total: number; left: number; hasArrived: boolean };
 
-export async function findPackCredits(env: Env, hostEmail: string, boughtSession: string | null = null): Promise<PackCredits> {
-  const row = await env.DB.prepare(
+export function packCreditsStatement(env: Env, hostEmail: string, boughtSession: string | null = null): D1PreparedStatement {
+  return env.DB.prepare(
     `SELECT COUNT(*) AS total, COUNT(*) - COUNT(used_at) AS unused, COUNT(CASE WHEN stripe_session_id = ?2 THEN 1 END) AS arrived
       FROM pack_credits WHERE buyer_email = ?1`,
-  )
-    .bind(hostEmail, boughtSession)
-    .first();
-  return { total: Number(row?.total), left: Number(row?.unused), hasArrived: Number(row?.arrived) > 0 };
+  ).bind(hostEmail, boughtSession);
+}
+
+export function packCredits(result: D1Result): PackCredits {
+  const row: Record<string, unknown> = Object(result.results[0]);
+  return { total: Number(row.total), left: Number(row.unused), hasArrived: Number(row.arrived) > 0 };
+}
+
+export async function findPackCredits(env: Env, hostEmail: string, boughtSession: string | null = null): Promise<PackCredits> {
+  return packCredits(await packCreditsStatement(env, hostEmail, boughtSession).all());
+}
+
+const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";
+
+// Claims the host's oldest credit and upgrades the event with it in one transaction, so a credit is never spent without an
+// upgrade. Once the event is at the pack's tier nothing is claimed, so a second tap can't spend another.
+export async function spendPackCredit(env: Env, eventId: number, hostEmail: string): Promise<"upgraded" | "none-left"> {
+  const results = await env.DB.batch<Record<string, unknown>>([
+    env.DB.prepare(
+      `UPDATE pack_credits SET event_id = ?1, used_at = ?2
+        WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND plan = ?4 AND used_at IS NULL ORDER BY id LIMIT 1)
+          AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?5)))`,
+    ).bind(eventId, Date.now(), hostEmail, PACK.tier.plan, plansBelow(PACK.tier)),
+    ...upgradeStatements(env, eventId, PACK.tier, HAS_CREDIT),
+    env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
+  ]);
+  const plan = results.at(-1)?.results[0]?.plan;
+  return plan === PACK.tier.plan ? "upgraded" : "none-left";
 }
