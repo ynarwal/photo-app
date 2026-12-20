@@ -1,8 +1,8 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
 import { SAMPLES, type LandingSample } from "../features/demo";
-import { PRICE_LIST } from "../features/plans";
-import { PRICING_FEATURES, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
+import { PACK_OFFER, PRICE_LIST } from "../features/plans";
+import { PRICING_FEATURES, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
 import { demoHeading, samplePhoto, say } from "./landing-demo";
 
 const FREE_TERMS = `kept for ${EVENT_LIFETIME_MS / DAY_MS} days`;
@@ -51,6 +51,7 @@ ${doorway(sample)}
 </div>
 <div>
 <ul class="price-list">${prices}</ul>
+<div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><p>${PACK_OFFER}</p><a href="/host/packs">${PRICING_PACK_LINK}</a></div>
 <details class="price-more"><summary>${PRICING_MORE}</summary><p class="price-features">${PRICING_FEATURES}</p><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></details>
 </div>
 </div>

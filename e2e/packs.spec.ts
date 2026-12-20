@@ -40,3 +40,16 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
   await expect(host.locator("#pack-left")).toHaveText("1 of 2 prepaid events left");
   await context.close();
 });
+
+test("a visitor finds event packs on the landing page and is asked to sign in", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  const page = await context.newPage();
+  await page.goto(BASE_URL);
+  const link = page.getByRole("link", { name: "See event packs" });
+  expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await link.click();
+  await expect(page).toHaveURL(/\/login\?next=%2Fhost%2Fpacks$/);
+  await expect(page.getByText("Sign in to see your event packs.")).toBeVisible();
+  await context.close();
+});
