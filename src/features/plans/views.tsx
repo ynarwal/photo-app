@@ -2,7 +2,7 @@ import { CHEVRON_ICON, LOCK_ICON } from "../../icons";
 import { raw } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
-import { price, upgradeOffers } from "./tiers";
+import { price, upgradeOffers, type CheckoutReturn } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -17,26 +17,39 @@ export const UPGRADE_CSS = `
 .upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
 .upgrade-card .action { -webkit-tap-highlight-color: transparent; }
 .upgrade-card .action:active { background: var(--line); }
-.upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
+.upgrade-card #payment-done, .upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 `;
 
-export function UpgradeCard({ event, confirming }: { event: OwnedEvent; confirming: boolean }) {
+function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
+  if (checkout.kind === "confirming") {
+    return (
+      <p class="note" role="status" id="payment-confirming">
+        Thanks. Stripe is confirming your payment, and your event upgrades as soon as it does.
+      </p>
+    );
+  }
+  return (
+    <p class="note" role="status" id="payment-done">
+      Thanks, your payment went through. Your event now has room for {checkout.guests} guests.
+    </p>
+  );
+}
+
+export function UpgradeCard({ event, checkout }: { event: OwnedEvent; checkout: CheckoutReturn | null }) {
   const offers = upgradeOffers(event.plan);
-  if (!offers.length) return null;
+  if (!offers.length && !checkout) return null;
   return (
     <div class="sharecard upgrade-card">
       <h2 class="section-label">Plan</h2>
       <div class="group">
-        <button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">
-          {raw(LOCK_ICON)}
-          <span>Upgrade</span>
-          <span class="value">From {price(offers[0]!.due)}</span>
-        </button>
-        {confirming ? (
-          <p class="note" role="status" id="payment-confirming">
-            Thanks. Stripe is confirming your payment, and your event upgrades as soon as it does.
-          </p>
+        {offers[0] ? (
+          <button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">
+            {raw(LOCK_ICON)}
+            <span>Upgrade</span>
+            <span class="value">From {price(offers[0].due)}</span>
+          </button>
         ) : null}
+        {checkout ? <CheckoutNote checkout={checkout} /> : null}
       </div>
     </div>
   );

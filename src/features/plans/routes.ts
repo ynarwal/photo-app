@@ -21,7 +21,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const params = new URLSearchParams({
     mode: "payment",
-    success_url: `${eventUrl}?checkout=done`,
+    success_url: `${eventUrl}?checkout=done&tier=${tier.plan}`,
     cancel_url: eventUrl,
     client_reference_id: String(event.id),
     customer_email: event.host_email,
