@@ -31,6 +31,8 @@ When a free event goes past 10 guests, nobody is stopped. New guests still join 
 
 Events made before pricing launched keep every feature they had, free, until they expire.
 
+Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
+
 Payments go through Stripe's hosted Checkout page, so the app never sees a card number. Stripe charges per payment, with no monthly fee.
 
 ## Version 1
