@@ -4,7 +4,7 @@ import { routes } from "./routes";
 import { checkoutReturn, planLine } from "./tiers";
 import { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "./views";
 
-export { countGuest } from "./queries";
+export { countGuest, findPackCredits } from "./queries";
 export { countUploader, emailHostAtLimits } from "./limits";
 export { FREE_LIMIT, GUEST_LIMITS, PRICE_LIST, upgradeOffers } from "./tiers";
 export { UPGRADE_CSS } from "./views";

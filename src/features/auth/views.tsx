@@ -15,6 +15,7 @@ export function signInPage(next: string): Promise<Response> {
 function signInLead(next: string): string {
   if (next === AFTER_SIGN_IN) return "We’ll email you a link to manage your events.";
   if (next.endsWith("/upgrade")) return "Sign in to upgrade your event. We’ll email you a link.";
+  if (next.endsWith("/packs")) return "Sign in to see your event packs. We’ll email you a link.";
   return "Sign in to open your event. We’ll email you a link.";
 }
 

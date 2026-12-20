@@ -1,0 +1,98 @@
+import { EMAIL_PATTERN } from "../../core/email";
+import { PAID_TIERS, type Tier } from "./tiers";
+
+type Order = { email: string; cents: number; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
+type CheckoutSession = { url?: string; error?: { type?: string; code?: string } };
+
+// Opens Stripe's hosted payment page, the only place that sees card details, and returns its address.
+// Logs Stripe's error type and code but not its message, which can repeat what we sent, such as the host's email.
+export async function openCheckout(env: Env, order: Order): Promise<string | null> {
+  const params = new URLSearchParams({
+    mode: "payment",
+    // New Stripe accounts have this on, which makes Stripe the seller and refuses an item with no tax code.
+    "managed_payments[enabled]": "false",
+    success_url: order.successUrl,
+    cancel_url: order.cancelUrl,
+    customer_email: order.email,
+    "line_items[0][quantity]": "1",
+    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][unit_amount]": String(order.cents),
+    "line_items[0][price_data][product_data][name]": order.name,
+  });
+  if (order.reference) params.set("client_reference_id", order.reference);
+  for (const [key, value] of Object.entries(order.metadata)) params.set(`metadata[${key}]`, value);
+  try {
+    const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+      body: params,
+    });
+    const session = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
+    if (res.ok && session.url) return session.url;
+    console.error(`checkout failed: status ${res.status}, type ${session.error?.type ?? "none"}, code ${session.error?.code ?? "none"}`);
+  } catch (error) {
+    console.error(`checkout failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  return null;
+}
+
+const SIGNATURE_TOLERANCE_S = 300;
+
+function hexBytes(hex: string): Uint8Array | null {
+  if (!/^([0-9a-f]{2})+$/.test(hex)) return null;
+  return new Uint8Array((hex.match(/../g) ?? []).map((pair) => parseInt(pair, 16)));
+}
+
+// Stripe signs `${timestamp}.${body}` with HMAC-SHA256 and sends "t=...,v1=...[,v1=...]" in Stripe-Signature.
+export async function isSignedByStripe(body: string, header: string | null, secret: string | undefined, now: number): Promise<boolean> {
+  if (!header || !secret) return false;
+  const parts = header.split(",").map((part) => part.split("="));
+  const timestamp = parts.find(([key]) => key === "t")?.[1] ?? "";
+  const isFresh = /^\d+$/.test(timestamp) && Math.abs(now / 1000 - Number(timestamp)) <= SIGNATURE_TOLERANCE_S;
+  if (!isFresh) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  const signed = new TextEncoder().encode(`${timestamp}.${body}`);
+  for (const [name, value] of parts) {
+    const signature = name === "v1" && value ? hexBytes(value) : null;
+    if (signature && (await crypto.subtle.verify("HMAC", key, signature, signed))) return true;
+  }
+  return false;
+}
+
+export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number };
+export type PackPurchase = { kind: "pack"; sessionId: string; hostEmail: string };
+export type Purchase = ({ kind: "event" } & Payment) | PackPurchase;
+
+type Metadata = { kind?: unknown; host_email?: unknown; event_id?: unknown; plan?: unknown };
+type StripeEvent = { type?: unknown; data?: { object?: { id?: unknown; amount_total?: unknown; payment_status?: unknown; metadata?: Metadata } } };
+
+// A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.
+const PAYMENT_EVENTS: unknown[] = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
+
+export function parsePurchase(body: string): Purchase | null {
+  let parsed: StripeEvent;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  const session = parsed.data?.object;
+  const isPaidCheckout = PAYMENT_EVENTS.includes(parsed.type) && session?.payment_status === "paid";
+  if (!isPaidCheckout || typeof session.id !== "string" || !session.id) return null;
+  const metadata = session.metadata ?? {};
+  if (metadata.kind === "pack") return parsePack(session.id, metadata);
+  return parseEventUpgrade(session.id, session.amount_total, metadata);
+}
+
+function parsePack(sessionId: string, { host_email: hostEmail }: Metadata): PackPurchase | null {
+  const isEmail = typeof hostEmail === "string" && EMAIL_PATTERN.test(hostEmail);
+  return isEmail ? { kind: "pack", sessionId, hostEmail } : null;
+}
+
+function parseEventUpgrade(sessionId: string, amount: unknown, metadata: Metadata): Purchase | null {
+  const eventId = String(metadata.event_id ?? "");
+  const tier = PAID_TIERS.find((candidate) => candidate.plan === metadata.plan);
+  const isAmount = typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0;
+  if (!/^\d+$/.test(eventId) || !tier || !isAmount) return null;
+  return { kind: "event", sessionId, eventId: Number(eventId), tier, amount };
+}

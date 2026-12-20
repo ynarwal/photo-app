@@ -1,8 +1,9 @@
 import { CHEVRON_ICON, LOCK_ICON } from "../../icons";
 import { raw } from "../../core/html";
-import { SheetHeader } from "../../core/layout";
+import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
+import { Layout, renderPage, SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
-import { price, upgradeOffers, type CheckoutReturn } from "./tiers";
+import { PACK, price, upgradeOffers, type CheckoutReturn } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -79,5 +80,67 @@ export function UpgradeSheet({ event, openOnLoad }: { event: OwnedEvent; openOnL
         </form>
       ))}
     </dialog>
+  );
+}
+
+const PACKS_CSS = `
+.packs { max-width: 40rem; }
+.packs section.card { padding: 20px; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); margin: 0 0 var(--space-md); }
+.packs h2 { margin: 0 0 var(--space-sm); color: var(--fg); font: 600 20px/1.25 var(--font); text-wrap: balance; }
+.packs p { margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; overflow-wrap: anywhere; }
+.packs .left { margin: 0; color: var(--faint); font-size: 14px; }
+.packs .left b { color: var(--fg); font: 500 30px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+.packs .small { margin: var(--space-md) 0 0; color: var(--faint); font-size: 13px; }
+.packs form { margin: 0; }
+.packs button[type="submit"] { width: 100%; min-height: 52px; margin: 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
+`;
+
+type PacksPageProps = { email: string; credits: { total: number; left: number; hasArrived: boolean }; isReturning: boolean };
+
+export function packsPage(props: PacksPageProps): Promise<Response> {
+  return renderPage(<PacksPage {...props} />);
+}
+
+function PacksPage({ email, credits, isReturning }: PacksPageProps) {
+  const isConfirming = isReturning && !credits.hasArrived;
+  return (
+    <Layout title="Event packs" css={PACKS_CSS} bodyClass="host">
+      <AppBar title="Event packs" back={BACK_TO_EVENTS} />
+      <HostMain>
+        <div class="packs">
+          {isConfirming ? (
+            <p role="status" id="pack-confirming">
+              Thanks. Stripe is confirming your payment, and your events appear here as soon as it does.
+            </p>
+          ) : null}
+          {isReturning && credits.hasArrived ? (
+            <p role="status" id="pack-done">
+              Thanks, your payment went through. Your {PACK.events} events are ready to use.
+            </p>
+          ) : null}
+          {credits.total > 0 ? (
+            <section class="card" aria-label="Your prepaid events">
+              <p class="left" id="pack-left">
+                <b>{credits.left}</b> of {credits.total} prepaid events left
+              </p>
+            </section>
+          ) : null}
+          <section class="card" aria-labelledby="pack-title">
+            <h2 id="pack-title">
+              {PACK.events} events for ${PACK.cents / 100}
+            </h2>
+            <p>
+              For planners, venues and companies. Each event has room for {PACK.tier.guests} guests, has every paid feature and is kept for a year. You save {price(PACK.savedCents)} on paying for them one at a time.
+            </p>
+            <form method="post" action="/host/packs">
+              <button type="submit">Buy {PACK.events} events</button>
+            </form>
+            <p class="small">
+              Pay once, on Stripe. Your events never expire until you use them, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.
+            </p>
+          </section>
+        </div>
+      </HostMain>
+    </Layout>
   );
 }

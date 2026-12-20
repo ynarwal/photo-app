@@ -6,7 +6,7 @@ import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-se
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
 import { AFTER_SIGN_IN, signInMessage, signInPage } from "./views";
 
-const HOST_EVENT_PAGE = /^\/host\/events\/\d+(\/upgrade|\/cards)?$/;
+const RETURN_PAGE = /^\/host\/(packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
 export const routes = new Hono<AppEnv>();
 
@@ -18,7 +18,7 @@ routes.post("/logout", (c) => logout(c.req.raw, c.env));
 
 // Only a host page path is allowed back, so the sign-in link can't send anyone to another site.
 function returnPath(value: unknown): string {
-  const isAllowed = typeof value === "string" && HOST_EVENT_PAGE.test(value);
+  const isAllowed = typeof value === "string" && RETURN_PAGE.test(value);
   return isAllowed ? value : AFTER_SIGN_IN;
 }
 

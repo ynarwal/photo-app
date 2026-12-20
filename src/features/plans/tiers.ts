@@ -17,13 +17,20 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
 type PaidPlan = Exclude<Plan, "before_pricing" | "free">;
 export type Tier = { plan: PaidPlan; guests: number; cents: number };
 
+const PACK_TIER: Tier = { plan: "guests_250", guests: 250, cents: 4499 };
+
 export const PAID_TIERS: Tier[] = [
   { plan: "guests_25", guests: 25, cents: 249 },
   { plan: "guests_50", guests: 50, cents: 749 },
   { plan: "guests_100", guests: 100, cents: 1749 },
-  { plan: "guests_250", guests: 250, cents: 4499 },
+  PACK_TIER,
   { plan: "guests_500", guests: 500, cents: 6999 },
 ];
+
+// Events paid for in advance, each upgraded to the pack's tier when the host uses it.
+const PACK_EVENTS = 5;
+const PACK_CENTS = 17900;
+export const PACK = { events: PACK_EVENTS, tier: PACK_TIER, cents: PACK_CENTS, savedCents: PACK_EVENTS * PACK_TIER.cents - PACK_CENTS };
 
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
 export const PRICE_LIST: { guests: number; label: string }[] = [

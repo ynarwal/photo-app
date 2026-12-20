@@ -36,6 +36,8 @@ const COVERED_ROUTES = [
   "POST /host",
   "POST /host/agent",
   "POST /logout",
+  "GET /host/packs",
+  "POST /host/packs",
   "POST /stripe/webhook",
   "GET /manifest.webmanifest",
   "GET /sw.js",
@@ -613,12 +615,26 @@ describe("the Stripe webhook", () => {
   });
 });
 
+describe("another host's pack", () => {
+  it("stays out of every page another host can open", async () => {
+    await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_access_pack', 1, 'access-pack@example.com', 'guests_250', ?)").bind(Date.now()).run();
+    for (const path of ["/host", "/host/packs", "/host/packs?bought=cs_access_pack"]) {
+      const page = await call("GET", path, hostB);
+      expect(page.status, path).toBe(200);
+      expect(page.text, path).not.toContain("prepaid event");
+      expect(page.text, path).not.toContain("access-pack@example.com");
+      expect(page.text, path).not.toContain('id="pack-done"');
+    }
+  });
+});
+
 describe("a visitor with no session", () => {
   it("is sent to sign in, or gets 404, on every host route", async () => {
     const toLogin = [
       ["GET", "/host"],
       ["GET", "/host/new"],
       ["POST", "/host"],
+      ["POST", "/host/packs"],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],
@@ -657,6 +673,9 @@ describe("a visitor with no session", () => {
       expect(res.location).toBe(`${ORIGIN}/login`);
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
+    const packs = await call("GET", "/host/packs");
+    expect(packs.status).toBe(302);
+    expect(packs.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);
     const upgradeLink = await call("GET", `/host/events/${aId}/upgrade`);
     expect(upgradeLink.status).toBe(302);
     expect(upgradeLink.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent(`/host/events/${aId}/upgrade`)}`);
