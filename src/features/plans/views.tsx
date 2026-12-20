@@ -34,7 +34,12 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
       </p>
     );
   }
-  const thanks = checkout.kind === "prepaid" ? "You used a prepaid event." : "Thanks, your payment went through.";
+  const THANKS = {
+    prepaid: "You used a prepaid event.",
+    gift: "You used your gifted event. Enjoy it!",
+    upgraded: "Thanks, your payment went through.",
+  };
+  const thanks = THANKS[checkout.kind];
   return (
     <p class="note" role="status" id="payment-done">
       {thanks} Your event now has room for {checkout.guests} guests.
