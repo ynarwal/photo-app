@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../src/core/event";
 
 describe("privacy page", () => {
   it("is public and says what is stored, who sees it, and when it is deleted", async () => {
@@ -10,6 +11,13 @@ describe("privacy page", () => {
     for (const phrase of ["guestbook notes", "Where each photo was taken, if the host turns that on", "event link", "analytics or ad services", "Resend", "90 days", "Deleting sooner"]) {
       expect(page).toContain(phrase);
     }
+  });
+
+  it("says what Stripe receives, and how long free and paid events are kept", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("We send Stripe the host’s email address, the size of the event and the price.");
+    expect(page).toContain("Never a card number.");
+    expect(page).toContain(`${EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or ${PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event`);
   });
 
   it("warns that an original photo can carry where it was taken", async () => {

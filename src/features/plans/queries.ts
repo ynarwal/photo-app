@@ -1,7 +1,5 @@
-import { DAY_MS, EVENT_LIFETIME_MS, EVENT_WRAPPER, type Plan } from "../../core/event";
+import { EVENT_LIFETIME_MS, EVENT_WRAPPER, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, type Tier } from "./tiers";
-
-const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {

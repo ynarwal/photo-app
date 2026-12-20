@@ -335,7 +335,9 @@ test("the footer opens the terms page", async ({ page }) => {
   await expect(page).toHaveURL(/\/terms$/);
   await expect(page.getByRole("heading", { name: "Terms" })).toBeVisible();
   await expect(page.getByText("Last updated")).toBeVisible();
-  await expect(page.getByText("free and offered as is")).toBeVisible();
+  await expect(page.getByText("offered as is")).toBeVisible();
+  await expect(page.getByText("An event is free while up to 10 guests add photos or notes.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Refunds" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

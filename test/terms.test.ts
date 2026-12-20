@@ -1,15 +1,27 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { FREE_LIMIT } from "../src/features/plans";
+import { PRIVACY_CONTACT } from "../src/pages/privacy";
 
 describe("terms page", () => {
   it("is public and states the rules", async () => {
     const res = await exports.default.fetch("https://example.com/terms");
     expect(res.status).toBe(200);
     const page = await res.text();
-    const phrases = ["Last updated", "free and offered as is", "responsible for who they share the link with", "illegal content", "against their will", "delete anything in their event", "expires"];
+    const phrases = ["Last updated", "offered as is", "responsible for who they share the link with", "illegal content", "against their will", "delete anything in their event", "expires"];
     for (const phrase of phrases) {
       expect(page).toContain(phrase);
     }
+  });
+
+  it("says when hosts pay, how refunds work and how to get in touch", async () => {
+    const page = await (await exports.default.fetch("https://example.com/terms")).text();
+    expect(page).not.toContain("is free and");
+    expect(page).toContain(`An event is free while up to ${FREE_LIMIT} guests add photos or notes.`);
+    expect(page).toContain("Payments go through Stripe");
+    expect(page).toContain("within 14 days of paying");
+    expect(page).toContain(`no more than ${FREE_LIMIT} guests have added photos or notes`);
+    expect(page).toContain(`<a href="mailto:${PRIVACY_CONTACT}">${PRIVACY_CONTACT}</a>`);
   });
 
   it("is linked from the landing footer", async () => {
