@@ -16,7 +16,7 @@ export const PRICING_PACK_TITLE = "Running several events?";
 
 export const PRICING_PACK_LINK = "See event packs";
 
-export const PRICING_GIFT_LINK = "Give an event as a gift";
+export const PRICING_GIFT_LINK = "Gift an event";
 
 export const PRICING_MORE = "What’s included";
 

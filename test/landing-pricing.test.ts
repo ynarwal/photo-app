@@ -64,7 +64,7 @@ describe("landing price list", () => {
   it("offers gifting an event and links to the page where anyone can buy one", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
-    expect(section).toContain('<a href="/gift">Give an event as a gift</a>');
+    expect(section).toContain('<a href="/gift">Gift an event</a>');
     const gift = await exports.default.fetch(`${ORIGIN}/gift`, { redirect: "manual" });
     expect(gift.status).toBe(200);
   });
