@@ -6,7 +6,7 @@ import { isWrapper } from "../../core/layout";
 import { logoResponse, parseLogoUpload } from "../logo";
 import { addPackCredits, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
 import { isSignedByStripe, openCheckout, parsePurchase, type Payment } from "./stripe";
-import { canUsePack, PACK, price, upgradeOffers } from "./tiers";
+import { PACK, paidTier, price, upgradeOffers } from "./tiers";
 import { packsPage } from "./views";
 import type { Plan } from "../../core/event";
 
@@ -15,7 +15,7 @@ const PACKS_PATH = "/host/packs";
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${HOST_EVENT_BASE_PATH}/upgrade`, ownedEventGate(), (c) => startCheckout(c.req.raw, c.env, c.var.event));
-routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => usePrepaidEvent(c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/use-prepaid`, ownedEventGate(), (c) => usePrepaidEvent(c.req.raw, c.env, c.var.event));
 routes.get(PACKS_PATH, (c) => showPacks(c.req.raw, c.env));
 routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
 routes.post(`${PACKS_PATH}/logo`, (c) => withPack(c.req.raw, c.env, (email) => uploadBrandLogo(c.req.raw, c.env, email)));
@@ -52,10 +52,12 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
   return toCheckout(checkoutUrl);
 }
 
-async function usePrepaidEvent(env: Env, event: OwnedEvent): Promise<Response> {
-  const isBigEnough = !canUsePack(event.plan);
-  if (isBigEnough) return badRequest("This event already has all the room a prepaid event gives.");
-  const outcome = await spendPackCredit(env, event.id, event.host_email);
+async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  const tier = paidTier(await formField(request, "tier"));
+  if (!tier) return badRequest("Please pick which prepaid event to use.");
+  const isBigEnough = !upgradeOffers(event.plan).some((offer) => offer.plan === tier.plan);
+  if (isBigEnough) return badRequest(`This event already has room for ${tier.guests} guests or more.`);
+  const outcome = await spendPackCredit(env, event.id, event.host_email, tier);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
   // The credit is spent by now, so a logo that can't be copied is logged and the host can still add it on the event.
   await brandEvent(env, event.id, event.host_email).catch((error: unknown) => {

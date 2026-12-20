@@ -45,8 +45,10 @@ export function price(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-export function canUsePack(plan: Plan): boolean {
-  return upgradeOffers(plan).some((offer) => offer.plan === PACK.tier.plan);
+export type UnusedCredits = { tier: Tier; left: number };
+
+export function paidTier(plan: unknown): Tier | null {
+  return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
 }
 
 type Offer = Tier & { due: number };
@@ -66,11 +68,11 @@ export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded" | "prep
 // What to tell a host coming back from Checkout, whose link names the tier they bought. Stripe usually confirms before
 // sending them back. A delayed payment, such as a bank debit, can take days.
 export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutReturn | null {
-  if (params.get("checkout") === "prepaid" && plan === PACK.tier.plan) return { kind: "prepaid", guests: PACK.tier.guests };
+  const current = paidTier(plan);
+  if (params.get("checkout") === "prepaid" && current) return { kind: "prepaid", guests: current.guests };
   if (params.get("checkout") !== "done") return null;
-  const bought = PAID_TIERS.find((tier) => tier.plan === params.get("tier"));
-  const current = PAID_TIERS.find((tier) => tier.plan === plan);
-  const isUpgraded = bought !== undefined && current !== undefined && current.guests >= bought.guests;
+  const bought = paidTier(params.get("tier"));
+  const isUpgraded = bought !== null && current !== null && current.guests >= bought.guests;
   return isUpgraded ? { kind: "upgraded", guests: current.guests } : { kind: "confirming" };
 }
 

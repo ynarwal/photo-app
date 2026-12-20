@@ -6,7 +6,7 @@ import { Layout, parseWrapper, renderPage, SheetHeader, WRAPPERS, type Wrapper }
 import { LOGO_MAX_BYTES, LOGO_TYPES } from "../logo";
 import { Swatch, WRAPPER_CSS } from "../wrapper";
 import type { OwnedEvent } from "../../core/host-session";
-import { PACK, price, upgradeOffers, type CheckoutReturn } from "./tiers";
+import { PACK, price, upgradeOffers, type CheckoutReturn, type UnusedCredits } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -62,13 +62,21 @@ export function UpgradeCard({ event, checkout }: { event: OwnedEvent; checkout: 
   );
 }
 
-export function UsePrepaidEvent({ eventId, left }: { eventId: number; left: number }) {
-  return (
+function spendLabel(left: number, guests: number | null): string {
+  const label = left === 1 ? "Use your last prepaid event" : `Use 1 of your ${left} prepaid events`;
+  return guests === null ? label : `${label} for ${guests} guests`;
+}
+
+// With credits at more than one tier, each button names its tier so the buttons don't read the same.
+export function UsePrepaidEvents({ eventId, credits }: { eventId: number; credits: UnusedCredits[] }) {
+  const namesTier = credits.length > 1;
+  return credits.map(({ tier, left }) => (
     <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
-      <p class="note">You’ve already paid for this. It gives this event room for {PACK.tier.guests} guests, every paid feature, and a year before it expires.</p>
-      <button type="submit">{left === 1 ? "Use your last prepaid event" : `Use 1 of your ${left} prepaid events`}</button>
+      <input type="hidden" name="tier" value={tier.plan} />
+      <p class="note">You’ve already paid for this. It gives this event room for {tier.guests} guests, every paid feature, and a year before it expires.</p>
+      <button type="submit">{spendLabel(left, namesTier ? tier.guests : null)}</button>
     </form>
-  );
+  ));
 }
 
 export function UpgradeSheet({ event, openOnLoad, top }: { event: OwnedEvent; openOnLoad: boolean; top: Child[] }) {
