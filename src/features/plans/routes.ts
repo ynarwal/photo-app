@@ -71,7 +71,8 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
   await brandEvent(env, event.id, event.host_email).catch((error: unknown) => {
     console.error(`branding event ${event.id} failed: ${error instanceof Error ? error.message : "unknown error"}`);
   });
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?checkout=prepaid` } });
+  const checkout = outcome === "used-gift" ? "gift" : "prepaid";
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?checkout=${checkout}` } });
 }
 
 async function showPacks(request: Request, env: Env): Promise<Response> {

@@ -299,9 +299,14 @@ describe("using a gift on an event", () => {
     expect(sheet).toContain("<button type=\"submit\">Use your gifted event for up to 100 guests</button>");
     expect(sheet).not.toContain("prepaid event");
 
-    expect((await usePrepaid(id, host, "guests_100")).status).toBe(303);
+    const res = await usePrepaid(id, host, "guests_100");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=gift`);
     expect(await env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(id).first()).toEqual({ plan: "guests_100" });
     expect(await usedSessions(email)).toEqual(["cs_gift_use"]);
+    const page = await pageText(`/host/events/${id}?checkout=gift`, host);
+    expect(page).toContain("You used your gifted event. Enjoy it! Your event now has room for 100 guests.");
+    expect(page).not.toContain("You used a prepaid event");
   });
 
   it("spends the gift before a pack's credit at the same tier, saying so on each button", async () => {
@@ -313,14 +318,17 @@ describe("using a gift on an event", () => {
     await giveGift(email, "guests_250", "cs_gift_second");
 
     expect(await pageText(`/host/events/${first}/upgrade`, host)).toContain(">Use your gifted event for up to 250 guests</button>");
-    expect((await usePrepaid(first, host, "guests_250")).status).toBe(303);
+    const gifted = await usePrepaid(first, host, "guests_250");
+    expect(gifted.headers.get("location")).toBe(`/host/events/${first}?checkout=gift`);
     expect(await usedSessions(email)).toEqual(["cs_gift_second"]);
 
     const sheet = await pageText(`/host/events/${second}/upgrade`, host);
     expect(sheet).toContain(">Use your last prepaid event</button>");
     expect(sheet).not.toContain("gifted");
-    expect((await usePrepaid(second, host, "guests_250")).status).toBe(303);
+    const packed = await usePrepaid(second, host, "guests_250");
+    expect(packed.headers.get("location")).toBe(`/host/events/${second}?checkout=prepaid`);
     expect(await usedSessions(email)).toEqual(["cs_pack_first", "cs_gift_second"]);
+    expect(await pageText(`/host/events/${second}?checkout=gift`, host)).toContain("You used your gifted event.");
   });
 
   it("names the number of gifts when there are several at one tier", async () => {

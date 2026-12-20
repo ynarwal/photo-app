@@ -62,7 +62,7 @@ test("a signed gift webhook gives the recipient an event they use from the upgra
   const use = host.getByRole("button", { name: "Use your gifted event for up to 100 guests" });
   expect((await use.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await use.click();
-  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for 100 guests.");
+  await expect(host.locator("#payment-done")).toHaveText("You used your gifted event. Enjoy it! Your event now has room for 100 guests.");
   await expect(host.getByText("Paid · 0 of 100 guests")).toBeVisible();
   await host.goto("/host");
   await expect(host.getByText(/gave you an event/)).toHaveCount(0);
