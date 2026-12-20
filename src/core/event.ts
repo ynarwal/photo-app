@@ -14,6 +14,7 @@ export function paidPlanOnly(): Response {
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const EVENT_LIFETIME_MS = 90 * DAY_MS;
+export const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
 export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
 
 // The colour is branding: a free event shows the default, and its saved choice comes back once it is paid.
