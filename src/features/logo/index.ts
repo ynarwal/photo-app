@@ -4,7 +4,9 @@ import { routes } from "./routes";
 import { eventLogo, logoStatement } from "./queries";
 import { BAND_LOGO_CSS, BandLogo, LOGO_CSS, LogoRow, LogoSheet } from "./views";
 
-export { logoUrl } from "./views";
+export { addLogoIfNone } from "./queries";
+export { logoResponse, parseLogoUpload } from "./routes";
+export { LOGO_MAX_BYTES, LOGO_TYPES, logoUrl } from "./views";
 
 // A free event gets no logo setting and no band logo; the upload route refuses it too.
 export const logo: Feature = {

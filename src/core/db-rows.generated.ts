@@ -101,6 +101,12 @@ export type GuestbookRow = {
   created_at: number;
 };
 
+export type HostBrandsRow = {
+  email: string;
+  logo: string | null;
+  wrapper: string | null;
+};
+
 export type InvitesRow = {
   event_id: number;
   email: string;

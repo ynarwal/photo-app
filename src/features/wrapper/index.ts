@@ -4,6 +4,8 @@ import { parseWrapper } from "../../core/layout";
 import { routes } from "./routes";
 import { PaidWrapperRow, WRAPPER_CSS, WrapperRow, WrapperSheet } from "./views";
 
+export { Swatch, WRAPPER_CSS } from "./views";
+
 export const wrapper: Feature = {
   name: "wrapper",
   basePath: HOST_EVENT_BASE_PATH,

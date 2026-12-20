@@ -1,4 +1,6 @@
-import { EVENT_LIFETIME_MS, EVENT_WRAPPER, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
+import { EVENT_LIFETIME_MS, EVENT_WRAPPER, newShareToken, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
+import { isWrapper, type Wrapper } from "../../core/layout";
+import { addLogoIfNone } from "../logo";
 import type { PackPurchase, Payment } from "./stripe";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, type Tier } from "./tiers";
 
@@ -167,4 +169,46 @@ export async function spendPackCredit(env: Env, eventId: number, hostEmail: stri
   ]);
   const plan = results.at(-1)?.results[0]?.plan;
   return plan === PACK.tier.plan ? "upgraded" : "none-left";
+}
+
+export type Brand = { logo: string | null; wrapper: Wrapper | null };
+
+export async function findBrand(env: Env, email: string): Promise<Brand> {
+  const row = await env.DB.prepare("SELECT logo, wrapper FROM host_brands WHERE email = ?").bind(email).first();
+  return { logo: typeof row?.logo === "string" ? row.logo : null, wrapper: isWrapper(row?.wrapper) ? row.wrapper : null };
+}
+
+function brandLogoKey(logo: string): string {
+  return `brands/${logo}`;
+}
+
+export function readBrandLogo(env: Env, logo: string): Promise<R2ObjectBody | null> {
+  return env.PHOTOS.get(brandLogoKey(logo));
+}
+
+// Stores the new logo before pointing the host at it, then drops the old file. Events keep their own copies.
+export async function saveBrandLogo(env: Env, email: string, previous: string | null, file: File): Promise<void> {
+  const logo = newShareToken();
+  await env.PHOTOS.put(brandLogoKey(logo), file.stream(), { httpMetadata: { contentType: file.type } });
+  await env.DB.prepare("INSERT INTO host_brands (email, logo) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET logo = excluded.logo").bind(email, logo).run();
+  if (previous) await env.PHOTOS.delete(brandLogoKey(previous));
+}
+
+export async function removeBrandLogo(env: Env, email: string, previous: string | null): Promise<void> {
+  await env.DB.prepare("UPDATE host_brands SET logo = NULL WHERE email = ?").bind(email).run();
+  if (previous) await env.PHOTOS.delete(brandLogoKey(previous));
+}
+
+export async function saveBrandColour(env: Env, email: string, wrapper: Wrapper): Promise<void> {
+  await env.DB.prepare("INSERT INTO host_brands (email, wrapper) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET wrapper = excluded.wrapper").bind(email, wrapper).run();
+}
+
+// Puts the host's saved logo and colour on an event. Whatever the host already chose for that event stays.
+export async function brandEvent(env: Env, eventId: number, email: string): Promise<void> {
+  const brand = await findBrand(env, email);
+  if (brand.wrapper) {
+    await env.DB.prepare("UPDATE events SET wrapper = ? WHERE id = ? AND wrapper = 'cobalt'").bind(brand.wrapper, eventId).run();
+  }
+  const saved = brand.logo ? await readBrandLogo(env, brand.logo) : null;
+  if (saved) await addLogoIfNone(env, eventId, newShareToken(), saved);
 }

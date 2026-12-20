@@ -41,7 +41,7 @@ function PrivacyPage() {
           <li>Where each photo was taken, if the host turns that on and the guest’s phone shares it.</li>
           <li>Likes, comments, and guestbook notes (written or voice).</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
-          <li>For each pack of events a host buys: their email address, and which events they used it on. We keep this after those events are deleted, so we know how many are left.</li>
+          <li>For each pack of events a host buys: their email address, and which events they used it on. We keep this after those events are deleted, so we know how many are left. Also the logo and colour they save for their events, until they remove them.</li>
         </ul>
 
         <h2>Who can see your photos</h2>
