@@ -130,6 +130,7 @@ describe("upgrading a free event", () => {
     expect(sent.get("line_items[0][quantity]")).toBe("1");
     expect(sent.get("client_reference_id")).toBe(String(id));
     expect(sent.get("metadata[event_id]")).toBe(String(id));
+    expect(sent.get("managed_payments[enabled]")).toBe("false");
     expect(sent.get("metadata[plan]")).toBe("guests_100");
     expect(sent.get("success_url")).toBe(`${ORIGIN}/host/events/${id}?checkout=done&tier=guests_100`);
     expect(sent.get("cancel_url")).toBe(`${ORIGIN}/host/events/${id}`);
