@@ -139,6 +139,7 @@ const COVERED_ROUTES = [
   "GET /e/:token{[0-9a-f]{32}}/logo/:logo{[0-9a-f]{32}}",
   "GET /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/upgrade",
+  "POST /host/events/:id{[0-9]+}/use-prepaid",
 ];
 
 let aId = 0;
@@ -477,6 +478,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/checklist`],
       ["POST", `/host/events/${aId}/kit-line`],
       ["POST", `/host/events/${aId}/upgrade`],
+      ["POST", `/host/events/${aId}/use-prepaid`],
       ["GET", `/host/events/${aId}/upgrade`],
       ["POST", `/host/events/${aId}/agent`],
     ];
@@ -666,6 +668,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/checklist`],
       ["POST", `/host/events/${aId}/kit-line`],
       ["POST", `/host/events/${aId}/upgrade`],
+      ["POST", `/host/events/${aId}/use-prepaid`],
     ];
     for (const [method, path] of toLogin) {
       const res = await call(method!, path!);

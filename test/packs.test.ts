@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { runExpiry } from "../src/index";
 import { PACK, PAID_TIERS } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
@@ -122,5 +123,107 @@ describe("the webhook for a pack", () => {
 
   it("says nothing about prepaid events to a host who has none", async () => {
     expect(await pageText("/host", await signIn("pack-none@example.com"))).not.toMatch(/prepaid events? left/);
+  });
+});
+
+async function createEvent(email: string, cookie: string) {
+  await exports.default.fetch(`${ORIGIN}/host`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams({ name: "Gala", date: "2099-08-01" }) });
+  return (await env.DB.prepare("SELECT id FROM events WHERE host_email = ? ORDER BY id DESC").bind(email).first<{ id: number }>())!.id;
+}
+
+function usePrepaid(id: number, cookie: string) {
+  return exports.default.fetch(`${ORIGIN}/host/events/${id}/use-prepaid`, { method: "POST", redirect: "manual", headers: { cookie } });
+}
+
+async function eventRow(id: number) {
+  return (await env.DB.prepare("SELECT plan, expires_at - created_at AS lifetime FROM events WHERE id = ?").bind(id).first())!;
+}
+
+async function usedBy(email: string) {
+  return (await creditsOf(email)).filter((credit) => credit.used_at !== null).map((credit) => credit.event_id);
+}
+
+async function hostWithPack(name: string) {
+  const email = `${name}@example.com`;
+  const host = await signIn(email);
+  await sendWebhook(packWebhook(email, `cs_${name}`));
+  return { email, host, id: await createEvent(email, host) };
+}
+
+describe("using a prepaid event", () => {
+  it("upgrades the event for a year, shows held photos that now fit and takes one credit", async () => {
+    const { email, host, id } = await hostWithPack("use-one");
+    for (let i = 0; i < 11; i++) await env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `guest-${i}`, i).run();
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id, held) VALUES ('use-one-held', ?, 'Late', 'image/jpeg', 0, 'guest-10', 1)").bind(id).run();
+    expect(await pageText(`/host/events/${id}/upgrade`, host)).toContain("Use 1 of your 5 prepaid events");
+
+    const res = await usePrepaid(id, host);
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=prepaid`);
+    expect(await eventRow(id)).toEqual({ plan: "guests_250", lifetime: 365 * 24 * 60 * 60 * 1000 });
+    expect(await env.DB.prepare("SELECT held FROM photos WHERE id = 'use-one-held'").first()).toEqual({ held: 0 });
+    expect(await usedBy(email)).toEqual([id]);
+    const page = await pageText(`/host/events/${id}?checkout=prepaid`, host);
+    expect(page).toContain("You used a prepaid event. Your event now has room for 250 guests.");
+    expect(page).not.toContain("/use-prepaid");
+    expect(await pageText("/host/packs", host)).toContain("<b>4</b> of 5 prepaid events left");
+  });
+
+  it("takes one credit when the host taps twice at once", async () => {
+    const { email, host, id } = await hostWithPack("use-twice");
+    const both = await Promise.all([usePrepaid(id, host), usePrepaid(id, host)]);
+    expect(both.some((res) => res.status === 303)).toBe(true);
+    expect(await usedBy(email)).toEqual([id]);
+    expect((await usePrepaid(id, host)).status).toBe(400);
+    expect(await usedBy(email)).toEqual([id]);
+  });
+
+  it("gives the last credit to only one of two events", async () => {
+    const { email, host, id } = await hostWithPack("use-last");
+    const other = await createEvent(email, host);
+    await env.DB.prepare("DELETE FROM pack_credits WHERE buyer_email = ? AND number > 1").bind(email).run();
+    const statuses = (await Promise.all([usePrepaid(id, host), usePrepaid(other, host)])).map((res) => res.status);
+    expect(statuses.sort()).toEqual([303, 400]);
+    expect([(await eventRow(id)).plan, (await eventRow(other)).plan].sort()).toEqual(["free", "guests_250"]);
+  });
+
+  it("refuses a host with no credits, and never spends another host's", async () => {
+    const { email } = await hostWithPack("use-owner");
+    const other = await signIn("use-other@example.com");
+    const id = await createEvent("use-other@example.com", other);
+    const res = await usePrepaid(id, other);
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe("You have no prepaid events left.");
+    expect((await eventRow(id)).plan).toBe("free");
+    expect(await usedBy(email)).toEqual([]);
+    expect(await pageText(`/host/events/${id}/upgrade`, other)).not.toContain("prepaid event");
+  });
+
+  it("works on a smaller paid event, then charges the usual difference for 500 guests", async () => {
+    const { email, host, id } = await hostWithPack("use-bigger");
+    await env.DB.prepare("UPDATE events SET plan = 'guests_25' WHERE id = ?").bind(id).run();
+    expect((await usePrepaid(id, host)).status).toBe(303);
+    expect(await usedBy(email)).toEqual([id]);
+    expect(await pageText(`/host/events/${id}`, host)).toContain('<span class="title">Up to 500 guests</span><span class="price">$25.00</span>');
+  });
+
+  it("leaves bigger events and events made before pricing alone", async () => {
+    const { email, host, id } = await hostWithPack("use-not");
+    for (const plan of ["guests_250", "guests_500", "before_pricing"]) {
+      await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
+      expect((await usePrepaid(id, host)).status, plan).toBe(400);
+      expect((await eventRow(id)).plan).toBe(plan);
+    }
+    expect(await usedBy(email)).toEqual([]);
+  });
+
+  it("doesn't give the credit back when the event is deleted", async () => {
+    const { email, host, id } = await hostWithPack("use-deleted");
+    await usePrepaid(id, host);
+    await env.DB.prepare("UPDATE events SET expires_at = 1 WHERE id = ?").bind(id).run();
+    await runExpiry(env);
+    expect(await env.DB.prepare("SELECT id FROM events WHERE id = ?").bind(id).first()).toBeNull();
+    expect(await usedBy(email)).toEqual([id]);
+    expect(await pageText("/host/packs", host)).toContain("<b>4</b> of 5 prepaid events left");
   });
 });

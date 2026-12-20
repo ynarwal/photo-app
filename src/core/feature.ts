@@ -15,7 +15,7 @@ export type HostEventPageParts = {
   sheetAfterJoin?: (event: OwnedEvent) => Child;
   settingBeforeJustMe?: (event: OwnedEvent) => Child;
   sheetBeforeJustMe?: (event: OwnedEvent) => Child;
-  sheet?: (event: OwnedEvent, url: URL) => Child;
+  sheet?: (event: OwnedEvent, url: URL, spots?: HostEventPageSpots[]) => Child;
   load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
 };
 
@@ -26,6 +26,7 @@ export type HostEventPageSpots = {
   settingAfterWelcome?: Child;
   sheetAfterWelcome?: Child;
   joinSheetSection?: Child;
+  topOfUpgradeSheet?: Child;
 };
 
 export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };

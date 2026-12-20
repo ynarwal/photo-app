@@ -1,3 +1,4 @@
+import type { Child } from "hono/jsx";
 import { CHEVRON_ICON, LOCK_ICON } from "../../icons";
 import { raw } from "../../core/html";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
@@ -7,6 +8,8 @@ import { PACK, price, upgradeOffers, type CheckoutReturn } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
+#upgrade-sheet .prepaid { margin: 0 0 var(--space-lg); }
+#upgrade-sheet .prepaid button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; font: 600 17px/1.2 var(--font); }
 #upgrade-sheet .tier { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
 #upgrade-sheet form:first-of-type .tier { border-top: 0; }
 #upgrade-sheet .tier:active { background: var(--line); transform: none; }
@@ -29,9 +32,10 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
       </p>
     );
   }
+  const thanks = checkout.kind === "prepaid" ? "You used a prepaid event." : "Thanks, your payment went through.";
   return (
     <p class="note" role="status" id="payment-done">
-      Thanks, your payment went through. Your event now has room for {checkout.guests} guests.
+      {thanks} Your event now has room for {checkout.guests} guests.
     </p>
   );
 }
@@ -56,7 +60,16 @@ export function UpgradeCard({ event, checkout }: { event: OwnedEvent; checkout: 
   );
 }
 
-export function UpgradeSheet({ event, openOnLoad }: { event: OwnedEvent; openOnLoad: boolean }) {
+export function UsePrepaidEvent({ eventId, left }: { eventId: number; left: number }) {
+  return (
+    <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
+      <p class="note">You’ve already paid for this. It gives this event room for {PACK.tier.guests} guests, every paid feature, and a year before it expires.</p>
+      <button type="submit">{left === 1 ? "Use your last prepaid event" : `Use 1 of your ${left} prepaid events`}</button>
+    </form>
+  );
+}
+
+export function UpgradeSheet({ event, openOnLoad, top }: { event: OwnedEvent; openOnLoad: boolean; top: Child[] }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length) return null;
   const note =
@@ -68,6 +81,7 @@ export function UpgradeSheet({ event, openOnLoad }: { event: OwnedEvent; openOnL
       <SheetHeader>
         <h2 id="upgrade-title">Upgrade</h2>
       </SheetHeader>
+      {top}
       <p class="note">{note}</p>
       {offers.map((tier) => (
         <form method="post" action={`/host/events/${event.id}/upgrade`}>
@@ -123,6 +137,7 @@ function PacksPage({ email, credits, isReturning }: PacksPageProps) {
               <p class="left" id="pack-left">
                 <b>{credits.left}</b> of {credits.total} prepaid events left
               </p>
+              {credits.left > 0 ? <p class="small">To use one, open an event and choose Upgrade.</p> : null}
             </section>
           ) : null}
           <section class="card" aria-labelledby="pack-title">

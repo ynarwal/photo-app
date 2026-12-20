@@ -4,7 +4,7 @@ import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
 
-test("a host sees their prepaid events on the home page and what a pack costs", async ({ browser }) => {
+test("a host sees their prepaid events, what a pack costs, and uses one on an event", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const email = `packs-${RUN}@example.com`;
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', '${email}', ${Date.now() + 3600_000})`);
@@ -24,5 +24,19 @@ test("a host sees their prepaid events on the home page and what a pack costs", 
   await expect(host.getByRole("heading", { name: "5 events for $179" })).toBeVisible();
   await expect(host.getByRole("button", { name: "Buy 5 events" })).toBeVisible();
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Pack party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  await host.getByRole("button", { name: /^Upgrade/ }).click();
+  const use = host.getByRole("button", { name: "Use 1 of your 2 prepaid events" });
+  expect((await use.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await use.click();
+  await expect(host.locator("#payment-done")).toHaveText("You used a prepaid event. Your event now has room for 250 guests.");
+  await expect(host.getByText("Paid · 0 of 250 guests")).toBeVisible();
+  await host.goto("/host/packs");
+  await expect(host.locator("#pack-left")).toHaveText("1 of 2 prepaid events left");
   await context.close();
 });

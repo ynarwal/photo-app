@@ -139,7 +139,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
 - `settingBeforeJustMe`: a row in the Settings group, before "Just me".
 - `sheetBeforeJustMe`: a sheet before the "Just me" sheet.
-- `sheet`: a sheet the host opens from the page. It gets the page's URL too.
+- `sheet`: a sheet the host opens from the page. It gets the page's URL and every filled spot too, for a sheet that shows loaded data.
 - `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
 
 ### HostEventPageSpots
@@ -150,6 +150,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `settingAfterWelcome`: a row in the Guest page group, after the welcome note.
 - `sheetAfterWelcome`: a sheet after the welcome note's sheet.
 - `joinSheetSection`: a section of the "Who can join" sheet, after the invite-only switch.
+- `topOfUpgradeSheet`: a choice above the prices in the upgrade sheet. Plans fills it when the host has prepaid events left.
 
 ### EventPageParts
 

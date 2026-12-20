@@ -178,6 +178,21 @@ describe("host event page parts", () => {
     expect(part.sheet!(top, page)).toBeNull();
   });
 
+  it("lets plans offer a prepaid event above the prices, only below the pack's tier and only with one left", async () => {
+    const free = await makeEvent("free");
+    const part = plans.hostEventPage!;
+    const page = new URL(`https://example.com/host/events/${free.id}`);
+    for (const plan of ["before_pricing", "guests_250", "guests_500"] as const) expect(part.load!(env, await makeEvent(plan)), plan).toBeNull();
+    const load = part.load!(env, free)!;
+    const [without] = await env.DB.batch([load.statement]);
+    expect(load.render(without!)).toEqual({});
+    await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_parts', 1, ?, 'guests_250', 0)").bind(free.host_email).run();
+    const [result] = await env.DB.batch([load.statement]);
+    const sheet = String(part.sheet!(free, page, [load.render(result!)]));
+    expect(sheet).toContain("Use your last prepaid event");
+    expect(sheet.indexOf("Use your last prepaid event")).toBeLessThan(sheet.indexOf('class="tier"'));
+  });
+
   it("lets plans turn the header's guest count into the plan line", async () => {
     const free = await makeEvent("free");
     const legacy = await makeEvent("before_pricing");
