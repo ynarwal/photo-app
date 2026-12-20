@@ -8,7 +8,9 @@ const BUCKET_URL = "https://account.r2.example/bucket";
 const ANN_ID = "aaaaaaaa-1111-1111-1111-111111111111";
 const BOB_ID = "bbbbbbbb-2222-2222-2222-222222222222";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const FLAG_ON: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: BUCKET_URL, R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
+const LOCATION_FLAG_MISSING: Env = { ...env, FEATURE_FLAG_PRESIGNED_URLS: "on", R2_BUCKET_URL: BUCKET_URL, R2_ACCESS_KEY_ID: "key-id", R2_SECRET_ACCESS_KEY: "secret" };
+const FLAG_ON: Env = { ...LOCATION_FLAG_MISSING, FEATURE_FLAG_PHOTO_LOCATION: "on" };
+const LOCATION_FLAG_OFF: [string, Env][] = [["missing", LOCATION_FLAG_MISSING], ["off", { ...FLAG_ON, FEATURE_FLAG_PHOTO_LOCATION: "off" }]];
 
 type Link = { url: string; headers: Record<string, string> };
 type Started = { id: string; original: Link; thumb: Link; display: Link };
@@ -141,6 +143,20 @@ describe("a direct upload", () => {
         await finish(started, ann);
         expect(await savedLocation(started.id)).toEqual(NOWHERE);
       }
+    });
+
+    it.each(LOCATION_FLAG_OFF)("never keeps it while FEATURE_FLAG_PHOTO_LOCATION is %s", async (_, flagOff) => {
+      await addEvent({ plan: "guests_50", photo_map: 1 });
+      const ann = guest("Ann", ANN_ID);
+      const response = await call("POST", "/photos/direct", ann, details(FILES, SYDNEY), flagOff);
+      expect(response.status).toBe(201);
+      const started = (await response.json()) as Started;
+      expect(await pendingLocation(started.id)).toEqual(NOWHERE);
+
+      const startedWhileOn = await start(ann, FILES, SYDNEY);
+      await sendFiles(startedWhileOn);
+      expect((await call("POST", `/photos/direct/${startedWhileOn.id}`, ann, null, flagOff)).status).toBe(201);
+      expect(await savedLocation(startedWhileOn.id)).toEqual(NOWHERE);
     });
 
     it("drops it when the host turns the setting off before the upload finishes", async () => {

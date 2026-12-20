@@ -124,12 +124,12 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     logos: spots.flatMap((spot) => spot.logo ?? []),
     tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
     tabs: spots.flatMap((spot) => spot.tab ?? []),
-    strips: [...parts.map((part) => part.noticeBeforeStrips?.(event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],
+    strips: [...parts.map((part) => part.noticeBeforeStrips?.(env, event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],
     settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
     sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
-    asksForLocation: asksForLocation(event, isHost),
+    asksForLocation: asksForLocation(env, event, isHost),
   };
   return <EventBody p={props} />;
 }

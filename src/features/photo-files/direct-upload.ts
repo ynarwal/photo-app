@@ -63,7 +63,7 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
   const id = crypto.randomUUID();
   const gid = sender.existingGuestId ?? crypto.randomUUID();
   const { contentType, sizes, albumId, width, height, takenAt } = details;
-  const coordinates = savesLocations(event) ? details.coordinates : null;
+  const coordinates = savesLocations(env, event) ? details.coordinates : null;
   await addPendingUpload(env, { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null });
   const keys = photoKeys(event.id, id);
   const [original, thumb, display] = await Promise.all([

@@ -1,6 +1,6 @@
-import { env } from "cloudflare:test";
-import { exports } from "cloudflare:workers";
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import worker from "../src/index";
 import { PHOTOS_FOR_A_BOOK } from "../src/features/photo-book/compose";
 
 const ORIGIN = "https://example.com";
@@ -12,7 +12,17 @@ const SYDNEY = { latitude: "-33.856800", longitude: "151.215300" };
 const NOTICE = "This event saves where your photos were taken, if your phone shares it.";
 const PICKER_FLAG = 'data-saves-location="1"';
 
+const FLAG_ON: Env = { ...env, FEATURE_FLAG_PHOTO_LOCATION: "on" };
+const FLAG_OFF: [string, Env][] = [["missing", env], ["off", { ...env, FEATURE_FLAG_PHOTO_LOCATION: "off" }]];
+
 let eventCount = 0;
+
+async function call(path: string, init: RequestInit<IncomingRequestCfProperties>, withEnv = FLAG_ON) {
+  const ctx = createExecutionContext();
+  const response = await worker.fetch(new Request(`${ORIGIN}${path}`, init), withEnv, ctx);
+  await waitOnExecutionContext(ctx);
+  return response;
+}
 
 async function signInHost() {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("s-map"));
@@ -31,12 +41,12 @@ async function makeEvent({ plan = "guests_50", photoMap = 1, justMe = 0 } = {}) 
   return { id: row!.id, token };
 }
 
-async function upload(token: string, fields: Record<string, string> = SYDNEY, cookie = GUEST) {
+async function upload(token: string, fields: Record<string, string> = SYDNEY, cookie = GUEST, withEnv = FLAG_ON) {
   const body = new FormData();
   body.append("original", new File([crypto.randomUUID()], "a.jpg", { type: "image/jpeg" }));
   body.append("thumb", new File(["t"], "t.jpg", { type: "image/jpeg" }));
   for (const [name, value] of Object.entries(fields)) body.append(name, value);
-  const response = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie } });
+  const response = await call(`/e/${token}/photos`, { method: "POST", body, headers: { cookie } }, withEnv);
   expect(response.status).toBe(201);
   const text = await response.text();
   expect(text).not.toContain("33.8568");
@@ -44,10 +54,10 @@ async function upload(token: string, fields: Record<string, string> = SYDNEY, co
 }
 
 const stored = (id: string) => env.DB.prepare("SELECT latitude, longitude FROM photos WHERE id = ?").bind(id).first();
-const read = async (path: string, cookie: string) => (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
+const read = async (path: string, cookie: string, withEnv = FLAG_ON) => (await call(path, { headers: { cookie } }, withEnv)).text();
 
-function post(path: string, fields: Record<string, string> = {}) {
-  return exports.default.fetch(`${ORIGIN}${path}`, { method: "POST", body: new URLSearchParams(fields), headers: { cookie: HOST }, redirect: "manual" });
+function post(path: string, fields: Record<string, string> = {}, withEnv = FLAG_ON) {
+  return call(path, { method: "POST", body: new URLSearchParams(fields), headers: { cookie: HOST }, redirect: "manual" }, withEnv);
 }
 
 describe("the setting", () => {
@@ -177,5 +187,29 @@ describe("uploading a photo with a location", () => {
       expect(page, path).toContain(id);
       expect(page, path).not.toMatch(/33\.8568|151\.2153/);
     }
+  });
+});
+
+describe.each(FLAG_OFF)("while FEATURE_FLAG_PHOTO_LOCATION is %s", (_, flagOff) => {
+  const setting = (id: number) => env.DB.prepare("SELECT photo_map FROM events WHERE id = ?").bind(id).first<number>("photo_map");
+
+  it("hides the setting from the host, and only lets it be turned off", async () => {
+    const { id } = await makeEvent({ photoMap: 0 });
+    expect(await read(`/host/events/${id}`, HOST, flagOff)).not.toContain("photo-map-sheet");
+    expect((await post(`/host/events/${id}/photo-map`, { photo_map: "1" }, flagOff)).status).toBe(404);
+    expect(await setting(id)).toBe(0);
+
+    const leftOn = await makeEvent();
+    expect((await post(`/host/events/${leftOn.id}/photo-map`, {}, flagOff)).status).toBe(303);
+    expect(await setting(leftOn.id)).toBe(0);
+  });
+
+  it("asks guests for nothing and saves no location, even on an event that had it on", async () => {
+    const { token } = await makeEvent();
+    const page = await read(`/e/${token}`, GUEST, flagOff);
+    expect(page).toContain('id="pick"');
+    expect(page).not.toContain(NOTICE);
+    expect(page).not.toContain(PICKER_FLAG);
+    expect(await stored(await upload(token, SYDNEY, GUEST, flagOff))).toEqual({ latitude: null, longitude: null });
   });
 });

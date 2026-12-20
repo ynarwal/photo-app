@@ -1,18 +1,19 @@
 import { hasPaidFeatures, type Plan } from "../../core/event";
 import { HOST_EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import type { OpenEvent } from "../../core/queries";
+import { isPhotoLocationOn } from "./flag";
 import { locatedPhotos, locatedPhotosStatement } from "./queries";
 import { routes } from "./routes";
 import { LOCATION_NOTICE_CSS, LocationNotice, PhotoMapRow, PhotoMapSheet } from "./views";
 
-export function savesLocations(event: { photo_map: number; plan: Plan }): boolean {
-  return event.photo_map === 1 && hasPaidFeatures(event.plan);
+export function savesLocations(env: Env, event: { photo_map: number; plan: Plan }): boolean {
+  return isPhotoLocationOn(env) && event.photo_map === 1 && hasPaidFeatures(event.plan);
 }
 
 // The notice and the upload script both follow this, so a location is only sent from a page that said so.
-export function asksForLocation(event: OpenEvent, isHost: boolean): boolean {
+export function asksForLocation(env: Env, event: OpenEvent, isHost: boolean): boolean {
   const canAddPhotos = event.just_me !== 1 || isHost;
-  return savesLocations(event) && canAddPhotos;
+  return savesLocations(env, event) && canAddPhotos;
 }
 
 export const photoMap: Feature = {
@@ -21,8 +22,8 @@ export const photoMap: Feature = {
   routes,
   hostEventPage: {
     load: (env, event) => {
-      if (!hasPaidFeatures(event.plan)) return null;
-      const enabled = savesLocations(event);
+      if (!isPhotoLocationOn(env) || !hasPaidFeatures(event.plan)) return null;
+      const enabled = savesLocations(env, event);
       return {
         statement: locatedPhotosStatement(env, event.id),
         render: (result) => ({
@@ -34,6 +35,6 @@ export const photoMap: Feature = {
   },
   eventPage: {
     cssAfterStylesheet: LOCATION_NOTICE_CSS,
-    noticeBeforeStrips: (event, isHost) => (asksForLocation(event, isHost) ? LocationNotice() : null),
+    noticeBeforeStrips: (env, event, isHost) => (asksForLocation(env, event, isHost) ? LocationNotice() : null),
   },
 };

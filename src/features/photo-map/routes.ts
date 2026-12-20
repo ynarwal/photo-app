@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import type { AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
-import { badRequest } from "../../core/html";
+import { badRequest, notFound } from "../../core/html";
+import { isPhotoLocationOn } from "./flag";
 import { savePhotoMap } from "./queries";
 
 export const routes = new Hono<AppEnv>();
@@ -17,6 +18,7 @@ routes.post("/photo-map", ownedEventGate(), (c) => setPhotoMap(c.req.raw, c.env,
 async function setPhotoMap(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const enabled = await readSwitch(request);
   if (enabled === null) return badRequest("Invalid form.");
+  if (enabled && !isPhotoLocationOn(env)) return notFound();
   if (enabled && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await savePhotoMap(env, event.id, enabled);
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
