@@ -34,6 +34,22 @@ The Cloudflare token needs access to both zones. Move in two steps, so a problem
 
 Keep `REDIRECT_DOMAIN` set after that. A deploy without it detaches the old address.
 
+## Feature flags and R2 secrets on the live site
+
+Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. These were set on the live site on 20 December 2026:
+
+- `FEATURE_FLAG_PHOTO_LOCATION` is `off`. It lets hosts of paid events save where new photos were taken.
+- `FEATURE_FLAG_PRESIGNED_URLS` is `on`. Browsers send and fetch photo files straight from R2. `docs/presigned-urls.md` explains the setup.
+- `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are set. Presigned links need all three.
+
+To switch a flag, pipe in the new value, then update this list:
+
+```
+printf off | npx wrangler secret put FEATURE_FLAG_PRESIGNED_URLS
+```
+
+For the R2 secrets, run `npx wrangler secret put R2_BUCKET_URL` (or one of the other two names) and paste the value when asked. Never write their values in this repo. `npx wrangler secret list` shows which secrets are set, but not their values.
+
 ## Post-deploy smoke test
 
 `npm run smoke` checks a live site: guest page, upload, thumbnail, delete, and that another event's link gets 404. It needs a long-lived hidden event and these env variables:
