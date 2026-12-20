@@ -8,6 +8,7 @@ import { eventPage } from "./event-page";
 import { expiry } from "./expiry";
 import { faces } from "./faces";
 import { guestbook } from "./guestbook";
+import { hostAgent } from "./host-agent";
 import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
 import { invites } from "./invites";
@@ -34,6 +35,7 @@ export const FEATURES: Feature[] = [
   expiry,
   faces,
   guestbook,
+  hostAgent,
   hostEventPage,
   hostHome,
   invites,

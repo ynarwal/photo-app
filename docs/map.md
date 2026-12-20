@@ -115,6 +115,24 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/guestbook/client/_format-seconds.ts`: writes a length in seconds as minutes and seconds, like 1:05.
 - `src/features/guestbook/client/dom/guestbook-recorder.ts`: recording a voice message for the guestbook.
 - `src/features/guestbook/client/dom/guestbook-row.ts`: one guestbook entry in the list.
+- `src/features/host-agent/index.ts`: the AI assistant feature: its routes, and its card on the host home and host event pages when the flag is on.
+- `src/features/host-agent/flag.ts`: whether the `FEATURE_FLAG_AI` flag is on.
+- `src/features/host-agent/routes.ts`: the two routes that answer a host's message with the model's reply and the steps the browser should run.
+- `src/features/host-agent/protocol.ts`: the types the browser and the Worker send each other, and the limits on a message and a conversation.
+- `src/features/host-agent/conversation.ts`: reads the conversation the browser sends and turns it into the model's chat messages.
+- `src/features/host-agent/model.ts`: asks the Workers AI model for its next reply and reads what it answers.
+- `src/features/host-agent/prompt.ts`: what the model is told: the rules, today's date and the event's settings, with nothing guests wrote.
+- `src/features/host-agent/tools.ts`: what a tool is, reading its arguments, and planning the model's calls.
+- `src/features/host-agent/new-event-tools.ts`: the one tool for a host with no event open: creating it.
+- `src/features/host-agent/event-tools.ts`: the tools for an event, each turned into posts to the host routes that already exist.
+- `src/features/host-agent/switches.ts`: the settings the assistant can turn on or off, and when it must ask the host first.
+- `src/features/host-agent/screens.ts`: the sheets and pages the assistant offers for what the host must do themselves.
+- `src/features/host-agent/queries.ts`: counts calls to the model against the daily limits for a host and for the site.
+- `src/features/host-agent/views.tsx`: the assistant's card on the host home and host event pages, and its styles.
+- `src/features/host-agent/client/assistant.ts`: the assistant's card in the browser: sending what the host asks, running each step against the host's own routes, and carrying on at a new event's page.
+- `src/features/host-agent/client/_conversation.ts`: drops the oldest exchanges from a long conversation, and packs one up for a new event's page.
+- `src/features/host-agent/client/_steps.ts`: the form a step posts, what a route's answer means, and what the model is told about each step.
+- `src/features/host-agent/client/dom/log.ts`: the rows of the assistant's conversation.
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
@@ -128,6 +146,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
+- `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.

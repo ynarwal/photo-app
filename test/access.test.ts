@@ -34,6 +34,7 @@ const COVERED_ROUTES = [
   "GET /host",
   "GET /host/new",
   "POST /host",
+  "POST /host/agent",
   "POST /logout",
   "POST /stripe/webhook",
   "GET /manifest.webmanifest",
@@ -53,6 +54,7 @@ const COVERED_ROUTES = [
   "GET /assets/:file{styles\\.[0-9a-f]+\\.css}",
   "ALL /",
   "GET /host/events/:id{[0-9]+}",
+  "POST /host/events/:id{[0-9]+}/agent",
   "POST /host/events/:id{[0-9]+}/challenges",
   "POST /host/events/:id{[0-9]+}/challenges/:challengeId{[0-9]+}/up",
   "POST /host/events/:id{[0-9]+}/challenges/:challengeId{[0-9]+}/down",
@@ -474,6 +476,7 @@ describe("host B", () => {
       ["POST", `/host/events/${aId}/kit-line`],
       ["POST", `/host/events/${aId}/upgrade`],
       ["GET", `/host/events/${aId}/upgrade`],
+      ["POST", `/host/events/${aId}/agent`],
     ];
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {

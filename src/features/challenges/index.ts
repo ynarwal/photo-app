@@ -3,6 +3,9 @@ import { routes } from "./routes";
 import { challengesStatement, guestChallenges, hostChallenges, hostChallengesStatement } from "./queries";
 import { CHALLENGE_SECTION_CSS, CHALLENGE_STRIP_CSS, ChallengeStrip, ChallengesRow, ChallengesSheet } from "./views";
 
+export { eventChallenges } from "./queries";
+export { CHALLENGES_MAX, CHALLENGE_NAME_MAX, type HostChallenge } from "./views";
+
 export const challenges: Feature = {
   name: "challenges",
   basePath: HOST_EVENT_BASE_PATH,

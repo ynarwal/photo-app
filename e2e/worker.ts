@@ -12,12 +12,12 @@ export function serverUrl(parallelIndex: number): string {
   return `http://localhost:${FIRST_PORT + parallelIndex}`;
 }
 
-export function serverCommand(parallelIndex: number): string {
+export function serverCommand(parallelIndex: number, flags = ""): string {
   const state = stateDir(parallelIndex);
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
   const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on`;
+  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on ${flags}`;
 }
 
 function stateDir(parallelIndex: number): string {
@@ -28,6 +28,11 @@ const PARALLEL_INDEX = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 
 export const BASE_URL = serverUrl(PARALLEL_INDEX);
 
+// The assistant's card would be in the way of every other host spec, so its own spec has a server with the flag on.
+export const ASSISTANT_SERVER = 1;
+export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
+export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
+
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;
 export function distinct(png: Buffer): Buffer {
@@ -35,8 +40,8 @@ export function distinct(png: Buffer): Buffer {
   return Buffer.concat([png, Buffer.from(`-${distinctCount}`)]);
 }
 
-function databaseFile(): string {
-  const dir = join(stateDir(PARALLEL_INDEX), D1_FILES_DIR);
+function databaseFile(serverIndex: number): string {
+  const dir = join(stateDir(serverIndex), D1_FILES_DIR);
   const databases = readdirSync(dir).filter((name) => name.endsWith(".sqlite") && name !== "metadata.sqlite");
   if (databases.length !== 1) throw new Error(`Expected one D1 database file in ${dir}, found: ${databases.join(", ") || "none"}`);
   return join(dir, databases[0]!);
@@ -61,8 +66,8 @@ function splitStatements(sql: string): string[] {
   return statements.map((statement) => statement.trim()).filter((statement) => statement !== "");
 }
 
-export function runSql(sql: string): string {
-  const db = new DatabaseSync(databaseFile(), { timeout: BUSY_TIMEOUT_MS });
+export function runSql(sql: string, serverIndex = PARALLEL_INDEX): string {
+  const db = new DatabaseSync(databaseFile(serverIndex), { timeout: BUSY_TIMEOUT_MS });
   try {
     db.exec("BEGIN IMMEDIATE");
     const results = splitStatements(sql).map((statement) => ({ results: db.prepare(statement).all(), success: true, meta: { duration: 0 } }));

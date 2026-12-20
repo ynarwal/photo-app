@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../../core/feature";
+import type { AppEnv, AssistantCards } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
 import { insertEvent } from "./queries";
@@ -9,7 +9,7 @@ const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/", (c) => hostHome(c.req.raw, c.env));
+routes.get("/", (c) => hostHome(c.req.raw, c.env, c.var.assistantCards));
 routes.get("/new", (c) => newEventForm(c.req.raw, c.env));
 routes.post("/", (c) => createEvent(c.req.raw, c.env));
 
@@ -23,10 +23,10 @@ function toLogin(request: Request): Response {
   return Response.redirect(new URL("/login", request.url).href, 302);
 }
 
-async function hostHome(request: Request, env: Env): Promise<Response> {
+async function hostHome(request: Request, env: Env, assistantCards: AssistantCards[]): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return toLogin(request);
-  return hostHomePage(email, await findHostEvents(env, email));
+  return hostHomePage(email, await findHostEvents(env, email), assistantCards.map((card) => card.forNewEvent(env)));
 }
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {

@@ -206,7 +206,7 @@
   },
   "src/features/host-event-page/client/host.ts": {
     "as-cast": 19,
-    "non-null-assertion": 16,
+    "non-null-assertion": 13,
     "html-write": 6
   },
   "src/features/host-event-page/queries.ts": {

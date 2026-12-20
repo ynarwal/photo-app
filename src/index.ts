@@ -53,6 +53,7 @@ const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
+const ASSISTANT_CARDS = FEATURES.flatMap((feature) => feature.assistantCards ?? []);
 const REACTIONS = FEATURES.flatMap((feature) => feature.on ?? []);
 const STYLESHEET_CSS = SHARED_CSS + FEATURES.map((feature) => feature.css ?? "").join("");
 const STYLESHEET_URL = setStylesheet(STYLESHEET_CSS);
@@ -140,6 +141,7 @@ app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);
   c.set("hostEventPageParts", HOST_EVENT_PAGE_PARTS);
   c.set("eventPageParts", EVENT_PAGE_PARTS);
+  c.set("assistantCards", ASSISTANT_CARDS);
   // Reactions run after the response, so one that throws is logged and never fails the request.
   const emit: Emit = (name, payload) => {
     for (const reactions of REACTIONS) {

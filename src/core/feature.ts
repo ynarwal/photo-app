@@ -49,6 +49,12 @@ export type EventPageParts = {
   load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots } | null;
 };
 
+// The AI assistant's card on the host's pages, or null when it is switched off.
+export type AssistantCards = {
+  forNewEvent: (env: Env) => Child;
+  forEvent: (env: Env, event: OwnedEvent) => Child;
+};
+
 export type Announcements = {
   guestContributed: { eventId: number };
 };
@@ -60,7 +66,7 @@ export type Reactions = { [Name in keyof Announcements]?: (env: Env, payload: An
 // src/index.ts puts every feature's zip files and page parts on c.var, and an emit that runs their reactions, since only it may read the registry.
 export type AppEnv = {
   Bindings: Env;
-  Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; emit: Emit };
+  Variables: { zipFiles: ZipFiles[]; hostEventPageParts: HostEventPageParts[]; eventPageParts: EventPageParts[]; assistantCards: AssistantCards[]; emit: Emit };
 };
 
 // What eventGate puts on c.var for the handlers after it.
@@ -88,6 +94,7 @@ export type Feature = FeatureRoutes & {
   css?: string;
   hostEventPage?: HostEventPageParts;
   eventPage?: EventPageParts;
+  assistantCards?: AssistantCards;
   on?: Reactions;
   scheduled?: (env: Env) => Promise<void>;
 };
