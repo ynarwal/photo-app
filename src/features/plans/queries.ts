@@ -209,7 +209,7 @@ const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND p
 
 // Claims the host's oldest credit at the tier, a gift before a pack's, and upgrades the event with it in one transaction, so a credit is never spent
 // without an upgrade. Once the event is at the tier nothing is claimed, so a second tap can't spend another.
-export async function spendPackCredit(env: Env, eventId: number, hostEmail: string, tier: Tier): Promise<"upgraded" | "none-left"> {
+export async function spendPackCredit(env: Env, eventId: number, hostEmail: string, tier: Tier): Promise<"used-gift" | "used-pack" | "none-left"> {
   const results = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `UPDATE pack_credits SET event_id = ?1, used_at = ?2
@@ -217,10 +217,15 @@ export async function spendPackCredit(env: Env, eventId: number, hostEmail: stri
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?5)))`,
     ).bind(eventId, Date.now(), hostEmail, tier.plan, plansBelow(tier)),
     ...upgradeStatements(env, eventId, tier, HAS_CREDIT),
-    env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
+    env.DB.prepare(
+      `SELECT plan, EXISTS (SELECT 1 FROM pack_credits JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
+                             WHERE pack_credits.event_id = events.id AND pack_credits.plan = ?2) AS gifted
+        FROM events WHERE id = ?1`,
+    ).bind(eventId, tier.plan),
   ]);
-  const plan = results.at(-1)?.results[0]?.plan;
-  return plan === tier.plan ? "upgraded" : "none-left";
+  const row = results.at(-1)?.results[0];
+  if (row?.plan !== tier.plan) return "none-left";
+  return row.gifted ? "used-gift" : "used-pack";
 }
 
 export type Brand = { logo: string | null; wrapper: Wrapper | null };
