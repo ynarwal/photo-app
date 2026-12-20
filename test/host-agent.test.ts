@@ -420,11 +420,30 @@ describe("a model that gets it wrong", () => {
     expect(await response.json()).toMatchObject({ planned: [{ callId: "a", steps: [{ fields: { wrapper: "plum" } }] }] });
   });
 
+  it("is asked once more, without reasoning, when it runs out of room, and that counts as a call", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { aiEnv, model } = withModel(callsTools(["set_colour", { colour: "plum" }]));
+    model.mockResolvedValueOnce({ choices: [{ finish_reason: "length", message: { content: null } }] });
+    const { agent } = await makeEvent();
+    const response = await ask(agent, aiEnv);
+    expect(response.status).toBe(200);
+    expect(((await response.json()) as AgentReply).planned).toMatchObject([{ steps: [{ fields: { wrapper: "plum" } }] }]);
+    const reasoning = model.mock.calls.map(([, input]) => (input as { chat_template_kwargs: unknown }).chat_template_kwargs);
+    expect(reasoning).toEqual([{ enable_thinking: true }, { enable_thinking: false }]);
+    expect(await env.DB.prepare("SELECT SUM(calls) AS n FROM agent_calls").first("n")).toBe(2);
+  });
+
+  it("isn't told about a tool it doesn't have", async () => {
+    const { aiEnv, model } = withModel(says("Hi"));
+    await ask("/host/agent", aiEnv);
+    expect(JSON.stringify(model.mock.calls[0])).not.toContain("cannot_do");
+  });
+
   it("is given up on when it takes too long", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     const { aiEnv, model } = withModel(null);
     model.mockImplementation(() => new Promise(() => {}));
-    expect(await askModel(aiEnv, { system: "", turns: ASK, tools: [], mayCallTools: true }, 5)).toBeNull();
+    expect(await askModel(aiEnv, { system: "", turns: ASK, tools: [], mayCallTools: true, mayReason: true }, 5)).toBeNull();
     expect(logged).toHaveBeenCalledWith("host assistant failed: timed out after 5 ms");
   });
 });

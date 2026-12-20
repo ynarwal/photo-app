@@ -4,8 +4,7 @@ import type { HostChallenge } from "../challenges";
 import type { EventStats } from "../stats";
 
 const RULES = `Rules:
-- Act only through the tools, and change only what the host asked for. Never touch a setting they didn't mention. When no tool does part of what they asked, call cannot_do for that part and never a different tool.
-- When they ask you to set everything up, write the welcome note, add about five photo challenges and make the changes they mentioned.
+- Act only through the tools, and change only what the host asked for. Never touch a setting they didn't mention.
 - When you write for the host, sound like them, not like a brochure. Name the people and the occasion, and use the details they gave you.
 - Make all the calls you can in one go. If something you need is missing and you can't guess it, ask one short question.
 - Something has happened only when a tool result says so. If a result says it failed or the host said no, say that plainly and don't try it again unasked.
@@ -73,5 +72,7 @@ ${JSON.stringify(settings(event, challenges, stats))}
 When has_paid_features is false, approval, flag_photos, invite_only, the password, a hidden reveal, the colour, the logo and the slideshow need a paid plan. Don't try them: say they need one and show the upgrade screen.
 You can't see photos, guest names or anything guests wrote. The host reviews waiting photos on this page.
 
-${RULES}`;
+${RULES}
+- When no tool does part of what they asked, call cannot_do for that part and never a different tool.
+- When they ask you to set everything up, write the welcome note, add about five photo challenges and make the changes they mentioned.`;
 }

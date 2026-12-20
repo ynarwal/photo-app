@@ -50,7 +50,10 @@ async function readRequest(request: Request): Promise<AgentRequest | Response> {
 async function reply(env: Env, hostEmail: string, { turns }: AgentRequest, system: string, tools: Tool[]): Promise<Response> {
   if (!(await claimAgentCall(env, hostEmail, Date.now()))) return badRequest("The assistant has reached its limit for today. You can still change everything on this page yourself.", 429);
   const mayCallTools = repliesSinceHost(turns) < MAX_REPLIES_PER_MESSAGE;
-  const answer = await askModel(env, { system, turns, tools: toolSchemas(tools), mayCallTools });
+  const question = { system, turns, tools: toolSchemas(tools), mayCallTools };
+  let answer = await askModel(env, { ...question, mayReason: true });
+  // Now and then the model reasons until it runs out of room, so the second try answers straight away.
+  if (!answer && (await claimAgentCall(env, hostEmail, Date.now()))) answer = await askModel(env, { ...question, mayReason: false });
   if (!answer) return badRequest("The assistant couldn’t answer. Please try again.", 502);
   const turn: AssistantTurn = mayCallTools ? answer : { role: "assistant", text: answer.text || OUT_OF_STEPS, calls: [] };
   const agentReply: AgentReply = { turn, planned: planCalls(tools, turn.calls) };

@@ -6,10 +6,10 @@ const REPLY_TIMEOUT_MS = 45_000;
 const REPLY_MAX_TOKENS = 2000;
 const TEMPERATURE = 0.2;
 
-export type Question = { system: string; turns: Turn[]; tools: ChatCompletionTool[]; mayCallTools: boolean };
+export type Question = { system: string; turns: Turn[]; tools: ChatCompletionTool[]; mayCallTools: boolean; mayReason: boolean };
 
 // The model's next turn, or null when it failed, took too long or answered in a shape we can't use.
-export async function askModel(env: Env, { system, turns, tools, mayCallTools }: Question, timeoutMs = REPLY_TIMEOUT_MS): Promise<AssistantTurn | null> {
+export async function askModel(env: Env, { system, turns, tools, mayCallTools, mayReason }: Question, timeoutMs = REPLY_TIMEOUT_MS): Promise<AssistantTurn | null> {
   try {
     const signal = AbortSignal.timeout(timeoutMs);
     const timedOut = new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(new Error(`timed out after ${timeoutMs} ms`))));
@@ -21,7 +21,7 @@ export async function askModel(env: Env, { system, turns, tools, mayCallTools }:
         tool_choice: mayCallTools ? "auto" : "none",
         max_completion_tokens: REPLY_MAX_TOKENS,
         temperature: TEMPERATURE,
-        chat_template_kwargs: { enable_thinking: true },
+        chat_template_kwargs: { enable_thinking: mayReason },
       },
       { signal },
     );
