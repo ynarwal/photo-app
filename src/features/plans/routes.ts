@@ -11,7 +11,7 @@ export const routes = new Hono<AppEnv>();
 routes.post(`${HOST_EVENT_BASE_PATH}/upgrade`, ownedEventGate(), (c) => startCheckout(c.req.raw, c.env, c.var.event));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 
-type CheckoutSession = { url?: string };
+type CheckoutSession = { url?: string; error?: { type?: string; code?: string } };
 
 // Only Stripe's hosted page sees card details. The plan changes later, when Stripe's signed webhook confirms payment.
 async function startCheckout(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -32,14 +32,26 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
     "line_items[0][price_data][unit_amount]": String(tier.due),
     "line_items[0][price_data][product_data][name]": `Photo event for up to ${tier.guests} guests`,
   });
-  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
-    method: "POST",
-    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
-    body: params,
-  }).catch(() => null);
-  const session = res?.ok ? await res.json<CheckoutSession>().catch(() => null) : null;
-  if (!session?.url) return badRequest("We couldn’t open the payment page. Please try again.", 502);
-  return new Response(null, { status: 303, headers: { location: session.url } });
+  const checkoutUrl = await openCheckout(env, params);
+  if (!checkoutUrl) return badRequest("We couldn’t open the payment page. Please try again.", 502);
+  return new Response(null, { status: 303, headers: { location: checkoutUrl } });
+}
+
+// Logs Stripe's error type and code but not its message, which can repeat what we sent, such as the host's email.
+async function openCheckout(env: Env, params: URLSearchParams): Promise<string | null> {
+  try {
+    const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+      body: params,
+    });
+    const session = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
+    if (res.ok && session.url) return session.url;
+    console.error(`checkout failed: status ${res.status}, type ${session.error?.type ?? "none"}, code ${session.error?.code ?? "none"}`);
+  } catch (error) {
+    console.error(`checkout failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  return null;
 }
 
 const SIGNATURE_TOLERANCE_S = 300;
@@ -70,6 +82,9 @@ type StripeEvent = {
   data?: { object?: { id?: unknown; amount_total?: unknown; payment_status?: unknown; metadata?: { event_id?: unknown; plan?: unknown } } };
 };
 
+// A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.
+const PAYMENT_EVENTS: unknown[] = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
+
 function parsePayment(body: string): Payment | null {
   let parsed: StripeEvent;
   try {
@@ -78,7 +93,7 @@ function parsePayment(body: string): Payment | null {
     return null;
   }
   const session = parsed.data?.object;
-  const isPaidCheckout = parsed.type === "checkout.session.completed" && session?.payment_status === "paid";
+  const isPaidCheckout = PAYMENT_EVENTS.includes(parsed.type) && session?.payment_status === "paid";
   if (!isPaidCheckout) return null;
   const eventId = String(session.metadata?.event_id ?? "");
   const tier = PAID_TIERS.find((candidate) => candidate.plan === session.metadata?.plan);
