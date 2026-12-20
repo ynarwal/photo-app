@@ -152,6 +152,23 @@ describe("upgrading a free event", () => {
     expect(await planOf(id)).toBe("free");
   });
 
+  it("logs why Stripe refused to open Checkout, without the key or the host's email", async () => {
+    const { id, host } = await createFreeEvent("checkout-refused@example.com");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const error = { type: "invalid_request_error", code: "email_invalid", message: "Invalid email address: checkout-refused@example.com" };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ error }, { status: 400 }));
+    expect((await upgrade(id, host, "guests_25")).status).toBe(502);
+    expect(logged.mock.calls).toEqual([["checkout failed: status 400, type invalid_request_error, code email_invalid"]]);
+  });
+
+  it("logs when Stripe can't be reached at all", async () => {
+    const { id, host } = await createFreeEvent("checkout-offline@example.com");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("connection lost"));
+    expect((await upgrade(id, host, "guests_25")).status).toBe(502);
+    expect(logged.mock.calls).toEqual([["checkout failed: connection lost"]]);
+  });
+
   it("does not let another host or a guest start checkout for the event", async () => {
     const { id, token } = await createFreeEvent("checkout-owner@example.com");
     const other = await signIn("checkout-other@example.com");
@@ -275,6 +292,20 @@ describe("the Stripe webhook", () => {
     expect(spy).not.toHaveBeenCalled();
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
     expect(page).toContain("Paid · 0 of 50 guests");
+  });
+
+  it("waits for a delayed payment to clear, then upgrades once", async () => {
+    const { id } = await createFreeEvent("webhook-delayed@example.com");
+    const delayed = (type: string, status: string) => paidWebhook(id, "guests_50", type, status, 749, "cs_delayed");
+    expect((await sendWebhook(delayed("checkout.session.completed", "unpaid"))).status).toBe(204);
+    expect(await planOf(id)).toBe("free");
+    expect((await sendWebhook(delayed("checkout.session.async_payment_failed", "unpaid"))).status).toBe(204);
+    expect(await planOf(id)).toBe("free");
+    const cleared = delayed("checkout.session.async_payment_succeeded", "paid");
+    expect((await sendWebhook(cleared)).status).toBe(204);
+    expect((await sendWebhook(cleared)).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_50");
+    expect(await paymentsOf(id)).toEqual([{ stripe_session_id: "cs_delayed", event_id: id, plan: "guests_50", amount: 749, applied: 1 }]);
   });
 
   it("never moves an event down or off the before-pricing plan", async () => {
