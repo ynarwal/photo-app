@@ -120,7 +120,7 @@ export async function recordPhoto(
     checks.copy ??
     (await store({
       ...details,
-      coordinates: savesLocations(event) ? details.coordinates : null,
+      coordinates: savesLocations(env, event) ? details.coordinates : null,
       eventId: event.id,
       guestName: name,
       guestId: gid,
