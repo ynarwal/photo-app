@@ -55,6 +55,8 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
 
   await page.getByLabel("Password").fill("hunter22");
   await page.getByRole("button", { name: "Continue" }).click();
+  // The shutter does nothing until the event page's scripts run, so wait for the redirect to finish loading.
+  await page.waitForURL((url) => url.pathname === path);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await expect(page.locator("button.open")).toHaveCount(1);
