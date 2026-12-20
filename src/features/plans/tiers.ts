@@ -47,6 +47,18 @@ export function upgradeOffers(plan: Plan): Offer[] {
   return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: tier.cents - paidCents }));
 }
 
+export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded"; guests: number };
+
+// What to tell a host coming back from Checkout, whose link names the tier they bought. Stripe usually confirms before
+// sending them back. A delayed payment, such as a bank debit, can take days.
+export function checkoutReturn(plan: Plan, params: URLSearchParams): CheckoutReturn | null {
+  if (params.get("checkout") !== "done") return null;
+  const bought = PAID_TIERS.find((tier) => tier.plan === params.get("tier"));
+  const current = PAID_TIERS.find((tier) => tier.plan === plan);
+  const isUpgraded = bought !== undefined && current !== undefined && current.guests >= bought.guests;
+  return isUpgraded ? { kind: "upgraded", guests: current.guests } : { kind: "confirming" };
+}
+
 // "Free · 3 of 10 guests". Events made before pricing have no limit, so they keep the plain count.
 export function planLine(plan: Plan, counted: number, plainCount: string): string {
   const limit = GUEST_LIMITS[plan];

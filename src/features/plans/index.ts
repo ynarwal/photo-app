@@ -1,7 +1,7 @@
 import type { Feature } from "../../core/feature";
 import { emailHostAtLimits } from "./limits";
 import { routes } from "./routes";
-import { planLine } from "./tiers";
+import { checkoutReturn, planLine } from "./tiers";
 import { UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "./views";
 
 export { countGuest } from "./queries";
@@ -16,7 +16,7 @@ export const plans: Feature = {
   hostEventPage: {
     css: UPGRADE_CSS,
     guestCountInHeader: (event, counted, plainCount) => planLine(event.plan, counted, plainCount),
-    cardAfterHeader: (event, url) => UpgradeCard({ event, confirming: url.searchParams.get("checkout") === "done" }),
+    cardAfterHeader: (event, url) => UpgradeCard({ event, checkout: checkoutReturn(event.plan, url.searchParams) }),
     // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
     sheet: (event, url) => UpgradeSheet({ event, openOnLoad: url.pathname.endsWith("/upgrade") }),
   },

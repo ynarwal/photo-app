@@ -131,7 +131,7 @@ describe("upgrading a free event", () => {
     expect(sent.get("client_reference_id")).toBe(String(id));
     expect(sent.get("metadata[event_id]")).toBe(String(id));
     expect(sent.get("metadata[plan]")).toBe("guests_100");
-    expect(sent.get("success_url")).toBe(`${ORIGIN}/host/events/${id}?checkout=done`);
+    expect(sent.get("success_url")).toBe(`${ORIGIN}/host/events/${id}?checkout=done&tier=guests_100`);
     expect(sent.get("cancel_url")).toBe(`${ORIGIN}/host/events/${id}`);
     expect(await planOf(id)).toBe("free");
   });
@@ -427,6 +427,38 @@ describe("upgrading a paid event", () => {
     const spy = stubStripe();
     expect((await upgrade(id, host, "guests_500")).status).toBe(400);
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("coming back from Stripe", () => {
+  const returnPage = async (id: number, host: string, tier: string) =>
+    (await exports.default.fetch(`${ORIGIN}/host/events/${id}?checkout=done&tier=${tier}`, { headers: { cookie: host } })).text();
+
+  it("says the event is upgraded once the payment is applied, and only then", async () => {
+    const { id, host } = await createFreeEvent("return-first@example.com");
+    const waiting = await returnPage(id, host, "guests_25");
+    expect(waiting).toContain('id="payment-confirming"');
+    expect(waiting).not.toContain('id="payment-done"');
+    await sendWebhook(paidWebhook(id, "guests_25"));
+    const upgraded = await returnPage(id, host, "guests_25");
+    expect(upgraded).toContain("Your event now has room for 25 guests.");
+    expect(upgraded).not.toContain('id="payment-confirming"');
+  });
+
+  it("keeps waiting while a paid event's move to a bigger tier is unpaid", async () => {
+    const { id, host } = await createFreeEvent("return-second@example.com");
+    await sendWebhook(paidWebhook(id, "guests_25"));
+    expect(await returnPage(id, host, "guests_100")).toContain('id="payment-confirming"');
+    await sendWebhook(paidWebhook(id, "guests_100", undefined, undefined, 1500));
+    expect(await returnPage(id, host, "guests_100")).toContain("Your event now has room for 100 guests.");
+  });
+
+  it("thanks the host of the biggest tier, with nothing left to upgrade to", async () => {
+    const { id, host } = await createFreeEvent("return-biggest@example.com");
+    await sendWebhook(paidWebhook(id, "guests_500", undefined, undefined, 6999));
+    const page = await returnPage(id, host, "guests_500");
+    expect(page).toContain("Your event now has room for 500 guests.");
+    expect(page).not.toContain('id="upgrade"');
   });
 });
 

@@ -260,9 +260,6 @@
     "non-null-assertion": 1,
     "raw-request-body": 1
   },
-  "src/features/plans/views.tsx": {
-    "non-null-assertion": 1
-  },
   "src/features/print-kit/routes.ts": {
     "raw-request-body": 1
   },
