@@ -16,8 +16,12 @@ export const WRAPPERS: Record<Wrapper, { label: string; fill: string; deep: stri
   ink: { label: "Ink", fill: "#2b2f38", deep: "#14161b" },
 };
 
+export function isWrapper(value: unknown): value is Wrapper {
+  return typeof value === "string" && Object.hasOwn(WRAPPERS, value);
+}
+
 export function parseWrapper(value: unknown): Wrapper {
-  return typeof value === "string" && Object.hasOwn(WRAPPERS, value) ? (value as Wrapper) : "cobalt";
+  return isWrapper(value) ? value : "cobalt";
 }
 
 // Cobalt is what the stylesheet already says, so it adds nothing. The `html` prefix wins over the base styles that come later.

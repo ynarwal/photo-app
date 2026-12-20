@@ -25,6 +25,19 @@ function backToEvent(event: OwnedEvent): Response {
 
 async function uploadLogo(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (!hasPaidFeatures(event.plan)) return badRequest("A logo comes with a paid plan.", 403);
+  const file = await parseLogoUpload(request);
+  if (file instanceof Response) return file;
+  await saveLogo(env, event.id, event.logo, newShareToken(), file);
+  return backToEvent(event);
+}
+
+async function logoFile(env: Env, event: OpenEvent, logo: string): Promise<Response> {
+  const object = await readLogo(env, event.id, logo);
+  return object ? logoResponse(object) : notFound();
+}
+
+// The image in the form's logo field, or the refusal to send back.
+export async function parseLogoUpload(request: Request): Promise<File | Response> {
   const declaredBytes = Number(request.headers.get("content-length"));
   const tooBig = `The logo must be under ${LOGO_MAX_BYTES / 1024 / 1024} MB.`;
   if (declaredBytes > LOGO_MAX_BYTES + FORM_OVERHEAD_BYTES) return badRequest(tooBig, 413);
@@ -33,13 +46,10 @@ async function uploadLogo(request: Request, env: Env, event: OwnedEvent): Promis
   const isImage = file instanceof File && LOGO_TYPES.includes(file.type);
   if (!isImage) return badRequest("Choose a PNG, JPEG, WebP or GIF image.", 415);
   if (file.size === 0 || file.size > LOGO_MAX_BYTES) return badRequest(tooBig, 413);
-  await saveLogo(env, event.id, event.logo, newShareToken(), file);
-  return backToEvent(event);
+  return file;
 }
 
-async function logoFile(env: Env, event: OpenEvent, logo: string): Promise<Response> {
-  const object = await readLogo(env, event.id, logo);
-  if (!object) return notFound();
+export function logoResponse(object: R2ObjectBody): Response {
   return new Response(object.body, {
     headers: {
       "content-type": object.httpMetadata?.contentType ?? "application/octet-stream",

@@ -14,6 +14,13 @@ export async function removeLogo(env: Env, eventId: number, previous: string | n
   if (previous) await env.PHOTOS.delete(logoKey(eventId, previous));
 }
 
+// Copies a saved logo onto an event that has none. One the host added meanwhile wins, and the copy is dropped.
+export async function addLogoIfNone(env: Env, eventId: number, logo: string, saved: R2ObjectBody): Promise<void> {
+  await env.PHOTOS.put(logoKey(eventId, logo), await saved.arrayBuffer(), { httpMetadata: saved.httpMetadata ?? {} });
+  const added = await env.DB.prepare("UPDATE events SET logo = ? WHERE id = ? AND logo IS NULL").bind(logo, eventId).run();
+  if (added.meta.changes === 0) await env.PHOTOS.delete(logoKey(eventId, logo));
+}
+
 // Only the current logo's file is kept, so an old id finds nothing.
 export function readLogo(env: Env, eventId: number, logo: string): Promise<R2ObjectBody | null> {
   return env.PHOTOS.get(logoKey(eventId, logo));

@@ -19,6 +19,7 @@ const C_PHOTO = "cccccccc-0000-0000-0000-000000000003";
 const SECRET_NAME = "Secret party of host A";
 const A_MESSAGE = "aaaaaaaa-1111-0000-0000-000000000001";
 const A_LOGO = "a0".repeat(16);
+const PACK_LOGO = "b7".repeat(16);
 
 const COVERED_ROUTES = [
   "GET /health",
@@ -38,6 +39,10 @@ const COVERED_ROUTES = [
   "POST /logout",
   "GET /host/packs",
   "POST /host/packs",
+  "POST /host/packs/logo",
+  "POST /host/packs/logo/remove",
+  "GET /host/packs/logo/:logo{[0-9a-f]{32}}",
+  "POST /host/packs/colour",
   "POST /stripe/webhook",
   "GET /manifest.webmanifest",
   "GET /sw.js",
@@ -630,6 +635,23 @@ describe("another host's pack", () => {
   });
 });
 
+describe("another host's saved logo", () => {
+  it("is refused to a host with no pack and to a host with their own", async () => {
+    await env.PHOTOS.put(`brands/${PACK_LOGO}`, new Uint8Array([1]));
+    await env.DB.prepare("INSERT INTO host_brands (email, logo, wrapper) VALUES ('access-pack@example.com', ?, 'rose')").bind(PACK_LOGO).run();
+    const savedBrand = () => env.DB.prepare("SELECT logo, wrapper FROM host_brands WHERE email = 'access-pack@example.com'").first();
+    const changes = ["/host/packs/logo", "/host/packs/logo/remove", "/host/packs/colour"];
+    for (const path of changes) expect((await call("POST", path, hostB)).status, path).toBe(404);
+    expect((await call("GET", `/host/packs/logo/${PACK_LOGO}`, hostB)).status).toBe(404);
+    const buyer = await signIn("access-pack-buyer@example.com", "access-pack-buyer-token");
+    await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_access_buyer', 1, 'access-pack-buyer@example.com', 'guests_250', 0)").run();
+    expect((await call("GET", `/host/packs/logo/${PACK_LOGO}`, buyer)).status).toBe(404);
+    expect((await call("POST", "/host/packs/logo/remove", buyer)).status).toBe(303);
+    expect(await savedBrand()).toEqual({ logo: PACK_LOGO, wrapper: "rose" });
+    expect(await env.PHOTOS.head(`brands/${PACK_LOGO}`)).not.toBeNull();
+  });
+});
+
 describe("a visitor with no session", () => {
   it("is sent to sign in, or gets 404, on every host route", async () => {
     const toLogin = [
@@ -637,6 +659,10 @@ describe("a visitor with no session", () => {
       ["GET", "/host/new"],
       ["POST", "/host"],
       ["POST", "/host/packs"],
+      ["POST", "/host/packs/logo"],
+      ["POST", "/host/packs/logo/remove"],
+      ["GET", `/host/packs/logo/${PACK_LOGO}`],
+      ["POST", "/host/packs/colour"],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],

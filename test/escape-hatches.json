@@ -24,7 +24,7 @@
     "as-cast": 2
   },
   "src/core/layout.tsx": {
-    "as-cast": 2
+    "as-cast": 1
   },
   "src/core/queries.ts": {
     "non-null-assertion": 8,

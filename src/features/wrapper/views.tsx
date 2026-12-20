@@ -11,7 +11,7 @@ export const WRAPPER_CSS = `
 #wrapper-sheet button.pick:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 `;
 
-function Swatch({ wrapper }: { wrapper: Wrapper }) {
+export function Swatch({ wrapper }: { wrapper: Wrapper }) {
   return <span class="swatch" style={`background: ${WRAPPERS[wrapper].fill}`} aria-hidden="true" />;
 }
 
