@@ -182,11 +182,14 @@ describe("host event page parts", () => {
     const free = await makeEvent("free");
     const part = plans.hostEventPage!;
     const page = new URL(`https://example.com/host/events/${free.id}`);
-    for (const plan of ["before_pricing", "guests_250", "guests_500"] as const) expect(part.load!(env, await makeEvent(plan)), plan).toBeNull();
+    for (const plan of ["before_pricing", "guests_500"] as const) expect(part.load!(env, await makeEvent(plan)), plan).toBeNull();
     const load = part.load!(env, free)!;
     const [without] = await env.DB.batch([load.statement]);
     expect(load.render(without!)).toEqual({});
     await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_parts', 1, ?, 'guests_250', 0)").bind(free.host_email).run();
+    const atPackTier = part.load!(env, await makeEvent("guests_250"))!;
+    const [atPackTierResult] = await env.DB.batch([atPackTier.statement]);
+    expect(atPackTier.render(atPackTierResult!), "guests_250").toEqual({});
     const [result] = await env.DB.batch([load.statement]);
     const sheet = String(part.sheet!(free, page, [load.render(result!)]));
     expect(sheet).toContain("Use your last prepaid event");

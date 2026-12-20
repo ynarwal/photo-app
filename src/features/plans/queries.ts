@@ -2,7 +2,7 @@ import { EVENT_LIFETIME_MS, EVENT_WRAPPER, newShareToken, PAID_EVENT_LIFETIME_MS
 import { isWrapper, type Wrapper } from "../../core/layout";
 import { addLogoIfNone } from "../logo";
 import type { PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, type Tier } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, upgradeOffers, type Tier, type UnusedCredits } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -153,22 +153,38 @@ export async function findPackCredits(env: Env, hostEmail: string, boughtSession
   return packCredits(await packCreditsStatement(env, hostEmail, boughtSession).all());
 }
 
+// Unused credits of any kind, packs or gifts, at the tiers above the event's plan, smallest tier first.
+export function unusedCreditsStatement(env: Env, hostEmail: string, plan: Plan): D1PreparedStatement {
+  const above = JSON.stringify(upgradeOffers(plan).map((offer) => offer.plan));
+  return env.DB.prepare(
+    `SELECT plan, COUNT(*) AS unused FROM pack_credits
+      WHERE buyer_email = ?1 AND used_at IS NULL AND plan IN (SELECT value FROM json_each(?2)) GROUP BY plan`,
+  ).bind(hostEmail, above);
+}
+
+export function unusedCredits(result: D1Result): UnusedCredits[] {
+  return PAID_TIERS.flatMap((tier) => {
+    const row = result.results.find((candidate) => Object(candidate).plan === tier.plan);
+    return row ? [{ tier, left: Number(Object(row).unused) }] : [];
+  });
+}
+
 const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";
 
-// Claims the host's oldest credit and upgrades the event with it in one transaction, so a credit is never spent without an
-// upgrade. Once the event is at the pack's tier nothing is claimed, so a second tap can't spend another.
-export async function spendPackCredit(env: Env, eventId: number, hostEmail: string): Promise<"upgraded" | "none-left"> {
+// Claims the host's oldest credit at the tier and upgrades the event with it in one transaction, so a credit is never spent
+// without an upgrade. Once the event is at the tier nothing is claimed, so a second tap can't spend another.
+export async function spendPackCredit(env: Env, eventId: number, hostEmail: string, tier: Tier): Promise<"upgraded" | "none-left"> {
   const results = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `UPDATE pack_credits SET event_id = ?1, used_at = ?2
         WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND plan = ?4 AND used_at IS NULL ORDER BY id LIMIT 1)
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?5)))`,
-    ).bind(eventId, Date.now(), hostEmail, PACK.tier.plan, plansBelow(PACK.tier)),
-    ...upgradeStatements(env, eventId, PACK.tier, HAS_CREDIT),
+    ).bind(eventId, Date.now(), hostEmail, tier.plan, plansBelow(tier)),
+    ...upgradeStatements(env, eventId, tier, HAS_CREDIT),
     env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
   ]);
   const plan = results.at(-1)?.results[0]?.plan;
-  return plan === PACK.tier.plan ? "upgraded" : "none-left";
+  return plan === tier.plan ? "upgraded" : "none-left";
 }
 
 export type Brand = { logo: string | null; wrapper: Wrapper | null };

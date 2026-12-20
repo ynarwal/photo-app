@@ -131,8 +131,16 @@ async function createEvent(email: string, cookie: string) {
   return (await env.DB.prepare("SELECT id FROM events WHERE host_email = ? ORDER BY id DESC").bind(email).first<{ id: number }>())!.id;
 }
 
-function usePrepaid(id: number, cookie: string) {
-  return exports.default.fetch(`${ORIGIN}/host/events/${id}/use-prepaid`, { method: "POST", redirect: "manual", headers: { cookie } });
+function usePrepaid(id: number, cookie: string, tier: string = PACK.tier.plan) {
+  return exports.default.fetch(`${ORIGIN}/host/events/${id}/use-prepaid`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams({ tier }) });
+}
+
+function useForm(id: number, plan: string) {
+  return `<form method="post" action="/host/events/${id}/use-prepaid" class="prepaid"><input type="hidden" name="tier" value="${plan}">`;
+}
+
+function giveCredit(email: string, plan: string, sessionId: string) {
+  return env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?, 1, ?, ?, 0)").bind(sessionId, email, plan).run();
 }
 
 async function eventRow(id: number) {
@@ -247,6 +255,75 @@ async function brandingOf(id: number) {
   const file = row.logo ? await env.PHOTOS.get(`events/${id}/logo/${row.logo}`) : null;
   return { wrapper: row.wrapper, type: file?.httpMetadata?.contentType, bytes: file ? [...new Uint8Array(await file.arrayBuffer())] : null };
 }
+
+describe("using a credit at its own tier", () => {
+  it("offers a 100-guest credit on the sheet and moves a free event to 100 guests with it", async () => {
+    const email = "tier-hundred@example.com";
+    const host = await signIn(email);
+    const id = await createEvent(email, host);
+    await giveCredit(email, "guests_100", "cs_hundred");
+    const sheet = await pageText(`/host/events/${id}/upgrade`, host);
+    expect(sheet).toContain(useForm(id, "guests_100"));
+    expect(sheet).toContain("room for 100 guests");
+    expect(sheet).toContain("Use your last prepaid event");
+
+    const res = await usePrepaid(id, host, "guests_100");
+    expect(res.status).toBe(303);
+    expect(res.headers.get("location")).toBe(`/host/events/${id}?checkout=prepaid`);
+    expect(await eventRow(id)).toEqual({ plan: "guests_100", lifetime: 365 * 24 * 60 * 60 * 1000 });
+    expect(await usedBy(email)).toEqual([id]);
+    expect(await pageText(`/host/events/${id}?checkout=prepaid`, host)).toContain("You used a prepaid event. Your event now has room for 100 guests.");
+  });
+
+  it("refuses an event already at or above the credit's tier, and keeps the credit", async () => {
+    const email = "tier-too-big@example.com";
+    const host = await signIn(email);
+    const id = await createEvent(email, host);
+    await giveCredit(email, "guests_100", "cs_too_big");
+    for (const plan of ["guests_100", "guests_250"]) {
+      await env.DB.prepare("UPDATE events SET plan = ? WHERE id = ?").bind(plan, id).run();
+      const res = await usePrepaid(id, host, "guests_100");
+      expect(res.status, plan).toBe(400);
+      expect(await res.text()).toBe("This event already has room for 100 guests or more.");
+      expect((await eventRow(id)).plan).toBe(plan);
+    }
+    expect(await usedBy(email)).toEqual([]);
+  });
+
+  it("refuses a tier the host has no credit for, and a tier that isn't one", async () => {
+    const { email, host, id } = await hostWithPack("tier-none");
+    const none = await usePrepaid(id, host, "guests_100");
+    expect(none.status).toBe(400);
+    expect(await none.text()).toBe("You have no prepaid events left.");
+    for (const tier of ["free", "guests_1000", ""]) {
+      const res = await usePrepaid(id, host, tier);
+      expect(res.status, tier).toBe(400);
+      expect(await res.text()).toBe("Please pick which prepaid event to use.");
+    }
+    expect((await eventRow(id)).plan).toBe("free");
+    expect(await usedBy(email)).toEqual([]);
+  });
+
+  it("spends only the tier picked, and lists each tier the host holds above the event", async () => {
+    const { email, host, id } = await hostWithPack("tier-both");
+    await giveCredit(email, "guests_100", "cs_tier_both_gift");
+    const sheet = await pageText(`/host/events/${id}/upgrade`, host);
+    expect(sheet).toContain("Use your last prepaid event for 100 guests");
+    expect(sheet).toContain("Use 1 of your 5 prepaid events for 250 guests");
+    expect(sheet.indexOf(useForm(id, "guests_100"))).toBeGreaterThan(-1);
+    expect(sheet.indexOf(useForm(id, "guests_100"))).toBeLessThan(sheet.indexOf(useForm(id, "guests_250")));
+
+    expect((await usePrepaid(id, host, "guests_100")).status).toBe(303);
+    const used = (await creditsOf(email)).filter((credit) => credit.used_at !== null).map((credit) => credit.plan);
+    expect(used).toEqual(["guests_100"]);
+    const after = await pageText(`/host/events/${id}`, host);
+    expect(after).toContain(useForm(id, "guests_250"));
+    expect(after).toContain("Use 1 of your 5 prepaid events</button>");
+    expect(after).not.toContain(useForm(id, "guests_100"));
+    expect((await usePrepaid(id, host)).status).toBe(303);
+    expect((await eventRow(id)).plan).toBe("guests_250");
+  });
+});
 
 describe("a pack host's logo and colour", () => {
   it("is saved once, then copied onto each event a prepaid event is used on", async () => {

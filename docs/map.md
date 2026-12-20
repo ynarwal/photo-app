@@ -170,7 +170,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, and the guest limits and price list that other features and the landing page show.
 - `src/features/plans/routes.ts`: the page where a host buys a pack of events, starting Stripe Checkout for a pack or a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out, and logs a payment that was ignored or more than the difference due.
 - `src/features/plans/stripe.ts`: opening a Stripe Checkout page, checking a webhook's signature, and reading it as an event upgrade or a pack.
-- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, and recording a Stripe payment while moving an event up to a paid tier, releasing the photos that now fit.
+- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, and counting and spending a host's prepaid credits at the tier the host picks.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
 - `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit.
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page.

@@ -1,9 +1,9 @@
 import type { Feature } from "../../core/feature";
 import { emailHostAtLimits } from "./limits";
 import { routes } from "./routes";
-import { packCredits, packCreditsStatement } from "./queries";
-import { canUsePack, checkoutReturn, planLine } from "./tiers";
-import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvent } from "./views";
+import { unusedCredits, unusedCreditsStatement } from "./queries";
+import { checkoutReturn, planLine, upgradeOffers } from "./tiers";
+import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./views";
 
 export { countGuest, findPackCredits } from "./queries";
 export { countUploader, emailHostAtLimits } from "./limits";
@@ -21,12 +21,12 @@ export const plans: Feature = {
     // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
     sheet: (event, url, spots = []) => UpgradeSheet({ event, openOnLoad: url.pathname.endsWith("/upgrade"), top: spots.map((spot) => spot.topOfUpgradeSheet) }),
     load: (env, event) => {
-      if (!canUsePack(event.plan)) return null;
+      if (!upgradeOffers(event.plan).length) return null;
       return {
-        statement: packCreditsStatement(env, event.host_email),
+        statement: unusedCreditsStatement(env, event.host_email, event.plan),
         render: (result) => {
-          const { left } = packCredits(result);
-          return left > 0 ? { topOfUpgradeSheet: UsePrepaidEvent({ eventId: event.id, left }) } : {};
+          const credits = unusedCredits(result);
+          return credits.length ? { topOfUpgradeSheet: UsePrepaidEvents({ eventId: event.id, credits }) } : {};
         },
       };
     },
