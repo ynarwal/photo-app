@@ -12,12 +12,15 @@ export function serverUrl(parallelIndex: number): string {
   return `http://localhost:${FIRST_PORT + parallelIndex}`;
 }
 
+// A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
+export const STRIPE_WEBHOOK_SECRET = "whsec_e2e_stub";
+
 export function serverCommand(parallelIndex: number, flags = ""): string {
   const state = stateDir(parallelIndex);
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
   const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on ${flags}`;
+  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
 }
 
 function stateDir(parallelIndex: number): string {

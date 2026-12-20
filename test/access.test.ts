@@ -44,6 +44,8 @@ const COVERED_ROUTES = [
   "GET /host/packs/logo/:logo{[0-9a-f]{32}}",
   "POST /host/packs/colour",
   "POST /stripe/webhook",
+  "GET /gift",
+  "POST /gift",
   "GET /manifest.webmanifest",
   "GET /sw.js",
   "GET /offline",
@@ -632,6 +634,39 @@ describe("another host's pack", () => {
       expect(page.text, path).not.toContain("access-pack@example.com");
       expect(page.text, path).not.toContain('id="pack-done"');
     }
+  });
+});
+
+describe("the gift page", () => {
+  beforeAll(async () => {
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_access_gift', 1, 'access-a@example.com', 'guests_100', 0)"),
+      env.DB.prepare("INSERT INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at) VALUES ('cs_access_gift', 'access-a@example.com', 'Aunt Secret', 'For A', 0)"),
+    ]);
+  });
+
+  it("is open to anyone, with or without a session, and shows no event, host or gift", async () => {
+    const forbidden = [SECRET_NAME, "access-a@example.com", "access-b@example.com", "Aunt Secret", "cs_access_gift", "prepaid event"];
+    const pages = [
+      await call("GET", "/gift"),
+      await call("GET", "/gift", hostA),
+      await call("GET", "/gift", hostB),
+      await call("GET", "/gift?sent=%3Cscript%3EAunt%20Secret", hostB),
+      await call("POST", "/gift", hostA),
+    ];
+    expect(pages.map((page) => page.status)).toEqual([200, 200, 200, 200, 400]);
+    for (const page of pages) {
+      for (const text of forbidden) expect(page.text).not.toContain(text);
+      expect(page.text).not.toContain("<script>Aunt");
+    }
+  });
+
+  it("shows a gift's line only to the host it was given to", async () => {
+    expect((await call("GET", "/host", hostA)).text).toContain("Aunt Secret gave you an event for up to 100 guests.");
+    const other = await call("GET", "/host", hostB);
+    expect(other.status).toBe(200);
+    expect(other.text).not.toContain("Aunt Secret");
+    expect(other.text).not.toContain("gave you an event");
   });
 });
 

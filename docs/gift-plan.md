@@ -27,13 +27,13 @@ Giving works like this:
 
 Spending works like this:
 
-1. A signed-in host with unused credits sees one "use" option per tier they hold that is above the event's plan, such as "Use a gifted event for up to 100 guests".
+1. A signed-in host with unused credits sees one "use" option per tier they hold that is above the event's plan, such as "Use your gifted event for up to 100 guests". When a tier has both a gift and a pack credit, the option offers the gift and using it spends the gift first, so the pack stays refundable for longer. The host home also lists each unused gift: "Aunt Jo gave you an event for up to 100 guests."
 2. Using one moves the event to that credit's tier, in the same D1 batch that marks the credit used. That's how pack credits already work, except the tier comes from the credit, not the pack.
 3. If the event later outgrows the tier, the host pays the difference through the normal upgrade.
 
 ## What changes in the code
 
-The spend in `src/features/plans/queries.ts` takes the tier to spend, not the pack's tier. The upgrade sheet lists the tiers the host holds. The packs page counts only credits bought as packs, so a gift never shows as "6 of 5".
+The spend in `src/features/plans/queries.ts` takes the tier to spend, not the pack's tier. The upgrade sheet lists the tiers the host holds. The packs page, the "prepaid events left" link on the host home and the pack's logo and colour count only credits bought as packs, so a gift never shows as "6 of 5" and doesn't open the pack's branding.
 
 One new migration adds a `gifts` table: `stripe_session_id` (unique), `recipient_email`, `from_name`, `note` and `created_at`. The credit itself lives in `pack_credits`, with `buyer_email` holding the recipient's email. The column name is wrong for gifts, but migrations only add.
 

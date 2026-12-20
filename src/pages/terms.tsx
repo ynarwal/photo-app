@@ -40,7 +40,7 @@ function TermsPage() {
         <p>An event is free while up to {FREE_LIMIT} guests add photos or notes. For more guests, the host pays once for that event, at the price shown before paying. There is no subscription, and guests never pay. Payments go through Stripe, so we never see a card number.</p>
 
         <h2>Refunds</h2>
-        <p>Changed your mind? Email us within {REFUND_DAYS} days of paying and we’ll refund you in full, as long as no more than {FREE_LIMIT} guests have added photos or notes to the event. If something we did stopped your event from working, email us at any time. A pack of events can be refunded in full within {REFUND_DAYS} days of paying, as long as none of its events have been used. None of this limits the rights you have by law.</p>
+        <p>Changed your mind? Email us within {REFUND_DAYS} days of paying and we’ll refund you in full, as long as no more than {FREE_LIMIT} guests have added photos or notes to the event. If something we did stopped your event from working, email us at any time. A pack of events can be refunded in full within {REFUND_DAYS} days of paying, as long as none of its events have been used. A gift never expires. Until it is used, the person who paid for it can email us at any time for a full refund. None of this limits the rights you have by law.</p>
 
         <h2>Hosts and their link</h2>
         <p>Anyone with the event link can view and add photos. Hosts are responsible for who they share the link with.</p>

@@ -5,7 +5,9 @@ import { unusedCredits, unusedCreditsStatement } from "./queries";
 import { checkoutReturn, planLine, upgradeOffers } from "./tiers";
 import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./views";
 
-export { countGuest, findPackCredits } from "./queries";
+export { countGuest, findPackCredits, findUnusedGifts } from "./queries";
+export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
+export type { UnusedGift } from "./tiers";
 export { countUploader, emailHostAtLimits } from "./limits";
 export { FREE_LIMIT, GUEST_LIMITS, PACK_OFFER, PRICE_LIST, upgradeOffers } from "./tiers";
 export { UPGRADE_CSS } from "./views";

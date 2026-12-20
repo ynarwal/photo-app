@@ -1,8 +1,8 @@
 import { EVENT_LIFETIME_MS, EVENT_WRAPPER, newShareToken, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import { isWrapper, type Wrapper } from "../../core/layout";
 import { addLogoIfNone } from "../logo";
-import type { PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, upgradeOffers, type Tier, type UnusedCredits } from "./tiers";
+import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, paidTier, upgradeOffers, type Tier, type UnusedCredits, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -134,13 +134,48 @@ export async function addPackCredits(env: Env, { sessionId, hostEmail }: PackPur
     .run();
 }
 
+// Adds a gift's one credit for the recipient, and the gift itself. Returns false when Stripe sent this session before.
+export async function addGift(env: Env, { sessionId, tier, recipientEmail, fromName, note }: GiftPurchase): Promise<boolean> {
+  const now = Date.now();
+  const [, gift] = await env.DB.batch([
+    env.DB.prepare("INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?1, 1, ?2, ?3, ?4)").bind(
+      sessionId,
+      recipientEmail,
+      tier.plan,
+      now,
+    ),
+    env.DB.prepare("INSERT OR IGNORE INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(
+      sessionId,
+      recipientEmail,
+      fromName,
+      note,
+      now,
+    ),
+  ]);
+  return (gift?.meta.changes ?? 0) > 0;
+}
+
+export async function findUnusedGifts(env: Env, email: string): Promise<UnusedGift[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT gifts.from_name, pack_credits.plan FROM pack_credits JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
+      WHERE pack_credits.buyer_email = ? AND pack_credits.used_at IS NULL ORDER BY pack_credits.id`,
+  )
+    .bind(email)
+    .all();
+  return results.flatMap((row) => {
+    const tier = paidTier(Object(row).plan);
+    const fromName: unknown = Object(row).from_name;
+    return tier && typeof fromName === "string" ? [{ fromName, tier }] : [];
+  });
+}
+
 // hasArrived says whether the purchase the host is coming back from has been added yet.
 export type PackCredits = { total: number; left: number; hasArrived: boolean };
 
 export function packCreditsStatement(env: Env, hostEmail: string, boughtSession: string | null = null): D1PreparedStatement {
   return env.DB.prepare(
     `SELECT COUNT(*) AS total, COUNT(*) - COUNT(used_at) AS unused, COUNT(CASE WHEN stripe_session_id = ?2 THEN 1 END) AS arrived
-      FROM pack_credits WHERE buyer_email = ?1`,
+      FROM pack_credits WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)`,
   ).bind(hostEmail, boughtSession);
 }
 
@@ -153,11 +188,12 @@ export async function findPackCredits(env: Env, hostEmail: string, boughtSession
   return packCredits(await packCreditsStatement(env, hostEmail, boughtSession).all());
 }
 
-// Unused credits of any kind, packs or gifts, at the tiers above the event's plan, smallest tier first.
+// Unused credits at the tiers above the event's plan, smallest tier first, with packs and gifts counted apart.
 export function unusedCreditsStatement(env: Env, hostEmail: string, plan: Plan): D1PreparedStatement {
   const above = JSON.stringify(upgradeOffers(plan).map((offer) => offer.plan));
   return env.DB.prepare(
-    `SELECT plan, COUNT(*) AS unused FROM pack_credits
+    `SELECT plan, COUNT(*) - COUNT(gifts.id) AS packs, COUNT(gifts.id) AS gifts
+      FROM pack_credits LEFT JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
       WHERE buyer_email = ?1 AND used_at IS NULL AND plan IN (SELECT value FROM json_each(?2)) GROUP BY plan`,
   ).bind(hostEmail, above);
 }
@@ -165,19 +201,19 @@ export function unusedCreditsStatement(env: Env, hostEmail: string, plan: Plan):
 export function unusedCredits(result: D1Result): UnusedCredits[] {
   return PAID_TIERS.flatMap((tier) => {
     const row = result.results.find((candidate) => Object(candidate).plan === tier.plan);
-    return row ? [{ tier, left: Number(Object(row).unused) }] : [];
+    return row ? [{ tier, packs: Number(Object(row).packs), gifts: Number(Object(row).gifts) }] : [];
   });
 }
 
 const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";
 
-// Claims the host's oldest credit at the tier and upgrades the event with it in one transaction, so a credit is never spent
+// Claims the host's oldest credit at the tier, a gift before a pack's, and upgrades the event with it in one transaction, so a credit is never spent
 // without an upgrade. Once the event is at the tier nothing is claimed, so a second tap can't spend another.
 export async function spendPackCredit(env: Env, eventId: number, hostEmail: string, tier: Tier): Promise<"upgraded" | "none-left"> {
   const results = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `UPDATE pack_credits SET event_id = ?1, used_at = ?2
-        WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND plan = ?4 AND used_at IS NULL ORDER BY id LIMIT 1)
+        WHERE id = (SELECT id FROM pack_credits WHERE buyer_email = ?3 AND plan = ?4 AND used_at IS NULL ORDER BY EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id) DESC, id LIMIT 1)
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan IN (SELECT value FROM json_each(?5)))`,
     ).bind(eventId, Date.now(), hostEmail, tier.plan, plansBelow(tier)),
     ...upgradeStatements(env, eventId, tier, HAS_CREDIT),

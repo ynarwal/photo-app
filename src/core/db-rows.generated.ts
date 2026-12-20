@@ -85,6 +85,15 @@ export type FaceOptinsRow = {
   created_at: number;
 };
 
+export type GiftsRow = {
+  id: number;
+  stripe_session_id: string;
+  recipient_email: string;
+  from_name: string;
+  note: string;
+  created_at: number;
+};
+
 export type GuestOpensRow = {
   event_id: number;
   guest_id: string;

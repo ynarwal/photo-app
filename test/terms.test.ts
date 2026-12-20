@@ -24,6 +24,11 @@ describe("terms page", () => {
     expect(page).toContain(`<a href="mailto:${PRIVACY_CONTACT}">${PRIVACY_CONTACT}</a>`);
   });
 
+  it("says a gift never expires and an unused one is refunded on request", async () => {
+    const page = await (await exports.default.fetch("https://example.com/terms")).text();
+    expect(page).toContain("A gift never expires. Until it is used, the person who paid for it can email us at any time for a full refund.");
+  });
+
   it("is linked from the landing footer", async () => {
     const page = await (await exports.default.fetch("https://example.com/")).text();
     expect(page).toContain('<a href="/terms">Terms</a>');
