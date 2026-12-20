@@ -7,7 +7,7 @@ import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvent } from "./views
 
 export { countGuest, findPackCredits } from "./queries";
 export { countUploader, emailHostAtLimits } from "./limits";
-export { FREE_LIMIT, GUEST_LIMITS, PRICE_LIST, upgradeOffers } from "./tiers";
+export { FREE_LIMIT, GUEST_LIMITS, PACK_OFFER, PRICE_LIST, upgradeOffers } from "./tiers";
 export { UPGRADE_CSS } from "./views";
 
 export const plans: Feature = {

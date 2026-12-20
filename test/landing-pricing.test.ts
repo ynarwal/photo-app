@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { PACK, PAID_TIERS } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
 const TIER_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
@@ -47,6 +48,17 @@ describe("landing price list", () => {
     expect(section).toContain("No subscription");
     expect(section).toContain("A guest counts once they add a photo or a guestbook note. Just looking never counts.");
     expect(page).not.toContain("free to start");
+  });
+
+  it("offers a pack at the price Checkout charges, and links to the page that sells it", async () => {
+    const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
+    const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
+    const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
+    const saved = ((PACK.events * single.cents - PACK.cents) / 100).toFixed(2);
+    expect(section).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.cents / 100}, paid once. You save $${saved}.`);
+    expect(section).toContain('<a href="/host/packs">See event packs</a>');
+    const signedOut = await exports.default.fetch(`${ORIGIN}/host/packs`, { redirect: "manual" });
+    expect(signedOut.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);
   });
 
   it("shows the same paid prices as a free event's upgrade sheet", async () => {

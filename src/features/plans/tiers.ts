@@ -32,6 +32,9 @@ const PACK_EVENTS = 5;
 const PACK_CENTS = 17900;
 export const PACK = { events: PACK_EVENTS, tier: PACK_TIER, cents: PACK_CENTS, savedCents: PACK_EVENTS * PACK_TIER.cents - PACK_CENTS };
 
+// The pack in words, for the landing page, so it can't disagree with what Checkout charges.
+export const PACK_OFFER = `${PACK.events} events for up to ${PACK.tier.guests} guests each cost $${PACK.cents / 100}, paid once. You save ${price(PACK.savedCents)}.`;
+
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
 export const PRICE_LIST: { guests: number; label: string }[] = [
   { guests: FREE_LIMIT, label: "Free" },
