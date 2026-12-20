@@ -21,6 +21,8 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const params = new URLSearchParams({
     mode: "payment",
+    // New Stripe accounts have this on, which makes Stripe the seller and refuses an item with no tax code.
+    "managed_payments[enabled]": "false",
     success_url: `${eventUrl}?checkout=done&tier=${tier.plan}`,
     cancel_url: eventUrl,
     client_reference_id: String(event.id),
