@@ -61,6 +61,14 @@ describe("landing price list", () => {
     expect(signedOut.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);
   });
 
+  it("offers gifting an event and links to the page where anyone can buy one", async () => {
+    const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
+    const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
+    expect(section).toContain('<a href="/gift">Give an event as a gift</a>');
+    const gift = await exports.default.fetch(`${ORIGIN}/gift`, { redirect: "manual" });
+    expect(gift.status).toBe(200);
+  });
+
   it("shows the same paid prices as a free event's upgrade sheet", async () => {
     const landing = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const host = await freeEventPage();
