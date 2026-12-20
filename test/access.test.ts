@@ -60,7 +60,6 @@ const COVERED_ROUTES = [
   "GET /host/events/:id{[0-9]+}/cards",
   "POST /host/events/:id{[0-9]+}/kit-line",
   "GET /host/events/:id{[0-9]+}/qr.svg",
-  "GET /host/events/:id{[0-9]+}/face-test",
   "POST /host/events/:id{[0-9]+}/revoke",
   "POST /host/events/:id{[0-9]+}/faces",
   "POST /host/events/:id{[0-9]+}/approval",
