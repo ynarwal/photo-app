@@ -20,6 +20,14 @@ describe("privacy page", () => {
     expect(page).toContain(`${EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or ${PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event`);
   });
 
+  it("says what we keep for a gift, what Stripe gets, and that Stripe holds the giver's email and card", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("For each event given as a gift: the email address of the person it’s for, the giver’s name and note, and which event it was used on.");
+    expect(page).toContain("Stripe holds the giver’s email address and card details, not us.");
+    expect(page).toContain("We send Stripe the size of the event, the price, the email address of the person it’s for, and the giver’s name and note.");
+    expect(page).toContain("Records of packs and gifts are kept, so a used one stays used.");
+  });
+
   it("warns that an original photo can carry where it was taken", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("when and where it was taken");

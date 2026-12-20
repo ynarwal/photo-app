@@ -62,19 +62,26 @@ export function UpgradeCard({ event, checkout }: { event: OwnedEvent; checkout: 
   );
 }
 
-function spendLabel(left: number, guests: number | null): string {
-  const label = left === 1 ? "Use your last prepaid event" : `Use 1 of your ${left} prepaid events`;
-  return guests === null ? label : `${label} for ${guests} guests`;
+// A tier with a gift offers the gift, since spending takes the gift first.
+function spendLabel({ tier, packs, gifts }: UnusedCredits, namesTier: boolean): string {
+  if (gifts > 0) {
+    const gift = gifts === 1 ? "Use your gifted event" : `Use 1 of your ${gifts} gifted events`;
+    return `${gift} for up to ${tier.guests} guests`;
+  }
+  const label = packs === 1 ? "Use your last prepaid event" : `Use 1 of your ${packs} prepaid events`;
+  return namesTier ? `${label} for ${tier.guests} guests` : label;
 }
 
 // With credits at more than one tier, each button names its tier so the buttons don't read the same.
 export function UsePrepaidEvents({ eventId, credits }: { eventId: number; credits: UnusedCredits[] }) {
   const namesTier = credits.length > 1;
-  return credits.map(({ tier, left }) => (
+  return credits.map((credit) => (
     <form method="post" action={`/host/events/${eventId}/use-prepaid`} class="prepaid">
-      <input type="hidden" name="tier" value={tier.plan} />
-      <p class="note">You’ve already paid for this. It gives this event room for {tier.guests} guests, every paid feature, and a year before it expires.</p>
-      <button type="submit">{spendLabel(left, namesTier ? tier.guests : null)}</button>
+      <input type="hidden" name="tier" value={credit.tier.plan} />
+      <p class="note">
+        {credit.gifts > 0 ? "It’s a gift, already paid for." : "You’ve already paid for this."} It gives this event room for {credit.tier.guests} guests, every paid feature, and a year before it expires.
+      </p>
+      <button type="submit">{spendLabel(credit, namesTier)}</button>
     </form>
   ));
 }

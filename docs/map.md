@@ -150,7 +150,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
 - `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
 - `src/features/host-home/queries.ts`: the D1 insert for a new event.
-- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events, and the new event page and sheet, with their styles.
+- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, and the new event page and sheet, with their styles.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
@@ -167,10 +167,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-review/routes.ts`: approving or deleting photos waiting for review, and keeping or deleting reported photos.
 - `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
-- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, and the guest limits and price list that other features and the landing page show.
-- `src/features/plans/routes.ts`: the page where a host buys a pack of events, starting Stripe Checkout for a pack or a bigger tier, and the Stripe webhook that marks an event paid once its signature checks out, and logs a payment that was ignored or more than the difference due.
-- `src/features/plans/stripe.ts`: opening a Stripe Checkout page, checking a webhook's signature, and reading it as an event upgrade or a pack.
-- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, and counting and spending a host's prepaid credits at the tier the host picks.
+- `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, the guest limits and price list that other features and the landing page show, and the lines about unused gifts on the host home.
+- `src/features/plans/routes.ts`: the page where a host buys a pack of events, the `/gift` page where anyone gives someone an event, starting Stripe Checkout for a pack, a gift or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's or gift's credits once its signature checks out, and logs a payment that was ignored, underpaid or more than the difference due.
+- `src/features/plans/stripe.ts`: opening a Stripe Checkout page, checking a webhook's signature, and reading it as an event upgrade, a pack or a gift.
+- `src/features/plans/gift.ts`: reading a gift from the `/gift` form or its Checkout metadata, and the email that tells the recipient about it.
+- `src/features/plans/gift-page.tsx`: the `/gift` page with its form and thank-you state, and the host home's line for each unused gift.
+- `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
 - `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit.
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page.

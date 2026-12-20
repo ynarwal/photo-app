@@ -1,7 +1,9 @@
 import { EMAIL_PATTERN } from "../../core/email";
+import { parseGift, type GiftOrder } from "./gift";
 import { PAID_TIERS, type Tier } from "./tiers";
 
-type Order = { email: string; cents: number; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
+// email is null when the payer isn't the host, as with a gift, so they type their own on Stripe.
+type Order = { email: string | null; cents: number; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
 type CheckoutSession = { url?: string; error?: { type?: string; code?: string } };
 
 // Opens Stripe's hosted payment page, the only place that sees card details, and returns its address.
@@ -13,12 +15,12 @@ export async function openCheckout(env: Env, order: Order): Promise<string | nul
     "managed_payments[enabled]": "false",
     success_url: order.successUrl,
     cancel_url: order.cancelUrl,
-    customer_email: order.email,
     "line_items[0][quantity]": "1",
     "line_items[0][price_data][currency]": "usd",
     "line_items[0][price_data][unit_amount]": String(order.cents),
     "line_items[0][price_data][product_data][name]": order.name,
   });
+  if (order.email) params.set("customer_email", order.email);
   if (order.reference) params.set("client_reference_id", order.reference);
   for (const [key, value] of Object.entries(order.metadata)) params.set(`metadata[${key}]`, value);
   try {
@@ -61,9 +63,10 @@ export async function isSignedByStripe(body: string, header: string | null, secr
 
 export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number };
 export type PackPurchase = { kind: "pack"; sessionId: string; hostEmail: string };
-export type Purchase = ({ kind: "event" } & Payment) | PackPurchase;
+export type GiftPurchase = { kind: "gift"; sessionId: string; amount: number } & GiftOrder;
+export type Purchase = ({ kind: "event" } & Payment) | PackPurchase | GiftPurchase;
 
-type Metadata = { kind?: unknown; host_email?: unknown; event_id?: unknown; plan?: unknown };
+type Metadata = { kind?: unknown; host_email?: unknown; event_id?: unknown; plan?: unknown; recipient_email?: unknown; from_name?: unknown; note?: unknown };
 type StripeEvent = { type?: unknown; data?: { object?: { id?: unknown; amount_total?: unknown; payment_status?: unknown; metadata?: Metadata } } };
 
 // A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.
@@ -81,6 +84,7 @@ export function parsePurchase(body: string): Purchase | null {
   if (!isPaidCheckout || typeof session.id !== "string" || !session.id) return null;
   const metadata = session.metadata ?? {};
   if (metadata.kind === "pack") return parsePack(session.id, metadata);
+  if (metadata.kind === "gift") return parseGiftPurchase(session.id, session.amount_total, metadata);
   return parseEventUpgrade(session.id, session.amount_total, metadata);
 }
 
@@ -89,10 +93,24 @@ function parsePack(sessionId: string, { host_email: hostEmail }: Metadata): Pack
   return isEmail ? { kind: "pack", sessionId, hostEmail } : null;
 }
 
+function isWholeAmount(amount: unknown): amount is number {
+  return typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0;
+}
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+// Stripe drops a metadata value that was sent empty, so a gift with no note arrives without the key.
+function parseGiftPurchase(sessionId: string, amount: unknown, metadata: Metadata): GiftPurchase | null {
+  const gift = parseGift({ tier: text(metadata.plan), email: text(metadata.recipient_email), fromName: text(metadata.from_name), note: text(metadata.note) });
+  if (gift.kind !== "order" || !isWholeAmount(amount)) return null;
+  return { kind: "gift", sessionId, amount, ...gift.order };
+}
+
 function parseEventUpgrade(sessionId: string, amount: unknown, metadata: Metadata): Purchase | null {
   const eventId = String(metadata.event_id ?? "");
   const tier = PAID_TIERS.find((candidate) => candidate.plan === metadata.plan);
-  const isAmount = typeof amount === "number" && Number.isSafeInteger(amount) && amount >= 0;
-  if (!/^\d+$/.test(eventId) || !tier || !isAmount) return null;
+  if (!/^\d+$/.test(eventId) || !tier || !isWholeAmount(amount)) return null;
   return { kind: "event", sessionId, eventId: Number(eventId), tier, amount };
 }

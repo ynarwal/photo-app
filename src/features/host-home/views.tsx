@@ -4,6 +4,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper, renderPage, SheetHeader } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { daysLeft } from "../expiry";
+import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON } from "../../icons";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
@@ -132,13 +133,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number };
+type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number; gifts: UnusedGift[] };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, assistants, prepaidLeft }: HostHomeProps) {
+function HostHomePage({ email, events, assistants, prepaidLeft, gifts }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const account = (
     <form method="post" action="/logout" class="account">
@@ -148,7 +149,7 @@ function HostHomePage({ email, events, assistants, prepaidLeft }: HostHomeProps)
     </form>
   );
   return (
-    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS} bodyClass="host">
+    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS + GIFT_LINES_CSS} bodyClass="host">
       <AppBar title="Your events" right={account} />
       <HostMain>
         <p class="who" title={`Signed in as ${email}`}>
@@ -159,6 +160,7 @@ function HostHomePage({ email, events, assistants, prepaidLeft }: HostHomeProps)
             {prepaidLeft} prepaid {prepaidLeft === 1 ? "event" : "events"} left
           </a>
         ) : null}
+        <GiftLines gifts={gifts} />
         {assistants}
         <a class="new-event" href="/host/new">
           New event

@@ -4,13 +4,16 @@ import { badRequest, notFound } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { isWrapper } from "../../core/layout";
 import { logoResponse, parseLogoUpload } from "../logo";
-import { addPackCredits, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
-import { isSignedByStripe, openCheckout, parsePurchase, type Payment } from "./stripe";
+import { addGift, addPackCredits, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
+import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
+import { isSignedByStripe, openCheckout, parsePurchase, type GiftPurchase, type Payment } from "./stripe";
 import { PACK, paidTier, price, upgradeOffers } from "./tiers";
+import { EMPTY_GIFT, giftPage } from "./gift-page";
 import { packsPage } from "./views";
 import type { Plan } from "../../core/event";
 
 const PACKS_PATH = "/host/packs";
+const GIFT_PATH = "/gift";
 
 export const routes = new Hono<AppEnv>();
 
@@ -22,11 +25,16 @@ routes.post(`${PACKS_PATH}/logo`, (c) => withPack(c.req.raw, c.env, (email) => u
 routes.post(`${PACKS_PATH}/logo/remove`, (c) => withPack(c.req.raw, c.env, (email) => dropBrandLogo(c.env, email)));
 routes.get(`${PACKS_PATH}/logo/:logo{[0-9a-f]{32}}`, (c) => withPack(c.req.raw, c.env, (email) => brandLogoFile(c.env, email, c.req.param("logo"))));
 routes.post(`${PACKS_PATH}/colour`, (c) => withPack(c.req.raw, c.env, (email) => setBrandColour(c.req.raw, c.env, email)));
+routes.get(GIFT_PATH, (c) => giftPage(c.req.query("sent") === undefined ? EMPTY_GIFT : { kind: "sent" }));
+routes.post(GIFT_PATH, (c) => startGiftCheckout(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 
+function readForm(request: Request): Promise<FormData | null> {
+  return request.formData().catch(() => null);
+}
+
 async function formField(request: Request, name: string): Promise<unknown> {
-  const form = await request.formData().catch(() => null);
-  return form?.get(name);
+  return (await readForm(request))?.get(name);
 }
 
 function toCheckout(checkoutUrl: string | null): Response {
@@ -130,6 +138,25 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
   return toCheckout(checkoutUrl);
 }
 
+// Anyone can give an event, so there's no session: the gifter types their own email on Stripe.
+async function startGiftCheckout(request: Request, env: Env): Promise<Response> {
+  const gift = parseGift(giftFormValues(await readForm(request)));
+  if (gift.kind === "refused") return giftPage({ kind: "form", values: gift.values, refusal: gift }, 400);
+  const { tier, recipientEmail, fromName, note } = gift.order;
+  const giftUrl = `${new URL(request.url).origin}${GIFT_PATH}`;
+  const metadata: Record<string, string> = { kind: "gift", plan: tier.plan, recipient_email: recipientEmail, from_name: fromName };
+  if (note) metadata.note = note;
+  const checkoutUrl = await openCheckout(env, {
+    email: null,
+    cents: tier.cents,
+    name: `Gift: a photo event for up to ${tier.guests} guests`,
+    successUrl: `${giftUrl}?sent=1`,
+    cancelUrl: giftUrl,
+    metadata,
+  });
+  return toCheckout(checkoutUrl);
+}
+
 // Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
 function paymentProblem({ sessionId, eventId, tier, amount }: Payment, planBefore: Plan | null): string | null {
   const paid = `${sessionId} for event ${eventId} paid ${price(amount)} for ${tier.plan}`;
@@ -147,6 +174,7 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const purchase = parsePurchase(body);
   if (purchase?.kind === "pack") await addPackCredits(env, purchase);
   if (purchase?.kind === "event") await applyPayment(env, purchase);
+  if (purchase?.kind === "gift") await applyGift(env, purchase);
   return new Response(null, { status: 204 });
 }
 
@@ -154,4 +182,14 @@ async function applyPayment(env: Env, payment: Payment): Promise<void> {
   const { planBefore, isNew } = await upgradeEvent(env, payment);
   const problem = isNew || planBefore === null ? paymentProblem(payment, planBefore) : null;
   if (problem) console.warn(problem);
+}
+
+// A repeated webhook adds nothing, so the recipient is emailed once.
+async function applyGift(env: Env, gift: GiftPurchase): Promise<void> {
+  if (gift.amount < gift.tier.cents) {
+    console.warn(`gift ${gift.sessionId} paid ${price(gift.amount)} for ${gift.tier.plan}, less than its ${price(gift.tier.cents)}, so no credit was added`);
+    return;
+  }
+  const isNew = await addGift(env, gift);
+  if (isNew) await emailGiftRecipient(env, gift);
 }

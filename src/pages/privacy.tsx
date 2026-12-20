@@ -42,6 +42,7 @@ function PrivacyPage() {
           <li>Likes, comments, and guestbook notes (written or voice).</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
           <li>For each pack of events a host buys: their email address, and which events they used it on. We keep this after those events are deleted, so we know how many are left. Also the logo and colour they save for their events, until they remove them.</li>
+          <li>For each event given as a gift: the email address of the person it’s for, the giver’s name and note, and which event it was used on. We keep this after that event is deleted. Stripe holds the giver’s email address and card details, not us.</li>
         </ul>
 
         <h2>Who can see your photos</h2>
@@ -63,13 +64,13 @@ function PrivacyPage() {
         <p>Nothing goes to analytics or ad services. We don’t track you across sites and we don’t sell your data.</p>
 
         <h2>Payments</h2>
-        <p>When a host pays for a bigger event, they pay on Stripe’s own page. We send Stripe the host’s email address, the size of the event and the price. Stripe collects the card details and handles them under its own privacy policy. Guests never pay, so nothing about them goes to Stripe.</p>
+        <p>When a host pays for a bigger event, they pay on Stripe’s own page. We send Stripe the host’s email address, the size of the event and the price. Stripe collects the card details and handles them under its own privacy policy. Someone giving an event as a gift pays on Stripe’s page too, and types their own email address there. We send Stripe the size of the event, the price, the email address of the person it’s for, and the giver’s name and note. Guests never pay, so nothing about them goes to Stripe.</p>
 
         <h2>Email</h2>
         <p>We send sign-in links and event emails through Resend. Resend sees the address it is sending to and the message.</p>
 
         <h2>How long we keep things</h2>
-        <p>Events and their photos are deleted for good {EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or {PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event, and later if the host extends it. Our record of a payment is deleted with its event. Stripe keeps its own. Hosts get warning emails first, so they can download everything.</p>
+        <p>Events and their photos are deleted for good {EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or {PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event, and later if the host extends it. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Stripe keeps its own. Hosts get warning emails first, so they can download everything.</p>
 
         <h2>Deleting sooner</h2>
         <p>Hosts can delete any photo from the event page at any time. To have a whole event and its photos deleted sooner, email <a href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a> from the host’s address and name the event.</p>

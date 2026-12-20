@@ -45,7 +45,8 @@ export function price(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-export type UnusedCredits = { tier: Tier; left: number };
+export type UnusedCredits = { tier: Tier; packs: number; gifts: number };
+export type UnusedGift = { fromName: string; tier: Tier };
 
 export function paidTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
