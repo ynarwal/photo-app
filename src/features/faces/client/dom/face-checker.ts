@@ -1,10 +1,8 @@
 // Hands selfies and photos to the face worker and gets the scores back. The selfie picture stays in the worker; only its face numbers come back, so the tab can keep them on the phone.
 
-import type { StepTimes } from "../_tally";
-
 // face is the selfie's numbers when it holds exactly one face.
-export type SelfieResult = { faces: number; loadSeconds: number; face: Float32Array | null };
-export type PhotoResult = { score: number; faces: number; bytes: number; usedBiggerCopy: boolean; times: StepTimes };
+export type SelfieResult = { faces: number; face: Float32Array | null };
+export type PhotoResult = { score: number; faces: number };
 export type CheckRequest = { id: number; job: "selfie"; file: Blob } | { id: number; job: "faces"; faces: Float32Array[] } | { id: number; job: "photo"; photoUrl: string };
 export type CheckReply =
   | { id: number; job: "selfie"; result: SelfieResult }

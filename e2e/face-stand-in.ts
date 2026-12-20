@@ -11,7 +11,7 @@ let selfies = 0;
 self.onmessage = async ({ data }) => {
   if (data.job === "selfie") {
     selfies = 1;
-    return self.postMessage({ id: data.id, job: "selfie", result: { faces: 1, loadSeconds: 0, face: new Float32Array([0.6, 0.8]) } });
+    return self.postMessage({ id: data.id, job: "selfie", result: { faces: 1, face: new Float32Array([0.6, 0.8]) } });
   }
   if (data.job === "faces") {
     selfies = data.faces.length;
@@ -20,7 +20,7 @@ self.onmessage = async ({ data }) => {
   await (await fetch(data.photoUrl + "/thumb")).blob();
   const isIn = (ids) => ids.some((id) => data.photoUrl.endsWith("/" + id));
   const score = isIn(MATCHES) || (selfies >= 2 && isIn(SECOND_MATCHES)) ? 0.9 : 0.1;
-  self.postMessage({ id: data.id, job: "photo", result: { score, faces: 1, bytes: 0, usedBiggerCopy: false, times: {} } });
+  self.postMessage({ id: data.id, job: "photo", result: { score, faces: 1 } });
 };`;
   await context.route(/\/assets\/face-worker\.[0-9a-f]+\.js$/, (route) => route.fulfill({ contentType: "text/javascript", body }));
 }

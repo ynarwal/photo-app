@@ -92,17 +92,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos, and the marble statue in the landing page's demo of the AI photo check.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
-- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the host's face test page.
+- `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
-- `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, the "Photos I'm in" tab with its selfie sheet, and the host's face test page.
+- `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
-- `src/features/faces/client/face-test.ts`: the host's face test page: taking the selfie, checking every photo and showing how well it did.
 - `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: the selfie sheet, adding a second selfie, the check on the phone and the photos it finds, downloading them, picking up where it stopped, and turning it off.
 - `src/features/faces/client/face-worker.ts`: a worker that loads the face models, reads a selfie and scores photos against the closest of the guest's selfies.
 - `src/features/faces/client/_face-files.ts`: where the face models and their runtime are served from.
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
 - `src/features/faces/client/_share-work.ts`: sharing the photos between face workers that run at the same time.
-- `src/features/faces/client/_tally.ts`: how well a face test did, as rows on the page and as text to copy.
 - `src/features/faces/client/_photos-im-in.ts`: what the "Photos I'm in" tab decides: whether a selfie will do, when a second one can be added and what it leaves to check again, what counts as found, where a found photo goes, what the download button says, and what a saved check has left to check.
 - `src/features/faces/client/dom/check-store.ts`: keeps one event's face check on the phone in IndexedDB: the face numbers of the guest's one or two selfies, the photos checked and the ones found.
 - `src/features/faces/client/dom/found-tab.ts`: the "Photos I'm in" tab among the event page's tabs: opening it, its `#found` link, and leaving it for another tab or a new upload.
