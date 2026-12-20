@@ -33,6 +33,8 @@ Events made before pricing launched keep every feature they had, free, until the
 
 Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
 
+Anyone can give someone an event as a gift, such as a parent for a couple's wedding. The gifter picks a tier, types the person's email and a short note, and pays on Stripe's hosted Checkout, with no sign-in. The person is emailed, and once signed in with that address has a credit for one event of that tier, used like a pack credit. If the event outgrows it, the host pays the difference. Gift credits never expire, and an unused one is refunded on request. Guests never see gifting.
+
 Payments go through Stripe's hosted Checkout page, so the app never sees a card number. Stripe charges per payment, with no monthly fee.
 
 ## Version 1
