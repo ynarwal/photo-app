@@ -41,6 +41,7 @@ Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A fl
 - `FEATURE_FLAG_AI` is not set, so it is off. It lets hosts run their events by asking an AI assistant. `docs/host-agent.md` explains it.
 - `FEATURE_FLAG_PHOTO_LOCATION` is `off`. It lets hosts of paid events save where new photos were taken.
 - `FEATURE_FLAG_PRESIGNED_URLS` is `on`. Browsers send and fetch photo files straight from R2. `docs/presigned-urls.md` explains the setup.
+- `FEATURE_FLAG_SMALL_COPIES_FIRST` is not set, so it is off. A new photo is added from its thumbnail and display copy, and its original follows. `docs/small-copies-first-plan.md` explains it.
 - `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are set. Presigned links need all three.
 
 To switch a flag, pipe in the new value, then update this list:

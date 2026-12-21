@@ -9,6 +9,7 @@ import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/pho
 import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
 import { seesEveryone } from "../../core/reveal";
 import { finishDirectUpload, startDirectUpload } from "./direct-upload";
+import { originalArrived, originalLink, uploadOriginal } from "./original/upload";
 import { directStorage, readLink } from "./presign";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
@@ -35,6 +36,9 @@ routes.post(`${EVENT_BASE_PATH}/photos`, eventGate(), (c) => uploadPhoto(c.req.r
 routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event, c.var.emit));
 routes.post(`${EVENT_BASE_PATH}/photos/direct`, eventGate(), (c) => startDirectUpload(c.req.raw, c.env, c.var.event, () => c.req.formData()));
 routes.post(`${EVENT_BASE_PATH}/photos/direct/:id{[0-9a-f-]{36}}`, eventGate(), (c) => finishDirectUpload(c.req.raw, c.env, c.executionCtx, c.var.event, c.req.param("id")));
+routes.post(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/original-link`, eventGate(), (c) => originalLink(c.req.raw, c.env, c.var.event, c.req.param("id"), () => c.req.formData()));
+routes.post(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/original-arrived`, eventGate(), (c) => originalArrived(c.req.raw, c.env, c.var.event, c.req.param("id")));
+routes.post(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/original`, eventGate(), (c) => uploadOriginal(c.req.raw, c.env, c.var.event, c.req.param("id"), () => c.req.formData()));
 routes.get(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), (c) => {
   const ids = new URL(c.req.url).searchParams.get("ids");
   return downloadAll(c.req.raw, c.env, c.var.event, ids, c.var.zipFiles);
