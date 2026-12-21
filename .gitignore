@@ -9,6 +9,7 @@ src/core/client-scripts/
 test-results/
 playwright-report/
 reports/
+coverage/
 .stryker-tmp/
 stryker.log
 
