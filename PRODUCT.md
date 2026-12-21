@@ -75,6 +75,7 @@ In this order:
 14. An AI assistant for hosts. A host can ask it to set up and run their event. It asks before it emails anyone, changes a setting or changes when guests see photos. It never approves or deletes photos, and never sees them.
 15. Local currencies. Prices, the upgrade sheet, packs, gifts and Checkout are in pounds, euros or Australian dollars for visitors from those places, as listed under Pricing, and in US dollars everywhere else.
 16. Languages. The guest and host pages in languages other than English. Don't start until the owner says which languages come first.
+17. Company sites. A company runs events under its own name and address, such as photos.acme.com, with acme.everyone.camera working too. It has a theme: light and dark colours, fonts, corners, header style, app icon, link preview and app name. The theme may fill the header and buttons with the company's colour and use its own fonts and shapes, but must meet the same contrast, tap size and motion rules as our look. The owner sets each company up by hand. Its members are hosts who sign in on everyone.camera. When one creates an event, they choose the company or just themselves, and every current member can manage every company event. A company event is paid for like any other event. Guests reach it only on the company's address, and it never shows the host's band colour, logo or saved brand. Once it is paid, it shows in the company's theme and guests see no sign of us, except on the privacy and terms pages, which are themed and say that everyone.camera stores the photos for the company, next to an optional link to the company's own policy. Emails about the event carry the company's name and are sent from everyone.camera. Not yet: custom wording, the company's own email sender, a page where companies edit their theme, member roles, and anything built for stadium-sized events.
 
 ## Out of scope
 
@@ -83,5 +84,3 @@ Video. Public or discoverable events. Native mobile apps. Subscriptions.
 Face matching on a server, or across events: "photos I'm in" runs on the guest's phone, one event at a time. Film filters, date stamps and shot limits: photos stay as they were taken. Upload by email or text message: it needs an outside mail or SMS service.
 
 For now: storing photos anywhere but our own storage, such as the host's Google Drive. Decide after the first real event.
-
-For now: white-label tiers for corporate events (#211). An idea to pilot at a few company events before building.
