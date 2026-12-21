@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -34,6 +35,7 @@ test("the host sees event stats and a guest does not", async ({ browser, page })
   await expect(page.locator("#stats")).toHaveCount(0);
 
   await host.goto(hostPage);
+  await goToHostPage(host, "Stats");
   await expect(host.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
   await expect(host.locator("#stat-guests")).toHaveText("1");
   await expect(host.locator("#stat-photos")).toHaveText("2");
@@ -58,6 +60,7 @@ test("tapping the hours chart shows the nearest hour's count", async ({ browser 
   await host.getByLabel("Date").fill("2027-01-15");
   await host.getByRole("button", { name: "Create event" }).click();
 
+  await goToHostPage(host, "Stats");
   const chart = host.locator("#stats svg.hours");
   await chart.scrollIntoViewIfNeeded();
   const box = (await chart.boundingBox())!;

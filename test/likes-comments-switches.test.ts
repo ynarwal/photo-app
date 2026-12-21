@@ -49,7 +49,7 @@ describe("turning likes and comments off for an event", () => {
   it("starts with both on, and the host's settings say which are on", async () => {
     const token = "9a".repeat(16);
     const eventId = await makeEvent(token);
-    const row = async () => settingRow(await text(`/host/events/${eventId}`, HOST));
+    const row = async () => settingRow(await text(`/host/events/${eventId}/settings`, HOST));
     expect(await row()).toBe("On");
     expect((await setSwitch(eventId, "comments", false)).status).toBe(303);
     expect(await row()).toBe("Likes only");
@@ -126,13 +126,13 @@ describe("turning likes and comments off for an event", () => {
     const token = "8b".repeat(16);
     const { eventId } = await eventWithReactions(token);
     expect(await text(`/e/${token}/albums`)).toContain("Most liked");
-    const before = await text(`/host/events/${eventId}`, HOST);
+    const before = await text(`/host/events/${eventId}/stats`, HOST);
     expect(before).toContain('id="stat-likes"');
     expect(before).toContain('id="stat-comments"');
     await setSwitch(eventId, "likes", false);
     await setSwitch(eventId, "comments", false);
     expect(await text(`/e/${token}/albums`)).not.toContain("Most liked");
-    const after = await text(`/host/events/${eventId}`, HOST);
+    const after = await text(`/host/events/${eventId}/stats`, HOST);
     expect(after).not.toContain('id="stat-likes"');
     expect(after).not.toContain('id="stat-comments"');
   });

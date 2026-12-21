@@ -147,7 +147,7 @@ describe("host event page parts", () => {
     const event = await makeEvent("free");
     const justMe = await makeEvent("free", { justMe: true });
     const part = faces.hostEventPage!;
-    const render = async (parts: HostEventPageParts[]) => (await renderHostEventPage(new Request(`https://example.com/host/events/${event.id}`), env, event, parts)).text();
+    const render = async (parts: HostEventPageParts[]) => (await renderHostEventPage(new Request(`https://example.com/host/events/${event.id}/settings`), env, event, parts, [], "settings")).text();
 
     expect(String(part.settingBeforeJustMe!(event))).toContain('<span class="value">Off</span>');
     expect(String(part.sheetBeforeJustMe!(event))).toContain(`<form method="post" action="/host/events/${event.id}/faces" class="faces">`);
@@ -244,11 +244,19 @@ describe("host event page parts", () => {
     const cookie = await signIn("host-review-token");
 
     const html = await (await exports.default.fetch(`https://example.com/host/events/${event.id}`, { headers: { cookie } })).text();
-    const order = ['class="card review reported"', 'class="event-header"', 'class="sharecard"', 'class="card review"', 'id="settings-card"', '<dialog id="qr-sheet"', '<dialog id="review-sheet"', '<dialog id="upgrade-sheet"'];
-    const indexes = order.map((text) => html.indexOf(text));
-
-    expect(indexes.every((index) => index > 0)).toBe(true);
-    expect([...indexes].sort((a, b) => a - b)).toEqual(indexes);
+    const settings = await (await exports.default.fetch(`https://example.com/host/events/${event.id}/settings`, { headers: { cookie } })).text();
+    const sheets = ['<dialog id="qr-sheet"', '<dialog id="review-sheet"', '<dialog id="upgrade-sheet"'];
+    const pages: [string, string[]][] = [
+      [html, ['class="card review reported"', 'class="event-header"', 'class="sharecard"', 'class="card review"', ...sheets]],
+      [settings, ['id="settings-card"', ...sheets]],
+    ];
+    for (const [body, order] of pages) {
+      const indexes = order.map((text) => body.indexOf(text));
+      expect(indexes.every((index) => index > 0)).toBe(true);
+      expect([...indexes].sort((a, b) => a - b)).toEqual(indexes);
+    }
+    expect(html).not.toContain('id="settings-card"');
+    expect(settings).not.toContain('class="card review');
   });
 });
 
@@ -276,15 +284,21 @@ describe("the host event page with parts", () => {
     await invite(event.id, "amy@example.com", 1);
     const cookie = await signIn("host-parts-token");
 
-    const html = await (await exports.default.fetch(`https://example.com/host/events/${event.id}`, { headers: { cookie } })).text();
-    const at = (text: string) => html.indexOf(text);
-    const inOrder = (texts: string[]) => texts.map(at).every((index, i, all) => index > 0 && (i === 0 || index > all[i - 1]!));
+    const pageAt = async (path: string) => (await exports.default.fetch(`https://example.com/host/events/${event.id}${path}`, { headers: { cookie } })).text();
+    const share = await pageAt("");
+    const guestPage = await pageAt("/guest-page");
+    const settings = await pageAt("/settings");
+    const inOrder = (html: string, texts: string[]) => texts.map((text) => html.indexOf(text)).every((index, i, all) => index > 0 && (i === 0 || index > all[i - 1]!));
 
-    expect(inOrder(['class="event-header"', 'class="sharecard upgrade-card"', 'id="checklist"'])).toBe(true);
-    expect(inOrder(['data-sheet="welcome-sheet"','data-sheet="challenges-sheet"', 'id="settings-card"'])).toBe(true);
-    expect(inOrder(['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"'])).toBe(true);
-    expect(inOrder(['<dialog id="welcome-sheet"', '<dialog id="challenges-sheet"', '<dialog id="join-sheet"', 'class="invite-add"', "amy@example.com", 'class="protect"', '<dialog id="reveal-sheet"', '<dialog id="approval-sheet"'])).toBe(true);
-    expect(inOrder([messages.hostEventPage!.css!, challenges.hostEventPage!.css!, reveal.hostEventPage!.css!, UPGRADE_CSS])).toBe(true);
+    expect(inOrder(share, ['class="event-header"', 'class="sharecard upgrade-card"', 'id="checklist"'])).toBe(true);
+    expect(inOrder(guestPage, ['data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'])).toBe(true);
+    expect(settings).toContain('id="settings-card"');
+    expect(guestPage).not.toContain('id="settings-card"');
+    for (const row of ['data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"']) expect(settings).not.toContain(row);
+    expect(inOrder(settings, ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"'])).toBe(true);
+    for (const row of ['data-sheet="join-sheet"', 'data-sheet="reveal-sheet"', 'data-sheet="approval-sheet"']) expect(guestPage).not.toContain(row);
+    expect(inOrder(settings, ['<dialog id="welcome-sheet"', '<dialog id="challenges-sheet"', '<dialog id="join-sheet"', 'class="invite-add"', "amy@example.com", 'class="protect"', '<dialog id="reveal-sheet"', '<dialog id="approval-sheet"'])).toBe(true);
+    expect(inOrder(settings, [messages.hostEventPage!.css!, challenges.hostEventPage!.css!, reveal.hostEventPage!.css!, UPGRADE_CSS])).toBe(true);
   });
 
   it("shows the plain guest count in the header when no part sets it, and the plan line when plans does", async () => {

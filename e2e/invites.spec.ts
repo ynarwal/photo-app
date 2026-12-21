@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -32,6 +33,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${eventId}`);
   await host.reload();
 
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Invite-only" }).check();
   await expect(host.getByLabel("Invite a guest")).toBeVisible();
@@ -47,6 +49,7 @@ test("an invite-only event opens only through a guest's personal link", async ({
   await expect(page.getByRole("heading", { name })).toBeVisible();
 
   await host.reload();
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await expect(host.getByText(`guest-${RUN}@example.com`)).toBeVisible();
   await host.getByRole("button", { name: `Remove guest-${RUN}@example.com` }).click();

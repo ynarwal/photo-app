@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -100,6 +101,7 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await expect(share.getByRole("link", { name: "Print kit" })).toBeVisible();
   await expect(host.locator("form.faces")).toHaveCount(0);
   await expect(host.locator("form.approval")).toHaveCount(0);
+  await goToHostPage(host, "Stats");
   await expect(host.locator("#stat-first-upload")).toHaveCount(0);
   await expect(host.locator("#stat-failed-uploads")).toHaveCount(0);
   await expect(host.locator("#stats .tile-label").filter({ hasText: "Visitors" })).toHaveCount(1);
@@ -109,6 +111,7 @@ test("the host page of a Just me event hides print, approval, faces and upload s
   await expect(host.locator(".sharecard #cards")).toBeVisible();
   await expect(host.locator("form.faces")).toHaveCount(1);
   await expect(host.locator("form.approval")).toHaveCount(1);
+  await goToHostPage(host, "Stats");
   await expect(host.locator("#stat-first-upload")).toBeVisible();
   await expect(host.locator("#stat-failed-uploads")).toBeVisible();
   await expect(host.locator("#stats .tile-label").filter({ hasText: "Guests" })).toHaveCount(1);

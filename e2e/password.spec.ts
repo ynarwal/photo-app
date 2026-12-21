@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -30,12 +31,16 @@ test("a guest is blocked by an event password until they enter it", async ({ bro
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
   await host.reload();
 
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Password protect this event" }).check();
   await host.getByLabel("Password", { exact: true }).fill("hunter22");
   await host.getByRole("button", { name: "Save password" }).click();
-  await expect(host.getByText("Guests will also need the password")).toBeVisible();
+  await expect(host.locator("#toast")).toHaveText("Saved");
   await expect(host.getByRole("switch", { name: "Password protect this event" })).toBeChecked();
+  await host.keyboard.press("Escape");
+  await goToHostPage(host, "Share");
+  await expect(host.getByText("Guests will also need the password")).toBeVisible();
 
   await page.goto(path);
   const field = page.getByLabel("Password");

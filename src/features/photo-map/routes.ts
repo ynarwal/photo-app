@@ -5,6 +5,7 @@ import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { isPhotoLocationOn } from "./flag";
 import { savePhotoMap } from "./queries";
+import { backToHostPage } from "../../core/host-pages";
 
 export const routes = new Hono<AppEnv>();
 
@@ -21,5 +22,5 @@ async function setPhotoMap(request: Request, env: Env, event: OwnedEvent): Promi
   if (enabled && !isPhotoLocationOn(env)) return notFound();
   if (enabled && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await savePhotoMap(env, event.id, enabled);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+  return backToHostPage(request, event.id);
 }

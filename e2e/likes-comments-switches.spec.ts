@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -34,6 +35,7 @@ test("a host turns likes and comments off, and guests get a viewer without them"
   ]);
   await expect(page.locator("#grid button.open")).toHaveCount(2);
 
+  await goToHostPage(host, "Settings");
   const row = host.locator('[data-sheet="reactions-sheet"]');
   for (const [name, value] of [["Comments", "Likes only"], ["Likes", "Off"]] as const) {
     await expect(async () => {

@@ -5,6 +5,7 @@ import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import type { Reveal } from "../../core/reveal";
 import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { saveReveal } from "./queries";
+import { backToHostPage } from "../../core/host-pages";
 
 export const routes = new Hono<AppEnv>();
 
@@ -26,5 +27,5 @@ async function setReveal(request: Request, env: Env, event: OwnedEvent): Promise
   if (!reveal) return badRequest("Choose when guests see photos, and pick a date and time if you chose one.");
   if (reveal.mode !== "now" && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await saveReveal(env, event.id, reveal);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+  return backToHostPage(request, event.id);
 }

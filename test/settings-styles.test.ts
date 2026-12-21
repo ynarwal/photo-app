@@ -13,9 +13,9 @@ it("draws each settings group as a Studio panel of rows split by hairlines", () 
   expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row.paid-only { opacity: 0.5; }");
 });
 
-it("keeps a 32px gap above the stats card, beating the host card margin", () => {
+it("starts the stats card and each page's first group right under the page links, beating the group margin", () => {
   expect(HOST_EVENT_CSS).toContain("body.host .card.stats { margin: 0 0 var(--space-md);");
-  expect(HOST_EVENT_CSS).toContain("body.host .settings-group + .card.stats { margin-top: var(--space-xl); }");
+  expect(HOST_EVENT_CSS).toContain("section.event > .settings-group:first-child { margin-top: 0; }");
 });
 
 it("draws the checklist as 48px rows with a 20px round tick that fills with ink when done", () => {

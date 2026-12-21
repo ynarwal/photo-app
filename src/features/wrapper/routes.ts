@@ -5,6 +5,7 @@ import { badRequest } from "../../core/html";
 import { isWrapper } from "../../core/layout";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { saveWrapper } from "./queries";
+import { backToHostPage } from "../../core/host-pages";
 
 export const routes = new Hono<AppEnv>();
 
@@ -17,5 +18,5 @@ async function setWrapper(request: Request, env: Env, event: OwnedEvent): Promis
   const wrapper = form?.get("wrapper");
   if (!isWrapper(wrapper)) return badRequest("Choose one of the colours.");
   await saveWrapper(env, event.id, wrapper);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+  return backToHostPage(request, event.id);
 }

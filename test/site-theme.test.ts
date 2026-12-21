@@ -197,13 +197,13 @@ describe("events without a live theme", () => {
 
 describe("a company event's host page", () => {
   it("hides the colour and logo controls and says the event uses the company's theme", async () => {
-    const page = await (await get(`${MAIN}/host/events/${ids.paid}`, HOST)).text();
+    const page = await (await get(`${MAIN}/host/events/${ids.paid}/guest-page`, HOST)).text();
     expect(page).toContain(`<p class="theme-note">This event uses your company's theme.</p>`);
     for (const control of ['id="wrapper-change"', 'id="wrapper-sheet"', 'id="logo-change"', 'id="logo-sheet"']) expect(page).not.toContain(control);
   });
 
   it("says so on an unpaid company event too, with no paid colour row", async () => {
-    const page = await (await get(`${MAIN}/host/events/${ids.unpaid}`, HOST)).text();
+    const page = await (await get(`${MAIN}/host/events/${ids.unpaid}/guest-page`, HOST)).text();
     expect(page).toContain("This event will use your company's theme once it's paid.");
     expect(page).not.toContain('id="wrapper-change"');
   });
@@ -227,7 +227,7 @@ describe("a company event's host page", () => {
   });
 
   it("keeps the controls on a personal event", async () => {
-    const page = await (await get(`${MAIN}/host/events/${ids.personal}`, HOST)).text();
+    const page = await (await get(`${MAIN}/host/events/${ids.personal}/guest-page`, HOST)).text();
     expect(page).not.toContain('<p class="theme-note">');
     for (const control of ['id="wrapper-change"', 'id="wrapper-sheet"', 'id="logo-change"', 'id="logo-sheet"']) expect(page).toContain(control);
   });

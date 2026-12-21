@@ -10,6 +10,7 @@ import { findInviteOnlyEvent } from "../../core/queries";
 import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
 import { emailPage } from "./views";
+import { backToHostPage } from "../../core/host-pages";
 
 const INVITE_COOKIE_TTL_S = 90 * 24 * 60 * 60;
 const INVITE_EMAIL_MAX = 254;
@@ -38,7 +39,7 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   const inviteOnly = form.get("invite_only") === "1" ? 1 : 0;
   if (inviteOnly === 1 && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await saveInviteOnly(env, event.id, inviteOnly);
-  return redirect(`/host/events/${event.id}`);
+  return backToHostPage(request, event.id);
 }
 
 function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_origin: string | null; site_theme: SiteTheme | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
@@ -67,14 +68,14 @@ async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise
   const inviteToken = await inviteGuest(env, event.id, guestEmail);
   const sent = await sendInviteEmail(env, event, guestEmail, inviteToken);
   if (!sent) return badRequest("We couldn’t send the invitation. Please try again.", 502);
-  return redirect(`/host/events/${event.id}`);
+  return backToHostPage(request, event.id);
 }
 
 async function removeInvite(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const removed = await removeGuest(env, event.id, guestEmail);
-  return removed ? redirect(`/host/events/${event.id}`) : notFound();
+  return removed ? backToHostPage(request, event.id) : notFound();
 }
 
 // Opening a personal link is the only sign-in on an invite-only event.

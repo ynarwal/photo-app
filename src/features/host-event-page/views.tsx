@@ -13,6 +13,7 @@ import { StatsCard, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
 import { HOST_EVENT_CSS } from "./styles";
+import { hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
@@ -24,6 +25,7 @@ function shortLink(link: string): string {
 
 type HostEventProps = {
   event: OwnedEvent;
+  page: HostPage;
   stats: EventStats;
   hasPhotos: boolean;
   lastPhotoAt: number | null;
@@ -145,7 +147,6 @@ function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloa
           </p>
         ) : null}
       </div>
-      <Toast />
     </div>
   );
 }
@@ -195,46 +196,64 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
   );
 }
 
-const SECTIONS = [
-  { id: "share", label: "Share" },
-  { id: "guest-page", label: "Guest page" },
-  { id: "settings", label: "Settings" },
-  { id: "stats", label: "Stats" },
+const PAGE_LINKS: { page: HostPage; label: string }[] = [
+  { page: "share", label: "Share" },
+  { page: "guest-page", label: "Guest page" },
+  { page: "settings", label: "Settings" },
+  { page: "stats", label: "Stats" },
 ];
 
-function SectionNav() {
+function PageNav({ eventId, current }: { eventId: number; current: HostPage }) {
   return (
-    <nav id="section-nav" aria-label="On this page">
+    <nav id="section-nav" aria-label="Event pages">
       <div class="tabs">
-        {SECTIONS.map(({ id, label }) => (
-          <a href={`#${id}`}>{label}</a>
+        {PAGE_LINKS.map(({ page, label }) => (
+          <a href={hostPagePath(eventId, page)} aria-current={page === current ? "page" : undefined}>
+            {label}
+          </a>
         ))}
       </div>
     </nav>
   );
 }
 
-export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSent, url, country, parts, spots, assistants }: HostEventProps) {
+function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country, parts, spots, assistants }: HostEventProps) {
+  if (page === "guest-page") return <GuestPageGroup event={event} parts={parts} spots={spots} />;
+  if (page === "stats") return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
+  if (page === "settings") {
+    return (
+      <>
+        <SettingsGroup event={event} parts={parts} />
+        <DangerGroup />
+      </>
+    );
+  }
+  return (
+    <>
+      {assistants}
+      {spots.map((spot) => spot.cardBeforeHeader)}
+      <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
+      {parts.map((part) => part.cardAfterHeader?.(event, url, country))}
+      <Checklist event={event} hasPhotos={hasPhotos} />
+      <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
+      {spots.map((spot) => spot.cardAfterShare)}
+    </>
+  );
+}
+
+export function HostEventPage(props: HostEventProps) {
+  const { event, page, stats, hasPhotos, lastPhotoAt, url, country, parts, spots } = props;
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
       <AppBar title={event.name} back={BACK_TO_EVENTS} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
-        <SectionNav />
+        <PageNav eventId={event.id} current={page} />
         <section class="event">
-          {assistants}
-          {spots.map((spot) => spot.cardBeforeHeader)}
-          <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
-          {parts.map((part) => part.cardAfterHeader?.(event, url, country))}
-          <Checklist event={event} hasPhotos={hasPhotos} />
-          <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
-          {spots.map((spot) => spot.cardAfterShare)}
-          <GuestPageGroup event={event} parts={parts} spots={spots} />
-          <SettingsGroup event={event} parts={parts} />
-          <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />
-          <DangerGroup />
+          <PageContent {...props} />
           <SettingsSheets event={event} hasPhotos={hasPhotos} parts={parts} spots={spots} />
         </section>
+        <Toast />
       </HostMain>
       <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
         <SheetHeader>
@@ -250,6 +269,8 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
       {spots.map((spot) => spot.sheetAtEnd)}
       {parts.map((part) => part.sheet?.(event, url, country, spots))}
       <script type="module" src={clientScriptUrl("host")} />
+      {page === "share" ? <script type="module" src={clientScriptUrl("host-share")} /> : null}
+      {page === "stats" ? <script type="module" src={clientScriptUrl("host-stats")} /> : null}
     </Layout>
   );
 }

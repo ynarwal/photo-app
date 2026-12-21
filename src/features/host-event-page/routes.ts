@@ -4,6 +4,7 @@ import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { badRequest, requestCountry } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
+import { backToHostPage, parseHostPage, type HostPage } from "../../core/host-pages";
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
 import { downloadLink } from "../expiry";
 import { EVENT_NAME_MAX, isRealDate } from "../host-home";
@@ -29,6 +30,9 @@ const COVER_PAGE_SIZE = 30;
 export const routes = new Hono<AppEnv>();
 
 routes.get("/", ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards));
+routes.get("/:page{guest-page|settings|stats}", ownedEventGate(), (c) =>
+  renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards, parseHostPage(c.req.param("page"))),
+);
 routes.get("/upgrade", signInFromUpgradeLink, ownedEventGate(), (c) => renderHostEventPage(c.req.raw, c.env, c.var.event, c.var.hostEventPageParts, c.var.assistantCards));
 routes.get("/cover-photos", ownedEventGate(), (c) => coverPhotos(c.req.raw, c.env, c.var.event));
 routes.post("/details", ownedEventGate(), (c) => setDetails(c.req.raw, c.env, c.var.event));
@@ -40,9 +44,16 @@ routes.post("/just-me", ownedEventGate(), (c) => setJustMe(c.req.raw, c.env, c.v
 routes.post("/approval", ownedEventGate(), (c) => setApproval(c.req.raw, c.env, c.var.event));
 routes.post("/download-link", ownedEventGate(), (c) => emailDownloadLink(c.env, c.var.event));
 routes.post("/password", ownedEventGate(), (c) => setPassword(c.req.raw, c.env, c.var.event));
-routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.env, c.var.event));
+routes.post("/revoke", ownedEventGate(), (c) => revokeLink(c.req.raw, c.env, c.var.event));
 
-export async function renderHostEventPage(request: Request, env: Env, event: OwnedEvent, parts: HostEventPageParts[], assistantCards: AssistantCards[] = []): Promise<Response> {
+export async function renderHostEventPage(
+  request: Request,
+  env: Env,
+  event: OwnedEvent,
+  parts: HostEventPageParts[],
+  assistantCards: AssistantCards[] = [],
+  page: HostPage = "share",
+): Promise<Response> {
   const loads = parts.flatMap((part) => part.load?.(env, event) ?? []);
   const [{ lastPhotoAt, partResults }, stats] = await Promise.all([loadPageData(env, event, loads.map((load) => load.statement)), eventStats(env, event.id)]);
   const spots = loads.map((load, index) => {
@@ -55,6 +66,7 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
   return renderPage(
     HostEventPage({
       event,
+      page,
       stats,
       hasPhotos: lastPhotoAt !== null,
       lastPhotoAt,
@@ -77,10 +89,6 @@ async function signInFromUpgradeLink(c: Context<AppEnv>, next: Next): Promise<Re
   return Response.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, c.req.url).href, 302);
 }
 
-function backToEvent(event: OwnedEvent): Response {
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
-}
-
 async function readSwitch(request: Request, field: string): Promise<0 | 1 | null> {
   const form = await request.formData().catch(() => null);
   if (!form) return null;
@@ -91,21 +99,21 @@ async function setJustMe(request: Request, env: Env, event: OwnedEvent): Promise
   const isOn = await readSwitch(request, "just_me");
   if (isOn === null) return badRequest("Invalid form.");
   await saveJustMe(env, event.id, isOn);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function setLikes(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const isOn = await readSwitch(request, "likes");
   if (isOn === null) return badRequest("Invalid form.");
   await saveLikesEnabled(env, event.id, isOn);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function setComments(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const isOn = await readSwitch(request, "comments");
   if (isOn === null) return badRequest("Invalid form.");
   await saveCommentsEnabled(env, event.id, isOn);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function setApproval(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -113,7 +121,7 @@ async function setApproval(request: Request, env: Env, event: OwnedEvent): Promi
   if (required === null) return badRequest("Invalid form.");
   if (required === 1 && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await saveApproval(env, event.id, required);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function coverPhotos(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -131,7 +139,7 @@ async function setDetails(request: Request, env: Env, event: OwnedEvent): Promis
   if (name.length > EVENT_NAME_MAX) return badRequest(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
   if (!isRealDate(date)) return badRequest("Please enter a valid event date.");
   await saveDetails(env, event.id, name, date);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function setChecklist(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -142,7 +150,7 @@ async function setChecklist(request: Request, env: Env, event: OwnedEvent): Prom
   const others = event.checklist_done.split(",").filter((key) => key !== "" && key !== item.key);
   const next = form.get("done") === "1" ? [...others, item.key] : others;
   await saveChecklist(env, event.id, next.join(","));
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function setWelcome(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -153,7 +161,7 @@ async function setWelcome(request: Request, env: Env, event: OwnedEvent): Promis
   const signature = String(form.get("signature") ?? "").trim();
   if ([...signature].length > WELCOME_SIGNATURE_MAX) return badRequest(`The signature must be ${WELCOME_SIGNATURE_MAX} characters or fewer.`);
   await saveWelcome(env, event.id, note || null, signature || null, String(form.get("cover") ?? ""));
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function setPassword(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
@@ -161,16 +169,16 @@ async function setPassword(request: Request, env: Env, event: OwnedEvent): Promi
   if (!form) return badRequest("Invalid form.");
   if (form.get("protect") !== "1") {
     await clearPassword(env, event.id);
-    return backToEvent(event);
+    return backToHostPage(request, event.id);
   }
   const password = String(form.get("password") ?? "");
-  if (password.length === 0) return backToEvent(event);
+  if (password.length === 0) return backToHostPage(request, event.id);
   if (!hasPaidFeatures(event.plan)) return paidPlanOnly();
   if (password.length < PASSWORD_MIN) return badRequest(`The password must be at least ${PASSWORD_MIN} characters.`);
   if (password.length > PASSWORD_MAX) return badRequest(`The password must be ${PASSWORD_MAX} characters or fewer.`);
   const salt = randomToken();
   await savePassword(env, event.id, await hashPassword(password, salt), salt);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response> {
@@ -194,7 +202,7 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
 }
 
-async function revokeLink(env: Env, event: OwnedEvent): Promise<Response> {
+async function revokeLink(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   await replaceShareToken(env, event.id, newShareToken());
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }

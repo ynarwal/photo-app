@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -26,6 +27,7 @@ test("a pending photo is hidden from other guests until the host approves it", a
   // Approval comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${path.split("/").pop()}'`);
   await host.reload();
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Approve photos first/ }).click();
   await host.getByRole("switch", { name: "Approve photos before guests see them" }).check();
   await expect(host.getByRole("switch", { name: "Approve photos before guests see them" })).toBeChecked();
@@ -81,11 +83,13 @@ test("the host of a paid event turns the AI photo check on, and it stays on", as
   await host.goto("/host");
   await host.locator("a.row", { hasText: `AI check party ${RUN}` }).click();
   const row = host.getByRole("button", { name: /^Flag inappropriate photos/ });
+  await goToHostPage(host, "Settings");
   await expect(row).toContainText("Off");
   await row.click();
   await host.getByRole("switch", { name: "Flag inappropriate photos" }).check();
   await expect(row).toContainText("On");
   await host.reload();
+  await goToHostPage(host, "Settings");
   await expect(row).toContainText("On");
 });
 
@@ -118,6 +122,7 @@ test("a free event shows approval, password, invite-only and reveal as part of a
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   const path = new URL(await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!)).pathname;
 
+  await goToHostPage(host, "Settings");
   await expect(host.locator("#paid-host-controls")).toContainText("Paid plan");
   for (const row of [/^Who can join/, /^When guests see photos/, /^Approve photos first/]) await expect(host.getByRole("button", { name: row })).toHaveCount(0);
 

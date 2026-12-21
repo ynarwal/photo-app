@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { standInFaceWorker } from "./face-stand-in";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -196,12 +197,15 @@ test("a password protected event's photo and thumbnail URLs need the cookie", as
   // A password comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${anaPath.split("/").pop()}'`);
   await ana.reload();
+  await goToHostPage(ana, "Settings");
   await ana.getByRole("button", { name: /^Who can join/ }).click();
   await ana.getByRole("switch", { name: "Password protect this event" }).check();
   await ana.getByLabel("Password", { exact: true }).fill("hunter22");
   await ana.getByRole("button", { name: "Save password" }).click();
-  await expect(ana.getByText("Guests will also need the password")).toBeVisible();
+  await expect(ana.locator("#toast")).toHaveText("Saved");
   await ana.keyboard.press("Escape");
+  await goToHostPage(ana, "Share");
+  await expect(ana.getByText("Guests will also need the password")).toBeVisible();
 
   for (const url of [thumb, display, original, `${original}?download`, `${anaPath}/photos.zip`]) {
     expect((await request.get(url)).status()).toBe(401);

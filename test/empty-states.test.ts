@@ -91,12 +91,12 @@ describe("empty stats chart", () => {
       .bind(await hash("s-empty-stats"), "empty@example.com", Date.now() + HOUR)
       .run();
     const cookie = "session=s-empty-stats";
-    const empty = await get(`/host/events/${id}`, cookie);
+    const empty = await get(`/host/events/${id}/stats`, cookie);
     expect(empty).toContain("Charts fill in as guests upload.");
     expect(empty).toContain("00:00");
 
     await addPhoto(id, "ep4", "g1");
-    const full = await get(`/host/events/${id}`, cookie);
+    const full = await get(`/host/events/${id}/stats`, cookie);
     expect(full).not.toContain("Charts fill in as guests upload.");
   });
 });

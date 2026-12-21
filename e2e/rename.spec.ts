@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -20,6 +21,7 @@ test("a host renames an event and changes its date", async ({ browser }) => {
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Name and date/ }).click();
   await host.getByRole("textbox", { name: "Event name" }).fill(`Wedding ${RUN}`);
   await host.getByLabel("Date", { exact: true }).fill("2027-02-20");
