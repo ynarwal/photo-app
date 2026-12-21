@@ -37,4 +37,20 @@ The script finds the site by any of the folder's hostnames, so you can change th
 
 A rerun adds the hostnames and members the folder lists and removes the ones it doesn't, so someone who leaves loses access, and renames the site if the name changed. It always saves the theme as a new version, and the newest is live, so going back means rerunning an older copy of the folder. The logo is uploaded to R2 as `sites/<id>/logo-<hash>.png`, named by its contents, because browsers keep a logo for a year by its name. It goes up before the rows are written.
 
-The script only writes rows and files. Pointing the hostname at the Worker in Cloudflare is a separate step that isn't written down here yet.
+## Pointing a hostname at the Worker
+
+The script only writes rows and files. The hostnames reach the Worker through Cloudflare for SaaS on the everyone.camera zone, which you set up by hand. It is included on the Free plan for 100 custom hostnames, then costs $0.10 a month each ([plans](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/plans/)).
+
+Once for the zone:
+
+1. Turn on Cloudflare for SaaS.
+2. Add a proxied record that points nowhere, `customers.everyone.camera AAAA 100::`, and set it as the fallback origin under Custom Hostnames.
+3. Add the Worker route `*/*` on the zone. One route covers every custom hostname ([Worker as origin](https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/start/advanced-settings/worker-as-origin/)).
+
+For each company:
+
+1. Add its hostname, such as `photos.acme.com`, under Custom Hostnames with HTTP validation.
+2. The company adds `photos.acme.com CNAME customers.everyone.camera` at its DNS host. Cloudflare issues the certificate once the CNAME is live. A CAA record that leaves out Cloudflare's certificate authorities blocks it. A bare domain like `acme.com` needs a paid add-on, so use a subdomain.
+3. For the fallback address `acme.everyone.camera`, add one proxied record for it in the zone (`AAAA 100::`). Universal SSL covers one level of subdomain. Don't add a wildcard record: a hostname with no row is served as the main site, so every `anything.everyone.camera` would show the landing page and sign-in.
+
+Two things are not yet checked. One is whether a custom hostname you delete stops reaching the Worker. The other is whether `wrangler deploy` in CI keeps a `*/*` route that was added in the dashboard. Test both before relying on them.
