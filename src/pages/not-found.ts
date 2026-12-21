@@ -5,9 +5,9 @@ export const NOT_FOUND_LABEL = "Link not working";
 
 export const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the host for the current link or QR code.";
 
-// How a company's address shows these pages: its app's name where our wordmark goes, and its theme's CSS. It has no
+// How a company's address shows these pages: its app's name where our wordmark goes, its theme's CSS and its icon links. It has no
 // home page, so the page links nowhere.
-export type CompanyLook = { appName: string; css: string; icon: string | null };
+export type CompanyLook = { appName: string; css: string; icons: string };
 
 const HOME_ACTION = `<a class="home" href="/">Go to the home page</a>`;
 
@@ -20,7 +20,7 @@ export function messagePage(title: string, label: string, explanation: string, a
 <meta charset="utf-8">
 ${VIEWPORT_META}
 <title>${title}</title>
-${iconLinks(company?.icon ?? null)}
+${company ? company.icons : iconLinks(null)}
 <meta name="robots" content="noindex">
 ${stylesheetLink()}
 <style>

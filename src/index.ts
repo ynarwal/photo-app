@@ -42,7 +42,7 @@ import {
   withSecurityHeaders,
 } from "./core/html";
 import { siteAddressFor } from "./core/redirect-domain";
-import { companyFor, companyLook, siteGate } from "./core/site";
+import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { currencyFor } from "./features/plans";
@@ -129,9 +129,7 @@ app.onError(async (error, c) => {
   const route = `${c.req.method} ${pathPattern(new URL(c.req.url).pathname)}`;
   const message = error instanceof Error ? error.message : "unknown error";
   console.error(`500 ${route}: ${message}`);
-  // When the database is down too, the company can't be found and the page is ours, as on a hostname with no row.
-  const company = await companyFor(c.req.raw, c.env).catch(() => null);
-  return new Response(errorPage(company ? companyLook(company) : null), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
+  return new Response(errorPage(await errorLook(c.req.raw, c.env)), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
 
