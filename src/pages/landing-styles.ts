@@ -18,6 +18,7 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing main > * { margin-block: var(--section-gap); }
 .landing main section { padding-inline: var(--pad); }
 .landing main h2 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }
+.landing .pricing-page h1 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }
 .landing .lede { max-width: 60ch; margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .landing section.fade { opacity: 0; }
 .landing section.fade :is(h2, .stage, .tray, .questions) { opacity: 0; transform: translateY(16px); }
@@ -63,11 +64,16 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing .price-list .price { color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
 .landing .price-pack { margin-top: var(--space-lg); padding: 0 20px; }
 .landing .price-pack + .price-pack { margin-top: var(--space-sm); }
-.landing .price-pack h3 { margin: 0 0 var(--space-xs); color: var(--fg); font: 600 17px/1.3 var(--font); text-wrap: balance; }
+.landing .price-pack :is(h2, h3) { max-width: none; margin: 0 0 var(--space-xs); color: var(--fg); font: 600 17px/1.3 var(--font); text-wrap: balance; }
 .landing .price-pack p { max-width: 40rem; margin: 0; color: var(--muted); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
-.landing .price-pack a { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.landing .price-pack a:hover { text-decoration-color: currentColor; }
-.landing .price-pack a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.landing :is(.price-pack a, .price-all) { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.landing :is(.price-pack a, .price-all):hover { text-decoration-color: currentColor; }
+.landing :is(.price-pack a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.landing a.price-all { margin: 0 20px; color: var(--muted); }
+.landing main > .pricing-page { margin-top: var(--space-lg); }
+.landing .price-column { max-width: 40rem; margin-top: 48px; }
+.landing .price-pack p + p { margin-top: var(--space-sm); }
+.landing .price-column .price-pack { margin-top: var(--space-lg); }
 .landing .questions { margin-top: 40px; }
 .landing .faq details + details { border-top: 1px solid var(--hairline); }
 .landing .price-more > summary,
@@ -89,12 +95,11 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing :is(.closing, .sticky-bar) a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (max-width: 599px) { .landing .closing .ctas { flex-direction: column; } }
 body.landing > footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--surface-2); }
-body.landing > footer .wordmark { margin-right: auto; }
+body.landing > footer .wordmark { flex-basis: 100%; }
 body.landing > footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 600 15px/1 var(--font); text-decoration: none; }
 @media (hover: hover) { body.landing > footer a:hover { color: var(--fg); } }
 body.landing > footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: var(--radius-button); }
 body.landing > footer small { flex-basis: 100%; color: var(--faint); font: 400 13px/1.5 var(--font); }
-@media (max-width: 599px) { body.landing > footer .wordmark { flex-basis: 100%; } }
 .sticky-bar { display: none; }
 @media (max-width: 37.4375rem) {
   .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: var(--space-sm); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }

@@ -7,7 +7,7 @@ export { demoPath, sampleEvent } from "./views";
 export { AT_REST, FORMATIONS, photoFor, routeLine, SWAGS } from "./formations";
 export type { Place } from "./formations";
 export { STATUE_SYMBOL, statue } from "./sample-photos";
-export { dealPhotos, dealToScreen, isInSample, photoAt, photoToCheck } from "./landing-sample";
+export { KIND_PATHS, dealPhotos, dealToScreen, isInSample, photoAt, photoToCheck } from "./landing-sample";
 export type { LandingSample, LandingSamples } from "./landing-sample";
 
 export const demo: Feature = {

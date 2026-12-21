@@ -23,6 +23,7 @@ function all<T extends HTMLElement>(selector: string): NodeListOf<T> {
 }
 
 function dressPage(sample: LandingSample): void {
+  for (const lead of all(".hero .lead")) lead.textContent = sample.lead;
   for (const words of all("[data-say]")) words.textContent = sample.words[words.dataset.say ?? ""] ?? "";
   for (const photo of all<HTMLImageElement>("img[data-photo]")) photo.src = photoAt(sample, photo.dataset.photo ?? "");
   for (const tile of all("[data-place]")) tile.hidden = !isInSample(sample, Number(tile.dataset.place));

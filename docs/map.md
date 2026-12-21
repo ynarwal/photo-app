@@ -80,9 +80,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_spell.ts`: places the photos so that they spell what the visitor typed.
 - `src/features/demo/formations.ts`: the shape the landing page's photos make for each kind of event, and how each shape moves.
 - `src/features/demo/client/_hero-demo.ts`: how a photo slides to its place on the landing page's table, the order of the tour, and what screen readers are told.
-- `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, and the address that keeps it.
+- `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, the address that keeps it, and whether the page is one kind's own.
 - `src/features/demo/client/dom/landing-kind.ts`: the kind of event chosen on the landing page: read it, change it, or run something when it changes.
-- `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, and which of its photos are left to send and which go on the big screen.
+- `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, the address of its own page, and which of its photos are left to send and which go on the big screen.
 - `src/features/demo/client/access-demo.ts`: tells screen readers what each phone shows in the landing page's demo of who gets in.
 - `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
 - `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
@@ -321,7 +321,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 ## src/pages/
 
-- `src/pages/landing.ts`: the landing page.
+- `src/pages/landing.ts`: the landing page, at `/` and at each kind of event's own page such as `/weddings`.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the table of photos.
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
@@ -331,6 +331,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
 - `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door and the full price list.
 - `src/pages/landing-copy.ts`: the landing page's words.
+- `src/pages/pricing.ts`: the `/pricing` page: every price in the visitor's currency, what's included, packs, gifts and the pricing questions.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.
 - `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
 - `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.

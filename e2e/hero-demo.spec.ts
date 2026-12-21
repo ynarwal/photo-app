@@ -88,7 +88,7 @@ test.describe("with motion", () => {
     await expect(page.getByRole("button", { name: "Pause" })).toBeHidden();
     await expect(page.getByRole("button", { name: "Add a photo to the gap" })).toBeVisible();
     await expect(page.locator(".snap.open")).toHaveCount(0);
-    await expect(page).toHaveURL(/\?for=race$/);
+    await expect(page).toHaveURL(/\/races$/);
     await expect(page.locator(".hero-try").getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", "/demo?kind=race");
     await page.clock.runFor(60_000);
     await expect(title).toHaveText("Harbour 10K");
@@ -279,12 +279,12 @@ test.describe("without JavaScript", () => {
 });
 
 const KINDS = [
-  { kind: "birthday", label: "Birthday", name: "Sam turns 30", says: "One candle to go. Drop yours in.", count: "023", band: "#6d2f7a" },
-  { kind: "race", label: "Race", name: "Harbour 10K", says: "One short at the finish line. Drop yours in.", count: "023", band: "#c2335f" },
-  { kind: "conference", label: "Conference", name: "Spring conference", says: "One seat left, front row. Drop yours in.", count: "023", band: "#2b2f38" },
-  { kind: "trip", label: "Trip", name: "Lisbon trip", says: "The last stop is yours. Drop yours in.", count: "020", band: "#b4532a" },
-  { kind: "work", label: "Work", name: "Office party", says: "The mirror ball is one short. Drop yours in.", count: "032", band: "#1f6b4a" },
-  { kind: "street", label: "Street party", name: "Mill Lane street party", says: "One flag short. Drop yours in.", count: "023", band: "#1f4fd8" },
+  { kind: "birthday", path: "/birthdays", label: "Birthday", name: "Sam turns 30", says: "One candle to go. Drop yours in.", count: "023", band: "#6d2f7a" },
+  { kind: "race", path: "/races", label: "Race", name: "Harbour 10K", says: "One short at the finish line. Drop yours in.", count: "023", band: "#c2335f" },
+  { kind: "conference", path: "/conferences", label: "Conference", name: "Spring conference", says: "One seat left, front row. Drop yours in.", count: "023", band: "#2b2f38" },
+  { kind: "trip", path: "/trips", label: "Trip", name: "Lisbon trip", says: "The last stop is yours. Drop yours in.", count: "020", band: "#b4532a" },
+  { kind: "work", path: "/work-events", label: "Work", name: "Office party", says: "The mirror ball is one short. Drop yours in.", count: "032", band: "#1f6b4a" },
+  { kind: "street", path: "/street-parties", label: "Street party", name: "Mill Lane street party", says: "One flag short. Drop yours in.", count: "023", band: "#1f4fd8" },
 ];
 
 async function expectKind(page: Page, { kind, label, name, says, count, band }: (typeof KINDS)[number]) {
@@ -312,7 +312,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       for (const choice of KINDS) {
         await page.getByRole("radio", { name: choice.label }).tap();
         await expectKind(page, choice);
-        await expect(page).toHaveURL(new RegExp(`\\?for=${choice.kind}$`));
+        await expect(page).toHaveURL(new RegExp(`${choice.path}$`));
       }
       await page.getByRole("radio", { name: "Wedding" }).tap();
       await expect(page.locator(".table-name")).toHaveText("Maya & Theo’s wedding");

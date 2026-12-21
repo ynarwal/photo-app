@@ -1,7 +1,7 @@
-import type { SampleKind } from "../features/demo";
+import { KIND_PATHS, SAMPLE_KINDS, type SampleKind } from "../features/demo";
 import type { Currency } from "../features/plans";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
-import { CLOSING_TITLE, FAQ_TITLE, questions } from "./landing-copy";
+import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
@@ -14,8 +14,17 @@ import { stylesheetLink } from "./stylesheet";
 import { bigScreenSection } from "./landing-big-screen";
 import { tableTentSection } from "./landing-table-tent";
 
+const LANDING_TITLE = "everyone.camera: one link for everyone’s photos";
 const LANDING_DESCRIPTION = "Photo sharing for weddings, trips and parties, free for small events. No cap on photos, and no app to install. Guests scan a QR code and add photos.";
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
+
+export type LandingShown = "home" | SampleKind;
+
+function headFor(shown: LandingShown): { path: string; title: string; description: string; preview: string; lead: string } {
+  if (shown === "home") return { path: "/", title: LANDING_TITLE, description: LANDING_DESCRIPTION, preview: LANDING_SUBHEAD, lead: HERO_LEAD };
+  const { title, description, lead } = KIND_PAGES[shown];
+  return { path: KIND_PATHS[shown], title, description, preview: description, lead };
+}
 
 // Without JavaScript or with reduced motion, nothing is hidden.
 const FADE_SCRIPT = `<script>${trusted(`
@@ -54,7 +63,14 @@ observer.observe(document.querySelector(".tent-create"));
 })();
 `)}</script>`;
 
-export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: SampleKind = "wedding", currency: Currency = "usd"): string {
+export function siteFooter(demoHref: string): string {
+  const kinds = SAMPLE_KINDS.map((kind) => `<a href="${KIND_PATHS[kind]}">${KIND_PAGES[kind].link}</a>`).join("");
+  return `<footer>${wordmark()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${PRICING_GIFT_LINK}</a><a href="${demoHref}">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>`;
+}
+
+export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: LandingShown = "home", currency: Currency = "usd"): string {
+  const kind = shown === "home" ? "wedding" : shown;
+  const head = headFor(shown);
   const bandLabel = isHost ? "Your events" : "Sign in";
   const bandHref = isHost ? "/host" : "/login";
   const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
@@ -66,15 +82,15 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: Sample
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>everyone.camera: one link for everyone’s photos</title>
-<meta name="description" content="${LANDING_DESCRIPTION}">
-<link rel="canonical" href="${escapeHtml(origin)}/">
-${previewTags("everyone.camera: one link for everyone’s photos", LANDING_SUBHEAD)}
+<title>${head.title}</title>
+<meta name="description" content="${head.description}">
+<link rel="canonical" href="${escapeHtml(origin)}${head.path}">
+${previewTags(head.title, head.preview)}
 ${stylesheetLink()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing" data-kind="${kind}">
-${heroSection(sample, bandHref, ctaHref, ctaLabel, bandLabel)}
+${heroSection(sample, head.lead, bandHref, ctaHref, ctaLabel, bandLabel)}
 <main>
 ${howSection(sample)}
 ${bigScreenSection(sample)}
@@ -97,7 +113,7 @@ ${pricingSection(isHost, sample, currency)}
 </section>
 </main>
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
-<footer>${wordmark()}<a href="${sample.demo}">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>
+${siteFooter(sample.demo)}
 ${heroScripts()}
 ${NEARBY_SCRIPTS}
 ${FADE_SCRIPT}

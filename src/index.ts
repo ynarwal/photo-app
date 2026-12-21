@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { landingPage } from "./pages/landing";
+import { landingPage, type LandingShown } from "./pages/landing";
+import { pricingPage } from "./pages/pricing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
 import { ICON_SVG } from "./app-icon";
@@ -42,7 +43,7 @@ import {
 } from "./core/html";
 import { siteAddressFor } from "./core/redirect-domain";
 import { passwordForm, refusedOrNotFound } from "./core/access";
-import { parseSampleKind } from "./features/demo";
+import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { currencyFor } from "./features/plans";
 import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
@@ -51,7 +52,7 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
@@ -65,13 +66,7 @@ export function servedStylesheet(): { url: string; css: string } {
   return { url: STYLESHEET_URL, css: STYLESHEET_CSS };
 }
 
-const ROBOTS_TXT = `User-agent: *
-Allow: /$
-Allow: /demo$
-Allow: /privacy$
-Allow: /terms$
-Disallow: /
-`;
+const ROBOTS_TXT = `User-agent: *\n${PUBLIC_PATHS.map((path) => `Allow: ${path}$\n`).join("")}Disallow: /\n`;
 
 const CLIENT_SCRIPT_ROUTE = "/assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}";
 const STYLESHEET_ROUTE = "/assets/:file{styles\\.[0-9a-f]+\\.css}";
@@ -172,9 +167,22 @@ app.get("/sitemap.xml", (c) => {
 });
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
+async function landingResponse(request: Request, env: Env, shown: LandingShown): Promise<Response> {
+  const isHost = (await sessionEmail(request, env)) !== null;
+  return html(landingPage(isHost, new URL(request.url).origin, shown, currencyFor(requestCountry(request))));
+}
 app.all("/", async (c) => {
+  const kind = SAMPLE_KINDS.find((name) => name === c.req.query("for"));
+  if (!kind) return landingResponse(c.req.raw, c.env, "home");
+  const url = new URL(c.req.url);
+  url.searchParams.delete("for");
+  url.pathname = KIND_PATHS[kind];
+  return c.redirect(url.href, 301);
+});
+for (const kind of SAMPLE_KINDS) app.get(KIND_PATHS[kind], (c) => landingResponse(c.req.raw, c.env, kind));
+app.get("/pricing", async (c) => {
   const isHost = (await sessionEmail(c.req.raw, c.env)) !== null;
-  return html(landingPage(isHost, new URL(c.req.url).origin, parseSampleKind(c.req.query("for")), currencyFor(requestCountry(c.req.raw))));
+  return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
 });
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);

@@ -1,8 +1,54 @@
+import type { SampleKind } from "../features/demo";
 import { priceList, type Currency } from "../features/plans";
 
 export const HERO_TITLE = "Everyone’s photos.\nOne link.";
 
 export const HERO_LEAD = "Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.";
+
+export const KIND_PAGES: Record<SampleKind, { link: string; title: string; description: string; lead: string }> = {
+  wedding: {
+    link: "Weddings",
+    title: "Wedding photo sharing with a QR code: everyone.camera",
+    description: "One link for every guest’s wedding photos. Guests scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Guests scan the QR code on the table and add their photos. Nothing to install, and small events are free.",
+  },
+  birthday: {
+    link: "Birthdays",
+    title: "Birthday party photo sharing with a QR code: everyone.camera",
+    description: "One link for everyone’s birthday party photos. Friends scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Friends scan a QR code and add their party photos. Nothing to install, and small parties are free.",
+  },
+  race: {
+    link: "Races",
+    title: "Race day photo sharing with a QR code: everyone.camera",
+    description: "One link for everyone’s race day photos. Runners and supporters scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Runners and supporters scan a QR code and add their photos. Nothing to install, and small events are free.",
+  },
+  conference: {
+    link: "Conferences",
+    title: "Conference photo sharing with a QR code: everyone.camera",
+    description: "One link for every attendee’s conference photos. Attendees scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Attendees scan the QR code on their table and add their photos. No app, no account, and small events are free.",
+  },
+  trip: {
+    link: "Trips",
+    title: "Group trip photo sharing in one link: everyone.camera",
+    description: "One link for the whole group’s trip photos, full size. Everyone adds photos from their own phone, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Everyone on the trip adds their photos to one link, full size. Nothing to install, and small groups are free.",
+  },
+  work: {
+    link: "Work events",
+    title: "Work event photo sharing with a QR code: everyone.camera",
+    description: "One link for everyone’s photos from the office party. Colleagues scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Colleagues scan a QR code and add their photos. Nothing to install, and small events are free.",
+  },
+  street: {
+    link: "Street parties",
+    title: "Street party photo sharing with a QR code: everyone.camera",
+    description: "One link for the whole street’s party photos. Neighbours scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
+    lead: "Neighbours scan the QR code on the welcome sign and add their photos. Nothing to install, and small events are free.",
+  },
+};
 
 export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 
@@ -16,6 +62,8 @@ export const PRICING_GIFT_TITLE = "Paying for someone else’s event?";
 
 export const PRICING_GIFT_LINK = "Give an event";
 
+export const PRICING_PAGE_GIFT_TEXT = "Pick how many guests, type their email and a short note, and pay, with no sign-in. They get it by email, and it never expires.";
+
 export const PRICING_MORE = "What’s included";
 
 export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls (approval, an AI check for inappropriate photos, a password or invite-only, and the surprise reveal), and is kept for a year.";
@@ -23,6 +71,17 @@ export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comm
 export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you move up.";
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
+
+export const PRICING_ALL_LINK = "See full pricing";
+
+export const PRICING_PAGE_TITLE = "Pricing: everyone.camera";
+
+export function pricingDescription(currency: Currency): string {
+  const [freeTier, cheapestTier] = priceList(currency);
+  return `Events of up to ${freeTier?.guests} guests are free. Bigger ones pay once, from ${cheapestTier?.label}, by how many guests add photos. No subscription, and guests never pay or install anything.`;
+}
+
+export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", "Is there a limit on uploads?"];
 
 export const STEP_TEXTS = [
   "Guests scan the QR code and type their name once.",
