@@ -60,6 +60,7 @@ body.host .sharecard > .section-label, body.host .card > .section-label { margin
 .event-row a.pill:active, .event-row .extend-soon:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
 body.host .event-row a.pill { color: var(--fg); }
 .appbar .counter { grid-row: 3; grid-column: 1; margin-right: 6px; color: var(--muted); font: 500 13px/1.45 var(--mono); font-variant-numeric: tabular-nums; }
+.appbar .counter .count-word { margin-left: var(--space-sm); }
 .appbar .dateline { grid-row: 3; grid-column: 2 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 .appbar .last-photo { grid-row: 4; grid-column: 1 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 .sharecard .group { margin: 0; border: 0; border-radius: 0; background: transparent; }

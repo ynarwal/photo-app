@@ -140,6 +140,8 @@ describe("host event header", () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(body).toContain('aria-label="0 photos">000<');
+    expect(body).toContain('aria-label="0 photos">000<span class="count-word" aria-hidden="true">photos</span></span>');
+    expect(body).toContain(".appbar .counter .count-word { margin-left: var(--space-sm); }");
     const qrAt = body.indexOf('<div class="qr">');
     expect(qrAt).toBeGreaterThan(body.indexOf('id="qr-sheet"'));
     expect(qrAt).toBe(body.lastIndexOf('<div class="qr">'));
