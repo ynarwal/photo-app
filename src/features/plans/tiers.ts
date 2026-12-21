@@ -15,35 +15,69 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
 };
 
 type PaidPlan = Exclude<Plan, "before_pricing" | "free">;
-export type Tier = { plan: PaidPlan; guests: number; cents: number };
+export type Currency = "usd" | "gbp" | "eur" | "aud";
+// Amounts in each currency's smallest unit, such as cents or pence, as Stripe takes them.
+export type Prices = Record<Currency, number>;
+export type Tier = { plan: PaidPlan; guests: number; prices: Prices };
 
-const PACK_TIER: Tier = { plan: "guests_250", guests: 250, cents: 4499 };
+const PACK_TIER: Tier = { plan: "guests_250", guests: 250, prices: { usd: 4499, gbp: 3499, eur: 3899, aud: 6999 } };
 
 export const PAID_TIERS: Tier[] = [
-  { plan: "guests_25", guests: 25, cents: 249 },
-  { plan: "guests_50", guests: 50, cents: 749 },
-  { plan: "guests_100", guests: 100, cents: 1749 },
+  { plan: "guests_25", guests: 25, prices: { usd: 249, gbp: 199, eur: 229, aud: 399 } },
+  { plan: "guests_50", guests: 50, prices: { usd: 749, gbp: 599, eur: 649, aud: 1149 } },
+  { plan: "guests_100", guests: 100, prices: { usd: 1749, gbp: 1399, eur: 1499, aud: 2699 } },
   PACK_TIER,
-  { plan: "guests_500", guests: 500, cents: 6999 },
+  { plan: "guests_500", guests: 500, prices: { usd: 6999, gbp: 5499, eur: 5999, aud: 10799 } },
 ];
+
+export const CURRENCIES: Currency[] = ["usd", "gbp", "eur", "aud"];
+
+const SYMBOLS: Record<Currency, string> = { usd: "$", gbp: "£", eur: "€", aud: "A$" };
+
+// Eurozone members, then the places that use the euro without being members.
+const EURO_COUNTRIES = [
+  "AT", "BE", "BG", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK",
+  "AD", "MC", "SM", "VA", "ME", "XK",
+];
+
+export function currencyFor(country: string | undefined): Currency {
+  if (country === "GB") return "gbp";
+  if (country === "AU") return "aud";
+  if (country && EURO_COUNTRIES.includes(country)) return "eur";
+  return "usd";
+}
+
+export function price(amount: number, currency: Currency): string {
+  return `${SYMBOLS[currency]}${(amount / 100).toFixed(2)}`;
+}
+
+function eachCurrency(amount: (currency: Currency) => number): Prices {
+  return { usd: amount("usd"), gbp: amount("gbp"), eur: amount("eur"), aud: amount("aud") };
+}
 
 // Events paid for in advance, each upgraded to the pack's tier when the host uses it.
 const PACK_EVENTS = 5;
-const PACK_CENTS = 17900;
-export const PACK = { events: PACK_EVENTS, tier: PACK_TIER, cents: PACK_CENTS, savedCents: PACK_EVENTS * PACK_TIER.cents - PACK_CENTS };
+const PACK_PRICES: Prices = { usd: 17900, gbp: 13900, eur: 15500, aud: 27500 };
+export const PACK = {
+  events: PACK_EVENTS,
+  tier: PACK_TIER,
+  prices: PACK_PRICES,
+  saved: eachCurrency((currency) => PACK_EVENTS * PACK_TIER.prices[currency] - PACK_PRICES[currency]),
+};
+
+// The pack's price is whole, so it's written without pence: "$179".
+export function packPrice(currency: Currency): string {
+  return `${SYMBOLS[currency]}${PACK.prices[currency] / 100}`;
+}
 
 // The pack in words, for the landing page, so it can't disagree with what Checkout charges.
-export const PACK_OFFER = `${PACK.events} events for up to ${PACK.tier.guests} guests each cost $${PACK.cents / 100}, paid once. You save ${price(PACK.savedCents)}.`;
+export const PACK_OFFER = `${PACK.events} events for up to ${PACK.tier.guests} guests each cost ${packPrice("usd")}, paid once. You save ${price(PACK.saved.usd, "usd")}.`;
 
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
 export const PRICE_LIST: { guests: number; label: string }[] = [
   { guests: FREE_LIMIT, label: "Free" },
-  ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.cents) })),
+  ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices.usd, "usd") })),
 ];
-
-export function price(cents: number): string {
-  return `$${(cents / 100).toFixed(2)}`;
-}
 
 export type UnusedCredits = { tier: Tier; packs: number; gifts: number };
 export type UnusedGift = { fromName: string; tier: Tier };
@@ -52,16 +86,16 @@ export function paidTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
 }
 
-type Offer = Tier & { due: number };
+type Offer = Tier & { due: Prices };
 
 // The tiers above the event's plan, each priced at the difference from what the host already paid.
 // Events made before pricing keep everything free, so they get no offers.
 export function upgradeOffers(plan: Plan): Offer[] {
   if (plan === "before_pricing") return [];
   const current = PAID_TIERS.find((tier) => tier.plan === plan);
-  const paidCents = current?.cents ?? 0;
   const currentGuests = current?.guests ?? 0;
-  return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: tier.cents - paidCents }));
+  const due = (tier: Tier) => eachCurrency((currency) => tier.prices[currency] - (current?.prices[currency] ?? 0));
+  return PAID_TIERS.filter((tier) => tier.guests > currentGuests).map((tier) => ({ ...tier, due: due(tier) }));
 }
 
 export type CheckoutReturn = { kind: "confirming" } | { kind: "upgraded" | "prepaid" | "gift"; guests: number };
