@@ -27,7 +27,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
-- `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, and shared formatting.
+- `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.

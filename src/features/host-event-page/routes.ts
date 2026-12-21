@@ -1,7 +1,7 @@
 import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, AssistantCards, HostEventPageParts } from "../../core/feature";
 import { sendEmail } from "../../core/email";
-import { badRequest } from "../../core/html";
+import { badRequest, requestCountry } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { PASSWORD_MAX, PASSWORD_MIN, hasPaidFeatures, hashPassword, newShareToken, paidPlanOnly, randomToken } from "../../core/event";
@@ -51,7 +51,7 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
     return load.render(result);
   });
   const url = new URL(request.url);
-  // Parts read the URL themselves, as plans does for the upgrade link and the return from Checkout.
+  // Parts read the URL and country themselves, as plans does for the upgrade link, the return from Checkout and the currency.
   return renderPage(
     HostEventPage({
       event,
@@ -60,6 +60,7 @@ export async function renderHostEventPage(request: Request, env: Env, event: Own
       lastPhotoAt,
       downloadSent: url.searchParams.get("download") === "sent",
       url,
+      country: requestCountry(request),
       parts,
       spots,
       assistants: assistantCards.map((card) => card.forEvent(env, event)),

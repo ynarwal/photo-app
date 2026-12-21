@@ -1,7 +1,7 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
 import { SAMPLES, type LandingSample } from "../features/demo";
-import { PACK_OFFER, PRICE_LIST } from "../features/plans";
+import { packOffer, priceList, type Currency } from "../features/plans";
 import { PRICING_FEATURES, PRICING_GIFT_LINK, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
 import { demoHeading, samplePhoto, say } from "./landing-demo";
 
@@ -31,9 +31,10 @@ function doorway(sample: LandingSample): string {
   return `<ol class="doorway" aria-hidden="true">${guests.join("")}<li class="held" data-guest="${held}">${photo(held - 1)}<span class="held-tag">Held</span></li><li class="held" data-guest="${held + 1}"><b class="more-held">+1</b><span class="held-tag">Held</span></li></ol>`;
 }
 
-export function pricingSection(sample: LandingSample): string {
-  const stops = guestStops(PRICE_LIST.map((tier) => tier.guests));
-  const prices = PRICE_LIST.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
+export function pricingSection(sample: LandingSample, currency: Currency): string {
+  const tiers = priceList(currency);
+  const stops = guestStops(tiers.map((tier) => tier.guests));
+  const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
   const faces = [0, 1, 2].map((i) => say(sample, `looker-${i}`, "i")).join("");
   return `<section class="pricing" aria-labelledby="pricing-title" data-nearby-script="${clientScriptUrl("price-demo")}">
 ${demoHeading({ name: "pricing", title: PRICING_TITLE, lede: PRICING_TEXT })}
@@ -42,7 +43,7 @@ ${demoHeading({ name: "pricing", title: PRICING_TITLE, lede: PRICING_TEXT })}
 <div data-needs-script hidden>
 <label class="slider-label" for="price-guests">Drag to your number of guests</label>
 <input type="range" id="price-guests" class="slider" min="0" max="${stops.length - 1}" value="${stops.indexOf(START_GUESTS)}" aria-valuetext="${START_GUESTS} guests, free" data-stops="${stops.join(",")}" autocomplete="off">
-<p class="price-now" aria-hidden="true"><span><b class="now-guests">${START_GUESTS}</b>guests add photos</span><span><b class="now-price">${PRICE_LIST[0]?.label}</b><span class="now-terms">${FREE_TERMS}</span></span></p>
+<p class="price-now" aria-hidden="true"><span><b class="now-guests">${START_GUESTS}</b>guests add photos</span><span><b class="now-price">${tiers[0]?.label}</b><span class="now-terms">${FREE_TERMS}</span></span></p>
 </div>
 ${doorway(sample)}
 <p class="door-says" data-needs-script hidden>Everyone sees every photo. Room for 2 more guests for free.</p>
@@ -51,7 +52,7 @@ ${doorway(sample)}
 </div>
 <div>
 <ul class="price-list">${prices}</ul>
-<div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><p>${PACK_OFFER}</p><a href="/host/packs">${PRICING_PACK_LINK}</a></div>
+<div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><p>${packOffer(currency)}</p><a href="/host/packs">${PRICING_PACK_LINK}</a></div>
 <div class="price-pack"><a href="/gift">${PRICING_GIFT_LINK}</a></div>
 <details class="price-more"><summary>${PRICING_MORE}</summary><p class="price-features">${PRICING_FEATURES}</p><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></details>
 </div>

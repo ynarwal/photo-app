@@ -1,13 +1,13 @@
 import { Hono } from "hono";
 import { HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
-import { badRequest, notFound } from "../../core/html";
+import { badRequest, notFound, requestCountry } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { isWrapper } from "../../core/layout";
 import { logoResponse, parseLogoUpload } from "../logo";
 import { addGift, addPackCredits, releaseGiftEmail, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
 import { isSignedByStripe, openCheckout, parsePurchase, type GiftPurchase, type Payment } from "./stripe";
-import { PACK, paidTier, price, upgradeOffers } from "./tiers";
+import { currencyFor, PACK, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
 import { EMPTY_GIFT, giftPage } from "./gift-page";
 import { packsPage } from "./views";
 import type { Plan } from "../../core/event";
@@ -25,7 +25,7 @@ routes.post(`${PACKS_PATH}/logo`, (c) => withPack(c.req.raw, c.env, (email) => u
 routes.post(`${PACKS_PATH}/logo/remove`, (c) => withPack(c.req.raw, c.env, (email) => dropBrandLogo(c.env, email)));
 routes.get(`${PACKS_PATH}/logo/:logo{[0-9a-f]{32}}`, (c) => withPack(c.req.raw, c.env, (email) => brandLogoFile(c.env, email, c.req.param("logo"))));
 routes.post(`${PACKS_PATH}/colour`, (c) => withPack(c.req.raw, c.env, (email) => setBrandColour(c.req.raw, c.env, email)));
-routes.get(GIFT_PATH, (c) => giftPage(c.req.query("sent") === undefined ? EMPTY_GIFT : { kind: "sent" }));
+routes.get(GIFT_PATH, (c) => giftPage(c.req.query("sent") === undefined ? EMPTY_GIFT : { kind: "sent" }, currencyFor(requestCountry(c.req.raw))));
 routes.post(GIFT_PATH, (c) => startGiftCheckout(c.req.raw, c.env));
 routes.post("/stripe/webhook", (c) => stripeWebhook(c.req.raw, c.env));
 
@@ -37,6 +37,17 @@ async function formField(request: Request, name: string): Promise<unknown> {
   return (await readForm(request))?.get(name);
 }
 
+// A page from before local prices posts no currency, so it gets the one for the visitor's country.
+function checkoutCurrency(form: FormData | null, request: Request): Currency | null {
+  const posted = form?.get("currency") ?? null;
+  if (posted === null) return currencyFor(requestCountry(request));
+  return parseCurrency(posted);
+}
+
+function unknownCurrency(): Response {
+  return badRequest("We can’t take payment in that currency. Please reload the page and try again.");
+}
+
 function toCheckout(checkoutUrl: string | null): Response {
   if (!checkoutUrl) return badRequest("We couldn’t open the payment page. Please try again.", 502);
   return new Response(null, { status: 303, headers: { location: checkoutUrl } });
@@ -44,13 +55,16 @@ function toCheckout(checkoutUrl: string | null): Response {
 
 // The plan changes later, when Stripe's signed webhook confirms payment.
 async function startCheckout(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
-  const picked = await formField(request, "tier");
-  const tier = upgradeOffers(event.plan).find((offer) => offer.plan === picked);
+  const form = await readForm(request);
+  const tier = upgradeOffers(event.plan).find((offer) => offer.plan === form?.get("tier"));
   if (!tier) return badRequest("Please pick a guest tier above this event’s plan.");
+  const currency = checkoutCurrency(form, request);
+  if (!currency) return unknownCurrency();
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const checkoutUrl = await openCheckout(env, {
     email: event.host_email,
-    cents: tier.due.usd,
+    cents: tier.due[currency],
+    currency,
     name: `Photo event for up to ${tier.guests} guests`,
     successUrl: `${eventUrl}?checkout=done&tier=${tier.plan}`,
     cancelUrl: eventUrl,
@@ -81,7 +95,7 @@ async function showPacks(request: Request, env: Env): Promise<Response> {
   if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent(PACKS_PATH)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
   const [credits, brand] = await Promise.all([findPackCredits(env, email, boughtSession), findBrand(env, email)]);
-  return packsPage({ email, credits, brand, isReturning: boughtSession !== null });
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, brand, isReturning: boughtSession !== null });
 }
 
 // Only a host who has bought a pack can save a logo and colour.
@@ -126,10 +140,13 @@ async function setBrandColour(request: Request, env: Env, email: string): Promis
 async function buyPack(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const currency = checkoutCurrency(await readForm(request), request);
+  if (!currency) return unknownCurrency();
   const packsUrl = `${new URL(request.url).origin}${PACKS_PATH}`;
   const checkoutUrl = await openCheckout(env, {
     email,
-    cents: PACK.prices.usd,
+    cents: PACK.prices[currency],
+    currency,
     name: `Pack of ${PACK.events} photo events for up to ${PACK.tier.guests} guests each`,
     // Stripe fills in the session id, which is how the page knows whether this pack has arrived.
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
@@ -141,15 +158,19 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
 
 // Anyone can give an event, so there's no session: the gifter types their own email on Stripe.
 async function startGiftCheckout(request: Request, env: Env): Promise<Response> {
-  const gift = parseGift(giftFormValues(await readForm(request)));
-  if (gift.kind === "refused") return giftPage({ kind: "form", values: gift.values, refusal: gift }, 400);
+  const form = await readForm(request);
+  const currency = checkoutCurrency(form, request);
+  if (!currency) return unknownCurrency();
+  const gift = parseGift(giftFormValues(form));
+  if (gift.kind === "refused") return giftPage({ kind: "form", values: gift.values, refusal: gift }, currency, 400);
   const { tier, recipientEmail, fromName, note } = gift.order;
   const giftUrl = `${new URL(request.url).origin}${GIFT_PATH}`;
   const metadata: Record<string, string> = { kind: "gift", plan: tier.plan, recipient_email: recipientEmail, from_name: fromName };
   if (note) metadata.note = note;
   const checkoutUrl = await openCheckout(env, {
     email: null,
-    cents: tier.prices.usd,
+    cents: tier.prices[currency],
+    currency,
     name: `Gift: a photo event for up to ${tier.guests} guests`,
     successUrl: `${giftUrl}?sent=1`,
     cancelUrl: giftUrl,
