@@ -39,7 +39,7 @@ function GiftSent() {
     <section class="card" aria-labelledby="gift-sent-title">
       <h2 id="gift-sent-title">Thanks for your gift</h2>
       <p role="status" id="gift-sent">
-        As soon as Stripe confirms your payment, we email them their event, with your name and note.
+        As soon as Stripe confirms your payment, we email them about your gift, with your name and note.
       </p>
       <a href="/gift">Give another event</a>
     </section>
@@ -59,7 +59,7 @@ function GiftForm({ values, refusal, currency }: { values: GiftValues; refusal: 
   const invalid = (field: GiftField) => (errorFor(field) ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {});
   return (
     <section class="card">
-      <p>For a wedding, a birthday or any party. They get an email from you, then set up the event themselves and use your gift on it. Their guests add photos from their phones, with no app to install.</p>
+      <p>For a wedding, a birthday or any party. They get an email with your name and note, then set up the event themselves and use your gift on it. Their guests add photos from their phones, with no app to install.</p>
       <form method="post" action="/gift">
         <input type="hidden" name="currency" value={currency} />
         <fieldset class="mode" {...invalid("tier")}>
