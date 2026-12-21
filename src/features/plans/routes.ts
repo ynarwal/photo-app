@@ -50,7 +50,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const checkoutUrl = await openCheckout(env, {
     email: event.host_email,
-    cents: tier.due,
+    cents: tier.due.usd,
     name: `Photo event for up to ${tier.guests} guests`,
     successUrl: `${eventUrl}?checkout=done&tier=${tier.plan}`,
     cancelUrl: eventUrl,
@@ -129,7 +129,7 @@ async function buyPack(request: Request, env: Env): Promise<Response> {
   const packsUrl = `${new URL(request.url).origin}${PACKS_PATH}`;
   const checkoutUrl = await openCheckout(env, {
     email,
-    cents: PACK.cents,
+    cents: PACK.prices.usd,
     name: `Pack of ${PACK.events} photo events for up to ${PACK.tier.guests} guests each`,
     // Stripe fills in the session id, which is how the page knows whether this pack has arrived.
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
@@ -149,7 +149,7 @@ async function startGiftCheckout(request: Request, env: Env): Promise<Response> 
   if (note) metadata.note = note;
   const checkoutUrl = await openCheckout(env, {
     email: null,
-    cents: tier.cents,
+    cents: tier.prices.usd,
     name: `Gift: a photo event for up to ${tier.guests} guests`,
     successUrl: `${giftUrl}?sent=1`,
     cancelUrl: giftUrl,
@@ -160,11 +160,11 @@ async function startGiftCheckout(request: Request, env: Env): Promise<Response> 
 
 // Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
 function paymentProblem({ sessionId, eventId, tier, amount }: Payment, planBefore: Plan | null): string | null {
-  const paid = `${sessionId} for event ${eventId} paid ${price(amount)} for ${tier.plan}`;
+  const paid = `${sessionId} for event ${eventId} paid ${price(amount, "usd")} for ${tier.plan}`;
   if (planBefore === null) return `payment ${paid}, but the event no longer exists`;
   const offer = upgradeOffers(planBefore).find((candidate) => candidate.plan === tier.plan);
   if (!offer) return `payment ${paid}, but the plan stayed ${planBefore}`;
-  if (amount > offer.due) return `payment ${paid}, more than the ${price(offer.due)} due from ${planBefore}`;
+  if (amount > offer.due.usd) return `payment ${paid}, more than the ${price(offer.due.usd, "usd")} due from ${planBefore}`;
   return null;
 }
 
@@ -188,8 +188,8 @@ async function applyPayment(env: Env, payment: Payment): Promise<void> {
 // The credit is added once and kept. A failed email answers 500, so Stripe delivers the webhook again and the retry sends it.
 async function applyGift(env: Env, gift: GiftPurchase): Promise<Response> {
   const done = new Response(null, { status: 204 });
-  if (gift.amount < gift.tier.cents) {
-    console.warn(`gift ${gift.sessionId} paid ${price(gift.amount)} for ${gift.tier.plan}, less than its ${price(gift.tier.cents)}, so no credit was added`);
+  if (gift.amount < gift.tier.prices.usd) {
+    console.warn(`gift ${gift.sessionId} paid ${price(gift.amount, "usd")} for ${gift.tier.plan}, less than its ${price(gift.tier.prices.usd, "usd")}, so no credit was added`);
     return done;
   }
   const claim = await addGift(env, gift);

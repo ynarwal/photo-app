@@ -19,7 +19,7 @@ async function signIn(email: string) {
 
 type GiftMetadata = { plan?: string; recipient_email?: string; from_name?: string; note?: string };
 
-function giftWebhook(sessionId: string, metadata: GiftMetadata, amount = HUNDRED.cents) {
+function giftWebhook(sessionId: string, metadata: GiftMetadata, amount = HUNDRED.prices.usd) {
   return JSON.stringify({ type: "checkout.session.completed", data: { object: { id: sessionId, amount_total: amount, payment_status: "paid", metadata: { kind: "gift", ...metadata } } } });
 }
 
@@ -109,7 +109,7 @@ describe("the gift page", () => {
     const page = await res.text();
     for (const tier of PAID_TIERS) {
       expect(page).toContain(`<input type="radio" name="tier" value="${tier.plan}" required> Up to ${tier.guests} guests`);
-      expect(page).toContain(`$${(tier.cents / 100).toFixed(2)}`);
+      expect(page).toContain(`$${(tier.prices.usd / 100).toFixed(2)}`);
     }
     expect(page).toContain('name="email"');
     expect(page).toContain('name="from_name" value="" maxlength="60"');
@@ -153,7 +153,7 @@ describe("the gift page", () => {
     expect(res.headers.get("location")).toBe(CHECKOUT_URL);
     const sent = new URLSearchParams(String(spy.mock.calls[0]![1]!.body));
     expect(sent.has("customer_email")).toBe(false);
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe(String(HUNDRED.cents));
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe(String(HUNDRED.prices.usd));
     expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Gift: a photo event for up to 100 guests");
     expect(sent.get("metadata[kind]")).toBe("gift");
     expect(sent.get("metadata[plan]")).toBe("guests_100");
@@ -232,7 +232,7 @@ describe("the webhook for a gift", () => {
     const cookie = await signIn("payer@example.com");
     const eventId = await createEvent("payer@example.com", cookie);
     const pack = { type: "checkout.session.completed", data: { object: { id: "cs_pack_down", amount_total: 17900, payment_status: "paid", metadata: { kind: "pack", host_email: "payer@example.com" } } } };
-    const event = { type: "checkout.session.completed", data: { object: { id: "cs_event_down", amount_total: HUNDRED.cents, payment_status: "paid", metadata: { event_id: String(eventId), plan: "guests_100" } } } };
+    const event = { type: "checkout.session.completed", data: { object: { id: "cs_event_down", amount_total: HUNDRED.prices.usd, payment_status: "paid", metadata: { event_id: String(eventId), plan: "guests_100" } } } };
     expect(await sendWebhook(JSON.stringify(pack))).toBe(204);
     expect(await sendWebhook(JSON.stringify(event))).toBe(204);
     expect((await creditsOf("payer@example.com")).length).toBeGreaterThan(0);
@@ -249,7 +249,7 @@ describe("the webhook for a gift", () => {
   it("adds nothing for an underpaid gift, and logs it without the people in it", async () => {
     const spy = mockFetch();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await sendWebhook(giftWebhook("cs_gift_short", { ...metadata, recipient_email: "short@example.com" }, HUNDRED.cents - 1))).toBe(204);
+    expect(await sendWebhook(giftWebhook("cs_gift_short", { ...metadata, recipient_email: "short@example.com" }, HUNDRED.prices.usd - 1))).toBe(204);
     expect(await creditsOf("short@example.com")).toEqual([]);
     expect(await giftsTo("short@example.com")).toEqual([]);
     expect(resendCalls(spy)).toEqual([]);

@@ -54,8 +54,8 @@ describe("landing price list", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
     const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
-    const saved = ((PACK.events * single.cents - PACK.cents) / 100).toFixed(2);
-    expect(section).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.cents / 100}, paid once. You save $${saved}.`);
+    const saved = ((PACK.events * single.prices.usd - PACK.prices.usd) / 100).toFixed(2);
+    expect(section).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.prices.usd / 100}, paid once. You save $${saved}.`);
     expect(section).toContain('<a href="/host/packs">See event packs</a>');
     const signedOut = await exports.default.fetch(`${ORIGIN}/host/packs`, { redirect: "manual" });
     expect(signedOut.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);
