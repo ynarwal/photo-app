@@ -44,6 +44,10 @@ test("a guest reports a photo and the host deletes it", async ({ browser }) => {
   await host.goto(hostPage);
   await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
   await host.getByRole("button", { name: "Delete photo by Cleo" }).click();
+  const confirm = host.locator("#review-delete-sheet");
+  await expect(confirm).toBeVisible();
+  await expect(host.getByRole("heading", { name: "Reported by guests (1)" })).toBeVisible();
+  await confirm.getByRole("button", { name: "Delete photo", exact: true }).click();
   await expect(host.getByRole("heading", { name: /Reported by guests/ })).toHaveCount(0);
   expect((await dan.request.get(`${path}/photos/${photoId}/thumb`)).status()).toBe(404);
 });
