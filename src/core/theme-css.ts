@@ -40,14 +40,21 @@ function fontFace(family: string, url: string): string {
   return `@font-face { font-family: "${family}"; src: url("${url}") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }`;
 }
 
+// The theme's font faces, and the families its body text and headings use, falling back to the app's own.
+export function themeFonts({ headingFont, bodyFont }: Theme, siteId: number): { faces: string; body: string; heading: string } {
+  const bodyFace = bodyFont ? `${fontFace(BODY_FAMILY, siteFileUrl("site-fonts", siteId, bodyFont))}\n` : "";
+  const headingFace = headingFont ? `${fontFace(HEADING_FAMILY, siteFileUrl("site-fonts", siteId, headingFont))}\n` : "";
+  const body = bodyFont ? `"${BODY_FAMILY}", ${ALBERT_FONT_STACK}` : ALBERT_FONT_STACK;
+  const heading = headingFont ? `"${HEADING_FAMILY}", ${ALUMNI_FONT_STACK}` : ALUMNI_FONT_STACK;
+  return { faces: `${bodyFace}${headingFace}`, body, heading };
+}
+
 // The heading font takes the app's display font's place, and the event page's title, which is otherwise in the body font.
 function fontCss(theme: Theme, siteId: number): string {
-  const { headingFont, bodyFont } = theme;
-  const body = bodyFont ? `${fontFace(BODY_FAMILY, siteFileUrl("site-fonts", siteId, bodyFont))}\nhtml:root { --font: "${BODY_FAMILY}", ${ALBERT_FONT_STACK}; }\n` : "";
-  const heading = headingFont
-    ? `${fontFace(HEADING_FAMILY, siteFileUrl("site-fonts", siteId, headingFont))}\nhtml:root { --font-display: "${HEADING_FAMILY}", ${ALUMNI_FONT_STACK}; }\nhtml body.event #top h1 { font-family: var(--font-display); }\n`
-    : "";
-  return `${body}${heading}`;
+  const fonts = themeFonts(theme, siteId);
+  const body = theme.bodyFont ? `html:root { --font: ${fonts.body}; }\n` : "";
+  const heading = theme.headingFont ? `html:root { --font-display: ${fonts.heading}; }\nhtml body.event #top h1 { font-family: var(--font-display); }\n` : "";
+  return `${fonts.faces}${body}${heading}`;
 }
 
 // The `html` prefix wins over the app's own :root and #viewer rules, whichever stylesheet comes first. The viewer always

@@ -2,6 +2,8 @@ import { renderPage } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
+import { RADII, SURFACES, mixColours, type Theme } from "../../core/theme";
+import { themeFonts } from "../../core/theme-css";
 
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
@@ -67,11 +69,32 @@ export type SlideshowDocumentProps = {
   logoSrc?: string | null;
   // A company's icon in place of ours.
   icon?: string | null;
+  // A company's screen CSS, after ours.
+  css?: string;
 };
+
+// The venue screen, the slideshow and the page before its reveal, in the company's dark colours, corners and fonts.
+// Text sits only on the background and the surfaces the theme's parser checks it on, and the QR codes stay on white.
+export function screenThemeCss(theme: Theme, siteId: number): string {
+  const { background, text, mutedText } = theme.colours.dark;
+  const card = mixColours(background, text, SURFACES[1].towardText);
+  const pill = mixColours(background, text, SURFACES[2].towardText);
+  const radii = RADII[theme.corners];
+  const fonts = themeFonts(theme, siteId);
+  const pills = "#credit, #highlights-fallback, #controls button, #controls a, #controls select, #exit";
+  return `${fonts.faces}html, body, #empty, #card { background: ${background}; color: ${text}; font-family: ${fonts.body}; }
+#empty .name, #join .name, #card .name, main .name { font-family: ${fonts.heading}; }
+#empty .waiting, #frame-counter, main .hint { color: ${mutedText}; }
+#join { background: ${card}; border-radius: ${radii.sheet}; }
+#empty .qr, #join .qr, #card .qr, main .qr { border-radius: ${radii.control}; }
+${pills} { color: ${text}; background: ${pill}; -webkit-backdrop-filter: none; backdrop-filter: none; border-color: color-mix(in srgb, ${text} 12%, transparent); border-radius: ${radii.button}; }
+#controls :focus-visible, #exit:focus-visible { outline-color: ${text}; }`;
+}
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
-  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${p.fill}; }\n#join { border-top: 6px solid ${p.fill}; }`;
+  const themeCss = p.css ? `\n${p.css}` : "";
+  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${p.fill}; }\n#join { border-top: 6px solid ${p.fill}; }${themeCss}`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
   const logo = p.logoSrc ? <img class="logo" src={p.logoSrc} alt="" /> : null;

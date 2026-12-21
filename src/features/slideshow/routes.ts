@@ -11,7 +11,7 @@ import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
 import { revealWaitingPage, type ScreenLook } from "../reveal";
 import { logoUrl } from "../logo";
 import { findAnchor, loadAlbums, loadFeed, loadLogo } from "./queries";
-import { slideshowDocument } from "./views";
+import { screenThemeCss, slideshowDocument } from "./views";
 
 export const routes = new Hono<AppEnv>();
 
@@ -39,10 +39,13 @@ async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Pr
 
 // The screen is dark, so a company event takes its theme's dark brand colour. A company event never shows the host's colour.
 function screenLook(event: OpenEvent): ScreenLook {
-  const theme = event.site_theme?.theme;
-  if (theme) return { title: guestTitle(event, event.site_theme), fill: theme.colours.dark.brand, icon: guestIcon(event.site_theme) };
+  const siteTheme = event.site_theme;
+  if (siteTheme) {
+    const { siteId, theme } = siteTheme;
+    return { title: guestTitle(event, siteTheme), fill: theme.colours.dark.brand, icon: guestIcon(siteTheme), css: screenThemeCss(theme, siteId) };
+  }
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
-  return { title: event.name, fill: WRAPPERS[wrapper].fill, icon: null };
+  return { title: event.name, fill: WRAPPERS[wrapper].fill, icon: null, css: "" };
 }
 
 // A company event shows its company's logo, never the host's.
