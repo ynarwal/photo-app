@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -22,12 +23,17 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
 
   const open = await host.getByRole("link", { name: "Open event" }).boundingBox();
   const share = await host.getByRole("heading", { name: "Share with guests" }).boundingBox();
-  const stats = await host.getByRole("heading", { name: "Stats", exact: true }).boundingBox();
   expect(open!.y).toBeLessThan(share!.y);
-  expect(share!.y).toBeLessThan(stats!.y);
   await expect(host.locator(".cover-hero")).toBeHidden();
   await expect(host.locator(".qr svg")).toBeHidden();
+  const tabs = host.getByRole("navigation", { name: "Event pages" });
+  const shareTab = await tabs.getByRole("link", { name: "Share", exact: true }).boundingBox();
+  const statsTab = await tabs.getByRole("link", { name: "Stats", exact: true }).boundingBox();
+  expect(shareTab!.x).toBeLessThan(statsTab!.x);
+  await goToHostPage(host, "Stats");
+  await expect(host.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
 
+  await goToHostPage(host, "Settings");
   const buttons = host.locator("button:visible");
   await expect(buttons.last()).toHaveText("Revoke link");
 
@@ -36,6 +42,7 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   await expect(host.getByText("You can only do this once.")).toBeVisible();
   await host.keyboard.press("Escape");
 
+  await goToHostPage(host, "Stats");
   await host.locator(".hours .bar").nth(5).focus();
   await expect(host.locator("#hour-readout")).toHaveText("05:00: 0 photos");
 });

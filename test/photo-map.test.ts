@@ -62,7 +62,7 @@ function post(path: string, fields: Record<string, string> = {}, withEnv = FLAG_
 
 describe("the setting", () => {
   const setting = (id: number) => env.DB.prepare("SELECT photo_map FROM events WHERE id = ?").bind(id).first<number>("photo_map");
-  const rowValue = async (id: number) => /data-sheet="photo-map-sheet".*?<span class="value">(On|Off)</s.exec(await read(`/host/events/${id}`, HOST))?.[1];
+  const rowValue = async (id: number) => /data-sheet="photo-map-sheet".*?<span class="value">(On|Off)</s.exec(await read(`/host/events/${id}/guest-page`, HOST))?.[1];
 
   it("is off for a new event", async () => {
     await signInHost();
@@ -195,7 +195,7 @@ describe.each(FLAG_OFF)("while FEATURE_FLAG_PHOTO_LOCATION is %s", (_, flagOff) 
 
   it("hides the setting from the host, and only lets it be turned off", async () => {
     const { id } = await makeEvent({ photoMap: 0 });
-    expect(await read(`/host/events/${id}`, HOST, flagOff)).not.toContain("photo-map-sheet");
+    expect(await read(`/host/events/${id}/guest-page`, HOST, flagOff)).not.toContain("photo-map-sheet");
     expect((await post(`/host/events/${id}/photo-map`, { photo_map: "1" }, flagOff)).status).toBe(404);
     expect(await setting(id)).toBe(0);
 

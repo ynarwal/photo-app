@@ -7,6 +7,7 @@ import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import type { OpenEvent } from "../../core/queries";
 import { readLogo, removeLogo, saveLogo } from "./queries";
 import { LOGO_MAX_BYTES, LOGO_TYPES } from "./views";
+import { backToHostPage } from "../../core/host-pages";
 
 const FORM_OVERHEAD_BYTES = 64 * 1024;
 
@@ -15,13 +16,9 @@ export const routes = new Hono<AppEnv>();
 routes.post(`${HOST_EVENT_BASE_PATH}/logo`, ownedEventGate(), (c) => uploadLogo(c.req.raw, c.env, c.var.event));
 routes.post(`${HOST_EVENT_BASE_PATH}/logo/remove`, ownedEventGate(), async (c) => {
   await removeLogo(c.env, c.var.event.id, c.var.event.logo);
-  return backToEvent(c.var.event);
+  return backToHostPage(c.req.raw, c.var.event.id);
 });
 routes.get(`${EVENT_BASE_PATH}/logo/:logo{[0-9a-f]{32}}`, eventGate(), (c) => logoFile(c.env, c.var.event, c.req.param("logo")));
-
-function backToEvent(event: OwnedEvent): Response {
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
-}
 
 async function uploadLogo(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (event.site_id !== null) return badRequest("A company event shows its company's logo.");
@@ -29,7 +26,7 @@ async function uploadLogo(request: Request, env: Env, event: OwnedEvent): Promis
   const file = await parseLogoUpload(request);
   if (file instanceof Response) return file;
   await saveLogo(env, event.id, event.logo, newShareToken(), file);
-  return backToEvent(event);
+  return backToHostPage(request, event.id);
 }
 
 async function logoFile(env: Env, event: OpenEvent, logo: string): Promise<Response> {

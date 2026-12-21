@@ -72,6 +72,7 @@ const COVERED_ROUTES = [
   "GET /street-parties",
   "GET /pricing",
   "GET /host/events/:id{[0-9]+}",
+  "GET /host/events/:id{[0-9]+}/:page{guest-page|settings|stats}",
   "POST /host/events/:id{[0-9]+}/agent",
   "POST /host/events/:id{[0-9]+}/challenges",
   "POST /host/events/:id{[0-9]+}/challenges/:challengeId{[0-9]+}/up",
@@ -371,6 +372,9 @@ describe("security headers", () => {
       ["GET", "/host"],
       ["GET", "/host/new"],
       ["GET", `/host/events/${aId}`],
+      ["GET", `/host/events/${aId}/guest-page`],
+      ["GET", `/host/events/${aId}/settings`],
+      ["GET", `/host/events/${aId}/stats`],
       ["GET", `/host/events/${aId}/cards`],
       ["GET", `/host/events/${aId}/qr.svg`],
       ["GET", `/host/events/${aId}/face-test`],
@@ -481,6 +485,9 @@ describe("a guest of event B", () => {
 function hostEventRoutes(id: number): [string, string][] {
   return [
     ["GET", `/host/events/${id}`],
+    ["GET", `/host/events/${id}/guest-page`],
+    ["GET", `/host/events/${id}/settings`],
+    ["GET", `/host/events/${id}/stats`],
     ["GET", `/host/events/${id}/cards`],
     ["GET", `/host/events/${id}/qr.svg`],
     ["GET", `/host/events/${id}/face-test`],

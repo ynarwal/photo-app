@@ -239,10 +239,10 @@ describe("the setting", () => {
   it("turns on and off on a paid event", async () => {
     const { id } = await makeEvent({ flagPhotos: 0 });
     const row = /data-sheet="flag-photos-sheet".*?<span class="value">(On|Off)</s;
-    expect(row.exec(await (await get(`/host/events/${id}`, HOST)).text())![1]).toBe("Off");
+    expect(row.exec(await (await get(`/host/events/${id}/settings`, HOST)).text())![1]).toBe("Off");
     expect((await post(`/host/events/${id}/flag-photos`, { flag_photos: "1" })).status).toBe(303);
     expect(await setting(id)).toBe(1);
-    expect(row.exec(await (await get(`/host/events/${id}`, HOST)).text())![1]).toBe("On");
+    expect(row.exec(await (await get(`/host/events/${id}/settings`, HOST)).text())![1]).toBe("On");
     expect((await post(`/host/events/${id}/flag-photos`)).status).toBe(303);
     expect(await setting(id)).toBe(0);
   });
@@ -251,13 +251,13 @@ describe("the setting", () => {
     const { id } = await makeEvent({ plan: "free", flagPhotos: 0 });
     expect((await post(`/host/events/${id}/flag-photos`, { flag_photos: "1" })).status).toBe(403);
     expect(await setting(id)).toBe(0);
-    expect(await (await get(`/host/events/${id}`, HOST)).text()).not.toContain("flag-photos-sheet");
+    expect(await (await get(`/host/events/${id}/settings`, HOST)).text()).not.toContain("flag-photos-sheet");
   });
 
   it("is not shown on a Just me event", async () => {
     const { id } = await makeEvent();
     await env.DB.prepare("UPDATE events SET just_me = 1 WHERE id = ?").bind(id).run();
-    expect(await (await get(`/host/events/${id}`, HOST)).text()).not.toContain("flag-photos-sheet");
+    expect(await (await get(`/host/events/${id}/settings`, HOST)).text()).not.toContain("flag-photos-sheet");
   });
 });
 

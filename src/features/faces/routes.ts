@@ -6,6 +6,7 @@ import type { OpenEvent } from "../../core/queries";
 import { guestId } from "../../core/event";
 import { badRequest, notFound } from "../../core/html";
 import { hasFacesEnabled, saveFaceOptin, saveFaces } from "./queries";
+import { backToHostPage } from "../../core/host-pages";
 
 export const routes = new Hono<AppEnv>();
 
@@ -16,7 +17,7 @@ async function setFaces(request: Request, env: Env, event: OwnedEvent): Promise<
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
   await saveFaces(env, event.id, form.get("faces") === "1" ? 1 : 0);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+  return backToHostPage(request, event.id);
 }
 
 async function setGuestFaces(request: Request, env: Env, event: OpenEvent): Promise<Response> {

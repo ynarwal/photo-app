@@ -58,9 +58,9 @@ describe("photo challenges", () => {
   it("lets the host add a challenge, which becomes an album, and goes back to the card", async () => {
     const id = await event("c0000000000000000000000000000001");
     const cookie = await signIn("c1");
-    const res = await post(`/host/events/${id}/challenges`, cookie, { name: "  The first dance  " });
+    const res = await post(`/host/events/${id}/challenges?from=guest-page`, cookie, { name: "  The first dance  " });
     expect(res.status).toBe(303);
-    expect(res.headers.get("location")).toBe(`/host/events/${id}#challenges`);
+    expect(res.headers.get("location")).toBe(`/host/events/${id}/guest-page`);
     expect((await challenges(id)).map((c) => c.name)).toEqual(["The first dance"]);
 
     const page = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } })).text();

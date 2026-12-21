@@ -98,7 +98,7 @@ describe("the band logo", () => {
     expect(await storedLogo(id)).toBeNull();
     const listed = await env.PHOTOS.list({ prefix: `events/${id}/logo/` });
     expect(listed.objects).toEqual([]);
-    const hostPage = await (await get(`/host/events/${id}`, HOST)).text();
+    const hostPage = await (await get(`/host/events/${id}/guest-page`, HOST)).text();
     expect(hostPage).toContain("Logo party");
     expect(hostPage).not.toContain('data-sheet="logo-sheet"');
     expect(hostPage).not.toContain('id="logo-sheet"');
@@ -106,7 +106,7 @@ describe("the band logo", () => {
 
   it("offers the logo setting on a paid event's host page", async () => {
     const id = await addEvent("14".repeat(16), "guests_50");
-    const hostPage = await (await get(`/host/events/${id}`, HOST)).text();
+    const hostPage = await (await get(`/host/events/${id}/guest-page`, HOST)).text();
     expect(hostPage).toContain('data-sheet="logo-sheet"');
     expect(hostPage).toContain('id="logo-sheet"');
     expect(hostPage).toContain(`action="/host/events/${id}/logo"`);

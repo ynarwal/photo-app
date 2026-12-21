@@ -290,14 +290,14 @@ describe("the photo challenge routes behind the host event gate", () => {
   it("lets the owner add a prompt and 404s a challenge that isn't there", async () => {
     const id = await makeEvent();
     const owner = await signIn(OWNER);
-    const added = await exports.default.fetch(`${ORIGIN}/host/events/${id}/challenges`, {
+    const added = await exports.default.fetch(`${ORIGIN}/host/events/${id}/challenges?from=guest-page`, {
       method: "POST",
       redirect: "manual",
       headers: { cookie: owner, "content-type": "application/x-www-form-urlencoded" },
       body: "name=The+cake",
     });
     expect(added.status).toBe(303);
-    expect(added.headers.get("location")).toBe(`/host/events/${id}#challenges`);
+    expect(added.headers.get("location")).toBe(`/host/events/${id}/guest-page`);
     for (const action of ["up", "down", "remove"]) {
       expect((await call("POST", `/host/events/${id}/challenges/987654321/${action}`, owner)).status, action).toBe(404);
     }

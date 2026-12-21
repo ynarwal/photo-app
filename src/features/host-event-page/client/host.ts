@@ -1,16 +1,31 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
-import { setUpHoursChart } from "./dom/hours-chart";
-import { setUpLinkToggle } from "./dom/link-toggle";
-import { setUpQrPng } from "./dom/qr-png";
-import { setUpSectionNav } from "./dom/section-nav";
-import { TOAST_MS, showToast } from "../../../client/dom/toast";
+import { actionFrom, pageAt, pageForOldHash } from "./_host-page";
+import { hostPagePath } from "../../../core/host-pages";
+import { showToast } from "../../../client/dom/toast";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
 const EVENT_ID = coverSheet.dataset.eventId!;
 const SHARE_TOKEN = coverSheet.dataset.shareToken!;
+const PAGE = pageAt(location.pathname);
 const NEAR_END_PX = 200;
+
+const movedPage = PAGE === "share" ? pageForOldHash(location.hash) : null;
+if (movedPage) location.replace(hostPagePath(EVENT_ID, movedPage));
+
+document.addEventListener(
+  "submit",
+  (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const submitter = e.submitter;
+    const hasOwnAction = submitter instanceof HTMLButtonElement && submitter.hasAttribute("formaction");
+    if (hasOwnAction) submitter.formAction = actionFrom(submitter.formAction, PAGE);
+    else form.action = actionFrom(form.action, PAGE);
+  },
+  { capture: true },
+);
 
 if (document.cookie.split("; ").includes("event_created=1")) {
   document.cookie = `event_created=; Path=${location.pathname}; Max-Age=0`;
@@ -151,12 +166,16 @@ document.addEventListener("click", (e) => {
 // Sheets are rebuilt from the saved page, so one that is open is reopened without its animation.
 function refreshSettings(page: Document) {
   const openId = settingsSheets.querySelector("dialog[open]")?.id;
-  for (const id of ROW_GROUPS) byId(id).innerHTML = find(page, "#" + id).innerHTML;
+  for (const id of ROW_GROUPS) {
+    const group = document.getElementById(id);
+    if (group) group.innerHTML = find(page, "#" + id).innerHTML;
+  }
   const checklist = document.getElementById("checklist");
   const savedChecklist = page.getElementById("checklist");
   if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
   if (checklist && !savedChecklist) checklist.remove();
-  find(document, ".cover-hero").innerHTML = find(page, ".cover-hero").innerHTML;
+  const coverHero = document.querySelector(".cover-hero");
+  if (coverHero) coverHero.innerHTML = find(page, ".cover-hero").innerHTML;
   settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
   for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
   const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
@@ -169,7 +188,8 @@ function refreshSettings(page: Document) {
 
 function refreshAfterSave(page: Document) {
   refreshSettings(page);
-  byId("pw-note").innerHTML = find(page, "#pw-note").innerHTML;
+  const pwNote = document.getElementById("pw-note");
+  if (pwNote) pwNote.innerHTML = find(page, "#pw-note").innerHTML;
   for (const message of document.querySelectorAll("#messages-sheet .msg p")) message.textContent = find(page, "#" + message.id).textContent;
 }
 
@@ -237,49 +257,7 @@ document.addEventListener("page-saved", (e) => {
   refreshAfterSave(page);
   refreshWrapper(page);
   for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
-  find(document, ".share").dataset.name = find(page, ".share").dataset.name;
+  const shareButton = document.querySelector<HTMLElement>(".share");
+  if (shareButton) shareButton.dataset.name = find(page, ".share").dataset.name;
   document.title = page.title;
 });
-
-setUpHoursChart();
-setUpSectionNav();
-
-const qrSheet = byId("qr-sheet", HTMLDialogElement);
-byId("show-qr").addEventListener("click", () => openSheet(qrSheet));
-find(document, ".print").addEventListener("click", () => print());
-setUpQrPng();
-setUpLinkToggle();
-find(document, ".copy").addEventListener("click", async (e) => {
-  await navigator.clipboard.writeText((e.currentTarget as HTMLElement).dataset.link!);
-  showToast("Copied");
-});
-
-if (navigator.share) {
-  const button = find(document, ".share");
-  button.hidden = false;
-  button.addEventListener("click", () => {
-    const { link, name } = button.dataset;
-    if (link === undefined || name === undefined) return;
-    navigator.share({ title: name, text: name, url: link }).catch(() => {});
-  });
-}
-
-const messagesSheet = byId("messages-sheet", HTMLDialogElement);
-byId("messages").addEventListener("click", () => openSheet(messagesSheet));
-const messageText = (button: HTMLElement) => byId(button.dataset.for!).textContent!;
-for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-copy")) {
-  const label = button.firstChild!;
-  button.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(messageText(button));
-    label.textContent = "Copied";
-    setTimeout(() => { label.textContent = "Copy"; }, TOAST_MS);
-  });
-}
-if (navigator.share) {
-  for (const button of messagesSheet.querySelectorAll<HTMLElement>(".msg-share")) {
-    button.hidden = false;
-    button.addEventListener("click", () => {
-      navigator.share({ text: messageText(button) }).catch(() => {});
-    });
-  }
-}

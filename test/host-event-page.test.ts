@@ -16,8 +16,10 @@ async function signIn(email: string, token: string) {
   return `session=${token}`;
 }
 
-const page = (id: number | string, cookie?: string) =>
-  exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+const page = (id: number | string, cookie?: string, path = "") =>
+  exports.default.fetch(`${ORIGIN}/host/events/${id}${path}`, { headers: cookie ? { cookie } : {}, redirect: "manual" });
+
+const SUBPAGES = ["/guest-page", "/settings", "/stats"];
 
 describe("host event page", () => {
   it("redirects creating an event to its page, which shows the link, QR and actions", async () => {
@@ -43,8 +45,9 @@ describe("host event page", () => {
     expect(body).toContain(`http://localhost:8787/e/${row!.share_token}`);
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
-    expect(body).toContain("Extend by 90 days");
-    expect(body).toContain("Revoke link");
+    const settings = await (await page(row!.id, cookie, "/settings")).text();
+    expect(settings).toContain("Extend by 90 days");
+    expect(settings).toContain("Revoke link");
   });
 
   it("groups the page into Share, Settings and Event cards with one primary button", async () => {
@@ -54,17 +57,24 @@ describe("host event page", () => {
     )
       .bind("page-cards@example.com", "c".repeat(32), Date.now())
       .first<{ id: number }>();
-    const body = await (await page(row!.id, cookie)).text();
-    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Extend by 90 days", "Stats", "Danger", "Revoke link", "You can only do this once.", "Printed QR codes and shared links will stop working"].map(
-      (text) => body.indexOf(text, body.indexOf("<section class=\"event\">")),
-    );
-    expect(at.every((i) => i >= 0)).toBe(true);
-    expect(at).toEqual([...at].sort((a, b) => a - b));
-    expect(body.match(/<h2 class="section-label">/g)).toHaveLength(5);
-    expect(body.match(/class="pill"/g)).toHaveLength(1);
-    const outsideSheets = body.replace(/<dialog[\s\S]*?<\/dialog>/g, "");
-    const buttons = outsideSheets.match(/<button [^>]*>/g)!;
-    expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b))).toEqual([]);
+    const sheets = ["You can only do this once.", "Printed QR codes and shared links will stop working"];
+    const pages: { path: string; texts: string[]; labels: number; pills: number }[] = [
+      { path: "", texts: ["0 guests", "Open event", "Share with guests", "Print kit"], labels: 1, pills: 1 },
+      { path: "/guest-page", texts: ["Guest page"], labels: 1, pills: 0 },
+      { path: "/settings", texts: ["Settings", "Extend by 90 days", "Danger", "Revoke link"], labels: 2, pills: 0 },
+      { path: "/stats", texts: ["Stats"], labels: 1, pills: 0 },
+    ];
+    for (const { path, texts, labels, pills } of pages) {
+      const body = await (await page(row!.id, cookie, path)).text();
+      const at = [...texts, ...sheets].map((text) => body.indexOf(text, body.indexOf("<section class=\"event\">")));
+      expect(at.every((i) => i >= 0), path).toBe(true);
+      expect(at, path).toEqual([...at].sort((a, b) => a - b));
+      expect(body.match(/<h2 class="section-label">/g) ?? [], path).toHaveLength(labels);
+      expect(body.match(/class="pill"/g) ?? [], path).toHaveLength(pills);
+      const outsideSheets = body.replace(/<dialog[\s\S]*?<\/dialog>/g, "");
+      const buttons = outsideSheets.match(/<button [^>]*>/g) ?? [];
+      expect(buttons.filter((b) => !/class="(secondary|copy|share|danger)[ "]/.test(b)), path).toEqual([]);
+    }
   });
 
   it("says when Extend would move the expiry to and that it works once, and labels the chart", async () => {
@@ -75,12 +85,14 @@ describe("host event page", () => {
     )
       .bind("page-extend@example.com", "f".repeat(32), created, Date.UTC(2026, 3, 1))
       .first<{ id: number }>();
-    const body = await (await page(row!.id, cookie)).text();
+    const body = await (await page(row!.id, cookie, "/settings")).text();
+    const stats = await (await page(row!.id, cookie, "/stats")).text();
+    const everyPage = [await (await page(row!.id, cookie)).text(), ...(await Promise.all(SUBPAGES.map(async (path) => (await page(row!.id, cookie, path)).text())))].join("");
     expect(body).toMatch(/Moves the expiry to Tue 30 Jun\. You can only do this once\./);
-    expect(body).toContain("<span>12:00</span>");
-    expect(body).toContain('data-label="00:00: 0 photos"');
-    expect(body).not.toContain("Photos I'm in");
-    expect(body).not.toContain("wait in To review");
+    expect(stats).toContain("<span>12:00</span>");
+    expect(stats).toContain('data-label="00:00: 0 photos"');
+    expect(everyPage).not.toContain("Photos I'm in");
+    expect(everyPage).not.toContain("wait in To review");
   });
 
   it("shows Revoke link as a red row that opens a confirmation sheet", async () => {
@@ -90,7 +102,7 @@ describe("host event page", () => {
     )
       .bind("page-revoke@example.com", "d".repeat(32), Date.now())
       .first<{ id: number }>();
-    const body = await (await page(row!.id, cookie)).text();
+    const body = await (await page(row!.id, cookie, "/settings")).text();
     expect(body).toMatch(/<button type="button" class="secondary setting-row destructive" data-sheet="revoke-sheet">.*?<span class="title">Revoke link<\/span>/);
     expect(body).toContain('<dialog id="revoke-sheet" class="sheet"');
     const sheet = body.slice(body.indexOf('<dialog id="revoke-sheet"'), body.indexOf("</dialog>", body.indexOf('<dialog id="revoke-sheet"')));

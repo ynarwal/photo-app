@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -32,6 +33,7 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await expect(guest.locator("#grid figure")).toHaveCount(8);
 
   await page.reload();
+  await goToHostPage(page, "Guest page");
   await page.getByRole("button", { name: /^Welcome note/ }).click();
   await page.locator("#cover-change").click();
   await page.locator("#cover-grid .tile").first().click();

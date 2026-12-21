@@ -24,6 +24,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
+- `src/core/host-pages.ts`: the host event's four pages (Share, Guest page, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
@@ -143,11 +144,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
 - `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
-- `src/features/host-event-page/client/host.ts`: the host's event page: sheets, cover photo picker, copying the link and the hours chart.
-- `src/features/host-event-page/client/_section-nav.ts`: which section of the host's event page the reader is at.
-- `src/features/host-event-page/client/dom/section-nav.ts`: marks the current section in the host event page's jump row.
+- `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
+- `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, copy and share buttons and the invite messages.
+- `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
+- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, and maps the old hash links to pages.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
-- `src/features/host-event-page/client/dom/hours-chart.ts`: the host's busy-hours chart in the viewer's time zone.
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.

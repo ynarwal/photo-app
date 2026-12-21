@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -45,6 +46,7 @@ async function guestWithPhoto(browser: Browser, path: string, name: string): Pro
 test("a hidden photo's URLs are refused to other guests until the reveal time", async ({ browser }) => {
   const host = await signedInHost(browser, `reveal-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Reveal party ${RUN}`);
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^When guests see photos/ }).click();
   await host.getByRole("radio", { name: "At a time I pick" }).check();
   await host.getByLabel("Date and time").fill("2030-01-01T21:00");
@@ -130,12 +132,14 @@ test("a far-off reveal shows the time in the guest's time zone", async ({ browse
 test("with Only me, guests only ever see their own photos", async ({ browser }) => {
   const host = await signedInHost(browser, `only-me-${RUN}@example.com`);
   const { path, id } = await createEvent(host, `Only me ${RUN}`);
-  const saved = host.waitForResponse((res) => res.url().endsWith(`/host/events/${id}`) && res.request().method() === "GET");
+  await goToHostPage(host, "Settings");
+  const saved = host.waitForResponse((res) => res.url().endsWith(`/host/events/${id}/settings`) && res.request().method() === "GET");
   await host.getByRole("button", { name: /^When guests see photos/ }).click();
   await host.getByRole("radio", { name: "Only me" }).check();
   await saved;
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
   await host.reload();
+  await goToHostPage(host, "Settings");
   await expect(host.getByRole("button", { name: /^When guests see photos/ })).toContainText("Only me");
 
   const cleo = await guestWithPhoto(browser, path, "Cleo");

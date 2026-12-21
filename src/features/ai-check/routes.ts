@@ -4,6 +4,7 @@ import type { AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { badRequest } from "../../core/html";
 import { saveFlagPhotos } from "./queries";
+import { backToHostPage } from "../../core/host-pages";
 
 export const routes = new Hono<AppEnv>();
 
@@ -19,5 +20,5 @@ async function setFlagPhotos(request: Request, env: Env, event: OwnedEvent): Pro
   if (enabled === null) return badRequest("Invalid form.");
   if (enabled && !hasPaidFeatures(event.plan)) return paidPlanOnly();
   await saveFlagPhotos(env, event.id, enabled);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+  return backToHostPage(request, event.id);
 }

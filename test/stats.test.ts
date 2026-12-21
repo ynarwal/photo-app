@@ -51,7 +51,7 @@ describe("event stats", () => {
     expect(stats.hours[14]).toBe(1);
     expect(stats.hours.reduce((a, b) => a + b)).toBe(3);
 
-    const page = await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: "session=s-stats" } });
+    const page = await exports.default.fetch(`${ORIGIN}/host/events/${id}/stats`, { headers: { cookie: "session=s-stats" } });
     const body = await page.text();
     expect(body).toContain('<span id="stat-photos">3</span>');
     expect(body).toContain("<svg");
@@ -109,7 +109,7 @@ describe("typical time to first upload", () => {
     await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)")
       .bind(await hash("s-median"), "stats@example.com", Date.now() + HOUR)
       .run();
-    const hostPage = () => exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: "session=s-median" } });
+    const hostPage = () => exports.default.fetch(`${ORIGIN}/host/events/${id}/stats`, { headers: { cookie: "session=s-median" } });
     expect(await (await hostPage()).text()).toContain("Typical time to first upload: No uploads yet");
 
     const ann = "a0000000-0000-0000-0000-00000000000a";
@@ -148,7 +148,7 @@ describe("failed uploads", () => {
       .bind(await hash("s-failed"), "stats@example.com", Date.now() + HOUR)
       .run();
     const hostPage = async (id: number) =>
-      (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: "session=s-failed" } })).text();
+      (await exports.default.fetch(`${ORIGIN}/host/events/${id}/stats`, { headers: { cookie: "session=s-failed" } })).text();
     expect(await hostPage(idA)).toContain("Failed uploads: 0");
 
     for (let i = 0; i < 2; i++) {
@@ -174,7 +174,7 @@ describe("stat tiles", () => {
   }
 
   async function hostHtml(id: number, session: string) {
-    const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: `session=${session}` } });
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${id}/stats`, { headers: { cookie: `session=${session}` } });
     return res.text();
   }
 

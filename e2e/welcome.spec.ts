@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -34,6 +35,7 @@ test("a guest sees the host's cover and welcome note with the upload button abov
   await expect(page.locator("#cover-open")).toHaveCount(0);
 
   await host.reload();
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: "Welcome note" }).fill("Thanks for coming!\nAdd your photos below.");
   await host.getByRole("textbox", { name: "Signed" }).fill("Maya & Theo");
@@ -72,6 +74,7 @@ test("the first grid row starts in the top 60% of the screen and a dismissed not
   await expect(page.locator("#grid figure")).toHaveCount(1);
 
   await host.reload();
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: "Welcome note" }).fill("Welcome to our weekend! ".repeat(6).slice(0, 140));
   await host.locator("#cover-change").click();
@@ -139,6 +142,7 @@ test("the host event page shows one small cover preview and picks a cover from a
   await host.reload();
   await expect(host.locator(".cover-row")).toContainText("No cover");
   await expect(host.locator("section.event img.cover-preview")).toHaveCount(0);
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   const thumb = await host.locator("dialog.sheet .cover-preview").boundingBox();
   const label = await host.locator("dialog.sheet .cover-row > span:not(.cover-preview)").boundingBox();
@@ -174,6 +178,7 @@ test("closing the welcome note with unsaved text asks before discarding", async 
   await host.getByLabel("Event name").fill(`Discard note ${RUN}`);
   await host.getByLabel("Date").fill("2027-01-18");
   await host.getByRole("button", { name: "Create event" }).click();
+  await goToHostPage(host, "Guest page");
 
   const sheet = host.locator("#welcome-sheet");
   const note = host.getByRole("textbox", { name: "Welcome note" });
@@ -224,6 +229,7 @@ test("the welcome note shows a live character count that warns near the limit", 
   await host.getByLabel("Date").fill("2027-01-19");
   await host.getByRole("button", { name: "Create event" }).click();
 
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   const note = host.getByRole("textbox", { name: "Welcome note" });
   const count = host.locator("#welcome-sheet .char-count");

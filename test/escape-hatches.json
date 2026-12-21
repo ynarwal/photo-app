@@ -201,12 +201,9 @@
   "src/features/host-home/routes.ts": {
     "raw-request-body": 1
   },
-  "src/features/host-event-page/client/dom/hours-chart.ts": {
-    "non-null-assertion": 5
-  },
   "src/features/host-event-page/client/host.ts": {
-    "as-cast": 19,
-    "non-null-assertion": 13,
+    "as-cast": 18,
+    "non-null-assertion": 9,
     "html-write": 6
   },
   "src/features/host-event-page/queries.ts": {

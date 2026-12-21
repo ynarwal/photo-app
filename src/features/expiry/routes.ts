@@ -9,12 +9,13 @@ import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
 import { companyFor } from "../../core/site";
 import { addSubscriber, countSubscribers, extendLifetime, removeSubscriber } from "./queries";
+import { backToHostPage } from "../../core/host-pages";
 
 const DIGEST_MAX_SUBSCRIBERS = 200;
 
 export const routes = new Hono<AppEnv>();
 
-routes.post(`${HOST_EVENT_BASE_PATH}/extend`, ownedEventGate(), (c) => extendEvent(c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/extend`, ownedEventGate(), (c) => extendEvent(c.req.raw, c.env, c.var.event));
 routes.post(`${EVENT_BASE_PATH}/digest`, eventGate(), (c) => subscribeDigest(c.req.raw, c.env, c.var.event));
 routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
   // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
@@ -24,10 +25,10 @@ routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
   return unsubscribeDigest(c.env, c.req.param("token"), c.req.raw);
 });
 
-async function extendEvent(env: Env, event: OwnedEvent): Promise<Response> {
+async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   if (event.extended) return badRequest("This event has already been extended once.", 409);
   await extendLifetime(env, event.id);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
+  return backToHostPage(request, event.id);
 }
 
 async function subscribeDigest(request: Request, env: Env, event: OpenEvent): Promise<Response> {

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -40,6 +41,7 @@ async function openHostPage(browser: Browser, event: TripEvent): Promise<Page> {
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
   await host.goto(`/host/events/${event.id}`);
+  await goToHostPage(host, "Guest page");
   return host;
 }
 
@@ -97,6 +99,7 @@ test("a photo's location is saved only while the host has it turned on, and gues
   expect(savedLocations(event)).toEqual([SYDNEY]);
 
   await host.reload();
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Save photo locations/ }).click();
   await expect(host.getByText("1 of 1 photo has a location.")).toBeVisible();
   await closeSheet(host);

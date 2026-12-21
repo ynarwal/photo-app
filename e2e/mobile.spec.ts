@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { expectInsideContainer, saveScreenshot } from "./layout";
 import { BASE_URL, distinct, runSql } from "./worker";
 
@@ -32,9 +33,12 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
   const link = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
-  await expectNoSidewaysScroll(host);
-  for (const button of await host.getByRole("button").all()) {
-    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  for (const tab of ["Share", "Guest page", "Settings", "Stats"] as const) {
+    await goToHostPage(host, tab);
+    await expectNoSidewaysScroll(host);
+    for (const button of await host.getByRole("button").all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
   }
 
   await page.goto(new URL(link).pathname);
@@ -155,6 +159,10 @@ for (const scheme of ["light", "dark"] as const) {
     const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
     await expectInsideContainer(host);
     await saveScreenshot(host, "host-event", scheme);
+    for (const tab of ["Guest page", "Settings", "Stats"] as const) {
+      await goToHostPage(host, tab);
+      await expectInsideContainer(host);
+    }
 
     const guestContext = await browser.newContext({ viewport: VIEWPORT, colorScheme: scheme });
     const guest = await guestContext.newPage();

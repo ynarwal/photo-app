@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -24,6 +25,7 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await expect(checklist).toContainText("Add a welcome note");
   await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "0");
 
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: /Welcome note/ }).fill("Glad you came!");
   await host.locator("#welcome-sheet").getByRole("button", { name: "Save" }).click();
@@ -31,6 +33,7 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await host.keyboard.press("Escape");
   await expect(host.locator("#welcome-sheet")).toBeHidden();
 
+  await goToHostPage(host, "Share");
   await checklist.getByRole("button", { name: "Print the kit" }).click();
   await expect(checklist.locator('[data-item="kit"]')).toHaveAttribute("data-done", "1");
 });

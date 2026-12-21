@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -29,6 +30,7 @@ test("guests opt in to photos I'm in only when the host turned it on", async ({ 
   await expect(page.locator("#optin-switch")).toHaveCount(0);
   await page.locator("#me-close").click();
 
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Let guests find photos/ }).click();
   await host.getByRole("switch", { name: HOST_SWITCH }).check();
   await expect(host.getByRole("switch", { name: HOST_SWITCH })).toBeChecked();

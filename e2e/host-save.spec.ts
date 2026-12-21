@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -28,12 +29,16 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
+  await goToHostPage(host, "Guest page");
+  await host.addStyleTag({ content: "main { min-height: 4000px; }" });
 
   let navigations = 0;
   host.on("framenavigated", () => navigations++);
-  await host.evaluate(() => {
-    (window as unknown as { marker: string }).marker = "same-page";
-  });
+  const markPage = () =>
+    host.evaluate(() => {
+      (window as unknown as { marker: string }).marker = "same-page";
+    });
+  await markPage();
 
   const welcomeRow = host.getByRole("button", { name: /^Welcome note/ });
   await welcomeRow.scrollIntoViewIfNeeded();
@@ -49,9 +54,14 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.keyboard.press("Escape");
 
   expect(Math.abs((await host.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
+  expect(navigations).toBe(0);
+  expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
+  await expect(host).toHaveURL(/\/host\/events\/\d+\/guest-page$/);
 
-  // The toast can cover the next row, and Playwright scrolls the page to click around it.
   await expect(host.locator("#toast")).toBeHidden({ timeout: 8000 });
+  await goToHostPage(host, "Settings");
+  navigations = 0;
+  await markPage();
   const approvalRow = host.getByRole("button", { name: /^Approve photos first/ });
   await approvalRow.scrollIntoViewIfNeeded();
   const beforeSheet = await host.evaluate(() => window.scrollY);
@@ -64,6 +74,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   expect(navigations).toBe(0);
   expect(await host.evaluate(() => (window as unknown as { marker: string }).marker)).toBe("same-page");
   expect(Math.abs((await host.evaluate(() => window.scrollY)) - beforeSheet)).toBeLessThan(5);
+  await expect(host).toHaveURL(/\/host\/events\/\d+\/settings$/);
   await expect(host.locator(".welcome-form textarea")).toHaveValue("See you there");
   await host.reload();
   await expect(host.locator(".welcome-form textarea")).toHaveValue("See you there");
@@ -84,10 +95,11 @@ test("a setting switch is disabled with a spinner while saving and flips back on
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
 
-  await host.route(/\/host\/events\/\d+\/approval$/, async (route) => {
+  await host.route(/\/host\/events\/\d+\/approval(\?|$)/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.fulfill({ status: 500, body: "nope" });
   });
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Approve photos first/ }).click();
   const approval = host.getByRole("switch", { name: APPROVAL });
   await approval.click();
@@ -113,6 +125,7 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
 
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   const protect = host.getByRole("switch", { name: "Password protect this event" });
   await protect.check();
@@ -121,7 +134,7 @@ test("a failed password save leaves the protect switch alone", async ({ browser 
   await expect(host.locator("#toast")).toHaveText("Saved");
   await expect(protect).toBeChecked();
 
-  await host.route(/\/host\/events\/\d+\/password$/, (route) => route.fulfill({ status: 500, body: "nope" }));
+  await host.route(/\/host\/events\/\d+\/password(\?|$)/, (route) => route.fulfill({ status: 500, body: "nope" }));
   await host.getByLabel("New password").fill("another-one");
   await host.getByRole("button", { name: "Change password" }).click();
   await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
@@ -141,10 +154,11 @@ test("a save button is disabled and busy while its request runs", async ({ brows
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 
-  await host.route(/\/host\/events\/\d+\/welcome$/, async (route) => {
+  await host.route(/\/host\/events\/\d+\/welcome(\?|$)/, async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
+  await goToHostPage(host, "Guest page");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: "Welcome note" }).fill("Hello");
   const save = host.locator(".welcome-form").getByRole("button", { name: "Save" });

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -27,6 +28,7 @@ test("host page has no sideways scroll and tapping an event row opens the event"
   await expect(host.locator(".qr svg")).toBeVisible();
   await host.getByRole("button", { name: "Close" }).click();
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await goToHostPage(host, "Settings");
   const revoke = host.getByRole("button", { name: "Revoke link" });
   await expect(revoke.locator(".title")).toHaveCSS("color", "rgb(178, 59, 29)");
   expect((await revoke.boundingBox())!.height).toBeGreaterThanOrEqual(44);

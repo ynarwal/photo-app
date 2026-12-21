@@ -145,7 +145,7 @@ describe("paid features", () => {
     expect(await (await get(`/e/${token}`, "guest_name=Bob")).text()).toContain(photo);
     expect((await get(`/e/${token}/photos/${photo}/thumb`, "guest_name=Bob")).status).toBe(200);
 
-    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    const hostPage = await (await get(`/host/events/${id}/settings`, host)).text();
     for (const sheet of ["join-sheet", "reveal-sheet", "approval-sheet"]) {
       expect(hostPage, sheet).not.toContain(`data-sheet="${sheet}"`);
       expect(hostPage, sheet).not.toContain(`id="${sheet}"`);
@@ -161,7 +161,7 @@ describe("paid features", () => {
     const pending = (await (await upload(token)).json()) as { pending: boolean };
     expect(pending.pending).toBe(true);
 
-    const controls = (await (await get(`/host/events/${id}`, host)).text());
+    const controls = (await (await get(`/host/events/${id}/settings`, host)).text());
     for (const sheet of ["join-sheet", "reveal-sheet", "approval-sheet"]) expect(controls, sheet).toContain(`id="${sheet}"`);
     expect(controls).not.toContain('id="paid-host-controls"');
 

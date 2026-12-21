@@ -117,7 +117,7 @@ beforeAll(async () => {
     for (const path of ["", "?preview=1", "/slideshow", "/guestbook"]) {
       for (const [viewer, cookie] of Object.entries({ guest: GUEST, "new guest": "", host: HOST })) pages.push({ page: `${path || "event page"} as ${viewer}, event ${name}`, path: `/e/${token}${path}`, cookie });
     }
-    for (const path of ["", "?upgraded=1", "/cards", "/upgrade"]) pages.push({ page: `host${path}, event ${name}`, path: `/host/events/${event!.id}${path}`, cookie: HOST });
+    for (const path of ["", "?upgraded=1", "/cards", "/upgrade", "/guest-page", "/settings", "/stats"]) pages.push({ page: `host${path}, event ${name}`, path: `/host/events/${event!.id}${path}`, cookie: HOST });
   }
 });
 

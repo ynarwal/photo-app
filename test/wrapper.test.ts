@@ -85,7 +85,7 @@ describe("event wrapper colour", () => {
     const refused = await pick(id, host, "hotpink");
     expect(refused.status).toBe(400);
     expect(await wrapperOf(id)).toBe("forest");
-    const page = await (await get(`/host/events/${id}`, host)).text();
+    const page = await (await get(`/host/events/${id}/guest-page`, host)).text();
     expect(page).toContain('id="wrapper-name">Forest<');
     for (const { label } of Object.values(WRAPPERS)) expect(page).toContain(label);
   });
@@ -142,7 +142,7 @@ describe("the band colour follows the plan", () => {
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).not.toContain(ROSE);
     expect(await (await get("/host", host)).text()).not.toContain(ROSE);
 
-    const hostPage = await (await get(`/host/events/${id}`, host)).text();
+    const hostPage = await (await get(`/host/events/${id}/guest-page`, host)).text();
     expect(hostPage).not.toContain('id="wrapper-sheet"');
     expect(hostPage).toMatch(/<button[^>]*data-sheet="upgrade-sheet" id="wrapper-change">.*Colour.*Paid plan/s);
 
@@ -156,7 +156,7 @@ describe("the band colour follows the plan", () => {
     expect(await (await get(`/e/${token}/slideshow`)).text()).toContain(`border-top: 6px solid ${ROSE}`);
     expect(await (await get(`/host/events/${id}/cards?layout=a4`, host)).text()).toContain(`background: ${ROSE}`);
     expect(await (await get("/host", host)).text()).toContain(ROSE);
-    expect(await (await get(`/host/events/${id}`, host)).text()).toContain('id="wrapper-name">Rose<');
+    expect(await (await get(`/host/events/${id}/guest-page`, host)).text()).toContain('id="wrapper-name">Rose<');
   });
 
   it("lets a paid event and an event made before pricing pick and show a colour", async () => {
@@ -166,7 +166,7 @@ describe("the band colour follows the plan", () => {
       expect((await pick(id, host, "forest")).status, plan).toBe(303);
       expect(await wrapperOf(id), plan).toBe("forest");
       expect(await (await get(`/e/${token}`)).text(), plan).toContain(`html:root { --wrapper-cobalt: ${WRAPPERS.forest.fill}`);
-      expect(await (await get(`/host/events/${id}`, host)).text(), plan).toContain('id="wrapper-sheet"');
+      expect(await (await get(`/host/events/${id}/guest-page`, host)).text(), plan).toContain('id="wrapper-sheet"');
     }
   });
 

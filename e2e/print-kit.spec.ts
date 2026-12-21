@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser } from "./test";
+import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -121,12 +122,15 @@ test("Messages pick up a password the host just saved, without a reload", async 
   // A password comes with a paid plan; new events start free.
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
   await host.reload();
+  await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^Who can join/ }).click();
   await host.getByRole("switch", { name: "Password protect this event" }).check();
   await host.getByLabel("Password", { exact: true }).fill("hunter22");
   await host.getByRole("button", { name: "Save password" }).click();
-  await expect(host.getByText("Guests will also need the password")).toBeVisible();
+  await expect(host.locator("#toast")).toHaveText("Saved");
   await host.keyboard.press("Escape");
+  await goToHostPage(host, "Share");
+  await expect(host.getByText("Guests will also need the password")).toBeVisible();
 
   await host.getByRole("button", { name: "Messages" }).click();
   const sheet = host.locator("#messages-sheet");

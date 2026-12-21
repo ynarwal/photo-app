@@ -25,11 +25,13 @@ describe("button labels", () => {
       .bind("labels@example.com", "Labels", "2026-08-01", token, Date.now())
       .first<{ id: number }>();
     const host = { cookie: "session=tok-labels" };
-    const hostPage = await exports.default.fetch(`${ORIGIN}/host/events/${event!.id}`, { headers: host }).then((r) => r.text());
+    const hostPageAt = (path: string) => exports.default.fetch(`${ORIGIN}/host/events/${event!.id}${path}`, { headers: host }).then((r) => r.text());
+    const hostPages = [await hostPageAt(""), await hostPageAt("/guest-page"), await hostPageAt("/settings"), await hostPageAt("/stats")];
+    const hostPage = await hostPageAt("/settings");
     const guestPage = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } }).then((r) => r.text());
     const hostGuestPage = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: `guest_name=Zoe; ${host.cookie}` } }).then((r) => r.text());
 
-    const labels = [hostPage, guestPage, hostGuestPage].flatMap(buttonTexts);
+    const labels = [...hostPages, guestPage, hostGuestPage].flatMap(buttonTexts);
     expect(labels.length).toBeGreaterThan(10);
     const offenders = labels.filter((text) => GENERIC_LABELS.includes(text));
     // Noscript fallbacks and the review sheet's own Delete are the only generic ones left.
