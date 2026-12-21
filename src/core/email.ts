@@ -1,31 +1,55 @@
 import { APP_NAME, escapeHtml } from "./html";
 import { WRAPPERS, parseWrapper } from "./layout";
+import { RADII, type SiteTheme, type Theme } from "./theme";
 
 const THUMB_SIZE = 130;
 const MAX_THUMBS = 4;
 const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const INK = "#1b1b1b";
 const MUTED = "#585858";
+const LOGO_HEIGHT = 32;
+
+// A paid company event's emails wear its theme and go out under its app name.
+export type EmailCompany = { theme: Theme; logoUrl: string | null };
 
 export type EmailContent = {
   // The event's name, shown in the band. Sign-in has no event and shows the app name.
   eventName?: string;
   // The event's wrapper colour name; unknown or missing means cobalt.
   wrapper?: string | null;
+  company?: EmailCompany | null;
   // Hidden line that inboxes show as the preview.
   preheader: string;
   paragraphs: string[];
   thumbUrls?: string[];
   button: { label: string; url: string };
   // A quieter link under the button, such as "Download every photo".
-  secondary?: { intro: string; label: string; url: string };
+  secondary?: { intro: string; label: string; url: string } | null;
   unsubscribeUrl?: string;
   // A short code shown under the button, for typing into the page that asked.
   code?: { intro: string; digits: string };
 };
 
-function paragraph(text: string): string {
-  return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(text)}</td></tr>`;
+type Look = { page: string; card: string; ink: string; muted: string; buttonFill: string; buttonText: string; buttonRadius: string; sender: string };
+
+const OUR_LOOK: Look = { page: "#f8f8f8", card: "#ffffff", ink: INK, muted: MUTED, buttonFill: INK, buttonText: "#ffffff", buttonRadius: "3px", sender: APP_NAME };
+
+export function emailCompany(event: { site_theme: SiteTheme | null; site_origin: string | null }): EmailCompany | null {
+  const theme = event.site_theme?.theme;
+  if (!theme) return null;
+  const origin = event.site_origin;
+  // The logo alone on the company's address: an email can't send a protected event's cookies.
+  const logoUrl = theme.logo !== null && origin !== null ? `${origin}/theme/${theme.logo}` : null;
+  return { theme, logoUrl };
+}
+
+function companyLook({ appName, colours, corners }: Theme): Look {
+  const { background, text, mutedText, brand, onBrand } = colours.light;
+  return { page: background, card: background, ink: text, muted: mutedText, buttonFill: brand, buttonText: onBrand, buttonRadius: RADII[corners].button, sender: appName };
+}
+
+function paragraph(text: string, look: Look): string {
+  return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(text)}</td></tr>`;
 }
 
 const CELL_PERCENT = 100 / MAX_THUMBS;
@@ -43,31 +67,52 @@ function thumbRow(urls: string[], eventName: string): string {
   return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${ROW_WIDTH}px;table-layout:fixed;"><tr>${cells}</tr></table></td></tr>`;
 }
 
-function buttonRow(label: string, url: string): string {
-  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:3px;background:${INK};color:#ffffff;font-family:${FONT};font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
-  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${INK}" style="border-radius:3px;">${link}</td></tr></table></td></tr>`;
+function buttonRow(label: string, url: string, look: Look): string {
+  const { buttonFill, buttonText, buttonRadius } = look;
+  const link = `<a href="${escapeHtml(url)}" style="display:inline-block;padding:14px 28px;border-radius:${buttonRadius};background:${buttonFill};color:${buttonText};font-family:${FONT};font-size:16px;font-weight:600;line-height:20px;text-decoration:none;">${escapeHtml(label)}</a>`;
+  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="${buttonFill}" style="border-radius:${buttonRadius};">${link}</td></tr></table></td></tr>`;
+}
+
+function wrapperBand(wrapperName: string | null | undefined, name: string): string {
+  const wrapper = WRAPPERS[parseWrapper(wrapperName)];
+  return `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:#ffffff;">${name}</td></tr>`;
+}
+
+// A filled header takes the brand colour, as on the company's pages; a ruled one sits on the background over a brand line.
+function companyBand({ theme, logoUrl }: EmailCompany, name: string): string {
+  const { background, text, brand, onBrand } = theme.colours.light;
+  const isFilled = theme.header === "filled";
+  const fill = isFilled ? brand : background;
+  const ink = isFilled ? onBrand : text;
+  const rule = isFilled ? "" : `border-bottom:4px solid ${brand};`;
+  const appName = escapeHtml(theme.appName);
+  const mark = logoUrl
+    ? `<img src="${escapeHtml(logoUrl)}" height="${LOGO_HEIGHT}" alt="${appName}" style="display:block;height:${LOGO_HEIGHT}px;width:auto;max-width:240px;margin:0 0 12px 0;border:0;">`
+    : `<div style="margin:0 0 8px 0;font-size:15px;line-height:20px;">${appName}</div>`;
+  return `<tr><td bgcolor="${fill}" style="background:${fill};padding:24px;${rule}font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:${ink};">${mark}${name}</td></tr>`;
 }
 
 export function emailHtml(content: EmailContent): string {
-  const wrapper = WRAPPERS[parseWrapper(content.wrapper)];
-  const name = escapeHtml(content.eventName ?? APP_NAME);
-  const band = `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:#ffffff;">${name}</td></tr>`;
+  const { company } = content;
+  const look = company ? companyLook(company.theme) : OUR_LOOK;
+  const name = escapeHtml(content.eventName ?? look.sender);
+  const band = company ? companyBand(company, name) : wrapperBand(content.wrapper, name);
   const preheader = `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;mso-hide:all;">${escapeHtml(content.preheader)}</div>`;
-  const rows = content.paragraphs.map(paragraph).join("");
-  const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls, content.eventName ?? APP_NAME) : "";
+  const rows = content.paragraphs.map((text) => paragraph(text, look)).join("");
+  const thumbs = content.thumbUrls && content.thumbUrls.length > 0 ? thumbRow(content.thumbUrls, content.eventName ?? look.sender) : "";
   const secondary = content.secondary
-    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${INK};text-decoration:underline;">${escapeHtml(content.secondary.label)}</a></td></tr>`
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(content.secondary.intro)} <a href="${escapeHtml(content.secondary.url)}" style="color:${look.ink};text-decoration:underline;">${escapeHtml(content.secondary.label)}</a></td></tr>`
     : "";
   const code = content.code
-    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(content.code.intro)}<br><span style="font-size:28px;line-height:40px;font-weight:700;letter-spacing:4px;">${escapeHtml(content.code.digits)}</span></td></tr>`
+    ? `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};">${escapeHtml(content.code.intro)}<br><span style="font-size:28px;line-height:40px;font-weight:700;letter-spacing:4px;">${escapeHtml(content.code.digits)}</span></td></tr>`
     : "";
   const unsubscribe = content.unsubscribeUrl
-    ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:${MUTED};">Unsubscribe</a>`
+    ? ` <a href="${escapeHtml(content.unsubscribeUrl)}" style="color:${look.muted};">Unsubscribe</a>`
     : "";
-  const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED};">Sent by ${APP_NAME}.${unsubscribe}</td></tr>`;
-  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url)}${code}${secondary}${footer}</table>`;
+  const footer = `<tr><td style="padding:16px 24px 24px 24px;font-family:${FONT};font-size:13px;line-height:20px;color:${look.muted};">Sent by ${escapeHtml(look.sender)}.${unsubscribe}</td></tr>`;
+  const card = `<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${look.card};"><tr><td style="padding-top:24px;"></td></tr>${rows}${thumbs}${buttonRow(content.button.label, content.button.url, look)}${code}${secondary}${footer}</table>`;
   const bandTable = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${band}</table>`;
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${name}</title></head><body style="margin:0;padding:0;background:#f8f8f8;">${preheader}${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${name}</title></head><body style="margin:0;padding:0;background:${look.page};">${preheader}${bandTable}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center">${card}</td></tr></table></body></html>`;
 }
 
 export function emailText(content: EmailContent): string {
@@ -78,11 +123,20 @@ export function emailText(content: EmailContent): string {
   return parts.join("\n\n");
 }
 
-export function emailBody(content: EmailContent): { text: string; html: string } {
-  return { text: emailText(content), html: emailHtml(content) };
+export const FROM_ADDRESS = EMAIL_FROM;
+
+// A display name with a comma, quote or other special character would split or break the header unless it is quoted.
+const PLAIN_DISPLAY_NAME = /^[A-Za-z0-9 !#$%&'*+/=?^_`{|}~-]+$/;
+
+function fromCompany(appName: string): string {
+  const name = PLAIN_DISPLAY_NAME.test(appName) ? appName : `"${appName.replace(/["\\]/g, "\\$&")}"`;
+  return `${name} <${FROM_ADDRESS}>`;
 }
 
-export const FROM_ADDRESS = EMAIL_FROM;
+export function emailBody(content: EmailContent): { text: string; html: string; from: string } {
+  const from = content.company ? fromCompany(content.company.theme.appName) : FROM_ADDRESS;
+  return { text: emailText(content), html: emailHtml(content), from };
+}
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Too short drops real sends; Resend usually answers in well under a second.
@@ -101,6 +155,7 @@ export type EmailKind =
   | "gift";
 
 export type EmailMessage = {
+  from?: string;
   to: string;
   subject: string;
   text: string;

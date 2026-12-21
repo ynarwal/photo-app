@@ -32,7 +32,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
-- `src/core/email.ts`: the shared HTML and plain-text layout of every email, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
+- `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
 - `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
@@ -210,8 +210,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
 - `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
-- `src/features/site-theme/index.ts`: a company's theme on its events: its routes under the event link and the site's icon path, and the line on a company event's host page that takes the place of the colour and logo rows.
-- `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`, its app icon under `/site-icons/<site id>/` and its link preview image under `/site-previews/<site id>/`, on the site's address and ours.
+- `src/features/site-theme/index.ts`: a company's theme on its events: its routes under the event link, the site's icon and preview paths and `/theme/` on the company's address, and the line on a company event's host page that takes the place of the colour and logo rows.
+- `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`, its app icon under `/site-icons/<site id>/` and its link preview image under `/site-previews/<site id>/`, and the logo alone at `/theme/` on the company's address, where emails load it without the event's cookies.
 - `src/features/site-theme/queries.ts`: reading a company's theme files from R2 under `sites/<site id>/`, and its live theme by site id.
 - `src/features/site-theme/views.tsx`: the host page's line saying the event uses the company's theme, and its style.
 - `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, its styles for the site's stylesheet, the page, limits and sort options the sample event and the photo routes reuse, and the setter that hands `guestEvent` the page's parts.
@@ -304,7 +304,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
-- `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it.
+- `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.

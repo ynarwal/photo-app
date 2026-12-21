@@ -7,6 +7,7 @@ import { guestId } from "../../core/event";
 import { EMAIL_PATTERN } from "../../core/email";
 import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
+import { companyFor } from "../../core/site";
 import { addSubscriber, countSubscribers, extendLifetime, removeSubscriber } from "./queries";
 
 const DIGEST_MAX_SUBSCRIBERS = 200;
@@ -20,7 +21,7 @@ routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
   const isHead = c.req.method === "HEAD";
   const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
   if (isHead || wasEncoded) return notFound();
-  return unsubscribeDigest(c.env, c.req.param("token"));
+  return unsubscribeDigest(c.env, c.req.param("token"), c.req.raw);
 });
 
 async function extendEvent(env: Env, event: OwnedEvent): Promise<Response> {
@@ -39,7 +40,8 @@ async function subscribeDigest(request: Request, env: Env, event: OpenEvent): Pr
   return new Response(null, { status: 204 });
 }
 
-async function unsubscribeDigest(env: Env, token: string): Promise<Response> {
+async function unsubscribeDigest(env: Env, token: string, request: Request): Promise<Response> {
   await removeSubscriber(env, token);
-  return renderAuthPage("Unsubscribed", "You’re unsubscribed", "You won’t get any more photo emails for this event.", safeHtml``);
+  const company = await companyFor(request, env);
+  return renderAuthPage("Unsubscribed", "You’re unsubscribed", "You won’t get any more photo emails for this event.", safeHtml``, company);
 }

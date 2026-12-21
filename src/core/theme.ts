@@ -67,7 +67,7 @@ const FIXED_TEXT: Record<string, { name: string; colour: string }[]> = {
   ],
 };
 
-const RADII: Record<Corners, { button: string; control: string; sheet: string }> = {
+export const RADII: Record<Corners, { button: string; control: string; sheet: string }> = {
   square: { button: "0", control: "0", sheet: "0" },
   soft: { button: "3px", control: "8px", sheet: "20px" },
   round: { button: "999px", control: "16px", sheet: "28px" },

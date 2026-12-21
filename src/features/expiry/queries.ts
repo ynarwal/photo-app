@@ -1,8 +1,10 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, eventSiteOrigin, type EventRow } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, type EventRow } from "../../core/event";
 import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
+import { withSiteTheme } from "../../core/queries";
+import type { SiteTheme } from "../../core/theme";
 
 // The column names date from when every event lived 90 days: 30 days before expiry was day 60.
 export const WARNINGS = [{ daysBefore: 30, column: "warned_60_at" }, { daysBefore: 10, column: "warned_80_at" }] as const;
@@ -13,10 +15,13 @@ const DIGEST_MIN_GAP_MS = 20 * 60 * 60 * 1000;
 const RECAP_DELAY_DAYS = 3;
 const RECAP_THUMBS = 8;
 
-export type Subscriber = { wrapper: string; site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
-export type RecapSubscriber = { wrapper: string; site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
-export type ExpiringEvent = EventRow & Pick<EventsRow, "extended">;
-export type SummaryEvent = EventRow & { photos: number; guests: number; waiting: number };
+type SiteThemeJson = { site_id: number | null; site_theme: string | null };
+type Themed = { site_id: number | null; site_theme: SiteTheme | null };
+
+export type Subscriber = Themed & { wrapper: string; site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+export type RecapSubscriber = Themed & { wrapper: string; site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & Themed;
+export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
 export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads"];
@@ -57,12 +62,12 @@ export async function removeSubscriber(env: Env, token: string): Promise<void> {
 
 export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, ${eventSiteOrigin("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
   )
     .bind(now - DIGEST_MIN_GAP_MS, now)
-    .all<Subscriber>();
-  return subs.results;
+    .all<Omit<Subscriber, "site_theme"> & SiteThemeJson>();
+  return subs.results.map(withSiteTheme);
 }
 
 // Newest first, leaving out the subscriber's own photos.
@@ -83,14 +88,14 @@ export async function markDigestSent(env: Env, id: number, now: number): Promise
 
 export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, ${eventSiteOrigin("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
   )
     .bind(RECAP_DELAY_DAYS * DAY_MS, now, now, now)
-    .all<RecapSubscriber>();
-  return subs.results;
+    .all<Omit<RecapSubscriber, "site_theme"> & SiteThemeJson>();
+  return subs.results.map(withSiteTheme);
 }
 
 export async function starredPhotos(env: Env, eventId: number): Promise<Pick<PhotosRow, "id">[]> {
@@ -111,7 +116,7 @@ export async function markRecapSent(env: Env, id: number, now: number): Promise<
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT e.id, e.host_email, e.name, ${EVENT_WRAPPER}, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")},
+    `SELECT e.id, e.host_email, e.name, ${EVENT_WRAPPER}, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
       COUNT(p.id) AS photos,
       COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
         THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,
@@ -124,8 +129,8 @@ export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[
     GROUP BY e.id`,
   )
     .bind(DAY_MS, now)
-    .all<SummaryEvent>();
-  return due.results;
+    .all<Omit<SummaryEvent, "site_theme"> & SiteThemeJson>();
+  return due.results.map(withSiteTheme);
 }
 
 export async function markSummarySent(env: Env, id: number, now: number): Promise<void> {
@@ -164,11 +169,11 @@ export async function deleteStaleSignIns(env: Env, now: number): Promise<void> {
 
 export async function dueWarnings(env: Env, { daysBefore, column }: Warning, now: number): Promise<ExpiringEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, ${EVENT_SITE_THEME} FROM events WHERE ${column} IS NULL AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) - ? <= ? AND COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`,
   )
     .bind(daysBefore * DAY_MS, now, now)
-    .all<ExpiringEvent>();
-  return due.results;
+    .all<Omit<ExpiringEvent, "site_theme"> & SiteThemeJson>();
+  return due.results.map(withSiteTheme);
 }
 
 export async function markWarned(env: Env, { column }: Warning, id: number, now: number): Promise<void> {
