@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { Theme } from "../src/core/theme";
+import { mixColours, type Theme } from "../src/core/theme";
 import { themeCss } from "../src/core/theme-css";
 
 const MAIN = "https://example.com";
@@ -175,6 +175,25 @@ describe("every page a guest of a paid company event sees", () => {
     expect(waiting).toContain("<title>Launch party · Acme Photos</title>");
     expect(waiting).toContain("--wrapper: #ffcc00;");
     expect(waiting).not.toContain(ROSE_FILL);
+  });
+
+  it("gives the slideshow and its waiting screen the theme's dark colours, corners and fonts, with text only on the surfaces it was checked on", async () => {
+    const card = mixColours("#101820", "#f2f2f2", 0.1);
+    const pill = mixColours("#101820", "#f2f2f2", 0.16);
+    const slideshow = await (await get(`${ACME}/e/${PAID}/slideshow`)).text();
+    expect(slideshow).toContain(`src: url("/site-fonts/${acmeId}/acme-body.woff2") format("woff2")`);
+    expect(slideshow).toContain('html, body, #empty, #card { background: #101820; color: #f2f2f2; font-family: "Company Body", "Albert Sans"');
+    expect(slideshow).toContain('#empty .name, #join .name, #card .name, main .name { font-family: "Company Heading", "Alumni Sans"');
+    expect(slideshow).toContain("#empty .waiting, #frame-counter, main .hint { color: #b8b8b8; }");
+    expect(slideshow).toContain(`#join { background: ${card}; border-radius: 28px; }`);
+    expect(slideshow).toContain("#empty .qr, #join .qr, #card .qr, main .qr { border-radius: 16px; }");
+    expect(slideshow).toContain(`#credit, #highlights-fallback, #controls button, #controls a, #controls select, #exit { color: #f2f2f2; background: ${pill};`);
+    const waiting = await (await get(`${ACME}/e/${WAITING}/slideshow`)).text();
+    expect(waiting).toContain("html, body, #empty, #card { background: #101820; color: #f2f2f2;");
+    expect(waiting).toContain(`#exit { color: #f2f2f2; background: ${pill};`);
+    const personal = await (await get(`${MAIN}/e/${PERSONAL}/slideshow`)).text();
+    expect(personal).toContain("#join { border-top: 6px solid");
+    expect(personal).not.toContain("#empty, #card {");
   });
 
   it("shows a not-found page in the company's theme with no link to a home page it doesn't have", async () => {

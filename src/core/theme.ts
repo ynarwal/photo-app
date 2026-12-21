@@ -60,7 +60,7 @@ export const SURFACES = [
   { name: "the raised surface", variable: "--raised", towardText: 0.06 },
   { name: "the second surface", variable: "--surface-2", towardText: 0.1 },
   { name: "the third surface", variable: "--surface-3", towardText: 0.16 },
-];
+] as const;
 
 // Text colours the app keeps on every theme, as in src/pages/styles.ts. They sit on the company's background.
 const FIXED_TEXT: Record<string, { name: string; colour: string }[]> = {
