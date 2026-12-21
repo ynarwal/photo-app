@@ -24,6 +24,8 @@ The chosen kind is in three places. The address has it as the kind's own page, s
 
 When the visitor changes it, `chooseKind()` in `src/features/demo/client/dom/landing-kind.ts` changes everything on the page that is marked in its HTML, then sends `document` a `landing:kind` event. Three marks are enough for most sections: `say()` writes words that follow the choice (`data-say`), `samplePhoto()` writes a photo that does (`data-photo`), and `data-code` goes on anything holding the QR code. Links that start with `/demo` follow by themselves. Both helpers are in `src/pages/landing-demo.ts`, next to `landingSample(kind)`, which every section starts from, so the page is already right before any script runs. A demo with more to change uses `chosenSample()` and `onKindChange(show)` from the same client file.
 
+So a kind's page doesn't repeat the home page, each kind has its own lede under most demo headings and two questions of its own, right after "Is it really free?", in `KIND_PAGES`. They travel as `say()` words, so a tab tap changes them in place and `/trips` serves what a visitor sees after tapping Trip. The wedding's are the home page's.
+
 A section's script goes in its `data-nearby-script` attribute and loads when the section comes near the screen. Controls that need it are marked `data-needs-script` and stay hidden without it.
 
 ## Limits

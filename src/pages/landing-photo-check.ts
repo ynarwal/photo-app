@@ -4,13 +4,13 @@ import { STATUE_SYMBOL, photoToCheck, statue, type LandingSample } from "../feat
 import { FLAG_LABELS } from "../features/ai-check";
 import { CLOCK_ICON } from "../icons";
 import { PHOTO_CHECK } from "./landing-copy";
-import { demoHeading } from "./landing-demo";
+import { demoHeading, say } from "./landing-demo";
 
 export function photoCheckSection(sample: LandingSample): string {
   const { src, guest } = photoToCheck(sample);
   const sender = `<span class="check-sender">${escapeHtml(guest)}</span>`;
   return `<section class="photo-check demo" data-statue="waiting" data-on-screen="photo" data-nearby-script="${clientScriptUrl("photo-check-demo")}" aria-labelledby="photo-check-title">
-${demoHeading({ name: "photo-check", title: PHOTO_CHECK.title, lede: PHOTO_CHECK.text, isPaid: PHOTO_CHECK.paid })}
+${demoHeading({ name: "photo-check", title: PHOTO_CHECK.title, lede: say(sample, "lede-photo-check"), isPaid: PHOTO_CHECK.paid })}
 ${STATUE_SYMBOL}
 <div class="tray">
 <figure class="check-guest"><figcaption><b>${sender}’s phone</b><span><span data-needs-script hidden>Tap one to send it</span><noscript><span>One waits for you</span></noscript></span></figcaption>
