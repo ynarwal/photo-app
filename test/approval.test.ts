@@ -75,6 +75,9 @@ describe("approval mode", () => {
     expect(queue).toContain(`id="review-delete-sheet"`);
     expect(queue).toContain(`class="danger delete-pending" data-id="${photo.id}"`);
     expect(queue).not.toContain(`<form method="post" action="/host/events/${eventId}/review/${photo.id}/delete">`);
+    expect(queue).toContain(`data-action="/host/events/${eventId}/review/${photo.id}/delete"`);
+    expect(queue).not.toContain(`<form method="post" id="review-delete">`);
+    expect(queue).toContain(`<button type="button" id="review-delete" class="danger delete-pending">`);
 
     expect((await call("POST", `/host/events/${eventId}/review/${photo.id}/approve`, STRANGER)).status).toBe(302);
     expect((await call("GET", `/e/${TOKEN}/photos/${photo.id}/thumb`, STRANGER)).status).toBe(404);

@@ -56,7 +56,14 @@ export function ReviewCard({ event, pending }: { event: OwnedEvent; pending: Pen
               Approve
             </button>
           </form>
-          <button type="button" class="danger delete-pending" data-id={p.id} data-name={p.guest_name} aria-label={`Delete photo by ${p.guest_name}`}>
+          <button
+            type="button"
+            class="danger delete-pending"
+            data-id={p.id}
+            data-name={p.guest_name}
+            data-action={`/host/events/${event.id}/review/${p.id}/delete`}
+            aria-label={`Delete photo by ${p.guest_name}`}
+          >
             Delete
           </button>
         </div>
@@ -97,11 +104,14 @@ export function ReportedCard({ event, reported }: { event: OwnedEvent; reported:
               Keep
             </button>
           </form>
-          <form method="post" action={`/host/events/${event.id}/reports/${p.id}/delete`}>
-            <button type="submit" class="danger" aria-label={`Delete photo by ${p.guest_name}`}>
-              Delete
-            </button>
-          </form>
+          <button
+            type="button"
+            class="danger delete-pending"
+            data-action={`/host/events/${event.id}/reports/${p.id}/delete`}
+            aria-label={`Delete photo by ${p.guest_name}`}
+          >
+            Delete
+          </button>
         </div>
       ))}
     </div>
@@ -118,18 +128,16 @@ export function ReviewSheet({ event }: { event: OwnedEvent }) {
       <form method="post" id="review-approve">
         <button type="submit">Approve</button>
       </form>
-      <form method="post" id="review-delete">
-        <button type="submit" class="danger">
-          Delete
-        </button>
-      </form>
+      <button type="button" id="review-delete" class="danger delete-pending">
+        Delete
+      </button>
     </dialog>
   );
 }
 
-export function ReviewDeleteSheet({ event }: { event: OwnedEvent }) {
+export function ReviewDeleteSheet() {
   return (
-    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title" data-review-base={`/host/events/${event.id}/review/`}>
+    <dialog id="review-delete-sheet" class="sheet" aria-labelledby="review-delete-title">
       <SheetHeader>
         <h2 id="review-delete-title">Delete this photo?</h2>
       </SheetHeader>
