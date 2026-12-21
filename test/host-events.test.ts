@@ -105,7 +105,7 @@ describe("host events", () => {
     expect(page).toContain("You’ll get a link and a QR code to share.");
     expect(page).toContain('<a class="new-event" href="/host/new">New event</a>');
     expect(page).not.toContain('<p class="signed-in">');
-    expect(page).toContain('<small class="left">90 days left</small>');
+    expect(page).toContain('<small class="left">Kept 90 more days</small>');
   });
 
   it("stamps an expired event with a label instead of days left", async () => {
@@ -115,7 +115,7 @@ describe("host events", () => {
     const page = await list(cookie);
     expect(page).toContain('<small class="stamp">Expired</small>');
     expect(page).toContain("<strong>Old party</strong>");
-    expect(page).not.toContain("days left");
+    expect(page).not.toContain("more days");
   });
 
   it("shows the photo count and the newest photo’s thumbnail as the cover", async () => {

@@ -75,8 +75,8 @@ describe("host event list", () => {
     await add("Closing", 4);
     await add("Open", 80);
     const html = await page(cookie);
-    expect(rowFor(html, "Closing")).toContain('<small class="left soon">4 days left</small>');
-    expect(rowFor(html, "Open")).toContain('<small class="left">80 days left</small>');
+    expect(rowFor(html, "Closing")).toContain('<small class="left soon">Kept 4 more days</small>');
+    expect(rowFor(html, "Open")).toContain('<small class="left">Kept 80 more days</small>');
     expect(await stylesheetFor(html)).toMatch(/body\.host a\.row \.soon \{[^}]*background: var\(--gold\); color: var\(--on-gold\); font: 500 12px\/1 var\(--mono\); \}/);
   });
 
