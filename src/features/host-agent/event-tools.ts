@@ -8,7 +8,7 @@ import { EVENT_NAME_MAX, isRealDate } from "../host-home";
 import { KIT_LINE_MAX } from "../print-kit";
 import { SCREENS, screenStep } from "./screens";
 import { SWITCHES, SWITCH_NAMES, type Switch } from "./switches";
-import { choiceArg, choiceSchema, needsPaidPlan, problem, save, textArg, textSchema, type Args, type Tool } from "./tools";
+import { choiceArg, choiceSchema, needsPaidPlan, problem, save, textArg, textSchema, usesCompanyTheme, type Args, type Tool } from "./tools";
 
 const LOCAL_TIME = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d$/;
 const TICKABLE_ITEMS = CHECKLIST_ITEMS.filter((item) => !item.auto).map((item) => item.key);
@@ -154,6 +154,7 @@ export function eventTools(event: OwnedEvent, challenges: HostChallenge[]): Tool
       properties: { colour: choiceSchema("The colour.", Object.keys(WRAPPERS)) },
       required: ["colour"],
       plan: (args) => {
+        if (event.site_id !== null) return usesCompanyTheme();
         const colour = choiceArg(args, "colour", Object.keys(WRAPPERS));
         if (!colour) return problem(`The colour must be one of: ${Object.keys(WRAPPERS).join(", ")}.`);
         if (!isPaid) return needsPaidPlan("Set the colour");
