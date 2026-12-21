@@ -6,6 +6,8 @@ import { SHARE_ORIGIN } from "../src/core/html";
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-06-10");
 const R2_LIST_LIMIT = 1000;
+// Writing and deleting over a thousand files takes half a second on a laptop and over five on a busy CI runner.
+const THOUSAND_FILES_TIMEOUT_MS = 30_000;
 
 beforeEach(async () => {
   await env.DB.batch(["likes", "comments", "photo_uploaders", "photo_reports", "digest_subscribers", "photos", "events"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
@@ -99,7 +101,7 @@ describe("deleting an expired event", () => {
     await runExpiry(env, NOW);
     expect(await fileCount(8)).toBe(0);
     expect(await fileCount(80)).toBe(3);
-  });
+  }, THOUSAND_FILES_TIMEOUT_MS);
 
   it("keeps the last hour's sign-in attempts, so waiting for the nightly job doesn't reset the limit", async () => {
     const minute = 60_000;
