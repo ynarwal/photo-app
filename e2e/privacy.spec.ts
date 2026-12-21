@@ -151,14 +151,15 @@ test("another event's link can't send or finish a photo's awaited original", asy
   await expect(page.locator("button.open")).toHaveCount(1);
   const photoId = (await page.locator("button.open img").first().getAttribute("src"))!.split("/").at(-2)!;
   runSql(`UPDATE photos SET awaiting_original = 1 WHERE id = '${photoId}'`);
-  await page.goto(benPath);
-  await joinAs(page, "Alma");
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(benPath);
+  await joinAs(other, "Bea");
 
   const foreign = `${benPath}/photos/${photoId}`;
   const original = { name: "a.png", mimeType: "image/png", buffer: PNG };
-  expect((await page.request.post(`${foreign}/original-link`, { multipart: { bytes: String(PNG.length) } })).status()).toBe(404);
-  expect((await page.request.post(`${foreign}/original-arrived`)).status()).toBe(404);
-  expect((await page.request.post(`${foreign}/original`, { multipart: { original } })).status()).toBe(404);
+  expect((await other.request.post(`${foreign}/original-link`, { multipart: { bytes: String(PNG.length) } })).status()).toBe(404);
+  expect((await other.request.post(`${foreign}/original-arrived`)).status()).toBe(404);
+  expect((await other.request.post(`${foreign}/original`, { multipart: { original } })).status()).toBe(404);
   expect(JSON.parse(runSql(`SELECT awaiting_original FROM photos WHERE id = '${photoId}'`))[0].results[0].awaiting_original).toBe(1);
 
   const arrived = await page.request.post(`${anaPath}/photos/${photoId}/original-arrived`);
