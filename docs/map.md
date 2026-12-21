@@ -329,7 +329,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-access.ts`: the landing page's demo of who gets into an event.
 - `src/pages/landing-pictures.ts`: the landing page's sections that show without a control: the three steps, the guestbook and a whole photo.
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
-- `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door and the full price list.
+- `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door, the full price list and a link to `/pricing`.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
 - `src/pages/pricing.ts`: the `/pricing` page: every price in the visitor's currency, what's included, packs, gifts and the pricing questions.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.

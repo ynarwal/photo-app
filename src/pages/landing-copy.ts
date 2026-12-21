@@ -183,7 +183,7 @@ export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. 
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
-export const PRICING_ALL_LINK = "See full pricing";
+export const PRICING_ALL_LINK = "See all prices, packs, gifts and what’s included";
 
 export const PRICING_PAGE_TITLE = "Pricing: everyone.camera";
 
