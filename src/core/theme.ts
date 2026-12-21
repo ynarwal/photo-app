@@ -8,7 +8,7 @@ export type Palette = {
 };
 
 export type Corners = "square" | "soft" | "round";
-export type HeaderStyle = "rule" | "filled";
+export type HeaderStyle = "rule" | "filled" | "image";
 
 export type Theme = {
   readonly appName: string;
@@ -23,6 +23,8 @@ export type Theme = {
   // Fonts for headings and for body text, as woff2 files in R2 like the logo. Null: our fonts.
   readonly headingFont: string | null;
   readonly bodyFont: string | null;
+  // A PNG or JPEG under the brand colour in the "image" header, and only there.
+  readonly headerImage: string | null;
   // The company's own privacy policy, linked from the privacy and terms pages on its address.
   readonly privacyUrl: string | null;
 };
@@ -34,11 +36,11 @@ export type ThemeParse = { ok: true; theme: Theme } | { ok: false; errors: strin
 
 type Rgb = { r: number; g: number; b: number };
 
-const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "headingFont", "bodyFont", "privacyUrl"];
+const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "headingFont", "bodyFont", "headerImage", "privacyUrl"];
 const MODES = ["light", "dark"];
 const ROLES = ["background", "text", "mutedText", "brand", "onBrand"];
 const CORNERS: Corners[] = ["square", "soft", "round"];
-const HEADER_STYLES: HeaderStyle[] = ["rule", "filled"];
+const HEADER_STYLES: HeaderStyle[] = ["rule", "filled", "image"];
 const APP_NAME_MAX = 40;
 const COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
@@ -46,6 +48,9 @@ const LOGO_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|webp|gif)$/;
 const ICON_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.png$/;
 const PREVIEW_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg)$/;
 const FONT_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.woff2$/;
+const HEADER_IMAGE_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg)$/;
+// How much of the brand colour covers the header image. The header's text is checked against it over any image.
+export const HEADER_SCRIM = 0.75;
 const PRIVACY_URL_MAX = 500;
 const MIN_TEXT_CONTRAST = 4.5;
 const SUGGESTION_STEPS = 100;
@@ -123,6 +128,17 @@ function lowContrast(mode: string, pair: string, foreground: string, background:
   return `colours.${mode}: ${pair} has a contrast of ${ratio}:1, under ${MIN_TEXT_CONTRAST}:1.${tryInstead}`;
 }
 
+// The scrim lets a quarter of the image through, so the header is darkest over black and lightest over white, and
+// text that reads on both reads on any image.
+function headerImageContrastErrors(mode: string, { brand, onBrand }: Palette): string[] {
+  const share = 1 - HEADER_SCRIM;
+  const extremes = [mixColours(brand, "#000000", share), mixColours(brand, "#ffffff", share)];
+  const worst = extremes.reduce((low, fill) => (contrastRatio(onBrand, fill) < contrastRatio(onBrand, low) ? fill : low));
+  if (isReadable(onBrand, worst)) return [];
+  const pair = `onBrand ${onBrand} on brand ${brand} at ${HEADER_SCRIM * 100}% over the header image, ${worst} at worst,`;
+  return [lowContrast(mode, pair, onBrand, worst, null)];
+}
+
 function contrastErrors(mode: string, palette: Palette): string[] {
   const { background, brand, onBrand } = palette;
   const errors: string[] = [];
@@ -172,7 +188,7 @@ function parseChoice<T extends string>(field: string, value: unknown, options: T
 }
 
 // A theme file's name in R2, or null for none.
-function parseFileName(field: "logo" | "icon" | "preview" | "headingFont" | "bodyFont", pattern: RegExp, endings: string, value: unknown, errors: string[]): string | null {
+function parseFileName(field: "logo" | "icon" | "preview" | "headingFont" | "bodyFont" | "headerImage", pattern: RegExp, endings: string, value: unknown, errors: string[]): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value === "string" && pattern.test(value)) return value;
   const firstEnding = endings.split(/[ ,]/)[0];
@@ -239,9 +255,15 @@ export function parseTheme(value: unknown): ThemeParse {
   const preview = parseFileName("preview", PREVIEW_PATTERN, ".png, .jpg or .jpeg", fields.get("preview"), errors);
   const headingFont = parseFileName("headingFont", FONT_PATTERN, ".woff2", fields.get("headingFont"), errors);
   const bodyFont = parseFileName("bodyFont", FONT_PATTERN, ".woff2", fields.get("bodyFont"), errors);
+  const headerImage = parseFileName("headerImage", HEADER_IMAGE_PATTERN, ".png, .jpg or .jpeg", fields.get("headerImage"), errors);
+  const isImageHeader = header === "image";
+  const wasHeaderImageGiven = fields.get("headerImage") !== undefined && fields.get("headerImage") !== null;
+  if (isImageHeader && !wasHeaderImageGiven) errors.push('headerImage: the "image" header needs a PNG or JPEG file.');
+  if (!isImageHeader && header !== null && wasHeaderImageGiven) errors.push('headerImage: only the "image" header shows one. Give null, or set header to "image".');
+  if (isImageHeader && colours) errors.push(...headerImageContrastErrors("light", colours.light), ...headerImageContrastErrors("dark", colours.dark));
   const privacyUrl = parsePrivacyUrl(fields.get("privacyUrl"), errors);
   if (errors.length > 0 || appName === null || colours === null || corners === null || header === null) return { ok: false, errors };
-  return { ok: true, theme: { appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl } };
+  return { ok: true, theme: { appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, headerImage, privacyUrl } };
 }
 
 export function parseThemeJson(json: string): ThemeParse {
@@ -261,7 +283,3 @@ export function themeIconUrl(siteId: number, theme: Theme | null): string | null
   return theme?.icon ? `/site-icons/${siteId}/${theme.icon}` : null;
 }
 
-// Under the site's path like the icon, so the inline theme on a password screen loads them too.
-export function themeFontUrl(siteId: number, file: string): string {
-  return `/site-fonts/${siteId}/${file}`;
-}

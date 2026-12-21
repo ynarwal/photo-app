@@ -14,14 +14,15 @@ export const routes = new Hono<AppEnv>();
 routes.get(`${EVENT_BASE_PATH}/theme/:file{[a-z0-9_.-]+}`, eventGate(), (c) => themeFile(c.env, c.var.event, c.req.param("file")));
 routes.get("/site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteImage(c.req.raw, c.env, ["icon"], Number(c.req.param("site")), c.req.param("file")));
 routes.get("/site-previews/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteImage(c.req.raw, c.env, ["preview"], Number(c.req.param("site")), c.req.param("file")));
+routes.get("/site-headers/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteImage(c.req.raw, c.env, ["headerImage"], Number(c.req.param("site")), c.req.param("file")));
 routes.get("/site-fonts/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteImage(c.req.raw, c.env, ["headingFont", "bodyFont"], Number(c.req.param("site")), c.req.param("file")));
 
-// The theme parser allows only these endings for the icon, the preview image and the fonts.
+// The theme parser allows only these endings for the icon, the preview and header images and the fonts.
 const FILE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", woff2: "font/woff2" };
 
-// Only the live theme's own icon, preview image or fonts, on the site's own address or on ours, where its members
+// Only the live theme's own icon, images or fonts, on the site's own address or on ours, where its members
 // preview their events.
-async function siteImage(request: Request, env: Env, fields: ("icon" | "preview" | "headingFont" | "bodyFont")[], siteId: number, file: string): Promise<Response> {
+async function siteImage(request: Request, env: Env, fields: ("icon" | "preview" | "headingFont" | "bodyFont" | "headerImage")[], siteId: number, file: string): Promise<Response> {
   const company = await companyFor(request, env);
   const isOtherCompany = company !== null && company.id !== siteId;
   if (isOtherCompany) return notFound();

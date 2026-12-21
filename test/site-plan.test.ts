@@ -310,6 +310,23 @@ describe("planning a company's site", () => {
     ]);
   });
 
+  it("names an image header's file by its contents, and refuses one that isn't a PNG or JPEG", async () => {
+    const site = { name: "Pied Piper", hostnames: { primary: "photos.piedpiper.com" }, members: [] };
+    const files = folderFiles(site, { ...THEME, header: "image", headerImage: "Banner.png" });
+    files.set("Banner.png", file(pngOf(1600, 400), "4e4e4e4edd"));
+    const folder = parsed(files);
+    expect(folder.headerImage).toEqual({ source: "Banner.png", file: "header-4e4e4e4e.png", contentType: "image/png" });
+    expect(folder.theme).toMatchObject({ header: "image", headerImage: "header-4e4e4e4e.png" });
+    const { siteId, uploads } = await apply(folder);
+    expect(uploads.at(-1)).toEqual({ key: `sites/${siteId}/header-4e4e4e4e.png`, source: "Banner.png", contentType: "image/png" });
+    const wrong = folderFiles(site, { ...THEME, header: "image", headerImage: "banner.gif" });
+    wrong.set("banner.gif", file(PNG));
+    const fake = folderFiles(site, { ...THEME, header: "image", headerImage: "banner.jpg" });
+    fake.set("banner.jpg", file(PNG));
+    expect(errorsOf(wrong)[0]).toBe("theme.json: headerImage: banner.gif must end in .png, .jpg or .jpeg.");
+    expect(errorsOf(fake)).toEqual(["theme.json: headerImage: banner.jpg is not a JPG image."]);
+  });
+
   it("uploads a font used for both headings and body text once", async () => {
     const files = folderFiles({ name: "Pendant", hostnames: { primary: "photos.pendant.com" }, members: [] }, { ...THEME, headingFont: "brand.woff2", bodyFont: "brand.woff2" });
     files.set("brand.woff2", file(WOFF2, "55ee66ff77"));

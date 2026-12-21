@@ -78,10 +78,11 @@ function wrapperBand(wrapperName: string | null | undefined, name: string): stri
   return `<tr><td bgcolor="${wrapper.fill}" style="background:${wrapper.fill};padding:24px;border-bottom:4px solid ${wrapper.deep};font-family:${FONT};font-size:22px;line-height:28px;font-weight:600;color:#ffffff;">${name}</td></tr>`;
 }
 
-// A filled header takes the brand colour, as on the company's pages; a ruled one sits on the background over a brand line.
+// A filled header takes the brand colour, as on the company's pages, and so does an image one, without its image; a
+// ruled one sits on the background over a brand line.
 function companyBand({ theme, logoUrl }: EmailCompany, name: string): string {
   const { background, text, brand, onBrand } = theme.colours.light;
-  const isFilled = theme.header === "filled";
+  const isFilled = theme.header !== "rule";
   const fill = isFilled ? brand : background;
   const ink = isFilled ? onBrand : text;
   const rule = isFilled ? "" : `border-bottom:4px solid ${brand};`;

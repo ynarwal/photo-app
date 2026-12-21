@@ -8,7 +8,7 @@ node scripts/site.ts ~/companies/acme --apply
 
 Leave off `--apply` to see what would change and the SQL, without writing anything. Add `--remote` to work on the production database and bucket (a dry run then still reads production to plan); with `--remote --apply` the script asks you to type the name the site has now before it writes, so a folder that matched another company by mistake shows up. Without `--remote` it works on the local database that `npm run dev` uses (run `npx wrangler d1 migrations apply photo-app --local` first).
 
-The folder holds up to seven files:
+The folder holds up to eight files:
 
 ```
 acme/
@@ -19,6 +19,7 @@ acme/
   preview.jpg
   heading.woff2
   body.woff2
+  header.jpg
 ```
 
 `site.json` names the company, its hostnames and its members:
@@ -36,6 +37,8 @@ The primary hostname is the one guest links use. `theme.json` is a theme as `src
 Its `preview` names the link preview image in the folder: what a chat app shows when a guest pastes a paid event's link. It must be a 1200 by 630 PNG or JPEG under 300 KB, since some chat apps leave out a bigger image; a JPEG is usually small enough. Left out or `null`, the preview shows the event's name and the app's name with no image, never ours. A company's address never serves our own preview image. Unpaid events keep ours.
 
 Its `headingFont` and `bodyFont` name woff2 fonts in the folder, under 2 MB each, or are left out or `null` to keep ours. The heading font is used for headings and the event's title, and the body font for everything else, on every page a paid event's guests see. Both can name the same file. The company must make sure its font licence allows serving the font on the web.
+
+With `"header": "image"`, `headerImage` names a PNG or JPEG in the folder, under 2 MB, that sits behind the event page's header. The header is filled with the brand colour at 75% over it, so a photo shows through faintly, and the on-brand text must stay readable over both a black and a white image. A wide photo works best. With any other header, `headerImage` must be left out or `null`. Emails use the plain brand colour.
 
 The script checks everything before it writes: the theme goes through the Worker's own parser, so text without enough contrast is refused with a colour that would pass. Hostnames must be bare (no `https://`, port, path or trailing dot) and are lower-cased; emails are lower-cased. Every problem is printed at once.
 

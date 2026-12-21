@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, mixColours, parseTheme, parseThemeJson, themeIconUrl, type Theme } from "../src/core/theme";
-import { themeCss, themeCssFile } from "../src/core/theme-css";
+import { themeBarColours, themeCss, themeCssFile } from "../src/core/theme-css";
 
 const LIGHT = { background: "#FFFFFF", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" };
 const DARK = { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" };
@@ -35,6 +35,7 @@ describe("parseTheme", () => {
       preview: null,
       headingFont: null,
       bodyFont: null,
+      headerImage: null,
       privacyUrl: null,
     });
   });
@@ -82,12 +83,12 @@ describe("parseTheme", () => {
 
   it("refuses anything but an object", () => {
     for (const value of [null, "theme", 3, [VALID]]) {
-      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl."]);
+      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, headerImage, privacyUrl."]);
     }
   });
 
   it("refuses fields a theme doesn't have yet, such as custom wording", () => {
-    expect(errorsOf({ ...VALID, words: { guests: "fans" } })).toEqual(["words: not part of a theme. Use appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl."]);
+    expect(errorsOf({ ...VALID, words: { guests: "fans" } })).toEqual(["words: not part of a theme. Use appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, headerImage, privacyUrl."]);
   });
 
   it("takes heading and body fonts as woff2 file names only, and none keeps ours", () => {
@@ -109,7 +110,41 @@ describe("parseTheme", () => {
   });
 
   it("refuses corners and header styles it doesn't know", () => {
-    expect(errorsOf({ ...VALID, corners: "pointy", header: "image" })).toEqual(['corners: use one of "square", "soft", "round".', 'header: use one of "rule", "filled".']);
+    expect(errorsOf({ ...VALID, corners: "pointy", header: "striped" })).toEqual(['corners: use one of "square", "soft", "round".', 'header: use one of "rule", "filled", "image".']);
+  });
+
+  it("takes an image header with a PNG or JPEG file, and reads it back unchanged", () => {
+    const theme = themeOf({ ...VALID, header: "image", headerImage: "header-1a2b3c4d.jpg" });
+    expect(theme).toMatchObject({ header: "image", headerImage: "header-1a2b3c4d.jpg" });
+    expect(themeOf(JSON.parse(JSON.stringify(theme)))).toEqual(theme);
+  });
+
+  it("refuses an image header without a file, a header image under another header, and a file that isn't a plain PNG or JPEG name", () => {
+    const needsFile = 'headerImage: the "image" header needs a PNG or JPEG file.';
+    expect(errorsOf({ ...VALID, header: "image" })).toEqual([needsFile]);
+    expect(errorsOf({ ...VALID, header: "image", headerImage: null })).toEqual([needsFile]);
+    const onlyImage = 'headerImage: only the "image" header shows one. Give null, or set header to "image".';
+    expect(errorsOf({ ...VALID, header: "filled", headerImage: "header.png" })).toEqual([onlyImage]);
+    expect(errorsOf({ ...VALID, header: "rule", headerImage: "header.png" })).toEqual([onlyImage]);
+    const badName = 'headerImage: give a file name like "headerImage.png": lower-case letters, digits, - and _, ending in .png, .jpg or .jpeg.';
+    for (const headerImage of ["header.gif", "header.webp", "../header.png", "Header.png", 3]) {
+      expect(errorsOf({ ...VALID, header: "image", headerImage })).toEqual([badName]);
+    }
+  });
+
+  it("refuses an image header whose on-brand text can't be read through the brand colour over a white or a black image", () => {
+    const grey = withColours("light", { brand: "#595959", onBrand: "#ffffff" });
+    expect(themeOf({ ...grey, header: "filled" }).header).toBe("filled");
+    const overWhite = mixColours("#595959", "#ffffff", 0.25);
+    expect(errorsOf({ ...grey, header: "image", headerImage: "header.png" })).toEqual([
+      `colours.light: onBrand #ffffff on brand #595959 at 75% over the header image, ${overWhite} at worst, has a contrast of ${Math.floor(contrastRatio("#ffffff", overWhite) * 100) / 100}:1, under 4.5:1.`,
+    ]);
+    const darkGrey = withColours("dark", { brand: "#7a7a7a", onBrand: "#000000" });
+    expect(themeOf({ ...darkGrey, header: "filled" }).header).toBe("filled");
+    const overBlack = mixColours("#7a7a7a", "#000000", 0.25);
+    expect(errorsOf({ ...darkGrey, header: "image", headerImage: "header.png" })).toEqual([
+      `colours.dark: onBrand #000000 on brand #7a7a7a at 75% over the header image, ${overBlack} at worst, has a contrast of ${Math.floor(contrastRatio("#000000", overBlack) * 100) / 100}:1, under 4.5:1.`,
+    ]);
   });
 
   it("refuses a logo name that could leave the site's folder or isn't an image it serves", () => {
@@ -219,6 +254,19 @@ describe("themeCss", () => {
     expect(css).toContain('html:root { --font-display: "Company Heading",');
     expect(css).toContain('html:root { --font: "Company Body",');
     expect(themeCss(theme, SITE)).not.toContain("@font-face");
+  });
+
+  it("lays the header image under the brand colour at 75% in the image header, from under its site's path", () => {
+    const imageTheme = { ...theme, header: "image" as const, headerImage: "header-1a2b3c4d.jpg" };
+    const scrim = "color-mix(in srgb, var(--theme-brand) 75%, transparent)";
+    const imageRule = `html body.event #top::after { background: linear-gradient(${scrim}, ${scrim}), url("/site-headers/7/header-1a2b3c4d.jpg") center / cover no-repeat; }`;
+    const css = themeCss(imageTheme, SITE);
+    expect(css).toContain(imageRule);
+    expect(css).toContain("html body.event #top { border-top-color: var(--theme-brand); --fg: var(--theme-on-brand);");
+    expect(css).toContain("html body.event #top .actions { --fg: var(--theme-text);");
+    expect(css.indexOf(imageRule)).toBeGreaterThan(css.indexOf("html body.event #top::after { background: var(--theme-brand);"));
+    expect(themeCss(theme, SITE)).not.toContain("url(");
+    expect(themeBarColours(imageTheme)).toEqual({ light: "#0b3d91", dark: "#ffcc00" });
   });
 
   it("names the stylesheet by its contents", () => {

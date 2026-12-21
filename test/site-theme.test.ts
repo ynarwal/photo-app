@@ -32,6 +32,7 @@ const THEME = {
   preview: null,
   headingFont: null,
   bodyFont: null,
+  headerImage: null,
   privacyUrl: null,
 } satisfies Theme;
 

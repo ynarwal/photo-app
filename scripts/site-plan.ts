@@ -3,7 +3,7 @@ import { parseTheme, type Theme } from "../src/core/theme.ts";
 
 export type FolderFile = { readonly bytes: Uint8Array; readonly sha256: string };
 
-// A file from the folder to upload: the logo, the app icon, the link preview image or a font.
+// A file from the folder to upload: the logo, the app icon, the link preview or header image, or a font.
 export type SiteImage = { readonly source: string; readonly file: string; readonly contentType: string };
 
 export type SiteFolder = {
@@ -17,6 +17,7 @@ export type SiteFolder = {
   readonly preview: SiteImage | null;
   readonly headingFont: SiteImage | null;
   readonly bodyFont: SiteImage | null;
+  readonly headerImage: SiteImage | null;
 };
 
 export type HostnameRow = { readonly hostname: string; readonly isPrimary: boolean };
@@ -68,6 +69,7 @@ const PREVIEW_WIDTH = 1200;
 const PREVIEW_HEIGHT = 630;
 const PREVIEW_MAX_BYTES = 300 * 1024;
 const FONT_MAX_BYTES = 2 * 1024 * 1024;
+const HEADER_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 const WOFF2_SIGNATURE = [0x77, 0x4f, 0x46, 0x32];
 const PREVIEW_TYPES: Record<string, { contentType: string; size: (bytes: Uint8Array) => { width: number; height: number } | null }> = {
   png: { contentType: "image/png", size: (bytes) => pngSize(bytes) },
@@ -158,7 +160,7 @@ function parseMembers(value: unknown, errors: string[]): string[] | null {
   return members.length === value.length ? members : null;
 }
 
-function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont"> | null {
+function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont" | "headerImage"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   if (!fields) {
@@ -253,6 +255,24 @@ function parsePreview(files: ReadonlyMap<string, FolderFile>, source: string, er
   return { source, file: `preview-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
 }
 
+// Any size works, since the header covers it; a wide photo suits it best.
+function parseHeaderImage(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
+  const file = files.get(source);
+  const extension = source.split(".").pop()?.toLowerCase() ?? "";
+  const type = PREVIEW_TYPES[extension];
+  if (!file) {
+    errors.push(`theme.json: headerImage: ${source} is not in the folder.`);
+    return null;
+  }
+  if (!type) {
+    errors.push(`theme.json: headerImage: ${source} must end in .png, .jpg or .jpeg.`);
+    return null;
+  }
+  if (type.size(file.bytes) === null) errors.push(`theme.json: headerImage: ${source} is not a ${extension.toUpperCase()} image.`);
+  if (file.bytes.length > HEADER_IMAGE_MAX_BYTES) errors.push(`theme.json: headerImage: ${source} must be under ${HEADER_IMAGE_MAX_BYTES / 1024 / 1024} MB.`);
+  return { source, file: `header-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
+}
+
 // A font is named by its contents like the logo. Only woff2, which every browser the app supports reads.
 function parseFont(files: ReadonlyMap<string, FolderFile>, field: "headingFont" | "bodyFont", source: string, errors: string[]): SiteImage | null {
   const file = files.get(source);
@@ -270,7 +290,7 @@ function parseFont(files: ReadonlyMap<string, FolderFile>, field: "headingFont" 
 }
 
 // The theme as saved names each file by the name it is uploaded as, not the one in the folder.
-function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont"> | null {
+function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont" | "headerImage"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   const logoSource = fields?.get("logo");
@@ -278,22 +298,25 @@ function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, 
   const previewSource = fields?.get("preview");
   const headingSource = fields?.get("headingFont");
   const bodySource = fields?.get("bodyFont");
+  const headerImageSource = fields?.get("headerImage");
   const logo = typeof logoSource === "string" ? parseLogo(files, logoSource, errors) : null;
   const icon = typeof iconSource === "string" ? parseIcon(files, iconSource, errors) : null;
   const preview = typeof previewSource === "string" ? parsePreview(files, previewSource, errors) : null;
   const headingFont = typeof headingSource === "string" ? parseFont(files, "headingFont", headingSource, errors) : null;
   const bodyFont = typeof bodySource === "string" ? parseFont(files, "bodyFont", bodySource, errors) : null;
+  const headerImage = typeof headerImageSource === "string" ? parseHeaderImage(files, headerImageSource, errors) : null;
   if (fields && typeof logoSource === "string") fields.set("logo", logo?.file ?? null);
   if (fields && typeof iconSource === "string") fields.set("icon", icon?.file ?? null);
   if (fields && typeof previewSource === "string") fields.set("preview", preview?.file ?? null);
   if (fields && typeof headingSource === "string") fields.set("headingFont", headingFont?.file ?? null);
   if (fields && typeof bodySource === "string") fields.set("bodyFont", bodyFont?.file ?? null);
+  if (fields && typeof headerImageSource === "string") fields.set("headerImage", headerImage?.file ?? null);
   const parsed = parseTheme(fields ? Object.fromEntries(fields) : value);
   if (!parsed.ok) {
     errors.push(...parsed.errors.map((error) => `theme.json: ${error}`));
     return null;
   }
-  return { theme: parsed.theme, logo, icon, preview, headingFont, bodyFont };
+  return { theme: parsed.theme, logo, icon, preview, headingFont, bodyFont, headerImage };
 }
 
 // Every problem with the folder's site.json, theme.json and images, or the company they describe.
@@ -446,11 +469,13 @@ export function planSite(folder: SiteFolder, current: CurrentSite, now: number):
   const bodyFont = folder.bodyFont ? upload(folder.bodyFont) : null;
   const headingChange = headingFont ? `, heading font ${headingFont.source} saved as ${headingFont.key}` : "";
   const bodyChange = bodyFont ? `, body font ${bodyFont.source} saved as ${bodyFont.key}` : "";
-  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}${previewChange}${headingChange}${bodyChange}`);
+  const headerImage = folder.headerImage ? upload(folder.headerImage) : null;
+  const headerImageChange = headerImage ? `, header image ${headerImage.source} saved as ${headerImage.key}` : "";
+  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}${previewChange}${headingChange}${bodyChange}${headerImageChange}`);
   statements.push(`INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${id}, ${version}, ${sqlText(JSON.stringify(folder.theme))}, ${now});`);
   const confirmName = isNew ? folder.name : current.name;
   // One font file can serve as both, and goes up once.
-  const files = [logo, icon, preview, headingFont, bodyFont].filter((file) => file !== null);
+  const files = [logo, icon, preview, headingFont, bodyFont, headerImage].filter((file) => file !== null);
   const uploads = files.filter((file, index) => files.findIndex((other) => other.key === file.key) === index);
   return { siteId: id, confirmName, changes, statements, uploads };
 }
