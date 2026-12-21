@@ -1,6 +1,5 @@
-import { STILL_ARRIVING, fetchOriginal, isStillArriving } from "./fetch-original";
+import { fetchOriginal } from "./fetch-original";
 import { byId } from "../../../../client/dom/find";
-import { showToast } from "../../../../client/dom/toast";
 
 export function setUpSave(current: () => HTMLElement | undefined): void {
   const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
@@ -23,9 +22,7 @@ export function setUpSave(current: () => HTMLElement | undefined): void {
   });
 
   downloadLink.addEventListener("click", async (e) => {
-    const shown = current();
-    const mightBeArriving = shown?.dataset.awaiting === "1";
-    if (!canShareFiles && !mightBeArriving) return;
+    if (!canShareFiles) return;
     e.preventDefault();
     if (isSavingPhoto) return;
     isSavingPhoto = true;
@@ -33,16 +30,7 @@ export function setUpSave(current: () => HTMLElement | undefined): void {
     downloadLink.classList.add("busy");
     const url = downloadLink.href;
     try {
-      if (!canShareFiles && shown) {
-        if (await isStillArriving(url, shown)) showToast(STILL_ARRIVING);
-        else downloadLink.click();
-        return;
-      }
       const response = await startFetch(url);
-      if (response.status === 409) {
-        showToast(STILL_ARRIVING);
-        return;
-      }
       if (!response.ok) throw new Error("fetch failed");
       const blob = await response.blob();
       const fallbackName = `${current()!.dataset.id!.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;

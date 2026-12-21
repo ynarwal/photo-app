@@ -120,25 +120,6 @@ describe("the zips", () => {
   });
 });
 
-describe("the grid's tiles", () => {
-  function openButton(html: string, id: string) {
-    return html.match(new RegExp(`<button type="button" class="open" data-id="${id}"[^>]*>`))?.[0] ?? "";
-  }
-
-  it("mark a photo awaiting its original, so Save can say its full size is still arriving", async () => {
-    const page = await (await exports.default.fetch(`${ORIGIN}/e/${token}`, asGuest)).text();
-    expect(openButton(page, waiting)).toContain('data-awaiting="1"');
-    expect(openButton(page, ready)).not.toBe("");
-    expect(openButton(page, ready)).not.toContain("data-awaiting");
-  });
-
-  it("mark it in the tiles fetched for photos that just arrived too", async () => {
-    const fragment = await (await exports.default.fetch(`${ORIGIN}/e/${token}?fragment=1&ids=${waiting},${ready}`, asGuest)).text();
-    expect(openButton(fragment, waiting)).toContain('data-awaiting="1"');
-    expect(openButton(fragment, ready)).not.toContain("data-awaiting");
-  });
-});
-
 describe("the download summary on the event page", () => {
   it("counts only the photos the zip will hold", async () => {
     const page = await exports.default.fetch(`${ORIGIN}/e/${token}`, asGuest);
