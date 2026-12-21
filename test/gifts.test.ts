@@ -300,7 +300,7 @@ describe("the email to the recipient", () => {
       "Mum wrote: “Enjoy!”",
       "To use it, sign in with this email address and create your event. Then choose Upgrade on the event’s page and use your gifted event. It never expires.",
     ]);
-    expect(content.button).toEqual({ label: "Sign in", url: `${SHARE_ORIGIN}/login` });
+    expect(content.button).toEqual({ label: "Use your gift", url: `${SHARE_ORIGIN}/login` });
   });
 
   it("leaves the note out when there is none", () => {

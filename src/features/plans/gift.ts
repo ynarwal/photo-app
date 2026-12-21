@@ -47,7 +47,7 @@ export function giftEmail({ tier, recipientEmail, fromName, note }: GiftOrder): 
     content: {
       preheader: `An event for up to ${tier.guests} guests, from ${fromName}.`,
       paragraphs,
-      button: { label: "Sign in", url: `${SHARE_ORIGIN}/login` },
+      button: { label: "Use your gift", url: `${SHARE_ORIGIN}/login` },
     },
   };
 }

@@ -49,7 +49,7 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, gue
       preheader: `Open the link to add your photos to ${eventName}`,
       eventName,
       wrapper: event.wrapper,
-      paragraphs: [intro, "This link is only for you. Please don’t share it."],
+      paragraphs: [intro, `You got this because the host of “${eventName}” added your email to the guest list.`, "This link is only for you. Please don’t share it."],
       button: { label: "Open the event", url: link },
     }),
   });

@@ -57,6 +57,8 @@ describe("invite-only events", () => {
     const mail = JSON.parse(String(spy.mock.calls[0]![1]!.body));
     expect(mail.to).toBe("guest@example.com");
     const inviteToken = /\/i\/([0-9a-f]{32})/.exec(mail.text)![1]!;
+    expect(mail.text).toContain('You got this because the host of “Invite party” added your email to the guest list.');
+    expect(mail.html).toContain("added your email to the guest list.");
 
     await expectEmailPage(await get(`/e/${TOKEN_A}`));
     expect((await get(`/e/${TOKEN_A}/photos/${PHOTO_A}/thumb`)).status).toBe(404);
