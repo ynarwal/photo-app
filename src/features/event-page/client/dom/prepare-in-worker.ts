@@ -1,9 +1,15 @@
 // Makes photo copies in a module worker where OffscreenCanvas can encode JPEGs; elsewhere callers use the main thread.
 
+import { HEIC_DOWNLOAD_LIMIT_MS } from "../_heic-loader";
 import type { Prepared } from "../_prepare";
+import { untilSilent } from "../_within-time";
 
 export type WorkerRequest = { id: number; file: File; size: { width: number; height: number } | null; heicUrl: string };
 export type WorkerReply = { id: number; prepared: Prepared } | { id: number; error: string };
+
+const CONVERT_LIMIT_MS = 60_000;
+// Longer than the converter's download, so a slow connection doesn't count as a silent worker.
+const SILENT_AFTER_MS = HEIC_DOWNLOAD_LIMIT_MS + CONVERT_LIMIT_MS;
 
 export type PrepareInWorker = (file: File, size: { width: number; height: number } | null) => Promise<Prepared>;
 
@@ -13,7 +19,7 @@ export function canPrepareInWorker(): boolean {
   return hasWorker && hasOffscreen;
 }
 
-// The worker starts on first use. Any failure rejects, and the caller falls back to the main thread.
+// The worker starts on first use, and is not used again once it goes silent. Any failure rejects, and the caller falls back to the main thread.
 export function createWorkerPreparer(workerUrl: string, heicUrl: string): PrepareInWorker {
   let worker: Worker | null = null;
   let nextId = 1;
@@ -40,12 +46,15 @@ export function createWorkerPreparer(workerUrl: string, heicUrl: string): Prepar
     return created;
   }
 
-  return (file, size) =>
-    new Promise((resolve, reject) => {
+  function send(file: File, size: WorkerRequest["size"]): Promise<Prepared> {
+    return new Promise((resolve, reject) => {
       const id = nextId++;
       waiting.set(id, { resolve, reject });
       worker ??= start();
       const request: WorkerRequest = { id, file, size, heicUrl };
       worker.postMessage(request);
     });
+  }
+
+  return untilSilent(send, SILENT_AFTER_MS, () => failAll("worker went silent"));
 }

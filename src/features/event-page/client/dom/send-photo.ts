@@ -1,3 +1,4 @@
+import { withinTime } from "../_within-time";
 import { bytesPerSecond, responseOutcome } from "../_send-photo";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
 import { sendDirect } from "./send-direct";
@@ -5,6 +6,8 @@ import { errorFor, watchedRequest } from "./watched-request";
 
 export type { Saved } from "./photo-details";
 export { connectionDropped, permanent, type UploadError } from "./watched-request";
+
+const KNOWN_TIMEOUT_MS = 10_000;
 
 let hasDirectFailed = false;
 
@@ -45,19 +48,23 @@ async function sha256Hex(blob: Blob): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Asks the server whether the event already has this file; any failure just means "send it".
+// Asks the server whether the event already has this file; any failure, or no answer in time, just means "send it".
 export async function findKnown(token: string, original: Blob, album: string): Promise<Saved | null> {
   try {
     const hash = await sha256Hex(original);
-    const res = await fetch("/e/" + token + "/photos/known", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ hash, album }),
-    });
-    if (!res.ok) return null;
-    const found = (await res.json()) as Saved & { known: boolean };
-    return found.known ? found : null;
+    return await withinTime(askForKnown(token, hash, album), KNOWN_TIMEOUT_MS, "no answer");
   } catch {
     return null;
   }
+}
+
+async function askForKnown(token: string, hash: string, album: string): Promise<Saved | null> {
+  const res = await fetch("/e/" + token + "/photos/known", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ hash, album }),
+  });
+  if (!res.ok) return null;
+  const found = (await res.json()) as Saved & { known: boolean };
+  return found.known ? found : null;
 }

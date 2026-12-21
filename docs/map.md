@@ -259,6 +259,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
+- `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.
 - `src/features/event-page/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
 - `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button.
