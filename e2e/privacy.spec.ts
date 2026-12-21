@@ -139,6 +139,33 @@ test("another event's link never shows a photo's screen-sized copy", async ({ br
   expect((await request.get(`${benPath}/photos/${photoId}/display`)).status()).toBe(404);
 });
 
+test("another event's link can't send or finish a photo's awaited original", async ({ browser, page }) => {
+  const ana = await signedInHost(browser, `orig-ana-${RUN}@example.com`);
+  const ben = await signedInHost(browser, `orig-ben-${RUN}@example.com`);
+  const anaPath = await createEvent(ana, `Original A ${RUN}`);
+  const benPath = await createEvent(ben, `Original B ${RUN}`);
+
+  await page.goto(anaPath);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  const photoId = (await page.locator("button.open img").first().getAttribute("src"))!.split("/").at(-2)!;
+  runSql(`UPDATE photos SET awaiting_original = 1 WHERE id = '${photoId}'`);
+  await page.goto(benPath);
+  await joinAs(page, "Alma");
+
+  const foreign = `${benPath}/photos/${photoId}`;
+  const original = { name: "a.png", mimeType: "image/png", buffer: PNG };
+  expect((await page.request.post(`${foreign}/original-link`, { multipart: { bytes: String(PNG.length) } })).status()).toBe(404);
+  expect((await page.request.post(`${foreign}/original-arrived`)).status()).toBe(404);
+  expect((await page.request.post(`${foreign}/original`, { multipart: { original } })).status()).toBe(404);
+  expect(JSON.parse(runSql(`SELECT awaiting_original FROM photos WHERE id = '${photoId}'`))[0].results[0].awaiting_original).toBe(1);
+
+  const arrived = await page.request.post(`${anaPath}/photos/${photoId}/original-arrived`);
+  expect(arrived.status()).toBe(200);
+  expect(await arrived.json()).toEqual({ complete: true });
+});
+
 test("another event's photo id in the hash shows nothing", async ({ browser, page }) => {
   const ana = await signedInHost(browser, `hash-ana-${RUN}@example.com`);
   const ben = await signedInHost(browser, `hash-ben-${RUN}@example.com`);

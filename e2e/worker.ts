@@ -32,9 +32,10 @@ const PARALLEL_INDEX = Number(process.env.TEST_PARALLEL_INDEX ?? 0);
 export const BASE_URL = serverUrl(PARALLEL_INDEX);
 
 // The assistant's card would be in the way of every other host spec, so its own spec has a server with the flag on.
+// Sending small copies first shares that server, since the assistant's spec adds no photos.
 export const ASSISTANT_SERVER = 1;
 export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
-export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
+export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on --var FEATURE_FLAG_SMALL_COPIES_FIRST:on";
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;
