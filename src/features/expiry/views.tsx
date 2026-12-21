@@ -5,7 +5,8 @@ const EXPIRY_WARNING_DAYS = 14;
 
 export const EXPIRY_CSS = `
 .warn { color: var(--fg); font-weight: 700; }
-#expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
+#expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); }
+#expiry-sheet a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
 `;
 
 // Whole UTC calendar days to expiry, so "today" and "tomorrow" fall on the right days.

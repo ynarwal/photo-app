@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { expirySheet } from "../src/index";
+import { EXPIRY_CSS } from "../src/features/expiry/views";
 
 const ORIGIN = "https://example.com";
 const DAY = 86400_000;
@@ -24,6 +25,15 @@ describe("expiry sheet", () => {
     expect(page).toContain('id="expiry-sheet"');
     expect(page).toContain("will be deleted on");
     expect(page).toContain(`href="/e/${token}/photos.zip"`);
+  });
+
+  it("styles its download link as the sheet's primary button, never filled with the band colour", () => {
+    const rule = /#expiry-sheet a\.button \{([^}]*)\}/.exec(EXPIRY_CSS)![1]!;
+    expect(rule).not.toContain("--wrapper-cobalt");
+    expect(rule).not.toContain("999px");
+    expect(rule).toContain("background: var(--accent); color: var(--accent-fg);");
+    expect(rule).toContain("min-height: 52px");
+    expect(rule).toContain("border-radius: var(--radius-button)");
   });
 
   it("is absent more than 14 days before expiry, when guests see no days left at all", async () => {
