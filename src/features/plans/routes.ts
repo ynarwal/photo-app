@@ -159,12 +159,13 @@ async function startGiftCheckout(request: Request, env: Env): Promise<Response> 
 }
 
 // Says what went wrong with a payment the host made, so the owner can find it in the logs and refund it.
-function paymentProblem({ sessionId, eventId, tier, amount }: Payment, planBefore: Plan | null): string | null {
-  const paid = `${sessionId} for event ${eventId} paid ${price(amount, "usd")} for ${tier.plan}`;
+function paymentProblem({ sessionId, eventId, tier, amount, currency }: Payment, planBefore: Plan | null): string | null {
+  const paid = `${sessionId} for event ${eventId} paid ${price(amount, currency)} for ${tier.plan}`;
   if (planBefore === null) return `payment ${paid}, but the event no longer exists`;
   const offer = upgradeOffers(planBefore).find((candidate) => candidate.plan === tier.plan);
   if (!offer) return `payment ${paid}, but the plan stayed ${planBefore}`;
-  if (amount > offer.due.usd) return `payment ${paid}, more than the ${price(offer.due.usd, "usd")} due from ${planBefore}`;
+  const due = offer.due[currency];
+  if (amount > due) return `payment ${paid}, more than the ${price(due, currency)} due from ${planBefore}`;
   return null;
 }
 
@@ -188,8 +189,9 @@ async function applyPayment(env: Env, payment: Payment): Promise<void> {
 // The credit is added once and kept. A failed email answers 500, so Stripe delivers the webhook again and the retry sends it.
 async function applyGift(env: Env, gift: GiftPurchase): Promise<Response> {
   const done = new Response(null, { status: 204 });
-  if (gift.amount < gift.tier.prices.usd) {
-    console.warn(`gift ${gift.sessionId} paid ${price(gift.amount, "usd")} for ${gift.tier.plan}, less than its ${price(gift.tier.prices.usd, "usd")}, so no credit was added`);
+  const tierPrice = gift.tier.prices[gift.currency];
+  if (gift.amount < tierPrice) {
+    console.warn(`gift ${gift.sessionId} paid ${price(gift.amount, gift.currency)} for ${gift.tier.plan}, less than its ${price(tierPrice, gift.currency)}, so no credit was added`);
     return done;
   }
   const claim = await addGift(env, gift);

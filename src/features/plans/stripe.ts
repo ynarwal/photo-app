@@ -1,6 +1,6 @@
 import { EMAIL_PATTERN } from "../../core/email";
 import { parseGift, type GiftOrder } from "./gift";
-import { PAID_TIERS, type Tier } from "./tiers";
+import { PAID_TIERS, parseCurrency, type Currency, type Tier } from "./tiers";
 
 // email is null when the payer isn't the host, as with a gift, so they type their own on Stripe.
 type Order = { email: string | null; cents: number; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
@@ -61,13 +61,13 @@ export async function isSignedByStripe(body: string, header: string | null, secr
   return false;
 }
 
-export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number };
+export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number; currency: Currency };
 export type PackPurchase = { kind: "pack"; sessionId: string; hostEmail: string };
-export type GiftPurchase = { kind: "gift"; sessionId: string; amount: number } & GiftOrder;
+export type GiftPurchase = { kind: "gift"; sessionId: string; amount: number; currency: Currency } & GiftOrder;
 export type Purchase = ({ kind: "event" } & Payment) | PackPurchase | GiftPurchase;
 
 type Metadata = { kind?: unknown; host_email?: unknown; event_id?: unknown; plan?: unknown; recipient_email?: unknown; from_name?: unknown; note?: unknown };
-type StripeEvent = { type?: unknown; data?: { object?: { id?: unknown; amount_total?: unknown; payment_status?: unknown; metadata?: Metadata } } };
+type StripeEvent = { type?: unknown; data?: { object?: { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown; metadata?: Metadata } } };
 
 // A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.
 const PAYMENT_EVENTS: unknown[] = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
@@ -84,8 +84,12 @@ export function parsePurchase(body: string): Purchase | null {
   if (!isPaidCheckout || typeof session.id !== "string" || !session.id) return null;
   const metadata = session.metadata ?? {};
   if (metadata.kind === "pack") return parsePack(session.id, metadata);
-  if (metadata.kind === "gift") return parseGiftPurchase(session.id, session.amount_total, metadata);
-  return parseEventUpgrade(session.id, session.amount_total, metadata);
+  // Stripe always sends the currency. Without one, the amount is read as US dollars, the only currency before local prices.
+  const currency = session.currency === undefined ? "usd" : parseCurrency(session.currency);
+  if (!currency) return null;
+  const paid = { amount: session.amount_total, currency };
+  if (metadata.kind === "gift") return parseGiftPurchase(session.id, paid, metadata);
+  return parseEventUpgrade(session.id, paid, metadata);
 }
 
 function parsePack(sessionId: string, { host_email: hostEmail }: Metadata): PackPurchase | null {
@@ -102,15 +106,17 @@ function text(value: unknown): string {
 }
 
 // Stripe drops a metadata value that was sent empty, so a gift with no note arrives without the key.
-function parseGiftPurchase(sessionId: string, amount: unknown, metadata: Metadata): GiftPurchase | null {
+type Paid = { amount: unknown; currency: Currency };
+
+function parseGiftPurchase(sessionId: string, { amount, currency }: Paid, metadata: Metadata): GiftPurchase | null {
   const gift = parseGift({ tier: text(metadata.plan), email: text(metadata.recipient_email), fromName: text(metadata.from_name), note: text(metadata.note) });
   if (gift.kind !== "order" || !isWholeAmount(amount)) return null;
-  return { kind: "gift", sessionId, amount, ...gift.order };
+  return { kind: "gift", sessionId, amount, currency, ...gift.order };
 }
 
-function parseEventUpgrade(sessionId: string, amount: unknown, metadata: Metadata): Purchase | null {
+function parseEventUpgrade(sessionId: string, { amount, currency }: Paid, metadata: Metadata): Purchase | null {
   const eventId = String(metadata.event_id ?? "");
   const tier = PAID_TIERS.find((candidate) => candidate.plan === metadata.plan);
   if (!/^\d+$/.test(eventId) || !tier || !isWholeAmount(amount)) return null;
-  return { kind: "event", sessionId, eventId: Number(eventId), tier, amount };
+  return { kind: "event", sessionId, eventId: Number(eventId), tier, amount, currency };
 }

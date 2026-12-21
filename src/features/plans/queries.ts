@@ -111,13 +111,13 @@ function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "T
 }
 
 // Records the payment and upgrades the event. A repeated or late webhook changes nothing but its own payment row.
-export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount }: Payment): Promise<RecordedPayment> {
+export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount, currency }: Payment): Promise<RecordedPayment> {
   const [before, recorded] = await env.DB.batch<{ plan: Plan }>([
     env.DB.prepare("SELECT plan FROM events WHERE id = ?").bind(eventId),
     env.DB.prepare(
-      `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, applied, created_at)
-        SELECT ?1, id, ?2, ?3, plan IN (SELECT value FROM json_each(?4)), ?5 FROM events WHERE id = ?6`,
-    ).bind(sessionId, tier.plan, amount, plansBelow(tier), Date.now(), eventId),
+      `INSERT OR IGNORE INTO payments (stripe_session_id, event_id, plan, amount, currency, applied, created_at)
+        SELECT ?1, id, ?2, ?3, ?7, plan IN (SELECT value FROM json_each(?4)), ?5 FROM events WHERE id = ?6`,
+    ).bind(sessionId, tier.plan, amount, plansBelow(tier), Date.now(), eventId, currency),
     ...upgradeStatements(env, eventId, tier),
   ]);
   return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
