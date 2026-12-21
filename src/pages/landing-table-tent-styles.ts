@@ -30,8 +30,8 @@ export const TABLE_TENT_CSS = `
   .landing .tent h3 { font-size: 4.4cqw; }
   .landing .tent h3.long { font-size: 3.6cqw; }
   .landing .tent p { margin: 0.5cqw 0 0; font-size: max(12px, 2.4cqw); }
-  .landing .tent .tent-url, .landing .tent .tent-url b { font-weight: 500; }
-.landing .tent .tent-url span { font-size: max(11px, 1.8cqw); }
+  .landing .tent .tent-url { font-size: max(11px, 1.8cqw); }
+  .landing .tent .tent-url span { font-size: max(11px, 1.5cqw); }
   .landing .tent-create { grid-area: 1 / 2; }
   .landing .print:not([data-scripted]) .tent-create { grid-column: 1; justify-self: start; }
 }
