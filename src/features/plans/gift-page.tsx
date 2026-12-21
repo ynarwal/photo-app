@@ -67,7 +67,7 @@ function GiftForm({ values, refusal }: { values: GiftValues; refusal: { field: G
           {PAID_TIERS.map((tier) => (
             <label>
               <input type="radio" name="tier" value={tier.plan} checked={values.tier === tier.plan} required /> Up to {tier.guests} guests
-              <span class="note">{price(tier.cents)}</span>
+              <span class="note">{price(tier.prices.usd, "usd")}</span>
             </label>
           ))}
         </fieldset>

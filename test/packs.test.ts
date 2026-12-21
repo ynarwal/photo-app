@@ -40,8 +40,8 @@ afterEach(() => vi.restoreAllMocks());
 describe("buying a pack of events", () => {
   it("costs less than buying the events one at a time", () => {
     const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
-    expect(PACK.savedCents).toBe(PACK.events * single.cents - PACK.cents);
-    expect(PACK.savedCents).toBeGreaterThan(0);
+    expect(PACK.saved.usd).toBe(PACK.events * single.prices.usd - PACK.prices.usd);
+    expect(PACK.saved.usd).toBeGreaterThan(0);
   });
 
   it("shows what is in the pack and what it saves", async () => {
