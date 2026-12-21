@@ -258,7 +258,8 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   SORT = newEnd.dataset.sort || "newest";
   BY = url.searchParams.get("by") || "";
   MINE = url.searchParams.get("mine") === "1";
-  history.replaceState(history.state, "", url);
+  // Another script's hash, such as #albums, never drops out, even for a moment, so a reload mid-switch keeps its view.
+  history.replaceState(history.state, "", url.pathname + url.search + (location.hash.startsWith("#album-") ? "" : location.hash));
   if (isRemembered) localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
