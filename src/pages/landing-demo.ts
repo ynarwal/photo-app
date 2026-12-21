@@ -21,6 +21,7 @@ export function landingSample(kind: SampleKind): LandingSample {
   const date = formatEventDate(event.event_date);
   const demo = demoPath(kind);
   const sender = photos[0].guest;
+  const { ledes, questions } = KIND_PAGES[kind];
   return {
     kind,
     name: event.name,
@@ -41,6 +42,8 @@ export function landingSample(kind: SampleKind): LandingSample {
       ...Object.fromEntries(firstTen.map((guest, i) => [`guest-${i}`, guest])),
       voice: guestbook.voice,
       ...Object.fromEntries(guestbook.notes.flatMap(({ guest, body }, i) => [[`note-${i}-guest`, guest], [`note-${i}`, body]])),
+      ...Object.fromEntries(Object.entries(ledes).map(([section, lede]) => [`lede-${section}`, lede])),
+      ...Object.fromEntries(questions.flatMap(([question, answer], i) => [[`question-${i}`, question], [`answer-${i}`, answer]])),
     },
     demo,
     qr: `${base}/qr.svg`,
