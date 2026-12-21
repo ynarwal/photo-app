@@ -1,6 +1,6 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
 import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, type EventRow } from "../../core/event";
-import { SHARE_ORIGIN } from "../../core/html";
+import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
 
@@ -30,11 +30,11 @@ export async function extendLifetime(env: Env, id: number): Promise<void> {
     .run();
 }
 
-export async function downloadLink(env: Env, eventId: number): Promise<string> {
-  const row = await env.DB.prepare("SELECT download_token FROM events WHERE id = ?").bind(eventId).first<Pick<EventsRow, "download_token">>();
+export async function downloadLink(env: Env, event: Pick<EventsRow, "id" | "share_token">): Promise<string> {
+  const row = await env.DB.prepare("SELECT download_token FROM events WHERE id = ?").bind(event.id).first<Pick<EventsRow, "download_token">>();
   const token = row?.download_token ?? newShareToken();
-  if (!row?.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ? AND download_token IS NULL").bind(token, eventId).run();
-  return `${SHARE_ORIGIN}/download/${token}.zip`;
+  if (!row?.download_token) await env.DB.prepare("UPDATE events SET download_token = ? WHERE id = ? AND download_token IS NULL").bind(token, event.id).run();
+  return `${originFor(event)}/download/${token}.zip`;
 }
 
 export async function countSubscribers(env: Env, eventId: number): Promise<number> {

@@ -2,7 +2,8 @@ import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { CoverView, Viewer } from "./viewer";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { PAGE_TRANSITION, SHARE_ORIGIN, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
 import { Layout, guestHead } from "../../core/layout";
 import { Toast } from "../../core/toast";
@@ -110,10 +111,10 @@ export function EventBody({ p }: { p: PageProps }) {
           <div id="empty" hidden={photos.length > 0 || p.mine}>
             <h2>No photos yet</h2>
             <p>{p.viewOnly ? "Photos will appear here." : "Tap the + button below to add the first one."}</p>
-            {isHost ? <HostShareActions link={`${SHARE_ORIGIN}/e/${event.share_token}`} name={event.name} /> : null}
+            {isHost ? <HostShareActions link={`${originFor(event)}/e/${event.share_token}`} name={event.name} /> : null}
           </div>
         )}
-        {isHost ? <HostQrSheet link={`${SHARE_ORIGIN}/e/${event.share_token}`} /> : null}
+        {isHost ? <HostQrSheet link={`${originFor(event)}/e/${event.share_token}`} /> : null}
         {p.sections}
         <form id="digest" class="card" hidden>
           <label for="digest-email">Email me when new photos are added</label>

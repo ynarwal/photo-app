@@ -1,5 +1,6 @@
 import type { Child } from "hono/jsx";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
+import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
+import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper, renderPage, SheetHeader } from "../../core/layout";
 import type { EventRow } from "../../core/event";
@@ -18,7 +19,7 @@ function EventRow({ event }: { event: EventCard }) {
   const isExpired = event.expires_at <= Date.now();
   const until = untilEvent(event.event_date);
   const left = keptDaysLeft(event.expires_at);
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const link = `${originFor(event)}/e/${event.share_token}`;
   return (
     <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>
     <a class="row" href={`/host/events/${event.id}`}>

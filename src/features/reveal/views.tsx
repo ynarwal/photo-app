@@ -4,7 +4,8 @@ import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
-import { ALBERT_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { ALBERT_FONT_PRELOAD, ICON_LINKS, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { originFor } from "../../core/site";
 import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
 export const REVEAL_STYLESHEET_CSS = `
@@ -173,7 +174,7 @@ ${WAITING_STYLES}</style></head>
 <main>
 <h1 class="name">${escapeHtml(event.name)}</h1>
 <p class="when" id="waiting">${when}</p>
-<div class="qr">${qrSvg(`${SHARE_ORIGIN}${base}`)}</div>
+<div class="qr">${qrSvg(`${originFor(event)}${base}`)}</div>
 <p class="hint">${hint}</p>
 </main>
 <a id="exit" href="${base}">Exit</a>

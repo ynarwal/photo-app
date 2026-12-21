@@ -1,5 +1,6 @@
 import type { Child } from "hono/jsx";
-import { SHARE_ORIGIN, formatEventDate, qrSvg, raw } from "../../core/html";
+import { formatEventDate, qrSvg, raw } from "../../core/html";
+import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
@@ -143,7 +144,7 @@ function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
 }
 
 export function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLayout; paper: Paper }) {
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const link = `${originFor(event)}/e/${event.share_token}`;
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
   const logo = event.logo ? <img class="logo" src={logoUrl(event.share_token, event.logo)} alt="" /> : null;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
