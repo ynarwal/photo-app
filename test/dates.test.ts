@@ -37,7 +37,7 @@ describe("daysLeft and formatExpiry", () => {
     }
   });
   it("agree on today and tomorrow", () => {
-    expect(daysLeft(NOW + 3 * 60 * 60 * 1000, NOW).text).toBe("0 days left");
+    expect(daysLeft(NOW + 3 * 60 * 60 * 1000, NOW).text).toBe("Last day");
     expect(daysLeft(NOW + DAY, NOW).text).toBe("1 day left");
   });
 });
