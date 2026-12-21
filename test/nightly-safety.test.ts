@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runExpiry, runHostSummaries, runRecaps } from "../src/index";
+import { SHARE_ORIGIN } from "../src/core/html";
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-06-10");
@@ -130,6 +131,14 @@ describe("the expiry warning", () => {
     expect(mails[0]!.text).toContain("expires in 5 days, on Mon 15 Jun.");
     expect(mails[0]!.html).toContain("before Mon 15 Jun");
     expect(mails[0]!.html).not.toContain("2026-06-15");
+  });
+
+  it("sends the extend button to the event's host page", async () => {
+    const mails = catchEmails();
+    await makeEvent({ id: 9, expiresAt: NOW + 5 * DAY });
+    await runExpiry(env, NOW);
+    expect(mails[0]!.html).toContain(`href="${SHARE_ORIGIN}/host/events/9"`);
+    expect(mails[0]!.html).not.toContain(`href="${SHARE_ORIGIN}/host"`);
   });
 
   it("makes the night's run fail when one can't be recorded, so someone hears about it", async () => {

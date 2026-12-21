@@ -93,11 +93,11 @@ describe("branded emails", () => {
 
   it("the expiry warning links to the host page and offers the zip", async () => {
     const now = Date.now();
-    await makeEvent({ createdAt: now - 61 * DAY, expiresAt: now + 29 * DAY });
+    const id = await makeEvent({ createdAt: now - 61 * DAY, expiresAt: now + 29 * DAY });
     const spy = mockEmail();
     await runExpiry(env, now);
     const mail = mailAt(spy);
-    expectBranded(mail, { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: "http://localhost:8787/host" });
+    expectBranded(mail, { band: PLUM, name: "Ann &#38; Bo&#39;s day", main: `http://localhost:8787/host/events/${id}` });
     expect(hrefs(mail.html).some((h) => h.endsWith(".zip"))).toBe(true);
   });
 

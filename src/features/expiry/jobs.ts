@@ -51,7 +51,7 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
       ? {
           preheader: `Extend ${event.name} or download its photos before ${expiryDay}`,
           paragraphs: [expires, "You can extend it once by another 90 days."],
-          button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host` },
+          button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
           secondary: { intro: "Or download every photo first:", label: "Download a zip", url: zip },
         }
       : {
