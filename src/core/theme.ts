@@ -19,6 +19,8 @@ export type Theme = {
   readonly header: HeaderStyle;
   // A file in R2 under sites/<site id>/. A changed file needs a new name, since browsers keep it for a year.
   readonly logo: string | null;
+  // The app icon: a 512 by 512 PNG in R2 under sites/<site id>/, named like the logo. Null keeps ours.
+  readonly icon: string | null;
   // The company's own privacy policy, linked from the privacy and terms pages on its address.
   readonly privacyUrl: string | null;
 };
@@ -30,7 +32,7 @@ export type ThemeParse = { ok: true; theme: Theme } | { ok: false; errors: strin
 
 type Rgb = { r: number; g: number; b: number };
 
-const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "privacyUrl"];
+const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "privacyUrl"];
 const MODES = ["light", "dark"];
 const ROLES = ["background", "text", "mutedText", "brand", "onBrand"];
 const CORNERS: Corners[] = ["square", "soft", "round"];
@@ -39,6 +41,7 @@ const APP_NAME_MAX = 40;
 const COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const LOGO_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|webp|gif)$/;
+const ICON_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.png$/;
 const PRIVACY_URL_MAX = 500;
 const MIN_TEXT_CONTRAST = 4.5;
 const SUGGESTION_STEPS = 100;
@@ -172,10 +175,11 @@ function parseChoice<T extends string>(field: string, value: unknown, options: T
   return null;
 }
 
-function parseLogo(value: unknown, errors: string[]): string | null {
+// The logo's or icon's file name in R2, or null for none.
+function parseFileName(field: "logo" | "icon", pattern: RegExp, endings: string, value: unknown, errors: string[]): string | null {
   if (value === undefined || value === null) return null;
-  if (typeof value === "string" && LOGO_PATTERN.test(value)) return value;
-  errors.push('logo: give a file name like "logo.png": lower-case letters, digits, - and _, ending in .png, .jpg, .jpeg, .webp or .gif.');
+  if (typeof value === "string" && pattern.test(value)) return value;
+  errors.push(`${field}: give a file name like "${field}.png": lower-case letters, digits, - and _, ending in ${endings}.`);
   return null;
 }
 
@@ -233,10 +237,11 @@ export function parseTheme(value: unknown): ThemeParse {
   const colours = parseColours(fields.get("colours"), errors);
   const corners = parseChoice("corners", fields.get("corners"), CORNERS, errors);
   const header = parseChoice("header", fields.get("header"), HEADER_STYLES, errors);
-  const logo = parseLogo(fields.get("logo"), errors);
+  const logo = parseFileName("logo", LOGO_PATTERN, ".png, .jpg, .jpeg, .webp or .gif", fields.get("logo"), errors);
+  const icon = parseFileName("icon", ICON_PATTERN, ".png", fields.get("icon"), errors);
   const privacyUrl = parsePrivacyUrl(fields.get("privacyUrl"), errors);
   if (errors.length > 0 || appName === null || colours === null || corners === null || header === null) return { ok: false, errors };
-  return { ok: true, theme: { appName, colours, corners, header, logo, privacyUrl } };
+  return { ok: true, theme: { appName, colours, corners, header, logo, icon, privacyUrl } };
 }
 
 export function parseThemeJson(json: string): ThemeParse {
@@ -279,6 +284,11 @@ export function themeBarColours(theme: Theme): { light: string; dark: string } {
 
 export function themeFileUrl(shareToken: string, file: string): string {
   return `/e/${shareToken}/theme/${file}`;
+}
+
+// Under the site's path, not an event's, so a phone saving it to the home screen never meets an event's gates.
+export function themeIconUrl(siteId: number, theme: Theme | null): string | null {
+  return theme?.icon ? `/site-icons/${siteId}/${theme.icon}` : null;
 }
 
 // Named by its hash, like the app's own stylesheet, so it can be kept for a year.

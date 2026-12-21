@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, mixColours, parseTheme, parseThemeJson, themeCss, themeCssFile, type Theme } from "../src/core/theme";
+import { contrastRatio, mixColours, parseTheme, parseThemeJson, themeCss, themeCssFile, themeIconUrl, type Theme } from "../src/core/theme";
 
 const LIGHT = { background: "#FFFFFF", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" };
 const DARK = { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" };
@@ -30,6 +30,7 @@ describe("parseTheme", () => {
       corners: "round",
       header: "filled",
       logo: "acme-logo.png",
+      icon: null,
       privacyUrl: null,
     });
   });
@@ -38,6 +39,21 @@ describe("parseTheme", () => {
     const { logo: _, ...noLogo } = VALID;
     expect(themeOf(noLogo).logo).toBeNull();
     expect(themeOf({ ...VALID, logo: null }).logo).toBeNull();
+  });
+
+  it("takes an app icon as a PNG file name only, and none keeps ours", () => {
+    expect(themeOf({ ...VALID, icon: "icon-ab12cd34.png" }).icon).toBe("icon-ab12cd34.png");
+    expect(themeOf({ ...VALID, icon: null }).icon).toBeNull();
+    const refused = 'icon: give a file name like "icon.png": lower-case letters, digits, - and _, ending in .png.';
+    for (const icon of ["icon.jpg", "icon.svg", "Icon.png", "../icon.png", "", 3]) {
+      expect(errorsOf({ ...VALID, icon })).toEqual([refused]);
+    }
+  });
+
+  it("links a company's icon under its site's path, and nothing when it has none", () => {
+    expect(themeIconUrl(7, { ...themeOf(VALID), icon: "icon-ab12cd34.png" })).toBe("/site-icons/7/icon-ab12cd34.png");
+    expect(themeIconUrl(7, themeOf(VALID))).toBeNull();
+    expect(themeIconUrl(7, null)).toBeNull();
   });
 
   it("takes the company's privacy policy as an https address only", () => {
@@ -51,12 +67,12 @@ describe("parseTheme", () => {
 
   it("refuses anything but an object", () => {
     for (const value of [null, "theme", 3, [VALID]]) {
-      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, privacyUrl."]);
+      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, privacyUrl."]);
     }
   });
 
   it("refuses fields a theme doesn't have yet, such as fonts", () => {
-    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo, privacyUrl."]);
+    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo, icon, privacyUrl."]);
   });
 
   it("refuses a missing, empty, too long or control-character app name", () => {

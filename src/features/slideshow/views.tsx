@@ -1,7 +1,7 @@
 import { renderPage } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, ICON_LINKS, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
 
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
@@ -65,6 +65,8 @@ export type SlideshowDocumentProps = {
   samplePhotoIds: string[] | null;
   albums?: { id: number; name: string }[];
   logoSrc?: string | null;
+  // A company's icon in place of ours.
+  icon?: string | null;
 };
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
@@ -83,7 +85,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta name="referrer" content="no-referrer" />
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.title ?? p.name}</title>
-          {raw(ICON_LINKS)}
+          {raw(iconLinks(p.icon ?? null))}
           {raw(ALBERT_FONT_PRELOAD)}
           <style>{raw(styleText(styles))}</style>
         </head>

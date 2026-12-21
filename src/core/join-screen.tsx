@@ -19,10 +19,10 @@ body.join .join-privacy { order: 3; margin: 0; color: var(--faint); font-size: 1
 `;
 
 // One layout for the three screens before a guest is in. Without `details` it shows only a title.
-export function joinScreen(look: { title: string; head: SafeHtml }, lead: string, form: SafeHtml,details: JoinDetails | null, status = 200): Promise<Response> {
+export function joinScreen(look: { title: string; head: SafeHtml; icon: string | null }, lead: string, form: SafeHtml,details: JoinDetails | null, status = 200): Promise<Response> {
   const lines = (details?.note ?? "").split(/\r?\n/);
   return renderPage(
-    <Layout title={look.title} bodyClass="event join" css={JOIN_CSS} head={raw(look.head)}>
+    <Layout title={look.title} bodyClass="event join" css={JOIN_CSS} head={raw(look.head)} icon={look.icon}>
       <header id="top">
         <h1>{look.title}</h1>
         {details ? (

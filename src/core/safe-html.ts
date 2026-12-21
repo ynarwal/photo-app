@@ -15,6 +15,13 @@ export const VIEWPORT_META = safeHtml`<meta name="viewport" content="width=devic
 
 export const ICON_LINKS = safeHtml`<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
 
+// A company's own icon in place of ours, or ours when it has none.
+export function iconLinks(companyIcon: string | null): SafeHtml {
+  if (!companyIcon) return ICON_LINKS;
+  const href = escapeHtml(companyIcon);
+  return safeHtml`<link rel="icon" href="${href}" type="image/png"><link rel="apple-touch-icon" href="${href}">`;
+}
+
 export function escapeHtml(text: string): SafeHtml {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as SafeHtml;
 }

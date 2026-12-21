@@ -63,6 +63,39 @@ test("a company member picks the company or a personal event, and other members 
   expect((await bob.request.get(personalPath)).status()).toBe(404);
 });
 
+test("a paid company event's guest page and manifest use the company's app icon", async ({ browser }) => {
+  const iconCompany = `Initech ${RUN}`;
+  const icon = `icon-${RUN}.png`;
+  const theme = {
+    appName: "Initech Photos",
+    colours: {
+      light: { background: "#ffffff", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" },
+      dark: { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" },
+    },
+    corners: "soft",
+    header: "rule",
+    logo: null,
+    icon,
+  };
+  runSql(`INSERT INTO sites (name, created_at) VALUES ('${iconCompany}', 0)`);
+  const siteId = JSON.parse(runSql(`SELECT id FROM sites WHERE name = '${iconCompany}'`))[0].results[0].id as number;
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('photos-${RUN}.initech.test', ${siteId}, 1);
+     INSERT INTO site_members (site_id, email, created_at) VALUES (${siteId}, '${ANN}', 0);
+     INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${siteId}, 1, '${JSON.stringify(theme)}', 0);
+     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${ANN}', 'Initech launch', '2027-01-15', '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
+  );
+  // A member previews the guest page on our address, which the company's address would show its guests.
+  const ann = await signedInHost(browser, ANN);
+  await ann.goto(`/e/${token}`);
+  const iconUrl = `/site-icons/${siteId}/${icon}`;
+  await expect(ann.locator('link[rel="icon"]')).toHaveAttribute("href", iconUrl);
+  await expect(ann.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", iconUrl);
+  const manifest = await (await ann.request.get(`/e/${token}/manifest.webmanifest`)).json();
+  expect(manifest.icons).toEqual([{ src: iconUrl, sizes: "512x512", type: "image/png" }]);
+});
+
 test("a host in no company sees the create form as before", async ({ browser }) => {
   const dan = await signedInHost(browser, DAN);
   await fillNewEvent(dan, `Dan's party ${RUN}`);

@@ -6,7 +6,7 @@ import { hostOnlyPage, messagePage, notFoundPage } from "../pages/not-found";
 
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
-export { APP_NAME, escapeHtml, homeLink, ICON_LINKS, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
+export { APP_NAME, escapeHtml, homeLink, ICON_LINKS, iconLinks, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
 
 // The app's only way to put markup into a page unescaped.
 export function raw(markup: SafeHtml) {
@@ -227,9 +227,17 @@ export function untilEvent(isoDate: string, now = Date.now()): string | null {
 
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 
-type ManifestFields = { name: string; shortName: string; startUrl: string; scope: string; themeColour?: string | null; backgroundColour?: string };
+type ManifestFields = { name: string; shortName: string; startUrl: string; scope: string; themeColour?: string | null; backgroundColour?: string; companyIcon?: string | null };
 
-export function manifestResponse({ name, shortName, startUrl, scope, themeColour = null, backgroundColour = THEME_DARK }: ManifestFields): Response {
+const OUR_ICONS = [
+  { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
+  { src: "/icon-180.png", sizes: "180x180", type: "image/png" },
+  { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+  { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+];
+
+// A company's icon isn't drawn to survive a phone's mask, so it is listed for plain use only.
+export function manifestResponse({ name, shortName, startUrl, scope, themeColour = null, backgroundColour = THEME_DARK, companyIcon = null }: ManifestFields): Response {
   const manifest = {
     name,
     short_name: shortName,
@@ -238,12 +246,7 @@ export function manifestResponse({ name, shortName, startUrl, scope, themeColour
     scope,
     theme_color: themeColour ?? THEME_DARK,
     background_color: backgroundColour,
-    icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
-      { src: "/icon-180.png", sizes: "180x180", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-    ],
+    icons: companyIcon ? [{ src: companyIcon, sizes: "512x512", type: "image/png" }] : OUR_ICONS,
   };
   return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/manifest+json" } });
 }

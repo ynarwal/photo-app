@@ -1,4 +1,4 @@
-import { ICON_LINKS, VIEWPORT_META, escapeHtml, homeLink } from "../core/safe-html";
+import { VIEWPORT_META, escapeHtml, homeLink, iconLinks } from "../core/safe-html";
 import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
@@ -7,7 +7,7 @@ export const NOT_FOUND_EXPLANATION = "This link may be old or mistyped. Ask the 
 
 // How a company's address shows these pages: its app's name where our wordmark goes, and its theme's CSS. It has no
 // home page, so the page links nowhere.
-export type CompanyLook = { appName: string; css: string };
+export type CompanyLook = { appName: string; css: string; icon: string | null };
 
 const HOME_ACTION = `<a class="home" href="/">Go to the home page</a>`;
 
@@ -20,7 +20,7 @@ export function messagePage(title: string, label: string, explanation: string, a
 <meta charset="utf-8">
 ${VIEWPORT_META}
 <title>${title}</title>
-${ICON_LINKS}
+${iconLinks(company?.icon ?? null)}
 <meta name="robots" content="noindex">
 ${stylesheetLink()}
 <style>

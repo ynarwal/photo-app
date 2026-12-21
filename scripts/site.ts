@@ -78,9 +78,8 @@ if (!isApply) {
 }
 if (target === "--remote") await confirmRemote(plan.confirmName);
 
-// The logo goes up first, so the saved theme never names a file that isn't there.
-if (plan.upload) {
-  const { key, source, contentType } = plan.upload;
+// The logo and icon go up first, so the saved theme never names a file that isn't there.
+for (const { key, source, contentType } of plan.uploads) {
   wrangler(["r2", "object", "put", `${BUCKET}/${key}`, "--file", join(folder, source), "--content-type", contentType, target]);
 }
 const sqlFile = join(mkdtempSync(join(tmpdir(), "site-")), "site.sql");

@@ -3,7 +3,8 @@ import { parseTheme, type Theme } from "../src/core/theme.ts";
 
 export type FolderFile = { readonly bytes: Uint8Array; readonly sha256: string };
 
-export type SiteLogo = { readonly source: string; readonly file: string; readonly contentType: string };
+// A file from the folder to upload: the logo or the app icon.
+export type SiteImage = { readonly source: string; readonly file: string; readonly contentType: string };
 
 export type SiteFolder = {
   readonly name: string;
@@ -11,7 +12,8 @@ export type SiteFolder = {
   readonly others: readonly string[];
   readonly members: readonly string[];
   readonly theme: Theme;
-  readonly logo: SiteLogo | null;
+  readonly logo: SiteImage | null;
+  readonly icon: SiteImage | null;
 };
 
 export type HostnameRow = { readonly hostname: string; readonly isPrimary: boolean };
@@ -33,7 +35,7 @@ export type SitePlan = {
   readonly confirmName: string;
   readonly changes: readonly string[];
   readonly statements: readonly string[];
-  readonly upload: { readonly key: string; readonly source: string; readonly contentType: string } | null;
+  readonly uploads: readonly { readonly key: string; readonly source: string; readonly contentType: string }[];
 };
 
 type Parse<T> = { ok: true; value: T } | { ok: false; errors: string[] };
@@ -54,6 +56,11 @@ const LOGO_TYPES: Record<string, { contentType: string; starts: (bytes: Uint8Arr
   gif: { contentType: "image/gif", starts: (bytes) => startsWith(bytes, 0, [0x47, 0x49, 0x46, 0x38]) },
   webp: { contentType: "image/webp", starts: (bytes) => startsWith(bytes, 0, [0x52, 0x49, 0x46, 0x46]) && startsWith(bytes, 8, [0x57, 0x45, 0x42, 0x50]) },
 };
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const PNG_HEADER_CHUNK = [0x49, 0x48, 0x44, 0x52];
+// The manifest lists the icon at this size, and phones scale it down for the home screen.
+const ICON_SIZE = 512;
+const ICON_MAX_BYTES = 1024 * 1024;
 
 function startsWith(bytes: Uint8Array, offset: number, expected: number[]): boolean {
   return expected.every((byte, index) => bytes[offset + index] === byte);
@@ -138,7 +145,7 @@ function parseMembers(value: unknown, errors: string[]): string[] | null {
   return members.length === value.length ? members : null;
 }
 
-function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo"> | null {
+function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   if (!fields) {
@@ -154,7 +161,7 @@ function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "them
 }
 
 // The logo is saved under a name made from its contents, since browsers keep a logo for a year by its name.
-function parseLogo(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteLogo | null {
+function parseLogo(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
   const file = files.get(source);
   const extension = source.split(".").pop()?.toLowerCase() ?? "";
   const type = LOGO_TYPES[extension];
@@ -172,21 +179,51 @@ function parseLogo(files: ReadonlyMap<string, FolderFile>, source: string, error
   return { source, file: `logo-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
 }
 
-function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): { theme: Theme; logo: SiteLogo | null } | null {
+function pngSize(bytes: Uint8Array): { width: number; height: number } | null {
+  const isPng = startsWith(bytes, 0, PNG_SIGNATURE) && startsWith(bytes, 12, PNG_HEADER_CHUNK) && bytes.length >= 24;
+  if (!isPng) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+}
+
+// The icon is named by its contents like the logo. It must be a square PNG, which every phone and browser takes.
+function parseIcon(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
+  const file = files.get(source);
+  if (!file) {
+    errors.push(`theme.json: icon: ${source} is not in the folder.`);
+    return null;
+  }
+  if (!source.toLowerCase().endsWith(".png")) {
+    errors.push(`theme.json: icon: ${source} must end in .png.`);
+    return null;
+  }
+  const size = pngSize(file.bytes);
+  const isRightSize = size !== null && size.width === ICON_SIZE && size.height === ICON_SIZE;
+  if (size === null) errors.push(`theme.json: icon: ${source} is not a PNG image.`);
+  else if (!isRightSize) errors.push(`theme.json: icon: ${source} is ${size.width} by ${size.height} pixels. Make it ${ICON_SIZE} by ${ICON_SIZE}.`);
+  if (file.bytes.length > ICON_MAX_BYTES) errors.push(`theme.json: icon: ${source} must be under ${ICON_MAX_BYTES / 1024 / 1024} MB.`);
+  return { source, file: `icon-${file.sha256.slice(0, 8)}.png`, contentType: "image/png" };
+}
+
+// The theme as saved names each image by the file it is uploaded as, not the one in the folder.
+function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): { theme: Theme; logo: SiteImage | null; icon: SiteImage | null } | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
-  const source = fields?.get("logo");
-  const hasLogo = fields !== null && typeof source === "string";
-  const logo = hasLogo ? parseLogo(files, source, errors) : null;
-  const parsed = parseTheme(hasLogo ? Object.fromEntries([...fields, ["logo", logo?.file ?? null]]) : value);
+  const logoSource = fields?.get("logo");
+  const iconSource = fields?.get("icon");
+  const logo = typeof logoSource === "string" ? parseLogo(files, logoSource, errors) : null;
+  const icon = typeof iconSource === "string" ? parseIcon(files, iconSource, errors) : null;
+  if (fields && typeof logoSource === "string") fields.set("logo", logo?.file ?? null);
+  if (fields && typeof iconSource === "string") fields.set("icon", icon?.file ?? null);
+  const parsed = parseTheme(fields ? Object.fromEntries(fields) : value);
   if (!parsed.ok) {
     errors.push(...parsed.errors.map((error) => `theme.json: ${error}`));
     return null;
   }
-  return { theme: parsed.theme, logo };
+  return { theme: parsed.theme, logo, icon };
 }
 
-// Every problem with the folder's site.json, theme.json and logo, or the company they describe.
+// Every problem with the folder's site.json, theme.json, logo and icon, or the company they describe.
 export function parseSiteFolder(files: ReadonlyMap<string, FolderFile>): Parse<SiteFolder> {
   const errors: string[] = [];
   const site = parseSiteJson(readJson(files, "site.json", errors), errors);
@@ -325,10 +362,14 @@ export function planSite(folder: SiteFolder, current: CurrentSite, now: number):
   statements.push(...hostnameStatements(id, folder, isNew ? [] : current.hostnames, changes));
   statements.push(...memberStatements(id, folder, isNew ? [] : current.members, now, changes));
   const version = isNew ? 1 : current.themeVersion + 1;
-  const { logo } = folder;
-  const upload = logo ? { key: `sites/${id}/${logo.file}`, source: logo.source, contentType: logo.contentType } : null;
-  changes.push(`+ theme version ${version}, ${upload ? `logo ${upload.source} saved as ${upload.key}` : "no logo"}`);
+  const upload = (image: SiteImage) => ({ key: `sites/${id}/${image.file}`, source: image.source, contentType: image.contentType });
+  const logo = folder.logo ? upload(folder.logo) : null;
+  const icon = folder.icon ? upload(folder.icon) : null;
+  const logoChange = logo ? `logo ${logo.source} saved as ${logo.key}` : "no logo";
+  const iconChange = icon ? `, icon ${icon.source} saved as ${icon.key}` : "";
+  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}`);
   statements.push(`INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${id}, ${version}, ${sqlText(JSON.stringify(folder.theme))}, ${now});`);
   const confirmName = isNew ? folder.name : current.name;
-  return { siteId: id, confirmName, changes, statements, upload };
+  const uploads = [logo, icon].filter((image) => image !== null);
+  return { siteId: id, confirmName, changes, statements, uploads };
 }

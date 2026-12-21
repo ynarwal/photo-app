@@ -16,7 +16,7 @@ import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hasPaidFeatures, hashPasswo
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml, type SafeHtml } from "./html";
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
-import { guestHead, guestTitle, themeStyle } from "./layout";
+import { guestHead, guestIcon, guestTitle, themeStyle } from "./layout";
 import { originFor } from "./site";
 
 export const INVITE_COOKIE = "invite";
@@ -38,7 +38,7 @@ ${alert}
 <button type="submit">Continue</button>
 </form>`;
   const siteTheme = event.site_theme;
-  return joinScreen({ title: guestTitle(event, siteTheme), head: guestHead(event, siteTheme, "inline") }, "This event is password protected. Ask the host for it.", form, null, status);
+  return joinScreen({ title: guestTitle(event, siteTheme), head: guestHead(event, siteTheme, "inline"), icon: guestIcon(siteTheme) }, "This event is password protected. Ask the host for it.", form, null, status);
 }
 
 async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
@@ -100,12 +100,12 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 }
 
 // Named after the app, never the event, so the screen doesn't say which event the link is for.
-function inviteOnlyLook(event: InviteGateEvent): { title: string; head: SafeHtml } {
+function inviteOnlyLook(event: InviteGateEvent): { title: string; head: SafeHtml; icon: string | null } {
   const theme = event.site_theme?.theme;
   const description = "Add your photos to an event";
-  if (!theme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}` };
+  if (!theme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}`, icon: null };
   const preview = previewTags(theme.appName, description, { appName: theme.appName, origin: originFor(event) });
-  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(theme)}` };
+  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(theme)}`, icon: guestIcon(event.site_theme) };
 }
 
 // For an /e/ path no route answers: the invite or password refusal it would meet on a route, otherwise not found.

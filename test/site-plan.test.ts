@@ -19,6 +19,16 @@ function file(bytes: Uint8Array, sha256 = "ab12cd34ef56"): FolderFile {
   return { bytes, sha256 };
 }
 
+// A PNG's signature and header chunk, padded to `bytes` long.
+function pngOf(width: number, height: number, bytes = 64): Uint8Array {
+  const png = new Uint8Array(bytes);
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  const view = new DataView(png.buffer);
+  view.setUint32(16, width);
+  view.setUint32(20, height);
+  return png;
+}
+
 function json(value: unknown): FolderFile {
   return file(new TextEncoder().encode(JSON.stringify(value)));
 }
@@ -128,6 +138,37 @@ describe("parsing a company's folder", () => {
     const broken = new Map([["theme.json", file(new TextEncoder().encode("{"))]]);
     expect(errorsOf(broken)).toEqual(["site.json: missing from the folder.", expect.stringMatching(/^theme\.json: not JSON: /)]);
   });
+
+  it("names the app icon by its contents", () => {
+    const files = folderFiles({ name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] }, { ...THEME, icon: "Acme Icon.png" });
+    files.set("Acme Icon.png", file(pngOf(512, 512), "99ff00aa11"));
+    const folder = parsed(files);
+    expect(folder.icon).toEqual({ source: "Acme Icon.png", file: "icon-99ff00aa.png", contentType: "image/png" });
+    expect(folder.theme.icon).toBe("icon-99ff00aa.png");
+  });
+
+  it("takes a theme with no icon, which keeps ours", () => {
+    const folder = parsed(folderFiles({ name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] }));
+    expect(folder.icon).toBeNull();
+    expect(folder.theme.icon).toBeNull();
+  });
+
+  it("refuses an icon that isn't a PNG image, is too big, or isn't 512 by 512", () => {
+    const site = { name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] };
+    const withIcon = (name: string, bytes: Uint8Array) => {
+      const files = folderFiles(site, { ...THEME, icon: name });
+      files.set(name, file(bytes));
+      return errorsOf(files);
+    };
+    expect(withIcon("icon.png", new TextEncoder().encode("<svg></svg>"))).toEqual(["theme.json: icon: icon.png is not a PNG image."]);
+    expect(withIcon("icon.png", new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]))).toEqual(["theme.json: icon: icon.png is not a PNG image."]);
+    expect(withIcon("icon.jpg", new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16]))).toEqual(["theme.json: icon: icon.jpg must end in .png."]);
+    expect(withIcon("icon.png", pngOf(512, 512, 1024 * 1024 + 1))).toEqual(["theme.json: icon: icon.png must be under 1 MB."]);
+    expect(withIcon("icon.png", pngOf(1024, 1024))).toEqual(["theme.json: icon: icon.png is 1024 by 1024 pixels. Make it 512 by 512."]);
+    expect(withIcon("icon.png", pngOf(512, 256))).toEqual(["theme.json: icon: icon.png is 512 by 256 pixels. Make it 512 by 512."]);
+    const missing = folderFiles(site, { ...THEME, icon: "gone.png" });
+    expect(errorsOf(missing)).toEqual(["theme.json: icon: gone.png is not in the folder."]);
+  });
 });
 
 describe("planning a company's site", () => {
@@ -142,7 +183,7 @@ describe("planning a company's site", () => {
       `+ theme version 1, logo Acme Logo.PNG saved as sites/${sitePlan.siteId}/logo-ab12cd34.png`,
     ]);
     expect(sitePlan.confirmName).toBe("Acme");
-    expect(sitePlan.upload).toEqual({ key: `sites/${sitePlan.siteId}/logo-ab12cd34.png`, source: "Acme Logo.PNG", contentType: "image/png" });
+    expect(sitePlan.uploads).toEqual([{ key: `sites/${sitePlan.siteId}/logo-ab12cd34.png`, source: "Acme Logo.PNG", contentType: "image/png" }]);
     const rows = await rowsOf(sitePlan.siteId);
     expect(rows.hostnames).toEqual([
       { hostname: "acme.everyone.camera", is_primary: 0 },
@@ -182,6 +223,20 @@ describe("planning a company's site", () => {
       { hostname: "a.hooli.com", is_primary: 0 },
       { hostname: "b.hooli.com", is_primary: 1 },
     ]);
+  });
+
+  it("uploads the icon with the logo and saves its new name in the theme", async () => {
+    const files = folderFiles({ name: "Vandelay", hostnames: { primary: "photos.vandelay.com" }, members: [] }, { ...THEME, icon: "icon.png" });
+    files.set("icon.png", file(pngOf(512, 512), "77ee66dd55"));
+    const sitePlan = await apply(parsed(files));
+    const { siteId } = sitePlan;
+    expect(sitePlan.changes.at(-1)).toBe(`+ theme version 1, logo Acme Logo.PNG saved as sites/${siteId}/logo-ab12cd34.png, icon icon.png saved as sites/${siteId}/icon-77ee66dd.png`);
+    expect(sitePlan.uploads).toEqual([
+      { key: `sites/${siteId}/logo-ab12cd34.png`, source: "Acme Logo.PNG", contentType: "image/png" },
+      { key: `sites/${siteId}/icon-77ee66dd.png`, source: "icon.png", contentType: "image/png" },
+    ]);
+    const rows = await rowsOf(siteId);
+    expect(rows.themes.map((row) => JSON.parse(row.theme).icon)).toEqual(["icon-77ee66dd.png"]);
   });
 
   it("stores a name and app name with quotes and semicolons exactly, and renames the site", async () => {

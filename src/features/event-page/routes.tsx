@@ -3,7 +3,7 @@ import type { Child } from "hono/jsx";
 import type { AppEnv, EventPageParts, EventPageSpots, EventPageViewer } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
-import { guestHead, guestTitle, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
+import { guestHead, guestIcon, guestTitle, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
@@ -45,7 +45,7 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
 async function namePrompt(request: Request, env: Env, event: OpenEvent, value = "", error = "", status = 200): Promise<Response> {
   const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
   const form = await componentHtml(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
-  return joinScreen({ title: guestTitle(event, event.site_theme), head: guestHead(event, event.site_theme) }, "Your name shows next to the photos you add.", form, details, status);
+  return joinScreen({ title: guestTitle(event, event.site_theme), head: guestHead(event, event.site_theme), icon: guestIcon(event.site_theme) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
@@ -186,7 +186,10 @@ function eventManifest(event: OpenEvent): Response {
   const path = `/e/${event.share_token}`;
   const page = { name: event.name, shortName: event.name, startUrl: path, scope: path };
   const theme = event.site_theme?.theme;
-  if (theme) return manifestResponse({ ...page, name: guestTitle(event, event.site_theme), themeColour: themeBarColours(theme).dark, backgroundColour: theme.colours.dark.background });
+  if (theme) {
+    const colours = { themeColour: themeBarColours(theme).dark, backgroundColour: theme.colours.dark.background };
+    return manifestResponse({ ...page, ...colours, name: guestTitle(event, event.site_theme), companyIcon: guestIcon(event.site_theme) });
+  }
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
   return manifestResponse({ ...page, themeColour: themeColor(wrapper) });
 }
