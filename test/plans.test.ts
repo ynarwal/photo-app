@@ -222,6 +222,8 @@ describe("event plans", () => {
     const past = sentTo(email)[1]!;
     expect(past.subject).toBe("Photos held for you: Plan party");
     expect(past.text).toContain("only you can see them");
+    expect(past.text).toContain("added photos or notes to");
+    expect(past.text).not.toContain("'");
     expect(past.text).toContain(`http://localhost:8787/host/events/${id}`);
     expect(past.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
     expect(past.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
@@ -253,7 +255,7 @@ describe("event plans", () => {
     expect(mail.subject).toBe("Photos held for you: Plan party");
     expect(mail.text).toContain("Your plan includes 25 guests.");
     expect(mail.text).toContain("Nobody was turned away.");
-    expect(mail.text).toContain("Other guests can't see them yet.");
+    expect(mail.text).toContain("Other guests can’t see them yet.");
     expect(mail.text).toContain("You pay only the difference");
     expect(mail.html).toContain(`href="http://localhost:8787/host/events/${id}/upgrade"`);
 

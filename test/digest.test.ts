@@ -70,11 +70,24 @@ describe("guest new-photos digest", () => {
     const sub = (await subscribers(id))[0]!;
     expect(mail.to).toBe("g@example.com");
     expect(mail.subject).toContain("2 photos");
+    expect(mail.html).toContain("See them all");
     expect(mail.html).toContain(`/e/${token}/photos/${photo}/thumb`);
     expect(mail.text).toContain(`/e/${token}`);
     expect(mail.text).toContain(`/unsubscribe/${sub.token}`);
     expect(mail.headers["List-Unsubscribe"]).toMatch(new RegExp(`^<http://localhost:8787/unsubscribe/${sub.token}>$`));
     expect(mail.headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+  });
+
+  it("says See it, not See them all, when there is one new photo", async () => {
+    const token = "c7".repeat(16);
+    const id = await makeEvent(token);
+    await subscribe(token, "g@example.com");
+    const sent = mockEmail();
+    await addPhoto(id, Date.now() + 1000);
+    await runDigests(env, Date.now() + HOURS_21);
+    const mail = JSON.parse(String((sent.mock.calls[0]![1] as RequestInit).body));
+    expect(mail.html).toContain("See it");
+    expect(mail.html).not.toContain("See them all");
   });
 
   it("sends at most one email a day, and ignores the subscriber's own photos", async () => {

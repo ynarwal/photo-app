@@ -8,7 +8,7 @@ const REASONS: Record<Flag, string> = {
   suggestive: "The AI check thinks it may be sexually suggestive.",
   violence: "The AI check thinks it may show violence.",
   hate: "The AI check thinks it may show a hate symbol.",
-  unchecked: "The AI check couldn't look at it.",
+  unchecked: "The AI check couldn’t look at it.",
 };
 
 // Emails the host that a photo waits for them, at most once an hour per event. A failed send gives the hour back.
@@ -24,7 +24,7 @@ export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, 
       wrapper: event.wrapper,
       paragraphs: [
         `A new photo at "${event.name}" is hidden until you approve it. ${REASONS[flag]}`,
-        "It can make mistakes, so have a look and approve or delete the photo. Other guests can't see it until you do.",
+        "It can make mistakes, so have a look and approve or delete the photo. Other guests can’t see it until you do.",
         "More photos may be waiting by the time you look. We send this email at most once an hour.",
       ],
       button: { label: "Review photos", url: `${SHARE_ORIGIN}/host/events/${eventId}` },

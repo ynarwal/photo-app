@@ -84,7 +84,7 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
         wrapper: sub.wrapper,
         paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
         thumbUrls,
-        button: { label: "See them all", url: link },
+        button: { label: n === 1 ? "See it" : "See them all", url: link },
         unsubscribeUrl: unsubscribe,
       }),
       headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },

@@ -34,7 +34,7 @@ function nearLimitEmail(event: LimitEvent): HostEmail {
       wrapper: event.wrapper,
       paragraphs: [
         `${NEAR_FREE_LIMIT} guests have now added photos or notes to "${event.name}". A free event includes ${FREE_LIMIT} guests.`,
-        `Nobody is turned away after that. Guests past the ${FREE_LIMIT}th can still join and add photos, but their photos are held for you, and other guests won't see them.`,
+        `Nobody is turned away after that. Guests past the ${FREE_LIMIT}th can still join and add photos, but their photos are held for you, and other guests won’t see them.`,
         UPGRADE_LINE,
       ],
       button: upgradeButton(event),
@@ -51,7 +51,7 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
       eventName: event.name,
       wrapper: event.wrapper,
       paragraphs: [
-        `More than ${FREE_LIMIT} guests have now added photos to "${event.name}", which is past the free limit.`,
+        `More than ${FREE_LIMIT} guests have now added photos or notes to "${event.name}", which is past the free limit.`,
         "New guests can still join and add photos. Their photos are held for you: only you can see them, along with the guest who took each one.",
         UPGRADE_LINE,
       ],
@@ -65,13 +65,13 @@ function pastTierEmail(event: TierLimitEvent): HostEmail {
     to: event.host_email,
     subject: `Photos held for you: ${event.name}`,
     content: {
-      preheader: `${event.name} has passed its plan's ${event.guests} guests.`,
+      preheader: `${event.name} has passed its plan’s ${event.guests} guests.`,
       eventName: event.name,
       wrapper: event.wrapper,
       paragraphs: [
         `More than ${event.guests} guests have now added photos or notes to "${event.name}". Your plan includes ${event.guests} guests.`,
-        "Nobody was turned away. Photos from the newer guests are held for you: only you can see them, along with the guest who took each one. Other guests can't see them yet.",
-        "Move up to a bigger plan from your phone and everyone sees every photo. You pay only the difference from what you've already paid.",
+        "Nobody was turned away. Photos from the newer guests are held for you: only you can see them, along with the guest who took each one. Other guests can’t see them yet.",
+        "Move up to a bigger plan from your phone and everyone sees every photo. You pay only the difference from what you’ve already paid.",
       ],
       button: upgradeButton(event),
     },
