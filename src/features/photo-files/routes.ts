@@ -157,6 +157,13 @@ async function photoFileTimed(
   const photo = await viewablePhoto(request, env, event, id);
   timings.db = Date.now() - dbStart;
   if (!photo) return notFound();
+  const isOriginalStillArriving = kind === "original" && photo.awaitingOriginal;
+  if (isOriginalStillArriving) {
+    return new Response("Full size still arriving.", {
+      status: 409,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "private, no-store", "x-robots-tag": NOINDEX },
+    });
+  }
   const wantsLink = kind === "original" && new URL(request.url).searchParams.has("direct");
   const storage = wantsLink ? directStorage(env) : null;
   if (storage) {
