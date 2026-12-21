@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { KIND_PATHS, SAMPLE_KINDS } from "../src/features/demo";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
-const PAGES = ["/", ...SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]), "/pricing"];
+const PAGES = ["/", ...SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]), "/pricing", "/privacy", "/terms"];
 
 function footerLinks(page: string): string[] {
   const footer = page.slice(page.lastIndexOf("<footer>"), page.lastIndexOf("</footer>"));
@@ -19,6 +19,6 @@ describe("the marketing pages' footer", () => {
   });
 
   it("keeps every footer link at least 44px tall", () => {
-    expect(LANDING_CSS).toMatch(/body\.landing > footer a \{[^}]*min-height: 44px;/);
+    expect(LANDING_CSS).toMatch(/:is\(body\.landing, body\.info\) > footer a:not\(\.wordmark\) \{[^}]*min-height: 44px;/);
   });
 });

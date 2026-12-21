@@ -1,5 +1,5 @@
 import type { OwnedEvent } from "../../core/host-session";
-import { HOST_PAGE_TRANSITION, VIEWPORT_META, escapeHtml, html, wordmark } from "../../core/html";
+import { HOST_PAGE_TRANSITION, ICON_LINKS, VIEWPORT_META, escapeHtml, html, wordmark } from "../../core/html";
 import { stylesheetLink } from "../../pages/stylesheet";
 
 export const INVITES_CSS = `
@@ -13,7 +13,7 @@ dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-si
 export function emailPage(title: string, lead: string): Response {
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${HOST_PAGE_TRANSITION}${stylesheetLink()}</head>
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${ICON_LINKS}${HOST_PAGE_TRANSITION}${stylesheetLink()}</head>
 <body class="host auth">
 <header class="appbar"><h1>${escapeHtml(title)}</h1>${wordmark()}</header>
 <main>

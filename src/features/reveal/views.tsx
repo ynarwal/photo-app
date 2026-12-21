@@ -4,7 +4,7 @@ import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
-import { ALBERT_FONT_PRELOAD, SHARE_ORIGIN, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { ALBERT_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
 import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
 export const REVEAL_STYLESHEET_CSS = `
@@ -166,7 +166,7 @@ export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string)
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${ALBERT_FONT_PRELOAD}
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${ICON_LINKS}${ALBERT_FONT_PRELOAD}
 <style>:root { --wrapper: ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }
 ${WAITING_STYLES}</style></head>
 <body>

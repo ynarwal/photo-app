@@ -6,7 +6,7 @@ import { hostOnlyPage, messagePage, notFoundPage } from "../pages/not-found";
 
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
-export { APP_NAME, escapeHtml, homeLink, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
+export { APP_NAME, escapeHtml, homeLink, ICON_LINKS, safeHtml, VIEWPORT_META, wordmark, type SafeHtml } from "./safe-html";
 
 // The app's only way to put markup into a page unescaped.
 export function raw(markup: SafeHtml) {
@@ -50,7 +50,7 @@ export function installHead(manifestHref: string, wrapperColour: string | null =
   const themes = wrapperColour
     ? safeHtml`<meta name="theme-color" content="${escapeHtml(wrapperColour)}">`
     : safeHtml`<meta name="theme-color" content="${escapeHtml(THEME_LIGHT)}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${escapeHtml(THEME_DARK)}" media="(prefers-color-scheme: dark)">`;
-  return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+  return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}">`;
 }
 
 export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;

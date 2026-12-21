@@ -13,6 +13,8 @@ export function safeHtml(strings: TemplateStringsArray, ...values: SafeHtml[]): 
 
 export const VIEWPORT_META = safeHtml`<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`;
 
+export const ICON_LINKS = safeHtml`<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">`;
+
 export function escapeHtml(text: string): SafeHtml {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`) as SafeHtml;
 }

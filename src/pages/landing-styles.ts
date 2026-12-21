@@ -8,8 +8,8 @@ body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clam
 @media (max-width: 1199px) { body.landing { --pad: 48px; } }
 @media (max-width: 719px) { body.landing { --pad: 20px; } }
 .landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); height: 60px; }
-.landing .brand a { display: inline-flex; align-items: center; min-height: 44px; margin-right: -14px; padding: 0 14px; border-radius: var(--radius-control); color: var(--muted); font: 550 15px/1 var(--font); letter-spacing: -0.011em; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
-@media (hover: hover) { .landing .brand a:hover { background: var(--surface-2); color: var(--fg); } }
+.landing .brand a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; margin-right: -14px; padding: 0 14px; border-radius: var(--radius-control); color: var(--muted); font: 550 15px/1 var(--font); letter-spacing: -0.011em; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+@media (hover: hover) { .landing .brand a:not(.wordmark):hover { background: var(--surface-2); color: var(--fg); } }
 .landing .brand a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 ${LANDING_HERO_CSS}
 .landing ::selection { background: color-mix(in srgb, var(--gold) 30%, transparent); }
@@ -90,12 +90,12 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing :is(.closing, .sticky-bar) a.cta.ghost:hover { background: color-mix(in srgb, var(--fg) 6%, var(--raised)); border-color: var(--hairline); }
 .landing :is(.closing, .sticky-bar) a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (max-width: 599px) { .landing .closing .ctas { flex-direction: column; } }
-body.landing > footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--surface-2); }
-body.landing > footer .wordmark { flex-basis: 100%; }
-body.landing > footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 600 15px/1 var(--font); text-decoration: none; }
-@media (hover: hover) { body.landing > footer a:hover { color: var(--fg); } }
-body.landing > footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: var(--radius-button); }
-body.landing > footer small { flex-basis: 100%; color: var(--faint); font: 400 13px/1.5 var(--font); }
+:is(body.landing, body.info) > footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); background: var(--surface-2); }
+:is(body.landing, body.info) > footer .wordmark { flex-basis: 100%; }
+:is(body.landing, body.info) > footer a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font: 600 15px/1 var(--font); text-decoration: none; }
+@media (hover: hover) { :is(body.landing, body.info) > footer a:not(.wordmark):hover { color: var(--fg); } }
+:is(body.landing, body.info) > footer a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; border-radius: var(--radius-button); }
+:is(body.landing, body.info) > footer small { flex-basis: 100%; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .sticky-bar { display: none; }
 @media (max-width: 37.4375rem) {
   .sticky-bar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; gap: var(--space-sm); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-top: 1px solid var(--hairline); }

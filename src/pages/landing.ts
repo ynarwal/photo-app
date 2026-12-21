@@ -1,6 +1,6 @@
 import { KIND_PATHS, SAMPLE_KINDS, type SampleKind } from "../features/demo";
 import type { Currency } from "../features/plans";
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
 import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
@@ -63,9 +63,9 @@ observer.observe(document.querySelector(".tent-create"));
 })();
 `)}</script>`;
 
-export function siteFooter(demoHref: string): string {
-  const kinds = SAMPLE_KINDS.map((kind) => `<a href="${KIND_PATHS[kind]}">${KIND_PAGES[kind].link}</a>`).join("");
-  return `<footer>${wordmark()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${PRICING_GIFT_LINK}</a><a href="${demoHref}">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>`;
+export function siteFooter(demoHref: string): SafeHtml {
+  const kinds = SAMPLE_KINDS.map((kind) => safeHtml`<a href="${escapeHtml(KIND_PATHS[kind])}">${escapeHtml(KIND_PAGES[kind].link)}</a>`).reduce((all, link) => safeHtml`${all}${link}`);
+  return safeHtml`<footer>${homeLink()}${kinds}<a href="/pricing">Pricing</a><a href="/gift">${escapeHtml(PRICING_GIFT_LINK)}</a><a href="${escapeHtml(demoHref)}">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>Looking for an event? Open the link or QR code your host shared.</small></footer>`;
 }
 
 export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: LandingShown = "home", currency: Currency = "usd"): string {
@@ -83,6 +83,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: Landi
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${head.title}</title>
+${ICON_LINKS}
 <meta name="description" content="${head.description}">
 <link rel="canonical" href="${escapeHtml(origin)}${head.path}">
 ${previewTags(head.title, head.preview)}
