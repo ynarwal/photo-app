@@ -50,10 +50,3 @@ it("keeps whether the page said it saves locations when the photo was picked, an
   expect(parseUnsent(entry)?.sharesLocation).toBe(false);
   expect(parseUnsent({ ...entry, sharesLocation: "true" })?.sharesLocation).toBe(false);
 });
-
-it("reads back the server's id of a photo whose original is still to send", () => {
-  const entry = { v: UNSENT_VERSION, id: 3, token: "tok", file, album: "", prepared };
-  expect(parseUnsent({ ...entry, photoId: "p1" })?.photoId).toBe("p1");
-  expect(parseUnsent(entry)?.photoId).toBeUndefined();
-  expect(parseUnsent({ ...entry, photoId: 7 })?.photoId).toBeUndefined();
-});

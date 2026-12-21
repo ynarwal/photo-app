@@ -132,7 +132,7 @@ describe("uploading to an event with the AI check on", () => {
     mockEmail();
     const { token } = await makeEvent();
     const photo = await upload(withScores({ ...CLEAN, nudity: 0.9 }).aiEnv, token);
-    expect(photo).toEqual({ id: photo.id, pending: true, awaitingOriginal: false, saveName: expect.any(String) });
+    expect(photo).toEqual({ id: photo.id, pending: true, saveName: expect.any(String) });
     expect(await stored(photo.id)).toEqual({ approved: 0, flag: "nudity" });
     for (const kind of ["thumb", "display", "original"]) {
       expect((await get(`/e/${token}/photos/${photo.id}/${kind}`, STRANGER)).status, kind).toBe(404);

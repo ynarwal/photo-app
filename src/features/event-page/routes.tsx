@@ -10,7 +10,7 @@ import { componentHtml, formatEventDate, manifestResponse, notFound } from "../.
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
 import { themeBarColours } from "../../core/theme-css";
-import { directStorage, sendsSmallCopiesFirst } from "../photo-files";
+import { directStorage } from "../photo-files";
 import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
@@ -137,7 +137,6 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
-    splitsPhotos: sendsSmallCopiesFirst(env),
     asksForLocation: asksForLocation(env, event, isHost),
   };
   return <EventBody p={props} />;

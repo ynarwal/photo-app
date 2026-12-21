@@ -57,26 +57,3 @@ test("a photo goes through the Worker when the bucket refuses it", async ({ page
   expect(sent.length).toBeGreaterThan(0);
   expect(throughWorker()).toBe(1);
 });
-
-test("with small copies first, the photo is added from its small copies and its original follows to a link of its own", async ({ page }) => {
-  const { sent, throughWorker } = await openWithDirectUploads(page, "Split", 200);
-  const link = (kind: string, type: string) => ({ url: `${BASE_URL}/stand-in-bucket/${kind}`, headers: { "content-type": type, "if-none-match": "*" } });
-  let startForm = "";
-  await page.route("**/photos/direct", (route) => {
-    startForm = route.request().postData() ?? "";
-    return route.fulfill({ status: 201, json: { id: PHOTO_ID, thumb: link("thumb", "image/jpeg"), display: link("display", "image/jpeg") } });
-  });
-  await page.route(`**/photos/direct/${PHOTO_ID}`, (route) => route.fulfill({ status: 201, json: { id: PHOTO_ID, pending: false, saveName: "a.png", awaitingOriginal: true } }));
-  await page.route(`**/photos/${PHOTO_ID}/original-link`, (route) => route.fulfill({ json: link("original", "image/png") }));
-  await page.route(`**/photos/${PHOTO_ID}/original-arrived`, (route) => route.fulfill({ json: { id: PHOTO_ID, complete: true } }));
-  const arrived = page.waitForRequest(`**/photos/${PHOTO_ID}/original-arrived`);
-  await page.locator("#pick").evaluate((pick) => {
-    pick.dataset.split = "1";
-  });
-  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
-  await arrived;
-  expect(startForm).toContain('name="original_hash"');
-  expect(sent.slice(0, 2).sort()).toEqual(["PUT display image/jpeg *", "PUT thumb image/jpeg *"]);
-  expect(sent.slice(2)).toEqual(["PUT original image/png *"]);
-  expect(throughWorker()).toBe(0);
-});
