@@ -4,13 +4,15 @@ import { badRequest, qrSvg } from "../../core/html";
 import { originFor } from "../../core/site";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
+import { hasPaidFeatures } from "../../core/event";
+import type { SiteTheme } from "../../core/theme";
 import { attachmentHeader, slug } from "../../core/photos";
 import { CARD_LAYOUTS, CardsPage, KIT_LINE_MAX, PAPERS, type CardLayout, type Paper } from "./views";
-import { saveKitLine } from "./queries";
+import { loadSiteTheme, saveKitLine } from "./queries";
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/cards", ownedEventGate(), (c) => cardsPage(c.req.raw, c.var.event));
+routes.get("/cards", ownedEventGate(), (c) => cardsPage(c.req.raw, c.env, c.var.event));
 routes.get("/qr.svg", ownedEventGate(), (c) => qrFile(c.var.event));
 routes.post("/kit-line", ownedEventGate(), (c) => setKitLine(c.req.raw, c.env, c.var.event));
 
@@ -22,13 +24,21 @@ function isPaper(value: string | null): value is Paper {
   return value !== null && Object.hasOwn(PAPERS, value);
 }
 
-function cardsPage(request: Request, event: OwnedEvent): Promise<Response> {
+// Only a paid company event prints in its company's theme. Others cost no query.
+async function paidCompanyTheme(env: Env, event: OwnedEvent): Promise<SiteTheme | null> {
+  const siteId = event.site_id;
+  if (siteId === null || !hasPaidFeatures(event.plan)) return null;
+  return loadSiteTheme(env, siteId);
+}
+
+async function cardsPage(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const askedLayout = params.get("layout");
   const askedPaper = params.get("paper");
   const layout: CardLayout = isCardLayout(askedLayout) ? askedLayout : "a6";
   const paper: Paper = isPaper(askedPaper) ? askedPaper : "a4";
-  return renderPage(CardsPage({ event, layout, paper }));
+  const siteTheme = await paidCompanyTheme(env, event);
+  return renderPage(CardsPage({ event, siteTheme, layout, paper }));
 }
 
 function qrFile(event: OwnedEvent): Response {
