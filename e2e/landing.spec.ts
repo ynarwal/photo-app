@@ -7,7 +7,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
   await page.route("**/login", (route) => (route.request().method() === "POST" ? route.fulfill(reply) : route.continue()));
   await page.goto("/");
   const url = page.url();
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await sheet.getByLabel("Email", { exact: true }).fill("host@example.com");
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -22,7 +22,7 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
   await expect(page).not.toHaveURL(/\/login/);
 });
@@ -93,7 +93,7 @@ test("the questions open on what the small-things tiles used to say, and the til
     await expect(row.getByText(fact)).toBeVisible();
   }
   await expect(page.locator(".tile-grid, .tile")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "See the sample first" })).toHaveAttribute("href", "/demo");
+  await expect(page.locator(".closing").getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", "/demo");
   await expect(page.getByRole("heading", { name: "What guests get" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "What hosts get" })).toHaveCount(0);
   await expect(page.locator(".gets")).toHaveCount(0);
@@ -152,7 +152,7 @@ test("a returning host can tap Sign in", async ({ page }) => {
 
 test("the Create an event pill is visible without scrolling on a phone", async ({ page }) => {
   await page.goto("/");
-  const box = await page.getByRole("link", { name: "Create an event" }).boundingBox();
+  const box = await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).boundingBox();
   expect(box).not.toBeNull();
   expect(box!.y + box!.height).toBeLessThanOrEqual(740);
 });
@@ -195,7 +195,7 @@ for (const width of [360, 1280]) {
     await expect(band.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
     const hero = page.locator(".landing .hero");
     await expect(hero.getByRole("link", { name: "Create an event" })).toBeVisible();
-    await expect(hero.getByRole("link", { name: "Try a sample event" })).toBeVisible();
+    await expect(hero.getByRole("link", { name: "Try the sample" })).toBeVisible();
     await expect(band.getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(band.getByText("Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.")).toBeVisible();
     await expect(page.locator(".promises")).toHaveCount(0);

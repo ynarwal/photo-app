@@ -86,7 +86,7 @@ ${yourPhotos(sample)}
 </div>
 <p id="hero-news" role="status"></p>
 </div>
-<div class="ctas hero-try"><a class="cta ghost" href="${sample.demo}">Try a sample event</a></div>
+<div class="ctas hero-try"><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
 <a class="scan" href="${sample.demo}"><span class="scan-qr" data-code>${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</span><span>Scan to try it on your phone</span></a>
 </div>`;
 }

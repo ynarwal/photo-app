@@ -55,9 +55,9 @@ describe("landing hero", () => {
     expect(LANDING_CSS).toMatch(/\.scan \{ display: flex;[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\);/);
   });
 
-  it("keeps Create an event above the table and Try a sample event after them, in reading order", () => {
+  it("keeps Create an event above the table and Try the sample after them, in reading order", () => {
     const page = landingPage(false);
-    const order = ['class="hero-text"', "Create an event</span><svg", 'class="hero-tabs"', 'class="table"', "Try a sample event</a>", "<main>"].map((part) => page.indexOf(part));
+    const order = ['class="hero-text"', "Create an event</span><svg", 'class="hero-tabs"', 'class="table"', "Try the sample</a>", "<main>"].map((part) => page.indexOf(part));
     expect(order).not.toContain(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(page).toContain('".landing :is(.band, .hero-create, .closing)"');

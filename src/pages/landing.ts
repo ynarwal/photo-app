@@ -93,7 +93,7 @@ ${pricingSection(isHost, sample, currency)}
 </section>
 <section class="closing">
 <h2>${CLOSING_TITLE}</h2>
-<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : CREATE_SIGN_IN}">Make your event</a><a class="cta ghost" href="${sample.demo}">See the sample first</a></div>
+<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : CREATE_SIGN_IN}">Create an event</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
 </section>
 </main>
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>

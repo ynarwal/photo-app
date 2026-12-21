@@ -89,7 +89,7 @@ test.describe("with motion", () => {
     await expect(page.getByRole("button", { name: "Add a photo to the gap" })).toBeVisible();
     await expect(page.locator(".snap.open")).toHaveCount(0);
     await expect(page).toHaveURL(/\?for=race$/);
-    await expect(page.getByRole("link", { name: "Try a sample event" })).toHaveAttribute("href", "/demo?kind=race");
+    await expect(page.locator(".hero-try").getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", "/demo?kind=race");
     await page.clock.runFor(60_000);
     await expect(title).toHaveText("Harbour 10K");
   });
@@ -274,7 +274,7 @@ test.describe("without JavaScript", () => {
     await expect(gap).toBeHidden();
     await expect(page.locator(".hand")).toBeHidden();
     await expect(table.getByRole("link", { name: "Open the sample event" })).toHaveAttribute("href", "/demo");
-    await expect(page.getByRole("link", { name: "Create an event" })).toBeVisible();
+    await expect(page.locator(".hero-create").getByRole("link", { name: "Create an event" })).toBeVisible();
   });
 });
 
@@ -296,7 +296,7 @@ async function expectKind(page: Page, { kind, label, name, says, count, band }: 
   await expect(page.locator(`.sketch-${kind}`)).toHaveCSS("opacity", "1");
   for (const image of await table.locator(".snap img").all()) await expect(image).toHaveAttribute("src", new RegExp(`^/e/demo/${kind}/photos/`));
   expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--wrapper-cobalt").trim())).toBe(band);
-  await expect(page.getByRole("link", { name: "Try a sample event" })).toHaveAttribute("href", `/demo?kind=${kind}`);
+  await expect(page.locator(".hero-try").getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", `/demo?kind=${kind}`);
   if (await page.getByRole("radiogroup", { name: "Kind of event" }).isVisible()) {
     await expect(page.getByRole("radio", { name: label })).toBeChecked();
     await expect(loose(1)).toHaveAttribute("data-src", new RegExp(`^/e/demo/${kind}/photos/`));

@@ -38,7 +38,7 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
     return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
   });
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await sheet.getByLabel("Email", { exact: true }).fill(`resend-${RUN}@example.com`);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -65,7 +65,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
     return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
   });
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await sheet.getByLabel("Email", { exact: true }).fill(email);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -83,7 +83,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
 
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await expect(sheet.getByText("We’ll email you a link to sign in. No password, no newsletter.")).toBeVisible();
 });

@@ -32,11 +32,11 @@ describe("what the landing tiles and the group chat list used to say", () => {
 
   it("still opens the sample event from below the demos", () => {
     const closing = page.slice(page.indexOf('class="closing"'), page.indexOf("</main>"));
-    expect(closing).toContain('<a class="cta ghost" href="/demo">See the sample first</a>');
+    expect(closing).toContain('<a class="cta ghost" href="/demo">Try the sample</a>');
   });
 
-  it("has one Create an event link outside the hidden sticky bar", () => {
+  it("has a Create an event link in the hero and one in the closing section, outside the hidden sticky bar", () => {
     const withoutBar = page.replace(/<div class="sticky-bar" hidden>.*?<\/div>/, "");
-    expect(withoutBar.match(/>Create an event(?:<\/span>)?(?:<svg.*?<\/svg>)?<\/a>/g)).toHaveLength(1);
+    expect(withoutBar.match(/>Create an event(?:<\/span>)?(?:<svg.*?<\/svg>)?<\/a>/g)).toHaveLength(2);
   });
 });
