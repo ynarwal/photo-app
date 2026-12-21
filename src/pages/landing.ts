@@ -102,7 +102,7 @@ ${guestbookSection(sample)}
 ${originalsSection(sample)}
 </div>
 ${revealSection(sample)}
-${pricingSection(isHost, sample, currency)}
+${pricingSection(sample, currency)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 <div class="questions">${faq}</div>

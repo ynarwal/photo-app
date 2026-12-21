@@ -2,7 +2,7 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
 import { SAMPLES, type LandingSample } from "../features/demo";
 import { priceList, type Currency } from "../features/plans";
-import { PRICING_ALL_LINK, PRICING_FEATURES, PRICING_GIFT_LINK, PRICING_GIFT_TITLE, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
+import { PRICING_ALL_LINK, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
 import { demoHeading, samplePhoto, say } from "./landing-demo";
 
 const FREE_TERMS = `kept for ${EVENT_LIFETIME_MS / DAY_MS} days`;
@@ -35,7 +35,7 @@ export function packsHref(isHost: boolean): string {
   return isHost ? "/host/packs" : "/login?next=/host/packs";
 }
 
-export function pricingSection(isHost: boolean, sample: LandingSample, currency: Currency): string {
+export function pricingSection(sample: LandingSample, currency: Currency): string {
   const tiers = priceList(currency);
   const stops = guestStops(tiers.map((tier) => tier.guests));
   const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
@@ -56,9 +56,6 @@ ${doorway(sample)}
 </div>
 <div>
 <ul class="price-list">${prices}</ul>
-<div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><a href="${packsHref(isHost)}">${PRICING_PACK_LINK}</a></div>
-<div class="price-pack"><h3>${PRICING_GIFT_TITLE}</h3><a href="/gift">${PRICING_GIFT_LINK}</a></div>
-<details class="price-more"><summary>${PRICING_MORE}</summary><p class="price-features">${PRICING_FEATURES}</p><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></details>
 <a class="price-all" href="/pricing">${PRICING_ALL_LINK}</a>
 </div>
 </div>

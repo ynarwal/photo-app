@@ -138,7 +138,6 @@ const REVEAL_CSS = `
 
 const PRICE_CSS = `
 .landing .price-demo { display: grid; gap: var(--space-lg); margin-top: 48px; }
-.landing .price-more { margin-top: var(--space-sm); padding: 0 20px; }
 .landing .price-demo .tray { min-width: 0; margin: 0; padding: var(--space-md) 16px var(--space-lg); }
 .landing :where(.price-demo .tray) p { margin: 0; }
 .landing .slider-label { margin: 0 0 var(--space-sm); color: var(--muted); font: 600 13px/1.25 var(--font); }

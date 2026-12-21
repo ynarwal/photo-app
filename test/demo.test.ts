@@ -142,9 +142,11 @@ describe("the landing page", () => {
     expect(page).toContain("Nothing is sent to analytics or ad services.");
     expect(page).toContain("A free event and its photos are deleted after 90 days, and a paid event after a year.");
     expect(page).toContain("No, photos only.");
-    for (const shipped of ["guestbook", "photo challenges", "surprise reveal", "print kit"]) {
+    for (const shipped of ["guestbook", "print kit"]) {
       expect(page.toLowerCase()).toContain(shipped);
     }
+    const pricing = (await (await get("/pricing")).text()).toLowerCase();
+    for (const shipped of ["photo challenges", "surprise reveal"]) expect(pricing).toContain(shipped);
     for (const unshipped of ["video", "rating", "testimonial"]) {
       expect(page.toLowerCase().replace("does it take videos?", "")).not.toContain(unshipped);
     }

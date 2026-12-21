@@ -78,10 +78,10 @@ test("a host whose pack was refunded in Stripe is no longer offered its events",
   await context.close();
 });
 
-test("a visitor finds event packs on the landing page and is asked to sign in", async ({ browser }) => {
+test("a visitor finds event packs on the pricing page and is asked to sign in", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
   const page = await context.newPage();
-  await page.goto(BASE_URL);
+  await page.goto(`${BASE_URL}/pricing`);
   const link = page.getByRole("link", { name: "See event packs" });
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

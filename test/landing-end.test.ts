@@ -36,7 +36,8 @@ describe("landing pricing, questions, closing and footer", () => {
     expect(rule(".landing .price-list li + li")).toContain("border-top: 1px solid var(--hairline);");
     expect(rule(".landing .price-list .price")).toContain("color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums;");
     expect(rule(".landing .lede")).toContain("color: var(--muted); font: 400 18px/1.5 var(--font);");
-    expect(LANDING_CSS).toContain(".landing .price-more > p,\n.landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font);");
+    expect(LANDING_CSS).not.toContain("price-more");
+    expect(LANDING_CSS).toContain(".landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font);");
   });
 
   it("divides the questions with hairlines, none above the first, and turns a faint chevron", () => {
