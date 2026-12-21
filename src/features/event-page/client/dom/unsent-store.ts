@@ -50,6 +50,17 @@ export function createUnsentStore(token: string) {
     });
   }
 
+  // The server has the small copies, so after a reload only the original goes.
+  function markSmallCopiesSent(id: IDBValidKey, photoId: string): void {
+    void unsentRequest("readwrite", (s) => {
+      const read = s.get(id);
+      read.onsuccess = () => {
+        if (read.result) s.put({ ...read.result, photoId });
+      };
+      return read;
+    });
+  }
+
   // The copies from an earlier try, so sending a photo again doesn't convert it again, which can take seconds.
   // Null when there are none, or when the browser can no longer read them.
   async function readCopies(id: IDBValidKey | undefined): Promise<Prepared | null> {
@@ -70,5 +81,5 @@ export function createUnsentStore(token: string) {
     return stored.map(parseUnsent).filter((entry) => entry !== null);
   }
 
-  return { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent };
+  return { saveUnsent, saveCopies, markSmallCopiesSent, readCopies, forgetUnsent, readUnsent };
 }

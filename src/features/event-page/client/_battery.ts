@@ -13,6 +13,11 @@ export function shouldWarnLowBattery(battery: BatteryLike | null, photoCount: nu
 
 type BatteryNavigator = { getBattery?: () => Promise<BatteryLike> };
 
+// `photoCount` takes in originals still on their way, which drain the battery too.
+export async function warnIfBatteryLow(nav: object, photoCount: number, warn: (message: string) => void): Promise<void> {
+  if (shouldWarnLowBattery(await readBattery(nav), photoCount)) warn(LOW_BATTERY_MESSAGE);
+}
+
 export async function readBattery(nav: object): Promise<BatteryLike | null> {
   const { getBattery } = nav as BatteryNavigator;
   if (!getBattery) return null;

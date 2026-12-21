@@ -34,7 +34,11 @@ export const BASE_URL = serverUrl(PARALLEL_INDEX);
 // The assistant's card would be in the way of every other host spec, so its own spec has a server with the flag on.
 export const ASSISTANT_SERVER = 1;
 export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
-export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
+export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on --var FEATURE_FLAG_SMALL_COPIES_FIRST:on";
+
+// Splitting photos would change every other upload spec, so its spec uses the assistant's server, which has that flag on too.
+export const SPLIT_SERVER = ASSISTANT_SERVER;
+export const SPLIT_URL = ASSISTANT_URL;
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;
