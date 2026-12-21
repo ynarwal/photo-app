@@ -1,7 +1,9 @@
-import { renderPage } from "../../core/layout";
+import { bodyFontPreload, renderPage } from "../../core/layout";
+import { themeFontCss } from "../../core/theme-fonts";
+import type { SiteTheme } from "../../core/theme";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
+import { DOCTYPE, iconLinks, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
 
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
@@ -67,11 +69,16 @@ export type SlideshowDocumentProps = {
   logoSrc?: string | null;
   // A company's icon in place of ours.
   icon?: string | null;
+  // A paid company event's theme, whose fonts the screen uses in place of ours.
+  siteTheme?: SiteTheme | null;
 };
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
-  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${p.fill}; }\n#join { border-top: 6px solid ${p.fill}; }`;
+  // The event's name is a paragraph here, not a heading, so it takes the company's heading font by its own rule.
+  const nameFont = p.siteTheme?.theme.headingFont ? "\nhtml :is(#empty, #join, #card) .name { font-family: var(--font-display); }" : "";
+  const fonts = p.siteTheme ? `\n${themeFontCss(p.siteTheme)}${nameFont}` : "";
+  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${p.fill}; }\n#join { border-top: 6px solid ${p.fill}; }${fonts}`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
   const logo = p.logoSrc ? <img class="logo" src={p.logoSrc} alt="" /> : null;
@@ -86,7 +93,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.title ?? p.name}</title>
           {raw(iconLinks(p.icon ?? null))}
-          {raw(ALBERT_FONT_PRELOAD)}
+          {raw(bodyFontPreload(p.siteTheme ?? null))}
           <style>{raw(styleText(styles))}</style>
         </head>
         <body>

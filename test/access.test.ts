@@ -161,6 +161,8 @@ const COVERED_ROUTES = [
   "GET /site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
   // A company's link preview image, which chat apps fetch without the event's password or invite. It holds no event's data.
   "GET /site-previews/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
+  // A company's heading and body fonts, which the screens before an event's password or invite load too. It holds no event's data.
+  "GET /site-fonts/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
   "GET /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/use-prepaid",

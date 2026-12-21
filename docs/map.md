@@ -27,7 +27,9 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
-- `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the stylesheet it becomes.
+- `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the stylesheet it becomes, with its own fonts.
+- `src/core/theme-fonts.ts`: a company theme's heading and body fonts: their path under `/site-fonts/<site id>/` and the CSS that puts them in place of ours, with ours behind them.
+- `src/core/colour.ts`: colour arithmetic for themes: mixing two colours and the WCAG contrast ratio.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
@@ -211,7 +213,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
 - `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
 - `src/features/site-theme/index.ts`: a company's theme on its events: its routes under the event link and the site's icon path, and the line on a company event's host page that takes the place of the colour and logo rows.
-- `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`, its app icon under `/site-icons/<site id>/` and its link preview image under `/site-previews/<site id>/`, on the site's address and ours.
+- `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`, its app icon under `/site-icons/<site id>/`, its link preview image under `/site-previews/<site id>/` and its fonts under `/site-fonts/<site id>/`, on the site's address and ours.
 - `src/features/site-theme/queries.ts`: reading a company's theme files from R2 under `sites/<site id>/`, and its live theme by site id.
 - `src/features/site-theme/views.tsx`: the host page's line saying the event uses the company's theme, and its style.
 - `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, its styles for the site's stylesheet, the page, limits and sort options the sample event and the photo routes reuse, and the setter that hands `guestEvent` the page's parts.
@@ -385,5 +387,5 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `scripts/flaky-tests.ts`: picks the tests that passed only on their retry out of the scheduled e2e run's merged report, and files a `ready` "Flaky e2e test" issue for each, or comments on the one already open.
 - `scripts/untested-changes.ts`: run by `npm test` after `vitest run --coverage`. Names the changed lines in `src/` that no unit test ran, and fails when browser wiring (a `client/` file without a leading `_`) changes with no e2e spec changed. An `Untested: <path> — <why>` commit trailer skips a file.
 - `scripts/fixer.ts`: the fixer's bookkeeping. Decides whether to try a failing factory pull request, gathers what failed into a file, reports each attempt, and hands the pull request to a human when nothing more would run. `fixer.yml` runs `main`'s copy, so it imports nothing else from the repo.
-- `scripts/site.ts`: the owner's hand-run setup of a company's site from a folder outside the repo. Reads the database, prints the plan and the SQL, and with `--apply` uploads the logo, icon and preview image and writes the rows. `docs/company-sites.md` explains it.
+- `scripts/site.ts`: the owner's hand-run setup of a company's site from a folder outside the repo. Reads the database, prints the plan and the SQL, and with `--apply` uploads the logo, icon, preview image and fonts and writes the rows. `docs/company-sites.md` explains it.
 - `scripts/site-plan.ts`: the pure half of `scripts/site.ts`, tested in `test/site-plan.test.ts`. Parses the folder with the Worker's theme parser, finds the site its hostnames already belong to, and plans the SQL that makes the site, hostnames, members and a new theme version match the folder.

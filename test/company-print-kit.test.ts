@@ -28,6 +28,8 @@ const THEME = {
   logo: "acme-logo.png",
   icon: null,
   preview: null,
+  headingFont: null,
+  bodyFont: null,
   privacyUrl: null,
 } satisfies Theme;
 

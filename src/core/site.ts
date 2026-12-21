@@ -21,7 +21,7 @@ const EVENT_TOKEN_PATHS: [EventTokenKind, RegExp][] = [
   ["unsubscribe", /^\/unsubscribe\/([0-9a-f]{32})$/],
 ];
 const GUEST_PAGE_FILES = [WORKER_PATH, OFFLINE_PATH, "/icon.svg", "/icon-180.png", "/icon-512.png", "/privacy", "/terms", "/robots.txt"];
-const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/", "/site-previews/"];
+const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/", "/site-previews/", "/site-fonts/"];
 
 export function originFor(event: Pick<EventRow, "site_origin">): string {
   return event.site_origin ?? SHARE_ORIGIN;
@@ -48,7 +48,7 @@ export async function companyFor(request: Request, env: Env): Promise<CompanySit
 
 export function companyLook(company: CompanySite): CompanyLook {
   const { theme } = company;
-  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss(theme)) : "", icon: themeIconUrl(company.id, theme) };
+  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss({ siteId: company.id, theme })) : "", icon: themeIconUrl(company.id, theme) };
 }
 
 function isHtmlNotFound(response: Response): boolean {

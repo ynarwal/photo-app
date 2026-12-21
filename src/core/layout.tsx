@@ -1,7 +1,8 @@
 import type { Child } from "hono/jsx";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
-import { themeBarColours, themeCss, themeCssFile, themeFileUrl, themeIconUrl, type SiteTheme, type Theme } from "./theme";
+import { themeBarColours, themeCss, themeCssFile, themeFileUrl, themeIconUrl, type SiteTheme } from "./theme";
+import { themeFontUrl } from "./theme-fonts";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
@@ -56,13 +57,21 @@ export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofoll
 // a guest sees before getting in carry it inline instead; it holds only colours and corners.
 export type ThemeDelivery = "linked" | "inline";
 
-export function themeStyle(theme: Theme): SafeHtml {
-  return safeHtml`<style>${styleText(themeCss(theme))}</style>`;
+export function themeStyle(siteTheme: SiteTheme): SafeHtml {
+  return safeHtml`<style>${styleText(themeCss(siteTheme))}</style>`;
 }
 
-function themeLook(event: EventRow, theme: Theme, delivery: ThemeDelivery): SafeHtml {
-  if (delivery === "inline") return themeStyle(theme);
-  return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme)))}">`;
+function themeLook(event: EventRow, siteTheme: SiteTheme, delivery: ThemeDelivery): SafeHtml {
+  if (delivery === "inline") return themeStyle(siteTheme);
+  return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(siteTheme)))}">`;
+}
+
+// The body text's font, fetched before the stylesheet asks for it: the company's, or ours.
+export function bodyFontPreload(siteTheme: SiteTheme | null): SafeHtml {
+  const bodyFont = siteTheme?.theme.bodyFont;
+  if (!bodyFont) return ALBERT_FONT_PRELOAD;
+  const type = bodyFont.endsWith(".woff2") ? "font/woff2" : "font/woff";
+  return safeHtml`<link rel="preload" href="${escapeHtml(themeFontUrl(siteTheme.siteId, bodyFont))}" as="font" type="${escapeHtml(type)}" crossorigin>`;
 }
 
 // Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles,
@@ -73,7 +82,7 @@ export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, d
   if (siteTheme) {
     const { theme } = siteTheme;
     const preview = previewTags(event.name, description, companyPreview(event, siteTheme));
-    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, theme, delivery)}`;
+    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${bodyFontPreload(siteTheme)}${themeLook(event, siteTheme, delivery)}`;
   }
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
   const install = installHead(manifest, themeColor(wrapper));

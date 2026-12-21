@@ -1,4 +1,6 @@
 import { hashText } from "../pages/stylesheet";
+import { contrastRatio, mixColours } from "./colour";
+import { themeFontCss } from "./theme-fonts";
 
 // One mode's colours. The surfaces, lines and hairlines the page also needs are made from these.
 export type Palette = {
@@ -22,6 +24,9 @@ export type Theme = {
   // The app icon (512 by 512 PNG) and link preview image (1200 by 630 PNG or JPEG), in R2 like the logo. Null: our icon, no image.
   readonly icon: string | null;
   readonly preview: string | null;
+  // Web fonts (WOFF2 or WOFF) in R2 like the logo: one for headings and the band, one for body text. Null keeps ours.
+  readonly headingFont: string | null;
+  readonly bodyFont: string | null;
   // The company's own privacy policy, linked from the privacy and terms pages on its address.
   readonly privacyUrl: string | null;
 };
@@ -31,9 +36,7 @@ export type SiteTheme = { siteId: number; theme: Theme };
 
 export type ThemeParse = { ok: true; theme: Theme } | { ok: false; errors: string[] };
 
-type Rgb = { r: number; g: number; b: number };
-
-const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "privacyUrl"];
+const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "headingFont", "bodyFont", "privacyUrl"];
 const MODES = ["light", "dark"];
 const ROLES = ["background", "text", "mutedText", "brand", "onBrand"];
 const CORNERS: Corners[] = ["square", "soft", "round"];
@@ -44,6 +47,7 @@ const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const LOGO_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|webp|gif)$/;
 const ICON_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.png$/;
 const PREVIEW_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg)$/;
+const FONT_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(woff2|woff)$/;
 const PRIVACY_URL_MAX = 500;
 const MIN_TEXT_CONTRAST = 4.5;
 const SUGGESTION_STEPS = 100;
@@ -80,37 +84,6 @@ html body.event #top { border-top-color: var(--theme-brand); --fg: var(--theme-o
 html body.event #top::after { background: var(--theme-brand); -webkit-backdrop-filter: none; backdrop-filter: none; }
 html body.event #top .actions { --fg: var(--theme-text); --muted: var(--theme-muted); --faint: var(--theme-muted); --hairline: color-mix(in srgb, var(--theme-text) 12%, transparent); }
 `;
-
-function rgbOf(hex: string): Rgb {
-  return { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
-}
-
-function hexOf({ r, g, b }: Rgb): string {
-  return `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
-}
-
-// `share` of the way from one colour to the other, in sRGB like CSS color-mix.
-export function mixColours(from: string, to: string, share: number): string {
-  const a = rgbOf(from);
-  const b = rgbOf(to);
-  return hexOf({ r: a.r + (b.r - a.r) * share, g: a.g + (b.g - a.g) * share, b: a.b + (b.b - a.b) * share });
-}
-
-function luminance(hex: string): number {
-  const linear = (channel: number) => {
-    const s = channel / 255;
-    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  const { r, g, b } = rgbOf(hex);
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-}
-
-// The WCAG contrast ratio, from 1 to 21.
-export function contrastRatio(a: string, b: string): number {
-  const first = luminance(a);
-  const second = luminance(b);
-  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
-}
 
 function isReadable(foreground: string, background: string): boolean {
   return contrastRatio(foreground, background) >= MIN_TEXT_CONTRAST;
@@ -177,11 +150,11 @@ function parseChoice<T extends string>(field: string, value: unknown, options: T
   return null;
 }
 
-// The logo's or icon's file name in R2, or null for none.
-function parseFileName(field: "logo" | "icon" | "preview",pattern: RegExp, endings: string, value: unknown, errors: string[]): string | null {
+// A file's name in R2, or null for none.
+function parseFileName(field: "logo" | "icon" | "preview" | "headingFont" | "bodyFont", pattern: RegExp, example: string, endings: string, value: unknown, errors: string[]): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value === "string" && pattern.test(value)) return value;
-  errors.push(`${field}: give a file name like "${field}.png": lower-case letters, digits, - and _, ending in ${endings}.`);
+  errors.push(`${field}: give a file name like "${example}": lower-case letters, digits, - and _, ending in ${endings}.`);
   return null;
 }
 
@@ -239,12 +212,14 @@ export function parseTheme(value: unknown): ThemeParse {
   const colours = parseColours(fields.get("colours"), errors);
   const corners = parseChoice("corners", fields.get("corners"), CORNERS, errors);
   const header = parseChoice("header", fields.get("header"), HEADER_STYLES, errors);
-  const logo = parseFileName("logo", LOGO_PATTERN, ".png, .jpg, .jpeg, .webp or .gif", fields.get("logo"), errors);
-  const icon = parseFileName("icon", ICON_PATTERN, ".png", fields.get("icon"), errors);
-  const preview = parseFileName("preview", PREVIEW_PATTERN, ".png, .jpg or .jpeg", fields.get("preview"), errors);
+  const logo = parseFileName("logo", LOGO_PATTERN, "logo.png", ".png, .jpg, .jpeg, .webp or .gif", fields.get("logo"), errors);
+  const icon = parseFileName("icon", ICON_PATTERN, "icon.png", ".png", fields.get("icon"), errors);
+  const preview = parseFileName("preview", PREVIEW_PATTERN, "preview.png", ".png, .jpg or .jpeg", fields.get("preview"), errors);
+  const headingFont = parseFileName("headingFont", FONT_PATTERN, "heading.woff2", ".woff2 or .woff", fields.get("headingFont"), errors);
+  const bodyFont = parseFileName("bodyFont", FONT_PATTERN, "body.woff2", ".woff2 or .woff", fields.get("bodyFont"), errors);
   const privacyUrl = parsePrivacyUrl(fields.get("privacyUrl"), errors);
   if (errors.length > 0 || appName === null || colours === null || corners === null || header === null) return { ok: false, errors };
-  return { ok: true, theme: { appName, colours, corners, header, logo, icon, preview, privacyUrl } };
+  return { ok: true, theme: { appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl } };
 }
 
 export function parseThemeJson(json: string): ThemeParse {
@@ -269,14 +244,15 @@ function paletteCss({ background, text, mutedText, brand, onBrand }: Palette): s
 
 // The `html` prefix wins over the app's own :root and #viewer rules, whichever stylesheet comes first. The viewer always
 // uses the dark colours.
-export function themeCss(theme: Theme): string {
+export function themeCss(siteTheme: SiteTheme): string {
+  const { theme } = siteTheme;
   const { light, dark } = theme.colours;
   const radii = RADII[theme.corners];
   const header = theme.header === "filled" ? FILLED_HEADER_CSS : "";
   return `html:root { color-scheme: dark; ${paletteCss(dark)} --radius-button: ${radii.button}; --radius-control: ${radii.control}; --radius-sheet: ${radii.sheet}; }
 @media (prefers-color-scheme: light) { html:root { color-scheme: light; ${paletteCss(light)} } }
 html #viewer { ${paletteCss(dark)} }
-${header}`;
+${header}${themeFontCss(siteTheme)}`;
 }
 
 // The browser's bar colour in each mode: the header's colour, so the bar and the header meet without a seam.
@@ -295,6 +271,6 @@ export function themeIconUrl(siteId: number, theme: Theme | null): string | null
 }
 
 // Named by its hash, like the app's own stylesheet, so it can be kept for a year.
-export function themeCssFile(theme: Theme): string {
-  return `${hashText(themeCss(theme))}.css`;
+export function themeCssFile(siteTheme: SiteTheme): string {
+  return `${hashText(themeCss(siteTheme))}.css`;
 }

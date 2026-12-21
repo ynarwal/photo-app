@@ -1,10 +1,12 @@
 import type { Child } from "hono/jsx";
-import { NOINDEX_TAG, SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
+import { NOINDEX_TAG, SheetHeader, WRAPPERS, bodyFontPreload, parseWrapper } from "../../core/layout";
+import { themeFontCss } from "../../core/theme-fonts";
+import type { SiteTheme } from "../../core/theme";
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE } from "../../fonts";
-import { ALBERT_FONT_PRELOAD, iconLinks, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
+import { iconLinks, VIEWPORT_META, escapeHtml, html, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { CHEVRON_ICON, CLOCK_ICON } from "../../icons";
 
@@ -162,17 +164,19 @@ body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-are
 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
 // The venue screen's tab title and the colour of its top edge.
-export type ScreenLook = { title: string; fill: string; icon: string | null };
+// `siteTheme` is a paid company event's theme, whose fonts the screen uses in place of ours.
+export type ScreenLook = { title: string; fill: string; icon: string | null; siteTheme: SiteTheme | null };
 
-export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: WRAPPERS[parseWrapper(event.wrapper)].fill, icon: null }): Response {
+export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: WRAPPERS[parseWrapper(event.wrapper)].fill, icon: null, siteTheme: null }): Response {
   const base = `/e/${event.share_token}`;
   const when = reveal.mode === "at" ? `Everyone’s photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone’s photos";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(look.title)}</title>${iconLinks(look.icon)}${ALBERT_FONT_PRELOAD}
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(look.title)}</title>${iconLinks(look.icon)}${bodyFontPreload(look.siteTheme)}
 <style>:root { --wrapper: ${look.fill}; }
-${WAITING_STYLES}</style></head>
+${WAITING_STYLES}
+${look.siteTheme ? themeFontCss(look.siteTheme) : ""}</style></head>
 <body>
 <main>
 <h1 class="name">${escapeHtml(event.name)}</h1>

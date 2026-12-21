@@ -39,6 +39,13 @@ function jpegOf(width: number, height: number): Uint8Array {
   return jpeg;
 }
 
+// A web font's signature, padded to `bytes` long.
+function fontOf(format: "woff2" | "woff", bytes = 64): Uint8Array {
+  const font = new Uint8Array(bytes);
+  font.set(format === "woff2" ? [0x77, 0x4f, 0x46, 0x32] : [0x77, 0x4f, 0x46, 0x46]);
+  return font;
+}
+
 function json(value: unknown): FolderFile {
   return file(new TextEncoder().encode(JSON.stringify(value)));
 }
@@ -207,6 +214,32 @@ describe("parsing a company's folder", () => {
     expect(withPreview("p.png", pngOf(1200, 630, 300 * 1024 + 1))).toEqual(["theme.json: preview: p.png must be under 300 KB, or chat apps leave it out. Try a JPEG."]);
     expect(errorsOf(folderFiles(site, { ...THEME, preview: "gone.jpg" }))).toEqual(["theme.json: preview: gone.jpg is not in the folder."]);
   });
+
+  it("names the heading and body fonts by their contents, as WOFF2 or WOFF", () => {
+    const site = { name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] };
+    const files = folderFiles(site, { ...THEME, headingFont: "Brand Display.WOFF2", bodyFont: "text.woff" });
+    files.set("Brand Display.WOFF2", file(fontOf("woff2"), "aa11bb22cc"));
+    files.set("text.woff", file(fontOf("woff"), "dd33ee44ff"));
+    const folder = parsed(files);
+    expect(folder.headingFont).toEqual({ source: "Brand Display.WOFF2", file: "heading-aa11bb22.woff2", contentType: "font/woff2" });
+    expect(folder.bodyFont).toEqual({ source: "text.woff", file: "body-dd33ee44.woff", contentType: "font/woff" });
+    expect(folder.theme).toMatchObject({ headingFont: "heading-aa11bb22.woff2", bodyFont: "body-dd33ee44.woff" });
+    expect(parsed(folderFiles(site)).theme).toMatchObject({ headingFont: null, bodyFont: null });
+  });
+
+  it("refuses a font that isn't a web font or is 300 KB or more", () => {
+    const site = { name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] };
+    const withFont = (name: string, bytes: Uint8Array) => {
+      const files = folderFiles(site, { ...THEME, bodyFont: name });
+      files.set(name, file(bytes));
+      return errorsOf(files);
+    };
+    expect(withFont("f.ttf", new Uint8Array([0, 1, 0, 0, 9]))).toEqual(["theme.json: bodyFont: f.ttf must be a web font ending in .woff2 or .woff. Convert a .ttf or .otf to WOFF2 first."]);
+    expect(withFont("f.woff2", fontOf("woff"))).toEqual(["theme.json: bodyFont: f.woff2 is not a WOFF2 font."]);
+    expect(withFont("f.woff", PNG)).toEqual(["theme.json: bodyFont: f.woff is not a WOFF font."]);
+    expect(withFont("f.woff2", fontOf("woff2", 300 * 1024 + 1))).toEqual(["theme.json: bodyFont: f.woff2 must be under 300 KB. Keep only the Latin characters, or use WOFF2."]);
+    expect(errorsOf(folderFiles(site, { ...THEME, headingFont: "gone.woff2" }))).toEqual(["theme.json: headingFont: gone.woff2 is not in the folder."]);
+  });
 });
 
 describe("planning a company's site", () => {
@@ -289,6 +322,23 @@ describe("planning a company's site", () => {
     ]);
     const rows = await rowsOf(siteId);
     expect(rows.themes.map((row) => JSON.parse(row.theme).preview)).toEqual(["preview-44cc33bb.jpg"]);
+  });
+
+  it("uploads the fonts with the logo and saves their new names in the theme", async () => {
+    const files = folderFiles({ name: "Pendant", hostnames: { primary: "photos.pendant.com" }, members: [] }, { ...THEME, headingFont: "display.woff2", bodyFont: "text.woff2" });
+    files.set("display.woff2", file(fontOf("woff2"), "11aa22bb33"));
+    files.set("text.woff2", file(fontOf("woff2"), "44cc55dd66"));
+    const sitePlan = await apply(parsed(files));
+    const { siteId } = sitePlan;
+    const fonts = `heading font display.woff2 saved as sites/${siteId}/heading-11aa22bb.woff2, body font text.woff2 saved as sites/${siteId}/body-44cc55dd.woff2`;
+    expect(sitePlan.changes.at(-1)).toBe(`+ theme version 1, logo Acme Logo.PNG saved as sites/${siteId}/logo-ab12cd34.png, ${fonts}`);
+    expect(sitePlan.uploads).toEqual([
+      { key: `sites/${siteId}/logo-ab12cd34.png`, source: "Acme Logo.PNG", contentType: "image/png" },
+      { key: `sites/${siteId}/heading-11aa22bb.woff2`, source: "display.woff2", contentType: "font/woff2" },
+      { key: `sites/${siteId}/body-44cc55dd.woff2`, source: "text.woff2", contentType: "font/woff2" },
+    ]);
+    const rows = await rowsOf(siteId);
+    expect(rows.themes.map((row) => JSON.parse(row.theme))).toMatchObject([{ headingFont: "heading-11aa22bb.woff2", bodyFont: "body-44cc55dd.woff2" }]);
   });
 
   it("stores a name and app name with quotes and semicolons exactly, and renames the site", async () => {

@@ -29,6 +29,8 @@ const THEME = {
   logo: "acme-logo.png",
   icon: null,
   preview: null,
+  headingFont: null,
+  bodyFont: null,
   privacyUrl: null,
 } satisfies Theme;
 
@@ -69,11 +71,13 @@ function get(url: string, cookie = "guest_name=Ann") {
 
 const head = (html: string) => html.slice(0, html.indexOf("</head>"));
 const band = (html: string) => html.slice(html.indexOf('<header id="top"'), html.indexOf("</header>"));
-const themeLink = (token: string, theme: Theme) => `<link rel="stylesheet" href="/e/${token}/theme/${themeCssFile(theme)}">`;
+let acmeId = 0;
+const themeLink = (token: string, theme: Theme) => `<link rel="stylesheet" href="/e/${token}/theme/${themeCssFile({ siteId: acmeId, theme })}">`;
 
 beforeAll(async () => {
   await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await hash("s-theme"), HOST_EMAIL, Date.now() + 3600_000).run();
   const acme = await makeSite("Acme", ACME);
+  acmeId = acme;
   const globex = await makeSite("Globex", GLOBEX);
   await saveTheme(acme, 1, JSON.stringify({ ...THEME, appName: "Acme Old Photos" }));
   await saveTheme(acme, 2, JSON.stringify(THEME));
@@ -133,7 +137,7 @@ describe("a paid company event's guest page", () => {
 
 describe("the theme's files", () => {
   it("serve the stylesheet at its hash, kept for a year", async () => {
-    const response = await get(`${ACME}/e/${PAID_TOKEN}/theme/${themeCssFile(THEME)}`);
+    const response = await get(`${ACME}/e/${PAID_TOKEN}/theme/${themeCssFile({ siteId: acmeId, theme: THEME })}`);
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/css; charset=utf-8");
     expect(response.headers.get("cache-control")).toBe("private, max-age=31536000, immutable");
@@ -155,7 +159,7 @@ describe("the theme's files", () => {
   });
 
   it("are not served for an unpaid company event, a personal event or another company's event", async () => {
-    const file = themeCssFile(THEME);
+    const file = themeCssFile({ siteId: acmeId, theme: THEME });
     expect((await get(`${ACME}/e/${UNPAID_TOKEN}/theme/${file}`)).status).toBe(404);
     expect((await get(`${MAIN}/e/${PERSONAL_TOKEN}/theme/${file}`)).status).toBe(404);
     expect((await get(`${ACME}/e/${GLOBEX_TOKEN}/theme/${file}`)).status).toBe(404);
