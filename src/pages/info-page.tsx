@@ -1,6 +1,7 @@
 import type { Child } from "hono/jsx";
 import { APP_NAME, raw, homeLink } from "../core/html";
-import { Layout, renderPage } from "../core/layout";
+import { Layout, renderPage, themeStyle } from "../core/layout";
+import type { CompanySite } from "../core/queries";
 import { demoPath } from "../features/demo";
 import { siteFooter } from "./landing";
 
@@ -23,22 +24,42 @@ type InfoPageProps = {
   title: string;
   updated: string;
   lead: string;
+  // The company whose address the page is on. Its theme and app name take the place of ours, and the page says who we are.
+  company: CompanySite | null;
   children: Child;
 };
 
-export function infoPage({ title, updated, lead, children }: InfoPageProps): Promise<Response> {
+function CompanyNote({ company }: { company: CompanySite }) {
+  const privacyUrl = company.theme?.privacyUrl;
+  return (
+    <p class="company-note">
+      {APP_NAME} stores the photos on this site on behalf of {company.name}. To reach us, email <a href={`mailto:${EMAIL_FROM}`}>{EMAIL_FROM}</a>.
+      {privacyUrl ? (
+        <>
+          {" "}
+          You can also read <a href={privacyUrl}>{company.name}’s own privacy policy</a>.
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+export function infoPage({ title, updated, lead, company, children }: InfoPageProps): Promise<Response> {
+  const appName = company ? (company.theme?.appName ?? company.name) : APP_NAME;
+  const theme = company?.theme;
   return renderPage(
-    <Layout title={`${title} – ${APP_NAME}`} css={INFO_CSS} bodyClass="info">
+    <Layout title={`${title} – ${appName}`} head={theme ? raw(themeStyle(theme)) : undefined} css={INFO_CSS} bodyClass="info">
       <header class="band">
-        {raw(homeLink())}
+        {company ? <span class="wordmark">{appName}</span> : raw(homeLink())}
         <h1>{title}</h1>
       </header>
       <main>
         <p class="updated">Last updated {updated}</p>
         <p>{lead}</p>
+        {company ? <CompanyNote company={company} /> : null}
         {children}
       </main>
-      {raw(siteFooter(demoPath("wedding")))}
-    </Layout>,
+      {company ? null : raw(siteFooter(demoPath("wedding")))}
+    </Layout>
   );
 }

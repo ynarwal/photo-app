@@ -161,14 +161,17 @@ main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: 
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }`;
 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
-export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string): Response {
+// The venue screen's tab title and the colour of its top edge.
+export type ScreenLook = { title: string; fill: string };
+
+export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: WRAPPERS[parseWrapper(event.wrapper)].fill }): Response {
   const base = `/e/${event.share_token}`;
   const when = reveal.mode === "at" ? `Everyone’s photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone’s photos";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(event.name)}</title>${ICON_LINKS}${ALBERT_FONT_PRELOAD}
-<style>:root { --wrapper: ${WRAPPERS[parseWrapper(event.wrapper)].fill}; }
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(look.title)}</title>${ICON_LINKS}${ALBERT_FONT_PRELOAD}
+<style>:root { --wrapper: ${look.fill}; }
 ${WAITING_STYLES}</style></head>
 <body>
 <main>

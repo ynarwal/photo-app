@@ -1,11 +1,13 @@
+import type { CompanySite } from "../core/queries";
 import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { infoPage } from "./info-page";
 
 export const PRIVACY_UPDATED = "20 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
-export function privacyPage(): Promise<Response> {
+export function privacyPage(company: CompanySite | null = null): Promise<Response> {
   return infoPage({
+    company,
     title: "Privacy",
     updated: PRIVACY_UPDATED,
     lead: "Hosts trust this app with their guests’ photos. Here is what happens to them.",

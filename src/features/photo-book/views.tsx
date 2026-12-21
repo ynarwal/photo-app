@@ -1,6 +1,7 @@
 import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import { Layout, guestHead } from "../../core/layout";
 import type { EventRow, Reactions } from "../../core/event";
+import type { SiteTheme } from "../../core/theme";
 import { BACK_ICON } from "../../icons";
 import type { BookPhoto } from "./chapters";
 import { PHOTOS_FOR_A_BOOK, type Book, type Chapter, type Page } from "./compose";
@@ -127,9 +128,9 @@ function BookView({ event, book, reactions }: { event: EventRow; book: Book; rea
   );
 }
 
-export function BookPage({ event, book, photos, reactions }: { event: EventRow; book: Book | null; photos: number; reactions: Reactions }) {
+export function BookPage({ event, siteTheme, book, photos, reactions }: { event: EventRow; siteTheme: SiteTheme | null; book: Book | null; photos: number; reactions: Reactions }) {
   return (
-    <Layout title={`${event.name}: the album`} head={raw(guestHead(event))} css={BOOK_CSS} bodyClass="book">
+    <Layout title={`${event.name}: the album`} head={raw(guestHead(event, siteTheme))} css={BOOK_CSS} bodyClass="book">
       <nav>
         <a href={`/e/${event.share_token}#albums`}>
           {raw(BACK_ICON)}

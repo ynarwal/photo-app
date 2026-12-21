@@ -1,9 +1,11 @@
-import type { MiddlewareHandler } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import type { EventRow } from "./event";
 import type { AppEnv } from "./feature";
 import { eventHost } from "./host-session";
-import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound } from "./html";
-import { findEventPlacement, findSiteId, preloadOpenEvent, requestHostname, type EventTokenKind, type PlacedEvent } from "./queries";
+import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound, styleText } from "./html";
+import { notFoundPage, type CompanyLook } from "../pages/not-found";
+import { themeCss } from "./theme";
+import { findCompanySite, findEventPlacement, preloadOpenEvent, requestHostname, type CompanySite, type EventTokenKind, type PlacedEvent } from "./queries";
 
 export type Site = { kind: "main" } | { kind: "company"; id: number };
 
@@ -36,11 +38,20 @@ function siteWithId(id: number | null): Site {
   return id === null ? MAIN_SITE : { kind: "company", id };
 }
 
-// A hostname with no row is the main site, as every hostname was before companies.
-export async function siteFor(request: Request, env: Env): Promise<Site> {
+// The company whose address the request came to. A hostname with no row is the main site, as every hostname was before companies.
+export async function companyFor(request: Request, env: Env): Promise<CompanySite | null> {
   const hostname = requestHostname(request);
-  if (MAIN_HOSTNAMES.includes(hostname)) return MAIN_SITE;
-  return siteWithId(await findSiteId(env, hostname));
+  if (MAIN_HOSTNAMES.includes(hostname)) return null;
+  return findCompanySite(env, hostname);
+}
+
+export function companyLook(company: CompanySite): CompanyLook {
+  const { theme } = company;
+  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss(theme)) : "" };
+}
+
+function isHtmlNotFound(response: Response): boolean {
+  return response.status === 404 && (response.headers.get("content-type") ?? "").startsWith("text/html");
 }
 
 // An event answers only on its own site. On the main site its host still reaches it, and a guest's page visit
@@ -56,25 +67,37 @@ async function offSiteRefusal(request: Request, env: Env, site: Site, event: Pla
   return new Response(null, { status: 302, headers: { location: `${companyOrigin}${url.pathname}${url.search}`, "cache-control": "no-store" } });
 }
 
-// Runs before every route, on the path as sent, because Hono also routes percent-decoded paths.
+function companyNotFound(company: CompanySite): Response {
+  return new Response(notFoundPage(companyLook(company)), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+}
+
+async function eventRefusal(c: Context<AppEnv>, kind: EventTokenKind, token: string): Promise<Response | null> {
+  const request = c.req.raw;
+  const hostname = requestHostname(request);
+  // The open event's preload looks up the hostname in the same query, so a guest's request costs no extra round trip.
+  if (kind === "share") c.env = await preloadOpenEvent(c.env, request, new URL(request.url).pathname);
+  const placement = await findEventPlacement(c.env, hostname, kind, token);
+  if (!placement) return null;
+  const site = MAIN_HOSTNAMES.includes(hostname) ? MAIN_SITE : siteWithId(placement.requestSiteId);
+  return offSiteRefusal(request, c.env, site, placement.event);
+}
+
+// Runs before every route, on the path as sent, because Hono also routes percent-decoded paths. On a company's address
+// a not-found page, from here or from any route, names the company's app and wears its theme instead of ours.
 export function siteGate(): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
-    const request = c.req.raw;
-    const hostname = requestHostname(request);
-    const { pathname } = new URL(request.url);
+    const { pathname } = new URL(c.req.url);
     const tokenPath = eventTokenPath(pathname);
-    if (tokenPath) {
-      const { kind, token } = tokenPath;
-      // The open event's preload looks up the hostname in the same query, so a guest's request costs no extra round trip.
-      if (kind === "share") c.env = await preloadOpenEvent(c.env, request, pathname);
-      const placement = await findEventPlacement(c.env, hostname, kind, token);
-      if (!placement) return next();
-      const site = MAIN_HOSTNAMES.includes(hostname) ? MAIN_SITE : siteWithId(placement.requestSiteId);
-      return (await offSiteRefusal(request, c.env, site, placement.event)) ?? next();
-    }
     const isGuestPageFile = GUEST_PAGE_FILES.includes(pathname) || GUEST_PAGE_FOLDERS.some((folder) => pathname.startsWith(folder));
-    if (isGuestPageFile) return next();
-    const site = await siteFor(request, c.env);
-    return site.kind === "company" ? notFound() : next();
+    if (!tokenPath && !isGuestPageFile) {
+      const company = await companyFor(c.req.raw, c.env);
+      return company ? companyNotFound(company) : next();
+    }
+    const refusal = tokenPath ? await eventRefusal(c, tokenPath.kind, tokenPath.token) : null;
+    if (refusal) c.res = refusal;
+    else await next();
+    if (!isHtmlNotFound(c.res)) return;
+    const company = await companyFor(c.req.raw, c.env);
+    if (company) c.res = companyNotFound(company);
   };
 }

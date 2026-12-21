@@ -5,6 +5,7 @@ import { INVITE_COOKIE, inviteLinkGate } from "../../core/access";
 import { EMAIL_PATTERN, emailBody, sendEmail } from "../../core/email";
 import { badRequest, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
+import { findInviteOnlyEvent } from "../../core/queries";
 import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
 import { emailPage } from "./views";
@@ -84,11 +85,11 @@ async function openInvite(env: Env, inviteToken: string): Promise<Response> {
 
 // Answers the same for every address, so the page never reveals who is invited.
 async function requestInviteLink(request: Request, env: Env, shareToken: string): Promise<Response> {
-  const event = await findLiveInviteOnlyEvent(env, shareToken);
+  const [event, gateEvent] = await Promise.all([findLiveInviteOnlyEvent(env, shareToken), findInviteOnlyEvent(env, shareToken)]);
   if (!event) return notFound();
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const inviteToken = await findInviteToken(env, event.id, guestEmail);
   if (inviteToken !== null) await sendInviteEmail(env, event, guestEmail, inviteToken).catch(() => false);
-  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.");
+  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", gateEvent?.site_theme?.theme ?? null);
 }

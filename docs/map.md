@@ -26,7 +26,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
-- `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
+- `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the stylesheet it becomes.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
@@ -354,11 +354,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/signin-sheet.ts`: the host sign-in sheet and its script.
 - `src/pages/styles.ts`: the shared rules for app pages.
 - `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
-- `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages.
+- `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages, in our look or a company's.
 - `src/pages/offline-worker.ts`: the service worker that saves the offline page, its stylesheet and its font, and nothing about events.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.
-- `src/pages/info-page.tsx`: the shell privacy, terms and similar pages share: the header with the site's name, the "Last updated" line and the site footer.
+- `src/pages/info-page.tsx`: the shell privacy, terms and similar pages share: the header with the site's name, the "Last updated" line and the site footer. On a company's address it wears the company's theme and says we store its photos.
 
 ## src/client/
 
