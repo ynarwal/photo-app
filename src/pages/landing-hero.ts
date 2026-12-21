@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { SHARE_ORIGIN, escapeHtml, photoCount, qrSvg, trusted, wordmark } from "../core/html";
+import { SHARE_ORIGIN, escapeHtml, homeLink, photoCount, qrSvg, trusted } from "../core/html";
 import { AT_REST, FORMATIONS, SAMPLES, SAMPLE_KINDS, dealPhotos, photoFor, type LandingSample, type Place, type SampleKind } from "../features/demo";
 import { ARROW_ICON, PAUSE_ICON, PLUS_ICON } from "../icons";
 import { HERO_TITLE } from "./landing-copy";
@@ -64,7 +64,7 @@ export function heroSection(sample: LandingSample, lead: string, bandHref: strin
   const onTable = count - 1;
   return `<div class="hero">
 <header class="band">
-<div class="brand">${wordmark()}<a href="${bandHref}">${bandLabel}</a></div>
+<div class="brand">${homeLink()}<a href="${bandHref}">${bandLabel}</a></div>
 <div class="hero-text">
 <h1>${HERO_TITLE}</h1>
 <p class="lead">${lead}</p>

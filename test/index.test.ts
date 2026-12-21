@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
-import { wordmark } from "../src/core/html";
+import { homeLink } from "../src/core/html";
 
 describe("home page", () => {
   it("lays the photos on a table with a count, loose photos and a gap, right after the hero text", async () => {
@@ -14,7 +14,7 @@ describe("home page", () => {
     expect(page).toContain('<button type="button" id="add"');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="table"')).toBeLessThan(page.indexOf("how-title"));
-    expect(page).toContain('<header class="band">\n<div class="brand"><span class="wordmark">everyone<span class="wm-dot">.</span>camera</span><a href="/login">Sign in</a></div>');
+    expect(page).toContain('<header class="band">\n<div class="brand"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a><a href="/login">Sign in</a></div>');
   });
 
   it("answers questions instead of showing tiles or the guest and host bullet lists", async () => {
@@ -37,7 +37,7 @@ describe("home page", () => {
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open the link or QR code your host shared.");
-    expect(page).toContain(`<footer>${wordmark()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
+    expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(page).toContain("Everyone can see and download every photo.");
     expect(page.match(/<figure class="mini"/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");

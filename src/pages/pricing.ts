@@ -1,4 +1,4 @@
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, wordmark } from "../core/html";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags } from "../core/html";
 import { demoPath } from "../features/demo";
 import { packOffer, priceList, type Currency } from "../features/plans";
 import { siteFooter } from "./landing";
@@ -18,6 +18,7 @@ export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Cu
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${PRICING_PAGE_TITLE}</title>
+${ICON_LINKS}
 <meta name="description" content="${description}">
 <link rel="canonical" href="${escapeHtml(origin)}/pricing">
 ${previewTags(PRICING_PAGE_TITLE, description)}
@@ -25,7 +26,7 @@ ${stylesheetLink()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing">
-<header class="band"><div class="brand">${wordmark()}<a href="${isHost ? "/host" : "/login"}">${isHost ? "Your events" : "Sign in"}</a></div></header>
+<header class="band"><div class="brand">${homeLink()}<a href="${isHost ? "/host" : "/login"}">${isHost ? "Your events" : "Sign in"}</a></div></header>
 <main>
 <section class="pricing-page" aria-labelledby="pricing-title">
 <h1 id="pricing-title">${PRICING_TITLE}</h1>

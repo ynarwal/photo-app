@@ -2,6 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { FREE_LIMIT } from "../src/features/plans";
 import { PRIVACY_CONTACT } from "../src/pages/privacy";
+import { LANDING_CSS } from "../src/pages/landing-styles";
 
 describe("terms page", () => {
   it("is public and states the rules", async () => {
@@ -46,7 +47,8 @@ describe("privacy and terms footers", () => {
   it("give each link a 44px tap target", async () => {
     for (const path of ["/privacy", "/terms"]) {
       const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
-      expect(page, path).toContain(".info footer a { display: inline-flex; align-items: center; min-height: 44px; }");
+      expect(page, path).toMatch(/<body class="info">[\s\S]*<\/main><footer>[\s\S]*<\/footer><\/body>/);
     }
+    expect(LANDING_CSS).toMatch(/:is\(body\.landing, body\.info\) > footer a:not\(\.wordmark\) \{[^}]*min-height: 44px;/);
   });
 });

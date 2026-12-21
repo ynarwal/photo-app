@@ -368,7 +368,7 @@ it("restyles the information pages in Studio type under a hairline wordmark row"
     expect(page, path).toContain(".info main h2 { margin: var(--space-xl) 0 var(--space-sm); font: 600 20px/1.25 var(--font); letter-spacing: -0.02em;");
     expect(page, path).toContain(".info main p, .info main li { max-width: 40rem; line-height: 1.6;");
     expect(page, path).toContain(".info .updated { margin-top: var(--space-sm); color: var(--faint); font-size: 13px; line-height: 1.5; }");
-    expect(page, path).toContain("border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.5; }");
+    expect(page, path).toMatch(/<\/main><footer><a class="wordmark" href="\/">[\s\S]*<\/footer><\/body>/);
     expect(page, path).not.toContain("--wrapper-cobalt");
     expect(page, path).not.toContain("uppercase");
   }

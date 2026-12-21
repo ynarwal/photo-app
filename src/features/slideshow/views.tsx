@@ -1,7 +1,7 @@
 import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, ICON_LINKS, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
 
 const SLIDESHOW_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
@@ -81,6 +81,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           <meta name="referrer" content="no-referrer" />
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
           <title>{p.name}</title>
+          {raw(ICON_LINKS)}
           {raw(ALBERT_FONT_PRELOAD)}
           <style>{raw(styleText(styles))}</style>
         </head>
