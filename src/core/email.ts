@@ -28,15 +28,18 @@ function paragraph(text: string): string {
   return `<tr><td style="padding:0 24px 16px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${INK};">${escapeHtml(text)}</td></tr>`;
 }
 
+const CELL_PERCENT = 100 / MAX_THUMBS;
+const ROW_WIDTH = MAX_THUMBS * THUMB_SIZE + (MAX_THUMBS - 1) * 2;
+
 function thumbRow(urls: string[]): string {
   const cells = urls
     .slice(0, MAX_THUMBS)
     .map((url, i) => {
       const gap = i === 0 ? "" : "padding-left:2px;";
-      return `<td style="${gap}font-size:0;line-height:0;"><img src="${escapeHtml(url)}" width="${THUMB_SIZE}" height="${THUMB_SIZE}" alt="" style="display:block;width:${THUMB_SIZE}px;height:${THUMB_SIZE}px;object-fit:cover;border:0;"></td>`;
+      return `<td width="${CELL_PERCENT}%" style="${gap}width:${CELL_PERCENT}%;font-size:0;line-height:0;"><img src="${escapeHtml(url)}" width="${THUMB_SIZE}" height="${THUMB_SIZE}" alt="" style="display:block;width:100%;max-width:${THUMB_SIZE}px;height:auto;aspect-ratio:1;object-fit:cover;border:0;"></td>`;
     })
     .join("");
-  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${cells}</tr></table></td></tr>`;
+  return `<tr><td style="padding:0 24px 24px 24px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:${ROW_WIDTH}px;table-layout:fixed;"><tr>${cells}</tr></table></td></tr>`;
 }
 
 function buttonRow(label: string, url: string): string {
