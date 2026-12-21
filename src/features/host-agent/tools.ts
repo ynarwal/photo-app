@@ -15,6 +15,8 @@ export type Tool = {
 };
 
 export const problem = (text: string): Planned => ({ problem: text });
+export const usesCompanyTheme = (): Planned =>
+  problem("Nothing was changed. This event uses its company's theme, which sets its colour and logo, so they can't be changed here. Tell the host that, and don't offer anything in its place.");
 export const needsPaidPlan = (action: string): Planned =>
   problem(`Nothing was changed. "${action}" comes with a paid plan. If that is what the host asked for, say so and offer the upgrade screen. If it isn't, tell them you can't do what they asked.`);
 export const textSchema = (description: string, maxLength: number) => ({ type: "string", description, maxLength });
