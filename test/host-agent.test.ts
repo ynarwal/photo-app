@@ -341,6 +341,24 @@ describe("what each tool does", () => {
     expect(response.status).toBe(403);
   });
 
+  it("won't set the colour or open the logo sheet on a paid company event, and says it uses the company's theme", async () => {
+    const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', 0) RETURNING id").first<{ id: number }>();
+    await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, 0)").bind(site!.id, HOST_EMAIL).run();
+    const company = await makeEvent({ site_id: site!.id, logo: "logo.png" });
+    const personal = await makeEvent();
+
+    const companyCalls = await plan(company.agent, ["set_colour", { colour: "plum" }], ["show_screen", { screen: "logo" }]);
+    for (const planned of companyCalls) expect(planned).toMatchObject({ problem: expect.stringContaining("company's theme") });
+    const { aiEnv, model } = withModel(says("Hi"));
+    await ask(company.agent, aiEnv);
+    const sent = JSON.stringify(model.mock.calls[0]);
+    expect(sent).toContain("uses its company's theme");
+    expect(sent).not.toContain("has_logo");
+
+    expect(await stepsFor(personal.agent, "set_colour", { colour: "plum" })).toMatchObject([{ kind: "save", path: `/host/events/${personal.id}/wrapper` }]);
+    expect(await stepsFor(personal.agent, "show_screen", { screen: "logo" })).toMatchObject([{ kind: "sheet", sheetId: "logo-sheet" }]);
+  });
+
   it("still changes what a free event has", async () => {
     const { id, agent } = await makeEvent({ plan: "free", approval_required: 1 });
     await runAll(agent, "set_switch", { setting: "comments", on: false });
