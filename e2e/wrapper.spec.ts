@@ -22,13 +22,15 @@ test("a host picks Rose and the guest band follows, while the unknown link stays
   await host.getByRole("button", { name: "Create event" }).click();
   const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
 
+  const eventId = new URL(host.url()).pathname.split("/").pop();
+
   // A new event is free, and the colour comes with a paid plan.
   await goToHostPage(host, "Guest page");
   await host.locator("#wrapper-change").click();
   await expect(host.locator("#upgrade-sheet")).toBeVisible();
   await expect(host.locator("#upgrade-sheet")).toContainText("branding (your colour and a logo)");
   await expect(host.locator("#wrapper-sheet")).toHaveCount(0);
-  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${eventId}`);
   await host.reload();
 
   await goToHostPage(host, "Guest page");

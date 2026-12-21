@@ -2,6 +2,7 @@ import { distinct } from "../worker";
 import { expect, test } from "../test";
 import { BASE_URL, PNG, RUN, signedInHost } from "./helpers";
 import { joinAs } from "../join";
+import { goToHostPage } from "../host-pages";
 
 const WIDTHS = [
   { name: "phone", width: 390, height: 800 },
@@ -55,6 +56,7 @@ test("#146 toolbar, photo grid and cover picker lay out cleanly", async ({ brows
   for (const size of WIDTHS) {
     await host.setViewportSize({ width: size.width, height: size.height });
     await host.goto(eventPath);
+    await goToHostPage(host, "Guest page");
     await host.getByRole("button", { name: /^Welcome note/ }).click();
     await host.locator("#cover-change").click();
     const tiles = host.locator("#cover-grid .tile");

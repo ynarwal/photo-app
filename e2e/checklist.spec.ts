@@ -29,11 +29,12 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: /Welcome note/ }).fill("Glad you came!");
   await host.locator("#welcome-sheet").getByRole("button", { name: "Save" }).click();
-  await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "1");
+  await expect(host.locator('[data-sheet="welcome-sheet"] .value')).toHaveText("Added");
   await host.keyboard.press("Escape");
   await expect(host.locator("#welcome-sheet")).toBeHidden();
 
   await goToHostPage(host, "Share");
+  await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "1");
   await checklist.getByRole("button", { name: "Print the kit" }).click();
   await expect(checklist.locator('[data-item="kit"]')).toHaveAttribute("data-done", "1");
 });
