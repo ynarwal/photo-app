@@ -46,7 +46,7 @@ test("a first-time guest gives a name in a sheet, then the picker opens and the 
   const sheetBox = await page.locator("#name-sheet").boundingBox();
   expect(sheetBox!.y + sheetBox!.height).toBeGreaterThan(VIEWPORT.height - 1);
   await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
-  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await page.locator("#name-sheet").getByRole("button", { name: "Choose photos" }).click();
   await expect(page.locator("#name-sheet")).toBeHidden();
   await (await chooserPromise).setFiles([FILE]);
 
@@ -67,7 +67,7 @@ test("a returning guest goes straight to the picker", async ({ browser, page }) 
   const first = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Add photos" }).click();
   await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
-  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await page.locator("#name-sheet").getByRole("button", { name: "Choose photos" }).click();
   await first;
   // Closing the sheet steps back off its history entry; a navigation started before that lands would be cancelled.
   await page.waitForFunction(() => !history.state?.sheet);
@@ -85,7 +85,7 @@ test("the change-name sheet is a bottom sheet with a heading, and Escape returns
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Add photos" }).click();
   await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
-  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await page.locator("#name-sheet").getByRole("button", { name: "Choose photos" }).click();
   await chooser;
 
   await expect(page.locator("#me")).toHaveAttribute("aria-label", "Change your name, now Cleo");
@@ -116,7 +116,7 @@ test("a failed upload shows a red message on its tile and can be retried", async
   const chooserPromise = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Add photos" }).click();
   await page.locator("#name-sheet").getByLabel("Your name").fill("Cleo");
-  await page.locator("#name-sheet").getByRole("button", { name: "Save" }).click();
+  await page.locator("#name-sheet").getByRole("button", { name: "Choose photos" }).click();
   await (await chooserPromise).setFiles([FILE]);
 
   const sheet = page.locator("#upload-sheet");

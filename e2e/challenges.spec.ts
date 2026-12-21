@@ -39,7 +39,7 @@ test("host adds a suggested challenge and a guest's photo from it lands in its a
   await challenge.click();
   const sheet = page.locator("#name-sheet");
   await sheet.getByLabel("Your name").fill("Cleo");
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "Choose photos" }).click();
   await (await chooser).setFiles([{ name: "cake.png", mimeType: "image/png", buffer: PNG }]);
 
   await expect(challenge).toHaveClass(/done/);
@@ -72,7 +72,7 @@ test("a photo picked for a challenge goes to it even when the challenge's photos
   await challenge.click();
   const sheet = page.locator("#name-sheet");
   await sheet.getByLabel("Your name").fill("Cleo");
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "Choose photos" }).click();
   const opened = await chooser;
   dropSignal();
   await expect(page.getByText("Couldn’t open the album. Try again.")).toBeVisible();

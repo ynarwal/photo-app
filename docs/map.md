@@ -223,6 +223,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/features/event-page/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
+- `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name.
 - `src/features/event-page/client/_photo-announcement.ts`: what a screen reader hears about the open photo, and how long to wait before saying it.
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls stay on screen.

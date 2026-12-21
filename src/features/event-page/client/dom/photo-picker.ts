@@ -1,4 +1,5 @@
 import { setUpDropPhotos } from "./drop-photos";
+import { nameSubmitLabel } from "../_name-sheet";
 
 export type PhotoSource = "camera" | "gallery";
 
@@ -9,7 +10,7 @@ type PhotoPickerParts = {
   dropHint: HTMLElement;
   albumSheet: HTMLDialogElement | null;
   hasName(): boolean;
-  askName(then: () => void, opener: HTMLElement): void;
+  askName(then: () => void, opener: HTMLElement, submitLabel: string): void;
   uploadAlbum(): string;
   setUploadAlbum(album: string): void;
 };
@@ -43,7 +44,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
       openPicker(source, album);
       return;
     }
-    parts.askName(() => openPicker(source, album), uploadButton());
+    parts.askName(() => openPicker(source, album), uploadButton(), nameSubmitLabel("open-photo-picker"));
   }
 
   // Hands photos to the upload queue as if they were picked.
@@ -61,7 +62,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
       pickFiles(files);
       return;
     }
-    parts.askName(() => pickFiles(files), uploadButton());
+    parts.askName(() => pickFiles(files), uploadButton(), nameSubmitLabel("carry-on"));
   }
 
   function chooseAlbumThenUpload(source: PhotoSource): void {
