@@ -21,7 +21,7 @@ export function nameHint({ likes, comments }: Reactions): string {
   return "Your name shows next to your photos.";
 }
 
-export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null };
+export type PhotoRow = { pending: number; id: string; seq?: number; guest_name: string; created_at: number; taken_at?: number | null; content_type?: string; album_id: number | null; likes: number; comments: number; liked: number; mine: number; starred: number; width?: number | null; height?: number | null; awaiting_original?: number };
 
 export const PAGE_SIZE = 120;
 export const PAGE_SIZE_MAX = 600;

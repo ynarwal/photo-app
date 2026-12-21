@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, test, type Page, type Route } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, SPLIT_SERVER, SPLIT_URL, distinct, runSql } from "./worker";
@@ -125,6 +126,123 @@ test.describe("with the event splitting uploads", () => {
     expect(photoCount(token)).toBe(2);
     await expect(page.locator("#grid figure")).toHaveCount(2);
     await expect(page.locator("#grid .uploading")).toHaveCount(0);
+  });
+});
+
+// Holds every original the phone sends until the returned release is called. Reads of the full size go through.
+async function holdOriginals(page: Page): Promise<() => Promise<void>> {
+  const held: Route[] = [];
+  let isReleased = false;
+  await page.route("**/photos/*/original", (route) => {
+    const isSend = route.request().method() === "POST";
+    if (!isSend || isReleased) return route.continue();
+    held.push(route);
+  });
+  return async () => {
+    isReleased = true;
+    for (const route of held) await route.continue();
+  };
+}
+
+// Without a share sheet, Save and select mode download files, which suits a test.
+async function withoutShareSheet(page: Page) {
+  await page.addInitScript(() => {
+    navigator.canShare = undefined as never;
+  });
+}
+
+async function downloadedBytes(page: Page, click: () => Promise<void>): Promise<Buffer> {
+  const [download] = await Promise.all([page.waitForEvent("download"), click()]);
+  return readFileSync((await download.path())!);
+}
+
+test.describe("full size while the original is on its way", () => {
+  test.use({ baseURL: SPLIT_URL });
+
+  test("Save and select-mode download say the full size is still arriving, then work once it has", async ({ page }) => {
+    const token = createEvent("Arriving", SPLIT_SERVER);
+    await withoutShareSheet(page);
+    const release = await holdOriginals(page);
+    const downloads: string[] = [];
+    page.on("download", (download) => downloads.push(download.url()));
+    await page.goto(`/e/${token}`);
+    await joinAs(page, `Ada ${RUN}`);
+    const [file] = photoFiles(1);
+    await page.locator("#pick").setInputFiles([file!]);
+    await expect(page.locator("#grid figure button.open")).toHaveCount(1, { timeout: 30_000 });
+    expect(awaitingOriginals(token)).toBe(1);
+
+    await page.locator("button.open").click();
+    await page.locator("#download").click();
+    await expect(page.locator("#toast")).toHaveText("Full size still arriving.");
+    await page.locator("#close").click();
+
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await page.locator("button.open").click();
+    await page.locator("#toast").evaluate((toast) => {
+      toast.hidePopover();
+      toast.textContent = "";
+    });
+    await page.locator("#selected-download").click();
+    await expect(page.locator("#toast")).toBeVisible();
+    await expect(page.locator("#toast")).toHaveText("Full size still arriving.");
+    expect(downloads).toEqual([]);
+
+    await release();
+    await expect(page.locator("#status")).toHaveText("All 1 uploaded", { timeout: 30_000 });
+    expect(awaitingOriginals(token)).toBe(0);
+
+    const zip = await downloadedBytes(page, () => page.locator("#selected-download").click());
+    expect(zip.readUInt16LE(zip.length - 22 + 10)).toBe(1);
+    await page.locator("#select-cancel").click();
+    await page.locator("button.open").click();
+    const saved = await downloadedBytes(page, () => page.locator("#download").click());
+    expect(saved.equals(file!.buffer)).toBe(true);
+  });
+
+  test("after a reload partway through, the original is sent and full-size download works", async ({ page }) => {
+    const token = createEvent("Reload", SPLIT_SERVER);
+    await withoutShareSheet(page);
+    await holdOriginals(page);
+    await page.goto(`/e/${token}`);
+    await joinAs(page, `Ivo ${RUN}`);
+    const [file] = photoFiles(1);
+    await page.locator("#pick").setInputFiles([file!]);
+    await expect(page.locator("#grid figure button.open")).toHaveCount(1, { timeout: 30_000 });
+    await expect.poll(() => recordsAwaitingOriginal(page)).toBe(1);
+
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    await page.reload();
+    await expect.poll(() => awaitingOriginals(token), { timeout: 30_000 }).toBe(0);
+    expect(photoCount(token)).toBe(1);
+
+    await page.locator("button.open").click();
+    const saved = await downloadedBytes(page, () => page.locator("#download").click());
+    expect(saved.equals(file!.buffer)).toBe(true);
+  });
+
+  test("a second guest who sends the same file delivers the original of the first guest's photo", async ({ browser, page }) => {
+    const token = createEvent("Twice", SPLIT_SERVER);
+    const [file] = photoFiles(1);
+    await holdOriginals(page);
+    await page.goto(`/e/${token}`);
+    await joinAs(page, `Una ${RUN}`);
+    await page.locator("#pick").setInputFiles([file!]);
+    await expect(page.locator("#grid figure button.open")).toHaveCount(1, { timeout: 30_000 });
+    expect(awaitingOriginals(token)).toBe(1);
+
+    const second = await (await browser.newContext({ baseURL: SPLIT_URL })).newPage();
+    await second.goto(`/e/${token}`);
+    await joinAs(second, `Leo ${RUN}`);
+    await second.locator("#pick").setInputFiles([file!]);
+    await expect(second.locator("#status")).toHaveText("All 1 uploaded", { timeout: 30_000 });
+
+    expect(awaitingOriginals(token)).toBe(0);
+    expect(photoCount(token)).toBe(1);
+    const id = await page.locator("button.open").getAttribute("data-id");
+    const original = await page.request.get(`/e/${token}/photos/${id}/original`);
+    expect(original.status()).toBe(200);
+    expect((await original.body()).equals(file!.buffer)).toBe(true);
   });
 });
 
