@@ -22,6 +22,7 @@ import { photoReview } from "./photo-review";
 import { plans } from "./plans";
 import { printKit } from "./print-kit";
 import { reveal } from "./reveal";
+import { siteTheme } from "./site-theme";
 import { slideshow } from "./slideshow";
 import { stats } from "./stats";
 import { wrapper } from "./wrapper";
@@ -41,6 +42,7 @@ export const FEATURES: Feature[] = [
   invites,
   wrapper,
   logo,
+  siteTheme,
   messages,
   challenges,
   photoActions,

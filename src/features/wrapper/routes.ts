@@ -11,6 +11,7 @@ export const routes = new Hono<AppEnv>();
 routes.post("/wrapper", ownedEventGate(), (c) => setWrapper(c.req.raw, c.env, c.var.event));
 
 async function setWrapper(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  if (event.site_id !== null) return badRequest("A company event wears its company's colours.");
   if (!hasPaidFeatures(event.plan)) return badRequest("The colour comes with a paid plan.", 403);
   const form = await request.formData().catch(() => null);
   const wrapper = form?.get("wrapper");

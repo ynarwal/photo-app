@@ -27,6 +27,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
+- `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the stylesheet it becomes.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
@@ -209,6 +210,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
 - `src/features/logo/views.tsx`: the logo's row and sheet on the host event page, and the logo in the guest page's band with its styles.
+- `src/features/site-theme/index.ts`: a company's theme on its events: its route under the event link, and the line on a company event's host page that takes the place of the colour and logo rows.
+- `src/features/site-theme/routes.ts`: serving the live theme's stylesheet and logo under `/e/<token>/theme/`.
+- `src/features/site-theme/queries.ts`: reading a company's theme files from R2 under `sites/<site id>/`.
+- `src/features/site-theme/views.tsx`: the host page's line saying the event uses the company's theme, and its style.
 - `src/features/event-page/index.ts`: the guest event page feature: its routes under the event link, its styles for the site's stylesheet, the page, limits and sort options the sample event and the photo routes reuse, and the setter that hands `guestEvent` the page's parts.
 - `src/features/event-page/routes.tsx`: the guest event page routes: the page itself and its grid fragments, the name form, the web app manifest and upload failure reports.
 - `src/features/event-page/queries.ts`: the guest page's D1 reads in one round trip, along with the statements its parts add, the photo grid's SQL (which photos a guest may see, tabs, sorting and paging), the join screen details and upload failures.

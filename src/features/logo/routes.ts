@@ -24,6 +24,7 @@ function backToEvent(event: OwnedEvent): Response {
 }
 
 async function uploadLogo(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  if (event.site_id !== null) return badRequest("A company event shows its company's logo.");
   if (!hasPaidFeatures(event.plan)) return badRequest("A logo comes with a paid plan.", 403);
   const file = await parseLogoUpload(request);
   if (file instanceof Response) return file;

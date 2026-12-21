@@ -12,7 +12,13 @@ export const wrapper: Feature = {
   routes,
   hostEventPage: {
     css: WRAPPER_CSS,
-    guestPageSetting: (event) => (hasPaidFeatures(event.plan) ? WrapperRow({ wrapper: parseWrapper(event.wrapper) }) : PaidWrapperRow()),
-    sheet: (event) => (hasPaidFeatures(event.plan) ? WrapperSheet({ eventId: event.id, wrapper: parseWrapper(event.wrapper) }) : null),
+    guestPageSetting: (event) => {
+      if (event.site_id !== null) return null;
+      return hasPaidFeatures(event.plan) ? WrapperRow({ wrapper: parseWrapper(event.wrapper) }) : PaidWrapperRow();
+    },
+    sheet: (event) => {
+      const isOwnColour = event.site_id === null && hasPaidFeatures(event.plan);
+      return isOwnColour ? WrapperSheet({ eventId: event.id, wrapper: parseWrapper(event.wrapper) }) : null;
+    },
   },
 };

@@ -84,6 +84,8 @@ function valueFor(atom: string, random: Random): Generated {
   // Asset file names and content hashes are public: every page links to them.
   if (atom === "[0-9a-f]+") return { text: hex(random, integer(random, 1, 16)), secrets: [] };
   if (atom === "[a-z-]+") return { text: "guest-script", secrets: [] };
+  // A company theme's file names are public too: every page of its events links to them.
+  if (atom === "[a-z0-9_.-]+") return { text: "acme-logo.png", secrets: [] };
   throw new Error(`No generator for "${atom}". Say in path-pattern.test.ts whether it is secret.`);
 }
 

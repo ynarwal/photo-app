@@ -251,6 +251,13 @@ export type SiteMembersRow = {
   created_at: number;
 };
 
+export type SiteThemesRow = {
+  site_id: number;
+  version: number;
+  theme: string;
+  created_at: number;
+};
+
 export type SitesRow = {
   id: number;
   name: string;

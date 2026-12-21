@@ -156,6 +156,7 @@ const COVERED_ROUTES = [
   "POST /host/events/:id{[0-9]+}/logo",
   "POST /host/events/:id{[0-9]+}/logo/remove",
   "GET /e/:token{[0-9a-f]{32}}/logo/:logo{[0-9a-f]{32}}",
+  "GET /e/:token{[0-9a-f]{32}}/theme/:file{[a-z0-9_.-]+}",
   "GET /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/use-prepaid",
@@ -339,6 +340,7 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/guestbook/voice?duration=5`],
     ["GET", `/e/${token}/guestbook/${A_MESSAGE}/audio`],
     ["GET", `/e/${token}/logo/${A_LOGO}`],
+    ["GET", `/e/${token}/theme/logo.png`],
     ["POST", `/e/${token}/guestbook/${A_MESSAGE}/delete`],
   ];
 }

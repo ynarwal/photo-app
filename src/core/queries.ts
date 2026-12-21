@@ -1,12 +1,17 @@
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
+import { parseThemeJson, type SiteTheme } from "./theme";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
 declare const OPEN: unique symbol;
 
 // Only this file builds an OpenEvent, so a handler holding one got it through the event link.
-export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; plan: Plan };
+export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; plan: Plan; site_theme: SiteTheme | null };
+
+type OpenEventRow = Omit<OpenEvent, "site_theme"> & { site_theme: string | null };
+const SITE_THEME =
+  "CASE WHEN events.plan = 'free' OR events.site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme";
 
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
 // The map is empty when the preload found no open event, so a second preload of the same request env costs nothing.
@@ -35,19 +40,32 @@ export function takePreloadedPhoto(env: Env, id: string): PreloadedPhoto | null 
   return photo;
 }
 
-function preloadedEnv(env: Env, token: string, row: (OpenEvent & RequestSiteRow) | null): Env {
+// The setup script refuses a theme that doesn't parse, so one that fails here was saved before a stricter parser.
+function siteTheme(siteId: number | null, json: string | null): SiteTheme | null {
+  if (siteId === null || json === null) return null;
+  const parsed = parseThemeJson(json);
+  if (parsed.ok) return { siteId, theme: parsed.theme };
+  console.error(`Site ${siteId}'s live theme does not parse, so its events show the app's own look: ${parsed.errors.join(" ")}`);
+  return null;
+}
+
+function openEvent({ site_theme, ...row }: OpenEventRow): OpenEvent {
+  return { ...row, site_theme: siteTheme(row.site_id, site_theme) };
+}
+
+function preloadedEnv(env: Env, token: string, row: (OpenEventRow & RequestSiteRow) | null): Env {
   const requestEnv: Env = Object.create(env);
   if (!row) {
     PRELOADED.set(requestEnv, new Map());
     return requestEnv;
   }
   const { request_site_id, ...event } = row;
-  PRELOADED.set(requestEnv, new Map([[token, event]]));
+  PRELOADED.set(requestEnv, new Map([[token, openEvent(event)]]));
   PRELOADED_REQUEST_SITE_IDS.set(requestEnv, request_site_id);
   return requestEnv;
 }
 
-type PhotoJoinRow = OpenEvent & RequestSiteRow & {
+type PhotoJoinRow = OpenEventRow & RequestSiteRow & {
   photo_approved: number | null;
   photo_held: number | null;
   photo_guest_id: string | null;
@@ -66,7 +84,7 @@ async function preloadOpenPhotoFile(env: Env, request: Request, token: string, p
     : "0 AS photo_is_co_uploader";
   const row = await env.DB.prepare(
     `WITH open_event AS (
-       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events
+       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${SITE_THEME} FROM events
        WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
      )
      SELECT open_event.*, ${REQUEST_SITE_ID}, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type, photos.awaiting_original AS photo_awaiting_original,
@@ -95,10 +113,10 @@ export async function preloadOpenEvent(env: Env, request: Request, pathname: str
   if (!match) return env;
   const token = match[1]!;
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${REQUEST_SITE_ID} FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${SITE_THEME}, ${REQUEST_SITE_ID} FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
   )
     .bind(requestHostname(request), token, Date.now())
-    .first<OpenEvent & RequestSiteRow>();
+    .first<OpenEventRow & RequestSiteRow>();
   return preloadedEnv(env, token, event);
 }
 
@@ -162,9 +180,10 @@ export async function findEvent(token: string, env: Env): Promise<OpenEvent | nu
     preloaded!.delete(token);
     return event;
   }
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+  const row = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${SITE_THEME} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
-    .first<OpenEvent>();
+    .first<OpenEventRow>();
+  return row ? openEvent(row) : null;
 }
 
 export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
