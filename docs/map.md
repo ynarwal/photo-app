@@ -321,7 +321,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 
 ## src/pages/
 
-- `src/pages/landing.ts`: the landing page, at `/` and at each kind of event's own page such as `/weddings`.
+- `src/pages/landing.ts`: the landing page, at `/` and at each kind of event's own page such as `/weddings`, and the footer every marketing page shares.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the table of photos.
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
@@ -347,6 +347,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/offline-worker.ts`: the service worker that saves the offline page, its stylesheet and its font, and nothing about events.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.
+- `src/pages/info-page.tsx`: the shell privacy, terms and similar pages share: the header with the site's name, the "Last updated" line and the site footer.
 
 ## src/client/
 

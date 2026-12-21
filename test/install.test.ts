@@ -54,6 +54,13 @@ describe("installable app", () => {
     expect(guest).toContain(`<link rel="manifest" href="/e/${token}/manifest.webmanifest">`);
     expect(guest).toContain('name="theme-color"');
     expect(guest).toContain('rel="apple-touch-icon" href="/icon-180.png"');
+    expect(guest.match(/rel="icon"/g)).toHaveLength(1);
+  });
+
+  it.each(["/", "/weddings", "/pricing", "/privacy", "/terms", "/gift", "/login", "/demo", "/nowhere"])("shows the site's icon in the browser tab on %s", async (path) => {
+    const page = await (await exports.default.fetch(`${ORIGIN}${path}`)).text();
+    expect(page.match(/<link rel="icon" href="\/icon.svg" type="image\/svg\+xml">/g)).toHaveLength(1);
+    expect(page).toContain('<link rel="apple-touch-icon" href="/icon-180.png">');
   });
 
   it("gives Android an icon it can crop to its own shape, with every dot inside the part it always shows", async () => {

@@ -1,4 +1,4 @@
-import { VIEWPORT_META, homeLink } from "../core/safe-html";
+import { ICON_LINKS, VIEWPORT_META, homeLink } from "../core/safe-html";
 import { stylesheetLink } from "./stylesheet";
 
 export const NOT_FOUND_LABEL = "Link not working";
@@ -12,6 +12,7 @@ export function messagePage(title: string, label: string, explanation: string, a
 <meta charset="utf-8">
 ${VIEWPORT_META}
 <title>${title}</title>
+${ICON_LINKS}
 <meta name="robots" content="noindex">
 ${stylesheetLink()}
 <style>

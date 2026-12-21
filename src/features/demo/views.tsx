@@ -1,5 +1,7 @@
 import { DAY_MS, type EventRow } from "../../core/event";
 import { trusted } from "../../core/html";
+import { BACK_ICON } from "../../icons";
+import { KIND_PATHS } from "./landing-sample";
 import { renderPage } from "../../core/layout";
 import { EventDocument, type PageProps, type PartsCss, type PhotoRow } from "../event-page";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
@@ -121,11 +123,16 @@ addEventListener("click", (e) => {
 }, true);
 `)}</script>`;
 
+function homeLink(kind: SampleKind): string {
+  const href = kind === "wedding" ? "/" : KIND_PATHS[kind];
+  return `<a class="demo-home" href="${href}" aria-label="Back to everyone.camera">${BACK_ICON}</a>`;
+}
+
 function demoEndBar(makeHref: string): string {
   return `<div id="demo-end"><p>That’s the sample. Your event looks like this.</p><a class="button" href="${makeHref}">Create an event</a></div>`;
 }
 
-const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; } #demo-end p { margin: 0; color: var(--muted); } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 24rem; min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); } #demo-end a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }</style>`;
+const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; } #demo-end p { margin: 0; color: var(--muted); } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 24rem; min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); } #demo-end a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #top .demo-home { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0 -10px -12px; border-radius: 50%; color: var(--fg); } #top .demo-home svg { width: 24px; height: 24px; } #top .demo-home:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }</style>`;
 
 export type DemoView = { kind: SampleKind; sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; css: PartsCss };
 
@@ -169,6 +176,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
   const page = await (await renderPage(<EventDocument p={props} css={css} />)).text();
   const makeHref = isSignedIn ? "/host/new" : CREATE_SIGN_IN;
   const withDemo = page
+    .replace('<header id="top"><h1>', `<header id="top">${homeLink(kind)}<h1>`)
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)
     .replace('<body class="event">', `<body class="event">${DEMO_PICKER}`)

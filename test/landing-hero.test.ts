@@ -8,7 +8,7 @@ describe("landing hero", () => {
   it("names the site with the wordmark instead of a bold app name", () => {
     const page = landingPage(false);
     const brand = page.slice(page.indexOf('<div class="brand">'), page.indexOf('<div class="hero-text">'));
-    expect(brand).toContain('<span class="wordmark">everyone<span class="wm-dot">.</span>camera</span>');
+    expect(brand).toContain('<a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a>');
     expect(brand).not.toContain("<strong>");
     expect(brand).toContain(">Sign in</a>");
   });
@@ -22,8 +22,8 @@ describe("landing hero", () => {
 
   it("makes the header row 60px with Sign in as a quiet button", () => {
     expect(LANDING_CSS).toContain(".landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); height: 60px; }");
-    expect(LANDING_CSS).toMatch(/\.landing \.brand a \{[^}]*color: var\(--muted\); font: 550 15px\/1 var\(--font\);/);
-    expect(LANDING_CSS).toContain("@media (hover: hover) { .landing .brand a:hover { background: var(--surface-2); color: var(--fg); } }");
+    expect(LANDING_CSS).toMatch(/\.landing \.brand a:not\(\.wordmark\) \{[^}]*color: var\(--muted\); font: 550 15px\/1 var\(--font\);/);
+    expect(LANDING_CSS).toContain("@media (hover: hover) { .landing .brand a:not(.wordmark):hover { background: var(--surface-2); color: var(--fg); } }");
     expect(LANDING_CSS).toContain(".landing .brand a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }");
   });
 

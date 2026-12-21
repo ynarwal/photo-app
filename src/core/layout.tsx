@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, ICON_LINKS, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
@@ -71,6 +71,7 @@ export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
           {raw(VIEWPORT_META)}
           <meta name="referrer" content="no-referrer" />
           <title>{title}</title>
+          {raw(ICON_LINKS)}
           {head}
           {isHostPage ? raw(HOST_PAGE_TRANSITION) : null}
           <link rel="stylesheet" href={stylesheetUrl()} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { wordmark } from "../src/core/html";
+import { homeLink } from "../src/core/html";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
@@ -11,7 +11,7 @@ function rule(selector: string): string {
 
 describe("landing pricing, questions, closing and footer", () => {
   it("puts the footer's wordmark first, before its links", () => {
-    expect(landingPage(false)).toContain(`<footer>${wordmark()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
+    expect(landingPage(false)).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/demo">Sample event</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(landingPage(false)).not.toContain("<footer><b>");
   });
 
@@ -49,11 +49,12 @@ describe("landing pricing, questions, closing and footer", () => {
   });
 
   it("puts the footer on a full-width sunken area with 48px of padding, muted links and a faint lost-guest line", () => {
-    expect(rule("body.landing > footer")).toContain("padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom));");
-    expect(rule("body.landing > footer")).toContain("border-top: 1px solid var(--hairline); background: var(--surface-2);");
-    expect(rule("body.landing > footer a")).toContain("color: var(--muted); font: 600 15px/1 var(--font);");
-    expect(LANDING_CSS).toContain("@media (hover: hover) { body.landing > footer a:hover { color: var(--fg); } }");
-    expect(rule("body.landing > footer small")).toContain("color: var(--faint); font: 400 13px/1.5 var(--font);");
+    const footer = ":is(body.landing, body.info) > footer";
+    expect(rule(footer)).toContain("padding: 48px var(--pad) calc(48px + env(safe-area-inset-bottom));");
+    expect(rule(footer)).toContain("border-top: 1px solid var(--hairline); background: var(--surface-2);");
+    expect(rule(`${footer} a:not(.wordmark)`)).toContain("color: var(--muted); font: 600 15px/1 var(--font);");
+    expect(LANDING_CSS).toContain(`@media (hover: hover) { ${footer} a:not(.wordmark):hover { color: var(--fg); } }`);
+    expect(rule(`${footer} small`)).toContain("color: var(--faint); font: 400 13px/1.5 var(--font);");
   });
 
   it("gives the phone sticky bar blurred material and a hairline top edge, padded for the safe area", () => {
