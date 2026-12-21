@@ -169,13 +169,13 @@ describe("host event page parts", () => {
     const fromCheckout = new URL(`https://example.com/host/events/${free.id}?checkout=done`);
 
     expect(part.css).toBe(UPGRADE_CSS);
-    expect(String(part.cardAfterHeader!(free, page))).toContain('<button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">');
-    expect(String(part.cardAfterHeader!(free, page))).not.toContain('id="payment-confirming"');
-    expect(String(part.cardAfterHeader!(free, fromCheckout))).toContain('id="payment-confirming"');
-    expect(String(part.sheet!(free, page))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
-    expect(String(part.sheet!(free, upgradeLink))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
-    expect(part.cardAfterHeader!(top, page)).toBeNull();
-    expect(part.sheet!(top, page)).toBeNull();
+    expect(String(part.cardAfterHeader!(free, page, undefined))).toContain('<button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">');
+    expect(String(part.cardAfterHeader!(free, page, undefined))).not.toContain('id="payment-confirming"');
+    expect(String(part.cardAfterHeader!(free, fromCheckout, undefined))).toContain('id="payment-confirming"');
+    expect(String(part.sheet!(free, page, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
+    expect(String(part.sheet!(free, upgradeLink, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
+    expect(part.cardAfterHeader!(top, page, undefined)).toBeNull();
+    expect(part.sheet!(top, page, undefined)).toBeNull();
   });
 
   it("lets plans offer a prepaid event above the prices, only below the pack's tier and only with one left", async () => {
@@ -191,7 +191,7 @@ describe("host event page parts", () => {
     const [atPackTierResult] = await env.DB.batch([atPackTier.statement]);
     expect(atPackTier.render(atPackTierResult!), "guests_250").toEqual({});
     const [result] = await env.DB.batch([load.statement]);
-    const sheet = String(part.sheet!(free, page, [load.render(result!)]));
+    const sheet = String(part.sheet!(free, page, undefined, [load.render(result!)]));
     expect(sheet).toContain("Use your last prepaid event");
     expect(sheet.indexOf("Use your last prepaid event")).toBeLessThan(sheet.indexOf('class="tier"'));
   });

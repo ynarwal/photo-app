@@ -19,8 +19,9 @@ async function signIn(email: string) {
 
 type GiftMetadata = { plan?: string; recipient_email?: string; from_name?: string; note?: string };
 
-function giftWebhook(sessionId: string, metadata: GiftMetadata, amount = HUNDRED.prices.usd) {
-  return JSON.stringify({ type: "checkout.session.completed", data: { object: { id: sessionId, amount_total: amount, payment_status: "paid", metadata: { kind: "gift", ...metadata } } } });
+function giftWebhook(sessionId: string, metadata: GiftMetadata, amount = HUNDRED.prices.usd, currency?: string) {
+  const session = { id: sessionId, amount_total: amount, currency, payment_status: "paid", metadata: { kind: "gift", ...metadata } };
+  return JSON.stringify({ type: "checkout.session.completed", data: { object: session } });
 }
 
 async function sendWebhook(body: string) {
@@ -254,6 +255,20 @@ describe("the webhook for a gift", () => {
     expect(await giftsTo("short@example.com")).toEqual([]);
     expect(resendCalls(spy)).toEqual([]);
     expect(warn).toHaveBeenCalledWith("gift cs_gift_short paid $17.48 for guests_100, less than its $17.49, so no credit was added");
+  });
+
+  it("adds the credit for a gift paid in pounds at the price in pounds", async () => {
+    mockFetch();
+    expect(await sendWebhook(giftWebhook("cs_gift_gbp", { ...metadata, recipient_email: "pounds@example.com" }, HUNDRED.prices.gbp, "gbp"))).toBe(204);
+    expect(await creditsOf("pounds@example.com")).toEqual([{ stripe_session_id: "cs_gift_gbp", number: 1, plan: "guests_100", used_at: null }]);
+  });
+
+  it("adds nothing for a gift underpaid in euros, and logs it in euros", async () => {
+    mockFetch();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await sendWebhook(giftWebhook("cs_gift_eur_short", { ...metadata, recipient_email: "euros@example.com" }, HUNDRED.prices.eur - 1, "eur"))).toBe(204);
+    expect(await creditsOf("euros@example.com")).toEqual([]);
+    expect(warn).toHaveBeenCalledWith("gift cs_gift_eur_short paid €14.98 for guests_100, less than its €14.99, so no credit was added");
   });
 
   it("adds nothing for a gift whose metadata doesn't read", async () => {

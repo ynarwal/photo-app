@@ -211,6 +211,11 @@ function paidWebhook(eventId: number, plan: string, type = "checkout.session.com
   });
 }
 
+function paidInWebhook(eventId: number, plan: string, amount: number, currency: string, sessionId: string) {
+  const session = { id: sessionId, amount_total: amount, currency, payment_status: "paid", metadata: { event_id: String(eventId), plan } };
+  return JSON.stringify({ type: "checkout.session.completed", data: { object: session } });
+}
+
 type PaymentRow = { stripe_session_id: string; event_id: number; plan: string; amount: number; applied: number };
 
 async function paymentsOf(eventId: number) {
@@ -464,9 +469,9 @@ describe("coming back from Stripe", () => {
 });
 
 describe("recording Stripe payments", () => {
-  it("keeps only the session, event, plan, amount, whether it applied and when, with no email or card data", async () => {
+  it("keeps only the session, event, plan, amount, currency, whether it applied and when, with no email or card data", async () => {
     const columns = await env.DB.prepare("SELECT name FROM pragma_table_info('payments') ORDER BY cid").all<{ name: string }>();
-    expect(columns.results.map(({ name }) => name)).toEqual(["stripe_session_id", "event_id", "plan", "amount", "applied", "created_at"]);
+    expect(columns.results.map(({ name }) => name)).toEqual(["stripe_session_id", "event_id", "plan", "amount", "applied", "created_at", "currency"]);
   });
 
   it("records a payment that moved the plan as applied, without logging it", async () => {
@@ -514,6 +519,34 @@ describe("recording Stripe payments", () => {
     expect((await sendWebhook(body)).status).toBe(204);
     expect(await paymentsOf(id)).toEqual([{ stripe_session_id: "cs_resent", event_id: id, plan: "guests_50", amount: 749, applied: 0 }]);
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("records a payment in pounds with its currency, and checks it against the price in pounds", async () => {
+    const { id } = await createFreeEvent("payments-pounds@example.com");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await sendWebhook(paidInWebhook(id, "guests_25", 199, "gbp", "cs_gbp_first"))).status).toBe(204);
+    expect((await sendWebhook(paidInWebhook(id, "guests_50", 599, "gbp", "cs_gbp_second"))).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_50");
+    const currencies = await env.DB.prepare("SELECT stripe_session_id, currency FROM payments WHERE event_id = ? ORDER BY stripe_session_id").bind(id).all();
+    expect(currencies.results).toEqual([
+      { stripe_session_id: "cs_gbp_first", currency: "gbp" },
+      { stripe_session_id: "cs_gbp_second", currency: "gbp" },
+    ]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]![0])).toBe(`payment cs_gbp_second for event ${id} paid £5.99 for guests_50, more than the £4.00 due from guests_25`);
+  });
+
+  it("records a payment without a currency as US dollars", async () => {
+    const { id } = await createFreeEvent("payments-no-currency@example.com");
+    expect((await sendWebhook(paidWebhook(id, "guests_25", undefined, undefined, 249, "cs_no_currency"))).status).toBe(204);
+    expect(await env.DB.prepare("SELECT currency FROM payments WHERE event_id = ?").bind(id).first()).toEqual({ currency: "usd" });
+  });
+
+  it("ignores a payment in a currency the app never charges in", async () => {
+    const { id } = await createFreeEvent("payments-yen@example.com");
+    expect((await sendWebhook(paidInWebhook(id, "guests_25", 400, "jpy", "cs_jpy"))).status).toBe(204);
+    expect(await planOf(id)).toBe("free");
+    expect(await paymentsOf(id)).toEqual([]);
   });
 
   it("ignores a paid checkout without a session id or a whole amount", async () => {

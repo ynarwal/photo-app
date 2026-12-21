@@ -37,11 +37,13 @@ import {
   html,
   manifestResponse,
   notFound,
+  requestCountry,
   withSecurityHeaders,
 } from "./core/html";
 import { siteAddressFor } from "./core/redirect-domain";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { parseSampleKind } from "./features/demo";
+import { currencyFor } from "./features/plans";
 import { FEATURES } from "./features";
 import type { AppEnv, Emit } from "./core/feature";
 import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
@@ -170,7 +172,10 @@ app.get("/sitemap.xml", (c) => {
 });
 app.get("/privacy", () => privacyPage());
 app.get("/terms", () => termsPage());
-app.all("/", async (c) => html(landingPage((await sessionEmail(c.req.raw, c.env)) !== null, new URL(c.req.url).origin, parseSampleKind(c.req.query("for")))));
+app.all("/", async (c) => {
+  const isHost = (await sessionEmail(c.req.raw, c.env)) !== null;
+  return html(landingPage(isHost, new URL(c.req.url).origin, parseSampleKind(c.req.query("for")), currencyFor(requestCountry(c.req.raw))));
+});
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }

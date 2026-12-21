@@ -132,14 +132,14 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 
 - `css`: rules for the host event page.
 - `guestCountInHeader`: the guest count in the event header, given the guests who count toward the plan and the plain "12 guests" line. The first part that sets it wins; without one the plain line shows.
-- `cardAfterHeader`: a card after the event header, above the checklist. It gets the page's URL too.
+- `cardAfterHeader`: a card after the event header, above the checklist. It gets the page's URL and the visitor's country too.
 - `shareAction`: an action shown with the share link.
 - `guestPageSetting`: a setting for what guests see.
 - `settingAfterJoin`: a row in the Settings group, after "Who can join".
 - `sheetAfterJoin`: a sheet after the "Who can join" sheet.
 - `settingBeforeJustMe`: a row in the Settings group, before "Just me".
 - `sheetBeforeJustMe`: a sheet before the "Just me" sheet.
-- `sheet`: a sheet the host opens from the page. It gets the page's URL and every filled spot too, for a sheet that shows loaded data.
+- `sheet`: a sheet the host opens from the page. It gets the page's URL, the visitor's country and every filled spot too, for a sheet that shows loaded data.
 - `load`: a statement for the page's one D1 batch and what to show from its result, or null when the part has nothing to show.
 
 ### HostEventPageSpots

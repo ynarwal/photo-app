@@ -71,6 +71,13 @@ export function html(body: string, status = 200): Response {
   });
 }
 
+// Cloudflare's guess at the visitor's country, such as "GB". Requests made in tests or by other Workers may have none.
+export function requestCountry(request: Request): string | undefined {
+  const cf = request.cf;
+  if (cf === undefined || !("country" in cf)) return undefined;
+  return typeof cf.country === "string" ? cf.country : undefined;
+}
+
 const HTML_SECURITY_HEADERS: Record<string, string> = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",

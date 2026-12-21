@@ -173,6 +173,7 @@ export type PaymentsRow = {
   amount: number;
   applied: number;
   created_at: number;
+  currency: string;
 };
 
 export type PendingUploadsRow = {

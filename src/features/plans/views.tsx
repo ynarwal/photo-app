@@ -6,7 +6,7 @@ import { Layout, parseWrapper, renderPage, SheetHeader, WRAPPERS, type Wrapper }
 import { LOGO_MAX_BYTES, LOGO_TYPES } from "../logo";
 import { Swatch, WRAPPER_CSS } from "../wrapper";
 import type { OwnedEvent } from "../../core/host-session";
-import { PACK, packPrice, price, upgradeOffers, type CheckoutReturn, type UnusedCredits } from "./tiers";
+import { PACK, packPrice, price, upgradeOffers, type CheckoutReturn, type Currency, type UnusedCredits } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -47,7 +47,7 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
   );
 }
 
-export function UpgradeCard({ event, checkout }: { event: OwnedEvent; checkout: CheckoutReturn | null }) {
+export function UpgradeCard({ event, currency, checkout }: { event: OwnedEvent; currency: Currency; checkout: CheckoutReturn | null }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length && !checkout) return null;
   return (
@@ -58,7 +58,7 @@ export function UpgradeCard({ event, checkout }: { event: OwnedEvent; checkout: 
           <button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">
             {raw(LOCK_ICON)}
             <span>Upgrade</span>
-            <span class="value">From {price(offers[0].due.usd, "usd")}</span>
+            <span class="value">From {price(offers[0].due[currency], currency)}</span>
           </button>
         ) : null}
         {checkout ? <CheckoutNote checkout={checkout} /> : null}
@@ -91,7 +91,7 @@ export function UsePrepaidEvents({ eventId, credits }: { eventId: number; credit
   ));
 }
 
-export function UpgradeSheet({ event, openOnLoad, top }: { event: OwnedEvent; openOnLoad: boolean; top: Child[] }) {
+export function UpgradeSheet({ event, currency, openOnLoad, top }: { event: OwnedEvent; currency: Currency; openOnLoad: boolean; top: Child[] }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length) return null;
   const note =
@@ -108,9 +108,10 @@ export function UpgradeSheet({ event, openOnLoad, top }: { event: OwnedEvent; op
       {offers.map((tier) => (
         <form method="post" action={`/host/events/${event.id}/upgrade`}>
           <input type="hidden" name="tier" value={tier.plan} />
+          <input type="hidden" name="currency" value={currency} />
           <button type="submit" class="tier">
             <span class="title">Up to {tier.guests} guests</span>
-            <span class="price">{price(tier.due.usd, "usd")}</span>
+            <span class="price">{price(tier.due[currency], currency)}</span>
             {raw(CHEVRON_ICON)}
           </button>
         </form>
@@ -142,7 +143,7 @@ const PACKS_CSS = `
 `;
 
 type Brand = { logo: string | null; wrapper: Wrapper | null };
-type PacksPageProps = { email: string; credits: { total: number; left: number; hasArrived: boolean }; brand: Brand; isReturning: boolean };
+type PacksPageProps = { email: string; currency: Currency; credits: { total: number; left: number; hasArrived: boolean }; brand: Brand; isReturning: boolean };
 
 export function packsPage(props: PacksPageProps): Promise<Response> {
   return renderPage(<PacksPage {...props} />);
@@ -186,7 +187,7 @@ function BrandCard({ logo, wrapper }: Brand) {
   );
 }
 
-function PacksPage({ email, credits, brand, isReturning }: PacksPageProps) {
+function PacksPage({ email, currency, credits, brand, isReturning }: PacksPageProps) {
   const isConfirming = isReturning && !credits.hasArrived;
   return (
     <Layout title="Event packs" css={WRAPPER_CSS + PACKS_CSS} bodyClass="host">
@@ -214,12 +215,13 @@ function PacksPage({ email, credits, brand, isReturning }: PacksPageProps) {
           {credits.total > 0 ? <BrandCard {...brand} /> : null}
           <section class="card" aria-labelledby="pack-title">
             <h2 id="pack-title">
-              {PACK.events} events for {packPrice("usd")}
+              {PACK.events} events for {packPrice(currency)}
             </h2>
             <p>
-              For planners, venues and companies. Each event has room for {PACK.tier.guests} guests, has every paid feature and is kept for a year. You save {price(PACK.saved.usd, "usd")} on paying for them one at a time.
+              For planners, venues and companies. Each event has room for {PACK.tier.guests} guests, has every paid feature and is kept for a year. You save {price(PACK.saved[currency], currency)} on paying for them one at a time.
             </p>
             <form method="post" action="/host/packs">
+              <input type="hidden" name="currency" value={currency} />
               <button type="submit">Buy {PACK.events} events</button>
             </form>
             <p class="small">
