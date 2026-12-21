@@ -207,6 +207,13 @@ describe("a company event's host page", () => {
     expect(page).not.toContain('id="wrapper-change"');
   });
 
+  it("promises the company's theme, not the host's colour and logo, in what an unpaid company event's upgrade gets", async () => {
+    const page = await (await get(`${MAIN}/host/events/${ids.unpaid}`, HOST)).text();
+    const sheet = page.slice(page.indexOf('id="upgrade-sheet"'));
+    expect(sheet).toContain("host controls, your company’s theme on every page guests see, and a year");
+    expect(sheet).not.toContain("your colour and a logo");
+  });
+
   it("refuses a new colour or logo on a paid company event, and keeps what it has", async () => {
     const post = (path: string, body: FormData) => exports.default.fetch(`${MAIN}/host/events/${ids.paid}/${path}`, { method: "POST", headers: { cookie: HOST }, body, redirect: "manual" });
     const colour = new FormData();

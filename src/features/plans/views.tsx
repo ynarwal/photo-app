@@ -94,9 +94,10 @@ export function UsePrepaidEvents({ eventId, credits }: { eventId: number; credit
 export function UpgradeSheet({ event, currency, openOnLoad, top }: { event: OwnedEvent; currency: Currency; openOnLoad: boolean; top: Child[] }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length) return null;
+  const branding = event.site_id === null ? "branding (your colour and a logo)" : "your company’s theme on every page guests see";
   const note =
     event.plan === "free"
-      ? "Pay once for this event. You also get the slideshow, the guestbook, host controls, branding (your colour and a logo), and a year before it expires. You pay on Stripe."
+      ? `Pay once for this event. You also get the slideshow, the guestbook, host controls, ${branding}, and a year before it expires. You pay on Stripe.`
       : "Make room for more guests. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
