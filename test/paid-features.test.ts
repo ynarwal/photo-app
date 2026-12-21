@@ -97,6 +97,8 @@ describe("paid features", () => {
     expect(hostPage).not.toContain('id="slideshow-open"');
     expect(hostPage).not.toContain('id="slideshow-sheet"');
     expect(hostPage).toMatch(/id="paid-features"[^]*Slideshow and guestbook[^]*Paid plan/);
+    expect(hostPage).toContain('<button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">');
+    expect(hostPage).toContain('<dialog id="upgrade-sheet"');
     expect(hostPage).toContain('data-item="kit"');
     expect(hostPage).not.toContain('data-item="slideshow"');
   });
@@ -149,6 +151,8 @@ describe("paid features", () => {
       expect(hostPage, sheet).not.toContain(`id="${sheet}"`);
     }
     expect(hostPage).toMatch(/id="paid-host-controls"[^]*Approval, password, invite-only and reveal[^]*Paid plan/);
+    expect(hostPage).toContain('<button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="paid-host-controls">');
+    expect(hostPage).toContain('<dialog id="upgrade-sheet"');
   });
 
   it("lets the host of an event made before pricing turn each control on and off, and keeps ones already on working", async () => {

@@ -122,11 +122,11 @@ function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloa
             Slideshow
           </button>
         ) : (
-          <div class="action paid-only" id="paid-features">
+          <button type="button" class="secondary action paid-only" data-sheet="upgrade-sheet" id="paid-features">
             {raw(SLIDESHOW_ICON)}
             <span>Slideshow and guestbook</span>
             <span class="plan-stamp">Paid plan</span>
-          </div>
+          </button>
         )}
         <a class="secondary action" id="preview" href={`/e/${event.share_token}?preview=1`}>
           {raw(EYE_ICON)}

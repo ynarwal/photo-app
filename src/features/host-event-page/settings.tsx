@@ -142,11 +142,12 @@ export function SettingsGroup({ event, parts }: { event: OwnedEvent; parts: Host
         {parts.map((part) => part.settingAfterJoin?.(event))}
         {hasHostControls && isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
         {hasHostControls ? null : (
-          <div class="setting-row paid-only" id="paid-host-controls">
+          <button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="paid-host-controls">
             {raw(LOCK_ICON)}
             <span class="title">Approval, password, invite-only and reveal</span>
             <span class="plan-stamp">Paid plan</span>
-          </div>
+            {raw(CHEVRON_ICON)}
+          </button>
         )}
         {parts.map((part) => part.settingBeforeJustMe?.(event))}
         <SettingRow sheet="reactions-sheet" icon={COMMENT_ICON} title="Likes and comments" value={likesAndCommentsValue(event)} />
