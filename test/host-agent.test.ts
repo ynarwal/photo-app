@@ -231,6 +231,80 @@ describe("what each tool does", () => {
     expect(await problemFor("/host/agent", "create_event", { name: "Party", date: "next Saturday" })).toContain("YYYY-MM-DD");
   });
 
+  describe("for a host in a company", () => {
+    const forAcme = { name: "Acme summer party", date: "2027-06-01" };
+    let companyCount = 0;
+
+    // Other tests in this file make companies too, so each one gets its own address.
+    async function joinCompany(name: string, email = HOST_EMAIL) {
+      const origin = `https://photos${++companyCount}.${name.toLowerCase()}.test`;
+      const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES (?, 0) RETURNING id").bind(name).first<{ id: number }>();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES (?, ?, 1)").bind(new URL(origin).hostname, site!.id),
+        env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, 0)").bind(site!.id, email),
+      ]);
+      return { id: site!.id, origin };
+    }
+
+    beforeEach(async () => {
+      await env.DB.prepare("DELETE FROM site_members").run();
+    });
+
+    async function created(step: Step) {
+      const response = await run(step);
+      expect(response.status).toBe(303);
+      const id = Number(/\/host\/events\/(\d+)$/.exec(response.headers.get("location") ?? "")?.[1]);
+      const row = await env.DB.prepare("SELECT site_id, share_token FROM events WHERE id = ?").bind(id).first<{ site_id: number | null; share_token: string }>();
+      return { id, ...row! };
+    }
+
+    it("tells the model the host's companies and makes it say whose event it is", async () => {
+      await joinCompany("Acme");
+      const { aiEnv, model } = withModel(says("Is it for Acme or just you?"));
+      await ask("/host/agent", aiEnv);
+      const input = model.mock.calls[0]![1] as { tools: { function: { parameters: { properties: Record<string, { enum?: string[] }>; required: string[] } } }[] };
+      expect(JSON.stringify(model.mock.calls[0])).toContain(String.raw`[\"Acme\"]`);
+      const parameters = input.tools[0]!.function.parameters;
+      expect(parameters.properties.for?.enum).toEqual(["Acme", "personal"]);
+      expect(parameters.required).toContain("for");
+      expect(await problemFor("/host/agent", "create_event", forAcme)).toContain("Acme, personal");
+    });
+
+    it("creates the event under the company, with its guest link on the company's address", async () => {
+      const acme = await joinCompany("Acme");
+      const [step] = await stepsFor("/host/agent", "create_event", { ...forAcme, for: "Acme" });
+      expect(step!.label).toBe("Create Acme summer party for Acme");
+      const event = await created(step!);
+      expect(event.site_id).toBe(acme.id);
+      const page = await (await call(`/host/events/${event.id}`, { headers: { cookie: HOST } })).text();
+      expect(page).toContain(`data-link="${acme.origin}/e/${event.share_token}"`);
+    });
+
+    it("creates a personal event when the host asks for one", async () => {
+      await joinCompany("Acme");
+      const [step] = await stepsFor("/host/agent", "create_event", { ...forAcme, for: "personal" });
+      expect((await created(step!)).site_id).toBeNull();
+    });
+
+    it("never creates an event under a company the host isn't in", async () => {
+      await joinCompany("Acme");
+      const globex = await joinCompany("Globex", "other-agent@example.com");
+      expect(await problemFor("/host/agent", "create_event", { ...forAcme, for: "Globex" })).toContain("Nothing was created");
+      const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE site_id = ?").bind(globex.id).first("n");
+      expect(count).toBe(0);
+    });
+
+    it("gives a host in no company no choice, and a personal event", async () => {
+      const { aiEnv, model } = withModel(says("When is it?"));
+      await ask("/host/agent", aiEnv);
+      const input = model.mock.calls[0]![1] as { tools: { function: { parameters: { properties: Record<string, unknown> } } }[] };
+      expect(Object.keys(input.tools[0]!.function.parameters.properties)).not.toContain("for");
+      expect(JSON.stringify(model.mock.calls[0])).not.toContain("member of these companies");
+      const [step] = await stepsFor("/host/agent", "create_event", { ...forAcme, for: "Acme" });
+      expect((await created(step!)).site_id).toBeNull();
+    });
+  });
+
   it("changes the name and keeps the date, and the other way round", async () => {
     const { id, agent } = await makeEvent();
     await runAll(agent, "set_details", { name: "Beach party" });
