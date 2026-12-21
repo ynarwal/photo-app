@@ -91,7 +91,7 @@ body.host .sharecard .linkrow button.share { background: var(--raised); color: v
 .slideshow-device .slideshow-url { display: block; color: var(--fg); font: 500 13px/1.5 var(--mono); }
 .settings-group { margin: var(--space-xl) 0 0; }
 .settings-group:not(#checklist) > .section-label { margin: 0 0 12px; color: var(--fg); font: 600 15px/1.3 var(--font); }
-.settings-group + .card.stats { margin-top: var(--space-xl); }
+body.host .settings-group + .card.stats { margin-top: var(--space-xl); }
 .settings-group .group { margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); overflow: hidden; }
 .check-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }
 #checklist .group { border-radius: 0; background: transparent; box-shadow: none; }

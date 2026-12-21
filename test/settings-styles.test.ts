@@ -13,6 +13,11 @@ it("draws each settings group as a Studio panel of rows split by hairlines", () 
   expect(HOST_EVENT_CSS).toContain(".settings-group .setting-row.paid-only { opacity: 0.5; }");
 });
 
+it("keeps a 32px gap above the stats card, beating the host card margin", () => {
+  expect(HOST_EVENT_CSS).toContain("body.host .card.stats { margin: 0 0 var(--space-md);");
+  expect(HOST_EVENT_CSS).toContain("body.host .settings-group + .card.stats { margin-top: var(--space-xl); }");
+});
+
 it("draws the checklist as 48px rows with a 20px round tick that fills with ink when done", () => {
   expect(HOST_EVENT_CSS).toContain("min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }");
   expect(HOST_EVENT_CSS).toContain("width: 20px; height: 20px; border: 1.5px solid var(--dim); border-radius: 50%;");
