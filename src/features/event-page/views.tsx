@@ -197,7 +197,7 @@ function pageConfig(p: PageProps) {
     by: p.by,
     mine: p.mine,
     welcomeNote: p.welcome.note ?? "",
-    canHintShutter: !p.isHost && !p.viewOnly,
+    canHintShutter: !p.isHost && !p.viewOnly && p.ownCount === 0,
     pageSize: PAGE_SIZE,
     selectionMax: SELECTION_MAX,
     nameMax: GUEST_NAME_MAX,
