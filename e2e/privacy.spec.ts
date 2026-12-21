@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { joinAs } from "./join";
 import { standInFaceWorker } from "./face-stand-in";
-import { BASE_URL, distinct, runSql } from "./worker";
+import { BASE_URL, SPLIT_SERVER, SPLIT_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 
@@ -338,4 +338,47 @@ test("before the reveal, a guest's Photos I'm in tab never shows or fetches some
   expect(asked.some((url) => url.includes(`/photos/${ownId}/thumb`))).toBe(true);
   expect(asked.filter((url) => url.includes(otherId))).toEqual([]);
   expect(await page.content()).not.toContain(otherId);
+});
+
+test.describe("with photos that show before their original arrives", () => {
+  test.use({ baseURL: SPLIT_URL });
+
+  test("another event's link can't send, check or read the original of a photo still awaiting it", async ({ page }) => {
+    const tokens = [randomBytes(16).toString("hex"), randomBytes(16).toString("hex")];
+    for (const token of tokens) {
+      runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('split-privacy-${RUN}@example.com', 'Split ${RUN}', '2027-01-15', '${token}', ${Date.now()})`, SPLIT_SERVER);
+    }
+    const [anaPath, benPath] = tokens.map((token) => `/e/${token}`);
+    // The phone's own original never gets through, so the photo stays awaiting it.
+    await page.route(`**${anaPath}/photos/*/original`, (route) => (route.request().method() === "POST" ? undefined : route.continue()));
+    await page.goto(anaPath!);
+    await joinAs(page, "Alma");
+    const original = distinct(PNG);
+    await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: original });
+    await expect(page.locator("#grid figure button.open")).toHaveCount(1, { timeout: 30_000 });
+    const photoId = (await page.locator("#grid button.open").getAttribute("data-id"))!;
+
+    // The same phone, now also a guest of the other event, so only the event link differs.
+    await page.goto(benPath!);
+    const answers = await page.evaluate(
+      async ({ base, bytes }) => {
+        const form = new FormData();
+        form.append("original", new File([new Uint8Array(bytes)], "a.png", { type: "image/png" }));
+        const sizeForm = new FormData();
+        sizeForm.append("bytes", String(bytes.length));
+        const posts = [
+          fetch(`${base}/original`, { method: "POST", body: form }),
+          fetch(`${base}/original-link`, { method: "POST", body: sizeForm }),
+          fetch(`${base}/original-arrived`, { method: "POST" }),
+          fetch(`${base}/original`),
+        ];
+        return (await Promise.all(posts)).map((response) => response.status);
+      },
+      { base: `${benPath}/photos/${photoId}`, bytes: [...original] },
+    );
+    expect(answers).toEqual([404, 404, 404, 404]);
+    const awaiting = `SELECT awaiting_original AS n FROM photos WHERE id = '${photoId}'`;
+    expect(JSON.parse(runSql(awaiting, SPLIT_SERVER))[0].results[0].n).toBe(1);
+    expect((await page.request.get(`${anaPath}/photos/${photoId}/original`)).status()).toBe(409);
+  });
 });

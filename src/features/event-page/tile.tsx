@@ -46,7 +46,7 @@ export function Tile({ event, photo, isHost, hasLikes, index }: { event: EventRo
   const fetchPriority = index < HIGH_PRIORITY_TILES ? "high" : undefined;
   return (
     <figure data-album={photo.album_id ?? ""} data-pending={photo.pending === 1 ? "1" : undefined} data-mine={photo.mine === 1 ? "1" : undefined} data-starred={photo.starred === 1 ? "1" : undefined} data-comments={photo.comments}>
-      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined} data-save-name={photo.content_type ? downloadName(event.name, photo.id, photo.content_type) : undefined} data-w={photo.width ?? undefined} data-h={photo.height ?? undefined}>
+      <button type="button" class="open" data-id={photo.id} data-name={photo.guest_name} data-at={photo.created_at} data-taken={photo.taken_at ?? undefined} data-save-name={photo.content_type ? downloadName(event.name, photo.id, photo.content_type) : undefined} data-w={photo.width ?? undefined} data-h={photo.height ?? undefined} data-awaiting={photo.awaiting_original === 1 ? "1" : undefined}>
         <img src={`/e/${event.share_token}/photos/${photo.id}/thumb`} class="thumb" loading={loading} fetchpriority={fetchPriority} decoding="async" alt={`Photo by ${photo.guest_name}`} />
         <CheckBadge />
       </button>
