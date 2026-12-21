@@ -4,10 +4,11 @@ import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
 import { notFound } from "../../core/html";
 import { originFor } from "../../core/site";
-import { parseWrapper } from "../../core/layout";
+import { WRAPPERS, guestTitle, parseWrapper } from "../../core/layout";
+import { themeFileUrl } from "../../core/theme";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
-import { revealWaitingPage } from "../reveal";
+import { revealWaitingPage, type ScreenLook } from "../reveal";
 import { logoUrl } from "../logo";
 import { findAnchor, loadAlbums, loadFeed, loadLogo } from "./queries";
 import { slideshowDocument } from "./views";
@@ -36,12 +37,30 @@ async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Pr
   return new Response(text, { headers: { ...headers, "content-type": "application/json" } });
 }
 
+// The screen is dark, so a company event takes its theme's dark brand colour. A company event never shows the host's colour.
+function screenLook(event: OpenEvent): ScreenLook {
+  const theme = event.site_theme?.theme;
+  if (theme) return { title: guestTitle(event, event.site_theme), fill: theme.colours.dark.brand };
+  const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
+  return { title: event.name, fill: WRAPPERS[wrapper].fill };
+}
+
+// A company event shows its company's logo, never the host's.
+async function screenLogo(env: Env, event: OpenEvent): Promise<string | null> {
+  if (event.site_id !== null) {
+    const logo = event.site_theme?.theme.logo;
+    return logo ? themeFileUrl(event.share_token, logo) : null;
+  }
+  const logo = await loadLogo(env, event.id);
+  return logo ? logoUrl(event.share_token, logo) : null;
+}
+
 async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   const base = `/e/${event.share_token}`;
   const hint = event.just_me === 1 ? "Scan to see the photos" : "Scan to add your photos";
   const reveal = parseReveal(event);
-  if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
-  const [albums, logo] = await Promise.all([loadAlbums(env, event.id), loadLogo(env, event.id)]);
-  const logoSrc = logo ? logoUrl(event.share_token, logo) : null;
-  return slideshowDocument({ name: event.name, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums, logoSrc });
+  const look = screenLook(event);
+  if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint, look);
+  const [albums, logoSrc] = await Promise.all([loadAlbums(env, event.id), screenLogo(env, event)]);
+  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums, logoSrc });
 }

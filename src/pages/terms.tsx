@@ -1,3 +1,4 @@
+import type { CompanySite } from "../core/queries";
 import { APP_NAME } from "../core/html";
 import { infoPage } from "./info-page";
 import { FREE_LIMIT } from "../features/plans";
@@ -6,8 +7,9 @@ import { PRIVACY_CONTACT } from "./privacy";
 const REFUND_DAYS = 14;
 export const TERMS_UPDATED = "20 Dec 2026";
 
-export function termsPage(): Promise<Response> {
+export function termsPage(company: CompanySite | null = null): Promise<Response> {
   return infoPage({
+    company,
     title: "Terms",
     updated: TERMS_UPDATED,
     lead: "By hosting an event or adding to one, you agree to these few rules.",

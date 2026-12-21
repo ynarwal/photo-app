@@ -45,23 +45,31 @@ const THEME_LIGHT = "#f8f8f8";
 export const OFFLINE_PATH = "/offline";
 export const WORKER_PATH = "/sw.js";
 
-// `wrapperColour` is an event's own colour (null for cobalt, which keeps the app's theme).
-export function installHead(manifestHref: string, wrapperColour: string | null = null): SafeHtml {
-  const themes = wrapperColour
-    ? safeHtml`<meta name="theme-color" content="${escapeHtml(wrapperColour)}">`
-    : safeHtml`<meta name="theme-color" content="${escapeHtml(THEME_LIGHT)}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${escapeHtml(THEME_DARK)}" media="(prefers-color-scheme: dark)">`;
+export type ModeColours = { light: string; dark: string };
+
+const APP_BAR_COLOURS: ModeColours = { light: THEME_LIGHT, dark: THEME_DARK };
+
+// `barColour` is an event's own colour, or a company theme's colour for each mode. Null keeps the app's own.
+export function installHead(manifestHref: string, barColour: string | ModeColours | null = null): SafeHtml {
+  const { light, dark } = typeof barColour === "string" || barColour === null ? APP_BAR_COLOURS : barColour;
+  const themes =
+    typeof barColour === "string"
+      ? safeHtml`<meta name="theme-color" content="${escapeHtml(barColour)}">`
+      : safeHtml`<meta name="theme-color" content="${escapeHtml(light)}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${escapeHtml(dark)}" media="(prefers-color-scheme: dark)">`;
   return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}">`;
 }
 
 export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 export const ALUMNI_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALUMNI_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 
-// Link-preview tags. The image is always the static app image, never an event photo.
-export function previewTags(title: string, description: string): SafeHtml {
+// Link-preview tags. The image is always the static app image, never an event photo. A company's page names its app
+// and takes the image from its own address, so the preview never shows ours.
+export function previewTags(title: string, description: string, company: { appName: string; origin: string } | null = null): SafeHtml {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
-  const image = escapeHtml(`${SHARE_ORIGIN}/preview.png`);
-  return safeHtml`<meta property="og:type" content="website"><meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
+  const image = escapeHtml(`${company?.origin ?? SHARE_ORIGIN}/preview.png`);
+  const siteName = company ? safeHtml`<meta property="og:site_name" content="${escapeHtml(company.appName)}">` : safeHtml``;
+  return safeHtml`<meta property="og:type" content="website">${siteName}<meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
 }
 
 export function html(body: string, status = 200): Response {
@@ -219,15 +227,17 @@ export function untilEvent(isoDate: string, now = Date.now()): string | null {
 
 export const HOST_MANIFEST_PATH = "/manifest.webmanifest";
 
-export function manifestResponse(name: string, startUrl: string, scope: string, wrapperColour: string | null = null, shortName = name): Response {
+type ManifestFields = { name: string; shortName: string; startUrl: string; scope: string; themeColour?: string | null; backgroundColour?: string };
+
+export function manifestResponse({ name, shortName, startUrl, scope, themeColour = null, backgroundColour = THEME_DARK }: ManifestFields): Response {
   const manifest = {
     name,
     short_name: shortName,
     display: "standalone",
     start_url: startUrl,
     scope,
-    theme_color: wrapperColour ?? THEME_DARK,
-    background_color: THEME_DARK,
+    theme_color: themeColour ?? THEME_DARK,
+    background_color: backgroundColour,
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-180.png", sizes: "180x180", type: "image/png" },

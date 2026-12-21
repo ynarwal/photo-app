@@ -1,4 +1,4 @@
-import { WRAPPERS, renderPage, type Wrapper } from "../../core/layout";
+import { renderPage } from "../../core/layout";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { ALBERT_FONT_FACE, ALBERT_FONT_STACK, ALUMNI_FONT_FACE, ALUMNI_FONT_STACK, JETBRAINS_MONO_FONT_FACE, JETBRAINS_MONO_FONT_STACK } from "../../fonts";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, ICON_LINKS, VIEWPORT_META, qrSvg, raw, styleText } from "../../core/html";
@@ -59,7 +59,9 @@ export type SlideshowDocumentProps = {
   base: string;
   joinUrl: string;
   hint: string;
-  wrapper: Wrapper;
+  // The tab's title, when it isn't just the event's name.
+  title?: string;
+  fill: string;
   samplePhotoIds: string[] | null;
   albums?: { id: number; name: string }[];
   logoSrc?: string | null;
@@ -67,7 +69,7 @@ export type SlideshowDocumentProps = {
 
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
-  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${WRAPPERS[p.wrapper].fill}; }\n#join { border-top: 6px solid ${WRAPPERS[p.wrapper].fill}; }`;
+  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${p.fill}; }\n#join { border-top: 6px solid ${p.fill}; }`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
   const logo = p.logoSrc ? <img class="logo" src={p.logoSrc} alt="" /> : null;
@@ -80,7 +82,7 @@ export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> 
           {raw(VIEWPORT_META)}
           <meta name="referrer" content="no-referrer" />
           <meta name="robots" content={isSample ? "noindex" : "noindex, nofollow"} />
-          <title>{p.name}</title>
+          <title>{p.title ?? p.name}</title>
           {raw(ICON_LINKS)}
           {raw(ALBERT_FONT_PRELOAD)}
           <style>{raw(styleText(styles))}</style>

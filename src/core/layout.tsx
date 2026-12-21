@@ -1,7 +1,8 @@
 import type { Child } from "hono/jsx";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, ICON_LINKS, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
-import { themeCssFile, themeFileUrl, type SiteTheme } from "./theme";
+import { themeBarColours, themeCss, themeCssFile, themeFileUrl, type SiteTheme, type Theme } from "./theme";
+import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
@@ -51,14 +52,32 @@ export function themeColor(wrapper: Wrapper): string | null {
 
 export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
 
+// The theme as a file is kept for a year, but its route sits behind the event's password and invite gates. Screens
+// a guest sees before getting in carry it inline instead; it holds only colours and corners.
+export type ThemeDelivery = "linked" | "inline";
+
+export function themeStyle(theme: Theme): SafeHtml {
+  return safeHtml`<style>${styleText(themeCss(theme))}</style>`;
+}
+
+function themeLook(event: EventRow, theme: Theme, delivery: ThemeDelivery): SafeHtml {
+  if (delivery === "inline") return themeStyle(theme);
+  return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme)))}">`;
+}
+
 // Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles,
-// or the company's theme in their place. A company event never shows its own band colour.
-export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null): SafeHtml {
+// or the company's theme in their place. A company event never shows its own band colour, and its theme never our name.
+export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, delivery: ThemeDelivery = "linked"): SafeHtml {
+  const manifest = `/e/${event.share_token}/manifest.webmanifest`;
+  const description = `Add your photos to ${event.name}`;
+  if (siteTheme) {
+    const { theme } = siteTheme;
+    const preview = previewTags(event.name, description, { appName: theme.appName, origin: originFor(event) });
+    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, theme, delivery)}`;
+  }
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
-  const preview = previewTags(event.name, `Add your photos to ${event.name}`);
-  const install = installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper));
-  const look = siteTheme ? safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(siteTheme.theme)))}">` : wrapperStyle(wrapper);
-  return safeHtml`${NOINDEX_TAG}${install}${preview}${ALBERT_FONT_PRELOAD}${look}`;
+  const install = installHead(manifest, themeColor(wrapper));
+  return safeHtml`${NOINDEX_TAG}${install}${previewTags(event.name, description)}${ALBERT_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
 }
 
 export function guestTitle(event: EventRow, siteTheme: SiteTheme | null): string {

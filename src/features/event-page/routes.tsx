@@ -9,6 +9,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
+import { themeBarColours } from "../../core/theme";
 import { directStorage, sendsSmallCopiesFirst } from "../photo-files";
 import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
@@ -180,9 +181,14 @@ async function submitName(request: Request, env: Env, event: OpenEvent): Promise
   });
 }
 
+// A company event installs under its app's name and colours; the manifest has one colour, so it takes the dark ones.
 function eventManifest(event: OpenEvent): Response {
   const path = `/e/${event.share_token}`;
-  return manifestResponse(event.name, path, path, themeColor(parseWrapper(event.wrapper)));
+  const page = { name: event.name, shortName: event.name, startUrl: path, scope: path };
+  const theme = event.site_theme?.theme;
+  if (theme) return manifestResponse({ ...page, name: guestTitle(event, event.site_theme), themeColour: themeBarColours(theme).dark, backgroundColour: theme.colours.dark.background });
+  const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
+  return manifestResponse({ ...page, themeColour: themeColor(wrapper) });
 }
 
 async function reportUploadFailure(env: Env, event: OpenEvent): Promise<Response> {

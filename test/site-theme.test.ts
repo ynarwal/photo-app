@@ -27,6 +27,7 @@ const THEME = {
   corners: "round",
   header: "filled",
   logo: "acme-logo.png",
+  privacyUrl: null,
 } satisfies Theme;
 
 const ids: Record<string, number> = {};

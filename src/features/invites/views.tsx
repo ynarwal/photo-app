@@ -1,6 +1,8 @@
 import type { OwnedEvent } from "../../core/host-session";
 import { HOST_PAGE_TRANSITION, ICON_LINKS, VIEWPORT_META, escapeHtml, html, wordmark } from "../../core/html";
 import { stylesheetLink } from "../../pages/stylesheet";
+import { themeStyle } from "../../core/layout";
+import type { Theme } from "../../core/theme";
 
 export const INVITES_CSS = `
 .invited { list-style: none; margin: var(--space-md) 0 0; padding: 0; }
@@ -10,12 +12,15 @@ export const INVITES_CSS = `
 dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-size: 14px; }
 `;
 
-export function emailPage(title: string, lead: string): Response {
+// On a company event the page wears its theme and names its app where ours would be.
+export function emailPage(title: string, lead: string, theme: Theme | null = null): Response {
+  const look = theme ? themeStyle(theme) : "";
+  const name = theme ? `<span class="wordmark">${escapeHtml(theme.appName)}</span>` : wordmark();
   return html(`<!DOCTYPE html>
 <html lang="en">
-<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${ICON_LINKS}${HOST_PAGE_TRANSITION}${stylesheetLink()}</head>
+<head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>${escapeHtml(title)}</title>${ICON_LINKS}${HOST_PAGE_TRANSITION}${stylesheetLink()}${look}</head>
 <body class="host auth">
-<header class="appbar"><h1>${escapeHtml(title)}</h1>${wordmark()}</header>
+<header class="appbar"><h1>${escapeHtml(title)}</h1>${name}</header>
 <main>
 <p>${escapeHtml(lead)}</p>
 </main>

@@ -42,7 +42,7 @@ import {
   withSecurityHeaders,
 } from "./core/html";
 import { siteAddressFor } from "./core/redirect-domain";
-import { siteGate } from "./core/site";
+import { companyFor, companyLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { currencyFor } from "./features/plans";
@@ -75,9 +75,7 @@ const IMMUTABLE = "public, max-age=31536000, immutable";
 const ICON_CACHE = "public, max-age=86400";
 
 const INSTALL_FILES: Record<string, () => Response> = {
-  [HOST_MANIFEST_PATH]: () => manifestResponse(APP_NAME, "/host", "/", null, APP_SHORT_NAME),
-  [WORKER_PATH]: () => new Response(offlineWorkerScript(offlinePage()), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
-  [OFFLINE_PATH]: () => new Response(offlinePage(), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
+  [HOST_MANIFEST_PATH]: () => manifestResponse({ name: APP_NAME, shortName: APP_SHORT_NAME, startUrl: "/host", scope: "/" }),
   [WRAPPER_FONT_PATH]: () => new Response(wrapperFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [GEIST_FONT_PATH]: () => new Response(geistFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
   [GEIST_MONO_FONT_PATH]: () => new Response(geistMonoFont, { headers: { "content-type": "font/woff2", "cache-control": IMMUTABLE } }),
@@ -88,6 +86,12 @@ const INSTALL_FILES: Record<string, () => Response> = {
   "/icon-180.png": () => new Response(icon180, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/icon-512.png": () => new Response(icon512, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/preview.png": () => new Response(previewImage, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
+};
+
+// A company's address keeps its own offline page, with its app's name and theme in place of ours.
+const OFFLINE_FILES: Record<string, (page: string) => Response> = {
+  [WORKER_PATH]: (page) => new Response(offlineWorkerScript(page), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-cache" } }),
+  [OFFLINE_PATH]: (page) => new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }),
 };
 
 const ASSET_FILES: Record<string, () => Response> = {
@@ -158,6 +162,14 @@ app.use(async (c, next) => {
 });
 
 for (const path of Object.keys(INSTALL_FILES)) app.get(path, (c) => staticFile(c.req.raw, INSTALL_FILES));
+for (const path of Object.keys(OFFLINE_FILES)) {
+  app.get(path, async (c) => {
+    const respond = OFFLINE_FILES[new URL(c.req.url).pathname];
+    if (!respond || c.req.method !== "GET") return notFound();
+    const company = await companyFor(c.req.raw, c.env);
+    return respond(offlinePage(company ? companyLook(company) : null));
+  });
+}
 app.get(CLIENT_SCRIPT_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get(STYLESHEET_ROUTE, (c) => staticFile(c.req.raw, ASSET_FILES));
 app.get("/health", async (c) => Response.json({ status: "ok", version: DEPLOYED_VERSION, nightly_finished_at: await nightlyFinishedAt(c.env) }));
@@ -168,8 +180,8 @@ app.get("/sitemap.xml", (c) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
   return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
 });
-app.get("/privacy", () => privacyPage());
-app.get("/terms", () => termsPage());
+app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env)));
+app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env)));
 async function landingResponse(request: Request, env: Env, shown: LandingShown): Promise<Response> {
   const isHost = (await sessionEmail(request, env)) !== null;
   return html(landingPage(isHost, new URL(request.url).origin, shown, currencyFor(requestCountry(request))));

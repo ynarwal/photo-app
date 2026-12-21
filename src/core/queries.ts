@@ -1,6 +1,6 @@
 import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
-import { parseThemeJson, type SiteTheme } from "./theme";
+import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
 const SHARE_TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 
@@ -163,9 +163,16 @@ export async function findEventPlacement(env: Env, hostname: string, kind: Event
   return parsePlacement(await placementStatement(env, kind).bind(hostname, token).first());
 }
 
-export async function findSiteId(env: Env, hostname: string): Promise<number | null> {
-  const siteId = await env.DB.prepare("SELECT site_id FROM site_hostnames WHERE hostname = ?").bind(hostname).first("site_id");
-  return typeof siteId === "number" ? siteId : null;
+export type CompanySite = { id: number; name: string; theme: Theme | null };
+
+// A company's site with its live theme, which its own pages wear whether or not any of its events is paid.
+export async function findCompanySite(env: Env, hostname: string): Promise<CompanySite | null> {
+  const row = await env.DB.prepare("SELECT sites.id, sites.name, (SELECT theme FROM site_themes WHERE site_themes.site_id = sites.id ORDER BY version DESC LIMIT 1) AS theme FROM site_hostnames JOIN sites ON sites.id = site_hostnames.site_id WHERE site_hostnames.hostname = ?").bind(hostname).first();
+  if (!row) return null;
+  const { id, name, theme } = row;
+  const hasTypes = typeof id === "number" && typeof name === "string" && (theme === null || typeof theme === "string");
+  if (!hasTypes) throw new Error("A company's site has a column of the wrong type");
+  return { id, name, theme: siteTheme(id, theme)?.theme ?? null };
 }
 
 export function isPreloadedOpen(env: Env, token: string): boolean {
@@ -186,15 +193,13 @@ export async function findEvent(token: string, env: Env): Promise<OpenEvent | nu
   return row ? openEvent(row) : null;
 }
 
-export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number };
+export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number; site_theme: SiteTheme | null };
 
 export async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  return env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`,
-  )
-    .bind(token, Date.now())
-    .first<LockedEvent>();
+  const sql = `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version, ${SITE_THEME} FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`;
+  const row = await env.DB.prepare(sql).bind(token, Date.now()).first<Omit<LockedEvent, "site_theme"> & { site_theme: string | null }>();
+  return row ? { ...row, site_theme: siteTheme(row.site_id, row.site_theme) } : null;
 }
 
 declare const OWNED: unique symbol;
@@ -265,11 +270,12 @@ export async function findSessionEmail(env: Env, tokenHash: string): Promise<str
   return row?.email ?? null;
 }
 
-// Invite-only events never become an OpenEvent, so this finds only what the invite gate needs.
-export async function findInviteOnlyEvent(env: Env, token: string): Promise<Pick<EventsRow, "id" | "host_email" | "site_id"> | null> {
-  return env.DB.prepare("SELECT id, host_email, site_id FROM events WHERE share_token = ? AND invite_only = 1")
-    .bind(token)
-    .first<Pick<EventsRow, "id" | "host_email" | "site_id">>();
+// Invite-only events never become an OpenEvent, so this finds only what the invite gate and its screen need.
+export type InviteGateEvent = Pick<EventRow, "id" | "host_email" | "site_id" | "site_origin"> & { site_theme: SiteTheme | null };
+export async function findInviteOnlyEvent(env: Env, token: string): Promise<InviteGateEvent | null> {
+  const row = await env.DB.prepare("SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN events.plan = 'free' OR events.site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme FROM events WHERE share_token = ? AND invite_only = 1")
+    .bind(token).first<Omit<InviteGateEvent, "site_theme"> & { site_theme: string | null }>();
+  return row ? { ...row, site_theme: siteTheme(row.site_id, row.site_theme) } : null;
 }
 
 export async function findRevealColumns(env: Env, eventId: number): Promise<Pick<EventsRow, "reveal_mode" | "reveal_at"> | null> {

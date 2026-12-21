@@ -9,13 +9,15 @@ import {
   isPreloadedOpen,
   preloadOpenEvent,
   recordPasswordAttempt,
+  type InviteGateEvent,
   type LockedEvent,
 } from "./queries";
 import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hasPaidFeatures, hashPassword, toHex } from "./event";
-import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml } from "./html";
+import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml, type SafeHtml } from "./html";
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
-import { guestHead } from "./layout";
+import { guestHead, guestTitle, themeStyle } from "./layout";
+import { originFor } from "./site";
 
 export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";
@@ -35,7 +37,8 @@ ${alert}
 <label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus></label>
 <button type="submit">Continue</button>
 </form>`;
-  return joinScreen({ title: event.name, head: guestHead(event) }, "This event is password protected. Ask the host for it.", form, null, status);
+  const siteTheme = event.site_theme;
+  return joinScreen({ title: guestTitle(event, siteTheme), head: guestHead(event, siteTheme, "inline") }, "This event is password protected. Ask the host for it.", form, null, status);
 }
 
 async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {
@@ -93,7 +96,16 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off" autofocus></label>
 <button type="submit">Email me my link</button>
 </form>`;
-  return joinScreen({ title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, "Add your photos to an event")}` }, "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
+  return joinScreen(inviteOnlyLook(event), "This event is invite-only. Enter your email and we’ll send your personal link if you’re invited.", form, null);
+}
+
+// Named after the app, never the event, so the screen doesn't say which event the link is for.
+function inviteOnlyLook(event: InviteGateEvent): { title: string; head: SafeHtml } {
+  const theme = event.site_theme?.theme;
+  const description = "Add your photos to an event";
+  if (!theme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}` };
+  const preview = previewTags(theme.appName, description, { appName: theme.appName, origin: originFor(event) });
+  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(theme)}` };
 }
 
 // For an /e/ path no route answers: the invite or password refusal it would meet on a route, otherwise not found.

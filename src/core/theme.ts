@@ -19,6 +19,8 @@ export type Theme = {
   readonly header: HeaderStyle;
   // A file in R2 under sites/<site id>/. A changed file needs a new name, since browsers keep it for a year.
   readonly logo: string | null;
+  // The company's own privacy policy, linked from the privacy and terms pages on its address.
+  readonly privacyUrl: string | null;
 };
 
 // A company's live theme, on a paid event of that company.
@@ -28,7 +30,7 @@ export type ThemeParse = { ok: true; theme: Theme } | { ok: false; errors: strin
 
 type Rgb = { r: number; g: number; b: number };
 
-const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo"];
+const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "privacyUrl"];
 const MODES = ["light", "dark"];
 const ROLES = ["background", "text", "mutedText", "brand", "onBrand"];
 const CORNERS: Corners[] = ["square", "soft", "round"];
@@ -37,6 +39,7 @@ const APP_NAME_MAX = 40;
 const COLOUR_PATTERN = /^#[0-9a-f]{6}$/i;
 const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const LOGO_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|webp|gif)$/;
+const PRIVACY_URL_MAX = 500;
 const MIN_TEXT_CONTRAST = 4.5;
 const SUGGESTION_STEPS = 100;
 
@@ -176,6 +179,15 @@ function parseLogo(value: unknown, errors: string[]): string | null {
   return null;
 }
 
+function parsePrivacyUrl(value: unknown, errors: string[]): string | null {
+  if (value === undefined || value === null) return null;
+  const url = typeof value === "string" && value.length <= PRIVACY_URL_MAX && URL.canParse(value) ? new URL(value) : null;
+  const isPlainHttps = url !== null && url.protocol === "https:" && url.username === "" && url.password === "";
+  if (isPlainHttps) return url.href;
+  errors.push(`privacyUrl: give the company's privacy policy as an https:// address of at most ${PRIVACY_URL_MAX} characters.`);
+  return null;
+}
+
 function parsePalette(mode: string, value: unknown, errors: string[]): Palette | null {
   const fields = fieldsOf(value);
   if (!fields) {
@@ -222,8 +234,9 @@ export function parseTheme(value: unknown): ThemeParse {
   const corners = parseChoice("corners", fields.get("corners"), CORNERS, errors);
   const header = parseChoice("header", fields.get("header"), HEADER_STYLES, errors);
   const logo = parseLogo(fields.get("logo"), errors);
+  const privacyUrl = parsePrivacyUrl(fields.get("privacyUrl"), errors);
   if (errors.length > 0 || appName === null || colours === null || corners === null || header === null) return { ok: false, errors };
-  return { ok: true, theme: { appName, colours, corners, header, logo } };
+  return { ok: true, theme: { appName, colours, corners, header, logo, privacyUrl } };
 }
 
 export function parseThemeJson(json: string): ThemeParse {
@@ -256,6 +269,12 @@ export function themeCss(theme: Theme): string {
 @media (prefers-color-scheme: light) { html:root { color-scheme: light; ${paletteCss(light)} } }
 html #viewer { ${paletteCss(dark)} }
 ${header}`;
+}
+
+// The browser's bar colour in each mode: the header's colour, so the bar and the header meet without a seam.
+export function themeBarColours(theme: Theme): { light: string; dark: string } {
+  const { light, dark } = theme.colours;
+  return theme.header === "filled" ? { light: light.brand, dark: dark.brand } : { light: light.background, dark: dark.background };
 }
 
 export function themeFileUrl(shareToken: string, file: string): string {

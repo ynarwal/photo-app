@@ -30,6 +30,7 @@ describe("parseTheme", () => {
       corners: "round",
       header: "filled",
       logo: "acme-logo.png",
+      privacyUrl: null,
     });
   });
 
@@ -39,14 +40,23 @@ describe("parseTheme", () => {
     expect(themeOf({ ...VALID, logo: null }).logo).toBeNull();
   });
 
+  it("takes the company's privacy policy as an https address only", () => {
+    expect(themeOf({ ...VALID, privacyUrl: "https://acme.test/privacy" }).privacyUrl).toBe("https://acme.test/privacy");
+    expect(themeOf({ ...VALID, privacyUrl: null }).privacyUrl).toBeNull();
+    const refused = "privacyUrl: give the company's privacy policy as an https:// address of at most 500 characters.";
+    for (const privacyUrl of ["http://acme.test/privacy", "javascript:alert(1)", "acme.test/privacy", "https://user:pw@acme.test/", `https://acme.test/${"a".repeat(500)}`, 3]) {
+      expect(errorsOf({ ...VALID, privacyUrl })).toEqual([refused]);
+    }
+  });
+
   it("refuses anything but an object", () => {
     for (const value of [null, "theme", 3, [VALID]]) {
-      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo."]);
+      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, privacyUrl."]);
     }
   });
 
   it("refuses fields a theme doesn't have yet, such as fonts", () => {
-    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo."]);
+    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo, privacyUrl."]);
   });
 
   it("refuses a missing, empty, too long or control-character app name", () => {
