@@ -24,7 +24,7 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
-  await expect(page).not.toHaveURL(/\/login$/);
+  await expect(page).not.toHaveURL(/\/login/);
 });
 
 test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ page }) => {

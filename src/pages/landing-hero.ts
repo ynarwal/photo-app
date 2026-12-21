@@ -59,12 +59,12 @@ function yourPhotos(sample: LandingSample): string {
   return `<div class="hand" data-needs-script hidden>${loose.join("")}<div class="own-photo"><button type="button" class="own">Use your own</button><p class="own-note">It stays on your device.</p></div><input class="own-file" type="file" accept="image/*" aria-label="Your own photo" hidden></div>`;
 }
 
-export function heroSection(sample: LandingSample, ctaHref: string, ctaLabel: string, bandLabel: string): string {
+export function heroSection(sample: LandingSample, bandHref: string, ctaHref: string, ctaLabel: string, bandLabel: string): string {
   const { count } = FORMATIONS[sample.kind];
   const onTable = count - 1;
   return `<div class="hero">
 <header class="band">
-<div class="brand">${wordmark()}<a href="${ctaHref}">${bandLabel}</a></div>
+<div class="brand">${wordmark()}<a href="${bandHref}">${bandLabel}</a></div>
 <div class="hero-text">
 <h1>${HERO_TITLE}</h1>
 <p class="lead">${HERO_LEAD}</p>

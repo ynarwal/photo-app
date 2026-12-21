@@ -104,6 +104,6 @@ test.describe("without JavaScript", () => {
     await expect(section.locator(".tent-qr svg")).toBeVisible();
     await expect(field).toBeHidden();
     await create.click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login\?next=\/host\/new$/);
   });
 });

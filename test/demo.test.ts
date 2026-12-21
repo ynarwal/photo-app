@@ -21,7 +21,7 @@ describe("the sample event", () => {
     expect(end).toBeGreaterThan(page.indexOf('id="grid"'));
     expect(end).toBeLessThan(page.indexOf('id="grid-end"'));
     expect(page).toContain("That’s the sample. Your event looks like this.");
-    expect(page).toContain('<a class="button" href="/login">Create an event</a>');
+    expect(page).toContain('<a class="button" href="/login?next=/host/new">Create an event</a>');
   });
 
   it("shows Sample event in the band’s date line instead of a date", async () => {

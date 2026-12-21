@@ -78,7 +78,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
 
   await codeField.fill("123456");
   await sheet.getByRole("button", { name: "Sign in with code" }).click();
-  await expect(page).toHaveURL(/\/host$/);
+  await expect(page).toHaveURL(/\/host\/new$/);
 });
 
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {

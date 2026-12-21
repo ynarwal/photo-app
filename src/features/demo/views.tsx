@@ -2,7 +2,7 @@ import { DAY_MS, type EventRow } from "../../core/event";
 import { trusted } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { EventDocument, type PageProps, type PartsCss, type PhotoRow } from "../event-page";
-import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
+import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { SAMPLES, type SampleKind, type SamplePhotos } from "./sample-kinds";
 
@@ -167,7 +167,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     cursor: "",
   };
   const page = await (await renderPage(<EventDocument p={props} css={css} />)).text();
-  const makeHref = isSignedIn ? "/host/new" : "/login";
+  const makeHref = isSignedIn ? "/host/new" : CREATE_SIGN_IN;
   const withDemo = page
     .replace('<div id="grid-end"', `${demoEndBar(makeHref)}<div id="grid-end"`)
     .replace("</head>", `${DEMO_CSS}<meta name="robots" content="noindex"></head>`)

@@ -9,7 +9,7 @@ import { guestbookSection, howSection, originalsSection } from "./landing-pictur
 import { photoCheckSection } from "./landing-photo-check";
 import { pricingSection } from "./landing-price";
 import { revealSection } from "./landing-reveal";
-import { SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
+import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 import { bigScreenSection } from "./landing-big-screen";
 import { tableTentSection } from "./landing-table-tent";
@@ -56,7 +56,8 @@ observer.observe(document.querySelector(".tent-create"));
 
 export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: SampleKind = "wedding", currency: Currency = "usd"): string {
   const bandLabel = isHost ? "Your events" : "Sign in";
-  const ctaHref = isHost ? "/host" : "/login";
+  const bandHref = isHost ? "/host" : "/login";
+  const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
   const faq = questions(currency).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
@@ -73,7 +74,7 @@ ${stylesheetLink()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing" data-kind="${kind}">
-${heroSection(sample, ctaHref, ctaLabel, bandLabel)}
+${heroSection(sample, bandHref, ctaHref, ctaLabel, bandLabel)}
 <main>
 ${howSection(sample)}
 ${bigScreenSection(sample)}
@@ -92,7 +93,7 @@ ${pricingSection(sample, currency)}
 </section>
 <section class="closing">
 <h2>${CLOSING_TITLE}</h2>
-<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : "/login"}">Make your event</a><a class="cta ghost" href="${sample.demo}">See the sample first</a></div>
+<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : CREATE_SIGN_IN}">Make your event</a><a class="cta ghost" href="${sample.demo}">See the sample first</a></div>
 </section>
 </main>
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>

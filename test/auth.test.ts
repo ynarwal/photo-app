@@ -78,7 +78,7 @@ describe("login", () => {
     const landing = await textWithCss(await exports.default.fetch(`${ORIGIN}/`));
     expect(landing).toContain('id="signin-sheet"');
     expect(landing).toContain('id="signin-resend"');
-    expect(landing).toContain('<a class="cta" href="/login">Create an event</a>');
+    expect(landing).toContain('<a class="cta" href="/login?next=/host/new">Create an event</a>');
     const demo = await textWithCss(await exports.default.fetch(`${ORIGIN}/demo`));
     expect(demo).toContain('id="signin-sheet"');
     expect(demo).toContain('href="/login"');
@@ -145,6 +145,33 @@ describe("login", () => {
     const response = await exports.default.fetch(link, { redirect: "manual" });
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/host/events/42/upgrade");
+  });
+
+  it("sends a visitor who pressed Create to the new event form after signing in", async () => {
+    const page = await (await exports.default.fetch(`${ORIGIN}/login?next=%2Fhost%2Fnew`)).text();
+    expect(page).toContain('<input type="hidden" name="next" value="/host/new">');
+    expect(page).toContain("We’ll email you a link to manage your events.");
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    await exports.default.fetch(`${ORIGIN}/login`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ email: "create@example.com", next: "/host/new" }),
+    });
+    const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)?.[0] as string;
+    vi.restoreAllMocks();
+    const response = await exports.default.fetch(link, { redirect: "manual" });
+    expect(response.headers.get("location")).toBe("/host/new");
+  });
+
+  it("opens the sign-in pop-up from Create links with the new event form as the return page", async () => {
+    const landing = await (await exports.default.fetch(`${ORIGIN}/`)).text();
+    expect(landing).toContain('<a href="/login">Sign in</a>');
+    expect(landing.match(/href="\/login\?next=\/host\/new"/g)).toHaveLength(4);
+    expect(landing).toContain('<input type="hidden" name="next">');
+    expect(landing).toContain(`e.target.closest('a[href="/login"], a[href^="/login?"]')`);
+    expect(landing).toContain('nextInput.value = new URL(link.href).searchParams.get("next") ?? "";');
+    expect(landing).toContain('body.set("next", nextInput.value);');
+    expect(landing).toContain("location.href = reply.next;");
   });
 
   it("ignores a return path that isn't a host upgrade link", async () => {
