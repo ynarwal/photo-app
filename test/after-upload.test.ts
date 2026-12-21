@@ -11,7 +11,7 @@ beforeAll(async () => {
 
 const SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1";
 
-const READY = { userAgent: SAFARI_IPHONE, isStandalone: false, alreadyOffered: false };
+const READY = { userAgent: SAFARI_IPHONE, isStandalone: false, alreadyOffered: false, stillSending: 0 };
 
 describe("shouldOfferHomeScreen", () => {
   it("offers it to a first-time guest in Safari on an iPhone", () => {
@@ -33,6 +33,12 @@ describe("shouldOfferHomeScreen", () => {
 
   it("does nothing when it was offered before", () => {
     expect(shouldOfferHomeScreen({ ...READY, alreadyOffered: true })).toBe(false);
+  });
+
+  it("waits until the last photo of the batch has sent, so it doesn't cover the progress", () => {
+    expect(shouldOfferHomeScreen({ ...READY, stillSending: 11 })).toBe(false);
+    expect(shouldOfferHomeScreen({ ...READY, stillSending: 1 })).toBe(false);
+    expect(shouldOfferHomeScreen({ ...READY, stillSending: 0 })).toBe(true);
   });
 });
 

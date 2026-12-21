@@ -33,13 +33,13 @@ export function setUpDigest(TOKEN: string): () => void {
   return offerDigest;
 }
 
-export function setUpHomeScreenOffer(TOKEN: string): () => void {
+export function setUpHomeScreenOffer(TOKEN: string): (stillSending: number) => void {
   const installKey = "install-offered-" + TOKEN;
-  function offerHomeScreen(): void {
+  function offerHomeScreen(stillSending: number): void {
     const installSheet = document.getElementById("install-sheet") as HTMLDialogElement | null;
     if (!installSheet || installSheet.open) return;
     const isStandalone = (navigator as { standalone?: boolean }).standalone === true;
-    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(readStored(() => localStorage, installKey)) });
+    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(readStored(() => localStorage, installKey)), stillSending });
     if (!shouldOffer) return;
     writeStored(() => localStorage, installKey, "1");
     installSheet.showModal();

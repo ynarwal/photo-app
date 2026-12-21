@@ -677,14 +677,14 @@ const offerDigest = setUpDigest(TOKEN);
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
-  const { id, tile, album } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string }>).detail;
+  const { id, tile, album, stillSending } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string; stillSending: number }>).detail;
   void addUploadedPhoto(id, tile).then(celebrateFirstUpload);
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
   ownUploads.add(id);
   offerDigest();
-  offerHomeScreen();
+  offerHomeScreen(stillSending);
 });
 
 const offerHomeScreen = setUpHomeScreenOffer(TOKEN);
