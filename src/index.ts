@@ -125,11 +125,13 @@ export function pathPattern(path: string): string {
     .join("/");
 }
 
-app.onError((error, c) => {
+app.onError(async (error, c) => {
   const route = `${c.req.method} ${pathPattern(new URL(c.req.url).pathname)}`;
   const message = error instanceof Error ? error.message : "unknown error";
   console.error(`500 ${route}: ${message}`);
-  return new Response(errorPage(), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
+  // When the database is down too, the company can't be found and the page is ours, as on a hostname with no row.
+  const company = await companyFor(c.req.raw, c.env).catch(() => null);
+  return new Response(errorPage(company ? companyLook(company) : null), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
 

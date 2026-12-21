@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { env } from "cloudflare:test";
 import worker from "../src/index";
+import type { Theme } from "../src/core/theme";
+import { themeCss } from "../src/core/theme-css";
 
 const TOKEN = "0123456789abcdef0123456789abcdef";
 
@@ -32,5 +34,48 @@ describe("unhandled errors", () => {
     const line = String(log.mock.calls[0]![0]);
     expect(line).toBe("500 GET /e/:token: database is down");
     expect(line).not.toContain(TOKEN);
+  });
+
+  it("on a company's address names its app and wears its theme instead of ours", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const theme = {
+      appName: "Umbrella Photos",
+      colours: {
+        light: { background: "#ffffff", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" },
+        dark: { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" },
+      },
+      corners: "round",
+      header: "rule",
+      logo: "logo-0a0b0c0d.png",
+      headingFont: null,
+      bodyFont: null,
+      icon: null,
+      linkPreview: null,
+      privacyUrl: null,
+    } satisfies Theme;
+    const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Umbrella', ?) RETURNING id").bind(Date.now()).first<{ id: number }>();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('photos.umbrella.test', ?, 1)").bind(site!.id),
+      env.DB.prepare("INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (?, 1, ?, ?)").bind(site!.id, JSON.stringify(theme), Date.now()),
+    ]);
+    const brokenBucket = {
+      get() {
+        throw new Error("bucket is down");
+      },
+    };
+    const brokenEnv = { ...env, PHOTOS: brokenBucket } as unknown as Env;
+    const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext;
+
+    const response = await worker.fetch(new Request(`https://photos.umbrella.test/theme/${theme.logo}`), brokenEnv, ctx);
+
+    expect(response.status).toBe(500);
+    const page = await response.text();
+    expect(page).toContain("Something went wrong");
+    expect(page).toContain("Reload</button>");
+    expect(page).toContain('<header class="band"><span class="wordmark">Umbrella Photos</span></header>');
+    expect(page).toContain(themeCss(theme));
+    for (const ours of ["everyone.camera", "everyone<span", "wm-dot", new URL(SITE_ORIGIN).host]) expect(page).not.toContain(ours);
+    expect(response.headers.get("content-security-policy")).toContain("script-src-attr 'unsafe-hashes' 'sha256-");
+    expect(log).toHaveBeenCalledTimes(1);
   });
 });
