@@ -3,7 +3,7 @@ import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatEventDate, installHead, photoCo
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper, renderPage, SheetHeader } from "../../core/layout";
 import type { EventRow } from "../../core/event";
-import { daysLeft } from "../expiry";
+import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON } from "../../icons";
@@ -17,7 +17,7 @@ function EventRow({ event }: { event: EventCard }) {
   const photos = photoCount(event.photo_count);
   const isExpired = event.expires_at <= Date.now();
   const until = untilEvent(event.event_date);
-  const left = daysLeft(event.expires_at);
+  const left = keptDaysLeft(event.expires_at);
   const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
   return (
     <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>

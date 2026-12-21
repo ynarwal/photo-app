@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeft } from "../src/features/expiry";
+import { daysLeft, keptDaysLeft } from "../src/features/expiry";
 import { formatEventDate, formatExpiry } from "../src/index";
 import { untilEvent } from "../src/core/html";
 
@@ -39,6 +39,11 @@ describe("daysLeft and formatExpiry", () => {
   it("agree on today and tomorrow", () => {
     expect(daysLeft(NOW + 3 * 60 * 60 * 1000, NOW).text).toBe("Last day");
     expect(daysLeft(NOW + DAY, NOW).text).toBe("1 day left");
+  });
+  it("tells the host how long the event is kept", () => {
+    expect(keptDaysLeft(NOW + DAY, NOW).text).toBe("Kept 1 more day");
+    expect(keptDaysLeft(NOW + 90 * DAY, NOW).text).toBe("Kept 90 more days");
+    expect(keptDaysLeft(NOW, NOW).text).toBe("Last day");
   });
 });
 

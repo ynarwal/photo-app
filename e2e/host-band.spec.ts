@@ -38,7 +38,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
 
   await host.goto("/host");
-  await expect(host.locator("a.row", { hasText: `Sheet party ${RUN}` }).locator(".left")).toContainText("days left");
+  await expect(host.locator("a.row", { hasText: `Sheet party ${RUN}` }).locator(".left")).toContainText("more days");
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
 });

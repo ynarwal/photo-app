@@ -20,6 +20,13 @@ export function daysLeft(expiresAt: number, now = Date.now()): { text: string; s
   return { text, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
 }
 
+export function keptDaysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
+  const days = calendarDaysLeft(expiresAt, now);
+  const soon = daysLeft(expiresAt, now).soon;
+  if (days <= 0) return { text: "Last day", soon };
+  return { text: `Kept ${days} more ${days === 1 ? "day" : "days"}`, soon };
+}
+
 // HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
 export function formatExpiry(expiresAt: number, now = Date.now()): string {
   const days = calendarDaysLeft(expiresAt, now);
