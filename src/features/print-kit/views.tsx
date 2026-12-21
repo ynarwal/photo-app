@@ -5,6 +5,7 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar, HostMain } from "../../core/host-layout";
+import { themeFileUrl, type SiteTheme } from "../../core/theme";
 import { logoUrl } from "../logo";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
@@ -23,7 +24,22 @@ const SHORT_LINK_TOKEN_CHARS = 6;
 export const LONG_NAME_CHARS = 32;
 export const KIT_LINE_MAX = 60;
 
-function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
+// The sheet's colours and the mark beside the event's name: the host's band colour and logo, or a company's theme.
+type SheetLook = { paper: string; ink: string; muted: string; fill: string; mark: Child };
+
+// Paper is white, so a company event prints in its theme's light colours, which the theme's parser checked together.
+function sheetLook(event: OwnedEvent, siteTheme: SiteTheme | null): SheetLook {
+  if (!siteTheme) {
+    const logo = event.logo ? <img class="logo" src={logoUrl(event.share_token, event.logo)} alt="" /> : null;
+    return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: WRAPPERS[parseWrapper(event.wrapper)].fill, mark: logo };
+  }
+  const { theme } = siteTheme;
+  const { background, text, mutedText, brand } = theme.colours.light;
+  const mark = theme.logo ? <img class="logo" src={themeFileUrl(event.share_token, theme.logo)} alt={theme.appName} /> : <span class="logo app-name">{theme.appName}</span>;
+  return { paper: background, ink: text, muted: mutedText, fill: brand, mark };
+}
+
+function cardsCss(layout: CardLayout, paper: Paper, look: SheetLook): string {
   return `
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-sm); }
 .tabs a { flex: none; display: inline-flex; align-items: center; text-decoration: none; }
@@ -37,26 +53,26 @@ function cardsCss(layout: CardLayout, paper: Paper, fill: string): string {
 .kit-line .note { margin: 0; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .kit-bar .note { flex: 1 1 12rem; margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 button.print { width: auto; min-height: 44px; margin: 0; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font: 600 15px/1 var(--font); }
-.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: #fff; color: #1b1b1b; font-family: var(--font); border: 0; border-radius: 0; box-shadow: var(--shadow-1); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.sheet { container-type: inline-size; display: flex; flex-direction: column; width: 100%; max-width: 24rem; aspect-ratio: ${PAGE_ASPECT[paper][layout]}; margin: var(--space-md) auto; background: ${look.paper}; color: ${look.ink}; font-family: var(--font); border: 0; border-radius: 0; box-shadow: var(--shadow-1); overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.tent { max-width: 40rem; }
 .sheet.a4 { max-width: 30rem; }
 .face { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; padding: 6cqw; }
 .face.flip { transform: rotate(180deg); }
-.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: #1b1b1b; margin: 0; overflow-wrap: normal; text-wrap: balance; }
+.face h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; flex: none; font: 600 4.6cqw/1.2 var(--font); letter-spacing: -0.02em; color: ${look.ink}; margin: 0; overflow-wrap: normal; text-wrap: balance; }
 .face h2.long { font-size: 4.2cqw; }
 .face p { margin: 1cqw 0; line-height: 1.4; }
-.face .when { order: -1; font-size: 3.2cqw; color: #666666; }
+.face .when { order: -1; font-size: 3.2cqw; color: ${look.muted}; }
 .face .qr { flex: none; width: 64cqw; margin: 3cqw auto; line-height: 0; background: #fff; }
 .face .qr svg { width: 100%; height: auto; }
 .face .how { font-size: 3.8cqw; font-weight: 600; line-height: 1.3; text-wrap: balance; }
 .face .pw { font-size: 3.2cqw; }
 .face .url { font: 500 3.2cqw/1.4 var(--mono); white-space: nowrap; }
 .face .url.full { font: 500 3.2cqw/1.3 var(--mono); white-space: normal; }
-.face .url.full .or { display: block; font: 400 2.6cqw/1.4 var(--font); color: #666666; }
-.face .url .origin { color: #666666; }
+.face .url.full .or { display: block; font: 400 2.6cqw/1.4 var(--font); color: ${look.muted}; }
+.face .url .origin { color: ${look.muted}; }
 .sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }
-.sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${fill}; }
+.sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${look.fill}; }
 .sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }
 .sheet.tent .face .qr { flex: none; width: 26cqw; margin: 0; }
 .sheet.tent .face .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -67,7 +83,7 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.tent .face .pw { font-size: 1.8cqw; }
 .sheet.tent .face .url.full { font-size: 1.8cqw; margin: 0.8cqw 0 0; }
 .sheet.tent .face .url.full .or { font-size: 1.5cqw; }
-.sheet.a4 .band { flex: none; padding: 4cqw 6cqw 0; background: #fff; border-top: 4cqw solid ${fill}; color: #1b1b1b; font: 600 3.6cqw/1.2 var(--font); letter-spacing: normal; text-align: center; }
+.sheet.a4 .band { flex: none; padding: 4cqw 6cqw 0; background: ${look.paper}; border-top: 4cqw solid ${look.fill}; color: ${look.ink}; font: 600 3.6cqw/1.2 var(--font); letter-spacing: normal; text-align: center; }
 .sheet .logo { flex: none; display: block; width: auto; height: auto; object-fit: contain; }
 .sheet.a6 .logo { max-width: 40cqw; max-height: 7cqw; margin: 0 auto 1.5cqw; }
 .sheet.a6 .face.has-logo { padding-block: 3.5cqw; }
@@ -76,6 +92,7 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.tent .logo { max-width: 16cqw; max-height: 5cqw; }
 .sheet.a4 .band.has-logo { display: flex; align-items: center; justify-content: center; gap: 3cqw; padding-block: 3cqw 0; }
 .sheet.a4 .logo { max-width: 24cqw; max-height: 7cqw; }
+.sheet .logo.app-name { max-width: none; max-height: none; font: 700 3.6cqw/1.2 var(--font); letter-spacing: -0.01em; }
 .sheet.a4 .face { justify-content: space-evenly; padding: 4cqw 8cqw 6cqw; }
 .sheet.a4 .face h2 { font: 300 12cqw/1.04 var(--font-display); letter-spacing: 0; }
 .sheet.a4 .face h2.long { font-size: 9cqw; }
@@ -143,13 +160,14 @@ function CardFace({ event, link, layout, logo, flip }: CardFaceProps) {
   );
 }
 
-export function CardsPage({ event, layout, paper }: { event: OwnedEvent; layout: CardLayout; paper: Paper }) {
+export function CardsPage({ event, siteTheme, layout, paper }: { event: OwnedEvent; siteTheme: SiteTheme | null; layout: CardLayout; paper: Paper }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
   const kitUrl = (l: CardLayout, p: Paper) => `/host/events/${event.id}/cards?layout=${l}${p === "letter" ? "&paper=letter" : ""}`;
-  const logo = event.logo ? <img class="logo" src={logoUrl(event.share_token, event.logo)} alt="" /> : null;
+  const look = sheetLook(event, siteTheme);
+  const logo = look.mark;
   const fold = layout === "tent" ? " Fold along the dashed line so it stands up and reads from both sides." : "";
   return (
-    <Layout title={`Print kit · ${event.name}`} css={cardsCss(layout, paper, WRAPPERS[parseWrapper(event.wrapper)].fill)} bodyClass="host">
+    <Layout title={`Print kit · ${event.name}`} css={cardsCss(layout, paper, look)} bodyClass="host">
       <AppBar title="Print kit" back={{ href: `/host/events/${event.id}`, label: event.name }} />
       <HostMain>
         <nav class="tabs noprint" aria-label="What to print">

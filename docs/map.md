@@ -182,8 +182,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page with its refund button.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
-- `src/features/print-kit/queries.ts`: saving the kit's one-line instruction.
-- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign with the event's logo when it has one, and the line's length limit.
+- `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
+- `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in the host's band colour and logo or a paid company event's theme, and the line's length limit.
 - `src/features/print-kit/client/print.ts`: the print button on the print kit.
 - `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its row, sheet and styles on the host event page, its band on the guest event page, and the waiting page the slideshow shows.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.

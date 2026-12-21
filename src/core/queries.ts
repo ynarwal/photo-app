@@ -41,7 +41,7 @@ export function takePreloadedPhoto(env: Env, id: string): PreloadedPhoto | null 
 }
 
 // The setup script refuses a theme that doesn't parse, so one that fails here was saved before a stricter parser.
-function siteTheme(siteId: number | null, json: string | null): SiteTheme | null {
+export function siteTheme(siteId: number | null, json: string | null): SiteTheme | null {
   if (siteId === null || json === null) return null;
   const parsed = parseThemeJson(json);
   if (parsed.ok) return { siteId, theme: parsed.theme };
