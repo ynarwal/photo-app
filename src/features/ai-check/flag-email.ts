@@ -17,7 +17,7 @@ export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, 
   if (!event) return;
   const isSent = await sendEmail(env, "flagged-photo", {
     to: event.hostEmail,
-    subject: `A photo at ${event.name} is waiting for you`,
+    subject: `A photo is waiting for you: ${event.name}`,
     ...emailBody({
       preheader: REASONS[flag],
       eventName: event.name,

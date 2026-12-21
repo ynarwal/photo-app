@@ -27,7 +27,7 @@ function upgradeButton(event: LimitEvent): EmailContent["button"] {
 function nearLimitEmail(event: LimitEvent): HostEmail {
   return {
     to: event.host_email,
-    subject: `${event.name} has ${NEAR_FREE_LIMIT} guests, close to the free limit`,
+    subject: `Close to the free limit: ${event.name}`,
     content: {
       preheader: `A free event includes ${FREE_LIMIT} guests.`,
       eventName: event.name,
@@ -45,7 +45,7 @@ function nearLimitEmail(event: LimitEvent): HostEmail {
 function pastLimitEmail(event: LimitEvent): HostEmail {
   return {
     to: event.host_email,
-    subject: `New guests' photos at ${event.name} are being held for you`,
+    subject: `Photos held for you: ${event.name}`,
     content: {
       preheader: `${event.name} has passed the free limit of ${FREE_LIMIT} guests.`,
       eventName: event.name,
@@ -63,7 +63,7 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
 function pastTierEmail(event: TierLimitEvent): HostEmail {
   return {
     to: event.host_email,
-    subject: `New guests' photos at ${event.name} are being held for you`,
+    subject: `Photos held for you: ${event.name}`,
     content: {
       preheader: `${event.name} has passed its plan's ${event.guests} guests.`,
       eventName: event.name,

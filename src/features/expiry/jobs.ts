@@ -61,7 +61,7 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
         };
   return sendEmail(env, "expiry-warning", {
     to: event.host_email,
-    subject: `${event.name} will be deleted on ${expiryDay}`,
+    subject: `Deleted on ${expiryDay}: ${event.name}`,
     ...emailBody({ eventName: event.name, wrapper: event.wrapper, ...options }),
   });
 }

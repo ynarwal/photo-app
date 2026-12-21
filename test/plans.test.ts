@@ -205,7 +205,7 @@ describe("event plans", () => {
     expect((await upload(token, guests[7]!)).status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
     const near = sentTo(email)[0]!;
-    expect(near.subject).toBe("Plan party has 8 guests, close to the free limit");
+    expect(near.subject).toBe("Close to the free limit: Plan party");
     expect(near.text).toContain("A free event includes 10 guests.");
     expect(near.text).toContain(`http://localhost:8787/host/events/${id}`);
     expect(near.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
@@ -220,7 +220,7 @@ describe("event plans", () => {
     expect((await upload(token, guests[10]!)).status).toBe(201);
     expect(sentTo(email)).toHaveLength(2);
     const past = sentTo(email)[1]!;
-    expect(past.subject).toBe("New guests' photos at Plan party are being held for you");
+    expect(past.subject).toBe("Photos held for you: Plan party");
     expect(past.text).toContain("only you can see them");
     expect(past.text).toContain(`http://localhost:8787/host/events/${id}`);
     expect(past.text).toContain(`http://localhost:8787/host/events/${id}/upgrade`);
@@ -250,7 +250,7 @@ describe("event plans", () => {
     expect((await postNote(token, guest(token, "Tier26"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(1);
     const mail = sentTo(email)[0]!;
-    expect(mail.subject).toBe("New guests' photos at Plan party are being held for you");
+    expect(mail.subject).toBe("Photos held for you: Plan party");
     expect(mail.text).toContain("Your plan includes 25 guests.");
     expect(mail.text).toContain("Nobody was turned away.");
     expect(mail.text).toContain("Other guests can't see them yet.");
@@ -292,7 +292,7 @@ describe("event plans", () => {
       ),
     );
     await plans.on?.guestContributed?.(env, { eventId: id });
-    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Plan party has 8 guests, close to the free limit"]);
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Close to the free limit: Plan party"]);
   });
 
   it("emails the host when the 8th guest adds a photo the event already has", async () => {
@@ -311,7 +311,7 @@ describe("event plans", () => {
       body: JSON.stringify({ hash: await hash(String.fromCharCode(...bytes)) }),
     });
     expect(((await claimed.json()) as { known: boolean }).known).toBe(true);
-    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Plan party has 8 guests, close to the free limit"]);
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Close to the free limit: Plan party"]);
   });
 
   it("never emails the host of an event made before pricing about the limit", async () => {
@@ -368,8 +368,8 @@ describe("event plans", () => {
 
     expect((await upload(token, guest(token, "Twelfth"))).status).toBe(201);
     expect(sentTo(email).map((mail) => mail.subject)).toEqual([
-      "New guests' photos at Plan party are being held for you",
-      "New guests' photos at Plan party are being held for you",
+      "Photos held for you: Plan party",
+      "Photos held for you: Plan party",
     ]);
     expect((await upload(token, guest(token, "Thirteenth"))).status).toBe(201);
     expect(sentTo(email)).toHaveLength(2);

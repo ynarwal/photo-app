@@ -185,6 +185,7 @@ describe("the email about a flagged photo", () => {
     expect(emailsSent(fetchMock)).toHaveLength(1);
     const [email] = emailsSent(fetchMock);
     expect(email!.to).toBe(HOST_EMAIL);
+    expect(email!.subject).toBe("A photo is waiting for you: Party");
     expect(email!.text).toContain("may show violence");
     expect(email!.text).toContain(`/host/events/${id}`);
     expect(email!.html).not.toContain(photo.id);
