@@ -22,6 +22,12 @@ export type CommentsRow = {
   created_at: number;
 };
 
+export type CreditPaymentsRow = {
+  stripe_session_id: string;
+  payment_intent: string | null;
+  refunded_at: number | null;
+};
+
 export type DigestSubscribersRow = {
   id: number;
   event_id: number;

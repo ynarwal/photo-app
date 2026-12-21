@@ -1,6 +1,6 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, runSql, STRIPE_WEBHOOK_SECRET } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
 
@@ -38,6 +38,43 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
   await expect(host.getByText("Paid · 0 of 250 guests")).toBeVisible();
   await host.goto("/host/packs");
   await expect(host.locator("#pack-left")).toHaveText("1 of 2 prepaid events left");
+  await context.close();
+});
+
+async function sendStripeEvent(event: object) {
+  const body = JSON.stringify(event);
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac("sha256", STRIPE_WEBHOOK_SECRET).update(`${timestamp}.${body}`).digest("hex");
+  return (await fetch(`${BASE_URL}/stripe/webhook`, { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${signature}` }, body })).status;
+}
+
+test("a host whose pack was refunded in Stripe is no longer offered its events", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const email = `refunded-${RUN}@example.com`;
+  const paymentIntent = `pi_refunded_${RUN}`;
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', '${email}', ${Date.now() + 3600_000})`);
+  const session = { id: `cs_refunded_${RUN}`, amount_total: 17900, currency: "usd", payment_status: "paid", payment_intent: paymentIntent, metadata: { kind: "pack", host_email: email } };
+  expect(await sendStripeEvent({ type: "checkout.session.completed", data: { object: session } })).toBe(204);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Refunded party ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  const eventUrl = host.url();
+  await host.getByRole("button", { name: /^Upgrade/ }).click();
+  await expect(host.getByRole("button", { name: "Use 1 of your 5 prepaid events" })).toBeVisible();
+
+  const charge = { id: `ch_refunded_${RUN}`, object: "charge", payment_intent: paymentIntent, amount: 17900, amount_refunded: 17900, refunded: true };
+  expect(await sendStripeEvent({ type: "charge.refunded", data: { object: charge } })).toBe(204);
+  await host.goto("/host");
+  await expect(host.getByText(`Refunded party ${RUN}`).first()).toBeVisible();
+  await expect(host.getByText(/prepaid events? left/)).toHaveCount(0);
+  await host.goto(eventUrl);
+  await host.getByRole("button", { name: /^Upgrade/ }).click();
+  await expect(host.getByRole("button", { name: /prepaid event/ })).toHaveCount(0);
   await context.close();
 });
 

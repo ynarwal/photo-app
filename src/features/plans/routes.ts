@@ -4,9 +4,24 @@ import { badRequest, notFound, requestCountry } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { isWrapper } from "../../core/layout";
 import { logoResponse, parseLogoUpload } from "../logo";
-import { addGift, addPackCredits, releaseGiftEmail, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
+import {
+  addGift,
+  addPackCredits,
+  releaseGiftEmail,
+  brandEvent,
+  findBrand,
+  findCreditSession,
+  findPackCredits,
+  readBrandLogo,
+  refundCredits,
+  removeBrandLogo,
+  saveBrandColour,
+  saveBrandLogo,
+  spendPackCredit,
+  upgradeEvent,
+} from "./queries";
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
-import { isSignedByStripe, openCheckout, parsePurchase, type GiftPurchase, type Payment } from "./stripe";
+import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, type GiftPurchase, type Payment } from "./stripe";
 import { currencyFor, PACK, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
 import { EMPTY_GIFT, giftPage } from "./gift-page";
 import { packsPage } from "./views";
@@ -194,10 +209,23 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const body = await request.text();
   const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
   if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
+  const refund = parseFullRefund(body);
+  if (refund) return applyRefund(env, refund.paymentIntent);
   const purchase = parsePurchase(body);
   if (purchase?.kind === "gift") return applyGift(env, purchase);
   if (purchase?.kind === "pack") await addPackCredits(env, purchase);
   if (purchase?.kind === "event") await applyPayment(env, purchase);
+  return new Response(null, { status: 204 });
+}
+
+// A refunded pack or gift loses its unused credits. A refund Stripe couldn't tell us about answers 500, so Stripe retries it.
+async function applyRefund(env: Env, paymentIntent: string): Promise<Response> {
+  const sessionId = (await findCreditSession(env, paymentIntent)) ?? (await findCreditCheckout(env, paymentIntent));
+  if (sessionId === "failed") return new Response("Refund lookup failed", { status: 500, headers: { "content-type": "text/plain" } });
+  if (sessionId) {
+    const removed = await refundCredits(env, sessionId, paymentIntent);
+    console.log(`refund of ${sessionId} removed ${removed} unused credits`);
+  }
   return new Response(null, { status: 204 });
 }
 
