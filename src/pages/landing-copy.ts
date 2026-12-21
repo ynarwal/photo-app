@@ -25,14 +25,14 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for every guest’s wedding photos. Guests scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Guests scan the QR code on the table and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Photos appear on any TV or projector as guests add them.",
       print: "The print kit: table tents, QR cards, a welcome sign.",
       access: "Try each way in.",
       "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
       guestbook: "A guestbook with notes and voice messages up to a minute.",
       originals: "No shot limits or filters. Every download is the file they added, or a full-size JPEG for iPhone photos.",
-      reveal: "Until then, only their own.",
+      reveal: "Until then, they see only their own.",
     },
     questions: [
       ["Can grandparents use it?", "Yes: they point their phone’s camera at the code on the table and type their name. There’s nothing to download or remember."],
@@ -45,13 +45,13 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for everyone’s birthday party photos. Friends scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Friends scan a QR code and add their party photos. Nothing to install, and small parties are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Put the party on the TV. Photos appear as friends add them.",
       print: "A QR card by the cake, a welcome sign at the door.",
       access: "Only friends with the link get in.",
       "photo-check": "Parties get wild. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
       guestbook: "Wishes in writing, or a voice message up to a minute.",
-      originals: "Every download is the file they added, ready to print.",
+      originals: "Every download is full size, ready to print.",
       reveal: "Show them all when the cake comes out.",
     },
     questions: [
@@ -65,13 +65,13 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for everyone’s race day photos. Runners and supporters scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Runners and supporters scan a QR code and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Put a screen at the finish. Course photos appear as they arrive.",
       print: "QR cards in race packs, a welcome sign at the finish.",
       access: "Open to every runner with the link.",
       "photo-check": "Crowds everywhere. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
       guestbook: "Cheers from the sidelines, and voice messages up to a minute.",
-      originals: "Every download is the full file, finish line and all.",
+      originals: "Every download is full size, finish line and all.",
       reveal: "Show them once the last runner finishes.",
     },
     questions: [
@@ -85,7 +85,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for every attendee’s conference photos. Attendees scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Attendees scan the QR code on their table and add their photos. No app, no account, and small events are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Put photos on the screen between talks, as attendees add them.",
       print: "Table tents for every table, a welcome sign at registration.",
       access: "Keep it to attendees.",
@@ -105,13 +105,13 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for the whole group’s trip photos, full size. Everyone adds photos from their own phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Everyone on the trip adds their photos to one link, full size. Nothing to install, and small groups are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Back home, put the whole trip on the TV.",
       print: "Most trips share the link. A QR card suits a shared house.",
       access: "Only people with the link get in.",
       "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
       guestbook: "Notes and voice messages up to a minute, for what the photos missed.",
-      originals: "Every download is the full file, not a shrunk copy.",
+      originals: "Every download is full size, not a shrunk copy.",
       reveal: "Show them once you’re all home.",
     },
     questions: [
@@ -125,7 +125,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for everyone’s photos from the office party. Colleagues scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Colleagues scan a QR code and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Put the party on the office screens as colleagues add photos.",
       print: "Table tents by the food and a welcome sign at the door.",
       access: "Keep it inside the team. Try each way in.",
@@ -145,18 +145,18 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     description: "One link for the whole street’s party photos. Neighbours scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Neighbours scan the QR code on the welcome sign and add their photos. Nothing to install, and small events are free.",
     ledes: {
-      how: "No account, no password.",
+      how: "There’s no account to make, either.",
       "screen-show": "Point a projector at a garage door. Photos appear as they arrive.",
       print: "A welcome sign on the lamppost, QR cards on tables.",
       access: "Only neighbours with the link get in.",
       "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
       guestbook: "Neighbours’ stories, in notes and voice messages up to a minute.",
-      originals: "Every download is the file they added, so neighbours print their own.",
+      originals: "Every download is full size, so neighbours can print their own.",
       reveal: "Show them once the tables are packed away.",
     },
     questions: [
       ["Do neighbours have to swap numbers?", "No. Everyone uses the same link, so nobody shares a phone number or joins a group chat."],
-      ["What if more neighbours come?", "Nobody is turned away. New neighbours still join and add photos, which wait for you until you move up."],
+      ["What if more neighbours come?", "Nobody is turned away. New neighbours still join and add photos, which wait for you until you upgrade."],
     ],
   },
 };
@@ -179,7 +179,7 @@ export const PRICING_MORE = "What’s included";
 
 export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls (approval, an AI check for inappropriate photos, a password or invite-only, and the surprise reveal), and is kept for a year.";
 
-export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you move up.";
+export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you upgrade.";
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
@@ -245,7 +245,7 @@ export function questions(currency: Currency): string[][] {
   return [
     ["Is it really free?", `For up to ${freeGuests} guests, yes, and a bigger event pays once, from ${cheapestTier?.label}, with no subscription. If a free event passes ${freeGuests} guests, no guest is stopped: new guests still join and add photos, which wait for you until you upgrade.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
-    ["Isn’t a group chat enough?", "Group chats usually shrink photos when they send them; here, a download is the file the guest added. Guests don’t join a group or share their phone number, and every photo is in one grid."],
+    ["Isn’t a group chat enough?", "Group chats usually shrink photos when they send them; here, every download is full size. Guests don’t join a group or share their phone number, and every photo is in one grid."],
     ["Who can see the photos?", "Only people with the event’s link, and on a paid event you can add a password, or make it invite-only so each guest gets their own link by email. Nothing is sent to analytics or ad services."],
     ["Can I approve photos first?", "Yes, on a paid event: turn on approval and nothing appears until you’ve seen it. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
     ["Do I get the original files?", "Yes: downloads are the file the guest added, and iPhone HEIC photos are saved as full-size JPEGs so they open everywhere. Take every photo in one zip, or just the ones you like."],

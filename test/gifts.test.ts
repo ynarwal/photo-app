@@ -124,13 +124,14 @@ describe("the gift page", () => {
     expect(page).toContain("<h1>Give an event</h1>");
     expect(page).not.toContain("<h2");
     expect(page).not.toContain("Give someone a photo event");
-    expect(page).toContain("They get an email from you, then set up the event themselves and use your gift on it.");
+    expect(page).toContain("They get an email with your name and note, then set up the event themselves and use your gift on it.");
   });
 
   it("thanks the gifter on return from Stripe, without repeating anything from the link", async () => {
     const page = await pageText("/gift?sent=%3Cb%3Ecouple%40example.com");
     expect(page).toContain("Thanks for your gift");
     expect(page).toContain('id="gift-sent"');
+    expect(page).toContain("we email them about your gift, with your name and note.");
     expect(page).not.toContain("couple");
     expect(page).not.toContain('name="from_name"');
   });

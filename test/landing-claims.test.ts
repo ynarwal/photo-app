@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { KIND_PATHS, SAMPLE_KINDS } from "../src/features/demo";
 
 async function landing(): Promise<string> {
   return (await exports.default.fetch("https://example.com/")).text();
@@ -54,5 +55,31 @@ describe("landing claims match pricing", () => {
     for (const label of ["Password", "Invite-only"]) expect(choice(page, label)).toContain(mark);
     expect(answer(page, "Do I get the original files?")).not.toMatch(/paid/i);
     expect(await pricingPage()).toContain("A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls");
+  });
+
+  it("never says guests need no password, since a paid event can have one", async () => {
+    for (const kind of SAMPLE_KINDS) {
+      const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
+      const how = section(page, "how");
+      expect(how, kind).not.toMatch(/no password/i);
+      expect(how, kind).toContain("There’s no account to make, either.");
+    }
+  });
+
+  it("says a download is the file the guest added only where it says iPhone photos become JPEGs", async () => {
+    for (const kind of SAMPLE_KINDS) {
+      const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
+      const originals = section(page, "originals");
+      const isExact = originals.includes("the file they added, or a full-size JPEG for iPhone photos");
+      expect(isExact || originals.includes("full size"), kind).toBe(true);
+      expect(originals.includes("the file they added") && !isExact, kind).toBe(false);
+      expect(answer(page, "Isn’t a group chat enough?"), kind).not.toContain("the file the guest added");
+    }
+  });
+
+  it("calls paying for more guests an upgrade, as the app does", async () => {
+    expect(await pricingPage()).toContain("their photos wait for you until you upgrade.");
+    const streetParties = await (await exports.default.fetch(`https://example.com${KIND_PATHS.street}`)).text();
+    expect(section(streetParties, "faq")).toContain("New neighbours still join and add photos, which wait for you until you upgrade.");
   });
 });
