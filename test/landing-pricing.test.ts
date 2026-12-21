@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { PACK, PAID_TIERS } from "../src/features/plans/tiers";
+import { landingPage } from "../src/pages/landing";
 
 const ORIGIN = "https://example.com";
 const TIER_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
@@ -56,7 +57,8 @@ describe("landing price list", () => {
     const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
     const saved = ((PACK.events * single.prices.usd - PACK.prices.usd) / 100).toFixed(2);
     expect(section).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.prices.usd / 100}, paid once. You save $${saved}.`);
-    expect(section).toContain('<a href="/host/packs">See event packs</a>');
+    expect(section).toContain('<a href="/login?next=/host/packs">See event packs</a>');
+    expect(landingPage(true)).toContain('<a href="/host/packs">See event packs</a>');
     const signedOut = await exports.default.fetch(`${ORIGIN}/host/packs`, { redirect: "manual" });
     expect(signedOut.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);
   });

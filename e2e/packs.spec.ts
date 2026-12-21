@@ -49,7 +49,7 @@ test("a visitor finds event packs on the landing page and is asked to sign in", 
   expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await link.click();
-  await expect(page).toHaveURL(/\/login\?next=%2Fhost%2Fpacks$/);
-  await expect(page.getByText("Sign in to see your event packs.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page).not.toHaveURL(/\/login/);
   await context.close();
 });

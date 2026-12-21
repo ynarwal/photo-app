@@ -31,7 +31,8 @@ function doorway(sample: LandingSample): string {
   return `<ol class="doorway" aria-hidden="true">${guests.join("")}<li class="held" data-guest="${held}">${photo(held - 1)}<span class="held-tag">Held</span></li><li class="held" data-guest="${held + 1}"><b class="more-held">+1</b><span class="held-tag">Held</span></li></ol>`;
 }
 
-export function pricingSection(sample: LandingSample, currency: Currency): string {
+export function pricingSection(isHost: boolean, sample: LandingSample, currency: Currency): string {
+  const packsHref = isHost ? "/host/packs" : "/login?next=/host/packs";
   const tiers = priceList(currency);
   const stops = guestStops(tiers.map((tier) => tier.guests));
   const prices = tiers.map((tier, i) => `<li data-guests="${tier.guests}" data-terms="${i === 0 ? FREE_TERMS : PAID_TERMS}"${i === 0 ? ' aria-current="true"' : ""}><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
@@ -52,7 +53,7 @@ ${doorway(sample)}
 </div>
 <div>
 <ul class="price-list">${prices}</ul>
-<div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><p>${packOffer(currency)}</p><a href="/host/packs">${PRICING_PACK_LINK}</a></div>
+<div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><p>${packOffer(currency)}</p><a href="${packsHref}">${PRICING_PACK_LINK}</a></div>
 <div class="price-pack"><a href="/gift">${PRICING_GIFT_LINK}</a></div>
 <details class="price-more"><summary>${PRICING_MORE}</summary><p class="price-features">${PRICING_FEATURES}</p><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></details>
 </div>
