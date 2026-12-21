@@ -62,6 +62,7 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing .price-list li + li { border-top: 1px solid var(--hairline); }
 .landing .price-list .price { color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
 .landing .price-pack { margin-top: var(--space-lg); padding: 0 20px; }
+.landing .price-pack + .price-pack { margin-top: var(--space-sm); }
 .landing .price-pack h3 { margin: 0 0 var(--space-xs); color: var(--fg); font: 600 17px/1.3 var(--font); text-wrap: balance; }
 .landing .price-pack p { max-width: 40rem; margin: 0; color: var(--muted); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
 .landing .price-pack a { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }

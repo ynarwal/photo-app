@@ -3,6 +3,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { PACK, PAID_TIERS } from "../src/features/plans/tiers";
 import { landingPage } from "../src/pages/landing";
+import { LANDING_CSS } from "../src/pages/landing-styles";
 
 const ORIGIN = "https://example.com";
 const TIER_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
@@ -66,7 +67,8 @@ describe("landing price list", () => {
   it("offers gifting an event and links to the page where anyone can buy one", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
-    expect(section).toContain('<div class="price-pack"><h3>Paying for someone else’s event?</h3><p>They get it by email.</p><a href="/gift">Give an event</a></div>');
+    expect(section).toContain('<div class="price-pack"><h3>Paying for someone else’s event?</h3><a href="/gift">Give an event</a></div>');
+    expect(LANDING_CSS).toContain(".landing .price-pack + .price-pack { margin-top: var(--space-sm); }");
     const gift = await exports.default.fetch(`${ORIGIN}/gift`, { redirect: "manual" });
     expect(gift.status).toBe(200);
   });

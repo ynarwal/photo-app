@@ -2,7 +2,7 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { DAY_MS, EVENT_LIFETIME_MS } from "../core/event";
 import { SAMPLES, type LandingSample } from "../features/demo";
 import { packOffer, priceList, type Currency } from "../features/plans";
-import { PRICING_FEATURES, PRICING_GIFT_LINK, PRICING_GIFT_TEXT, PRICING_GIFT_TITLE, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
+import { PRICING_FEATURES, PRICING_GIFT_LINK, PRICING_GIFT_TITLE, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_TEXT, PRICING_TITLE } from "./landing-copy";
 import { demoHeading, samplePhoto, say } from "./landing-demo";
 
 const FREE_TERMS = `kept for ${EVENT_LIFETIME_MS / DAY_MS} days`;
@@ -54,7 +54,7 @@ ${doorway(sample)}
 <div>
 <ul class="price-list">${prices}</ul>
 <div class="price-pack"><h3>${PRICING_PACK_TITLE}</h3><p>${packOffer(currency)}</p><a href="${packsHref}">${PRICING_PACK_LINK}</a></div>
-<div class="price-pack"><h3>${PRICING_GIFT_TITLE}</h3><p>${PRICING_GIFT_TEXT}</p><a href="/gift">${PRICING_GIFT_LINK}</a></div>
+<div class="price-pack"><h3>${PRICING_GIFT_TITLE}</h3><a href="/gift">${PRICING_GIFT_LINK}</a></div>
 <details class="price-more"><summary>${PRICING_MORE}</summary><p class="price-features">${PRICING_FEATURES}</p><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></details>
 </div>
 </div>

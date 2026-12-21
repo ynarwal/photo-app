@@ -14,8 +14,6 @@ export const PRICING_PACK_LINK = "See event packs";
 
 export const PRICING_GIFT_TITLE = "Paying for someone else’s event?";
 
-export const PRICING_GIFT_TEXT = "They get it by email.";
-
 export const PRICING_GIFT_LINK = "Give an event";
 
 export const PRICING_MORE = "What’s included";
