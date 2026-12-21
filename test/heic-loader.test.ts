@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createHeicLoader } from "../src/features/event-page/client/_heic-loader";
 import { ConverterMissing } from "../src/features/event-page/client/_prepare";
 
@@ -43,5 +43,24 @@ describe("createHeicLoader", () => {
       throw error;
     });
     await expect(load(URL)).rejects.toBe(error);
+  });
+
+  it("says the converter is missing when the download never finishes, then downloads it from a new address", async () => {
+    vi.useFakeTimers();
+    try {
+      const asked: string[] = [];
+      const load = createHeicLoader((url) => {
+        asked.push(url);
+        return url === URL ? new Promise(() => {}) : Promise.resolve(CONVERTER);
+      });
+      let failure: unknown = "still waiting";
+      load(URL).catch((err: unknown) => { failure = err; });
+      await vi.advanceTimersByTimeAsync(2 * 60_000);
+      expect(failure).toBeInstanceOf(ConverterMissing);
+      expect(await load(URL)).toBe(CONVERTER);
+      expect(asked).toEqual([URL, `${URL}?try=1`]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
