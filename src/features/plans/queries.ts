@@ -123,34 +123,57 @@ export async function upgradeEvent(env: Env, { sessionId, eventId, tier, amount,
   return { planBefore: before?.results[0]?.plan ?? null, isNew: (recorded?.meta.changes ?? 0) > 0 };
 }
 
+// Credits are added only while no refund is recorded, so a late repeat of a refunded purchase adds nothing back.
+function recordCreditPayment(env: Env, sessionId: string, paymentIntent: string | null): D1PreparedStatement {
+  return env.DB.prepare("INSERT OR IGNORE INTO credit_payments (stripe_session_id, payment_intent) VALUES (?1, ?2)").bind(sessionId, paymentIntent);
+}
+
 // Adds a pack's credits to the host who paid. Stripe can send the same purchase twice, and the second adds nothing.
-export async function addPackCredits(env: Env, { sessionId, hostEmail }: PackPurchase): Promise<void> {
+export async function addPackCredits(env: Env, { sessionId, paymentIntent, hostEmail }: PackPurchase): Promise<void> {
   const numbers = Array.from({ length: PACK.events }, (_, i) => i + 1);
-  await env.DB.prepare(
-    `INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at)
-      SELECT ?1, value, ?2, ?3, ?4 FROM json_each(?5)`,
-  )
-    .bind(sessionId, hostEmail, PACK.tier.plan, Date.now(), JSON.stringify(numbers))
-    .run();
+  await env.DB.batch([
+    recordCreditPayment(env, sessionId, paymentIntent),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at)
+        SELECT ?1, value, ?2, ?3, ?4 FROM json_each(?5) WHERE NOT EXISTS (SELECT 1 FROM credit_payments WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL)`,
+    ).bind(sessionId, hostEmail, PACK.tier.plan, Date.now(), JSON.stringify(numbers)),
+  ]);
+}
+
+export async function findCreditSession(env: Env, paymentIntent: string): Promise<string | null> {
+  const sessionId: unknown = await env.DB.prepare("SELECT stripe_session_id FROM credit_payments WHERE payment_intent = ?").bind(paymentIntent).first("stripe_session_id");
+  return typeof sessionId === "string" ? sessionId : null;
+}
+
+// Marks the payment refunded and removes its unused credits, returning how many. Spent credits and their events stay as they are.
+export async function refundCredits(env: Env, sessionId: string, paymentIntent: string): Promise<number> {
+  const [, removed] = await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO credit_payments (stripe_session_id, payment_intent, refunded_at) VALUES (?1, ?2, ?3)
+        ON CONFLICT (stripe_session_id) DO UPDATE SET refunded_at = COALESCE(refunded_at, excluded.refunded_at), payment_intent = COALESCE(payment_intent, excluded.payment_intent)`,
+    ).bind(sessionId, paymentIntent, Date.now()),
+    env.DB.prepare("DELETE FROM pack_credits WHERE stripe_session_id = ? AND used_at IS NULL").bind(sessionId),
+  ]);
+  return removed?.meta.changes ?? 0;
 }
 
 export type GiftEmailClaim = { sessionId: string; claimedAt: number };
 
 // Adds a gift's one credit for the recipient and the gift itself, once per Stripe session, and claims its email.
 // Returns null when the email was sent before or another delivery is sending it.
-export async function addGift(env: Env, { sessionId, tier, recipientEmail, fromName, note }: GiftPurchase): Promise<GiftEmailClaim | null> {
+export async function addGift(env: Env, { sessionId, paymentIntent, tier, recipientEmail, fromName, note }: GiftPurchase): Promise<GiftEmailClaim | null> {
   const now = Date.now();
-  const [, , claim] = await env.DB.batch([
-    env.DB.prepare("INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?1, 1, ?2, ?3, ?4)").bind(
-      sessionId,
-      recipientEmail,
-      tier.plan,
-      now,
-    ),
+  const [, , , claim] = await env.DB.batch([
+    recordCreditPayment(env, sessionId, paymentIntent),
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at)
+        SELECT ?1, 1, ?2, ?3, ?4 WHERE NOT EXISTS (SELECT 1 FROM credit_payments WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL)`,
+    ).bind(sessionId, recipientEmail, tier.plan, now),
     env.DB.prepare(
       "INSERT OR IGNORE INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at, emailed_at) VALUES (?1, ?2, ?3, ?4, ?5, NULL)",
     ).bind(sessionId, recipientEmail, fromName, note, now),
-    env.DB.prepare("UPDATE gifts SET emailed_at = ?2 WHERE stripe_session_id = ?1 AND emailed_at IS NULL").bind(sessionId, now),
+    env.DB.prepare(`UPDATE gifts SET emailed_at = ?2 WHERE stripe_session_id = ?1 AND emailed_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM credit_payments WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL)`).bind(sessionId, now),
   ]);
   const isClaimed = (claim?.meta.changes ?? 0) > 0;
   return isClaimed ? { sessionId, claimedAt: now } : null;
