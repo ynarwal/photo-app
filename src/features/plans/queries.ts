@@ -134,25 +134,31 @@ export async function addPackCredits(env: Env, { sessionId, hostEmail }: PackPur
     .run();
 }
 
-// Adds a gift's one credit for the recipient, and the gift itself. Returns false when Stripe sent this session before.
-export async function addGift(env: Env, { sessionId, tier, recipientEmail, fromName, note }: GiftPurchase): Promise<boolean> {
+export type GiftEmailClaim = { sessionId: string; claimedAt: number };
+
+// Adds a gift's one credit for the recipient and the gift itself, once per Stripe session, and claims its email.
+// Returns null when the email was sent before or another delivery is sending it.
+export async function addGift(env: Env, { sessionId, tier, recipientEmail, fromName, note }: GiftPurchase): Promise<GiftEmailClaim | null> {
   const now = Date.now();
-  const [, gift] = await env.DB.batch([
+  const [, , claim] = await env.DB.batch([
     env.DB.prepare("INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?1, 1, ?2, ?3, ?4)").bind(
       sessionId,
       recipientEmail,
       tier.plan,
       now,
     ),
-    env.DB.prepare("INSERT OR IGNORE INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at) VALUES (?1, ?2, ?3, ?4, ?5)").bind(
-      sessionId,
-      recipientEmail,
-      fromName,
-      note,
-      now,
-    ),
+    env.DB.prepare(
+      "INSERT OR IGNORE INTO gifts (stripe_session_id, recipient_email, from_name, note, created_at, emailed_at) VALUES (?1, ?2, ?3, ?4, ?5, NULL)",
+    ).bind(sessionId, recipientEmail, fromName, note, now),
+    env.DB.prepare("UPDATE gifts SET emailed_at = ?2 WHERE stripe_session_id = ?1 AND emailed_at IS NULL").bind(sessionId, now),
   ]);
-  return (gift?.meta.changes ?? 0) > 0;
+  const isClaimed = (claim?.meta.changes ?? 0) > 0;
+  return isClaimed ? { sessionId, claimedAt: now } : null;
+}
+
+// Undoes a claim whose email failed to send, so Stripe's next delivery of the webhook claims and tries it again.
+export async function releaseGiftEmail(env: Env, { sessionId, claimedAt }: GiftEmailClaim): Promise<void> {
+  await env.DB.prepare("UPDATE gifts SET emailed_at = NULL WHERE stripe_session_id = ?1 AND emailed_at = ?2").bind(sessionId, claimedAt).run();
 }
 
 export async function findUnusedGifts(env: Env, email: string): Promise<UnusedGift[]> {

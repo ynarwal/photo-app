@@ -92,6 +92,7 @@ export type GiftsRow = {
   from_name: string;
   note: string;
   created_at: number;
+  emailed_at: number | null;
 };
 
 export type GuestOpensRow = {
