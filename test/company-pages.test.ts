@@ -18,6 +18,9 @@ const WAITING = "e4".repeat(16);
 const UNPAID_LOCKED = "e5".repeat(16);
 const PERSONAL_LOCKED = "e6".repeat(16);
 const UNPAID = "e7".repeat(16);
+const PERSONAL = "e8".repeat(16);
+const ICON_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
+const OUR_ICON_LINKS = '<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">';
 
 const THEME = {
   appName: "Acme Photos",
@@ -28,6 +31,7 @@ const THEME = {
   corners: "round",
   header: "filled",
   logo: "acme-logo.png",
+  icon: "acme-icon.png",
   privacyUrl: "https://acme.test/privacy",
 } satisfies Theme;
 
@@ -66,9 +70,16 @@ function expectNoSignOfUs(page: string) {
   for (const name of OUR_NAMES) expect(page).not.toContain(name);
 }
 
+let acmeId = 0;
+let globexId = 0;
+
 beforeAll(async () => {
   const acme = await makeSite("Acme", ACME, THEME);
-  await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", privacyUrl: null });
+  acmeId = acme;
+  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, privacyUrl: null });
+  await env.PHOTOS.put(`sites/${acme}/acme-icon.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
+  await env.PHOTOS.put(`sites/${acme}/acme-logo.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
+  await makeEvent(PERSONAL, { plan: "guests_50", siteId: null });
   await makeEvent(PAID, { plan: "guests_50", siteId: acme });
   await makeEvent(LOCKED, { plan: "guests_50", siteId: acme, password: true });
   await makeEvent(INVITE_ONLY, { plan: "guests_50", siteId: acme, inviteOnly: true });
@@ -230,5 +241,68 @@ describe("pages that keep our own look", () => {
   it("an unpaid company event's manifest keeps the app's colours, never the host's", async () => {
     const manifest = await (await get(`${ACME}/e/${UNPAID}/manifest.webmanifest`)).json<Record<string, unknown>>();
     expect(manifest).toMatchObject({ name: "Launch party", theme_color: "#0f0f0f", background_color: "#0f0f0f" });
+  });
+});
+
+describe("the company's app icon", () => {
+  const companyIcon = () => `/site-icons/${acmeId}/acme-icon.png`;
+  const companyIconLinks = () => `<link rel="icon" href="${companyIcon()}" type="image/png"><link rel="apple-touch-icon" href="${companyIcon()}">`;
+
+  it("takes the place of ours on every page a guest of a paid company event sees", async () => {
+    const pages = [
+      get(`${ACME}/e/${PAID}`),
+      post(`${ACME}/e/${PAID}/name`, { name: " " }),
+      get(`${ACME}/e/${PAID}/album`),
+      get(`${ACME}/e/${PAID}/slideshow`),
+      get(`${ACME}/e/${WAITING}/slideshow`),
+      get(`${ACME}/e/${LOCKED}`),
+      get(`${ACME}/e/${INVITE_ONLY}`),
+      post(`${ACME}/e/${INVITE_ONLY}/invite-link`, { email: "ann@example.com" }),
+      get(`${ACME}/e/${"0f".repeat(16)}`),
+      get(`${ACME}/offline`),
+      get(`${ACME}/privacy`),
+      get(`${ACME}/terms`),
+    ];
+    for (const response of await Promise.all(pages)) {
+      const page = head(await response.text());
+      expect(page).toContain(companyIconLinks());
+      expect(page).not.toContain("/icon.svg");
+      expect(page).not.toContain("/icon-180.png");
+    }
+  });
+
+  it("is the only icon in a paid company event's manifest", async () => {
+    const manifest = await (await get(`${ACME}/e/${PAID}/manifest.webmanifest`)).json<{ icons: unknown[] }>();
+    expect(manifest.icons).toEqual([{ src: companyIcon(), sizes: "512x512", type: "image/png" }]);
+  });
+
+  it("is not on an unpaid company event, an event on the main site, or a company with no icon", async () => {
+    const pages = [get(`${ACME}/e/${UNPAID}`), get(`${ACME}/e/${UNPAID_LOCKED}`), get(`${MAIN}/e/${PERSONAL}`), get(`${MAIN}/privacy`), get(`${GLOBEX}/privacy`)];
+    for (const response of await Promise.all(pages)) {
+      const page = head(await response.text());
+      expect(page).toContain(OUR_ICON_LINKS);
+      expect(page).not.toContain("/site-icons/");
+    }
+    for (const url of [`${ACME}/e/${UNPAID}/manifest.webmanifest`, `${MAIN}/e/${PERSONAL}/manifest.webmanifest`]) {
+      const manifest = await (await get(url)).json<{ icons: { src: string }[] }>();
+      expect(manifest.icons.map((icon) => icon.src)).toEqual(["/icon.svg", "/icon-180.png", "/icon-512.png", "/icon-512.png"]);
+    }
+  });
+
+  it("is served on the company's address and ours, for a year, and never on another company's", async () => {
+    for (const origin of [ACME, MAIN]) {
+      const response = await get(`${origin}${companyIcon()}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("image/png");
+      expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(ICON_BYTES);
+    }
+    expect((await get(`${GLOBEX}${companyIcon()}`)).status).toBe(404);
+  });
+
+  it("serves only the live theme's icon file, not other files the site keeps", async () => {
+    expect((await get(`${ACME}/site-icons/${acmeId}/acme-logo.png`)).status).toBe(404);
+    expect((await get(`${ACME}/site-icons/${acmeId}/other-icon.png`)).status).toBe(404);
+    expect((await get(`${MAIN}/site-icons/${globexId}/acme-icon.png`)).status).toBe(404);
   });
 });

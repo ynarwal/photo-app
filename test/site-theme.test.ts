@@ -27,6 +27,7 @@ const THEME = {
   corners: "round",
   header: "filled",
   logo: "acme-logo.png",
+  icon: null,
   privacyUrl: null,
 } satisfies Theme;
 

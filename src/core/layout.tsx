@@ -1,7 +1,7 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, ICON_LINKS, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
-import { themeBarColours, themeCss, themeCssFile, themeFileUrl, type SiteTheme, type Theme } from "./theme";
+import { themeBarColours, themeCss, themeCssFile, themeFileUrl, themeIconUrl, type SiteTheme, type Theme } from "./theme";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
@@ -84,10 +84,16 @@ export function guestTitle(event: EventRow, siteTheme: SiteTheme | null): string
   return siteTheme ? `${event.name} · ${siteTheme.theme.appName}` : event.name;
 }
 
-type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };
+// The company's icon on a page that wears its theme, or null for ours.
+export function guestIcon(siteTheme: SiteTheme | null): string | null {
+  return siteTheme ? themeIconUrl(siteTheme.siteId, siteTheme.theme) : null;
+}
+
+// `icon` is a company's icon in place of ours.
+type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; icon?: string | null; children?: Child };
 
 // `css` is a page's own rules; it comes after the shared styles so it wins the cascade.
-export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
+export function Layout({ title, head, css, bodyClass, icon = null, children }: LayoutProps) {
   const isHostPage = bodyClass.split(" ").includes("host");
   return (
     <>
@@ -98,7 +104,7 @@ export function Layout({ title, head, css, bodyClass, children }: LayoutProps) {
           {raw(VIEWPORT_META)}
           <meta name="referrer" content="no-referrer" />
           <title>{title}</title>
-          {raw(ICON_LINKS)}
+          {raw(iconLinks(icon))}
           {head}
           {isHostPage ? raw(HOST_PAGE_TRANSITION) : null}
           <link rel="stylesheet" href={stylesheetUrl()} />

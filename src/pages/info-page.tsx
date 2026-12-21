@@ -2,6 +2,7 @@ import type { Child } from "hono/jsx";
 import { APP_NAME, raw, homeLink } from "../core/html";
 import { Layout, renderPage, themeStyle } from "../core/layout";
 import type { CompanySite } from "../core/queries";
+import { themeIconUrl } from "../core/theme";
 import { demoPath } from "../features/demo";
 import { siteFooter } from "./landing";
 
@@ -48,7 +49,7 @@ export function infoPage({ title, updated, lead, company, children }: InfoPagePr
   const appName = company ? (company.theme?.appName ?? company.name) : APP_NAME;
   const theme = company?.theme;
   return renderPage(
-    <Layout title={`${title} – ${appName}`} head={theme ? raw(themeStyle(theme)) : undefined} css={INFO_CSS} bodyClass="info">
+    <Layout title={`${title} – ${appName}`} head={theme ? raw(themeStyle(theme)) : undefined} icon={company ? themeIconUrl(company.id, company.theme) : null} css={INFO_CSS} bodyClass="info">
       <header class="band">
         {company ? <span class="wordmark">{appName}</span> : raw(homeLink())}
         <h1>{title}</h1>

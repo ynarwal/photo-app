@@ -4,7 +4,7 @@ import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
 import { notFound } from "../../core/html";
 import { originFor } from "../../core/site";
-import { WRAPPERS, guestTitle, parseWrapper } from "../../core/layout";
+import { WRAPPERS, guestIcon, guestTitle, parseWrapper } from "../../core/layout";
 import { themeFileUrl } from "../../core/theme";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
@@ -40,9 +40,9 @@ async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Pr
 // The screen is dark, so a company event takes its theme's dark brand colour. A company event never shows the host's colour.
 function screenLook(event: OpenEvent): ScreenLook {
   const theme = event.site_theme?.theme;
-  if (theme) return { title: guestTitle(event, event.site_theme), fill: theme.colours.dark.brand };
+  if (theme) return { title: guestTitle(event, event.site_theme), fill: theme.colours.dark.brand, icon: guestIcon(event.site_theme) };
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
-  return { title: event.name, fill: WRAPPERS[wrapper].fill };
+  return { title: event.name, fill: WRAPPERS[wrapper].fill, icon: null };
 }
 
 // A company event shows its company's logo, never the host's.
