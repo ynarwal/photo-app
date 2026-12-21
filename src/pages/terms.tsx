@@ -5,7 +5,7 @@ import { FREE_LIMIT } from "../features/plans";
 import { PRIVACY_CONTACT } from "./privacy";
 
 const REFUND_DAYS = 14;
-export const TERMS_UPDATED = "20 Dec 2026";
+export const TERMS_UPDATED = "22 Dec 2026";
 
 export function termsPage(company: CompanySite | null = null): Promise<Response> {
   return infoPage({
@@ -32,7 +32,7 @@ export function termsPage(company: CompanySite | null = null): Promise<Response>
         </p>
 
         <h2>Hosts and their link</h2>
-        <p>Anyone with the event link can view and add photos. Hosts are responsible for who they share the link with.</p>
+        <p>Anyone with the event link can view and add photos, unless the host limits who can get in or who can add. Hosts are responsible for who they share the link with.</p>
 
         <h2>What may be uploaded</h2>
         <ul>

@@ -2,7 +2,7 @@ import type { CompanySite } from "../core/queries";
 import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { infoPage } from "./info-page";
 
-export const PRIVACY_UPDATED = "20 Dec 2026";
+export const PRIVACY_UPDATED = "22 Dec 2026";
 export const PRIVACY_CONTACT = EMAIL_FROM;
 
 export function privacyPage(company: CompanySite | null = null): Promise<Response> {
@@ -18,6 +18,7 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
           <li>For each event: its name and date.</li>
           <li>For each host: their email address.</li>
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
+          <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
           <li>Where each photo was taken, if the host turns that on and the guest’s phone shares it.</li>
           <li>Likes, comments, and guestbook notes (written or voice).</li>

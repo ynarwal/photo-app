@@ -20,7 +20,7 @@ describe("what the landing tiles and the group chat list used to say", () => {
       "add challenges like “the first dance”, whose photos land in their own album.",
       "Copy a ready-made invite, a day-of reminder and a last call for the MC",
       "Try it in the sample event, where nothing you do is saved.",
-      "Group chats usually shrink photos when they send them; here, a download is the file the guest added.",
+      "Group chats usually shrink photos when they send them; here, every download is full size.",
       "Guests don’t join a group or share their phone number, and every photo is in one grid.",
     ];
     for (const point of points) expect(said).toContain(point);

@@ -28,6 +28,11 @@ describe("privacy page", () => {
     expect(page).toContain("Records of packs and gifts are kept, so a used one stays used.");
   });
 
+  it("says when a guest's email address is stored", async () => {
+    const page = await (await exports.default.fetch("https://example.com/privacy")).text();
+    expect(page).toContain("A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.");
+  });
+
   it("warns that an original photo can carry where it was taken", async () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("when and where it was taken");
