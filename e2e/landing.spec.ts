@@ -386,6 +386,8 @@ test("the price list shows every tier with its price and fits the phone", async 
   await expect(section.getByRole("heading", { name: "Small events are free. Bigger ones pay once." })).toBeVisible();
   const rows = section.locator(".price-list li");
   await expect(rows).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
+  await expect(section.getByRole("link", { name: "See all prices, packs, gifts and what’s included" })).toHaveAttribute("href", "/pricing");
+  await expect(section.getByRole("link", { name: "See event packs" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/pricing");
   await expect(page.locator("section.pricing-page")).toContainText("Just looking never counts.");
