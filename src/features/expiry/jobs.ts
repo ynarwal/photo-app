@@ -101,7 +101,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
     if (starred.length === 0) return;
     const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
     const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
-    const ownEvent = `${SHARE_ORIGIN}/login`;
+    const ownEvent = `${SHARE_ORIGIN}/`;
     const thumbUrls = sub.protected ? [] : starred.map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await sendEmail(env, "recap", {
       to: sub.email,
