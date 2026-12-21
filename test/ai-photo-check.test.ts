@@ -132,7 +132,7 @@ describe("uploading to an event with the AI check on", () => {
     mockEmail();
     const { token } = await makeEvent();
     const photo = await upload(withScores({ ...CLEAN, nudity: 0.9 }).aiEnv, token);
-    expect(photo).toEqual({ id: photo.id, pending: true, saveName: expect.any(String) });
+    expect(photo).toEqual({ id: photo.id, pending: true, awaitingOriginal: false, saveName: expect.any(String) });
     expect(await stored(photo.id)).toEqual({ approved: 0, flag: "nudity" });
     for (const kind of ["thumb", "display", "original"]) {
       expect((await get(`/e/${token}/photos/${photo.id}/${kind}`, STRANGER)).status, kind).toBe(404);
@@ -264,6 +264,6 @@ describe("the setting", () => {
 describe("what the pages say", () => {
   it("tells visitors about the check on the privacy page and among the paid features", async () => {
     expect(await (await get("/privacy", "")).text()).toContain("an AI model run by Cloudflare checks a small copy of each new photo");
-    expect(await (await get("/", "")).text()).toContain("an AI check for inappropriate photos");
+    expect(await (await get("/pricing", "")).text()).toContain("an AI check for inappropriate photos");
   });
 });

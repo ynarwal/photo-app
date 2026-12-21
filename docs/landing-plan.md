@@ -14,7 +14,7 @@ The landing page stops describing the app and lets people use it. A visitor play
 6. **You see it first.** A guest’s phone, the big screen and the host’s phone. The guest’s party photo goes straight to the screen. Their photo of a marble statue waits on the host’s phone, marked “May show nudity”, until the visitor approves or deletes it. The statue is always a drawing, for every kind of event. Paid.
 7. **The guestbook and a whole photo,** side by side on a wide screen. Two notes and a voice message (paid), and a photo shown uncropped with its download.
 8. **Keep it a surprise.** Drag the clock to the hour the host picked and the hidden photos develop. On a phone the clock sits above the guest's phone so both are in view. Paid.
-9. **What it costs.** Drag the number of guests who add photos and the price follows. Past ten guests on a free event, the next guest still gets in and their photos wait for the host. What each event includes opens under the price list.
+9. **What it costs.** Drag the number of guests who add photos and the price follows. Past ten guests on a free event, the next guest still gets in and their photos wait for the host. The packs, gifts and what each event includes are on `/pricing`, which a link under the price list opens.
 10. **Questions.** One or two sentences each. Facts with no demo of their own live here.
 11. **Create an event.**
 
@@ -23,6 +23,8 @@ The chosen kind of event stays chosen all the way down, so a trip never turns ba
 The chosen kind is in three places. The address has it as the kind's own page, such as `/trips`, so a link opens on a trip even with scripts off. Each of those pages has its own title, description and first sentence for search engines (`KIND_PAGES` in `src/pages/landing-copy.ts`), and an old `/?for=trip` link moves there for good. The wedding tab goes back to `/`. The page's `<body>` has it as `data-kind`, which also sets the band colour (`--wrapper-cobalt`) for every demo. The page's `<template id="landing-samples">` holds each kind's name, date, photos and words as JSON.
 
 When the visitor changes it, `chooseKind()` in `src/features/demo/client/dom/landing-kind.ts` changes everything on the page that is marked in its HTML, then sends `document` a `landing:kind` event. Three marks are enough for most sections: `say()` writes words that follow the choice (`data-say`), `samplePhoto()` writes a photo that does (`data-photo`), and `data-code` goes on anything holding the QR code. Links that start with `/demo` follow by themselves. Both helpers are in `src/pages/landing-demo.ts`, next to `landingSample(kind)`, which every section starts from, so the page is already right before any script runs. A demo with more to change uses `chosenSample()` and `onKindChange(show)` from the same client file.
+
+So a kind's page doesn't repeat the home page, each kind has its own lede under most demo headings and two questions of its own, right after "Is it really free?", in `KIND_PAGES`. They travel as `say()` words, so a tab tap changes them in place and `/trips` serves what a visitor sees after tapping Trip. The wedding's are the home page's.
 
 A section's script goes in its `data-nearby-script` attribute and loads when the section comes near the screen. Controls that need it are marked `data-needs-script` and stay hidden without it.
 

@@ -1,52 +1,163 @@
 import type { SampleKind } from "../features/demo";
-import { priceList, type Currency } from "../features/plans";
+import { FREE_LIMIT, PACK, priceList, type Currency } from "../features/plans";
+
+export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
 export const HERO_TITLE = "Everyone’s photos.\nOne link.";
 
 export const HERO_LEAD = "Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.";
 
-export const KIND_PAGES: Record<SampleKind, { link: string; title: string; description: string; lead: string }> = {
+export type LedeName = "how" | "screen-show" | "print" | "access" | "photo-check" | "guestbook" | "originals" | "reveal";
+
+type KindPage = {
+  link: string;
+  title: string;
+  description: string;
+  lead: string;
+  ledes: Record<LedeName, string>;
+  questions: [[string, string], [string, string]];
+};
+
+export const KIND_PAGES: Record<SampleKind, KindPage> = {
   wedding: {
     link: "Weddings",
     title: "Wedding photo sharing with a QR code: everyone.camera",
     description: "One link for every guest’s wedding photos. Guests scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Guests scan the QR code on the table and add their photos. Nothing to install, and small events are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Photos appear on any TV or projector as guests add them.",
+      print: "The print kit: table tents, QR cards, a welcome sign.",
+      access: "Try each way in.",
+      "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "A guestbook with notes and voice messages up to a minute.",
+      originals: "No shot limits or filters. Every download is the file they added, or a full-size JPEG for iPhone photos.",
+      reveal: "Until then, only their own.",
+    },
+    questions: [
+      ["Can grandparents use it?", "Yes: they point their phone’s camera at the code on the table and type their name. There’s nothing to download or remember."],
+      ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Turn on Just me to share only your own photos: only you can add them, and everyone with the link can view, download, like and comment."],
+    ],
   },
   birthday: {
     link: "Birthdays",
     title: "Birthday party photo sharing with a QR code: everyone.camera",
     description: "One link for everyone’s birthday party photos. Friends scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Friends scan a QR code and add their party photos. Nothing to install, and small parties are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Put the party on the TV. Photos appear as friends add them.",
+      print: "A QR card by the cake, a welcome sign at the door.",
+      access: "Only friends with the link get in.",
+      "photo-check": "Parties get wild. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "Wishes in writing, or a voice message up to a minute.",
+      originals: "Every download is the file they added, ready to print.",
+      reveal: "Show them all when the cake comes out.",
+    },
+    questions: [
+      ["Can friends who can’t come add photos?", "Yes: anyone with the link can add photos from wherever they are, even old ones. Each person who adds a photo counts as one guest."],
+      ["Can I give it as a present?", "Yes: pick how many guests, type their email and a short note, and pay, with no sign-in. The gift never expires."],
+    ],
   },
   race: {
     link: "Races",
     title: "Race day photo sharing with a QR code: everyone.camera",
     description: "One link for everyone’s race day photos. Runners and supporters scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Runners and supporters scan a QR code and add their photos. Nothing to install, and small events are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Put a screen at the finish. Course photos appear as they arrive.",
+      print: "QR cards in race packs, a welcome sign at the finish.",
+      access: "Open to every runner with the link.",
+      "photo-check": "Crowds everywhere. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "Cheers from the sidelines, and voice messages up to a minute.",
+      originals: "Every download is the full file, finish line and all.",
+      reveal: "Show them once the last runner finishes.",
+    },
+    questions: [
+      ["Can supporters along the course add photos?", "Yes: anyone with the link adds photos from wherever they stand, and they all land in one grid."],
+      ["Can I split course and finish photos?", "Yes: sort photos into albums like “The course” and “The finish”. A photo added from a challenge lands in that challenge’s album."],
+    ],
   },
   conference: {
     link: "Conferences",
     title: "Conference photo sharing with a QR code: everyone.camera",
     description: "One link for every attendee’s conference photos. Attendees scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Attendees scan the QR code on their table and add their photos. No app, no account, and small events are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Put photos on the screen between talks, as attendees add them.",
+      print: "Table tents for every table, a welcome sign at registration.",
+      access: "Keep it to attendees.",
+      "photo-check": "Everyone sees the screen. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "Notes from the room, and voice messages up to a minute.",
+      originals: "Stage photos download full size, ready for the write-up.",
+      reveal: "Show them all after the closing talk.",
+    },
+    questions: [
+      ["Can our logo go on it?", "Yes, on a paid event: your logo and colour show on the event page, the slideshow and the print kit."],
+      ["Will it cope with a few hundred people?", `Yes: one paid event takes up to ${LARGEST_EVENT} people who add photos, and people who only look never count.`],
+    ],
   },
   trip: {
     link: "Trips",
     title: "Group trip photo sharing in one link: everyone.camera",
     description: "One link for the whole group’s trip photos, full size. Everyone adds photos from their own phone, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Everyone on the trip adds their photos to one link, full size. Nothing to install, and small groups are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Back home, put the whole trip on the TV.",
+      print: "Most trips share the link. A QR card suits a shared house.",
+      access: "Only people with the link get in.",
+      "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "Notes and voice messages up to a minute, for what the photos missed.",
+      originals: "Every download is the full file, not a shrunk copy.",
+      reveal: "Show them once you’re all home.",
+    },
+    questions: [
+      ["Our trip lasts a week. Is that one event?", "Yes: one link holds the whole trip, and everyone keeps adding photos day after day."],
+      ["Does each of us have to pay?", `No. Only the host pays, once, and only for more than ${FREE_LIMIT} people adding photos.`],
+    ],
   },
   work: {
     link: "Work events",
     title: "Work event photo sharing with a QR code: everyone.camera",
     description: "One link for everyone’s photos from the office party. Colleagues scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Colleagues scan a QR code and add their photos. Nothing to install, and small events are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Put the party on the office screens as colleagues add photos.",
+      print: "Table tents by the food and a welcome sign at the door.",
+      access: "Keep it inside the team. Try each way in.",
+      "photo-check": "It’s a work party. Turn on AI to hold photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "Thank-yous in their own words, and voice messages up to a minute.",
+      originals: "The team photo downloads full size, ready for the newsletter.",
+      reveal: "Show them all on Monday morning.",
+    },
+    questions: [
+      ["Does IT need to approve an app?", "No. It opens in the phone’s browser, with no app and no account."],
+      ["Can I buy for several events?", `Yes: an event pack gives you ${PACK.events} events of up to ${PACK.tier.guests} guests each, paid once. Its credits never expire.`],
+    ],
   },
   street: {
     link: "Street parties",
     title: "Street party photo sharing with a QR code: everyone.camera",
     description: "One link for the whole street’s party photos. Neighbours scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
     lead: "Neighbours scan the QR code on the welcome sign and add their photos. Nothing to install, and small events are free.",
+    ledes: {
+      how: "No account, no password.",
+      "screen-show": "Point a projector at a garage door. Photos appear as they arrive.",
+      print: "A welcome sign on the lamppost, QR cards on tables.",
+      access: "Only neighbours with the link get in.",
+      "photo-check": "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
+      guestbook: "Neighbours’ stories, in notes and voice messages up to a minute.",
+      originals: "Every download is the file they added, so neighbours print their own.",
+      reveal: "Show them once the tables are packed away.",
+    },
+    questions: [
+      ["Do neighbours have to swap numbers?", "No. Everyone uses the same link, so nobody shares a phone number or joins a group chat."],
+      ["What if more neighbours come?", "Nobody is turned away. New neighbours still join and add photos, which wait for you until you move up."],
+    ],
   },
 };
 
@@ -72,7 +183,7 @@ export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. 
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
 
-export const PRICING_ALL_LINK = "See full pricing";
+export const PRICING_ALL_LINK = "See all prices, packs, gifts and what’s included";
 
 export const PRICING_PAGE_TITLE = "Pricing: everyone.camera";
 
@@ -91,46 +202,39 @@ export const STEP_TEXTS = [
 
 export const HOW = {
   title: "Guests don’t\ninstall anything",
-  text: "No account, no password.",
 };
 
 export const SLIDESHOW = {
   title: "Put it on\nthe big screen",
   paid: true,
-  text: "Photos appear on any TV or projector as guests add them.",
 };
 
 export const PRINT = {
   title: "Print it.\nPut it on the tables.",
-  text: "The print kit: table tents, QR cards, a welcome sign.",
 };
 
 export const ACCESS = {
   title: "You decide\nwho gets in",
-  lede: "Try each way in.",
 };
 
 export const PHOTO_CHECK = {
   title: "You see it before\nthe room does",
   paid: true,
-  text: "Turn it on, and AI holds photos that look inappropriate until you decide. It can make mistakes: this one’s a statue.",
 };
 
 export const GUESTBOOK = {
   title: "Hear them say it,\nnot just write it",
   paid: true,
-  text: "A guestbook with notes and voice messages up to a minute.",
 };
 
 export const ORIGINALS = {
   title: "Photos stay as\nthey were taken",
-  text: "No shot limits or filters. Every download is the file they added, or a full-size JPEG for iPhone photos.",
 };
 
 export const REVEAL = {
   title: "Keep it a surprise\nuntil you’re ready",
   paid: true,
-  text: "Pick when guests see each other’s photos. Until then, only their own.",
+  text: "Pick when guests see each other’s photos.",
 };
 
 export const FAQ_TITLE = "Answers before\nyou ask";
@@ -149,7 +253,6 @@ export function questions(currency: Currency): string[][] {
     ["Can I set it up before the day?", "Yes: a free event is kept for 90 days from when you make it and a paid event for a year, and you can extend either once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
     ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
     ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
-    ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Turn on Just me to share only your own photos: only you can add them, and everyone with the link can view, download, like and comment."],
     ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "No, photos only."],
     ["Is there a limit on uploads?", "Each photo can be up to 25 MB. One guest can add up to 500 photos an hour to an event, which real guests never reach: it only stops a script or a stuck phone."],

@@ -50,7 +50,7 @@ const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starr
       ${LIKE_COUNT} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
-      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type`;
+      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type, awaiting_original`;
 
 export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
   const { sort, tab } = view;
@@ -113,7 +113,7 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
     env.DB.prepare(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}`).bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}`,
+      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}`,
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
     ...partStatements,

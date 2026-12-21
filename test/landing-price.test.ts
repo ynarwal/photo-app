@@ -77,8 +77,12 @@ describe("landing price section", () => {
     expect(pricing().match(/aria-current="true"/g)).toHaveLength(1);
   });
 
-  it("says plainly, without a script, that nobody is stopped past a plan's limit", () => {
-    expect(pricing()).toContain('<p class="price-over">Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you move up.</p>');
+  it("leaves the plan limits, features, packs and gifts to the pricing page", () => {
+    for (const gone of ["price-over", "price-features", "price-note", "price-more", "price-pack", "/gift", "/host/packs"]) expect(pricing()).not.toContain(gone);
+    expect(pricing()).toContain('<a class="price-all" href="/pricing">');
+  });
+
+  it("names the people who are just looking", () => {
     expect(pricing()).toContain("Auntie Jo, Pam and the DJ are just looking. They don’t count.");
   });
 

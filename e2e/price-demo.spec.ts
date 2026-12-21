@@ -81,6 +81,7 @@ test.describe("without JavaScript", () => {
     await expect(slider).toBeHidden();
     await expect(section.locator(".price-list li")).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
     await expect(eleventh).toHaveCSS("opacity", "1");
-    await expect(section).toContainText("nobody is stopped");
+    await page.goto("/pricing");
+    await expect(page.locator("section.pricing-page")).toContainText("nobody is stopped");
   });
 });

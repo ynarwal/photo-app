@@ -194,6 +194,8 @@ export type PendingUploadsRow = {
   created_at: number;
   latitude: number | null;
   longitude: number | null;
+  declared_hash: string | null;
+  declared_original_bytes: number | null;
 };
 
 export type PhotoReportsRow = {
@@ -227,6 +229,7 @@ export type PhotosRow = {
   flag: string | null;
   latitude: number | null;
   longitude: number | null;
+  awaiting_original: number;
 };
 
 export type SessionsRow = {

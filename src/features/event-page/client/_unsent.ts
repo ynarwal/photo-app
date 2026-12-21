@@ -4,7 +4,8 @@ import type { Prepared } from "./_prepare";
 
 export const UNSENT_VERSION = 1;
 
-export type UnsentEntry = { id: number | string; token: string; file: File; album: string; sharesLocation: boolean; prepared: Prepared | null };
+// `photoId` is set once the server has the small copies: only the original is left to send.
+export type UnsentEntry = { id: number | string; token: string; file: File; album: string; sharesLocation: boolean; prepared: Prepared | null; photoId?: string };
 
 type Fields = Record<string, unknown>;
 
@@ -27,7 +28,7 @@ function parsePrepared(value: unknown): Prepared | null {
 
 export function parseUnsent(stored: unknown): UnsentEntry | null {
   if (!isFields(stored)) return null;
-  const { id, token, file, album } = stored;
+  const { id, token, file, album, photoId } = stored;
   const hasId = typeof id === "number" || typeof id === "string";
   const isEntry = hasId && typeof token === "string" && file instanceof File;
   if (!isEntry) return null;
@@ -39,5 +40,6 @@ export function parseUnsent(stored: unknown): UnsentEntry | null {
     album: typeof album === "string" ? album : "",
     sharesLocation: stored.sharesLocation === true,
     prepared: isCurrent ? parsePrepared(stored.prepared) : null,
+    ...(typeof photoId === "string" ? { photoId } : {}),
   };
 }

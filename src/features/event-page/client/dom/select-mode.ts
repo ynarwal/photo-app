@@ -1,7 +1,7 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { mapFewAtATime } from "../_few-at-a-time";
-import { fetchOriginal } from "./fetch-original";
+import { STILL_ARRIVING, fetchOriginal, isStillArriving } from "./fetch-original";
 import { showToast } from "../../../../client/dom/toast";
 
 type SelectModeHost = {
@@ -86,9 +86,15 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     }
     syncSelection();
   });
-  byId("selected-download").addEventListener("click", () => {
+  // The zip leaves out photos whose original hasn't arrived, so say so rather than hand over fewer photos than picked.
+  byId("selected-download").addEventListener("click", async () => {
+    const buttons = [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")];
+    const isArriving = await mapFewAtATime(buttons, SHARE_FETCHES_AT_ONCE, (b) => isStillArriving(`/e/${TOKEN}/photos/${b.dataset.id}/original`, b));
+    const ready = buttons.filter((_, i) => !isArriving[i]).map((b) => b.dataset.id);
+    if (ready.length < buttons.length) showToast(STILL_ARRIVING);
+    if (!ready.length) return;
     const a = document.createElement("a");
-    a.href = `/e/${TOKEN}/photos.zip?ids=${selectedIds().join(",")}`;
+    a.href = `/e/${TOKEN}/photos.zip?ids=${ready.join(",")}`;
     a.download = "";
     document.body.append(a);
     a.click();
@@ -141,6 +147,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     try {
       const files = await mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
         const response = await fetchOriginal(`/e/${TOKEN}/photos/${id}/original`);
+        if (response.status === 409) throw new Error(STILL_ARRIVING);
         if (!response.ok) throw new Error("fetch failed");
         const blob = await response.blob();
         readyFiles++;
@@ -151,7 +158,8 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
       await navigator.share({ files });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
-      showToast("Couldn’t share the photos. Try again.");
+      const isArriving = error instanceof Error && error.message === STILL_ARRIVING;
+      showToast(isArriving ? STILL_ARRIVING : "Couldn’t share the photos. Try again.");
     } finally {
       shareButton.textContent = "Share";
       shareButton.disabled = false;

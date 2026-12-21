@@ -76,15 +76,11 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing .price-column .price-pack { margin-top: var(--space-lg); }
 .landing .questions { margin-top: 40px; }
 .landing .faq details + details { border-top: 1px solid var(--hairline); }
-.landing .price-more > summary,
 .landing .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 600 17px/1.3 var(--font); cursor: pointer; list-style: none; }
 .landing summary::-webkit-details-marker { display: none; }
-.landing .price-more > summary::after,
 .landing .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--faint); border-bottom: 2px solid var(--faint); transform: rotate(45deg); transition: transform var(--dur-base) var(--ease); }
 .landing details[open] > summary::after { transform: rotate(-135deg); }
-.landing .price-more > summary:focus-visible,
 .landing .faq summary:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.landing .price-more > p,
 .landing .faq p { max-width: 40rem; margin: 0 0 var(--space-md); color: var(--muted); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
 .landing .closing { background: var(--bg); color: var(--fg); }
 .landing main .closing h2 { max-width: none; margin: 0 0 32px; color: var(--fg); font: 200 clamp(44px, 5vw, 72px)/1 var(--font-display); }

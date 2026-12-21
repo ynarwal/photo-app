@@ -1,5 +1,13 @@
 import { expect, it } from "vitest";
-import { readBattery, shouldWarnLowBattery } from "../src/features/event-page/client/_battery";
+import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery, warnIfBatteryLow } from "../src/features/event-page/client/_battery";
+
+it("warns once for a big upload on a low battery, counting originals still to send", async () => {
+  const warnings: string[] = [];
+  const nav = { getBattery: async () => ({ level: 0.1, charging: false }) };
+  await warnIfBatteryLow(nav, 21, (message) => warnings.push(message));
+  await warnIfBatteryLow(nav, 20, (message) => warnings.push(message));
+  expect(warnings).toEqual([LOW_BATTERY_MESSAGE]);
+});
 
 it("warns for more than 20 photos on a low battery that is not charging", () => {
   expect(shouldWarnLowBattery({ level: 0.14, charging: false }, 21)).toBe(true);

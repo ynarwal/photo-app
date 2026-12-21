@@ -236,7 +236,7 @@
   },
   "src/features/photo-files/queries.ts": {
     "as-cast": 3,
-    "non-null-assertion": 7,
+    "non-null-assertion": 4,
     "unchecked-d1-row": 4
   },
   "src/features/photo-files/routes.ts": {
