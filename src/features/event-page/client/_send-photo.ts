@@ -18,6 +18,27 @@ export function responseOutcome(status: number, responseText: string): SendOutco
   return { kind: "turned-down", message: responseText || "The server turned it down." };
 }
 
+// The server stopped splitting photos after the page loaded, so this one goes again in one piece.
+export function asksForWhole(status: number, responseText: string): boolean {
+  if (status !== 409) return false;
+  try {
+    return JSON.parse(responseText).sendWhole === true;
+  } catch {
+    return false;
+  }
+}
+
+export type OriginalOutcome = { kind: "complete" } | { kind: "gone" } | SendFailure;
+
+// "gone" means the photo was deleted, or this guest no longer sends it, so its original isn't wanted.
+export function originalOutcome(status: number, responseText: string): OriginalOutcome {
+  if (status === 200) return { kind: "complete" };
+  if (status === 404) return { kind: "gone" };
+  if (status === 409) return { kind: "temporary", message: "The full size didn’t arrive." };
+  const outcome = responseOutcome(status, responseText);
+  return outcome.kind === "saved" ? { kind: "complete" } : outcome;
+}
+
 export function stallTiming(overrideMs: number | undefined): { stallMs: number; checkEveryMs: number } {
   const stallMs = overrideMs ?? STALL_ABORT_MS;
   return { stallMs, checkEveryMs: Math.min(STALL_CHECK_MS, stallMs) };

@@ -132,3 +132,23 @@ it("calls onAllUploaded once when a batch finishes, not while uploading or after
   show({ total: 2, finished: 2, failed: 0, blocked: 0, waitingOnLimit: false });
   expect(buzzes).toBe(1);
 });
+
+it("says how many full-size copies are left once every photo is shown, and only then that all are uploaded", () => {
+  const { shown, show } = loadSlowDriver();
+  const counts = { total: 2, finished: 2, failed: 0, blocked: 0, waitingOnLimit: false };
+  show({ ...counts, finished: 1, originalsLeft: 1 });
+  show({ ...counts, originalsLeft: 2 });
+  show({ ...counts, originalsLeft: 1 });
+  show({ ...counts, originalsLeft: 0 });
+  expect(shown).toEqual(["Uploading 2 of 2", "Sending full-size copies (2 left)", "Sending full-size copies (1 left)", "All 2 uploaded"]);
+});
+
+it("shows the full-size copies left after a reload, when no photo was picked on this page", () => {
+  const element = () => ({ hidden: true, textContent: "", replaceChildren() {} });
+  const status = element();
+  const show = createUploadStatus({ status, announcer: element(), makeRetryButton: () => ({ ...element(), type: "", addEventListener() {} }), retryAll: () => {} });
+  show({ total: 0, finished: 0, failed: 0, blocked: 0, waitingOnLimit: false, originalsLeft: 3 });
+  expect(status).toMatchObject({ hidden: false, textContent: "Sending full-size copies (3 left)" });
+  show({ total: 0, finished: 0, failed: 0, blocked: 0, waitingOnLimit: false, originalsLeft: 0 });
+  expect(status.hidden).toBe(true);
+});
