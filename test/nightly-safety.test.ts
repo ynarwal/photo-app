@@ -57,7 +57,7 @@ async function addFiles(eventId: number, count: number): Promise<void> {
   for (let i = 0; i < keys.length; i += 100) await Promise.all(keys.slice(i, i + 100).map((key) => env.PHOTOS.put(key, "x")));
 }
 
-type Mail = { to: string; subject: string; text: string; headers?: Record<string, string> };
+type Mail = { to: string; subject: string; text: string; html: string; headers?: Record<string, string> };
 
 function catchEmails(status = 200): Mail[] {
   const mails: Mail[] = [];
@@ -120,6 +120,16 @@ describe("the expiry warning", () => {
     expect(mails[0]!.text).toContain(words);
     expect(mails[0]!.text).toContain("You can extend it once by another 90 days.");
     expect(mails[0]!.subject).toMatch(/^Party will be deleted on \S/);
+  });
+
+  it("writes the deletion day the way the app does, in the subject, preheader and body", async () => {
+    const mails = catchEmails();
+    await makeEvent({ id: 9, expiresAt: NOW + 5 * DAY });
+    await runExpiry(env, NOW);
+    expect(mails[0]!.subject).toBe("Party will be deleted on Mon 15 Jun");
+    expect(mails[0]!.text).toContain("expires in 5 days, on Mon 15 Jun.");
+    expect(mails[0]!.html).toContain("before Mon 15 Jun");
+    expect(mails[0]!.html).not.toContain("2026-06-15");
   });
 
   it("makes the night's run fail when one can't be recorded, so someone hears about it", async () => {
