@@ -19,7 +19,8 @@ body.info { --pad: max(var(--space-md), calc((100% - 40rem) / 2)); max-width: no
 .info .updated + p { font-size: 17px; line-height: 1.5; }
 .info main a, .info footer a { color: inherit; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (hover: hover) { .info main a:hover, .info footer a:hover { text-decoration-color: currentColor; } }
-.info footer { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); margin-top: 48px; padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.5; }
+.info footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); margin-top: 48px; padding: var(--space-lg) 0 calc(var(--space-lg) + env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); color: var(--faint); font-size: 13px; line-height: 1.5; }
+.info footer a { display: inline-flex; align-items: center; min-height: 44px; }
 `;
 
 function TermsPage() {
