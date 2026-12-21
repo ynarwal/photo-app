@@ -1,7 +1,7 @@
-import { newShareToken, EVENT_LIVE } from "../../core/event";
+import { newShareToken, EVENT_LIVE, EVENT_SITE_ORIGIN, type EventRow } from "../../core/event";
 import type { EventsRow, InvitesRow } from "../../core/db-rows.generated";
 
-export type InviteOnlyEvent = Pick<EventsRow, "id" | "name" | "wrapper">;
+export type InviteOnlyEvent = Pick<EventRow, "id" | "name" | "wrapper" | "site_origin">;
 
 export async function saveInviteOnly(env: Env, eventId: number, inviteOnly: 0 | 1): Promise<void> {
   await env.DB.prepare("UPDATE events SET invite_only = ? WHERE id = ?").bind(inviteOnly, eventId).run();
@@ -34,7 +34,7 @@ export async function findInvitedEventToken(env: Env, inviteToken: string): Prom
 }
 
 export async function findLiveInviteOnlyEvent(env: Env, shareToken: string): Promise<InviteOnlyEvent | null> {
-  return env.DB.prepare(`SELECT id, name, wrapper FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`)
+  return env.DB.prepare(`SELECT id, name, wrapper, ${EVENT_SITE_ORIGIN} FROM events WHERE share_token = ? AND invite_only = 1 AND ${EVENT_LIVE}`)
     .bind(shareToken, Date.now())
     .first<InviteOnlyEvent>();
 }

@@ -48,6 +48,7 @@ describe("host ownership", () => {
       share_token: "a".repeat(32),
       expires_at: 0,
       wrapper: "cobalt",
+      site_origin: null,
       extended: 0,
       kit_line: null,
       faces_enabled: 0,

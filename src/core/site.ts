@@ -1,6 +1,6 @@
-import type { EventsRow } from "./db-rows.generated";
+import type { EventRow } from "./event";
 import { SHARE_ORIGIN } from "./html";
 
-export function originFor(_event: Pick<EventsRow, "share_token">): string {
-  return SHARE_ORIGIN;
+export function originFor(event: Pick<EventRow, "site_origin">): string {
+  return event.site_origin ?? SHARE_ORIGIN;
 }

@@ -32,7 +32,7 @@ describe("raw()", () => {
 });
 
 describe("builders that take event or guest text", () => {
-  const event: EventRow = { id: 1, host_email: "h@example.com", name: EVIL, event_date: "2026-06-01", share_token: "ab".repeat(16), expires_at: 0, wrapper: "plum" };
+  const event: EventRow = { id: 1, host_email: "h@example.com", name: EVIL, event_date: "2026-06-01", share_token: "ab".repeat(16), expires_at: 0, wrapper: "plum", site_origin: null };
 
   it("escape the event name in the guest head", () => {
     const head = guestHead(event);

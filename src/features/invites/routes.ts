@@ -39,7 +39,7 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return redirect(`/host/events/${event.id}`);
 }
 
-function sendInviteEmail(env: Env, event: { name: string; wrapper: string; share_token: string }, guestEmail: string, inviteToken: string): Promise<boolean> {
+function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_origin: string | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
   const eventName = event.name;
   const link = `${originFor(event)}/i/${inviteToken}`;
   const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
@@ -89,6 +89,6 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const inviteToken = await findInviteToken(env, event.id, guestEmail);
-  if (inviteToken !== null) await sendInviteEmail(env, { ...event, share_token: shareToken }, guestEmail, inviteToken).catch(() => false);
+  if (inviteToken !== null) await sendInviteEmail(env, event, guestEmail, inviteToken).catch(() => false);
   return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.");
 }

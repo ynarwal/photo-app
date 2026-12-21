@@ -83,6 +83,7 @@ export type EventsRow = {
   likes_enabled: number;
   comments_enabled: number;
   photo_map: number;
+  site_id: number | null;
 };
 
 export type FaceOptinsRow = {
@@ -236,6 +237,18 @@ export type SessionsRow = {
   token_hash: string;
   email: string;
   expires_at: number;
+};
+
+export type SiteHostnamesRow = {
+  hostname: string;
+  site_id: number;
+  is_primary: number;
+};
+
+export type SitesRow = {
+  id: number;
+  name: string;
+  created_at: number;
 };
 
 export type UploadFailuresRow = {
