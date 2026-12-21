@@ -43,6 +43,7 @@ const COVERED_ROUTES = [
   "POST /host/packs/logo/remove",
   "GET /host/packs/logo/:logo{[0-9a-f]{32}}",
   "POST /host/packs/colour",
+  "POST /host/packs/refund",
   "POST /stripe/webhook",
   "GET /gift",
   "POST /gift",
@@ -633,7 +634,18 @@ describe("another host's pack", () => {
       expect(page.text, path).not.toContain("prepaid event");
       expect(page.text, path).not.toContain("access-pack@example.com");
       expect(page.text, path).not.toContain('id="pack-done"');
+      expect(page.text, path).not.toContain("cs_access_pack");
     }
+  });
+
+  it("can't be refunded by another host", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    const res = await exports.default.fetch(`${ORIGIN}/host/packs/refund`, { method: "POST", redirect: "manual", headers: { cookie: hostB }, body: new URLSearchParams({ pack: "cs_access_pack" }) });
+    expect(res.status).toBe(400);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM pack_credits WHERE stripe_session_id = 'cs_access_pack'").first("n");
+    expect(left).toBe(1);
   });
 });
 
@@ -698,6 +710,7 @@ describe("a visitor with no session", () => {
       ["POST", "/host/packs/logo/remove"],
       ["GET", `/host/packs/logo/${PACK_LOGO}`],
       ["POST", "/host/packs/colour"],
+      ["POST", "/host/packs/refund"],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],

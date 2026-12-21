@@ -87,6 +87,11 @@ export function priceList(currency: Currency): { guests: number; label: string }
 export type UnusedCredits = { tier: Tier; packs: number; gifts: number };
 export type UnusedGift = { fromName: string; tier: Tier };
 
+// A pack is refunded in full within this many days if none of its events were used.
+export const PACK_REFUND_DAYS = 14;
+// A pack the host can still refund, and how many days are left to do it.
+export type RefundablePack = { sessionId: string; daysLeft: number };
+
 export function paidTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;
 }

@@ -90,3 +90,26 @@ test("a visitor finds event packs on the landing page and is asked to sign in", 
   await expect(page.getByText("Sign in to see your event packs.")).toBeVisible();
   await context.close();
 });
+
+test("a host is offered a refund for an unused pack bought today, but not for one bought 15 days ago", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const email = `refund-button-${RUN}@example.com`;
+  const fifteenDaysAgo = Date.now() - 15 * 24 * 60 * 60 * 1000;
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', '${email}', ${Date.now() + 3600_000})`);
+  runSql(`INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_old_${RUN}', 1, '${email}', 'guests_250', ${fifteenDaysAgo})`);
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto("/host/packs");
+  await expect(host.locator("#pack-left")).toHaveText("1 of 1 prepaid events left");
+  await expect(host.getByRole("button", { name: /^Refund/ })).toHaveCount(0);
+
+  runSql(`INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_new_${RUN}', 1, '${email}', 'guests_250', ${Date.now()}), ('cs_new_${RUN}', 2, '${email}', 'guests_250', ${Date.now()})`);
+  await host.reload();
+  const refund = host.getByRole("button", { name: "Refund your pack" });
+  await expect(refund).toBeVisible();
+  await expect(host.getByText("you can get a full refund for 14 more days")).toBeVisible();
+  expect((await refund.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await context.close();
+});
