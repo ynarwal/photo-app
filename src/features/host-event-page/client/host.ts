@@ -88,7 +88,7 @@ if (reviewSheet) {
     photo.src = `${reviewSheet.dataset.photoBase}${id}/display`;
     photo.alt = `Photo by ${thumb.dataset.name}`;
     find(reviewSheet, "#review-approve", HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/approve`;
-    find(reviewSheet, "#review-delete", HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/delete`;
+    find(reviewSheet, "#review-delete", HTMLButtonElement).dataset.action = `${reviewSheet.dataset.reviewBase}${id}/delete`;
     openSheet(reviewSheet);
   });
 }
@@ -96,9 +96,9 @@ if (reviewSheet) {
 const reviewDeleteSheet = document.getElementById("review-delete-sheet") as HTMLDialogElement | null;
 if (reviewDeleteSheet) {
   document.addEventListener("click", (e) => {
-    const button = (e.target as Element).closest<HTMLElement>(".delete-pending");
-    if (!button) return;
-    find(reviewDeleteSheet, "#review-delete-form", HTMLFormElement).action = `${reviewDeleteSheet.dataset.reviewBase}${button.dataset.id}/delete`;
+    const action = (e.target as Element).closest<HTMLElement>(".delete-pending")?.dataset.action;
+    if (!action) return;
+    find(reviewDeleteSheet, "#review-delete-form", HTMLFormElement).action = action;
     openSheet(reviewDeleteSheet);
   });
 }

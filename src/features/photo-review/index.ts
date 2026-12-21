@@ -21,7 +21,7 @@ export const photoReview: Feature = {
             hasPending ? ReviewCard({ event, pending }) : null,
             held.length ? HeldCard({ event, held, limit: GUEST_LIMITS[event.plan] ?? 0 }) : null,
           ],
-          sheetAtEnd: hasPending ? [ReviewSheet({ event }), ReviewDeleteSheet({ event })] : undefined,
+          sheetAtEnd: [hasPending ? ReviewSheet({ event }) : null, hasPending || reported.length ? ReviewDeleteSheet() : null],
         };
       },
     }),
