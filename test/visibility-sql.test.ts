@@ -81,6 +81,7 @@ describe("the photo visibility rule", () => {
       .first<{ id: number }>();
     const subscriber: Subscriber = {
       wrapper: "",
+      site_origin: null,
       id: sub!.id,
       email: "d@example.com",
       token: "d8".repeat(16),

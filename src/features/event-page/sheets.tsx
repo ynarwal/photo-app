@@ -1,6 +1,6 @@
 import { GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { SORT_LABELS, nameHint, sortsFor, type PageProps } from "./page";
-import { SHARE_ORIGIN } from "../../core/html";
+import { originFor } from "../../core/site";
 import { WIFI_SUGGESTED_BYTES, downloadSummary } from "../../core/zip";
 
 export function NameForm({ event, value, error, button, autofocus, showPrivacy }: { event: EventRow; value: string; error: string; button: string; autofocus?: boolean; showPrivacy?: boolean }) {
@@ -47,7 +47,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         <p class="hint">Your name shows next to the photos you add.</p>
         {name ? <NameForm event={event} value={name} error="" button="Save name" /> : null}
         {p.shareable ? (
-          <button type="button" id="invite-someone" class="secondary" data-link={`${SHARE_ORIGIN}/e/${event.share_token}`} data-name={event.name}>
+          <button type="button" id="invite-someone" class="secondary" data-link={`${originFor(event)}/e/${event.share_token}`} data-name={event.name}>
             Invite someone
           </button>
         ) : null}

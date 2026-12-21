@@ -1,5 +1,6 @@
 import { NOTE_ICON } from "../../icons";
-import { SHARE_ORIGIN, raw } from "../../core/html";
+import { raw } from "../../core/html";
+import { originFor } from "../../core/site";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 
@@ -112,7 +113,7 @@ export function messageEvent(event: OwnedEvent): MessageEvent {
   return {
     name: event.name,
     eventDate: event.event_date,
-    link: `${SHARE_ORIGIN}/e/${event.share_token}`,
+    link: `${originFor(event)}/e/${event.share_token}`,
     justMe: event.just_me === 1,
     passwordNeeded: event.protected === 1,
     inviteOnly: event.invite_only === 1,

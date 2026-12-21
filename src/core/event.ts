@@ -1,4 +1,4 @@
-export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string };
+export type EventRow = { id: number; host_email: string; name: string; event_date: string; share_token: string; expires_at: number; wrapper: string; site_origin: string | null };
 
 export type Plan = "before_pricing" | "free" | "guests_25" | "guests_50" | "guests_100" | "guests_250" | "guests_500";
 
@@ -21,7 +21,14 @@ export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS
 export const EVENT_WRAPPER = "CASE WHEN plan = 'free' THEN 'cobalt' ELSE wrapper END AS wrapper";
 
 // Rows created by code from before the expiry migration have no expires_at.
-export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, ${EVENT_WRAPPER}, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at`;
+// Null for main-site events. `events` is the events table's name or alias in the query.
+export function eventSiteOrigin(events: string): string {
+  return `(SELECT 'https://' || site_hostnames.hostname FROM site_hostnames WHERE site_hostnames.site_id = ${events}.site_id AND site_hostnames.is_primary = 1) AS site_origin`;
+}
+
+export const EVENT_SITE_ORIGIN = eventSiteOrigin("events");
+
+export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, ${EVENT_WRAPPER}, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${EVENT_SITE_ORIGIN}`;
 
 export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

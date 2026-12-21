@@ -1,7 +1,8 @@
 import type { Child } from "hono/jsx";
 import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
 import { slug } from "../../core/photos";
-import { HOST_MANIFEST_PATH, SHARE_ORIGIN, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
+import { HOST_MANIFEST_PATH, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
+import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, SheetHeader } from "../../core/layout";
 import { daysLeft } from "../expiry";
@@ -78,7 +79,7 @@ function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; st
 }
 
 function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloadSent: boolean; parts: HostEventPageParts[] }) {
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const link = `${originFor(event)}/e/${event.share_token}`;
   const short = shortLink(link);
   const pathAt = short.indexOf("/e/");
   return (
@@ -150,7 +151,7 @@ function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloa
 }
 
 function QrSheet({ event }: { event: OwnedEvent }) {
-  const link = `${SHARE_ORIGIN}/e/${event.share_token}`;
+  const link = `${originFor(event)}/e/${event.share_token}`;
   return (
     <dialog id="qr-sheet" class="sheet" aria-labelledby="qr-title">
       <SheetHeader>
@@ -176,7 +177,7 @@ function QrSheet({ event }: { event: OwnedEvent }) {
 }
 
 function SlideshowSheet({ event }: { event: OwnedEvent }) {
-  const slideshowLink = `${SHARE_ORIGIN}/e/${event.share_token}/slideshow`;
+  const slideshowLink = `${originFor(event)}/e/${event.share_token}/slideshow`;
   return (
     <dialog id="slideshow-sheet" class="sheet" aria-labelledby="slideshow-title">
       <SheetHeader>

@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
-import { SHARE_ORIGIN, notFound } from "../../core/html";
+import { notFound } from "../../core/html";
+import { originFor } from "../../core/site";
 import { parseWrapper } from "../../core/layout";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
@@ -42,5 +43,5 @@ async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint);
   const [albums, logo] = await Promise.all([loadAlbums(env, event.id), loadLogo(env, event.id)]);
   const logoSrc = logo ? logoUrl(event.share_token, logo) : null;
-  return slideshowDocument({ name: event.name, base, joinUrl: `${SHARE_ORIGIN}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums, logoSrc });
+  return slideshowDocument({ name: event.name, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, wrapper: parseWrapper(event.wrapper), samplePhotoIds: null, albums, logoSrc });
 }

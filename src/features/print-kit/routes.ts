@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
-import { SHARE_ORIGIN, badRequest, qrSvg } from "../../core/html";
+import { badRequest, qrSvg } from "../../core/html";
+import { originFor } from "../../core/site";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { attachmentHeader, slug } from "../../core/photos";
@@ -31,7 +32,7 @@ function cardsPage(request: Request, event: OwnedEvent): Promise<Response> {
 }
 
 function qrFile(event: OwnedEvent): Response {
-  return new Response(qrSvg(`${SHARE_ORIGIN}/e/${event.share_token}`), {
+  return new Response(qrSvg(`${originFor(event)}/e/${event.share_token}`), {
     headers: {
       "content-type": "image/svg+xml",
       "content-disposition": attachmentHeader(`${slug(event.name, "event")}-qr.svg`),

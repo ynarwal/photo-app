@@ -3,7 +3,8 @@ import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/f
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { INVITE_COOKIE, inviteLinkGate } from "../../core/access";
 import { EMAIL_PATTERN, emailBody, sendEmail } from "../../core/email";
-import { SHARE_ORIGIN, badRequest, notFound } from "../../core/html";
+import { badRequest, notFound } from "../../core/html";
+import { originFor } from "../../core/site";
 import { hasPaidFeatures, paidPlanOnly } from "../../core/event";
 import { findInviteToken, findInvitedEventToken, findLiveInviteOnlyEvent, inviteGuest, removeGuest, saveInviteOnly } from "./queries";
 import { emailPage } from "./views";
@@ -38,9 +39,9 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return redirect(`/host/events/${event.id}`);
 }
 
-function sendInviteEmail(env: Env, event: { name: string; wrapper: string }, guestEmail: string, inviteToken: string): Promise<boolean> {
+function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_origin: string | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
   const eventName = event.name;
-  const link = `${SHARE_ORIGIN}/i/${inviteToken}`;
+  const link = `${originFor(event)}/i/${inviteToken}`;
   const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
   return sendEmail(env, "invite", {
     to: guestEmail,

@@ -32,6 +32,7 @@ export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): Eve
     share_token: sampleToken(kind),
     wrapper,
     expires_at: now + DEMO_DAYS_LEFT * DAY_MS,
+    site_origin: null,
   };
 }
 

@@ -1,5 +1,6 @@
 import { emailBody, sendEmail } from "../../core/email";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
+import { originFor } from "../../core/site";
 import { calendarDaysLeft, expiryDate } from "./views";
 import {
   WARNINGS,
@@ -43,7 +44,7 @@ function throwIfFailed(job: string, failed: number): void {
 
 async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise<boolean> {
   const days = calendarDaysLeft(event.expires_at, now);
-  const zip = await downloadLink(env, event.id);
+  const zip = await downloadLink(env, event);
   const expiryDay = formatEventDate(expiryDate(event), now);
   const expires = `Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDay}. After that the event and all its photos are deleted for good.`;
   const options =
@@ -71,8 +72,8 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
     const fresh = await photosSinceDigest(env, sub);
     const n = fresh.length;
     if (n === 0) return;
-    const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
-    const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
+    const link = `${originFor(sub)}/e/${sub.share_token}`;
+    const unsubscribe = `${originFor(sub)}/unsubscribe/${sub.token}`;
     const verb = n === 1 ? "was" : "were";
     const thumbUrls = sub.protected ? [] : fresh.slice(0, DIGEST_THUMBS).map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await sendEmail(env, "digest", {
@@ -99,8 +100,8 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
   const failed = await eachItem("recaps", await dueRecaps(env, now), async (sub) => {
     const starred = await starredPhotos(env, sub.event_id);
     if (starred.length === 0) return;
-    const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
-    const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
+    const link = `${originFor(sub)}/e/${sub.share_token}`;
+    const unsubscribe = `${originFor(sub)}/unsubscribe/${sub.token}`;
     const ownEvent = `${SHARE_ORIGIN}/`;
     const thumbUrls = sub.protected ? [] : starred.map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await sendEmail(env, "recap", {
@@ -126,7 +127,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
 
 export async function runHostSummaries(env: Env, now = Date.now()): Promise<void> {
   const failed = await eachItem("host summaries", await dueSummaries(env, now), async (event) => {
-    const zip = await downloadLink(env, event.id);
+    const zip = await downloadLink(env, event);
     const fromGuests = event.guests === 0 ? "" : ` from ${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
     const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
     const sent = await sendEmail(env, "host-summary", {
