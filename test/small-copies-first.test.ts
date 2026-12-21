@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { storeNewPhoto, type NewPhoto } from "../src/features/photo-files/queries";
 
 const ORIGIN = "https://example.com";
 const BUCKET_URL = "https://account.r2.example/bucket";
@@ -189,6 +190,19 @@ describe("a Worker upload of the small copies", () => {
     expect(await env.PHOTOS.head(originalKey(saved.id))).toBeNull();
     expect(await env.PHOTOS.head(`events/${eventId}/${saved.id}/thumb`)).not.toBeNull();
     expect(await env.PHOTOS.head(`events/${eventId}/${saved.id}/display`)).not.toBeNull();
+  });
+
+  it("points a photo that lost the race to add the same file at the winner, still awaiting its original", async () => {
+    const hash = await sha256(ORIGINAL);
+    const winner = await addThroughWorker(ann(), hash);
+    const loserId = crypto.randomUUID();
+    const loser: NewPhoto = { id: loserId, eventId, guestName: "Bob", guestId: BOB_ID, contentType: "image/png", originalBytes: ORIGINAL.length, albumId: null, pending: false, held: false, flag: Promise.resolve(null), contentHash: hash, width: null, height: null, takenAt: null, coordinates: null, awaitingOriginal: true };
+    const thumb = new File([THUMB], "thumb.jpg", { type: "image/jpeg" });
+
+    const copy = await storeNewPhoto(env, loser, { original: null, thumb, display: null });
+
+    expect(copy).toMatchObject({ id: winner.id, awaiting_original: 1 });
+    expect(await env.PHOTOS.head(`events/${eventId}/${loserId}/thumb`)).toBeNull();
   });
 
   it("asks for the whole photo with the flag off", async () => {
