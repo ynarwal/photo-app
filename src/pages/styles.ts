@@ -234,7 +234,7 @@ body.host.auth .appbar { position: static; display: block; width: 100%; max-widt
 body.host.auth .appbar h1 { margin: 0 0 var(--space-sm); font: 300 40px/1.04 var(--font-display); letter-spacing: normal; }
 @media (max-width: 599px) { body.host.auth .appbar h1 { font-size: 34px; } }
 body.host.auth > main > p { margin: 0; color: var(--muted); font: 400 17px/1.5 var(--font); letter-spacing: normal; text-wrap: pretty; }
-body.host.auth > main > p + p { margin-top: var(--space-lg); font: 400 15px/1.5 var(--font); }
+body.host.auth > main > :is(p, form) + p { margin-top: var(--space-lg); font: 400 15px/1.5 var(--font); }
 body.host.auth > main > form { margin: var(--space-xl) 0 0; }
 body.host.auth > main > form label { margin: 0; }
 body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }
