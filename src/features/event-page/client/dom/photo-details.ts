@@ -1,8 +1,7 @@
 import type { PhotoDetails } from "../_exif";
 import type { Prepared } from "../_prepare";
 
-// `album` is where the photo ended up: a photo already in another album stays there.
-export type Saved = { id: string; pending: boolean; saveName: string; album?: string };
+export type { Saved } from "../_direct-upload";
 export type Photo = { prepared: Prepared; album: string; details: PhotoDetails };
 
 export type SendWatch = {

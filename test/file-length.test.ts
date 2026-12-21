@@ -15,7 +15,7 @@ const MAX_LINE_LENGTH = 1500;
 const CEILINGS: Record<string, number> = {
   "../src/features/event-page/client/guest.ts": 781,
   "../src/features/event-page/client/viewer.ts": 635,
-  "../src/features/event-page/client/upload.ts": 382,
+  "../src/features/event-page/client/upload.ts": 381,
 };
 
 function lineCount(source: string): number {

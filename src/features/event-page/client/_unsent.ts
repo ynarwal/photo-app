@@ -4,7 +4,10 @@ import type { Prepared } from "./_prepare";
 
 export const UNSENT_VERSION = 1;
 
-export type UnsentEntry = { id: number | string; token: string; file: File; album: string; sharesLocation: boolean; prepared: Prepared | null };
+// `photoId` is set once the photo is in the event and only its original still has to go.
+export type UnsentEntry = { id: number | string; token: string; file: File; album: string; sharesLocation: boolean; prepared: Prepared | null; photoId: string | null };
+
+const PHOTO_ID_PATTERN = /^[0-9a-f-]{36}$/;
 
 type Fields = Record<string, unknown>;
 
@@ -27,11 +30,12 @@ function parsePrepared(value: unknown): Prepared | null {
 
 export function parseUnsent(stored: unknown): UnsentEntry | null {
   if (!isFields(stored)) return null;
-  const { id, token, file, album } = stored;
+  const { id, token, file, album, photoId } = stored;
   const hasId = typeof id === "number" || typeof id === "string";
   const isEntry = hasId && typeof token === "string" && file instanceof File;
   if (!isEntry) return null;
   const isCurrent = stored.v === UNSENT_VERSION;
+  const isPhotoId = typeof photoId === "string" && PHOTO_ID_PATTERN.test(photoId);
   return {
     id,
     token,
@@ -39,5 +43,6 @@ export function parseUnsent(stored: unknown): UnsentEntry | null {
     album: typeof album === "string" ? album : "",
     sharesLocation: stored.sharesLocation === true,
     prepared: isCurrent ? parsePrepared(stored.prepared) : null,
+    photoId: isPhotoId ? photoId : null,
   };
 }

@@ -132,3 +132,66 @@ it("calls onAllUploaded once when a batch finishes, not while uploading or after
   show({ total: 2, finished: 2, failed: 0, blocked: 0, waitingOnLimit: false });
   expect(buzzes).toBe(1);
 });
+
+function loadOriginalsDriver() {
+  const spoken: string[] = [];
+  const shown: string[] = [];
+  let buzzes = 0;
+  const element = (log: string[]) => ({
+    hidden: true as boolean | string,
+    text: "",
+    get textContent() { return this.text; },
+    set textContent(value: string) { this.text = value; log.push(value); },
+    replaceChildren() {},
+  });
+  const status = element(shown);
+  const show = createUploadStatus({
+    status,
+    announcer: element(spoken),
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener() {} }),
+    retryAll: () => {},
+    onAllUploaded: () => buzzes++,
+  });
+  return { spoken, shown, show, status, buzzes: () => buzzes };
+}
+
+it("counts down the full-size copies once the photos are in, announcing it once, and finishes after the last one", () => {
+  const { spoken, shown, show, buzzes } = loadOriginalsDriver();
+  const counts = { total: 2, finished: 2, failed: 0, blocked: 0, waitingOnLimit: false };
+  const target = globalThis as { onbeforeunload?: unknown };
+  show({ ...counts, originalsLeft: 2 });
+  expect(typeof target.onbeforeunload).toBe("function");
+  show({ ...counts, originalsLeft: 1 });
+  expect(buzzes()).toBe(0);
+  show({ ...counts, originalsLeft: 0 });
+  expect(shown).toEqual(["Sending full-size copies (2 left)", "Sending full-size copies (1 left)", "All 2 uploaded"]);
+  expect(spoken).toEqual(["Sending full-size copies (2 left)", "All 2 uploaded"]);
+  expect(buzzes()).toBe(1);
+  expect(target.onbeforeunload).toBeNull();
+});
+
+it("keeps counting photos while some are still uploading, whatever originals are left", () => {
+  const { shown, show } = loadOriginalsDriver();
+  show({ total: 3, finished: 1, failed: 0, blocked: 0, waitingOnLimit: false, originalsLeft: 1 });
+  expect(shown).toEqual(["Uploading 2 of 3"]);
+});
+
+it("shows the full-size copies after a reload, when no photo was picked, and hides quietly when they are done", () => {
+  const { spoken, shown, show, status, buzzes } = loadOriginalsDriver();
+  const counts = { total: 0, finished: 0, failed: 0, blocked: 0, waitingOnLimit: false };
+  show({ ...counts, originalsLeft: 3 });
+  expect(status.hidden).toBe(false);
+  show({ ...counts, originalsLeft: 0 });
+  expect(status.hidden).toBe(true);
+  expect(shown).toEqual(["Sending full-size copies (3 left)"]);
+  expect(spoken).toEqual(["Sending full-size copies (3 left)"]);
+  expect(buzzes()).toBe(0);
+});
+
+it("puts a slow connection and failed photos before the full-size copies", () => {
+  const { spoken, show } = loadOriginalsDriver();
+  const counts = { total: 2, finished: 1, failed: 0, blocked: 0, waitingOnLimit: false, originalsLeft: 1 };
+  show({ ...counts, finished: 2, slow: true });
+  show({ ...counts, failed: 1 });
+  expect(spoken).toEqual(["Slow connection. Your photos will keep trying.", "1 didn’t upload, tap to retry"]);
+});

@@ -114,9 +114,6 @@
   "src/features/event-page/client/dom/preparer.ts": {
     "as-cast": 1
   },
-  "src/features/event-page/client/dom/send-photo.ts": {
-    "as-cast": 2
-  },
   "src/features/event-page/client/dom/upload-tile.ts": {
     "html-write": 1
   },

@@ -1,7 +1,7 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { mapFewAtATime } from "../_few-at-a-time";
-import { fetchOriginal } from "./fetch-original";
+import { fetchOriginal, stillArriving } from "./fetch-original";
 import { showToast } from "../../../../client/dom/toast";
 
 type SelectModeHost = {
@@ -13,6 +13,8 @@ type SelectModeHost = {
   loadRest(): Promise<void>;
   photosDeleted(removed: HTMLElement[], count: number): void;
 };
+
+class StillArriving extends Error {}
 
 function targetOf(e: Event): Element {
   return e.target as Element;
@@ -141,6 +143,8 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     try {
       const files = await mapFewAtATime(ids, SHARE_FETCHES_AT_ONCE, async (id) => {
         const response = await fetchOriginal(`/e/${TOKEN}/photos/${id}/original`);
+        const arriving = await stillArriving(response);
+        if (arriving !== null) throw new StillArriving(arriving);
         if (!response.ok) throw new Error("fetch failed");
         const blob = await response.blob();
         readyFiles++;
@@ -151,7 +155,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
       await navigator.share({ files });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
-      showToast("Couldn’t share the photos. Try again.");
+      showToast(error instanceof StillArriving ? error.message : "Couldn’t share the photos. Try again.");
     } finally {
       shareButton.textContent = "Share";
       shareButton.disabled = false;
