@@ -37,6 +37,12 @@ describe("a visitor's own name on the table tent", () => {
     expect(tentNews("Anna’s 40th")).toBe("The table tent says “Anna’s 40th”.");
   });
 
+  it("scales the typed link with the tent on wide screens, as the printed tent does", () => {
+    const wide = LANDING_CSS.slice(LANDING_CSS.indexOf(".landing .tent-qr { width: 26cqw; }"));
+    expect(wide).toContain(".landing .tent .tent-url { font-size: max(11px, 1.8cqw); }");
+    expect(wide).toContain(".landing .tent .tent-url span { font-size: max(11px, 1.5cqw); }");
+  });
+
   it("takes names up to the new event form's limit, and shows no field until it works", () => {
     const page = landingPage(false);
     expect(page).toMatch(new RegExp(`<label class="tent-field" hidden>Your event’s name <input type="text" maxlength="${EVENT_NAME_MAX}"`));
