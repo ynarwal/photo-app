@@ -8,7 +8,8 @@ import { parseAgentRequest, repliesSinceHost } from "./conversation";
 import { eventTools } from "./event-tools";
 import { isAgentOn } from "./flag";
 import { askModel } from "./model";
-import { NEW_EVENT_TOOLS } from "./new-event-tools";
+import { findMemberSites } from "../host-home";
+import { newEventTools } from "./new-event-tools";
 import { eventPrompt, newEventPrompt } from "./prompt";
 import { CONVERSATION_MAX, type AgentReply, type AgentRequest, type AssistantTurn } from "./protocol";
 import { claimAgentCall } from "./queries";
@@ -31,7 +32,8 @@ async function helpWithNewEvent(request: Request, env: Env): Promise<Response> {
   if (!email) return badRequest("Please sign in again.", 401);
   const asked = await readRequest(request);
   if (asked instanceof Response) return asked;
-  return reply(env, email, asked, newEventPrompt(asked.today), NEW_EVENT_TOOLS);
+  const sites = await findMemberSites(env, email);
+  return reply(env, email, asked, newEventPrompt(asked.today, sites), newEventTools(sites));
 }
 
 async function helpWithEvent(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
