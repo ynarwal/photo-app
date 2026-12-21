@@ -5,7 +5,8 @@ import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
-import { Layout, guestHead } from "../../core/layout";
+import { Layout, guestHead, guestTitle } from "../../core/layout";
+import type { SiteTheme } from "../../core/theme";
 import { Toast } from "../../core/toast";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from "../../core/event";
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
@@ -54,9 +55,9 @@ function HostQrSheet({ link }: { link: string }) {
 }
 
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
-export function EventShell({ event, css, children }: { event: EventRow; css: PartsCss; children?: Child }) {
+export function EventShell({ event, siteTheme, css, children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; children?: Child }) {
   return (
-    <Layout title={event.name} bodyClass="event" css={css.afterStylesheet} head={<>{raw(guestHead(event))}{raw(PAGE_TRANSITION)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
+    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme))}{raw(PAGE_TRANSITION)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
       {children}
     </Layout>
   );
@@ -64,7 +65,7 @@ export function EventShell({ event, css, children }: { event: EventRow; css: Par
 
 export function EventDocument({ p, css }: { p: PageProps; css: PartsCss }) {
   return (
-    <EventShell event={p.event} css={css}>
+    <EventShell event={p.event} siteTheme={null} css={css}>
       <EventBody p={p} />
     </EventShell>
   );

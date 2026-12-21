@@ -1,6 +1,8 @@
 import type { Child } from "hono/jsx";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, ICON_LINKS, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
+import { themeCssFile, themeFileUrl, type SiteTheme } from "./theme";
+import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
 
@@ -49,12 +51,18 @@ export function themeColor(wrapper: Wrapper): string | null {
 
 export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
 
-// Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles.
-export function guestHead(event: EventRow): SafeHtml {
-  const wrapper = parseWrapper(event.wrapper);
+// Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles,
+// or the company's theme in their place. A company event never shows its own band colour.
+export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null): SafeHtml {
+  const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
   const preview = previewTags(event.name, `Add your photos to ${event.name}`);
   const install = installHead(`/e/${event.share_token}/manifest.webmanifest`, themeColor(wrapper));
-  return safeHtml`${NOINDEX_TAG}${install}${preview}${ALBERT_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
+  const look = siteTheme ? safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(siteTheme.theme)))}">` : wrapperStyle(wrapper);
+  return safeHtml`${NOINDEX_TAG}${install}${preview}${ALBERT_FONT_PRELOAD}${look}`;
+}
+
+export function guestTitle(event: EventRow, siteTheme: SiteTheme | null): string {
+  return siteTheme ? `${event.name} · ${siteTheme.theme.appName}` : event.name;
 }
 
 type LayoutProps = { title: string; head?: Child; css?: string; bodyClass: string; children?: Child };

@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature";
+import type { AppEnv, EventPageParts, EventPageSpots, EventPageViewer } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
-import { guestHead, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
+import { guestHead, guestTitle, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
@@ -13,7 +13,7 @@ import { directStorage, sendsSmallCopiesFirst } from "../photo-files";
 import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";
 import { EventBody, EventShell } from "./views";
-import { Chips } from "./header";
+import { Chips, CompanyLogo } from "./header";
 import { Tile } from "./tile";
 import { PAGE_SIZE, PAGE_SIZE_MAX, nextCursor, parseCursor, parseLimit, parseSort, parseTab, partsCss, type Cursor, type GridView, type PageProps, type Viewer } from "./page";
 import { loadArrivedPhotos, loadGridPage, loadJoinDetails, loadPage, recordUploadFailure } from "./queries";
@@ -44,7 +44,7 @@ export async function guestEvent(request: Request, env: Env, token: string, isNa
 async function namePrompt(request: Request, env: Env, event: OpenEvent, value = "", error = "", status = 200): Promise<Response> {
   const details = await loadJoinDetails(env, event, guestId(request, event.share_token) ?? "");
   const form = await componentHtml(<NameForm event={event} value={value} error={error} button="Join" autofocus showPrivacy />);
-  return joinScreen({ title: event.name, head: guestHead(event) }, "Your name shows next to the photos you add.", form, details, status);
+  return joinScreen({ title: guestTitle(event, event.site_theme), head: guestHead(event, event.site_theme) }, "Your name shows next to the photos you add.", form, details, status);
 }
 
 // The chips and one page of tiles for a view, for the page to swap in or append to without a reload.
@@ -84,7 +84,14 @@ type PageRequest = { event: OpenEvent; parts: EventPageParts[]; isHost: boolean;
 function eventPage(env: Env, request: PageRequest): Promise<Response> {
   const { event, parts } = request;
   const css = partsCss(parts);
-  return streamPage((children) => <EventShell event={event} css={css}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
+  return streamPage((children) => <EventShell event={event} siteTheme={event.site_theme} css={css}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
+}
+
+// A company event shows its company's logo, never the host's.
+function bandLogos(event: OpenEvent, spots: EventPageSpots[]): Child[] {
+  if (event.site_id === null) return spots.flatMap((spot) => spot.logo ?? []);
+  const logo = event.site_theme?.theme.logo;
+  return logo ? [<CompanyLogo shareToken={event.share_token} logo={logo} />] : [];
 }
 
 async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
@@ -121,7 +128,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     hasHiddenPhotos: !revealed && data.othersCount > 0,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
-    logos: spots.flatMap((spot) => spot.logo ?? []),
+    logos: bandLogos(event, spots),
     tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: [...parts.map((part) => part.noticeBeforeStrips?.(env, event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],

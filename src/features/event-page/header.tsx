@@ -3,6 +3,7 @@ import { BACK_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "../../icons";
 import { SORT_LABELS, type PageProps, type Sort } from "./page";
 import { trusted, photoCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
+import { themeFileUrl } from "../../core/theme";
 import { daysLeft } from "../expiry";
 
 function counterDigits(n: number): string {
@@ -35,6 +36,11 @@ export function AdminBar({ event }: { event: EventRow }) {
 }
 
 const LONG_NAME_LENGTH = 60;
+
+// Styled as the host's logo in the band, by the logo feature's BAND_LOGO_CSS.
+export function CompanyLogo({ shareToken, logo }: { shareToken: string; logo: string }) {
+  return <img class="band-logo" src={themeFileUrl(shareToken, logo)} alt="" />;
+}
 
 type BandProps = { event: EventRow; coverId: string | null; logos: Child[]; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean };
 
