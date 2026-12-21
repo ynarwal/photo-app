@@ -2,14 +2,14 @@ import type { Feature } from "../../core/feature";
 import { emailHostAtLimits } from "./limits";
 import { routes } from "./routes";
 import { unusedCredits, unusedCreditsStatement } from "./queries";
-import { checkoutReturn, planLine, upgradeOffers } from "./tiers";
+import { checkoutReturn, currencyFor, planLine, upgradeOffers } from "./tiers";
 import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./views";
 
 export { countGuest, findPackCredits, findUnusedGifts } from "./queries";
 export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
 export type { UnusedGift } from "./tiers";
 export { countUploader, emailHostAtLimits } from "./limits";
-export { FREE_LIMIT, GUEST_LIMITS, PACK_OFFER, PRICE_LIST, upgradeOffers } from "./tiers";
+export { currencyFor, FREE_LIMIT, GUEST_LIMITS, packOffer, priceList, upgradeOffers, type Currency } from "./tiers";
 export { UPGRADE_CSS } from "./views";
 
 export const plans: Feature = {
@@ -19,9 +19,9 @@ export const plans: Feature = {
   hostEventPage: {
     css: UPGRADE_CSS,
     guestCountInHeader: (event, counted, plainCount) => planLine(event.plan, counted, plainCount),
-    cardAfterHeader: (event, url) => UpgradeCard({ event, checkout: checkoutReturn(event.plan, url.searchParams) }),
+    cardAfterHeader: (event, url, country) => UpgradeCard({ event, currency: currencyFor(country), checkout: checkoutReturn(event.plan, url.searchParams) }),
     // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
-    sheet: (event, url, spots = []) => UpgradeSheet({ event, openOnLoad: url.pathname.endsWith("/upgrade"), top: spots.map((spot) => spot.topOfUpgradeSheet) }),
+    sheet: (event, url, country, spots = []) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), top: spots.map((spot) => spot.topOfUpgradeSheet) }),
     load: (env, event) => {
       if (!upgradeOffers(event.plan).length) return null;
       return {

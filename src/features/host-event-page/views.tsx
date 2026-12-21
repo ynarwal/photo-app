@@ -28,6 +28,7 @@ type HostEventProps = {
   lastPhotoAt: number | null;
   downloadSent: boolean;
   url: URL;
+  country: string | undefined;
   parts: HostEventPageParts[];
   spots: HostEventPageSpots[];
   assistants: Child[];
@@ -212,7 +213,7 @@ function SectionNav() {
   );
 }
 
-export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSent, url, parts, spots, assistants }: HostEventProps) {
+export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSent, url, country, parts, spots, assistants }: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
@@ -223,7 +224,7 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
           {assistants}
           {spots.map((spot) => spot.cardBeforeHeader)}
           <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
-          {parts.map((part) => part.cardAfterHeader?.(event, url))}
+          {parts.map((part) => part.cardAfterHeader?.(event, url, country))}
           <Checklist event={event} hasPhotos={hasPhotos} />
           <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
           {spots.map((spot) => spot.cardAfterShare)}
@@ -246,7 +247,7 @@ export function HostEventPage({ event, stats, hasPhotos, lastPhotoAt, downloadSe
       <QrSheet event={event} />
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {spots.map((spot) => spot.sheetAtEnd)}
-      {parts.map((part) => part.sheet?.(event, url, spots))}
+      {parts.map((part) => part.sheet?.(event, url, country, spots))}
       <script type="module" src={clientScriptUrl("host")} />
     </Layout>
   );

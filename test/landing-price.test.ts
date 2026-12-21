@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { parseTiers, priceView } from "../src/features/demo/client/_price-demo";
-import { FREE_LIMIT, PRICE_LIST } from "../src/features/plans/tiers";
+import { FREE_LIMIT, priceList } from "../src/features/plans/tiers";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_DEMO_CSS } from "../src/pages/landing-demo-styles";
 import { guestStops } from "../src/pages/landing-price";
 
+const PRICE_LIST = priceList("usd");
 const LIMITS = PRICE_LIST.map((tier) => tier.guests);
 const TIERS = parseTiers(PRICE_LIST.map((tier) => ({ guests: tier.guests, price: tier.label, terms: "" })));
 

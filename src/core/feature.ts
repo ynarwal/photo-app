@@ -8,14 +8,14 @@ import type { ZipEntry } from "./zip";
 export type HostEventPageParts = {
   css?: string;
   guestCountInHeader?: (event: OwnedEvent, counted: number, plainCount: string) => string;
-  cardAfterHeader?: (event: OwnedEvent, url: URL) => Child;
+  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageSetting?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Child;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
   settingBeforeJustMe?: (event: OwnedEvent) => Child;
   sheetBeforeJustMe?: (event: OwnedEvent) => Child;
-  sheet?: (event: OwnedEvent, url: URL, spots?: HostEventPageSpots[]) => Child;
+  sheet?: (event: OwnedEvent, url: URL, country: string | undefined, spots?: HostEventPageSpots[]) => Child;
   load?: (env: Env, event: OwnedEvent) => { statement: D1PreparedStatement; render: (result: D1Result) => HostEventPageSpots } | null;
 };
 
