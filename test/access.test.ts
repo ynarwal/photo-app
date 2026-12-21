@@ -161,6 +161,8 @@ const COVERED_ROUTES = [
   "GET /site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
   // A company's link preview image, which chat apps fetch without the event's password or invite. It holds no event's data.
   "GET /site-previews/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
+  // A company's fonts, which the inline theme on its password and invite screens loads too. They hold no event's data.
+  "GET /site-fonts/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
   // The live logo alone on a company's address, which emails load without the event's cookies.
   "GET /theme/:file{[a-z0-9_.-]+}",
   "GET /host/events/:id{[0-9]+}/upgrade",

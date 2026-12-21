@@ -15,7 +15,7 @@ dialog.sheet .invited button { width: auto; min-height: 44px; margin: 0; font-si
 // On a company event the page wears its theme and names its app where ours would be.
 export function emailPage(title: string, lead: string, siteTheme: SiteTheme | null = null): Response {
   const theme = siteTheme?.theme ?? null;
-  const look = theme ? themeStyle(theme) : "";
+  const look = siteTheme ? themeStyle(siteTheme) : "";
   const name = theme ? `<span class="wordmark">${escapeHtml(theme.appName)}</span>` : wordmark();
   return html(`<!DOCTYPE html>
 <html lang="en">

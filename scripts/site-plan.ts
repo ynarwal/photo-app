@@ -3,7 +3,7 @@ import { parseTheme, type Theme } from "../src/core/theme.ts";
 
 export type FolderFile = { readonly bytes: Uint8Array; readonly sha256: string };
 
-// A file from the folder to upload: the logo, the app icon or the link preview image.
+// A file from the folder to upload: the logo, the app icon, the link preview image or a font.
 export type SiteImage = { readonly source: string; readonly file: string; readonly contentType: string };
 
 export type SiteFolder = {
@@ -15,6 +15,8 @@ export type SiteFolder = {
   readonly logo: SiteImage | null;
   readonly icon: SiteImage | null;
   readonly preview: SiteImage | null;
+  readonly headingFont: SiteImage | null;
+  readonly bodyFont: SiteImage | null;
 };
 
 export type HostnameRow = { readonly hostname: string; readonly isPrimary: boolean };
@@ -65,6 +67,8 @@ const ICON_MAX_BYTES = 1024 * 1024;
 const PREVIEW_WIDTH = 1200;
 const PREVIEW_HEIGHT = 630;
 const PREVIEW_MAX_BYTES = 300 * 1024;
+const FONT_MAX_BYTES = 2 * 1024 * 1024;
+const WOFF2_SIGNATURE = [0x77, 0x4f, 0x46, 0x32];
 const PREVIEW_TYPES: Record<string, { contentType: string; size: (bytes: Uint8Array) => { width: number; height: number } | null }> = {
   png: { contentType: "image/png", size: (bytes) => pngSize(bytes) },
   jpg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
@@ -154,7 +158,7 @@ function parseMembers(value: unknown, errors: string[]): string[] | null {
   return members.length === value.length ? members : null;
 }
 
-function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon" | "preview"> | null {
+function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   if (!fields) {
@@ -249,25 +253,47 @@ function parsePreview(files: ReadonlyMap<string, FolderFile>, source: string, er
   return { source, file: `preview-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
 }
 
-// The theme as saved names each image by the file it is uploaded as, not the one in the folder.
-function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | "logo" | "icon" | "preview"> | null {
+// A font is named by its contents like the logo. Only woff2, which every browser the app supports reads.
+function parseFont(files: ReadonlyMap<string, FolderFile>, field: "headingFont" | "bodyFont", source: string, errors: string[]): SiteImage | null {
+  const file = files.get(source);
+  if (!file) {
+    errors.push(`theme.json: ${field}: ${source} is not in the folder.`);
+    return null;
+  }
+  if (!source.toLowerCase().endsWith(".woff2")) {
+    errors.push(`theme.json: ${field}: ${source} must end in .woff2.`);
+    return null;
+  }
+  if (!startsWith(file.bytes, 0, WOFF2_SIGNATURE)) errors.push(`theme.json: ${field}: ${source} is not a woff2 font.`);
+  if (file.bytes.length > FONT_MAX_BYTES) errors.push(`theme.json: ${field}: ${source} must be under ${FONT_MAX_BYTES / 1024 / 1024} MB.`);
+  return { source, file: `font-${file.sha256.slice(0, 8)}.woff2`, contentType: "font/woff2" };
+}
+
+// The theme as saved names each file by the name it is uploaded as, not the one in the folder.
+function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | "logo" | "icon" | "preview" | "headingFont" | "bodyFont"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   const logoSource = fields?.get("logo");
   const iconSource = fields?.get("icon");
   const previewSource = fields?.get("preview");
+  const headingSource = fields?.get("headingFont");
+  const bodySource = fields?.get("bodyFont");
   const logo = typeof logoSource === "string" ? parseLogo(files, logoSource, errors) : null;
   const icon = typeof iconSource === "string" ? parseIcon(files, iconSource, errors) : null;
   const preview = typeof previewSource === "string" ? parsePreview(files, previewSource, errors) : null;
+  const headingFont = typeof headingSource === "string" ? parseFont(files, "headingFont", headingSource, errors) : null;
+  const bodyFont = typeof bodySource === "string" ? parseFont(files, "bodyFont", bodySource, errors) : null;
   if (fields && typeof logoSource === "string") fields.set("logo", logo?.file ?? null);
   if (fields && typeof iconSource === "string") fields.set("icon", icon?.file ?? null);
   if (fields && typeof previewSource === "string") fields.set("preview", preview?.file ?? null);
+  if (fields && typeof headingSource === "string") fields.set("headingFont", headingFont?.file ?? null);
+  if (fields && typeof bodySource === "string") fields.set("bodyFont", bodyFont?.file ?? null);
   const parsed = parseTheme(fields ? Object.fromEntries(fields) : value);
   if (!parsed.ok) {
     errors.push(...parsed.errors.map((error) => `theme.json: ${error}`));
     return null;
   }
-  return { theme: parsed.theme, logo, icon, preview };
+  return { theme: parsed.theme, logo, icon, preview, headingFont, bodyFont };
 }
 
 // Every problem with the folder's site.json, theme.json and images, or the company they describe.
@@ -416,9 +442,15 @@ export function planSite(folder: SiteFolder, current: CurrentSite, now: number):
   const logoChange = logo ? `logo ${logo.source} saved as ${logo.key}` : "no logo";
   const iconChange = icon ? `, icon ${icon.source} saved as ${icon.key}` : "";
   const previewChange = preview ? `, preview ${preview.source} saved as ${preview.key}` : "";
-  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}${previewChange}`);
+  const headingFont = folder.headingFont ? upload(folder.headingFont) : null;
+  const bodyFont = folder.bodyFont ? upload(folder.bodyFont) : null;
+  const headingChange = headingFont ? `, heading font ${headingFont.source} saved as ${headingFont.key}` : "";
+  const bodyChange = bodyFont ? `, body font ${bodyFont.source} saved as ${bodyFont.key}` : "";
+  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}${previewChange}${headingChange}${bodyChange}`);
   statements.push(`INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${id}, ${version}, ${sqlText(JSON.stringify(folder.theme))}, ${now});`);
   const confirmName = isNew ? folder.name : current.name;
-  const uploads = [logo, icon, preview].filter((image) => image !== null);
+  // One font file can serve as both, and goes up once.
+  const files = [logo, icon, preview, headingFont, bodyFont].filter((file) => file !== null);
+  const uploads = files.filter((file, index) => files.findIndex((other) => other.key === file.key) === index);
   return { siteId: id, confirmName, changes, statements, uploads };
 }

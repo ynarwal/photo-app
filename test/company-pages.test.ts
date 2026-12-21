@@ -1,7 +1,8 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { themeCss, type Theme } from "../src/core/theme";
+import type { Theme } from "../src/core/theme";
+import { themeCss } from "../src/core/theme-css";
 
 const MAIN = "https://example.com";
 const ACME = "https://photos.acme.test";
@@ -22,6 +23,7 @@ const PERSONAL = "e8".repeat(16);
 const GLOBEX_PAID = "e9".repeat(16);
 const ICON_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
 const PREVIEW_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 9, 9, 9]);
+const FONT_BYTES = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 5, 5, 5]);
 const OUR_ICON_LINKS = '<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">';
 
 const THEME = {
@@ -35,6 +37,8 @@ const THEME = {
   logo: "acme-logo.png",
   icon: "acme-icon.png",
   preview: "acme-preview.jpg",
+  headingFont: "acme-heading.woff2",
+  bodyFont: "acme-body.woff2",
   privacyUrl: "https://acme.test/privacy",
 } satisfies Theme;
 
@@ -67,7 +71,7 @@ function post(url: string, form: Record<string, string>) {
 }
 
 const head = (html: string) => html.slice(0, html.indexOf("</head>"));
-const themeStyle = `<style>${themeCss(THEME)}</style>`;
+const themeStyle = () => `<style>${themeCss(THEME, acmeId)}</style>`;
 
 function expectNoSignOfUs(page: string) {
   for (const name of OUR_NAMES) expect(page).not.toContain(name);
@@ -79,10 +83,12 @@ let globexId = 0;
 beforeAll(async () => {
   const acme = await makeSite("Acme", ACME, THEME);
   acmeId = acme;
-  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, preview: null, privacyUrl: null });
+  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, preview: null, headingFont: null, bodyFont: null, privacyUrl: null });
   await env.PHOTOS.put(`sites/${acme}/acme-icon.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
   await env.PHOTOS.put(`sites/${acme}/acme-preview.jpg`, PREVIEW_BYTES, { httpMetadata: { contentType: "image/jpeg" } });
   await env.PHOTOS.put(`sites/${acme}/acme-logo.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
+  await env.PHOTOS.put(`sites/${acme}/acme-heading.woff2`, FONT_BYTES, { httpMetadata: { contentType: "font/woff2" } });
+  await env.PHOTOS.put(`sites/${acme}/acme-body.woff2`, FONT_BYTES, { httpMetadata: { contentType: "font/woff2" } });
   await makeEvent(PERSONAL, { plan: "guests_50", siteId: null });
   await makeEvent(PAID, { plan: "guests_50", siteId: acme });
   await makeEvent(LOCKED, { plan: "guests_50", siteId: acme, password: true });
@@ -136,7 +142,7 @@ describe("every page a guest of a paid company event sees", () => {
     expect(response.status).toBe(401);
     const page = head(await response.text());
     expect(page).toContain("<title>Launch party · Acme Photos</title>");
-    expect(page).toContain(themeStyle);
+    expect(page).toContain(themeStyle());
     expect(page).not.toContain(`/e/${LOCKED}/theme/`);
     expect(page).not.toContain(ROSE_FILL);
   });
@@ -144,10 +150,10 @@ describe("every page a guest of a paid company event sees", () => {
   it("names the app, never the event, on the invite-only screen and after asking for a link", async () => {
     const screen = await (await get(`${ACME}/e/${INVITE_ONLY}`)).text();
     expect(head(screen)).toContain("<title>Acme Photos</title>");
-    expect(head(screen)).toContain(themeStyle);
+    expect(head(screen)).toContain(themeStyle());
     expect(screen).not.toContain("Launch party");
     const sent = await (await post(`${ACME}/e/${INVITE_ONLY}/invite-link`, { email: "ann@example.com" })).text();
-    expect(head(sent)).toContain(themeStyle);
+    expect(head(sent)).toContain(themeStyle());
     expect(sent).toContain('<span class="wordmark">Acme Photos</span>');
   });
 
@@ -178,7 +184,7 @@ describe("every page a guest of a paid company event sees", () => {
       expect(response.headers.get("content-security-policy")).toContain("default-src 'self'");
       const page = await response.text();
       expect(page).toContain("Link not working");
-      expect(page).toContain(themeStyle);
+      expect(page).toContain(themeStyle());
       expect(page).toContain('<span class="wordmark">Acme Photos</span>');
       expect(page).not.toContain('href="/"');
     }
@@ -187,7 +193,7 @@ describe("every page a guest of a paid company event sees", () => {
   it("keeps an offline page in the company's theme, saved by its service worker under its own cache name", async () => {
     const offline = await (await get(`${ACME}/offline`)).text();
     expect(offline).toContain("You’re offline");
-    expect(offline).toContain(themeStyle);
+    expect(offline).toContain(themeStyle());
     const cacheName = (script: string) => script.slice(0, script.indexOf(";"));
     const [companyWorker, mainWorker] = await Promise.all([get(`${ACME}/sw.js`), get(`${MAIN}/sw.js`)]);
     expect(cacheName(await companyWorker.text())).not.toBe(cacheName(await mainWorker.text()));
@@ -200,7 +206,7 @@ describe("privacy and terms on a company's address", () => {
       const response = await get(`${ACME}${path}`);
       expect(response.status).toBe(200);
       const page = await response.text();
-      expect(head(page)).toContain(themeStyle);
+      expect(head(page)).toContain(themeStyle());
       expect(head(page)).toMatch(/<title>(Privacy|Terms) – Acme Photos<\/title>/);
       expect(page).toContain(`everyone.camera stores the photos on this site on behalf of Acme. To reach us, email <a href="mailto:${EMAIL_FROM}">${EMAIL_FROM}</a>.`);
       expect(page).toContain('You can also read <a href="https://acme.test/privacy">Acme’s own privacy policy</a>.');
@@ -309,6 +315,33 @@ describe("the company's app icon", () => {
     expect((await get(`${ACME}/site-icons/${acmeId}/acme-logo.png`)).status).toBe(404);
     expect((await get(`${ACME}/site-icons/${acmeId}/other-icon.png`)).status).toBe(404);
     expect((await get(`${MAIN}/site-icons/${globexId}/acme-icon.png`)).status).toBe(404);
+  });
+});
+
+describe("the company's fonts", () => {
+  const headingFont = () => `/site-fonts/${acmeId}/acme-heading.woff2`;
+
+  it("are declared in the theme on its guest pages, including the screens before a guest gets in", async () => {
+    const locked = await (await get(`${ACME}/e/${LOCKED}`)).text();
+    expect(head(locked)).toContain(`src: url("${headingFont()}") format("woff2")`);
+    expect(head(locked)).toContain(`src: url("/site-fonts/${acmeId}/acme-body.woff2") format("woff2")`);
+  });
+
+  it("are served on the company's address and ours, for a year, and never on another company's", async () => {
+    for (const origin of [ACME, MAIN]) {
+      const response = await get(`${origin}${headingFont()}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("font/woff2");
+      expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(FONT_BYTES);
+    }
+    expect((await get(`${GLOBEX}${headingFont()}`)).status).toBe(404);
+  });
+
+  it("serves only the live theme's fonts, not its other files", async () => {
+    expect((await get(`${ACME}/site-fonts/${acmeId}/acme-icon.png`)).status).toBe(404);
+    expect((await get(`${ACME}/site-fonts/${acmeId}/other.woff2`)).status).toBe(404);
+    expect((await get(`${ACME}/site-icons/${acmeId}/acme-heading.woff2`)).status).toBe(404);
   });
 });
 

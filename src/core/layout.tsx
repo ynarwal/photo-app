@@ -2,7 +2,8 @@ import type { Child } from "hono/jsx";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import type { CompanySite } from "./queries";
-import { themeBarColours, themeCss, themeCssFile, themeFileUrl, themeIconUrl, type SiteTheme, type Theme } from "./theme";
+import { themeFileUrl, themeIconUrl, type SiteTheme } from "./theme";
+import { themeBarColours, themeCss, themeCssFile } from "./theme-css";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
@@ -57,13 +58,14 @@ export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofoll
 // a guest sees before getting in carry it inline instead; it holds only colours and corners.
 export type ThemeDelivery = "linked" | "inline";
 
-export function themeStyle(theme: Theme): SafeHtml {
-  return safeHtml`<style>${styleText(themeCss(theme))}</style>`;
+export function themeStyle({ siteId, theme }: SiteTheme): SafeHtml {
+  return safeHtml`<style>${styleText(themeCss(theme, siteId))}</style>`;
 }
 
-function themeLook(event: EventRow, theme: Theme, delivery: ThemeDelivery): SafeHtml {
-  if (delivery === "inline") return themeStyle(theme);
-  return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme)))}">`;
+function themeLook(event: EventRow, siteTheme: SiteTheme, delivery: ThemeDelivery): SafeHtml {
+  if (delivery === "inline") return themeStyle(siteTheme);
+  const { siteId, theme } = siteTheme;
+  return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme, siteId)))}">`;
 }
 
 // Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles,
@@ -74,7 +76,7 @@ export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, d
   if (siteTheme) {
     const { theme } = siteTheme;
     const preview = previewTags(event.name, description, companyPreview(event, siteTheme));
-    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, theme, delivery)}`;
+    return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, siteTheme, delivery)}`;
   }
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
   const install = installHead(manifest, themeColor(wrapper));
@@ -183,7 +185,7 @@ export function renderAuthPage(title: string, heading: string, lead: string, con
   const theme = company?.theme;
   const appName = company ? (theme?.appName ?? company.name) : "Photos";
   return renderPage(
-    <Layout title={title} head={theme ? raw(themeStyle(theme)) : undefined} bodyClass="auth">
+    <Layout title={title} head={company && theme ? raw(themeStyle({ siteId: company.id, theme })) : undefined} bodyClass="auth">
       <p class="wordmark">{appName}</p>
       <h1>{heading}</h1>
       <p>{lead}</p>

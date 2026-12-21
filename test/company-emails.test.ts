@@ -35,6 +35,8 @@ const THEME = {
   privacyUrl: null,
   icon: null,
   preview: null,
+  headingFont: null,
+  bodyFont: null,
 } satisfies Theme;
 
 type Mail = { from: string; to: string; subject: string; text: string; html: string };

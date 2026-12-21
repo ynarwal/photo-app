@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio, mixColours, parseTheme, parseThemeJson, themeCss, themeCssFile, themeIconUrl, type Theme } from "../src/core/theme";
+import { contrastRatio, mixColours, parseTheme, parseThemeJson, themeIconUrl, type Theme } from "../src/core/theme";
+import { themeCss, themeCssFile } from "../src/core/theme-css";
 
 const LIGHT = { background: "#FFFFFF", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" };
 const DARK = { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" };
@@ -32,6 +33,8 @@ describe("parseTheme", () => {
       logo: "acme-logo.png",
       icon: null,
       preview: null,
+      headingFont: null,
+      bodyFont: null,
       privacyUrl: null,
     });
   });
@@ -79,12 +82,22 @@ describe("parseTheme", () => {
 
   it("refuses anything but an object", () => {
     for (const value of [null, "theme", 3, [VALID]]) {
-      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, preview, privacyUrl."]);
+      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl."]);
     }
   });
 
-  it("refuses fields a theme doesn't have yet, such as fonts", () => {
-    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo, icon, preview, privacyUrl."]);
+  it("refuses fields a theme doesn't have yet, such as custom wording", () => {
+    expect(errorsOf({ ...VALID, words: { guests: "fans" } })).toEqual(["words: not part of a theme. Use appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl."]);
+  });
+
+  it("takes heading and body fonts as woff2 file names only, and none keeps ours", () => {
+    const theme = themeOf({ ...VALID, headingFont: "font-ab12cd34.woff2", bodyFont: "font-ef56ab78.woff2" });
+    expect([theme.headingFont, theme.bodyFont]).toEqual(["font-ab12cd34.woff2", "font-ef56ab78.woff2"]);
+    expect(themeOf({ ...VALID, headingFont: null }).headingFont).toBeNull();
+    const refused = 'headingFont: give a file name like "headingFont.woff2": lower-case letters, digits, - and _, ending in .woff2.';
+    for (const headingFont of ["font.ttf", "font.woff", "Font.woff2", "../font.woff2", "", 3]) {
+      expect(errorsOf({ ...VALID, headingFont })).toEqual([refused]);
+    }
   });
 
   it("refuses a missing, empty, too long or control-character app name", () => {
@@ -176,9 +189,10 @@ describe("contrastRatio", () => {
 
 describe("themeCss", () => {
   const theme = themeOf(VALID);
+  const SITE = 7;
 
   it("sets the dark colours by default, the light ones for a light device and the dark ones on the viewer", () => {
-    const css = themeCss(theme);
+    const css = themeCss(theme, SITE);
     expect(css).toContain("html:root { color-scheme: dark; --bg: #101820; --fg: #f2f2f2; --muted: #b8b8b8;");
     expect(css).toContain("@media (prefers-color-scheme: light) { html:root { color-scheme: light; --bg: #ffffff; --fg: #1b1b1b;");
     expect(css).toContain("html #viewer { --bg: #101820;");
@@ -187,19 +201,28 @@ describe("themeCss", () => {
   });
 
   it("rounds corners as the theme asks", () => {
-    expect(themeCss(theme)).toContain("--radius-button: 999px; --radius-control: 16px; --radius-sheet: 28px;");
-    expect(themeCss({ ...theme, corners: "square" })).toContain("--radius-button: 0; --radius-control: 0; --radius-sheet: 0;");
-    expect(themeCss({ ...theme, corners: "soft" })).toContain("--radius-button: 3px; --radius-control: 8px; --radius-sheet: 20px;");
+    expect(themeCss(theme, SITE)).toContain("--radius-button: 999px; --radius-control: 16px; --radius-sheet: 28px;");
+    expect(themeCss({ ...theme, corners: "square" }, SITE)).toContain("--radius-button: 0; --radius-control: 0; --radius-sheet: 0;");
+    expect(themeCss({ ...theme, corners: "soft" }, SITE)).toContain("--radius-button: 3px; --radius-control: 8px; --radius-sheet: 20px;");
   });
 
   it("fills the header with the brand colour only when the theme asks, keeping the bottom bar's text colours", () => {
-    expect(themeCss(theme)).toContain("html body.event #top::after { background: var(--theme-brand);");
-    expect(themeCss(theme)).toContain("html body.event #top .actions { --fg: var(--theme-text);");
-    expect(themeCss({ ...theme, header: "rule" })).not.toContain("#top");
+    expect(themeCss(theme, SITE)).toContain("html body.event #top::after { background: var(--theme-brand);");
+    expect(themeCss(theme, SITE)).toContain("html body.event #top .actions { --fg: var(--theme-text);");
+    expect(themeCss({ ...theme, header: "rule" }, SITE)).not.toContain("#top");
+  });
+
+  it("declares the company's fonts under its site's path and puts them in the app's font variables", () => {
+    const css = themeCss({ ...theme, headingFont: "font-ab12cd34.woff2", bodyFont: "font-ef56ab78.woff2" }, SITE);
+    expect(css).toContain('@font-face { font-family: "Company Heading"; src: url("/site-fonts/7/font-ab12cd34.woff2") format("woff2");');
+    expect(css).toContain('@font-face { font-family: "Company Body"; src: url("/site-fonts/7/font-ef56ab78.woff2") format("woff2");');
+    expect(css).toContain('html:root { --font-display: "Company Heading",');
+    expect(css).toContain('html:root { --font: "Company Body",');
+    expect(themeCss(theme, SITE)).not.toContain("@font-face");
   });
 
   it("names the stylesheet by its contents", () => {
-    expect(themeCssFile(theme)).toMatch(/^[0-9a-f]{8}\.css$/);
-    expect(themeCssFile({ ...theme, corners: "soft" })).not.toBe(themeCssFile(theme));
+    expect(themeCssFile(theme, SITE)).toMatch(/^[0-9a-f]{8}\.css$/);
+    expect(themeCssFile({ ...theme, corners: "soft" }, SITE)).not.toBe(themeCssFile(theme, SITE));
   });
 });
