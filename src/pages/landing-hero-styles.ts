@@ -52,7 +52,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .table #add { z-index: 1; display: grid; place-items: center; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--gold); box-shadow: var(--shadow-add); color: var(--on-gold); }
 .landing .table #add[hidden] { display: none; }
 .landing .table #add::before { content: ""; position: absolute; inset: -30%; }
-.landing .table #add svg { width: calc(11 * var(--unit)); height: calc(11 * var(--unit)); stroke-width: 2.6; rotate: var(--level, 0deg); animation: hero-ask 1.6s var(--ease) infinite; }
+.landing .table #add svg { width: calc(11 * var(--unit)); height: calc(11 * var(--unit)); stroke-width: 2.6; rotate: var(--level, 0deg); animation: hero-ask 1.6s var(--ease) 3; }
 .landing .table #add:focus-visible { outline: 6px solid var(--fg); outline-offset: 4px; }
 @keyframes hero-ask { 50% { transform: scale(1.3); } }
 .landing .table-link { position: absolute; inset: 0; z-index: 2; }

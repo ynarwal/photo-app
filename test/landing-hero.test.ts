@@ -82,6 +82,12 @@ describe("landing hero", () => {
     for (const kind of SAMPLE_KINDS) expect(LANDING_CSS).toContain(`.landing [data-shape="${kind}"] .sketch-${kind}`);
   });
 
+  it("pulses the gold gap three times and then keeps it still, and not at all with reduced motion", () => {
+    expect(LANDING_CSS).toContain("animation: hero-ask 1.6s var(--ease) 3;");
+    expect(LANDING_CSS).not.toMatch(/hero-ask[^;]*infinite/);
+    expect(LANDING_CSS).toContain("@media (prefers-reduced-motion: reduce) {\n  .hero-tabs label::after, .landing :is(.loose, .sketches g) { transition: none; }\n  .landing .table #add svg { animation: none; }");
+  });
+
   it("tints selected text with the safelight", () => {
     expect(LANDING_CSS).toContain(".landing ::selection { background: color-mix(in srgb, var(--gold) 30%, transparent); }");
   });
