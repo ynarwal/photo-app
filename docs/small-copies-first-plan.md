@@ -84,6 +84,8 @@ Second step. These routes ignore the flag, and answer only an uploader of the ph
 - `POST /photos/:id/original-arrived` reads the original from R2 and checks its size and SHA-256. A file over 25 MB is deleted and refused. Otherwise the photo gets `awaiting_original = 0`, the real size and the real hash, or a NULL hash when another photo in the event already has it. A photo that is already complete answers `200` again. A photo that is gone has its file deleted and answers `404`.
 - `POST /photos/:id/original` is the Worker path's version, with the original in an `original` form field. It stores the file only if none is there, then does the same as `original-arrived`.
 
+All three answer `200` with `{"id": ..., "complete": true}` once the photo is complete, including when another uploader's copy completed it first, so the phone stops there. An original that hasn't reached R2 yet gets `409`.
+
 ## Pull requests, in order
 
 1. **The column and its readers, no change in behaviour.** Add the migration and make every reader of the original handle `awaiting_original = 1` as decided above. Nothing sets the column yet.

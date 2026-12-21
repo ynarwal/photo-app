@@ -9,6 +9,10 @@ import { savesLocations } from "../photo-map";
 import { countUploader, emailHostAtLimits } from "../plans";
 import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type UploadChecks } from "./queries";
 
+export function sendsSmallCopiesFirst(env: Env): boolean {
+  return env.FEATURE_FLAG_SMALL_COPIES_FIRST === "on";
+}
+
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/;
@@ -61,7 +65,11 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (declaredBytes > UPLOAD_BODY_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
 
   const form = await request.formData();
-  const original = form.get("original");
+  const originalField = form.get("original");
+  const original = originalField instanceof File ? originalField : null;
+  const sendsOriginalLater = original === null && form.has("original_hash");
+  if (sendsOriginalLater && !sendsSmallCopiesFirst(env)) return Response.json({ sendWhole: true }, { status: 409 });
+  const declared = sendsOriginalLater ? declaredOriginal(form) : null;
   const thumb = form.get("thumb");
   const displayField = form.get("display");
   const display = displayField instanceof File ? displayField : null;
@@ -71,28 +79,55 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const takenAt = takenAtMillis(form.get("taken_at"), Date.now());
   const coordinates = parseCoordinates(form.get("latitude"), form.get("longitude"));
 
-  const hashable = original instanceof File && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
-  const contentHash = hashable ? await sha256Hex(original.stream()) : null;
+  const hashable = original !== null && original.size > 0 && original.size <= PHOTO_MAX_BYTES;
+  const contentHash = hashable ? await sha256Hex(original.stream()) : (declared?.hash ?? null);
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, albumField ? Number(albumField) : null, contentHash);
 
   const overLimit = refuseOverLimit(checks);
   if (overLimit) return overLimit;
-  if (!(original instanceof File) || !(thumb instanceof File)) return badRequest("Missing photo.");
-  if (!IMAGE_TYPES.has(original.type) || thumb.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
+  const described = original ? { contentType: original.type, bytes: original.size } : declared;
+  const isMissingDisplay = declared !== null && display === null;
+  if (!described || !(thumb instanceof File) || isMissingDisplay) return badRequest("Missing photo.");
+  if (!IMAGE_TYPES.has(described.contentType) || thumb.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
   if (display && display.type !== "image/jpeg") return badRequest("Only images are allowed.", 415);
-  if (original.size === 0 || original.size > PHOTO_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
+  if (described.bytes === 0 || described.bytes > PHOTO_MAX_BYTES) return badRequest("Photos must be under 25 MB.", 413);
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
   const otherEventsAlbum = refuseOtherEventsAlbum(checks, event);
   if (otherEventsAlbum) return otherEventsAlbum;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, readThumb: async () => thumb };
+  const upload: Upload = {
+    id: crypto.randomUUID(),
+    contentType: described.contentType,
+    originalBytes: described.bytes,
+    contentHash,
+    awaitingOriginal: original === null,
+    width,
+    height,
+    takenAt,
+    coordinates,
+    readThumb: async () => thumb,
+  };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }));
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates"> & { readThumb: () => Promise<Blob> };
+type DeclaredOriginal = { contentType: string; bytes: number; hash: string };
+
+// What the phone says about an original it will send later. Its size and hash are checked when it arrives.
+export function declaredOriginal(form: FormData): DeclaredOriginal | null {
+  const hash = form.get("original_hash");
+  if (typeof hash !== "string" || !SHA256_HEX_PATTERN.test(hash)) return null;
+  return { contentType: String(form.get("type") ?? ""), bytes: byteCount(form.get("original_bytes")), hash };
+}
+
+// Zero, which no file may be, when the value isn't a whole number.
+export function byteCount(value: unknown): number {
+  return typeof value === "string" && /^\d{1,9}$/.test(value) ? Number(value) : 0;
+}
+
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "awaitingOriginal" | "width" | "height" | "takenAt" | "coordinates"> & { readThumb: () => Promise<Blob> };
 
 // Every photo goes through here, however its files reached R2: plan limits, the host's approval, the AI check and duplicates.
 export async function recordPhoto(
@@ -139,7 +174,8 @@ export async function recordPhoto(
   if (isShown && mayBeHeld) await releaseHeld(env, id, event.id);
   const isPending = stored ? stored.approved === 0 : pending || flag !== null;
   const contentType = stored?.content_type ?? upload.contentType;
-  const created = Response.json({ id, pending: isPending, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
+  const awaitingOriginal = stored ? stored.awaiting_original === 1 : upload.awaitingOriginal;
+  const created = Response.json({ id, pending: isPending, awaitingOriginal, saveName: downloadName(event.name, id, contentType), ...inAlbum(filedIn) }, { status: 201 });
   if (!existingGuestId) created.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return created;
 }
@@ -169,7 +205,7 @@ export async function claimKnownPhoto(request: Request, env: Env, event: OpenEve
   const isShown = isHost || (await countUploader(env, event.id, gid)).visibility === "shown";
   if (isShown) await releaseHeld(env, copy.id, event.id);
   if (!isHost) emit("guestContributed", { eventId: event.id });
-  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
+  const found = Response.json({ known: true, id: copy.id, pending: copy.approved === 0, awaitingOriginal: copy.awaiting_original === 1, saveName: downloadName(event.name, copy.id, copy.content_type), ...inAlbum(filedIn) });
   if (!existingGuestId) found.headers.append("set-cookie", guestIdSetCookie(token, gid));
   return found;
 }

@@ -5,7 +5,7 @@ import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../c
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
 
-export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
+export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type" | "awaiting_original">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
 export type ZipViewer = { everyone: boolean; guestId: string | null };
 export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
@@ -28,8 +28,10 @@ export type NewPhoto = {
   height: number | null;
   takenAt: number | null;
   coordinates: Coordinates | null;
+  awaitingOriginal: boolean;
 };
-export type PhotoFiles = { original: File; thumb: File; display: File | null };
+// No original when the photo sends its small copies first.
+export type PhotoFiles = { original: File | null; thumb: File; display: File | null };
 
 export function photoKeys(eventId: number, id: string): { original: string; thumb: string; display: string } {
   const folder = `events/${eventId}/${id}`;
@@ -131,7 +133,7 @@ export function getPhotoFile(env: Env, photo: ViewablePhoto, kind: string, onlyI
 }
 
 function copyStatement(env: Env, eventId: number, contentHash: string | null): D1PreparedStatement {
-  return env.DB.prepare("SELECT id, approved, content_type FROM photos WHERE event_id = ? AND content_hash = ?").bind(eventId, contentHash);
+  return env.DB.prepare("SELECT id, approved, content_type, awaiting_original FROM photos WHERE event_id = ? AND content_hash = ?").bind(eventId, contentHash);
 }
 
 function uploaderStatement(env: Env, photoId: string, eventId: number, guestId: string): D1PreparedStatement {
@@ -165,7 +167,7 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto, { original, thumb
   const keys = photoKeys(photo.eventId, photo.id);
   const { contentHash } = photo;
   const puts = [
-    env.PHOTOS.put(keys.original, original.stream(), { httpMetadata: { contentType: original.type }, ...(contentHash === null ? {} : { sha256: contentHash }) }),
+    original ? env.PHOTOS.put(keys.original, original.stream(), { httpMetadata: { contentType: original.type }, ...(contentHash === null ? {} : { sha256: contentHash }) }) : null,
     env.PHOTOS.put(keys.thumb, thumb.stream(), { httpMetadata: { contentType: "image/jpeg" } }),
     display ? env.PHOTOS.put(keys.display, display.stream(), { httpMetadata: { contentType: "image/jpeg" } }) : null,
   ];
@@ -188,8 +190,8 @@ async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null>
     const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag),
+        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag, awaiting_original) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, photo.awaitingOriginal ? 1 : 0),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     // Lost the race: our uploader row matched nothing, so the winner needs one.
@@ -197,18 +199,22 @@ async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null>
     if (!lostRace) return null;
     await env.PHOTOS.delete(files);
     const winner = await findCopy(env, photo.eventId, photo.contentHash);
-    return { id: winner!.id, approved: winner!.approved, content_type: winner!.content_type };
+    if (!winner) throw new Error("lost the race to a photo that is already gone");
+    return winner;
   } catch (err) {
     await env.PHOTOS.delete(files);
     throw err;
   }
 }
 
-export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes">;
+// declared_hash and declared_original_bytes are set only for a photo whose original follows later.
+export type PendingUpload = Omit<PendingUploadsRow, "created_at">;
 
 export async function addPendingUpload(env: Env, upload: PendingUpload): Promise<void> {
-  await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now())
+  await env.DB.prepare(
+    "INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, declared_hash, declared_original_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  )
+    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, upload.declared_hash, upload.declared_original_bytes, Date.now())
     .run();
 }
 
@@ -217,7 +223,8 @@ function parsePendingUpload(row: Record<string, unknown>): PendingUpload {
   const hasTypes = typeof id === "string" && typeof event_id === "number" && typeof guest_id === "string" && typeof content_type === "string";
   if (!hasTypes) throw new Error("A pending upload has a column of the wrong type");
   const numberOrNull = (value: unknown) => (typeof value === "number" ? value : null);
-  return { id, event_id, guest_id, content_type, album_id: numberOrNull(row.album_id), width: numberOrNull(row.width), height: numberOrNull(row.height), taken_at: numberOrNull(row.taken_at), latitude: numberOrNull(row.latitude), longitude: numberOrNull(row.longitude) };
+  const declared = { declared_hash: typeof row.declared_hash === "string" ? row.declared_hash : null, declared_original_bytes: numberOrNull(row.declared_original_bytes) };
+  return { id, event_id, guest_id, content_type, album_id: numberOrNull(row.album_id), width: numberOrNull(row.width), height: numberOrNull(row.height), taken_at: numberOrNull(row.taken_at), latitude: numberOrNull(row.latitude), longitude: numberOrNull(row.longitude), ...declared };
 }
 
 export async function findPendingUpload(env: Env, eventId: number, id: string, guestId: string, since: number): Promise<PendingUpload | null> {
@@ -239,6 +246,14 @@ export async function uploadedSizes(env: Env, eventId: number, id: string): Prom
   const [original, thumb, display] = await Promise.all([env.PHOTOS.head(keys.original), env.PHOTOS.head(keys.thumb), env.PHOTOS.head(keys.display)]);
   if (!original || !thumb || !display) return null;
   return { original: original.size, thumb: thumb.size, display: display.size };
+}
+
+// The sizes of the thumbnail and display copy alone, for a photo whose original follows later.
+export async function uploadedSmallSizes(env: Env, eventId: number, id: string): Promise<Omit<UploadedSizes, "original"> | null> {
+  const keys = photoKeys(eventId, id);
+  const [thumb, display] = await Promise.all([env.PHOTOS.head(keys.thumb), env.PHOTOS.head(keys.display)]);
+  if (!thumb || !display) return null;
+  return { thumb: thumb.size, display: display.size };
 }
 
 export async function readThumb(env: Env, eventId: number, id: string): Promise<Blob> {

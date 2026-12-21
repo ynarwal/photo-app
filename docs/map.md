@@ -309,8 +309,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-book/styles.ts`: the album page's styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
 - `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), with the files other features add.
-- `src/features/photo-files/upload.ts`: receiving an uploaded photo, recording it however its files reached R2, and recognising a file already uploaded.
+- `src/features/photo-files/upload.ts`: receiving an uploaded photo, whole or as its small copies first behind `FEATURE_FLAG_SMALL_COPIES_FIRST`, recording it however its files reached R2, and recognising a file already uploaded.
 - `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
+- `src/features/photo-files/original.ts`: the second step of a photo sent small copies first: a link to send its original, checking the original's real size and hash when it arrives, and the Worker's way in for it.
+- `src/features/photo-files/original/queries.ts`: the D1 rows and R2 files behind a photo's original arriving later: finding the photo for one of its uploaders, storing or deleting the original, and marking the photo complete.
 - `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.
 - `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
 - `src/features/photo-map/flag.ts`: whether the `FEATURE_FLAG_PHOTO_LOCATION` flag is on.
