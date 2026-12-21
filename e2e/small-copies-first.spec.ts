@@ -99,29 +99,33 @@ test.describe("with the event splitting uploads", () => {
 
   test("after a reload partway through, only the missing originals are sent", async ({ page }) => {
     const token = createEvent("Resume", SPLIT_SERVER);
-    await page.route("**/photos/*/original", () => {});
+    // One route for the whole test, so no original slips through between unrouting and routing again.
+    let isHolding = true;
+    let originalsAfterReload = 0;
+    await page.route("**/photos/*/original", (route) => {
+      if (isHolding) return;
+      originalsAfterReload++;
+      return route.continue();
+    });
     await page.goto(`/e/${token}`);
     await joinAs(page, `Ria ${RUN}`);
     await page.locator("#pick").setInputFiles(photoFiles(2));
     await expect(page.locator("#grid figure")).toHaveCount(2, { timeout: 30_000 });
     await expect.poll(() => recordsAwaitingOriginal(page)).toBe(2);
 
-    await page.unrouteAll({ behavior: "ignoreErrors" });
     const posts = await watchPhotoPosts(page);
     let known = 0;
     await page.route("**/photos/known", (route) => {
       known++;
       return route.continue();
     });
-    await page.route("**/photos/*/original", (route) => {
-      posts.originals++;
-      return route.continue();
-    });
+    isHolding = false;
     await page.reload();
 
     await expect.poll(() => awaitingOriginals(token), { timeout: 30_000 }).toBe(0);
     await expect.poll(() => recordsAwaitingOriginal(page)).toBe(0);
-    expect(posts).toEqual({ whole: 0, small: 0, originals: 2 });
+    expect(posts).toEqual({ whole: 0, small: 0, originals: 0 });
+    expect(originalsAfterReload).toBe(2);
     expect(known).toBe(0);
     expect(photoCount(token)).toBe(2);
     await expect(page.locator("#grid figure")).toHaveCount(2);
