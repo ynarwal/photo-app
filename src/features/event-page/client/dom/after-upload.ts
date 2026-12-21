@@ -1,6 +1,7 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
+import { readStored, writeStored } from "../_stored";
 
 type FirstUploadHost = {
   TOKEN: string;
@@ -32,15 +33,15 @@ export function setUpDigest(TOKEN: string): () => void {
   return offerDigest;
 }
 
-export function setUpHomeScreenOffer(TOKEN: string): () => void {
+export function setUpHomeScreenOffer(TOKEN: string): (stillSending: number) => void {
   const installKey = "install-offered-" + TOKEN;
-  function offerHomeScreen(): void {
+  function offerHomeScreen(stillSending: number): void {
     const installSheet = document.getElementById("install-sheet") as HTMLDialogElement | null;
     if (!installSheet || installSheet.open) return;
     const isStandalone = (navigator as { standalone?: boolean }).standalone === true;
-    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(localStorage.getItem(installKey)) });
+    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(readStored(() => localStorage, installKey)), stillSending });
     if (!shouldOffer) return;
-    localStorage.setItem(installKey, "1");
+    writeStored(() => localStorage, installKey, "1");
     installSheet.showModal();
   }
   const installClose = document.getElementById("install-close");
@@ -52,13 +53,14 @@ export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: Fi
   const firstUploadKey = "first-upload-seen-" + TOKEN;
   let firstUploadTimer = 0;
   function celebrateFirstUpload(): void {
-    if (localStorage.getItem(firstUploadKey)) return;
-    localStorage.setItem(firstUploadKey, "1");
+    if (readStored(() => localStorage, firstUploadKey)) return;
+    writeStored(() => localStorage, firstUploadKey, "1");
     const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
-    const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
+    const mine = ready.filter((f) => f.dataset.mine === "1");
+    const waitingForHost = mine.some((f) => f.dataset.pending === "1");
     const total = ready.length + unloaded();
     const hint = byId("shutter-hint");
-    hint.textContent = firstUploadHint(mineCount, total);
+    hint.textContent = firstUploadHint({ mineCount: mine.length, total, waitingForHost });
     hint.classList.add("shown");
     clearTimeout(firstUploadTimer);
     firstUploadTimer = window.setTimeout(() => {

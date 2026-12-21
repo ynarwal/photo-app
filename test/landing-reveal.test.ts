@@ -63,7 +63,7 @@ describe("what a guest sees around the reveal", () => {
 describe("landing demo of the surprise reveal", () => {
   it("is marked Paid and starts before the hour, with the other photos hidden", () => {
     const section = revealSection();
-    expect(section).toContain('<p class="lede"><span class="paid-tag">Paid</span>Pick the hour guests see each other’s photos.');
+    expect(section).toContain('<p class="lede"><span class="paid-tag">Paid</span>Pick when guests see each other’s photos.');
     const range = /min="(\d+)" max="(\d+)" step="15" value="(\d+)"/.exec(section)?.slice(1).map(Number) ?? [];
     expect(range).toEqual([15 * 60, 33 * 60, 18 * 60]);
     expect(section).toContain(`data-reveal-at="${NINE_PM}"`);

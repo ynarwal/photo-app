@@ -1,5 +1,5 @@
 import { emailBody, sendEmail } from "../../core/email";
-import { SHARE_ORIGIN, formatCount, photoCount } from "../../core/html";
+import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { calendarDaysLeft, expiryDate } from "./views";
 import {
   WARNINGS,
@@ -44,23 +44,24 @@ function throwIfFailed(job: string, failed: number): void {
 async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise<boolean> {
   const days = calendarDaysLeft(event.expires_at, now);
   const zip = await downloadLink(env, event.id);
-  const expires = `Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDate(event)}. After that the event and all its photos are deleted for good.`;
+  const expiryDay = formatEventDate(expiryDate(event), now);
+  const expires = `Your event "${event.name}" expires in ${days} ${days === 1 ? "day" : "days"}, on ${expiryDay}. After that the event and all its photos are deleted for good.`;
   const options =
     event.extended === 0
       ? {
-          preheader: `Extend ${event.name} or download its photos before ${expiryDate(event)}`,
+          preheader: `Extend ${event.name} or download its photos before ${expiryDay}`,
           paragraphs: [expires, "You can extend it once by another 90 days."],
-          button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host` },
+          button: { label: "Extend the event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
           secondary: { intro: "Or download every photo first:", label: "Download a zip", url: zip },
         }
       : {
-          preheader: `Download the photos from ${event.name} before ${expiryDate(event)}`,
+          preheader: `Download the photos from ${event.name} before ${expiryDay}`,
           paragraphs: [expires, "You have already extended it, so download every photo you want to keep before then."],
           button: { label: "Download a zip", url: zip },
         };
   return sendEmail(env, "expiry-warning", {
     to: event.host_email,
-    subject: `${event.name} will be deleted on ${expiryDate(event)}`,
+    subject: `Deleted on ${expiryDay}: ${event.name}`,
     ...emailBody({ eventName: event.name, wrapper: event.wrapper, ...options }),
   });
 }
@@ -83,7 +84,7 @@ export async function runDigests(env: Env, now = Date.now()): Promise<void> {
         wrapper: sub.wrapper,
         paragraphs: [`${photoCount(n)} ${verb} added to "${sub.name}".`],
         thumbUrls,
-        button: { label: "See them all", url: link },
+        button: { label: n === 1 ? "See it" : "See them all", url: link },
         unsubscribeUrl: unsubscribe,
       }),
       headers: { "List-Unsubscribe": `<${unsubscribe}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
@@ -100,7 +101,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
     if (starred.length === 0) return;
     const link = `${SHARE_ORIGIN}/e/${sub.share_token}`;
     const unsubscribe = `${SHARE_ORIGIN}/unsubscribe/${sub.token}`;
-    const ownEvent = `${SHARE_ORIGIN}/login`;
+    const ownEvent = `${SHARE_ORIGIN}/`;
     const thumbUrls = sub.protected ? [] : starred.map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await sendEmail(env, "recap", {
       to: sub.email,

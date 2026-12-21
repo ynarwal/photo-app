@@ -43,7 +43,7 @@ describe("landing hero tabs", () => {
       expect(page).toContain(`<b class="table-name">${name.replace("&", "&#38;")}</b>`);
       expect(page).toContain(`class="loose" data-src="${photos[0]!.src}"`);
       expect(page).toContain(`>${gap}</p>`);
-      expect(page).toContain(`<a class="cta ghost" href="/demo${kind === "wedding" ? "" : `?kind=${kind}`}">Try a sample event</a>`);
+      expect(page).toContain(`<a class="cta ghost" href="/demo${kind === "wedding" ? "" : `?kind=${kind}`}">Try the sample</a>`);
     }
     expect(await open("?for=funeral")).toContain('<body class="landing" data-kind="wedding">');
   });

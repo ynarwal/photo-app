@@ -1,4 +1,6 @@
 import { trusted } from "../core/html";
+
+export const CREATE_SIGN_IN = "/login?next=/host/new";
 // A sign-in pop-up for pages with a link to /login. Without JavaScript the link still goes there.
 export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labelledby="signin-title">
 <div class="sheet-header"><h2 id="signin-title">Sign in</h2><button type="button" id="signin-close" class="text">Close</button></div>
@@ -6,6 +8,7 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 <p class="hint">We’ll email you a link to sign in. No password, no newsletter.</p>
 <form id="signin-form" method="post" action="/login">
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
+<input type="hidden" name="next">
 <p id="signin-error" class="error" role="alert" hidden></p>
 <button type="submit">Email me a sign-in link</button>
 </form>
@@ -30,6 +33,7 @@ const sheet = document.getElementById("signin-sheet");
 const form = document.getElementById("signin-form");
 const error = document.getElementById("signin-error");
 const emailInput = form.querySelector("input");
+const nextInput = form.querySelector('input[name="next"]');
 const formView = document.getElementById("signin-form-view");
 const sentView = document.getElementById("signin-sent-view");
 const resend = document.getElementById("signin-resend");
@@ -68,9 +72,10 @@ function showForm() {
   formView.hidden = false;
 }
 addEventListener("click", (e) => {
-  const link = e.target.closest('a[href="/login"]');
+  const link = e.target.closest('a[href="/login"], a[href^="/login?"]');
   if (!link) return;
   e.preventDefault();
+  nextInput.value = new URL(link.href).searchParams.get("next") ?? "";
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   showForm();
   sheet.showModal();
@@ -106,7 +111,8 @@ codeForm.addEventListener("submit", async (e) => {
   codeError.hidden = true;
   codeInput.removeAttribute("aria-invalid");
   const body = new FormData(codeForm);
-  body.set("email", new FormData(form).get("email"));
+  body.set("email", emailInput.value);
+  body.set("next", nextInput.value);
   let reply;
   try {
     reply = await (await fetch("/login/code", { method: "POST", body })).json();
@@ -114,7 +120,7 @@ codeForm.addEventListener("submit", async (e) => {
     reply = { ok: false, message: "We couldn’t check the code. Please try again." };
   }
   if (reply.ok) {
-    location.href = "/host";
+    location.href = reply.next;
     return;
   }
   codeError.textContent = reply.message;

@@ -259,7 +259,7 @@ function dropUnsent(item: Item): void {
 function finishUnsent(item: Item, saved: Saved): void {
   finished++;
   dropUnsent(item);
-  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, album: saved.album === item.album ? item.album : "" } }));
+  document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, album: saved.album === item.album ? item.album : "", stillSending: total - finished - failed - blocked } }));
   showStatus();
 }
 

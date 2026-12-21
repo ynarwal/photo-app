@@ -6,6 +6,7 @@ import { LONG_NAME_CHARS } from "../features/print-kit";
 import { ARROW_ICON } from "../icons";
 import { PRINT } from "./landing-copy";
 import { demoHeading, say } from "./landing-demo";
+import { CREATE_SIGN_IN } from "./signin-sheet";
 
 export function tableTentSection(isHost: boolean, sample: LandingSample): string {
   const name = escapeHtml(sample.name);
@@ -22,7 +23,7 @@ ${say(sample, "date", "p", "tent-when")}
 <p class="tent-url"><span>Or type</span>${say(sample, "link", "b")}</p>
 </div>
 </div></div>
-<a class="cta tent-create" href="${isHost ? "/host/new" : "/login"}">Create this event${ARROW_ICON}</a>
+<a class="cta tent-create" href="${isHost ? "/host/new" : CREATE_SIGN_IN}">Create this event${ARROW_ICON}</a>
 </div>
 <p class="demo-news" role="status"></p>
 </section>`;

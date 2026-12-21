@@ -11,7 +11,7 @@ beforeAll(async () => {
 
 const SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1";
 
-const READY = { userAgent: SAFARI_IPHONE, isStandalone: false, alreadyOffered: false };
+const READY = { userAgent: SAFARI_IPHONE, isStandalone: false, alreadyOffered: false, stillSending: 0 };
 
 describe("shouldOfferHomeScreen", () => {
   it("offers it to a first-time guest in Safari on an iPhone", () => {
@@ -34,15 +34,25 @@ describe("shouldOfferHomeScreen", () => {
   it("does nothing when it was offered before", () => {
     expect(shouldOfferHomeScreen({ ...READY, alreadyOffered: true })).toBe(false);
   });
+
+  it("waits until the last photo of the batch has sent, so it doesn't cover the progress", () => {
+    expect(shouldOfferHomeScreen({ ...READY, stillSending: 11 })).toBe(false);
+    expect(shouldOfferHomeScreen({ ...READY, stillSending: 1 })).toBe(false);
+    expect(shouldOfferHomeScreen({ ...READY, stillSending: 0 })).toBe(true);
+  });
 });
 
 describe("firstUploadHint", () => {
   it("uses the singular for exactly one photo", () => {
-    expect(firstUploadHint(1, 1)).toBe("You're in the album. 1 of 1 photo.");
+    expect(firstUploadHint({ mineCount: 1, total: 1, waitingForHost: false })).toBe("You’re in the album. 1 of 1 photo.");
   });
 
   it("uses the plural for any other total", () => {
-    expect(firstUploadHint(1, 2)).toBe("You're in the album. 1 of 2 photos.");
-    expect(firstUploadHint(0, 0)).toBe("You're in the album. 0 of 0 photos.");
+    expect(firstUploadHint({ mineCount: 1, total: 2, waitingForHost: false })).toBe("You’re in the album. 1 of 2 photos.");
+    expect(firstUploadHint({ mineCount: 0, total: 0, waitingForHost: false })).toBe("You’re in the album. 0 of 0 photos.");
+  });
+
+  it("says the photos wait for the host when the guest's own photos need approval", () => {
+    expect(firstUploadHint({ mineCount: 1, total: 1, waitingForHost: true })).toBe("Sent. The host approves each photo before anyone else sees it.");
   });
 });

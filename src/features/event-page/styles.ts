@@ -67,7 +67,7 @@ button.open:active img { filter: brightness(0.8); }
 .uploading[data-state="failed"] .cloud svg { stroke: var(--danger-text); }
 .uploading[data-state="failed"] .cloud .slash { display: block; }
 .uploading[data-state="failed"] .cloud .ring { display: none; }
-#status button { width: auto; min-height: 0; margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; }
+#status button { display: flex; align-items: center; width: auto; min-height: 44px; margin: -14px -10px; padding: 14px 10px; border-radius: inherit; background: none; border: 0; color: inherit; font: inherit; text-decoration: underline; }
 figure.revealing { animation: reveal-in 400ms ease-out backwards; animation-delay: var(--reveal-delay, 0ms); }
 @keyframes reveal-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { figure.revealing { animation: none; } }

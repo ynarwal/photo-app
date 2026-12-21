@@ -21,7 +21,7 @@ describe("the sample event", () => {
     expect(end).toBeGreaterThan(page.indexOf('id="grid"'));
     expect(end).toBeLessThan(page.indexOf('id="grid-end"'));
     expect(page).toContain("That’s the sample. Your event looks like this.");
-    expect(page).toContain('<a class="button" href="/login">Create an event</a>');
+    expect(page).toContain('<a class="button" href="/login?next=/host/new">Create an event</a>');
   });
 
   it("shows Sample event in the band’s date line instead of a date", async () => {
@@ -122,7 +122,7 @@ describe("the sample event", () => {
 describe("the landing page", () => {
   it("lets a visitor open the sample event from the hero and, without scripts, from the table of photos", async () => {
     const page = await (await get("/")).text();
-    expect(page).toContain('<a class="cta ghost" href="/demo">Try a sample event</a>');
+    expect(page).toContain('<a class="cta ghost" href="/demo">Try the sample</a>');
     expect(page).toContain('<noscript><a class="table-link" href="/demo" aria-label="Open the sample event"></a></noscript>');
     expect([...page.matchAll(/<div class="snap"[^>]*><span><img src="\/e\/demo\/photos\/[0-9a-f-]{36}\/thumb" alt="">/g)]).toHaveLength(24);
   });

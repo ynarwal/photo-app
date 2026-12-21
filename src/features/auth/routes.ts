@@ -6,7 +6,7 @@ import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-se
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
 import { AFTER_SIGN_IN, checkEmailPage, signInMessage, signInPage } from "./views";
 
-const RETURN_PAGE = /^\/host\/(packs|events\/\d+(\/upgrade|\/cards)?)$/;
+const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
 export const routes = new Hono<AppEnv>();
 
@@ -94,7 +94,7 @@ async function verifyCode(request: Request, env: Env): Promise<Response> {
   const session = await createSession(env, verifiedEmail);
   const cookie = sessionCookie(session, SESSION_TTL_S);
   if (isPage) return new Response(null, { status: 303, headers: { location: next, "set-cookie": cookie } });
-  return Response.json({ ok: true }, { headers: { "set-cookie": cookie } });
+  return Response.json({ ok: true, next }, { headers: { "set-cookie": cookie } });
 }
 
 async function logout(request: Request, env: Env): Promise<Response> {

@@ -118,12 +118,11 @@ export function GuestPageGroup({ event, parts, spots }: { event: OwnedEvent; par
   );
 }
 
-export function DangerGroup({ event }: { event: OwnedEvent }) {
+export function DangerGroup() {
   return (
     <div class="settings-group">
       <h2 class="section-label">Danger</h2>
       <div class="group" id="danger-card">
-        {event.extended ? null : <SettingRow sheet="extend-sheet" icon={EXTEND_ICON} title="Extend by 90 days" value="Once" />}
         <SettingRow sheet="revoke-sheet" icon={UNLINK_ICON} title="Revoke link" value="" destructive />
       </div>
     </div>
@@ -138,15 +137,17 @@ export function SettingsGroup({ event, parts }: { event: OwnedEvent; parts: Host
       <h2 class="section-label">Settings</h2>
       <div class="group" id="settings-card">
         <SettingRow sheet="details-sheet" icon={EXTEND_ICON} title="Name and date" value={formatEventDate(event.event_date)} />
+        {event.extended ? null : <SettingRow sheet="extend-sheet" icon={EXTEND_ICON} title="Extend by 90 days" value="Once" />}
         {hasHostControls ? <SettingRow sheet="join-sheet" icon={LOCK_ICON} title="Who can join" value={joinValue(event)} /> : null}
         {parts.map((part) => part.settingAfterJoin?.(event))}
         {hasHostControls && isEveryoneAdding ? <SettingRow sheet="approval-sheet" icon={CHECK_CIRCLE_ICON} title="Approve photos first" value={onOff(event.approval_required === 1)} /> : null}
         {hasHostControls ? null : (
-          <div class="setting-row paid-only" id="paid-host-controls">
+          <button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="paid-host-controls">
             {raw(LOCK_ICON)}
             <span class="title">Approval, password, invite-only and reveal</span>
             <span class="plan-stamp">Paid plan</span>
-          </div>
+            {raw(CHEVRON_ICON)}
+          </button>
         )}
         {parts.map((part) => part.settingBeforeJustMe?.(event))}
         <SettingRow sheet="reactions-sheet" icon={COMMENT_ICON} title="Likes and comments" value={likesAndCommentsValue(event)} />

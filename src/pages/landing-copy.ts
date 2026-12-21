@@ -12,11 +12,13 @@ export const PRICING_PACK_TITLE = "Running several events?";
 
 export const PRICING_PACK_LINK = "See event packs";
 
-export const PRICING_GIFT_LINK = "Gift an event";
+export const PRICING_GIFT_TITLE = "Paying for someone else’s event?";
+
+export const PRICING_GIFT_LINK = "Give an event";
 
 export const PRICING_MORE = "What’s included";
 
-export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook and host controls (approval, an AI check for inappropriate photos, a password or invite-only, and the surprise reveal), and is kept for a year.";
+export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls (approval, an AI check for inappropriate photos, a password or invite-only, and the surprise reveal), and is kept for a year.";
 
 export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you move up.";
 
@@ -36,7 +38,7 @@ export const HOW = {
 export const SLIDESHOW = {
   title: "Put it on\nthe big screen",
   paid: true,
-  text: "Photos appear on any TV or projector as guests add them. A code lets the room join.",
+  text: "Photos appear on any TV or projector as guests add them.",
 };
 
 export const PRINT = {
@@ -69,7 +71,7 @@ export const ORIGINALS = {
 export const REVEAL = {
   title: "Keep it a surprise\nuntil you’re ready",
   paid: true,
-  text: "Pick the hour guests see each other’s photos. Until then, only their own.",
+  text: "Pick when guests see each other’s photos. Until then, only their own.",
 };
 
 export const FAQ_TITLE = "Answers before\nyou ask";

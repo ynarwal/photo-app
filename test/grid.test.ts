@@ -51,6 +51,16 @@ describe("photo grid", () => {
     expect(page).toContain("--wrapper-cobalt: #1f4fd8");
   });
 
+  it("stacks the first-upload message above the upload progress instead of over it", async () => {
+    const token = "c".repeat(32);
+    await addEvent(token);
+    const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } }));
+    expect(page).toMatch(/<div id="progress">\s*<p id="shutter-hint" role="status"><\/p>\s*<p id="status" hidden><\/p>/);
+    const hintRules = page.match(/[^{}]*#shutter-hint[^{]*\{[^}]*\}/g) ?? [];
+    expect(hintRules.length).toBeGreaterThan(0);
+    expect(hintRules.filter((rule) => rule.includes("position: absolute"))).toEqual([]);
+  });
+
   it("lists thumbnails newest first, with uploader names", async () => {
     const token = "3".repeat(32);
     await addEvent(token);

@@ -259,7 +259,7 @@ function PacksPage({ email, currency, credits, brand, refundable, isReturning, i
               <button type="submit">Buy {PACK.events} events</button>
             </form>
             <p class="small">
-              Pay once, on Stripe. Your events never expire until you use them, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.
+              Pay once, on Stripe. Unused events never expire, and they belong to {email}. Changed your mind? Get a full refund within 14 days if you haven’t used any.
             </p>
           </section>
         </div>

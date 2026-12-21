@@ -51,7 +51,7 @@ describe("a visitor's own name on the table tent", () => {
   });
 
   it("leads a visitor to sign in and a host straight to the form, with no name in the link", () => {
-    expect(landingPage(false)).toContain('<a class="cta tent-create" href="/login">Create this event');
+    expect(landingPage(false)).toContain('<a class="cta tent-create" href="/login?next=/host/new">Create this event');
     expect(landingPage(true)).toContain('<a class="cta tent-create" href="/host/new">Create this event');
   });
 });

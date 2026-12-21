@@ -25,7 +25,7 @@ test("guest name prompt focuses the name field and shows the button without scro
   await page.getByRole("button", { name: "Add photos" }).click();
   const sheet = page.locator("#name-sheet");
   await expect(sheet.getByLabel("Your name")).toBeFocused();
-  await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByRole("button", { name: "Choose photos" })).toBeInViewport({ ratio: 1 });
 });
 
 test("the sign-in pop-up offers Send again after a 30 second countdown", async ({ page }) => {
@@ -38,7 +38,7 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
     return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
   });
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await sheet.getByLabel("Email", { exact: true }).fill(`resend-${RUN}@example.com`);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -65,7 +65,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
     return route.fulfill({ status: 200, json: { ok: true, message: "We sent you a sign-in link." } });
   });
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await sheet.getByLabel("Email", { exact: true }).fill(email);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
@@ -78,12 +78,12 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
 
   await codeField.fill("123456");
   await sheet.getByRole("button", { name: "Sign in with code" }).click();
-  await expect(page).toHaveURL(/\/host$/);
+  await expect(page).toHaveURL(/\/host\/new$/);
 });
 
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Create an event" }).click();
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
   const sheet = page.getByRole("dialog", { name: "Sign in" });
   await expect(sheet.getByText("We’ll email you a link to sign in. No password, no newsletter.")).toBeVisible();
 });

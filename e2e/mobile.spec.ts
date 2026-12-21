@@ -42,13 +42,13 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await page.getByRole("button", { name: "Add photos" }).click();
   const sheet = page.locator("#name-sheet");
   const nameInput = sheet.getByLabel("Your name");
-  const save = sheet.getByRole("button", { name: "Save" });
+  const choose = sheet.getByRole("button", { name: "Choose photos" });
   expect((await nameInput.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await nameInput.evaluate((el) => getComputedStyle(el).fontSize)).toBe("16px");
-  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await choose.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expectNoSidewaysScroll(page);
   await nameInput.fill("Cleo");
-  await save.click();
+  await choose.click();
   await chooser;
   await expect(page.getByRole("button", { name: "Add photos" })).toBeVisible();
   await expectNoSidewaysScroll(page);

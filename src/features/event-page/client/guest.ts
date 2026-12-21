@@ -30,6 +30,7 @@ import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { linkedPhotoId } from "./_photo-link";
 import { renderDayHeadings } from "./dom/day-headings";
 import { hideToast, showToast } from "../../../client/dom/toast";
+import { readStored, writeStored } from "./_stored";
 
 type PageConfig = {
   token: string;
@@ -91,9 +92,9 @@ setUpCoverView();
 const welcomeCard = document.getElementById("welcome");
 if (welcomeCard) {
   const key = "welcome-dismissed-" + TOKEN;
-  welcomeCard.hidden = localStorage.getItem(key) === config.welcomeNote;
+  welcomeCard.hidden = readStored(() => localStorage, key) === config.welcomeNote;
   find(welcomeCard, "#welcome-dismiss").addEventListener("click", () => {
-    localStorage.setItem(key, config.welcomeNote);
+    writeStored(() => localStorage, key, config.welcomeNote);
     welcomeCard.hidden = true;
   });
 }
@@ -102,10 +103,10 @@ const SHUTTER_HINT_MS = 5000;
 const shutterHintKey = "shutter-hint-seen-" + TOKEN;
 const hasPhotosOnPage = document.querySelector("#grid figure") !== null;
 const isOpeningPhoto = linkedPhotoId(location.hash) !== null;
-const isHintDue = config.canHintShutter && hasPhotosOnPage && !isOpeningPhoto && !localStorage.getItem(shutterHintKey);
+const isHintDue = config.canHintShutter && hasPhotosOnPage && !isOpeningPhoto && !readStored(() => localStorage, shutterHintKey);
 if (isHintDue) {
   const hint = byId("shutter-hint");
-  localStorage.setItem(shutterHintKey, "1");
+  writeStored(() => localStorage, shutterHintKey, "1");
   hint.textContent = "Tap to add your photos";
   hint.classList.add("shown");
   const hide = () => {
@@ -124,10 +125,7 @@ const meSheet = byId("me-sheet", HTMLDialogElement);
 const meButton = byId("me");
 setUpBand(byId("top"));
 meButton.addEventListener("click", () => {
-  if (!GUEST) {
-    askName("What’s your name?", null, meButton);
-    return;
-  }
+  if (!GUEST) return askName("What’s your name?", null, meButton);
   if (!meSheet.querySelector("form")) {
     const form = (nameFormTemplate.content.cloneNode(true) as DocumentFragment).children;
     find(meSheet, ".hint").after(...form);
@@ -260,7 +258,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   MINE = url.searchParams.get("mine") === "1";
   // Another script's hash, such as #albums, never drops out, even for a moment, so a reload mid-switch keeps its view.
   history.replaceState(history.state, "", url.pathname + url.search + (location.hash.startsWith("#album-") ? "" : location.hash));
-  if (isRemembered) localStorage.setItem(VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
+  if (isRemembered) writeStored(() => localStorage, VIEW_KEY, JSON.stringify({ sort: SORT, by: BY }));
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
@@ -287,7 +285,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   return true;
 }
 
-const savedView = viewToRestore(localStorage.getItem(VIEW_KEY), location);
+const savedView = viewToRestore(readStored(() => localStorage, VIEW_KEY), location);
 if (savedView) void setView(savedView);
 
 let serverLoaded = gridFigures().length;
@@ -677,14 +675,14 @@ const offerDigest = setUpDigest(TOKEN);
 
 // Uploads
 document.addEventListener("photo-uploaded", (e) => {
-  const { id, tile, album } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string }>).detail;
+  const { id, tile, album, stillSending } = (e as CustomEvent<{ id: string; tile: HTMLElement; album: string; stillSending: number }>).detail;
   void addUploadedPhoto(id, tile).then(celebrateFirstUpload);
   ownCount++;
   showOwnCount();
   markChallengeDone(album);
   ownUploads.add(id);
   offerDigest();
-  offerHomeScreen();
+  offerHomeScreen(stillSending);
 });
 
 const offerHomeScreen = setUpHomeScreenOffer(TOKEN);
@@ -700,7 +698,7 @@ const photoPicker = setUpPhotoPicker({
   dropHint: byId("drop-hint"),
   albumSheet,
   hasName: () => Boolean(GUEST),
-  askName: (then, opener) => askName("Who’s taking these?", then, opener),
+  askName: (then, opener, submitLabel) => askName("Who’s taking these?", then, opener, submitLabel),
   uploadAlbum: () => uploadAlbum,
   setUploadAlbum,
 });
@@ -733,18 +731,15 @@ const afterSheetStepBack = setUpGuestSheets(openerOf);
 // Asking for the guest's name. The last name used is kept on this device only, to pre-fill the next event.
 const NAME_KEY = "guest-name";
 function rememberedName(): string {
-  try {
-    return localStorage.getItem(NAME_KEY) ?? "";
-  } catch {
-    return "";
-  }
+  return readStored(() => localStorage, NAME_KEY) ?? "";
 }
 let afterName: (() => void) | null = null;
 let nameOpener: HTMLElement = shutter;
-function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter): void {
+function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter, submitLabel = "Save"): void {
   afterName = then;
   nameOpener = opener;
   byId("name-title").textContent = title;
+  find(nameForm, 'button[type="submit"]').textContent = submitLabel;
   if (!nameInput.value) nameInput.value = rememberedName();
   nameError.hidden = true;
   nameSheet.showModal();
@@ -764,9 +759,7 @@ nameForm.addEventListener("submit", (e) => {
   if (problem) return;
   document.cookie = `${config.guestCookie}=${encodeURIComponent(value)}; Path=/; Max-Age=${config.guestCookieTtlS}; Secure; SameSite=Lax`;
   GUEST = value;
-  try {
-    localStorage.setItem(NAME_KEY, value);
-  } catch {}
+  writeStored(() => localStorage, NAME_KEY, value);
   showOwnCount();
   byId("me-initial").textContent = (new Intl.Segmenter().segment(value)[Symbol.iterator]().next().value?.segment ?? "").toUpperCase();
   byId("me-name").textContent = value;

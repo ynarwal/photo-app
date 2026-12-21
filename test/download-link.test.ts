@@ -63,6 +63,21 @@ describe("emailing the download link", () => {
     expect(text).not.toContain("bytes-bravo");
   });
 
+  it("is laid out like the other emails: event band, a Download a zip button and the link in the plain text", async () => {
+    const cookie = await signIn("dl-layout@example.com");
+    const id = await makeEvent("dl-layout@example.com", "d6".repeat(16), "d6d6d6d6-0000-0000-0000-000000000006", "foxtrot");
+    const spy = mockEmail();
+    await pressButton(id, cookie);
+    const body = JSON.parse(String(spy.mock.calls[0]![1]!.body));
+    const link = sentMail(spy).link;
+    expect(body.html).toContain('bgcolor="#1f4fd8"');
+    expect(body.html).toContain("Party foxtrot");
+    expect(body.html).toMatch(new RegExp(`<a href="${link}"[^>]*>Download a zip</a>`));
+    expect(body.text).toContain(link);
+    expect(body.text).toContain('Download every photo from "Party foxtrot" as a zip:');
+    expect(body.text).toContain("Anyone with the link can download the photos, so keep it to yourself.");
+  });
+
   it("can be pressed again and gives the same working link", async () => {
     const cookie = await signIn("dl-again@example.com");
     const id = await makeEvent("dl-again@example.com", "d3".repeat(16), "d3d3d3d3-0000-0000-0000-000000000003", "charlie");

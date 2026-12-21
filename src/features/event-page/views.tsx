@@ -164,10 +164,10 @@ export function EventBody({ p }: { p: PageProps }) {
       </p>
       <div id="bar">
         <div id="progress">
+          <p id="shutter-hint" role="status"></p>
           <p id="status" hidden></p>
           <p id="upload-announce" role="status"></p>
         </div>
-        <p id="shutter-hint" role="status"></p>
         <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-direct={p.sendsDirect ? "1" : undefined} data-saves-location={p.asksForLocation ? "1" : undefined} />
         <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly || p.isPreview}>
           {raw(PLUS_ICON)}
@@ -197,7 +197,7 @@ function pageConfig(p: PageProps) {
     by: p.by,
     mine: p.mine,
     welcomeNote: p.welcome.note ?? "",
-    canHintShutter: !p.isHost && !p.viewOnly,
+    canHintShutter: !p.isHost && !p.viewOnly && p.ownCount === 0,
     pageSize: PAGE_SIZE,
     selectionMax: SELECTION_MAX,
     nameMax: GUEST_NAME_MAX,

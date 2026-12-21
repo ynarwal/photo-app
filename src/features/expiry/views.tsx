@@ -5,7 +5,8 @@ const EXPIRY_WARNING_DAYS = 14;
 
 export const EXPIRY_CSS = `
 .warn { color: var(--fg); font-weight: 700; }
-#expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: var(--space-md); border-radius: 999px; background: var(--wrapper-cobalt); color: var(--print-white); text-decoration: none; font-weight: 700; }
+#expiry-sheet a.button { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); }
+#expiry-sheet a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }
 `;
 
 // Whole UTC calendar days to expiry, so "today" and "tomorrow" fall on the right days.
@@ -15,7 +16,15 @@ export function calendarDaysLeft(expiresAt: number, now: number): number {
 
 export function daysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
   const days = calendarDaysLeft(expiresAt, now);
-  return { text: `${days} ${days === 1 ? "day" : "days"} left`, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
+  const text = days === 0 ? "Last day" : `${days} ${days === 1 ? "day" : "days"} left`;
+  return { text, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
+}
+
+export function keptDaysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
+  const days = calendarDaysLeft(expiresAt, now);
+  const soon = daysLeft(expiresAt, now).soon;
+  if (days <= 0) return { text: "Last day", soon };
+  return { text: `Kept ${days} more ${days === 1 ? "day" : "days"}`, soon };
 }
 
 // HTML: "Expires in 90 days", wrapped in a warning span under 14 days.

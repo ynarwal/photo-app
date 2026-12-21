@@ -36,7 +36,7 @@ it("signs in with the right code and sets a session cookie", async () => {
   const { code } = await requestEmail("code-ok@example.com");
   const response = await submitCode(" Code-OK@example.com ", `${code.slice(0, 3)} ${code.slice(3)}`);
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ ok: true });
+  expect(await response.json()).toEqual({ ok: true, next: "/host" });
   const cookie = response.headers.get("set-cookie")!;
   expect(cookie).toContain("HttpOnly");
   const host = await exports.default.fetch(`${ORIGIN}/host`, { headers: { cookie: cookie.split(";")[0]! } });
@@ -138,4 +138,16 @@ describe("on the full sign-in page", () => {
     expect(page).toContain('aria-invalid="true"');
     expect(page).toContain('<input type="hidden" name="email" value="page-wrong@example.com">');
   });
+});
+
+it("returns the host to a host page passed as next, and only a host page", async () => {
+  const { code } = await requestEmail("code-next@example.com");
+  const body = new URLSearchParams({ email: "code-next@example.com", code, next: "/host/new" });
+  const response = await exports.default.fetch(`${ORIGIN}/login/code`, { method: "POST", body });
+  expect(await response.json()).toEqual({ ok: true, next: "/host/new" });
+
+  const second = await requestEmail("code-next-bad@example.com");
+  const badBody = new URLSearchParams({ email: "code-next-bad@example.com", code: second.code, next: "https://evil.example/host/new" });
+  const bad = await exports.default.fetch(`${ORIGIN}/login/code`, { method: "POST", body: badBody });
+  expect(await bad.json()).toEqual({ ok: true, next: "/host" });
 });

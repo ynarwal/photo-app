@@ -55,7 +55,7 @@ describe("host event page", () => {
       .bind("page-cards@example.com", "c".repeat(32), Date.now())
       .first<{ id: number }>();
     const body = await (await page(row!.id, cookie)).text();
-    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Stats", "Danger", "Extend by 90 days", "Revoke link", "You can only do this once.", "Printed QR codes and shared links will stop working"].map(
+    const at = ["0 guests", "Open event", "Share with guests", "Print kit", "Guest page", "Settings", "Extend by 90 days", "Stats", "Danger", "Revoke link", "You can only do this once.", "Printed QR codes and shared links will stop working"].map(
       (text) => body.indexOf(text, body.indexOf("<section class=\"event\">")),
     );
     expect(at.every((i) => i >= 0)).toBe(true);
@@ -140,6 +140,8 @@ describe("host event header", () => {
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(body).toContain('aria-label="0 photos">000<');
+    expect(body).toContain('aria-label="0 photos">000<span class="count-word" aria-hidden="true">photos</span></span>');
+    expect(body).toContain(".appbar .counter .count-word { margin-left: var(--space-sm); }");
     const qrAt = body.indexOf('<div class="qr">');
     expect(qrAt).toBeGreaterThan(body.indexOf('id="qr-sheet"'));
     expect(qrAt).toBe(body.lastIndexOf('<div class="qr">'));

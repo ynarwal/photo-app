@@ -4,9 +4,9 @@ test.use({ viewport: { width: 360, height: 740 } });
 
 const SAMPLE_PHOTO_COUNT = 15;
 
-test("a visitor taps Try a sample event on the landing page and sees the sample grid", async ({ page }) => {
+test("a visitor taps Try the sample on the landing page and sees the sample grid", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Try a sample event" }).click();
+  await page.locator(".hero-try").getByRole("link", { name: "Try the sample" }).click();
   await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByRole("heading", { name: "Maya & Theo’s wedding" })).toBeVisible();
   await expect(page.locator("#grid button.open")).toHaveCount(SAMPLE_PHOTO_COUNT);

@@ -34,3 +34,19 @@ describe("terms page", () => {
     expect(page).toContain('<a href="/terms">Terms</a>');
   });
 });
+
+describe("privacy and terms footers", () => {
+  it("link to each other", async () => {
+    const privacy = await (await exports.default.fetch("https://example.com/privacy")).text();
+    const terms = await (await exports.default.fetch("https://example.com/terms")).text();
+    expect(privacy).toMatch(/<footer>[\s\S]*<a href="\/terms">Terms<\/a>[\s\S]*<\/footer>/);
+    expect(terms).toMatch(/<footer>[\s\S]*<a href="\/privacy">Privacy<\/a>[\s\S]*<\/footer>/);
+  });
+
+  it("give each link a 44px tap target", async () => {
+    for (const path of ["/privacy", "/terms"]) {
+      const page = await (await exports.default.fetch(`https://example.com${path}`)).text();
+      expect(page, path).toContain(".info footer a { display: inline-flex; align-items: center; min-height: 44px; }");
+    }
+  });
+});

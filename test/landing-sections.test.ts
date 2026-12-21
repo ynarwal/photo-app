@@ -74,4 +74,9 @@ describe("landing sections on the light table", () => {
     expect(LANDING_CSS).toContain(".landing section.fade.shown :is(.stage, .tray, .questions) { transition-delay: 70ms; }");
     expect(LANDING_CSS).toContain("@media (prefers-reduced-motion: reduce) { .landing section.fade :is(h2, .stage, .tray, .questions) { transform: none; } }");
   });
+
+  it("fades the rest of a section in with its heading, not at once", () => {
+    expect(LANDING_CSS).toContain(".landing section.fade { opacity: 0; }");
+    expect(LANDING_CSS).toContain(".landing section.fade.shown { opacity: 1; transition: opacity var(--dur-slow) var(--ease); }");
+  });
 });

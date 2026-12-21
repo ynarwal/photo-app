@@ -1,6 +1,6 @@
 import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, AssistantCards, HostEventPageParts } from "../../core/feature";
-import { sendEmail } from "../../core/email";
+import { emailBody, sendEmail } from "../../core/email";
 import { badRequest, requestCountry } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
@@ -178,7 +178,16 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
   const sent = await sendEmail(env, "download-link", {
     to: event.host_email,
     subject: `Download all photos from ${event.name}`,
-    text: `Download every photo from "${event.name}" as a zip:\n\n${link}\n\nThe link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.`,
+    ...emailBody({
+      preheader: `Download all photos from ${event.name}`,
+      eventName: event.name,
+      wrapper: event.wrapper,
+      paragraphs: [
+        `Download every photo from "${event.name}" as a zip:`,
+        "The link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.",
+      ],
+      button: { label: "Download a zip", url: link },
+    }),
   });
   if (!sent) return badRequest("We couldn’t send the email. Please try again.", 502);
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });

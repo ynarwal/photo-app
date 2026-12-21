@@ -53,6 +53,12 @@ describe("buying a pack of events", () => {
     expect(page).not.toContain('id="pack-left"');
   });
 
+  it("says unused events never expire, without contradicting itself", async () => {
+    const page = await pageText("/host/packs", await signIn("pack-expiry@example.com"));
+    expect(page).toContain("Pay once, on Stripe. Unused events never expire, and they belong to pack-expiry@example.com.");
+    expect(page).not.toContain("never expire until");
+  });
+
   it("sends the host to Stripe Checkout for the pack's price, tied to their email", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ url: CHECKOUT_URL }));
     const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", redirect: "manual", headers: { cookie: await signIn("pack-buy@example.com") } });

@@ -49,6 +49,6 @@ describe("landing claims match pricing", () => {
     expect(answer(page, "Can I approve photos first?")).toContain("Yes, on a paid event: turn on approval and nothing appears until you’ve seen it.");
     for (const label of ["Password", "Invite-only"]) expect(choice(page, label)).toContain(mark);
     expect(answer(page, "Do I get the original files?")).not.toMatch(/paid/i);
-    expect(section(page, "pricing")).toContain("A paid event also gets the slideshow, the guestbook and host controls");
+    expect(section(page, "pricing")).toContain("A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls");
   });
 });

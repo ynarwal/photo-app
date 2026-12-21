@@ -145,7 +145,7 @@ const PRICE_CSS = `
 .landing .price-demo .price-now { display: flex; justify-content: space-between; margin: var(--space-md) 0 var(--space-lg); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .landing .price-now > span { display: grid; }
 .landing .price-now > span + span { text-align: right; }
-.landing .price-now b { color: var(--fg); font: 500 clamp(36px, 12vw, 54px)/1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.05em; white-space: nowrap; }
+.landing .price-now b { color: var(--fg); font: 500 clamp(36px, 12vw, 54px)/1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; white-space: nowrap; }
 .landing .doorway { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 6px; margin: 0; padding: 0; list-style: none; }
 .landing .doorway li { transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }
 .landing .doorway .held { transition-duration: var(--dur-slow); }

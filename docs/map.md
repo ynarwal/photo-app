@@ -224,6 +224,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
 - `src/features/event-page/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
+- `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name.
 - `src/features/event-page/client/_photo-announcement.ts`: what a screen reader hears about the open photo, and how long to wait before saying it.
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls stay on screen.
@@ -247,6 +248,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_battery.ts`: whether to warn that the battery is too low for a big upload.
 - `src/features/event-page/client/_exif.ts`: reading when and where a photo was taken from its EXIF data.
 - `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
+- `src/features/event-page/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.

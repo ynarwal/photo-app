@@ -35,7 +35,7 @@ ${alert}
 <label>Password <input type="password" name="password" maxlength="${escapeHtml(String(PASSWORD_MAX))}" required autocomplete="current-password" autofocus></label>
 <button type="submit">Continue</button>
 </form>`;
-  return joinScreen({ title: event.name, head: guestHead(event) }, "This event is password protected.", form, null, status);
+  return joinScreen({ title: event.name, head: guestHead(event) }, "This event is password protected. Ask the host for it.", form, null, status);
 }
 
 async function submitPassword(request: Request, env: Env, token: string): Promise<Response> {

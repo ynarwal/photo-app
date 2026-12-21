@@ -60,6 +60,7 @@ body.host .sharecard > .section-label, body.host .card > .section-label { margin
 .event-row a.pill:active, .event-row .extend-soon:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
 body.host .event-row a.pill { color: var(--fg); }
 .appbar .counter { grid-row: 3; grid-column: 1; margin-right: 6px; color: var(--muted); font: 500 13px/1.45 var(--mono); font-variant-numeric: tabular-nums; }
+.appbar .counter .count-word { margin-left: var(--space-sm); }
 .appbar .dateline { grid-row: 3; grid-column: 2 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 .appbar .last-photo { grid-row: 4; grid-column: 1 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
 .sharecard .group { margin: 0; border: 0; border-radius: 0; background: transparent; }
@@ -91,7 +92,7 @@ body.host .sharecard .linkrow button.share { background: var(--raised); color: v
 .slideshow-device .slideshow-url { display: block; color: var(--fg); font: 500 13px/1.5 var(--mono); }
 .settings-group { margin: var(--space-xl) 0 0; }
 .settings-group:not(#checklist) > .section-label { margin: 0 0 12px; color: var(--fg); font: 600 15px/1.3 var(--font); }
-.settings-group + .card.stats { margin-top: var(--space-xl); }
+body.host .settings-group + .card.stats { margin-top: var(--space-xl); }
 .settings-group .group { margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); overflow: hidden; }
 .check-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; margin: 0; padding: 0; border-top: 1px solid var(--hairline); box-sizing: border-box; color: var(--fg); font: 600 14px/1.3 var(--font); }
 #checklist .group { border-radius: 0; background: transparent; box-shadow: none; }
@@ -120,6 +121,7 @@ button.view-pending { width: auto; min-height: 0; margin: 0; padding: 0; border:
 button.view-pending img { display: block; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; }
 #review-photo { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
 #review-sheet form, #review-delete-sheet form { margin-top: 8px; }
+#review-sheet > button.delete-pending { margin-top: var(--space-md); }
 .sharecard .action, #qr-sheet .action, #slideshow-sheet .action { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: transparent; color: var(--link); font: 600 15px/1.3 var(--font); text-align: left; text-decoration: none; }
 .sharecard .action { min-height: 56px; padding: 0; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); }
 .sharecard .group > .action:first-child { border-top: 0; }

@@ -5,7 +5,6 @@ import { expect, it } from "vitest";
 const ALLOWED: Record<string, string> = {
   "button.open": "a grid tile: the square photo is the target, far bigger than 44px",
   ".uploading button.local": "an uploading tile: the square photo is the target, far bigger than 44px",
-  "#status button": "an underlined word inside the upload status sentence, like a link in running text",
   "button.view-pending": "wraps a 56px photo thumbnail, which sets its size",
   "dialog.sheet button.tile": "a square photo tile in a sheet, sized by its grid column",
   ".landing .sender-photos button": "a square photo in the landing demo's picker, sized by its grid column",
