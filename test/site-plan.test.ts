@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { currentSiteStatements, parseCurrentSite, parseSiteFolder, planSite, type FolderFile, type SiteFolder, type SitePlan } from "../scripts/site-plan";
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const WOFF2 = new Uint8Array([0x77, 0x4f, 0x46, 0x32, 0, 1, 0, 0]);
 const THEME = {
   appName: "Acme Photos",
   colours: {
@@ -289,6 +290,38 @@ describe("planning a company's site", () => {
     ]);
     const rows = await rowsOf(siteId);
     expect(rows.themes.map((row) => JSON.parse(row.theme).preview)).toEqual(["preview-44cc33bb.jpg"]);
+  });
+
+  it("names each font by its contents and refuses one that isn't woff2 or is too big", () => {
+    const site = { name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] };
+    const files = folderFiles(site, { ...THEME, headingFont: "Brand Bold.woff2", bodyFont: "Brand Text.woff2" });
+    files.set("Brand Bold.woff2", file(WOFF2, "11aa22bb33"));
+    files.set("Brand Text.woff2", file(WOFF2, "44cc55dd66"));
+    const folder = parsed(files);
+    expect(folder.headingFont).toEqual({ source: "Brand Bold.woff2", file: "font-11aa22bb.woff2", contentType: "font/woff2" });
+    expect([folder.theme.headingFont, folder.theme.bodyFont]).toEqual(["font-11aa22bb.woff2", "font-44cc55dd.woff2"]);
+    const broken = folderFiles(site, { ...THEME, headingFont: "brand.ttf", bodyFont: "fake.woff2" });
+    broken.set("brand.ttf", file(WOFF2));
+    broken.set("fake.woff2", file(new Uint8Array(3 * 1024 * 1024)));
+    expect(errorsOf(broken)).toEqual([
+      "theme.json: headingFont: brand.ttf must end in .woff2.",
+      "theme.json: bodyFont: fake.woff2 is not a woff2 font.",
+      "theme.json: bodyFont: fake.woff2 must be under 2 MB.",
+    ]);
+  });
+
+  it("uploads a font used for both headings and body text once", async () => {
+    const files = folderFiles({ name: "Pendant", hostnames: { primary: "photos.pendant.com" }, members: [] }, { ...THEME, headingFont: "brand.woff2", bodyFont: "brand.woff2" });
+    files.set("brand.woff2", file(WOFF2, "55ee66ff77"));
+    const sitePlan = await apply(parsed(files));
+    const { siteId } = sitePlan;
+    expect(sitePlan.uploads).toEqual([
+      { key: `sites/${siteId}/logo-ab12cd34.png`, source: "Acme Logo.PNG", contentType: "image/png" },
+      { key: `sites/${siteId}/font-55ee66ff.woff2`, source: "brand.woff2", contentType: "font/woff2" },
+    ]);
+    const rows = await rowsOf(siteId);
+    const saved = JSON.parse(rows.themes[0]!.theme);
+    expect([saved.headingFont, saved.bodyFont]).toEqual(["font-55ee66ff.woff2", "font-55ee66ff.woff2"]);
   });
 
   it("stores a name and app name with quotes and semicolons exactly, and renames the site", async () => {

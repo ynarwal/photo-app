@@ -8,7 +8,7 @@ node scripts/site.ts ~/companies/acme --apply
 
 Leave off `--apply` to see what would change and the SQL, without writing anything. Add `--remote` to work on the production database and bucket (a dry run then still reads production to plan); with `--remote --apply` the script asks you to type the name the site has now before it writes, so a folder that matched another company by mistake shows up. Without `--remote` it works on the local database that `npm run dev` uses (run `npx wrangler d1 migrations apply photo-app --local` first).
 
-The folder holds up to five files:
+The folder holds up to seven files:
 
 ```
 acme/
@@ -17,6 +17,8 @@ acme/
   logo.png
   icon.png
   preview.jpg
+  heading.woff2
+  body.woff2
 ```
 
 `site.json` names the company, its hostnames and its members:
@@ -32,6 +34,8 @@ acme/
 The primary hostname is the one guest links use. `theme.json` is a theme as `src/core/theme.ts` describes it, and its `logo` names the image file in the folder (PNG, JPEG, WebP or GIF, under 2 MB), or is `null`. Its `icon` names the app icon in the folder, or is left out or `null` to keep ours. The icon must be a 512 by 512 PNG under 1 MB, opaque and square, since each phone cuts its own shape from it. On the company's address, a paid event's pages, its slideshow, its home-screen icon and its install manifest use it, and so do the privacy, terms, not-found and offline pages. Unpaid events keep our icon.
 
 Its `preview` names the link preview image in the folder: what a chat app shows when a guest pastes a paid event's link. It must be a 1200 by 630 PNG or JPEG under 300 KB, since some chat apps leave out a bigger image; a JPEG is usually small enough. Left out or `null`, the preview shows the event's name and the app's name with no image, never ours. A company's address never serves our own preview image. Unpaid events keep ours.
+
+Its `headingFont` and `bodyFont` name woff2 fonts in the folder, under 2 MB each, or are left out or `null` to keep ours. The heading font is used for headings and the event's title, and the body font for everything else, on every page a paid event's guests see. Both can name the same file. The company must make sure its font licence allows serving the font on the web.
 
 The script checks everything before it writes: the theme goes through the Worker's own parser, so text without enough contrast is refused with a colour that would pass. Hostnames must be bare (no `https://`, port, path or trailing dot) and are lower-cased; emails are lower-cased. Every problem is printed at once.
 

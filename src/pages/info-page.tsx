@@ -49,7 +49,7 @@ export function infoPage({ title, updated, lead, company, children }: InfoPagePr
   const appName = company ? (company.theme?.appName ?? company.name) : APP_NAME;
   const theme = company?.theme;
   return renderPage(
-    <Layout title={`${title} – ${appName}`} head={theme ? raw(themeStyle(theme)) : undefined} icon={company ? themeIconUrl(company.id, company.theme) : null} css={INFO_CSS} bodyClass="info">
+    <Layout title={`${title} – ${appName}`} head={company && theme ? raw(themeStyle({ siteId: company.id, theme })) : undefined} icon={company ? themeIconUrl(company.id, company.theme) : null} css={INFO_CSS} bodyClass="info">
       <header class="band">
         {company ? <span class="wordmark">{appName}</span> : raw(homeLink())}
         <h1>{title}</h1>

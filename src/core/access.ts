@@ -105,7 +105,7 @@ function inviteOnlyLook(event: InviteGateEvent): { title: string; head: SafeHtml
   if (!siteTheme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}`, icon: null };
   const { theme } = siteTheme;
   const preview = previewTags(theme.appName, description, companyPreview(event, siteTheme));
-  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(theme)}`, icon: guestIcon(siteTheme) };
+  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(siteTheme)}`, icon: guestIcon(siteTheme) };
 }
 
 // For an /e/ path no route answers: the invite or password refusal it would meet on a route, otherwise not found.

@@ -9,7 +9,7 @@ import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
 import { isRevealed, parseReveal } from "../../core/reveal";
-import { themeBarColours } from "../../core/theme";
+import { themeBarColours } from "../../core/theme-css";
 import { directStorage, sendsSmallCopiesFirst } from "../photo-files";
 import { asksForLocation } from "../photo-map";
 import { NameForm } from "./sheets";

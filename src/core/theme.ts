@@ -1,5 +1,3 @@
-import { hashText } from "../pages/stylesheet";
-
 // One mode's colours. The surfaces, lines and hairlines the page also needs are made from these.
 export type Palette = {
   readonly background: string;
@@ -22,6 +20,9 @@ export type Theme = {
   // The app icon (512 by 512 PNG) and link preview image (1200 by 630 PNG or JPEG), in R2 like the logo. Null: our icon, no image.
   readonly icon: string | null;
   readonly preview: string | null;
+  // Fonts for headings and for body text, as woff2 files in R2 like the logo. Null: our fonts.
+  readonly headingFont: string | null;
+  readonly bodyFont: string | null;
   // The company's own privacy policy, linked from the privacy and terms pages on its address.
   readonly privacyUrl: string | null;
 };
@@ -33,7 +34,7 @@ export type ThemeParse = { ok: true; theme: Theme } | { ok: false; errors: strin
 
 type Rgb = { r: number; g: number; b: number };
 
-const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "privacyUrl"];
+const THEME_FIELDS = ["appName", "colours", "corners", "header", "logo", "icon", "preview", "headingFont", "bodyFont", "privacyUrl"];
 const MODES = ["light", "dark"];
 const ROLES = ["background", "text", "mutedText", "brand", "onBrand"];
 const CORNERS: Corners[] = ["square", "soft", "round"];
@@ -44,12 +45,13 @@ const CONTROL_CHARACTER = /[\u0000-\u001f\u007f]/;
 const LOGO_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|webp|gif)$/;
 const ICON_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.png$/;
 const PREVIEW_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg)$/;
+const FONT_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}\.woff2$/;
 const PRIVACY_URL_MAX = 500;
 const MIN_TEXT_CONTRAST = 4.5;
 const SUGGESTION_STEPS = 100;
 
 // Each surface moves from the background toward the text, as the app's own surfaces do. Text sits on all three.
-const SURFACES = [
+export const SURFACES = [
   { name: "the raised surface", variable: "--raised", towardText: 0.06 },
   { name: "the second surface", variable: "--surface-2", towardText: 0.1 },
   { name: "the third surface", variable: "--surface-3", towardText: 0.16 },
@@ -72,14 +74,6 @@ export const RADII: Record<Corners, { button: string; control: string; sheet: st
   soft: { button: "3px", control: "8px", sheet: "20px" },
   round: { button: "999px", control: "16px", sheet: "28px" },
 };
-
-// The header takes the brand colour, and its text the on-brand colour. The bottom bar sits inside the header in the
-// markup but over the page, so it keeps the page's text colours.
-const FILLED_HEADER_CSS = `
-html body.event #top { border-top-color: var(--theme-brand); --fg: var(--theme-on-brand); --muted: var(--theme-on-brand); --faint: var(--theme-on-brand); --hairline: color-mix(in srgb, var(--theme-on-brand) 20%, transparent); }
-html body.event #top::after { background: var(--theme-brand); -webkit-backdrop-filter: none; backdrop-filter: none; }
-html body.event #top .actions { --fg: var(--theme-text); --muted: var(--theme-muted); --faint: var(--theme-muted); --hairline: color-mix(in srgb, var(--theme-text) 12%, transparent); }
-`;
 
 function rgbOf(hex: string): Rgb {
   return { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
@@ -177,11 +171,12 @@ function parseChoice<T extends string>(field: string, value: unknown, options: T
   return null;
 }
 
-// The logo's or icon's file name in R2, or null for none.
-function parseFileName(field: "logo" | "icon" | "preview",pattern: RegExp, endings: string, value: unknown, errors: string[]): string | null {
+// A theme file's name in R2, or null for none.
+function parseFileName(field: "logo" | "icon" | "preview" | "headingFont" | "bodyFont", pattern: RegExp, endings: string, value: unknown, errors: string[]): string | null {
   if (value === undefined || value === null) return null;
   if (typeof value === "string" && pattern.test(value)) return value;
-  errors.push(`${field}: give a file name like "${field}.png": lower-case letters, digits, - and _, ending in ${endings}.`);
+  const firstEnding = endings.split(/[ ,]/)[0];
+  errors.push(`${field}: give a file name like "${field}${firstEnding}": lower-case letters, digits, - and _, ending in ${endings}.`);
   return null;
 }
 
@@ -242,9 +237,11 @@ export function parseTheme(value: unknown): ThemeParse {
   const logo = parseFileName("logo", LOGO_PATTERN, ".png, .jpg, .jpeg, .webp or .gif", fields.get("logo"), errors);
   const icon = parseFileName("icon", ICON_PATTERN, ".png", fields.get("icon"), errors);
   const preview = parseFileName("preview", PREVIEW_PATTERN, ".png, .jpg or .jpeg", fields.get("preview"), errors);
+  const headingFont = parseFileName("headingFont", FONT_PATTERN, ".woff2", fields.get("headingFont"), errors);
+  const bodyFont = parseFileName("bodyFont", FONT_PATTERN, ".woff2", fields.get("bodyFont"), errors);
   const privacyUrl = parsePrivacyUrl(fields.get("privacyUrl"), errors);
   if (errors.length > 0 || appName === null || colours === null || corners === null || header === null) return { ok: false, errors };
-  return { ok: true, theme: { appName, colours, corners, header, logo, icon, preview, privacyUrl } };
+  return { ok: true, theme: { appName, colours, corners, header, logo, icon, preview, headingFont, bodyFont, privacyUrl } };
 }
 
 export function parseThemeJson(json: string): ThemeParse {
@@ -253,36 +250,6 @@ export function parseThemeJson(json: string): ThemeParse {
   } catch (err) {
     return { ok: false, errors: [`The theme is not JSON: ${err instanceof Error ? err.message : String(err)}`] };
   }
-}
-
-function paletteCss({ background, text, mutedText, brand, onBrand }: Palette): string {
-  const surfaces = SURFACES.map((surface) => `${surface.variable}: ${mixColours(background, text, surface.towardText)};`).join(" ");
-  return [
-    `--bg: ${background}; --fg: ${text}; --muted: ${mutedText}; --faint: ${mutedText}; --dim: ${mixColours(background, text, 0.4)}; --link: ${text};`,
-    `${surfaces} --line: ${mixColours(background, text, 0.16)};`,
-    `--hairline: color-mix(in srgb, ${text} 12%, transparent); --hairline-strong: color-mix(in srgb, ${text} 20%, transparent); --track: color-mix(in srgb, ${text} 12%, transparent);`,
-    `--material: color-mix(in srgb, ${background} 92%, transparent); --toast-material: color-mix(in srgb, var(--surface-3) 92%, transparent);`,
-    `--accent: ${brand}; --accent-fg: ${onBrand}; --wrapper-cobalt: ${brand}; --wrapper-cobalt-deep: ${brand};`,
-    `--theme-brand: ${brand}; --theme-on-brand: ${onBrand}; --theme-text: ${text}; --theme-muted: ${mutedText};`,
-  ].join(" ");
-}
-
-// The `html` prefix wins over the app's own :root and #viewer rules, whichever stylesheet comes first. The viewer always
-// uses the dark colours.
-export function themeCss(theme: Theme): string {
-  const { light, dark } = theme.colours;
-  const radii = RADII[theme.corners];
-  const header = theme.header === "filled" ? FILLED_HEADER_CSS : "";
-  return `html:root { color-scheme: dark; ${paletteCss(dark)} --radius-button: ${radii.button}; --radius-control: ${radii.control}; --radius-sheet: ${radii.sheet}; }
-@media (prefers-color-scheme: light) { html:root { color-scheme: light; ${paletteCss(light)} } }
-html #viewer { ${paletteCss(dark)} }
-${header}`;
-}
-
-// The browser's bar colour in each mode: the header's colour, so the bar and the header meet without a seam.
-export function themeBarColours(theme: Theme): { light: string; dark: string } {
-  const { light, dark } = theme.colours;
-  return theme.header === "filled" ? { light: light.brand, dark: dark.brand } : { light: light.background, dark: dark.background };
 }
 
 export function themeFileUrl(shareToken: string, file: string): string {
@@ -294,7 +261,7 @@ export function themeIconUrl(siteId: number, theme: Theme | null): string | null
   return theme?.icon ? `/site-icons/${siteId}/${theme.icon}` : null;
 }
 
-// Named by its hash, like the app's own stylesheet, so it can be kept for a year.
-export function themeCssFile(theme: Theme): string {
-  return `${hashText(themeCss(theme))}.css`;
+// Under the site's path like the icon, so the inline theme on a password screen loads them too.
+export function themeFontUrl(siteId: number, file: string): string {
+  return `/site-fonts/${siteId}/${file}`;
 }

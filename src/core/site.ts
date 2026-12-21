@@ -4,7 +4,8 @@ import type { AppEnv } from "./feature";
 import { eventHost } from "./host-session";
 import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound, styleText } from "./html";
 import { notFoundPage, type CompanyLook } from "../pages/not-found";
-import { themeCss, themeIconUrl } from "./theme";
+import { themeIconUrl } from "./theme";
+import { themeCss } from "./theme-css";
 import { findCompanySite, findEventPlacement, preloadOpenEvent, requestHostname, type CompanySite, type EventTokenKind, type PlacedEvent } from "./queries";
 
 export type Site = { kind: "main" } | { kind: "company"; id: number };
@@ -21,7 +22,7 @@ const EVENT_TOKEN_PATHS: [EventTokenKind, RegExp][] = [
   ["unsubscribe", /^\/unsubscribe\/([0-9a-f]{32})$/],
 ];
 const GUEST_PAGE_FILES = [WORKER_PATH, OFFLINE_PATH, "/icon.svg", "/icon-180.png", "/icon-512.png", "/privacy", "/terms", "/robots.txt"];
-const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/", "/site-previews/", "/theme/"];
+const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/", "/site-previews/", "/site-fonts/", "/theme/"];
 
 export function originFor(event: Pick<EventRow, "site_origin">): string {
   return event.site_origin ?? SHARE_ORIGIN;
@@ -48,7 +49,7 @@ export async function companyFor(request: Request, env: Env): Promise<CompanySit
 
 export function companyLook(company: CompanySite): CompanyLook {
   const { theme } = company;
-  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss(theme)) : "", icon: themeIconUrl(company.id, theme) };
+  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss(theme, company.id)) : "", icon: themeIconUrl(company.id, theme) };
 }
 
 function isHtmlNotFound(response: Response): boolean {
