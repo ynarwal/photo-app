@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import { themeBarColours, themeCss, themeCssFile, themeFileUrl, themeIconUrl, type SiteTheme, type Theme } from "./theme";
 import { originFor } from "./site";
@@ -72,7 +72,7 @@ export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, d
   const description = `Add your photos to ${event.name}`;
   if (siteTheme) {
     const { theme } = siteTheme;
-    const preview = previewTags(event.name, description, { appName: theme.appName, origin: originFor(event) });
+    const preview = previewTags(event.name, description, companyPreview(event, siteTheme));
     return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, theme, delivery)}`;
   }
   const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
@@ -82,6 +82,14 @@ export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, d
 
 export function guestTitle(event: EventRow, siteTheme: SiteTheme | null): string {
   return siteTheme ? `${event.name} · ${siteTheme.theme.appName}` : event.name;
+}
+
+// A paid company event's link preview: its app's name and its own image on its own address. The image sits outside
+// the event link, since a chat app fetching a link's preview has no password or invite.
+export function companyPreview(event: Pick<EventRow, "site_origin">, siteTheme: SiteTheme): CompanyPreview {
+  const { siteId, theme } = siteTheme;
+  const image = theme.preview ? `/site-previews/${siteId}/${theme.preview}` : null;
+  return { appName: theme.appName, origin: originFor(event), image };
 }
 
 // The company's icon on a page that wears its theme, or null for ours.

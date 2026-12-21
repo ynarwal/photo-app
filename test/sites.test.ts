@@ -214,9 +214,14 @@ describe("a company's address", () => {
   });
 
   it("serves the files a guest page loads", async () => {
-    for (const path of ["/sw.js", "/offline", "/icon.svg", "/icon-180.png", "/preview.png", "/privacy", "/terms", "/robots.txt", GEIST_FONT_PATH, servedStylesheet().url]) {
+    for (const path of ["/sw.js", "/offline", "/icon.svg", "/icon-180.png", "/privacy", "/terms", "/robots.txt", GEIST_FONT_PATH, servedStylesheet().url]) {
       expect((await call(ACME, "GET", path)).status, path).toBe(200);
     }
+  });
+
+  it("does not serve our link preview image", async () => {
+    expect((await call(ACME, "GET", "/preview.png")).status).toBe(404);
+    expect((await call(MAIN, "GET", "/preview.png")).status).toBe(200);
   });
 
   it("does not hide the main site's own routes on other addresses", async () => {

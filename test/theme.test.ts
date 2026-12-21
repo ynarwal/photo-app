@@ -31,6 +31,7 @@ describe("parseTheme", () => {
       header: "filled",
       logo: "acme-logo.png",
       icon: null,
+      preview: null,
       privacyUrl: null,
     });
   });
@@ -56,6 +57,17 @@ describe("parseTheme", () => {
     expect(themeIconUrl(7, null)).toBeNull();
   });
 
+  it("takes a link preview image as a PNG or JPEG file name only, and none shows no image", () => {
+    for (const preview of ["preview-ab12cd34.png", "preview-ab12cd34.jpg", "preview-ab12cd34.jpeg"]) {
+      expect(themeOf({ ...VALID, preview }).preview).toBe(preview);
+    }
+    expect(themeOf({ ...VALID, preview: null }).preview).toBeNull();
+    const refused = 'preview: give a file name like "preview.png": lower-case letters, digits, - and _, ending in .png, .jpg or .jpeg.';
+    for (const preview of ["preview.webp", "preview.svg", "Preview.png", "../preview.png", "", 3]) {
+      expect(errorsOf({ ...VALID, preview })).toEqual([refused]);
+    }
+  });
+
   it("takes the company's privacy policy as an https address only", () => {
     expect(themeOf({ ...VALID, privacyUrl: "https://acme.test/privacy" }).privacyUrl).toBe("https://acme.test/privacy");
     expect(themeOf({ ...VALID, privacyUrl: null }).privacyUrl).toBeNull();
@@ -67,12 +79,12 @@ describe("parseTheme", () => {
 
   it("refuses anything but an object", () => {
     for (const value of [null, "theme", 3, [VALID]]) {
-      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, privacyUrl."]);
+      expect(errorsOf(value)).toEqual(["The theme must be an object with appName, colours, corners, header, logo, icon, preview, privacyUrl."]);
     }
   });
 
   it("refuses fields a theme doesn't have yet, such as fonts", () => {
-    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo, icon, privacyUrl."]);
+    expect(errorsOf({ ...VALID, fonts: { heading: "Inter" } })).toEqual(["fonts: not part of a theme. Use appName, colours, corners, header, logo, icon, preview, privacyUrl."]);
   });
 
   it("refuses a missing, empty, too long or control-character app name", () => {

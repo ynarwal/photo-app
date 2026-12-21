@@ -19,7 +19,9 @@ const UNPAID_LOCKED = "e5".repeat(16);
 const PERSONAL_LOCKED = "e6".repeat(16);
 const UNPAID = "e7".repeat(16);
 const PERSONAL = "e8".repeat(16);
+const GLOBEX_PAID = "e9".repeat(16);
 const ICON_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]);
+const PREVIEW_BYTES = new Uint8Array([0xff, 0xd8, 0xff, 9, 9, 9]);
 const OUR_ICON_LINKS = '<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-180.png">';
 
 const THEME = {
@@ -32,6 +34,7 @@ const THEME = {
   header: "filled",
   logo: "acme-logo.png",
   icon: "acme-icon.png",
+  preview: "acme-preview.jpg",
   privacyUrl: "https://acme.test/privacy",
 } satisfies Theme;
 
@@ -76,8 +79,9 @@ let globexId = 0;
 beforeAll(async () => {
   const acme = await makeSite("Acme", ACME, THEME);
   acmeId = acme;
-  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, privacyUrl: null });
+  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, preview: null, privacyUrl: null });
   await env.PHOTOS.put(`sites/${acme}/acme-icon.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
+  await env.PHOTOS.put(`sites/${acme}/acme-preview.jpg`, PREVIEW_BYTES, { httpMetadata: { contentType: "image/jpeg" } });
   await env.PHOTOS.put(`sites/${acme}/acme-logo.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
   await makeEvent(PERSONAL, { plan: "guests_50", siteId: null });
   await makeEvent(PAID, { plan: "guests_50", siteId: acme });
@@ -87,6 +91,7 @@ beforeAll(async () => {
   await makeEvent(UNPAID_LOCKED, { plan: "free", siteId: acme, password: true });
   await makeEvent(UNPAID, { plan: "free", siteId: acme });
   await makeEvent(PERSONAL_LOCKED, { plan: "guests_50", siteId: null, password: true });
+  await makeEvent(GLOBEX_PAID, { plan: "guests_50", siteId: globexId });
 });
 
 describe("every page a guest of a paid company event sees", () => {
@@ -113,10 +118,10 @@ describe("every page a guest of a paid company event sees", () => {
     expectNoSignOfUs(await (await get(`${ACME}/sw.js`)).text());
   });
 
-  it("names the app in the tab, the link preview and the browser bar, with the preview image from the company's address", async () => {
+  it("names the app in the tab, the link preview and the browser bar, with the company's preview image from its address", async () => {
     const page = head(await (await get(`${ACME}/e/${PAID}`)).text());
     expect(page).toContain('<meta property="og:site_name" content="Acme Photos">');
-    expect(page).toContain(`<meta property="og:image" content="${ACME}/preview.png">`);
+    expect(page).toContain(`<meta property="og:image" content="${ACME}/site-previews/${acmeId}/acme-preview.jpg">`);
     expect(page).toContain('<meta name="theme-color" content="#0b3d91" media="(prefers-color-scheme: light)">');
     expect(page).toContain('<meta name="theme-color" content="#ffcc00" media="(prefers-color-scheme: dark)">');
   });
@@ -304,5 +309,62 @@ describe("the company's app icon", () => {
     expect((await get(`${ACME}/site-icons/${acmeId}/acme-logo.png`)).status).toBe(404);
     expect((await get(`${ACME}/site-icons/${acmeId}/other-icon.png`)).status).toBe(404);
     expect((await get(`${MAIN}/site-icons/${globexId}/acme-icon.png`)).status).toBe(404);
+  });
+});
+
+describe("the company's link preview image", () => {
+  const companyPreview = () => `${ACME}/site-previews/${acmeId}/acme-preview.jpg`;
+  const imageOf = (page: string) => /<meta property="og:image" content="([^"]*)">/.exec(page)?.[1] ?? null;
+
+  it("is the image in the link preview of every page a guest of a paid company event reaches by link", async () => {
+    const pages = [get(`${ACME}/e/${PAID}`), get(`${ACME}/e/${PAID}/album`), get(`${ACME}/e/${LOCKED}`), get(`${ACME}/e/${INVITE_ONLY}`)];
+    for (const response of await Promise.all(pages)) {
+      const page = head(await response.text());
+      expect(imageOf(page)).toBe(companyPreview());
+      expect(page).toContain(`<meta name="twitter:image" content="${companyPreview()}">`);
+      expect(page).toContain('<meta name="twitter:card" content="summary_large_image">');
+    }
+  });
+
+  it("is served on the company's address and ours, for a year, and never on another company's", async () => {
+    for (const origin of [ACME, MAIN]) {
+      const response = await get(`${origin}/site-previews/${acmeId}/acme-preview.jpg`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("image/jpeg");
+      expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+      expect(new Uint8Array(await response.arrayBuffer())).toEqual(PREVIEW_BYTES);
+    }
+    expect((await get(`${GLOBEX}/site-previews/${acmeId}/acme-preview.jpg`)).status).toBe(404);
+  });
+
+  it("serves only the live theme's preview file, not the icon or logo the site keeps", async () => {
+    expect((await get(`${ACME}/site-previews/${acmeId}/acme-icon.png`)).status).toBe(404);
+    expect((await get(`${ACME}/site-previews/${acmeId}/acme-logo.png`)).status).toBe(404);
+    expect((await get(`${ACME}/site-icons/${acmeId}/acme-preview.jpg`)).status).toBe(404);
+  });
+
+  it("leaves the preview with no image, rather than ours, when the company has none", async () => {
+    const response = await get(`${GLOBEX}/e/${GLOBEX_PAID}`);
+    expect(response.status).toBe(200);
+    const page = head(await response.text());
+    expect(page).toContain('<meta property="og:site_name" content="Globex Photos">');
+    expect(page).not.toContain("og:image");
+    expect(page).not.toContain("twitter:image");
+    expect(page).not.toContain("/preview.png");
+    expect(page).toContain('<meta name="twitter:card" content="summary">');
+  });
+
+  it("never comes back as our image when a company's address is asked for ours", async () => {
+    for (const origin of [ACME, GLOBEX]) {
+      const response = await get(`${origin}/preview.png`);
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).not.toBe("image/png");
+    }
+  });
+
+  it("keeps our image on main-site events and unpaid company events", async () => {
+    expect(imageOf(head(await (await get(`${MAIN}/e/${PERSONAL}`)).text()))).toBe(`${SITE_ORIGIN}/preview.png`);
+    expect(imageOf(head(await (await get(`${ACME}/e/${UNPAID}`)).text()))).toBe(`${SITE_ORIGIN}/preview.png`);
+    expect((await get(`${MAIN}/preview.png`)).status).toBe(200);
   });
 });

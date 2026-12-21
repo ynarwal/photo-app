@@ -13,14 +13,15 @@ const MAIN_SITE: Site = { kind: "main" };
 const MAIN_HOSTNAMES = [new URL(SITE_ORIGIN).hostname, REDIRECT_DOMAIN];
 
 // A company's address serves only these: the paths a guest's link leads to, and the files a guest page loads.
+// Our own preview image is not one of them: a company's pages show its own, or none.
 const EVENT_TOKEN_PATHS: [EventTokenKind, RegExp][] = [
   ["share", /^\/e\/([0-9a-f]{32})(\/|$)/],
   ["invite", /^\/i\/([0-9a-f]{32})$/],
   ["download", /^\/download\/([0-9a-f]{32})\.zip$/],
   ["unsubscribe", /^\/unsubscribe\/([0-9a-f]{32})$/],
 ];
-const GUEST_PAGE_FILES = [WORKER_PATH, OFFLINE_PATH, "/icon.svg", "/icon-180.png", "/icon-512.png", "/preview.png", "/privacy", "/terms", "/robots.txt"];
-const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/"];
+const GUEST_PAGE_FILES = [WORKER_PATH, OFFLINE_PATH, "/icon.svg", "/icon-180.png", "/icon-512.png", "/privacy", "/terms", "/robots.txt"];
+const GUEST_PAGE_FOLDERS = ["/fonts/", "/assets/", "/site-icons/", "/site-previews/"];
 
 export function originFor(event: Pick<EventRow, "site_origin">): string {
   return event.site_origin ?? SHARE_ORIGIN;
