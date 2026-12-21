@@ -3,7 +3,7 @@ import { parseGift, type GiftOrder } from "./gift";
 import { PAID_TIERS, parseCurrency, type Currency, type Tier } from "./tiers";
 
 // email is null when the payer isn't the host, as with a gift, so they type their own on Stripe.
-type Order = { email: string | null; cents: number; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
+type Order = { email: string | null; cents: number; currency: Currency; name: string; successUrl: string; cancelUrl: string; metadata: Record<string, string>; reference?: string };
 type CheckoutSession = { url?: string; error?: { type?: string; code?: string } };
 
 // Opens Stripe's hosted payment page, the only place that sees card details, and returns its address.
@@ -16,7 +16,7 @@ export async function openCheckout(env: Env, order: Order): Promise<string | nul
     success_url: order.successUrl,
     cancel_url: order.cancelUrl,
     "line_items[0][quantity]": "1",
-    "line_items[0][price_data][currency]": "usd",
+    "line_items[0][price_data][currency]": order.currency,
     "line_items[0][price_data][unit_amount]": String(order.cents),
     "line_items[0][price_data][product_data][name]": order.name,
   });

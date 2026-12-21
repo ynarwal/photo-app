@@ -75,13 +75,14 @@ export function packPrice(currency: Currency): string {
 }
 
 // The pack in words, for the landing page, so it can't disagree with what Checkout charges.
-export const PACK_OFFER = `${PACK.events} events for up to ${PACK.tier.guests} guests each cost ${packPrice("usd")}, paid once. You save ${price(PACK.saved.usd, "usd")}.`;
+export function packOffer(currency: Currency): string {
+  return `${PACK.events} events for up to ${PACK.tier.guests} guests each cost ${packPrice(currency)}, paid once. You save ${price(PACK.saved[currency], currency)}.`;
+}
 
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
-export const PRICE_LIST: { guests: number; label: string }[] = [
-  { guests: FREE_LIMIT, label: "Free" },
-  ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices.usd, "usd") })),
-];
+export function priceList(currency: Currency): { guests: number; label: string }[] {
+  return [{ guests: FREE_LIMIT, label: "Free" }, ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices[currency], currency) }))];
+}
 
 export type UnusedCredits = { tier: Tier; packs: number; gifts: number };
 export type UnusedGift = { fromName: string; tier: Tier };

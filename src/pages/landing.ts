@@ -1,6 +1,7 @@
 import type { SampleKind } from "../features/demo";
+import type { Currency } from "../features/plans";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, SHARE_ORIGIN, escapeHtml, previewTags, trusted, wordmark } from "../core/html";
-import { CLOSING_TITLE, FAQ_TITLE, QUESTIONS } from "./landing-copy";
+import { CLOSING_TITLE, FAQ_TITLE, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
@@ -53,12 +54,12 @@ observer.observe(document.querySelector(".tent-create"));
 })();
 `)}</script>`;
 
-export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: SampleKind = "wedding"): string {
+export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, kind: SampleKind = "wedding", currency: Currency = "usd"): string {
   const bandLabel = isHost ? "Your events" : "Sign in";
   const ctaHref = isHost ? "/host" : "/login";
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
-  const questions = QUESTIONS.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+  const faq = questions(currency).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -84,10 +85,10 @@ ${guestbookSection(sample)}
 ${originalsSection(sample)}
 </div>
 ${revealSection(sample)}
-${pricingSection(sample)}
+${pricingSection(sample, currency)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
-<div class="questions">${questions}</div>
+<div class="questions">${faq}</div>
 </section>
 <section class="closing">
 <h2>${CLOSING_TITLE}</h2>
