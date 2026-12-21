@@ -4,7 +4,7 @@ import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-session";
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
-import { AFTER_SIGN_IN, signInMessage, signInPage } from "./views";
+import { AFTER_SIGN_IN, checkEmailPage, signInMessage, signInPage } from "./views";
 
 const RETURN_PAGE = /^\/host\/(packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
@@ -63,7 +63,7 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
     return signInMessage("Sign in", "We couldn’t send the email. Please try again.", "Try again", 502);
   }
   if (isPopup) return popupReply(200, "We sent you a sign-in link.");
-  return signInMessage("Check your email", "We sent you a sign-in link.", "Use a different email");
+  return checkEmailPage(email, next);
 }
 
 async function verifyLogin(request: Request, env: Env): Promise<Response> {
@@ -82,13 +82,19 @@ async function verifyCode(request: Request, env: Env): Promise<Response> {
   const form = await request.formData();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
+  const isPage = request.headers.get("accept")?.includes("text/html") ?? false;
+  const next = returnPath(form.get("next"));
   const verifiedEmail = await useLoginCode(env, email, code);
   if (!verifiedEmail) {
-    return Response.json({ ok: false, message: "That code didn’t work. Check it, or ask for a new one." }, { status: 400 });
+    const message = "That code didn’t work. Check it, or ask for a new one.";
+    if (isPage) return checkEmailPage(email, next, message);
+    return Response.json({ ok: false, message }, { status: 400 });
   }
 
   const session = await createSession(env, verifiedEmail);
-  return Response.json({ ok: true }, { headers: { "set-cookie": sessionCookie(session, SESSION_TTL_S) } });
+  const cookie = sessionCookie(session, SESSION_TTL_S);
+  if (isPage) return new Response(null, { status: 303, headers: { location: next, "set-cookie": cookie } });
+  return Response.json({ ok: true }, { headers: { "set-cookie": cookie } });
 }
 
 async function logout(request: Request, env: Env): Promise<Response> {
