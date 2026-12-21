@@ -3,6 +3,7 @@ import type { EventRow } from "./event";
 import type { AppEnv } from "./feature";
 import { eventHost } from "./host-session";
 import { OFFLINE_PATH, SHARE_ORIGIN, WORKER_PATH, notFound, styleText } from "./html";
+import { iconLinks } from "./safe-html";
 import { notFoundPage, type CompanyLook } from "../pages/not-found";
 import { themeIconUrl } from "./theme";
 import { themeCss } from "./theme-css";
@@ -11,6 +12,7 @@ import { findCompanySite, findEventPlacement, preloadOpenEvent, requestHostname,
 export type Site = { kind: "main" } | { kind: "company"; id: number };
 
 const MAIN_SITE: Site = { kind: "main" };
+const NEUTRAL_LOOK: CompanyLook = { appName: "", css: "", icons: "" };
 const MAIN_HOSTNAMES = [new URL(SITE_ORIGIN).hostname, REDIRECT_DOMAIN];
 
 // A company's address serves only these: the paths a guest's link leads to, and the files a guest page or email loads.
@@ -49,7 +51,19 @@ export async function companyFor(request: Request, env: Env): Promise<CompanySit
 
 export function companyLook(company: CompanySite): CompanyLook {
   const { theme } = company;
-  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss(theme, company.id)) : "", icon: themeIconUrl(company.id, theme) };
+  return { appName: theme?.appName ?? company.name, css: theme ? styleText(themeCss(theme, company.id)) : "", icons: iconLinks(themeIconUrl(company.id, theme)) };
+}
+
+// The 500 page's look. When the database is down too, an address that isn't ours shows neither our name nor a company's.
+export async function errorLook(request: Request, env: Env): Promise<CompanyLook | null> {
+  const hostname = requestHostname(request);
+  if (MAIN_HOSTNAMES.includes(hostname)) return null;
+  try {
+    const company = await findCompanySite(env, hostname);
+    return company ? companyLook(company) : null;
+  } catch {
+    return NEUTRAL_LOOK;
+  }
 }
 
 function isHtmlNotFound(response: Response): boolean {

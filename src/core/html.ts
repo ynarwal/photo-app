@@ -2,7 +2,7 @@ import qrcode from "qrcode-generator";
 import { raw as honoRaw } from "hono/html";
 import { ALBERT_FONT_PATH, ALUMNI_FONT_PATH } from "../fonts";
 import { clientScriptUrl } from "./client-scripts";
-import { hostOnlyPage, messagePage, notFoundPage } from "../pages/not-found";
+import { hostOnlyPage, messagePage, notFoundPage, type CompanyLook } from "../pages/not-found";
 
 import { escapeHtml, safeHtml, type SafeHtml } from "./safe-html";
 
@@ -179,9 +179,9 @@ export function hostOnly(): Response {
   return new Response(hostOnlyPage(), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
 }
 
-export function errorPage(): string {
+export function errorPage(company: CompanyLook | null = null): string {
   const reload = `<button class="home" type="button" onclick="${trusted("location.reload()")}">Reload</button>`;
-  return messagePage("Something went wrong", "Something went wrong", "Try again in a moment.", reload);
+  return messagePage("Something went wrong", "Something went wrong", "Try again in a moment.", reload, company);
 }
 
 export function badRequest(message: string, status = 400): Response {
