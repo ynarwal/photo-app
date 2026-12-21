@@ -39,6 +39,7 @@ const THEME = {
   preview: "acme-preview.jpg",
   headingFont: "acme-heading.woff2",
   bodyFont: "acme-body.woff2",
+  headerImage: null,
   privacyUrl: "https://acme.test/privacy",
 } satisfies Theme;
 
@@ -83,7 +84,7 @@ let globexId = 0;
 beforeAll(async () => {
   const acme = await makeSite("Acme", ACME, THEME);
   acmeId = acme;
-  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, preview: null, headingFont: null, bodyFont: null, privacyUrl: null });
+  globexId = await makeSite("Globex", GLOBEX, { ...THEME, appName: "Globex Photos", icon: null, preview: null, headingFont: null, bodyFont: null, headerImage: null, privacyUrl: null });
   await env.PHOTOS.put(`sites/${acme}/acme-icon.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
   await env.PHOTOS.put(`sites/${acme}/acme-preview.jpg`, PREVIEW_BYTES, { httpMetadata: { contentType: "image/jpeg" } });
   await env.PHOTOS.put(`sites/${acme}/acme-logo.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
@@ -315,6 +316,31 @@ describe("the company's app icon", () => {
     expect((await get(`${ACME}/site-icons/${acmeId}/acme-logo.png`)).status).toBe(404);
     expect((await get(`${ACME}/site-icons/${acmeId}/other-icon.png`)).status).toBe(404);
     expect((await get(`${MAIN}/site-icons/${globexId}/acme-icon.png`)).status).toBe(404);
+  });
+});
+
+describe("a paid company event with an image header", () => {
+  const HOOLI = "https://photos.hooli.test";
+  const IMAGE_HEADER = "f6".repeat(16);
+  let hooliId = 0;
+
+  beforeAll(async () => {
+    hooliId = await makeSite("Hooli", HOOLI, { ...THEME, appName: "Hooli Photos", header: "image", headerImage: "hooli-header.png" });
+    await env.PHOTOS.put(`sites/${hooliId}/hooli-header.png`, ICON_BYTES, { httpMetadata: { contentType: "image/png" } });
+    await makeEvent(IMAGE_HEADER, { plan: "guests_50", siteId: hooliId });
+  });
+
+  it("lays the header image under the brand colour, served under the company's site path and nowhere else", async () => {
+    const page = await (await get(`${HOOLI}/e/${IMAGE_HEADER}`)).text();
+    const stylesheet = page.match(/<link rel="stylesheet" href="(\/e\/[0-9a-f]+\/theme\/[0-9a-f]+\.css)">/)?.[1];
+    const css = await (await get(`${HOOLI}${stylesheet}`)).text();
+    expect(css).toContain(`url("/site-headers/${hooliId}/hooli-header.png") center / cover no-repeat;`);
+    const response = await get(`${HOOLI}/site-headers/${hooliId}/hooli-header.png`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("image/png");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(ICON_BYTES);
+    expect((await get(`${ACME}/site-headers/${hooliId}/hooli-header.png`)).status).toBe(404);
+    expect((await get(`${HOOLI}/site-icons/${hooliId}/hooli-header.png`)).status).toBe(404);
   });
 });
 

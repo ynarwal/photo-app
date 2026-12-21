@@ -37,6 +37,7 @@ const THEME = {
   preview: null,
   headingFont: null,
   bodyFont: null,
+  headerImage: null,
 } satisfies Theme;
 
 type Mail = { from: string; to: string; subject: string; text: string; html: string };
@@ -246,6 +247,12 @@ describe("a company email's sender and logo", () => {
     const html = emailHtml({ ...content, company: company({ ...THEME, logo: null }, null) });
     expect(html).not.toContain("<img");
     expect(html).toContain(">Acme Photos</div>Launch</td>");
+  });
+
+  it("fills an image header with the brand colour, without the image", () => {
+    const html = emailHtml({ ...content, company: company({ ...THEME, header: "image", headerImage: "header-1a2b3c4d.jpg" }, null) });
+    expect(html).toContain(`<tr><td bgcolor="${BRAND}" style="background:${BRAND};padding:24px;`);
+    expect(html).not.toContain("header-1a2b3c4d");
   });
 
   it("draws a ruled header on the background, over a line in the brand colour", () => {

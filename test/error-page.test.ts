@@ -71,6 +71,7 @@ describe("unhandled errors", () => {
       logo: "logo-0a0b0c0d.png",
       headingFont: null,
       bodyFont: null,
+      headerImage: null,
       icon: null,
       preview: null,
       privacyUrl: null,
