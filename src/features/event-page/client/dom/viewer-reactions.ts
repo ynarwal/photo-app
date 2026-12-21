@@ -1,4 +1,5 @@
 import { byId, closest, find } from "../../../../client/dom/find";
+import { readStored, writeStored } from "../_stored";
 
 type ReactionsHost = {
   host: Window["viewerHost"];
@@ -37,8 +38,8 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
 
   const HIGHLIGHT_NOTE_KEY = `highlight-note-${host.token}`;
   function announceFirstHighlight() {
-    if (localStorage.getItem(HIGHLIGHT_NOTE_KEY)) return;
-    localStorage.setItem(HIGHLIGHT_NOTE_KEY, "1");
+    if (readStored(() => localStorage, HIGHLIGHT_NOTE_KEY)) return;
+    writeStored(() => localStorage, HIGHLIGHT_NOTE_KEY, "1");
     const note = byId("highlight-note");
     note.textContent = "Added to Highlights. Everyone at the event can see these.";
     note.classList.add("show");

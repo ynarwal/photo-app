@@ -1,6 +1,7 @@
 import { byId, closest, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { firstUploadHint, shouldOfferHomeScreen } from "../_after-upload";
+import { readStored, writeStored } from "../_stored";
 
 type FirstUploadHost = {
   TOKEN: string;
@@ -38,9 +39,9 @@ export function setUpHomeScreenOffer(TOKEN: string): () => void {
     const installSheet = document.getElementById("install-sheet") as HTMLDialogElement | null;
     if (!installSheet || installSheet.open) return;
     const isStandalone = (navigator as { standalone?: boolean }).standalone === true;
-    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(localStorage.getItem(installKey)) });
+    const shouldOffer = shouldOfferHomeScreen({ userAgent: navigator.userAgent, isStandalone, alreadyOffered: Boolean(readStored(() => localStorage, installKey)) });
     if (!shouldOffer) return;
-    localStorage.setItem(installKey, "1");
+    writeStored(() => localStorage, installKey, "1");
     installSheet.showModal();
   }
   const installClose = document.getElementById("install-close");
@@ -52,8 +53,8 @@ export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: Fi
   const firstUploadKey = "first-upload-seen-" + TOKEN;
   let firstUploadTimer = 0;
   function celebrateFirstUpload(): void {
-    if (localStorage.getItem(firstUploadKey)) return;
-    localStorage.setItem(firstUploadKey, "1");
+    if (readStored(() => localStorage, firstUploadKey)) return;
+    writeStored(() => localStorage, firstUploadKey, "1");
     const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
     const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
     const total = ready.length + unloaded();
