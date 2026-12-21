@@ -9,6 +9,7 @@ declare namespace Cloudflare {
     FEATURE_FLAG_AI?: string;
     FEATURE_FLAG_PHOTO_LOCATION?: string;
     FEATURE_FLAG_PRESIGNED_URLS?: string;
+    FEATURE_FLAG_SMALL_COPIES_FIRST?: string;
     R2_BUCKET_URL?: string;
     R2_ACCESS_KEY_ID?: string;
     R2_SECRET_ACCESS_KEY?: string;
