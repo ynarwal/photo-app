@@ -55,10 +55,11 @@ export function setUpFirstUploadCelebration({ TOKEN, gridFigures, unloaded }: Fi
     if (localStorage.getItem(firstUploadKey)) return;
     localStorage.setItem(firstUploadKey, "1");
     const ready = gridFigures().filter((f) => !f.classList.contains("uploading"));
-    const mineCount = ready.filter((f) => (f as HTMLElement).dataset.mine === "1").length;
+    const mine = ready.filter((f) => f.dataset.mine === "1");
+    const waitingForHost = mine.some((f) => f.dataset.pending === "1");
     const total = ready.length + unloaded();
     const hint = byId("shutter-hint");
-    hint.textContent = firstUploadHint(mineCount, total);
+    hint.textContent = firstUploadHint({ mineCount: mine.length, total, waitingForHost });
     hint.classList.add("shown");
     clearTimeout(firstUploadTimer);
     firstUploadTimer = window.setTimeout(() => {

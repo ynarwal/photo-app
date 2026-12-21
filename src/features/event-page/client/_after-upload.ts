@@ -13,6 +13,13 @@ export function shouldOfferHomeScreen(facts: HomeScreenFacts): boolean {
   return !facts.alreadyOffered;
 }
 
-export function firstUploadHint(mineCount: number, total: number): string {
-  return `You're in the album. ${mineCount} of ${total} ${total === 1 ? "photo" : "photos"}.`;
+export type FirstUpload = {
+  mineCount: number;
+  total: number;
+  waitingForHost: boolean;
+};
+
+export function firstUploadHint({ mineCount, total, waitingForHost }: FirstUpload): string {
+  if (waitingForHost) return "Sent. The host approves each photo before anyone else sees it.";
+  return `You’re in the album. ${mineCount} of ${total} ${total === 1 ? "photo" : "photos"}.`;
 }
