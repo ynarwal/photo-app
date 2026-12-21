@@ -62,39 +62,107 @@ export async function isSignedByStripe(body: string, header: string | null, secr
 }
 
 export type Payment = { sessionId: string; eventId: number; tier: Tier; amount: number; currency: Currency };
-export type PackPurchase = { kind: "pack"; sessionId: string; hostEmail: string };
-export type GiftPurchase = { kind: "gift"; sessionId: string; amount: number; currency: Currency } & GiftOrder;
+// paymentIntent is the Stripe payment a later refund names, or null when Stripe sent none.
+export type PackPurchase = { kind: "pack"; sessionId: string; paymentIntent: string | null; hostEmail: string };
+export type GiftPurchase = { kind: "gift"; sessionId: string; paymentIntent: string | null; amount: number; currency: Currency } & GiftOrder;
 export type Purchase = ({ kind: "event" } & Payment) | PackPurchase | GiftPurchase;
 
 type Metadata = { kind?: unknown; host_email?: unknown; event_id?: unknown; plan?: unknown; recipient_email?: unknown; from_name?: unknown; note?: unknown };
-type StripeEvent = { type?: unknown; data?: { object?: { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown; metadata?: Metadata } } };
+type StripeObject = { id?: unknown; amount_total?: unknown; currency?: unknown; payment_status?: unknown; payment_intent?: unknown; refunded?: unknown; metadata?: Metadata };
+type StripeEvent = { type?: unknown; data?: { object?: StripeObject } };
+
+function parseEvent(body: string): StripeEvent | null {
+  try {
+    return JSON.parse(body);
+  } catch {
+    return null;
+  }
+}
+
+function paymentIntentOf(object: StripeObject): string | null {
+  return typeof object.payment_intent === "string" && object.payment_intent ? object.payment_intent : null;
+}
+
+// Stripe sends charge.refunded for each refund, and sets refunded once the whole charge has been given back.
+export function parseFullRefund(body: string): { paymentIntent: string } | null {
+  const parsed = parseEvent(body);
+  const charge = parsed?.data?.object;
+  const isFullRefund = parsed?.type === "charge.refunded" && charge?.refunded === true;
+  const paymentIntent = isFullRefund ? paymentIntentOf(charge) : null;
+  return paymentIntent ? { paymentIntent } : null;
+}
+
+type SessionList = { data?: { id?: unknown; metadata?: Metadata }[] };
+
+// Asks Stripe which pack or gift Checkout session took this payment, for purchases made before we kept the payment.
+// Returns null when the payment wasn't for a pack or gift, and "failed" when Stripe couldn't answer, so the webhook is retried.
+export async function findCreditCheckout(env: Env, paymentIntent: string): Promise<string | null | "failed"> {
+  const url = `https://api.stripe.com/v1/checkout/sessions?${new URLSearchParams({ payment_intent: paymentIntent, limit: "1" })}`;
+  try {
+    const res = await fetch(url, { headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` } });
+    if (!res.ok) {
+      console.error(`refund lookup failed: status ${res.status}`);
+      return "failed";
+    }
+    const session = (await res.json<SessionList>()).data?.[0];
+    const isCredit = session?.metadata?.kind === "pack" || session?.metadata?.kind === "gift";
+    return isCredit && typeof session.id === "string" ? session.id : null;
+  } catch (error) {
+    console.error(`refund lookup failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return "failed";
+  }
+}
+
+async function checkoutPaymentIntent(env: Env, sessionId: string): Promise<string | null> {
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, { headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` } });
+  if (!res.ok) {
+    console.error(`refund failed: checkout lookup status ${res.status}`);
+    return null;
+  }
+  return paymentIntentOf(await res.json<StripeObject>());
+}
+
+// Refunds a Checkout session's whole payment, in the currency it was paid in, and returns the payment refunded or null when Stripe didn't.
+// paymentIntent is null for a purchase made before we kept it, so Stripe is asked for it.
+export async function refundCheckout(env: Env, sessionId: string, paymentIntent: string | null): Promise<string | null> {
+  try {
+    const intent = paymentIntent ?? (await checkoutPaymentIntent(env, sessionId));
+    if (!intent) return null;
+    const res = await fetch("https://api.stripe.com/v1/refunds", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ payment_intent: intent, reason: "requested_by_customer" }),
+    });
+    if (res.ok) return intent;
+    const body = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
+    console.error(`refund failed: status ${res.status}, type ${body.error?.type ?? "none"}, code ${body.error?.code ?? "none"}`);
+  } catch (error) {
+    console.error(`refund failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  return null;
+}
 
 // A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.
 const PAYMENT_EVENTS: unknown[] = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
 
 export function parsePurchase(body: string): Purchase | null {
-  let parsed: StripeEvent;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return null;
-  }
-  const session = parsed.data?.object;
-  const isPaidCheckout = PAYMENT_EVENTS.includes(parsed.type) && session?.payment_status === "paid";
+  const parsed = parseEvent(body);
+  const session = parsed?.data?.object;
+  const isPaidCheckout = PAYMENT_EVENTS.includes(parsed?.type) && session?.payment_status === "paid";
   if (!isPaidCheckout || typeof session.id !== "string" || !session.id) return null;
   const metadata = session.metadata ?? {};
-  if (metadata.kind === "pack") return parsePack(session.id, metadata);
+  if (metadata.kind === "pack") return parsePack(session.id, paymentIntentOf(session), metadata);
   // Stripe always sends the currency. Without one, the amount is read as US dollars, the only currency before local prices.
   const currency = session.currency === undefined ? "usd" : parseCurrency(session.currency);
   if (!currency) return null;
   const paid = { amount: session.amount_total, currency };
-  if (metadata.kind === "gift") return parseGiftPurchase(session.id, paid, metadata);
+  if (metadata.kind === "gift") return parseGiftPurchase(session.id, paymentIntentOf(session), paid, metadata);
   return parseEventUpgrade(session.id, paid, metadata);
 }
 
-function parsePack(sessionId: string, { host_email: hostEmail }: Metadata): PackPurchase | null {
+function parsePack(sessionId: string, paymentIntent: string | null, { host_email: hostEmail }: Metadata): PackPurchase | null {
   const isEmail = typeof hostEmail === "string" && EMAIL_PATTERN.test(hostEmail);
-  return isEmail ? { kind: "pack", sessionId, hostEmail } : null;
+  return isEmail ? { kind: "pack", sessionId, paymentIntent, hostEmail } : null;
 }
 
 function isWholeAmount(amount: unknown): amount is number {
@@ -108,10 +176,10 @@ function text(value: unknown): string {
 // Stripe drops a metadata value that was sent empty, so a gift with no note arrives without the key.
 type Paid = { amount: unknown; currency: Currency };
 
-function parseGiftPurchase(sessionId: string, { amount, currency }: Paid, metadata: Metadata): GiftPurchase | null {
+function parseGiftPurchase(sessionId: string, paymentIntent: string | null, { amount, currency }: Paid, metadata: Metadata): GiftPurchase | null {
   const gift = parseGift({ tier: text(metadata.plan), email: text(metadata.recipient_email), fromName: text(metadata.from_name), note: text(metadata.note) });
   if (gift.kind !== "order" || !isWholeAmount(amount)) return null;
-  return { kind: "gift", sessionId, amount, currency, ...gift.order };
+  return { kind: "gift", sessionId, paymentIntent, amount, currency, ...gift.order };
 }
 
 function parseEventUpgrade(sessionId: string, { amount, currency }: Paid, metadata: Metadata): Purchase | null {

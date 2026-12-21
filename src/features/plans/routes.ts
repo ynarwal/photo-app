@@ -4,10 +4,26 @@ import { badRequest, notFound, requestCountry } from "../../core/html";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
 import { isWrapper } from "../../core/layout";
 import { logoResponse, parseLogoUpload } from "../logo";
-import { addGift, addPackCredits, releaseGiftEmail, brandEvent, findBrand, findPackCredits, readBrandLogo, removeBrandLogo, saveBrandColour, saveBrandLogo, spendPackCredit, upgradeEvent } from "./queries";
+import {
+  addGift,
+  addPackCredits,
+  releaseGiftEmail,
+  brandEvent,
+  findBrand,
+  findCreditSession,
+  findPackCredits,
+  readBrandLogo,
+  refundCredits,
+  removeBrandLogo,
+  saveBrandColour,
+  saveBrandLogo,
+  spendPackCredit,
+  upgradeEvent,
+} from "./queries";
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
-import { isSignedByStripe, openCheckout, parsePurchase, type GiftPurchase, type Payment } from "./stripe";
-import { currencyFor, PACK, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
+import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, type GiftPurchase, type Payment } from "./stripe";
+import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
+import { currencyFor, PACK, PACK_REFUND_DAYS, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
 import { EMPTY_GIFT, giftPage } from "./gift-page";
 import { packsPage } from "./views";
 import type { Plan } from "../../core/event";
@@ -24,6 +40,7 @@ routes.post(PACKS_PATH, (c) => buyPack(c.req.raw, c.env));
 routes.post(`${PACKS_PATH}/logo`, (c) => withPack(c.req.raw, c.env, (email) => uploadBrandLogo(c.req.raw, c.env, email)));
 routes.post(`${PACKS_PATH}/logo/remove`, (c) => withPack(c.req.raw, c.env, (email) => dropBrandLogo(c.env, email)));
 routes.get(`${PACKS_PATH}/logo/:logo{[0-9a-f]{32}}`, (c) => withPack(c.req.raw, c.env, (email) => brandLogoFile(c.env, email, c.req.param("logo"))));
+routes.post(`${PACKS_PATH}/refund`, (c) => refundPack(c.req.raw, c.env));
 routes.post(`${PACKS_PATH}/colour`, (c) => withPack(c.req.raw, c.env, (email) => setBrandColour(c.req.raw, c.env, email)));
 routes.get(GIFT_PATH, (c) => giftPage(c.req.query("sent") === undefined ? EMPTY_GIFT : { kind: "sent" }, currencyFor(requestCountry(c.req.raw))));
 routes.post(GIFT_PATH, (c) => startGiftCheckout(c.req.raw, c.env));
@@ -94,8 +111,25 @@ async function showPacks(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent(PACKS_PATH)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
-  const [credits, brand] = await Promise.all([findPackCredits(env, email, boughtSession), findBrand(env, email)]);
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, brand, isReturning: boughtSession !== null });
+  const [credits, brand, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findBrand(env, email), findRefundablePacks(env, email, Date.now())]);
+  const isRefunded = url.searchParams.get("refunded") !== null;
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, brand, refundable, isReturning: boughtSession !== null, isRefunded });
+}
+
+// The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.
+async function refundPack(request: Request, env: Env): Promise<Response> {
+  const email = await sessionEmail(request, env);
+  if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
+  const sessionId = await formField(request, "pack");
+  const claim = typeof sessionId === "string" && sessionId ? await claimPackRefund(env, email, sessionId, Date.now()) : null;
+  if (!claim) return badRequest(`This pack can’t be refunded. A pack is refunded only within ${PACK_REFUND_DAYS} days and before any of its events are used.`);
+  const paymentIntent = await refundCheckout(env, claim.sessionId, claim.paymentIntent);
+  if (!paymentIntent) {
+    await releasePackRefund(env, claim);
+    return badRequest("We couldn’t refund your pack just now. Your events are still here. Please try again.", 502);
+  }
+  await refundCredits(env, claim.sessionId, paymentIntent);
+  return new Response(null, { status: 303, headers: { location: `${PACKS_PATH}?refunded` } });
 }
 
 // Only a host who has bought a pack can save a logo and colour.
@@ -194,10 +228,23 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   const body = await request.text();
   const isSigned = await isSignedByStripe(body, request.headers.get("stripe-signature"), env.STRIPE_WEBHOOK_SECRET, Date.now());
   if (!isSigned) return new Response("Bad signature", { status: 400, headers: { "content-type": "text/plain" } });
+  const refund = parseFullRefund(body);
+  if (refund) return applyRefund(env, refund.paymentIntent);
   const purchase = parsePurchase(body);
   if (purchase?.kind === "gift") return applyGift(env, purchase);
   if (purchase?.kind === "pack") await addPackCredits(env, purchase);
   if (purchase?.kind === "event") await applyPayment(env, purchase);
+  return new Response(null, { status: 204 });
+}
+
+// A refunded pack or gift loses its unused credits. A refund Stripe couldn't tell us about answers 500, so Stripe retries it.
+async function applyRefund(env: Env, paymentIntent: string): Promise<Response> {
+  const sessionId = (await findCreditSession(env, paymentIntent)) ?? (await findCreditCheckout(env, paymentIntent));
+  if (sessionId === "failed") return new Response("Refund lookup failed", { status: 500, headers: { "content-type": "text/plain" } });
+  if (sessionId) {
+    const removed = await refundCredits(env, sessionId, paymentIntent);
+    console.log(`refund of ${sessionId} removed ${removed} unused credits`);
+  }
   return new Response(null, { status: 204 });
 }
 
