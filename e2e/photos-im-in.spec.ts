@@ -20,6 +20,13 @@ function makeEvent(name: string, faces: boolean): { id: number; path: string } {
   return { id: JSON.parse(out)[0].results[0].id, path: `/e/${token}` };
 }
 
+// Reading the database takes a lock that can make the app's own write fail, so wait for the app to save the choice first.
+async function optinSaved(page: Page, act: () => Promise<void>): Promise<void> {
+  const saved = page.waitForResponse((response) => new URL(response.url()).pathname.endsWith("/faces") && response.request().method() === "POST");
+  await act();
+  expect((await saved).status()).toBe(204);
+}
+
 function optins(eventId: number): number {
   return JSON.parse(runSql(`SELECT COUNT(*) AS n FROM face_optins WHERE event_id = ${eventId}`))[0].results[0].n;
 }
@@ -279,9 +286,9 @@ test("the real models find the photo of the person in the selfie and leave out s
   expect(sent.map((request) => new URL(request.url).pathname)).toEqual([`${event.path}/faces`]);
   expect(sent[0]!.body?.toString()).toBe('{"optin":true}');
 
-  await page.getByRole("button", { name: "Turn off" }).click();
+  await optinSaved(page, () => page.getByRole("button", { name: "Turn off" }).click());
   await expect(page.locator("#found-grid figure")).toHaveCount(0);
-  await expect.poll(() => optins(event.id)).toBe(0);
+  expect(optins(event.id)).toBe(0);
 });
 
 test("found photos show in the tab as they're checked, and turning it off empties the tab and the opt-in", async ({ page, context }) => {
@@ -303,10 +310,10 @@ test("found photos show in the tab as they're checked, and turning it off emptie
   await expect(page.getByRole("button", { name: "Take a new selfie" })).toBeVisible();
   expect(optins(event.id)).toBe(1);
 
-  await page.getByRole("button", { name: "Turn off" }).click();
+  await optinSaved(page, () => page.getByRole("button", { name: "Turn off" }).click());
   await expect(page.locator("#found-grid figure")).toHaveCount(0);
   await expect(page.locator("#found-results")).toBeHidden();
-  await expect.poll(() => optins(event.id)).toBe(0);
+  expect(optins(event.id)).toBe(0);
 
   await page.getByRole("button", { name: "All photos" }).click();
   await expect(page.locator("#grid figure")).toHaveCount(3);
@@ -366,7 +373,7 @@ test("a check that finds nothing says so, and the Your name switch turns it off 
   await page.locator("#me").click();
   const optinSwitch = page.getByRole("switch", { name: /Find photos I’m in/ });
   await expect(optinSwitch).toBeChecked();
-  await optinSwitch.uncheck();
-  await expect.poll(() => optins(event.id)).toBe(0);
+  await optinSaved(page, () => optinSwitch.uncheck());
+  expect(optins(event.id)).toBe(0);
   await expect(page.locator("#found-results")).toBeHidden();
 });
