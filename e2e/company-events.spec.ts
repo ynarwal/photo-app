@@ -96,6 +96,39 @@ test("a paid company event's guest page and manifest use the company's app icon"
   expect(manifest.icons).toEqual([{ src: iconUrl, sizes: "512x512", type: "image/png" }]);
 });
 
+test("a paid company event's link preview shows the company's image from its own address", async ({ browser }) => {
+  const previewCompany = `Vandelay ${RUN}`;
+  const preview = `preview-${RUN}.jpg`;
+  const hostname = `photos-${RUN}.vandelay.test`;
+  const theme = {
+    appName: "Vandelay Photos",
+    colours: {
+      light: { background: "#ffffff", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" },
+      dark: { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" },
+    },
+    corners: "soft",
+    header: "rule",
+    logo: null,
+    preview,
+  };
+  runSql(`INSERT INTO sites (name, created_at) VALUES ('${previewCompany}', 0)`);
+  const siteId = JSON.parse(runSql(`SELECT id FROM sites WHERE name = '${previewCompany}'`))[0].results[0].id as number;
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('${hostname}', ${siteId}, 1);
+     INSERT INTO site_members (site_id, email, created_at) VALUES (${siteId}, '${ANN}', 0);
+     INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${siteId}, 1, '${JSON.stringify(theme)}', 0);
+     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${ANN}', 'Vandelay launch', '2027-01-15', '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
+  );
+  // A member previews the guest page on our address, which the company's address would show its guests.
+  const ann = await signedInHost(browser, ANN);
+  await ann.goto(`/e/${token}`);
+  const image = `https://${hostname}/site-previews/${siteId}/${preview}`;
+  await expect(ann.locator('meta[property="og:image"]')).toHaveAttribute("content", image);
+  await expect(ann.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image);
+  await expect(ann.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Vandelay Photos");
+});
+
 test("a host in no company sees the create form as before", async ({ browser }) => {
   const dan = await signedInHost(browser, DAN);
   await fillNewEvent(dan, `Dan's party ${RUN}`);

@@ -3,7 +3,7 @@ import { parseTheme, type Theme } from "../src/core/theme.ts";
 
 export type FolderFile = { readonly bytes: Uint8Array; readonly sha256: string };
 
-// A file from the folder to upload: the logo or the app icon.
+// A file from the folder to upload: the logo, the app icon or the link preview image.
 export type SiteImage = { readonly source: string; readonly file: string; readonly contentType: string };
 
 export type SiteFolder = {
@@ -14,6 +14,7 @@ export type SiteFolder = {
   readonly theme: Theme;
   readonly logo: SiteImage | null;
   readonly icon: SiteImage | null;
+  readonly preview: SiteImage | null;
 };
 
 export type HostnameRow = { readonly hostname: string; readonly isPrimary: boolean };
@@ -61,6 +62,14 @@ const PNG_HEADER_CHUNK = [0x49, 0x48, 0x44, 0x52];
 // The manifest lists the icon at this size, and phones scale it down for the home screen.
 const ICON_SIZE = 512;
 const ICON_MAX_BYTES = 1024 * 1024;
+const PREVIEW_WIDTH = 1200;
+const PREVIEW_HEIGHT = 630;
+const PREVIEW_MAX_BYTES = 300 * 1024;
+const PREVIEW_TYPES: Record<string, { contentType: string; size: (bytes: Uint8Array) => { width: number; height: number } | null }> = {
+  png: { contentType: "image/png", size: (bytes) => pngSize(bytes) },
+  jpg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
+  jpeg: { contentType: "image/jpeg", size: (bytes) => jpegSize(bytes) },
+};
 
 function startsWith(bytes: Uint8Array, offset: number, expected: number[]): boolean {
   return expected.every((byte, index) => bytes[offset + index] === byte);
@@ -145,7 +154,7 @@ function parseMembers(value: unknown, errors: string[]): string[] | null {
   return members.length === value.length ? members : null;
 }
 
-function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon"> | null {
+function parseSiteJson(value: unknown, errors: string[]): Omit<SiteFolder, "theme" | "logo" | "icon" | "preview"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   if (!fields) {
@@ -205,25 +214,63 @@ function parseIcon(files: ReadonlyMap<string, FolderFile>, source: string, error
   return { source, file: `icon-${file.sha256.slice(0, 8)}.png`, contentType: "image/png" };
 }
 
+// Reads the size from the first frame header, walking the segments before it.
+function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (!startsWith(bytes, 0, [0xff, 0xd8])) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 2;
+  while (offset + 9 <= bytes.length && bytes[offset] === 0xff) {
+    const marker = bytes[offset + 1]!;
+    const isFrameHeader = marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);
+    if (isFrameHeader) return { width: view.getUint16(offset + 7), height: view.getUint16(offset + 5) };
+    offset += 2 + view.getUint16(offset + 2);
+  }
+  return null;
+}
+
+// The preview is named by its contents like the logo. Chat apps show it at this size, and skip a big file.
+function parsePreview(files: ReadonlyMap<string, FolderFile>, source: string, errors: string[]): SiteImage | null {
+  const file = files.get(source);
+  const extension = source.split(".").pop()?.toLowerCase() ?? "";
+  const type = PREVIEW_TYPES[extension];
+  if (!file) {
+    errors.push(`theme.json: preview: ${source} is not in the folder.`);
+    return null;
+  }
+  if (!type) {
+    errors.push(`theme.json: preview: ${source} must end in .png, .jpg or .jpeg.`);
+    return null;
+  }
+  const size = type.size(file.bytes);
+  const isRightSize = size !== null && size.width === PREVIEW_WIDTH && size.height === PREVIEW_HEIGHT;
+  if (size === null) errors.push(`theme.json: preview: ${source} is not a ${extension.toUpperCase()} image.`);
+  else if (!isRightSize) errors.push(`theme.json: preview: ${source} is ${size.width} by ${size.height} pixels. Make it ${PREVIEW_WIDTH} by ${PREVIEW_HEIGHT}.`);
+  if (file.bytes.length > PREVIEW_MAX_BYTES) errors.push(`theme.json: preview: ${source} must be under ${PREVIEW_MAX_BYTES / 1024} KB, or chat apps leave it out. Try a JPEG.`);
+  return { source, file: `preview-${file.sha256.slice(0, 8)}.${extension}`, contentType: type.contentType };
+}
+
 // The theme as saved names each image by the file it is uploaded as, not the one in the folder.
-function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): { theme: Theme; logo: SiteImage | null; icon: SiteImage | null } | null {
+function parseThemeJson(files: ReadonlyMap<string, FolderFile>, value: unknown, errors: string[]): Pick<SiteFolder, "theme" | "logo" | "icon" | "preview"> | null {
   if (value === undefined) return null;
   const fields = fieldsOf(value);
   const logoSource = fields?.get("logo");
   const iconSource = fields?.get("icon");
+  const previewSource = fields?.get("preview");
   const logo = typeof logoSource === "string" ? parseLogo(files, logoSource, errors) : null;
   const icon = typeof iconSource === "string" ? parseIcon(files, iconSource, errors) : null;
+  const preview = typeof previewSource === "string" ? parsePreview(files, previewSource, errors) : null;
   if (fields && typeof logoSource === "string") fields.set("logo", logo?.file ?? null);
   if (fields && typeof iconSource === "string") fields.set("icon", icon?.file ?? null);
+  if (fields && typeof previewSource === "string") fields.set("preview", preview?.file ?? null);
   const parsed = parseTheme(fields ? Object.fromEntries(fields) : value);
   if (!parsed.ok) {
     errors.push(...parsed.errors.map((error) => `theme.json: ${error}`));
     return null;
   }
-  return { theme: parsed.theme, logo, icon };
+  return { theme: parsed.theme, logo, icon, preview };
 }
 
-// Every problem with the folder's site.json, theme.json, logo and icon, or the company they describe.
+// Every problem with the folder's site.json, theme.json and images, or the company they describe.
 export function parseSiteFolder(files: ReadonlyMap<string, FolderFile>): Parse<SiteFolder> {
   const errors: string[] = [];
   const site = parseSiteJson(readJson(files, "site.json", errors), errors);
@@ -365,11 +412,13 @@ export function planSite(folder: SiteFolder, current: CurrentSite, now: number):
   const upload = (image: SiteImage) => ({ key: `sites/${id}/${image.file}`, source: image.source, contentType: image.contentType });
   const logo = folder.logo ? upload(folder.logo) : null;
   const icon = folder.icon ? upload(folder.icon) : null;
+  const preview = folder.preview ? upload(folder.preview) : null;
   const logoChange = logo ? `logo ${logo.source} saved as ${logo.key}` : "no logo";
   const iconChange = icon ? `, icon ${icon.source} saved as ${icon.key}` : "";
-  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}`);
+  const previewChange = preview ? `, preview ${preview.source} saved as ${preview.key}` : "";
+  changes.push(`+ theme version ${version}, ${logoChange}${iconChange}${previewChange}`);
   statements.push(`INSERT INTO site_themes (site_id, version, theme, created_at) VALUES (${id}, ${version}, ${sqlText(JSON.stringify(folder.theme))}, ${now});`);
   const confirmName = isNew ? folder.name : current.name;
-  const uploads = [logo, icon].filter((image) => image !== null);
+  const uploads = [logo, icon, preview].filter((image) => image !== null);
   return { siteId: id, confirmName, changes, statements, uploads };
 }

@@ -16,8 +16,7 @@ import { ATTEMPT_WINDOW_MS, PASSWORD_MAX, getCookie, hasPaidFeatures, hashPasswo
 import { APP_NAME, badRequest, escapeHtml, notFound, previewTags, safeHtml, type SafeHtml } from "./html";
 import type { EventEnv } from "./feature";
 import { joinScreen } from "./join-screen";
-import { guestHead, guestIcon, guestTitle, themeStyle } from "./layout";
-import { originFor } from "./site";
+import { companyPreview, guestHead, guestIcon, guestTitle, themeStyle } from "./layout";
 
 export const INVITE_COOKIE = "invite";
 const PASSWORD_COOKIE = "event_access";
@@ -101,11 +100,12 @@ export async function inviteGate(request: Request, env: Env, pathname: string): 
 
 // Named after the app, never the event, so the screen doesn't say which event the link is for.
 function inviteOnlyLook(event: InviteGateEvent): { title: string; head: SafeHtml; icon: string | null } {
-  const theme = event.site_theme?.theme;
+  const siteTheme = event.site_theme;
   const description = "Add your photos to an event";
-  if (!theme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}`, icon: null };
-  const preview = previewTags(theme.appName, description, { appName: theme.appName, origin: originFor(event) });
-  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(theme)}`, icon: guestIcon(event.site_theme) };
+  if (!siteTheme) return { title: APP_NAME, head: safeHtml`<meta name="robots" content="noindex">${previewTags(APP_NAME, description)}`, icon: null };
+  const { theme } = siteTheme;
+  const preview = previewTags(theme.appName, description, companyPreview(event, siteTheme));
+  return { title: theme.appName, head: safeHtml`<meta name="robots" content="noindex">${preview}${themeStyle(theme)}`, icon: guestIcon(siteTheme) };
 }
 
 // For an /e/ path no route answers: the invite or password refusal it would meet on a route, otherwise not found.

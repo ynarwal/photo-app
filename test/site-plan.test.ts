@@ -29,6 +29,16 @@ function pngOf(width: number, height: number, bytes = 64): Uint8Array {
   return png;
 }
 
+// A JPEG's start, an APP0 segment it must skip, then a baseline frame header with the size.
+function jpegOf(width: number, height: number): Uint8Array {
+  const jpeg = new Uint8Array(40);
+  jpeg.set([0xff, 0xd8, 0xff, 0xe0, 0, 6, 0x4a, 0x46, 0x49, 0x46, 0xff, 0xc0, 0, 17, 8]);
+  const view = new DataView(jpeg.buffer);
+  view.setUint16(15, height);
+  view.setUint16(17, width);
+  return jpeg;
+}
+
 function json(value: unknown): FolderFile {
   return file(new TextEncoder().encode(JSON.stringify(value)));
 }
@@ -169,6 +179,34 @@ describe("parsing a company's folder", () => {
     const missing = folderFiles(site, { ...THEME, icon: "gone.png" });
     expect(errorsOf(missing)).toEqual(["theme.json: icon: gone.png is not in the folder."]);
   });
+
+  it("names the link preview image by its contents, as a PNG or a JPEG", () => {
+    const site = { name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] };
+    const png = folderFiles(site, { ...THEME, preview: "Share.png" });
+    png.set("Share.png", file(pngOf(1200, 630), "1234abcd99"));
+    expect(parsed(png).preview).toEqual({ source: "Share.png", file: "preview-1234abcd.png", contentType: "image/png" });
+    expect(parsed(png).theme.preview).toBe("preview-1234abcd.png");
+    const jpeg = folderFiles(site, { ...THEME, preview: "share.JPG" });
+    jpeg.set("share.JPG", file(jpegOf(1200, 630), "5678ef0011"));
+    expect(parsed(jpeg).preview).toEqual({ source: "share.JPG", file: "preview-5678ef00.jpg", contentType: "image/jpeg" });
+    expect(parsed(folderFiles(site)).preview).toBeNull();
+    expect(parsed(folderFiles(site)).theme.preview).toBeNull();
+  });
+
+  it("refuses a preview image that isn't a 1200 by 630 PNG or JPEG under 300 KB", () => {
+    const site = { name: "Acme", hostnames: { primary: "a.acme.com" }, members: [] };
+    const withPreview = (name: string, bytes: Uint8Array) => {
+      const files = folderFiles(site, { ...THEME, preview: name });
+      files.set(name, file(bytes));
+      return errorsOf(files);
+    };
+    expect(withPreview("p.webp", pngOf(1200, 630))).toEqual(["theme.json: preview: p.webp must end in .png, .jpg or .jpeg."]);
+    expect(withPreview("p.png", jpegOf(1200, 630))).toEqual(["theme.json: preview: p.png is not a PNG image."]);
+    expect(withPreview("p.jpg", pngOf(1200, 630))).toEqual(["theme.json: preview: p.jpg is not a JPG image."]);
+    expect(withPreview("p.jpg", jpegOf(1080, 1080))).toEqual(["theme.json: preview: p.jpg is 1080 by 1080 pixels. Make it 1200 by 630."]);
+    expect(withPreview("p.png", pngOf(1200, 630, 300 * 1024 + 1))).toEqual(["theme.json: preview: p.png must be under 300 KB, or chat apps leave it out. Try a JPEG."]);
+    expect(errorsOf(folderFiles(site, { ...THEME, preview: "gone.jpg" }))).toEqual(["theme.json: preview: gone.jpg is not in the folder."]);
+  });
 });
 
 describe("planning a company's site", () => {
@@ -237,6 +275,20 @@ describe("planning a company's site", () => {
     ]);
     const rows = await rowsOf(siteId);
     expect(rows.themes.map((row) => JSON.parse(row.theme).icon)).toEqual(["icon-77ee66dd.png"]);
+  });
+
+  it("uploads the preview image with the logo and saves its new name in the theme", async () => {
+    const files = folderFiles({ name: "Kramerica", hostnames: { primary: "photos.kramerica.com" }, members: [] }, { ...THEME, preview: "share.jpg" });
+    files.set("share.jpg", file(jpegOf(1200, 630), "44cc33bb22"));
+    const sitePlan = await apply(parsed(files));
+    const { siteId } = sitePlan;
+    expect(sitePlan.changes.at(-1)).toBe(`+ theme version 1, logo Acme Logo.PNG saved as sites/${siteId}/logo-ab12cd34.png, preview share.jpg saved as sites/${siteId}/preview-44cc33bb.jpg`);
+    expect(sitePlan.uploads).toEqual([
+      { key: `sites/${siteId}/logo-ab12cd34.png`, source: "Acme Logo.PNG", contentType: "image/png" },
+      { key: `sites/${siteId}/preview-44cc33bb.jpg`, source: "share.jpg", contentType: "image/jpeg" },
+    ]);
+    const rows = await rowsOf(siteId);
+    expect(rows.themes.map((row) => JSON.parse(row.theme).preview)).toEqual(["preview-44cc33bb.jpg"]);
   });
 
   it("stores a name and app name with quotes and semicolons exactly, and renames the site", async () => {

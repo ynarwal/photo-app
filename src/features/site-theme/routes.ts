@@ -11,20 +11,25 @@ import { loadLiveThemeJson, readSiteFile } from "./queries";
 export const routes = new Hono<AppEnv>();
 
 routes.get(`${EVENT_BASE_PATH}/theme/:file{[a-z0-9_.-]+}`, eventGate(), (c) => themeFile(c.env, c.var.event, c.req.param("file")));
-routes.get("/site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteIcon(c.req.raw, c.env, Number(c.req.param("site")), c.req.param("file")));
+routes.get("/site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteImage(c.req.raw, c.env, "icon", Number(c.req.param("site")), c.req.param("file")));
+routes.get("/site-previews/:site{[0-9]+}/:file{[a-z0-9_.-]+}", (c) => siteImage(c.req.raw, c.env, "preview", Number(c.req.param("site")), c.req.param("file")));
 
-// Only the live theme's icon, on the site's own address or on ours, where its members preview their events.
-async function siteIcon(request: Request, env: Env, siteId: number, file: string): Promise<Response> {
+// The theme parser allows only these endings for the icon and the preview image.
+const IMAGE_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg" };
+
+// Only the live theme's icon or preview image, on the site's own address or on ours, where its members preview their events.
+async function siteImage(request: Request, env: Env, field: "icon" | "preview", siteId: number, file: string): Promise<Response> {
   const company = await companyFor(request, env);
   const isOtherCompany = company !== null && company.id !== siteId;
   if (isOtherCompany) return notFound();
   const json = await loadLiveThemeJson(env, siteId);
   const parsed = json === null ? null : parseThemeJson(json);
-  const isLiveIcon = parsed?.ok === true && parsed.theme.icon === file;
-  if (!isLiveIcon) return notFound();
+  const isLiveImage = parsed?.ok === true && parsed.theme[field] === file;
+  if (!isLiveImage) return notFound();
   const object = await readSiteFile(env, siteId, file);
   if (!object) return notFound();
-  const headers = { "content-type": "image/png", etag: object.httpEtag, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
+  const contentType = IMAGE_TYPES[file.split(".").pop() ?? ""] ?? "image/png";
+  const headers = { "content-type": contentType, etag: object.httpEtag, "cache-control": "public, max-age=31536000, immutable", "x-content-type-options": "nosniff" };
   return new Response(object.body, { headers });
 }
 

@@ -159,6 +159,8 @@ const COVERED_ROUTES = [
   "GET /e/:token{[0-9a-f]{32}}/theme/:file{[a-z0-9_.-]+}",
   // A company's app icon, which every page of its paid events links to. It holds no event's data.
   "GET /site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
+  // A company's link preview image, which chat apps fetch without the event's password or invite. It holds no event's data.
+  "GET /site-previews/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
   "GET /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/upgrade",
   "POST /host/events/:id{[0-9]+}/use-prepaid",

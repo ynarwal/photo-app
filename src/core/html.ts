@@ -62,14 +62,21 @@ export function installHead(manifestHref: string, barColour: string | ModeColour
 export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 export const ALUMNI_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALUMNI_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
 
-// Link-preview tags. The image is always the static app image, never an event photo. A company's page names its app
-// and takes the image from its own address, so the preview never shows ours.
-export function previewTags(title: string, description: string, company: { appName: string; origin: string } | null = null): SafeHtml {
+// A company's page in a link preview: its app's name, and its own image's path on its address, or null for no image.
+export type CompanyPreview = { appName: string; origin: string; image: string | null };
+
+// Link-preview tags. The image is a static app image, never an event photo. A company's page names its app and shows
+// its own image, or none, so the preview never shows ours.
+export function previewTags(title: string, description: string, company: CompanyPreview | null = null): SafeHtml {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
-  const image = escapeHtml(`${company?.origin ?? SHARE_ORIGIN}/preview.png`);
+  const text = safeHtml`<meta property="og:title" content="${t}"><meta property="og:description" content="${d}">`;
+  const twitterText = safeHtml`<meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}">`;
+  const imagePath = company ? company.image : "/preview.png";
   const siteName = company ? safeHtml`<meta property="og:site_name" content="${escapeHtml(company.appName)}">` : safeHtml``;
-  return safeHtml`<meta property="og:type" content="website">${siteName}<meta property="og:title" content="${t}"><meta property="og:description" content="${d}"><meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${t}"><meta name="twitter:description" content="${d}"><meta name="twitter:image" content="${image}">`;
+  if (imagePath === null) return safeHtml`<meta property="og:type" content="website">${siteName}${text}<meta name="twitter:card" content="summary">${twitterText}`;
+  const image = escapeHtml(`${company?.origin ?? SHARE_ORIGIN}${imagePath}`);
+  return safeHtml`<meta property="og:type" content="website">${siteName}${text}<meta property="og:image" content="${image}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">${twitterText}<meta name="twitter:image" content="${image}">`;
 }
 
 export function html(body: string, status = 200): Response {
