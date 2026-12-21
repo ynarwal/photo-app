@@ -41,7 +41,7 @@ describe("claiming a photo the event already has", () => {
     const maxId = "b1b1b1b1-0000-0000-0000-000000000001";
     const res = await claim(token, await sha([3, 1, 4]), `guest_name=Max; guest_id_${token}=${maxId}`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ known: true, id: first.id, pending: false, awaitingOriginal: false, saveName: `party-${first.id.slice(0, 8)}.jpg` });
+    expect(await res.json()).toEqual({ known: true, id: first.id, pending: false, saveName: `party-${first.id.slice(0, 8)}.jpg` });
     const rows = await env.DB.prepare("SELECT guest_id FROM photo_uploaders WHERE photo_id = ?").bind(first.id).all();
     expect(rows.results.map((r) => r.guest_id)).toContain(maxId);
     const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(eventId).first<{ n: number }>();

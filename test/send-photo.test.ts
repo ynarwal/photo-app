@@ -125,21 +125,3 @@ describe("bytesPerSecond", () => {
     expect(bytesPerSecond(0, 2000)).toBe(0);
   });
 });
-
-describe("answers about the original", () => {
-  it("sends the photo whole only when the server says so", async () => {
-    const { asksForWhole } = await import("../src/features/event-page/client/_send-photo");
-    expect(asksForWhole(409, '{"sendWhole":true}')).toBe(true);
-    expect(asksForWhole(409, "Full size still arriving.")).toBe(false);
-    expect(asksForWhole(400, '{"sendWhole":true}')).toBe(false);
-  });
-
-  it("stops at complete or gone, and tries again when the original hadn't arrived", async () => {
-    const { originalOutcome } = await import("../src/features/event-page/client/_send-photo");
-    expect(originalOutcome(200, '{"id":"p1","complete":true}')).toEqual({ kind: "complete" });
-    expect(originalOutcome(404, "Not found")).toEqual({ kind: "gone" });
-    expect(originalOutcome(409, "The full size didn’t arrive.").kind).toBe("temporary");
-    expect(originalOutcome(503, "").kind).toBe("temporary");
-    expect(originalOutcome(413, "Photos must be under 25 MB.")).toEqual({ kind: "turned-down", message: "Photos must be under 25 MB." });
-  });
-});

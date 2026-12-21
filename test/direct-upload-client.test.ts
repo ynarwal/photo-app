@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLinks, parseOriginalLink, parseSaved, sentPercent, startOutcome } from "../src/features/event-page/client/_direct-upload";
+import { parseLinks, parseSaved, sentPercent, startOutcome } from "../src/features/event-page/client/_direct-upload";
 
 describe("startOutcome", () => {
   it("sends the files to storage only when the server handed out links", () => {
@@ -36,22 +36,6 @@ describe("reading the server's answers", () => {
   it("throws when a link is missing, so the photo goes through the Worker", () => {
     expect(() => parseLinks(JSON.stringify({ id: "p1", original: link, thumb: link }))).toThrow();
     expect(() => parseLinks(JSON.stringify({ original: link, thumb: link, display: link }))).toThrow();
-  });
-
-  it("takes only the small copies' links when the original follows later", () => {
-    const links = { id: "p1", thumb: link, display: link };
-    expect(parseLinks(JSON.stringify(links))).toEqual(links);
-  });
-
-  it("says when the server wants the original too", () => {
-    expect(parseSaved('{"id":"p1","pending":false,"saveName":"a.png","awaitingOriginal":true}').awaitingOriginal).toBe(true);
-    expect(parseSaved('{"id":"p1","pending":false,"saveName":"a.png","awaitingOriginal":false}').awaitingOriginal).toBeUndefined();
-  });
-
-  it("takes the original's link, or nothing when the photo is already complete", () => {
-    expect(parseOriginalLink(JSON.stringify(link))).toEqual(link);
-    expect(parseOriginalLink('{"id":"p1","complete":true}')).toBeNull();
-    expect(() => parseOriginalLink("{}")).toThrow();
   });
 
   it("takes the saved photo, with its album when it has one", () => {

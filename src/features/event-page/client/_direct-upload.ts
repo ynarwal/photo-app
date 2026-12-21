@@ -15,8 +15,7 @@ export function sentPercent(sentBytes: number[], totalBytes: number): number {
 }
 
 export type WriteLink = { url: string; headers: Record<string, string> };
-// No original link means the server wants the small copies now and the original later.
-export type Links = { id: string; original?: WriteLink; thumb: WriteLink; display: WriteLink };
+export type Links = { id: string; original: WriteLink; thumb: WriteLink; display: WriteLink };
 
 function parseLink(value: unknown): WriteLink {
   const isLink = typeof value === "object" && value !== null && "url" in value && "headers" in value;
@@ -27,19 +26,11 @@ function parseLink(value: unknown): WriteLink {
 export function parseLinks(text: string): Links {
   const { id, original, thumb, display } = JSON.parse(text);
   if (typeof id !== "string") throw new Error("The server sent no upload id.");
-  const small = { id, thumb: parseLink(thumb), display: parseLink(display) };
-  return original === undefined ? small : { ...small, original: parseLink(original) };
+  return { id, original: parseLink(original), thumb: parseLink(thumb), display: parseLink(display) };
 }
 
-export function parseSaved(text: string): { id: string; pending: boolean; saveName: string; album?: string; awaitingOriginal?: true } {
-  const { id, pending, saveName, album, awaitingOriginal } = JSON.parse(text);
+export function parseSaved(text: string): { id: string; pending: boolean; saveName: string; album?: string } {
+  const { id, pending, saveName, album } = JSON.parse(text);
   if (typeof id !== "string" || typeof saveName !== "string") throw new Error("The server didn’t say where the photo was saved.");
-  return { id, pending: pending === true, saveName, ...(typeof album === "string" ? { album } : {}), ...(awaitingOriginal === true ? { awaitingOriginal } : {}) };
-}
-
-// A link to send the original straight to storage, or null when the photo already has its original.
-export function parseOriginalLink(text: string): WriteLink | null {
-  const answer: unknown = JSON.parse(text);
-  const isComplete = typeof answer === "object" && answer !== null && "complete" in answer && answer.complete === true;
-  return isComplete ? null : parseLink(answer);
+  return { id, pending: pending === true, saveName, ...(typeof album === "string" ? { album } : {}) };
 }
