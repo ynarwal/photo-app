@@ -1,0 +1,58 @@
+import { PACK_REFUND_DAYS, type RefundablePack } from "../tiers";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function refundCutoff(now: number): number {
+  return now - PACK_REFUND_DAYS * DAY_MS;
+}
+
+// A pack is refundable while none of its credits are used, it was bought less than 14 days ago, and it isn't a gift.
+export async function findRefundablePacks(env: Env, email: string, now: number): Promise<RefundablePack[]> {
+  const cutoff = refundCutoff(now);
+  const { results } = await env.DB.prepare(
+    `SELECT stripe_session_id, MIN(created_at) AS bought FROM pack_credits
+      WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
+      GROUP BY stripe_session_id HAVING COUNT(used_at) = 0 AND MIN(created_at) > ?2 ORDER BY bought`,
+  )
+    .bind(email, cutoff)
+    .all();
+  return results.flatMap((row) => {
+    const sessionId: unknown = Object(row).stripe_session_id;
+    const bought = Number(Object(row).bought);
+    const daysLeft = Math.max(1, Math.ceil((bought - cutoff) / DAY_MS));
+    return typeof sessionId === "string" ? [{ sessionId, daysLeft }] : [];
+  });
+}
+
+type ClaimedCredit = { number: number; plan: string; createdAt: number };
+export type PackRefundClaim = { sessionId: string; email: string; credits: ClaimedCredit[]; paymentIntent: string | null };
+
+function claimedCredit(row: unknown): ClaimedCredit[] {
+  const { number, plan, created_at: createdAt } = Object(row);
+  return typeof plan === "string" ? [{ number: Number(number), plan, createdAt: Number(createdAt) }] : [];
+}
+
+// Takes a refundable pack's credits out in one write, so none can be spent while Stripe refunds it.
+// Returns null when the pack isn't the host's or can no longer be refunded.
+export async function claimPackRefund(env: Env, email: string, sessionId: string, now: number): Promise<PackRefundClaim | null> {
+  const [removed, payment] = await env.DB.batch([
+    env.DB.prepare(
+      `DELETE FROM pack_credits WHERE stripe_session_id = ?3 AND stripe_session_id IN (
+        SELECT stripe_session_id FROM pack_credits
+          WHERE buyer_email = ?1 AND stripe_session_id = ?3 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = ?3)
+          GROUP BY stripe_session_id HAVING COUNT(used_at) = 0 AND MIN(created_at) > ?2)
+        RETURNING number, plan, created_at`,
+    ).bind(email, refundCutoff(now), sessionId),
+    env.DB.prepare("SELECT payment_intent FROM credit_payments WHERE stripe_session_id = ?").bind(sessionId),
+  ]);
+  const credits = (removed?.results ?? []).flatMap(claimedCredit);
+  if (!credits.length) return null;
+  const paymentIntent: unknown = Object(payment?.results[0]).payment_intent;
+  return { sessionId, email, credits, paymentIntent: typeof paymentIntent === "string" ? paymentIntent : null };
+}
+
+// Puts back the credits of a claim whose refund Stripe didn't make.
+export async function releasePackRefund(env: Env, { sessionId, email, credits }: PackRefundClaim): Promise<void> {
+  const statement = env.DB.prepare("INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?, ?, ?, ?, ?)");
+  await env.DB.batch(credits.map((credit) => statement.bind(sessionId, credit.number, email, credit.plan, credit.createdAt)));
+}

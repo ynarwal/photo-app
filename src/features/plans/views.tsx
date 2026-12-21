@@ -6,7 +6,7 @@ import { Layout, parseWrapper, renderPage, SheetHeader, WRAPPERS, type Wrapper }
 import { LOGO_MAX_BYTES, LOGO_TYPES } from "../logo";
 import { Swatch, WRAPPER_CSS } from "../wrapper";
 import type { OwnedEvent } from "../../core/host-session";
-import { PACK, packPrice, price, upgradeOffers, type CheckoutReturn, type Currency, type UnusedCredits } from "./tiers";
+import { PACK, packPrice, price, upgradeOffers, type CheckoutReturn, type Currency, type RefundablePack, type UnusedCredits } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -139,11 +139,21 @@ const PACKS_CSS = `
 .packs .colours button { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm) 0; border: 0; box-shadow: none; background: transparent; color: var(--fg); }
 .packs .colours .swatch { width: 48px; height: 48px; }
 .packs .colours button[aria-pressed="true"] .swatch { outline: 2px solid var(--fg); outline-offset: 2px; }
+.packs .refund { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--hairline); }
+.packs .refund .small { margin: 0 0 var(--space-sm); }
 .packs button[type="submit"] { width: 100%; min-height: 52px; margin: 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
 `;
 
 type Brand = { logo: string | null; wrapper: Wrapper | null };
-type PacksPageProps = { email: string; currency: Currency; credits: { total: number; left: number; hasArrived: boolean }; brand: Brand; isReturning: boolean };
+type PacksPageProps = {
+  email: string;
+  currency: Currency;
+  credits: { total: number; left: number; hasArrived: boolean };
+  brand: Brand;
+  refundable: RefundablePack[];
+  isReturning: boolean;
+  isRefunded: boolean;
+};
 
 export function packsPage(props: PacksPageProps): Promise<Response> {
   return renderPage(<PacksPage {...props} />);
@@ -187,7 +197,23 @@ function BrandCard({ logo, wrapper }: Brand) {
   );
 }
 
-function PacksPage({ email, currency, credits, brand, isReturning }: PacksPageProps) {
+function RefundPack({ pack, isOnly }: { pack: RefundablePack; isOnly: boolean }) {
+  const days = pack.daysLeft === 1 ? "1 more day" : `${pack.daysLeft} more days`;
+  const which = isOnly ? "your pack" : "this pack";
+  return (
+    <form method="post" action="/host/packs/refund" class="refund">
+      <input type="hidden" name="pack" value={pack.sessionId} />
+      <p class="small">
+        Changed your mind? You haven’t used any events from {which}, so you can get a full refund for {days}. Its {PACK.events} events go away.
+      </p>
+      <button type="submit" class="secondary">
+        Refund {which}
+      </button>
+    </form>
+  );
+}
+
+function PacksPage({ email, currency, credits, brand, refundable, isReturning, isRefunded }: PacksPageProps) {
   const isConfirming = isReturning && !credits.hasArrived;
   return (
     <Layout title="Event packs" css={WRAPPER_CSS + PACKS_CSS} bodyClass="host">
@@ -204,12 +230,20 @@ function PacksPage({ email, currency, credits, brand, isReturning }: PacksPagePr
               Thanks, your payment went through. Your {PACK.events} events are ready to use.
             </p>
           ) : null}
+          {isRefunded ? (
+            <p role="status" id="pack-refunded">
+              Your refund is on its way. Stripe gives the money back to the card you paid with, which usually takes 5 to 10 days.
+            </p>
+          ) : null}
           {credits.total > 0 ? (
             <section class="card" aria-label="Your prepaid events">
               <p class="left" id="pack-left">
                 <b>{credits.left}</b> of {credits.total} prepaid events left
               </p>
               {credits.left > 0 ? <p class="small">To use one, open an event and choose Upgrade.</p> : null}
+              {refundable.map((pack) => (
+                <RefundPack pack={pack} isOnly={refundable.length === 1} />
+              ))}
             </section>
           ) : null}
           {credits.total > 0 ? <BrandCard {...brand} /> : null}

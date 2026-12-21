@@ -113,6 +113,35 @@ export async function findCreditCheckout(env: Env, paymentIntent: string): Promi
   }
 }
 
+async function checkoutPaymentIntent(env: Env, sessionId: string): Promise<string | null> {
+  const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`, { headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}` } });
+  if (!res.ok) {
+    console.error(`refund failed: checkout lookup status ${res.status}`);
+    return null;
+  }
+  return paymentIntentOf(await res.json<StripeObject>());
+}
+
+// Refunds a Checkout session's whole payment, in the currency it was paid in, and returns the payment refunded or null when Stripe didn't.
+// paymentIntent is null for a purchase made before we kept it, so Stripe is asked for it.
+export async function refundCheckout(env: Env, sessionId: string, paymentIntent: string | null): Promise<string | null> {
+  try {
+    const intent = paymentIntent ?? (await checkoutPaymentIntent(env, sessionId));
+    if (!intent) return null;
+    const res = await fetch("https://api.stripe.com/v1/refunds", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ payment_intent: intent, reason: "requested_by_customer" }),
+    });
+    if (res.ok) return intent;
+    const body = await res.json<CheckoutSession>().catch((): CheckoutSession => ({}));
+    console.error(`refund failed: status ${res.status}, type ${body.error?.type ?? "none"}, code ${body.error?.code ?? "none"}`);
+  } catch (error) {
+    console.error(`refund failed: ${error instanceof Error ? error.message : "unknown error"}`);
+  }
+  return null;
+}
+
 // A bank debit completes checkout unpaid, and the second event follows days later when the money arrives.
 const PAYMENT_EVENTS: unknown[] = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
 
