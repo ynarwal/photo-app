@@ -32,6 +32,10 @@ export const PAID_TIERS: Tier[] = [
 
 export const CURRENCIES: Currency[] = ["usd", "gbp", "eur", "aud"];
 
+export function parseCurrency(value: unknown): Currency | null {
+  return CURRENCIES.find((currency) => currency === value) ?? null;
+}
+
 const SYMBOLS: Record<Currency, string> = { usd: "$", gbp: "£", eur: "€", aud: "A$" };
 
 // Eurozone members, then the places that use the euro without being members.
