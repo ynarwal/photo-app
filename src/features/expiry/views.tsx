@@ -16,7 +16,8 @@ export function calendarDaysLeft(expiresAt: number, now: number): number {
 
 export function daysLeft(expiresAt: number, now = Date.now()): { text: string; soon: boolean } {
   const days = calendarDaysLeft(expiresAt, now);
-  return { text: `${days} ${days === 1 ? "day" : "days"} left`, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
+  const text = days === 0 ? "Last day" : `${days} ${days === 1 ? "day" : "days"} left`;
+  return { text, soon: expiresAt - now <= EXPIRY_WARNING_DAYS * DAY_MS };
 }
 
 // HTML: "Expires in 90 days", wrapped in a warning span under 14 days.
