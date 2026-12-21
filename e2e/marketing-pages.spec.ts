@@ -14,7 +14,7 @@ test("a kind's own page opens on that kind, and a tab moves the address to anoth
   await expect(page.locator(".table-name")).toHaveText("Lisbon trip");
   await expect(page).toHaveURL(/\/trips$/);
   await expect(page.locator(".hero .lead")).toHaveText("Everyone on the trip adds their photos to one link, full size. Nothing to install, and small groups are free.");
-  await expect(page.locator('[data-say="lede-print"]')).toHaveText("Most trips just share the link. A QR card suits a shared house.");
+  await expect(page.locator('[data-say="lede-print"]')).toHaveText("Most trips share the link. A QR card suits a shared house.");
   await expect(page.locator('[data-say="question-0"]')).toHaveText("Our trip lasts a week. Is that one event?");
   await expect(page.locator('[data-say="answer-0"]')).toHaveText("Yes: one link holds the whole trip, and everyone keeps adding photos day after day.");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
