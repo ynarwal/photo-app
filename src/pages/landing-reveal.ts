@@ -2,7 +2,7 @@ import { clientScriptUrl } from "../core/client-scripts";
 import type { LandingSample } from "../features/demo";
 import { PLUS_ICON } from "../icons";
 import { REVEAL } from "./landing-copy";
-import { demoHeading, eventScreen } from "./landing-demo";
+import { demoHeading, eventScreen, say } from "./landing-demo";
 
 const OWN_PHOTO_COUNT = 3;
 const HOUR = 60;
@@ -19,7 +19,7 @@ export function revealSection(sample: LandingSample): string {
   const notice = `<div class="notice"><p class="notice-lead">Everyone’s photos appear today at 9:00 pm.</p><p class="notice-detail">You’ll see your own here until then.</p></div>`;
   const revealPoint = (REVEAL_AT - CLOCK.from) / (CLOCK.to - CLOCK.from);
   return `<section class="reveal demo" aria-labelledby="reveal-title" data-nearby-script="${clientScriptUrl("reveal-demo")}">
-${demoHeading({ name: "reveal", title: REVEAL.title, lede: REVEAL.text, isPaid: REVEAL.paid })}
+${demoHeading({ name: "reveal", title: REVEAL.title, lede: `${REVEAL.text} ${say(sample, "lede-reveal")}`, isPaid: REVEAL.paid })}
 <div class="tray">
 <div class="clock" data-needs-script hidden style="--reveal-point: ${revealPoint}">
 <p class="clock-now" aria-hidden="true"><span class="clock-time">6:00 pm</span><span class="clock-day">In the evening</span></p>

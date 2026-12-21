@@ -11,7 +11,7 @@ import { CREATE_SIGN_IN } from "./signin-sheet";
 export function tableTentSection(isHost: boolean, sample: LandingSample): string {
   const name = escapeHtml(sample.name);
   return `<section class="print demo" data-nearby-script="${clientScriptUrl("table-tent")}" aria-labelledby="print-title">
-${demoHeading({ name: "print", title: PRINT.title, lede: PRINT.text })}
+${demoHeading({ name: "print", title: PRINT.title, lede: say(sample, "lede-print") })}
 <div class="tray">
 <label class="tent-field" hidden>Your event’s name <input type="text" maxlength="${EVENT_NAME_MAX}" placeholder="${name}" autocomplete="off" autocapitalize="words" enterkeyhint="next"></label>
 <div class="tent-stand"><div class="tent" data-long-after="${LONG_NAME_CHARS}">

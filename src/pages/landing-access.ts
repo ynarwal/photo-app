@@ -72,7 +72,7 @@ export function accessSection(sample: LandingSample): string {
   const openEvent = `${eventScreen(sample, { count: say(sample, "grid-count", "span", "counter") })}
 <div class="bar"><span class="shutter">${PLUS_ICON}</span></div>`;
   return `<section class="access demo" aria-labelledby="access-title" data-nearby-script="${clientScriptUrl("access-demo")}">
-${demoHeading({ name: "access", ...ACCESS })}
+${demoHeading({ name: "access", ...ACCESS, lede: say(sample, "lede-access") })}
 <div class="tray">
 <div class="ways" role="radiogroup" aria-label="Who can get in">${WAYS.map((way, i) => choice(way, i === 0)).join("")}</div>
 <p class="rule">${eachWay((way) => way.rule)}</p>

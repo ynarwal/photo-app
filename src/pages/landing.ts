@@ -3,7 +3,7 @@ import type { Currency } from "../features/plans";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
 import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
-import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
+import { NEARBY_SCRIPTS, landingSample, say } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
 import { guestbookSection, howSection, originalsSection } from "./landing-pictures";
 import { photoCheckSection } from "./landing-photo-check";
@@ -76,7 +76,9 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: Landi
   const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
-  const faq = questions(currency).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+  const [first = "", ...rest] = questions(currency).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`);
+  const kindQuestions = KIND_PAGES[kind].questions.map((_, i) => `<details><summary>${say(sample, `question-${i}`)}</summary>${say(sample, `answer-${i}`, "p")}</details>`);
+  const faq = [first, ...kindQuestions, ...rest].join("");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>

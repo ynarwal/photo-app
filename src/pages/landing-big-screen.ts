@@ -11,7 +11,7 @@ export function bigScreenSection(sample: LandingSample): string {
     .map((photo, i) => `<button type="button" aria-label="Send photo ${i + 1} of ${toSend.length}" aria-current="${photo === onScreen}"><img src="${photo}/thumb" alt="" loading="lazy"></button>`)
     .join("");
   return `<section class="screen-show demo" data-nearby-script="${clientScriptUrl("big-screen")}" aria-labelledby="screen-show-title">
-${demoHeading({ name: "screen-show", title: SLIDESHOW.title, lede: SLIDESHOW.text, isPaid: SLIDESHOW.paid })}
+${demoHeading({ name: "screen-show", title: SLIDESHOW.title, lede: say(sample, "lede-screen-show"), isPaid: SLIDESHOW.paid })}
 <div class="stage"><div class="venue">
 <a class="slide-frame" href="${sample.demo}" aria-label="Open the sample event">
 <div class="slides"><img src="${onScreen}/display" alt="" loading="lazy"></div>
