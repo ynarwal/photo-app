@@ -2,7 +2,7 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { SHARE_ORIGIN, escapeHtml, photoCount, qrSvg, trusted, wordmark } from "../core/html";
 import { AT_REST, FORMATIONS, SAMPLES, SAMPLE_KINDS, dealPhotos, photoFor, type LandingSample, type Place, type SampleKind } from "../features/demo";
 import { ARROW_ICON, PAUSE_ICON, PLUS_ICON } from "../icons";
-import { HERO_LEAD, HERO_TITLE } from "./landing-copy";
+import { HERO_TITLE } from "./landing-copy";
 import { samplesData } from "./landing-demo";
 import { TABLE_SKETCHES } from "./landing-table-sketches";
 
@@ -59,7 +59,7 @@ function yourPhotos(sample: LandingSample): string {
   return `<div class="hand" data-needs-script hidden>${loose.join("")}<div class="own-photo"><button type="button" class="own">Use your own</button><p class="own-note">It stays on your device.</p></div><input class="own-file" type="file" accept="image/*" aria-label="Your own photo" hidden></div>`;
 }
 
-export function heroSection(sample: LandingSample, bandHref: string, ctaHref: string, ctaLabel: string, bandLabel: string): string {
+export function heroSection(sample: LandingSample, lead: string, bandHref: string, ctaHref: string, ctaLabel: string, bandLabel: string): string {
   const { count } = FORMATIONS[sample.kind];
   const onTable = count - 1;
   return `<div class="hero">
@@ -67,7 +67,7 @@ export function heroSection(sample: LandingSample, bandHref: string, ctaHref: st
 <div class="brand">${wordmark()}<a href="${bandHref}">${bandLabel}</a></div>
 <div class="hero-text">
 <h1>${HERO_TITLE}</h1>
-<p class="lead">${HERO_LEAD}</p>
+<p class="lead">${lead}</p>
 </div>
 </header>
 <div class="ctas hero-create"><a class="cta" href="${ctaHref}"><span>${ctaLabel}</span>${ARROW_ICON}</a></div>

@@ -82,7 +82,7 @@ describe("the landing page in the visitor's currency", () => {
     const page = await res.text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
     expect(rows(section, TIER_ROW)).toEqual([["10", "Free"], ...[25, 50, 100, 250, 500].map((guests, i) => [String(guests), tiers[i]])]);
-    expect(section).toContain(pack);
+    expect(await (await visit("/pricing", country)).text()).toContain(pack);
     expect(page).toContain(`a bigger event pays once, from ${tiers[0]}, with no subscription`);
     expect(res.headers.get("cache-control") ?? "").not.toContain("public");
   });
@@ -90,7 +90,7 @@ describe("the landing page in the visitor's currency", () => {
   it("keeps US dollars for a country with no local currency", async () => {
     const page = await (await visit("/", "JP")).text();
     expect(rows(page, TIER_ROW)[1]).toEqual(["25", "$2.49"]);
-    expect(page).toContain("cost $179, paid once. You save $45.95.");
+    expect(await (await visit("/pricing", "JP")).text()).toContain("cost $179, paid once. You save $45.95.");
   });
 });
 

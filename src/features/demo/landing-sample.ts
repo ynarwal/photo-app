@@ -7,6 +7,7 @@ export type LandingSample = {
   name: string;
   date: string;
   gap: string;
+  lead: string;
   photos: { src: string; guest: string }[];
   wide: number[];
   words: Record<string, string>;
@@ -14,6 +15,16 @@ export type LandingSample = {
   qr: string;
 };
 export type LandingSamples = Record<SampleKind, LandingSample>;
+
+export const KIND_PATHS: Record<SampleKind, string> = {
+  wedding: "/weddings",
+  birthday: "/birthdays",
+  race: "/races",
+  conference: "/conferences",
+  trip: "/trips",
+  work: "/work-events",
+  street: "/street-parties",
+};
 
 const TO_SEND_COUNT = 3;
 

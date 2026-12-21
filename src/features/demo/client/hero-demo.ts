@@ -3,6 +3,7 @@ import { FORMATIONS, TABLE, type Formation, type Place } from "../formations";
 import { dealPhotos, type LandingSample } from "../landing-sample";
 import type { SampleKind } from "../sample-kinds";
 import { TOUR_EVERY_MS, filledNews, frameCount, isOnTable, shapeNews, tourStops } from "./_hero-demo";
+import { isKindPage } from "./_landing-kind";
 import { spell } from "./_spell";
 import { find } from "./dom/find";
 import { allSamples, chooseKind, chosenSample } from "./dom/landing-kind";
@@ -222,5 +223,4 @@ hero.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closePhoto();
 });
 
-const isSharedLink = new URLSearchParams(location.search).has("for");
-if (!REDUCED_MOTION.matches && !isSharedLink) startTour();
+if (!REDUCED_MOTION.matches && !isKindPage(location.pathname)) startTour();

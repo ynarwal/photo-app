@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { exports } from "cloudflare:workers";
 import { WRAPPERS } from "../src/core/layout";
-import { SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSamples } from "../src/features/demo";
-import { addressFor, sampleFor } from "../src/features/demo/client/_landing-kind";
+import { KIND_PATHS, SAMPLES, SAMPLE_KINDS, dealPhotos, type LandingSamples } from "../src/features/demo";
+import { addressFor, isKindPage, sampleFor } from "../src/features/demo/client/_landing-kind";
 import { LONGEST_SPELLING } from "../src/features/demo/client/_spell";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
@@ -34,9 +34,9 @@ describe("landing hero tabs", () => {
   });
 
   it("opens on the kind in the address, and on the wedding for any other value", async () => {
-    const open = async (query: string) => (await exports.default.fetch(`https://example.com/${query}`)).text();
+    const open = async (address: string) => (await exports.default.fetch(`https://example.com${address}`)).text();
     for (const kind of SAMPLE_KINDS) {
-      const page = await open(`?for=${kind}`);
+      const page = await open(KIND_PATHS[kind]);
       const { name, gap, photos } = samplesOn(page)[kind];
       expect(page).toContain(`<body class="landing" data-kind="${kind}">`);
       expect(switcherOn(page)).toContain(`value="${kind}" autocomplete="off" checked`);
@@ -45,7 +45,7 @@ describe("landing hero tabs", () => {
       expect(page).toContain(`>${gap}</p>`);
       expect(page).toContain(`<a class="cta ghost" href="/demo${kind === "wedding" ? "" : `?kind=${kind}`}">Try the sample</a>`);
     }
-    expect(await open("?for=funeral")).toContain('<body class="landing" data-kind="wedding">');
+    expect(await open("/?for=funeral")).toContain('<body class="landing" data-kind="wedding">');
   });
 
   it("gives each kind its own band colour", () => {
@@ -74,9 +74,16 @@ describe("the chosen kind", () => {
   });
 
   it("is kept in the address beside anything already there, and the wedding needs nothing", () => {
-    expect(addressFor("https://example.com/?ref=a#pricing", "trip")).toBe("https://example.com/?ref=a&for=trip#pricing");
-    expect(addressFor("https://example.com/?for=trip", "work")).toBe("https://example.com/?for=work");
-    expect(addressFor("https://example.com/?for=trip", "wedding")).toBe("https://example.com/");
+    expect(addressFor("https://example.com/?ref=a#pricing", "trip")).toBe("https://example.com/trips?ref=a#pricing");
+    expect(addressFor("https://example.com/trips", "work")).toBe("https://example.com/work-events");
+    expect(addressFor("https://example.com/trips", "wedding")).toBe("https://example.com/");
+    expect(addressFor("https://example.com/?for=trip", "street")).toBe("https://example.com/street-parties");
+  });
+
+  it("tours the kinds only on the home page, never on a kind's own page", () => {
+    expect(isKindPage("/")).toBe(false);
+    for (const kind of SAMPLE_KINDS) expect(isKindPage(KIND_PATHS[kind]), kind).toBe(true);
+    expect(isKindPage("/pricing")).toBe(false);
   });
 
   it("leaves three photos to send and puts the rest in the event", () => {

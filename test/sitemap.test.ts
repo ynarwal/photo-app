@@ -15,6 +15,14 @@ describe("sitemap.xml", () => {
       "https://photos.example.org/demo",
       "https://photos.example.org/privacy",
       "https://photos.example.org/terms",
+      "https://photos.example.org/weddings",
+      "https://photos.example.org/birthdays",
+      "https://photos.example.org/races",
+      "https://photos.example.org/conferences",
+      "https://photos.example.org/trips",
+      "https://photos.example.org/work-events",
+      "https://photos.example.org/street-parties",
+      "https://photos.example.org/pricing",
     ]);
     expect(xml).not.toContain("/e/");
   });

@@ -1,4 +1,5 @@
 import { SHARE_ORIGIN, escapeHtml, formatEventDate, trusted } from "../core/html";
+import { HERO_LEAD, KIND_PAGES } from "./landing-copy";
 import { SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind } from "../features/demo";
 
 const PAID_TAG = `<span class="paid-tag">Paid</span>`;
@@ -25,6 +26,7 @@ export function landingSample(kind: SampleKind): LandingSample {
     name: event.name,
     date,
     gap: `${gap} Drop yours in.`,
+    lead: kind === "wedding" ? HERO_LEAD : KIND_PAGES[kind].lead,
     photos: photos.map(({ id, guest }) => ({ src: `${base}/photos/${id}`, guest })),
     wide: photos.flatMap((photo, index) => (photo.portrait ? [] : [index])).slice(0, PHOTOS_TO_SEND),
     words: {

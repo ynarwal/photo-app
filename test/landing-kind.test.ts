@@ -1,11 +1,11 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { escapeHtml } from "../src/core/html";
-import { SAMPLES, SAMPLE_KINDS, isInSample, photoAt, type SampleKind } from "../src/features/demo";
+import { KIND_PATHS, SAMPLES, SAMPLE_KINDS, isInSample, photoAt, type SampleKind } from "../src/features/demo";
 import { landingSample } from "../src/pages/landing-demo";
 
 async function open(kind: SampleKind): Promise<string> {
-  const page = await (await exports.default.fetch(`https://example.com/?for=${kind}`)).text();
+  const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
   return page.replace(/<template id="landing-samples">.*?<\/template>/s, "");
 }
 

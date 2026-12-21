@@ -50,15 +50,18 @@ describe("landing price list", () => {
     expect(section).toContain("No subscription");
     expect(section).toContain("A guest counts once they add a photo or a guestbook note. Just looking never counts.");
     expect(page).not.toContain("free to start");
+    expect(section).toContain('<a class="price-all" href="/pricing">See full pricing</a>');
   });
 
   it("offers a pack at the price Checkout charges, and links to the page that sells it", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
+    const pricing = await (await exports.default.fetch(`${ORIGIN}/pricing`)).text();
     const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
     const saved = ((PACK.events * single.prices.usd - PACK.prices.usd) / 100).toFixed(2);
-    expect(section).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.prices.usd / 100}, paid once. You save $${saved}.`);
+    expect(pricing).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.prices.usd / 100}, paid once. You save $${saved}.`);
     expect(section).toContain('<a href="/login?next=/host/packs">See event packs</a>');
+    expect(pricing).toContain('<a href="/login?next=/host/packs">See event packs</a>');
     expect(landingPage(true)).toContain('<a href="/host/packs">See event packs</a>');
     const signedOut = await exports.default.fetch(`${ORIGIN}/host/packs`, { redirect: "manual" });
     expect(signedOut.headers.get("location")).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);

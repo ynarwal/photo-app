@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { SAMPLE_KINDS, type SampleKind } from "../src/features/demo";
+import { SAMPLE_KINDS } from "../src/features/demo";
 import { questions } from "../src/pages/landing-copy";
-import { landingPage } from "../src/pages/landing";
+import { landingPage, type LandingShown } from "../src/pages/landing";
 
 const QUESTIONS = questions("usd");
 const NOT_SHOWN_AT_FIRST = "head, script, template, noscript, dialog, .sticky-bar, .picker, .tap-hint, [data-way=password], [data-way=invite], details > p";
@@ -16,12 +16,12 @@ async function wordsOn(page: string, leftOut: string): Promise<string[]> {
   return text.split(/\s+/).filter((word) => WORD.test(word));
 }
 
-const pageFor = (kind: SampleKind) => landingPage(false, undefined, kind);
+const PAGES: LandingShown[] = ["home", ...SAMPLE_KINDS];
 
 describe("how much there is to read on the landing page", () => {
   it("stays under 600 words for every kind of event, questions closed, not counting words inside pictures of the app", async () => {
-    for (const kind of SAMPLE_KINDS) {
-      const words = await wordsOn(pageFor(kind), `${NOT_SHOWN_AT_FIRST}, ${PICTURES_OF_THE_APP}`);
+    for (const kind of PAGES) {
+      const words = await wordsOn(landingPage(false, undefined, kind), `${NOT_SHOWN_AT_FIRST}, ${PICTURES_OF_THE_APP}`);
       expect(words.join(" "), kind).toContain("Is it really free?");
       expect(words.length, kind).toBeGreaterThan(300);
       expect(words.length, kind).toBeLessThan(MOST_WORDS);

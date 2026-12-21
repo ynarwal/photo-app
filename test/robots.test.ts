@@ -13,6 +13,14 @@ describe("robots.txt", () => {
       "Allow: /demo$",
       "Allow: /privacy$",
       "Allow: /terms$",
+      "Allow: /weddings$",
+      "Allow: /birthdays$",
+      "Allow: /races$",
+      "Allow: /conferences$",
+      "Allow: /trips$",
+      "Allow: /work-events$",
+      "Allow: /street-parties$",
+      "Allow: /pricing$",
       "Disallow: /",
     ]);
   });
