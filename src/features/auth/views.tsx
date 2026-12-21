@@ -1,12 +1,15 @@
 import { renderHostAuthPage } from "../../core/layout";
-import { escapeHtml, safeHtml } from "../../core/html";
+import { escapeHtml, safeHtml, type SafeHtml } from "../../core/html";
 
 export const AFTER_SIGN_IN = "/host";
 
+function nextField(next: string): SafeHtml {
+  if (next === AFTER_SIGN_IN) return safeHtml``;
+  return safeHtml`<input type="hidden" name="next" value="${escapeHtml(next)}">`;
+}
+
 export function signInPage(next: string): Promise<Response> {
-  const hasReturnPage = next !== AFTER_SIGN_IN;
-  const nextField = hasReturnPage ? safeHtml`<input type="hidden" name="next" value="${escapeHtml(next)}">` : safeHtml``;
-  return renderHostAuthPage("Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField}
+  return renderHostAuthPage("Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField(next)}
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
@@ -21,4 +24,15 @@ function signInLead(next: string): string {
 
 export function signInMessage(title: string, lead: string, retryLabel: string, status = 200): Promise<Response> {
   return renderHostAuthPage(title, lead, safeHtml`<p><a href="/login">${escapeHtml(retryLabel)}</a></p>`, status);
+}
+
+export function checkEmailPage(email: string, next: string, codeError = ""): Promise<Response> {
+  const invalid = codeError ? safeHtml` aria-invalid="true" aria-describedby="code-error"` : safeHtml``;
+  const error = codeError ? safeHtml`<p id="code-error" class="field-error" role="alert">${escapeHtml(codeError)}</p>` : safeHtml``;
+  const form = safeHtml`<form method="post" action="/login/code"><input type="hidden" name="email" value="${escapeHtml(email)}">${nextField(next)}
+<label>Or type the 6-digit code from the email <input type="text" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code" required${invalid}></label>
+${error}<button type="submit">Sign in with code</button>
+</form>
+<p><a href="/login">Use a different email</a></p>`;
+  return renderHostAuthPage("Check your email", "We sent you a sign-in link.", form, codeError ? 400 : 200);
 }
