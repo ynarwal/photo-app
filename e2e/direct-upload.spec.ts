@@ -57,3 +57,25 @@ test("a photo goes through the Worker when the bucket refuses it", async ({ page
   expect(sent.length).toBeGreaterThan(0);
   expect(throughWorker()).toBe(1);
 });
+
+test("a photo is added only once its original has been sent, even when the page and server offer to send it later", async ({ page }) => {
+  const { sent } = await openWithDirectUploads(page, "Whole", 200);
+  const link = (kind: string, type: string) => ({ url: `${BASE_URL}/stand-in-bucket/${kind}`, headers: { "content-type": type, "if-none-match": "*" } });
+  const smallCopies = { id: PHOTO_ID, thumb: link("thumb", "image/jpeg"), display: link("display", "image/jpeg") };
+  await page.route("**/photos/direct", (route) => {
+    const sendsOriginalLater = (route.request().postData() ?? "").includes('name="original_hash"');
+    return route.fulfill({ status: 201, json: sendsOriginalLater ? smallCopies : { ...smallCopies, original: link("original", "image/png") } });
+  });
+  let sentWhenAdded: string[] = [];
+  await page.route(`**/photos/direct/${PHOTO_ID}`, (route) => {
+    sentWhenAdded = [...sent];
+    return route.fulfill({ status: 201, json: { id: PHOTO_ID, pending: false, saveName: "a.png" } });
+  });
+  await page.locator("#pick").evaluate((pick) => {
+    pick.dataset.split = "1";
+  });
+  const added = page.waitForResponse(`**/photos/direct/${PHOTO_ID}`);
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await added;
+  expect(sentWhenAdded.sort()).toEqual(["PUT display image/jpeg *", "PUT original image/png *", "PUT thumb image/jpeg *"]);
+});
