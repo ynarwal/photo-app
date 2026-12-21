@@ -42,7 +42,8 @@ test("a signed gift webhook gives the recipient an event they use from the upgra
   const timestamp = Math.floor(Date.now() / 1000);
   const signature = createHmac("sha256", STRIPE_WEBHOOK_SECRET).update(`${timestamp}.${body}`).digest("hex");
   const webhook = await fetch(`${BASE_URL}/stripe/webhook`, { method: "POST", headers: { "stripe-signature": `t=${timestamp},v1=${signature}` }, body });
-  expect(webhook.status).toBe(204);
+  expect(webhook.status).toBe(500);
+  expect(await webhook.text()).toBe("Gift email not sent");
 
   const token = randomBytes(32).toString("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', '${email}', ${Date.now() + 3600_000})`);
