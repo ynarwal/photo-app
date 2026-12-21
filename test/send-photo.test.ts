@@ -7,9 +7,11 @@ let CONNECTION_DROPPED: SendPhoto["CONNECTION_DROPPED"];
 let stallTiming: SendPhoto["stallTiming"];
 let isStalled: SendPhoto["isStalled"];
 let bytesPerSecond: SendPhoto["bytesPerSecond"];
+let asksForWholePhoto: SendPhoto["asksForWholePhoto"];
+let originalOutcome: SendPhoto["originalOutcome"];
 
 beforeAll(async () => {
-  ({ responseOutcome, CONNECTION_DROPPED, stallTiming, isStalled, bytesPerSecond } = await import("../src/features/event-page/client/_send-photo"));
+  ({ responseOutcome, CONNECTION_DROPPED, stallTiming, isStalled, bytesPerSecond, asksForWholePhoto, originalOutcome } = await import("../src/features/event-page/client/_send-photo"));
 });
 
 describe("responseOutcome", () => {
@@ -123,5 +125,32 @@ describe("bytesPerSecond", () => {
 
   it("measures nothing sent as zero", () => {
     expect(bytesPerSecond(0, 2000)).toBe(0);
+  });
+});
+
+describe("asksForWholePhoto", () => {
+  it("is true only for a 409 whose answer asks for the whole photo", () => {
+    expect(asksForWholePhoto(409, '{"sendWhole":true}')).toBe(true);
+    expect(asksForWholePhoto(409, '{"sendWhole":false}')).toBe(false);
+    expect(asksForWholePhoto(409, "Already there.")).toBe(false);
+    expect(asksForWholePhoto(201, '{"sendWhole":true}')).toBe(false);
+  });
+});
+
+describe("originalOutcome", () => {
+  it("is complete on 200 and gone on 404, so the stored photo is dropped either way", () => {
+    expect(originalOutcome(200, '{"complete":true}')).toEqual({ kind: "complete" });
+    expect(originalOutcome(404, "Not found")).toEqual({ kind: "gone" });
+  });
+
+  it("tries again when the original isn't there yet or the server is busy", () => {
+    for (const status of [408, 409, 429, 500, 503]) {
+      expect(originalOutcome(status, "The photo didn’t arrive.")).toEqual({ kind: "temporary", message: "The full-size copy didn’t arrive." });
+    }
+  });
+
+  it("gives up on a refusal, with the server's words or a fallback", () => {
+    expect(originalOutcome(413, "The photo is over 25 MB.")).toEqual({ kind: "turned-down", message: "The photo is over 25 MB." });
+    expect(originalOutcome(415, "")).toEqual({ kind: "turned-down", message: "The server turned it down." });
   });
 });

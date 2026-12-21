@@ -250,18 +250,20 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_prepare.ts`: making a photo's thumbnail and display copies.
 - `src/features/event-page/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
-- `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
-- `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.
+- `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, including an original sent after its small copies, when a stalled upload is dropped, and its measured speed.
+- `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version, and the id of one whose original is still to go.
+- `src/features/event-page/client/_upload-queue.ts`: whether a photo's small copies or an awaited original goes next, and how long a retry waits.
 - `src/features/event-page/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
-- `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button.
+- `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button, and the count of full-size copies still sending.
 - `src/features/event-page/client/_wake-lock.ts`: keeps the screen awake while photos upload.
 - `src/features/event-page/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.
 - `src/features/event-page/client/dom/preparer.ts`: picks whether to prepare photos in a worker or on the page.
-- `src/features/event-page/client/dom/send-photo.ts`: sending one photo, straight to R2 or through the server, and asking whether a file is already there.
-- `src/features/event-page/client/dom/send-direct.ts`: sending one photo's files straight to R2 when that is switched on.
+- `src/features/event-page/client/dom/send-photo.ts`: adding one photo, straight to R2 or through the server, small copies first when the page says so, and sending an awaited original.
+- `src/features/event-page/client/dom/send-direct.ts`: sending one photo's files, or its awaited original, straight to R2 when that is switched on.
+- `src/features/event-page/client/dom/originals.ts`: the queue of photos already in the event whose originals are still to be sent, with their retries.
 - `src/features/event-page/client/dom/photo-details.ts`: what is sent about a photo besides its files, and what comes back once it is saved.
 - `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
-- `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
+- `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on, and the server's words when it is still arriving.
 - `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
 - `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.

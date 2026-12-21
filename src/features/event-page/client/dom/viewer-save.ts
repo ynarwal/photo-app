@@ -1,5 +1,6 @@
-import { fetchOriginal } from "./fetch-original";
+import { fetchOriginal, stillArriving } from "./fetch-original";
 import { byId } from "../../../../client/dom/find";
+import { showToast } from "../../../../client/dom/toast";
 
 export function setUpSave(current: () => HTMLElement | undefined): void {
   const canShareFiles = "canShare" in navigator && "share" in navigator && navigator.canShare({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
@@ -31,6 +32,11 @@ export function setUpSave(current: () => HTMLElement | undefined): void {
     const url = downloadLink.href;
     try {
       const response = await startFetch(url);
+      const arriving = await stillArriving(response);
+      if (arriving !== null) {
+        showToast(arriving);
+        return;
+      }
       if (!response.ok) throw new Error("fetch failed");
       const blob = await response.blob();
       const fallbackName = `${current()!.dataset.id!.slice(0, 8)}.${blob.type.split("/")[1] || "jpg"}`;

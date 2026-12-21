@@ -50,6 +50,18 @@ export function createUnsentStore(token: string) {
     });
   }
 
+  // The photo is in the event and only its original is left, so a reload sends just that.
+  async function savePhotoId(id: IDBValidKey | undefined, photoId: string): Promise<void> {
+    if (id === undefined) return;
+    await unsentRequest("readwrite", (s) => {
+      const read = s.get(id);
+      read.onsuccess = () => {
+        if (read.result) s.put({ ...read.result, photoId });
+      };
+      return read;
+    });
+  }
+
   // The copies from an earlier try, so sending a photo again doesn't convert it again, which can take seconds.
   // Null when there are none, or when the browser can no longer read them.
   async function readCopies(id: IDBValidKey | undefined): Promise<Prepared | null> {
@@ -70,5 +82,5 @@ export function createUnsentStore(token: string) {
     return stored.map(parseUnsent).filter((entry) => entry !== null);
   }
 
-  return { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent };
+  return { saveUnsent, saveCopies, savePhotoId, readCopies, forgetUnsent, readUnsent };
 }

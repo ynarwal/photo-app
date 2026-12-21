@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLinks, parseSaved, sentPercent, startOutcome } from "../src/features/event-page/client/_direct-upload";
+import { parseLink, parseLinks, parseSaved, sentPercent, startOutcome } from "../src/features/event-page/client/_direct-upload";
 
 describe("startOutcome", () => {
   it("sends the files to storage only when the server handed out links", () => {
@@ -39,8 +39,24 @@ describe("reading the server's answers", () => {
   });
 
   it("takes the saved photo, with its album when it has one", () => {
-    expect(parseSaved('{"id":"p1","pending":false,"saveName":"a.png"}')).toEqual({ id: "p1", pending: false, saveName: "a.png" });
-    expect(parseSaved('{"id":"p1","pending":true,"saveName":"a.png","album":"4"}')).toEqual({ id: "p1", pending: true, saveName: "a.png", album: "4" });
+    expect(parseSaved('{"id":"p1","pending":false,"saveName":"a.png"}')).toEqual({ id: "p1", pending: false, saveName: "a.png", awaitingOriginal: false });
+    expect(parseSaved('{"id":"p1","pending":true,"saveName":"a.png","album":"4"}')).toEqual({ id: "p1", pending: true, saveName: "a.png", album: "4", awaitingOriginal: false });
     expect(() => parseSaved("{}")).toThrow();
+  });
+
+  it("takes no original link to mean the original goes later, but still needs the small copies' links", () => {
+    expect(parseLinks(JSON.stringify({ id: "p1", thumb: link, display: link }))).toEqual({ id: "p1", original: null, thumb: link, display: link });
+    expect(() => parseLinks(JSON.stringify({ id: "p1", original: link, display: link }))).toThrow();
+    expect(() => parseLinks(JSON.stringify({ id: "p1", original: "nope", thumb: link, display: link }))).toThrow();
+  });
+
+  it("says when the saved photo still awaits its original, only for a plain true", () => {
+    expect(parseSaved('{"id":"p1","pending":false,"saveName":"a.png","awaitingOriginal":true}').awaitingOriginal).toBe(true);
+    expect(parseSaved('{"id":"p1","pending":false,"saveName":"a.png","awaitingOriginal":"yes"}').awaitingOriginal).toBe(false);
+  });
+
+  it("reads a single write link, as the original's link comes on its own", () => {
+    expect(parseLink({ url: "https://r2.example/o", headers: { "if-none-match": "*" } })).toEqual({ url: "https://r2.example/o", headers: { "if-none-match": "*" } });
+    expect(() => parseLink({ headers: {} })).toThrow();
   });
 });

@@ -3,9 +3,8 @@
 // and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
 import { byId, find } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
-import { ConverterMissing, isHeic, type Prepared } from "./_prepare";
+import { ConverterMissing, type Prepared } from "./_prepare";
 import { createUnsentStore } from "./dom/unsent-store";
-import { readPhotoDetails } from "./_exif";
 import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
 import { showToast } from "../../../client/dom/toast";
@@ -13,7 +12,9 @@ import { createUploadStatus } from "./_upload-status";
 import { uploadsAtOnce } from "./_upload-speed";
 import { startsAgain, waitingForSignal } from "./_signal";
 import { createStorageKeeper } from "./_keep-storage";
-import { connectionDropped, findKnown, permanent, sendPhoto, type Saved, type UploadError } from "./dom/send-photo";
+import { addPhoto, type Saved, type UploadError } from "./dom/send-photo";
+import { createOriginals } from "./dom/originals";
+import { MAX_AUTO_RETRIES, nextToSend, retryDelayMs } from "./_upload-queue";
 import { buildTile } from "./dom/upload-tile";
 import { createUnsentSheet } from "./dom/unsent-sheet";
 
@@ -39,9 +40,6 @@ type Item = {
   isReported?: boolean;
 };
 
-const RETRY_BASE_MS = 2000;
-const RETRY_MAX_MS = 30000;
-const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const MAX_PREPARED_WAITING = 2;
 const SLOW_AFTER_MS = 15000;
@@ -91,15 +89,31 @@ function showStatus(): void {
   const waiting = waitingForSignal({
     isOnline: navigator.onLine,
     isConnectionLost,
-    pending: total - finished - failed - blocked,
+    pending: total - finished - failed - blocked + originals.queue.length,
     restartable: unsent.filter(startsAgain).length,
   });
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled, waitingForSignal: waiting });
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled, waitingForSignal: waiting, originalsLeft: originals.queue.length });
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
+const { saveUnsent, saveCopies, savePhotoId, readCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
+
+function noteActivity(): void {
+  lastProgressAt = Date.now();
+  isConnectionLost = false;
+}
+function noteSpeed(bytesPerSecond: number): void {
+  measuredBytesPerSecond = bytesPerSecond;
+}
+
+const originals = createOriginals({
+  token,
+  watch: { activity: noteActivity, measured: noteSpeed, progress: () => {} },
+  copiesOf: async (storeId, file) => (await readCopies(storeId)) ?? (await prepare(file)),
+  forget: forgetUnsent,
+  ready: () => pump(),
+});
 
 function addUnsent(file: File, album: string, sharesLocation: boolean, id: IDBValidKey | undefined): Item {
   const { tile, open, img, badge } = buildTile(file, album);
@@ -161,47 +175,27 @@ function setProgress(item: Item, pct: number): void {
 const holdScreenAwake = createWakeLock(navigator, document);
 
 function pump(): void {
-  holdScreenAwake(unsent.some((i) => i.state !== "failed"));
+  holdScreenAwake(unsent.some((i) => i.state !== "failed") || originals.queue.some((o) => o.state !== "paused"));
   fillPrepared();
   if (inFlight >= uploadsAtOnce(measuredBytesPerSecond) || !navigator.onLine) return;
-  const item = unsent.find((i) => i.state === "waiting" && (i.prepared || i.prepareFailure));
-  if (!item) return;
+  const next = nextToSend(unsent, originals.queue);
+  if (!next) return;
   inFlight++;
   if (inFlight === 1) lastProgressAt = Date.now();
-  setState(item, "uploading");
-  void upload(item).then(() => {
+  const sending = next.kind === "small copies" ? upload(next.item) : originals.send(next.item);
+  void sending.then(() => {
     inFlight--;
+    if (next.kind === "original") showStatus();
     pump();
   });
   pump();
 }
 
 async function upload(item: Item): Promise<void> {
-  const file = item.file;
+  setState(item, "uploading");
   try {
-    const cantOpen = "This browser can’t open " + file.name + ". Try again from your phone’s camera roll.";
-    const isOtherFile = file.type !== "" && !file.type.startsWith("image/");
-    if (isOtherFile) throw permanent(file.name + " isn’t a photo, so it can’t be shared.", true);
-    if (file.type === "" && !isHeic(file)) throw permanent(cantOpen, true);
-    if (file.size > maxBytes) throw permanent(file.name + " is over 25 MB, which is too big to share.", true);
-    const prepared = item.prepared;
-    if (!prepared) throw item.prepareFailure === "no converter" ? connectionDropped() : permanent(cantOpen, true);
-    const known = await findKnown(token, prepared.original, item.album);
-    if (known) {
-      finishUnsent(item, known);
-      return;
-    }
-    const saved = await sendPhoto(token, { prepared, album: item.album, details: await readPhotoDetails(file, item.sharesLocation) }, {
-      activity: () => {
-        lastProgressAt = Date.now();
-        isConnectionLost = false;
-      },
-      progress: (pct) => setProgress(item, pct),
-      measured: (bytesPerSecond) => {
-        measuredBytesPerSecond = bytesPerSecond;
-      },
-    });
-    finishUnsent(item, saved);
+    const watch = { activity: noteActivity, measured: noteSpeed, progress: (pct: number) => setProgress(item, pct) };
+    await finishUnsent(item, await addPhoto(token, item, { maxBytes, splits: pick.dataset.split === "1", watch }));
   } catch (caught) {
     const err = caught as UploadError;
     item.prepared = null;
@@ -216,7 +210,7 @@ async function upload(item: Item): Promise<void> {
 }
 
 function scheduleRetry(item: Item): void {
-  const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** item.attempts);
+  const delay = retryDelayMs(item.attempts);
   item.attempts++;
   setState(item, "retrying");
   setProgress(item, 0);
@@ -251,15 +245,21 @@ async function reportFailure(item: Item): Promise<void> {
 function dropUnsent(item: Item): void {
   clearTimeout(item.timer);
   unsent.splice(unsent.indexOf(item), 1);
-  forgetUnsent(item.id);
   if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
   unsentSheet.closeFor(item);
 }
 
-function finishUnsent(item: Item, saved: Saved): void {
+// A photo whose original is still awaited keeps its stored record, now with its id, until the original arrives.
+async function finishUnsent(item: Item, saved: Saved): Promise<void> {
+  if (saved.awaitingOriginal) await savePhotoId(item.id, saved.id);
   finished++;
   dropUnsent(item);
   document.dispatchEvent(new CustomEvent("photo-uploaded", { detail: { id: saved.id, tile: item.tile, album: saved.album === item.album ? item.album : "", stillSending: total - finished - failed - blocked } }));
+  if (saved.awaitingOriginal) {
+    originals.add(item.id, saved.id, item.file, item.prepared);
+  } else {
+    forgetUnsent(item.id);
+  }
   showStatus();
 }
 
@@ -290,6 +290,7 @@ const unsentSheet = createUnsentSheet<Item>({
     else failed--;
     total--;
     dropUnsent(item);
+    forgetUnsent(item.id);
     item.tile.remove();
     document.dispatchEvent(new Event("unsent-removed"));
     showStatus();
@@ -303,24 +304,20 @@ function retryNow(): void {
     setState(item, "waiting");
   }
   for (const item of unsent.filter(startsAgain)) retryItem(item);
+  originals.retryNow();
   pump();
 }
 window.addEventListener("online", () => {
   isConnectionLost = false;
   retryNow();
-  if (unsent.length) showStatus();
+  if (unsent.length || originals.queue.length) showStatus();
 });
 window.addEventListener("offline", () => {
-  if (unsent.length) showStatus();
+  if (unsent.length || originals.queue.length) showStatus();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") retryNow();
 });
-async function warnIfBatteryLow(photoCount: number): Promise<void> {
-  const battery = await readBattery(navigator);
-  if (shouldWarnLowBattery(battery, photoCount)) showToast(LOW_BATTERY_MESSAGE);
-}
-
 const keepStorage = createStorageKeeper(navigator.storage);
 
 pick.addEventListener("change", () => {
@@ -340,7 +337,9 @@ pick.addEventListener("change", () => {
     flash.classList.add("on");
     setTimeout(() => flash.classList.remove("on"), FLASH_MS);
   }
-  void warnIfBatteryLow(files.length);
+  void readBattery(navigator).then((battery) => {
+    if (shouldWarnLowBattery(battery, files.length + originals.queue.length)) showToast(LOW_BATTERY_MESSAGE);
+  });
   if (files.length) keepStorage();
   total += files.length;
   showStatus();
@@ -361,7 +360,7 @@ byId("upload-close").addEventListener("click", () => uploadSheet.close());
 async function restoreUnsent(): Promise<void> {
   const stored = await readUnsent();
   const mine = stored.filter((entry) => entry.token === token);
-  for (const entry of mine) {
+  for (const entry of originals.restore(mine)) {
     total++;
     const item = addUnsent(entry.file, entry.album, entry.sharesLocation, entry.id);
     if (entry.prepared) {
