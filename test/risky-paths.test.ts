@@ -208,7 +208,7 @@ describe("password gate responses", () => {
     const page = await get(`/e/${t}`);
     expect(page.status).toBe(401);
     const text = await page.text();
-    expect(text).toContain("This event is password protected");
+    expect(text).toContain("This event is password protected. Ask the host for it.");
     expect(text).toContain(`action="/e/${t}/password"`);
     expect(text).not.toContain('role="alert"');
 
