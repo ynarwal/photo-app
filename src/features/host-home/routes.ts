@@ -3,8 +3,9 @@ import type { AppEnv, AssistantCards } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
 import { findPackCredits, findUnusedGifts } from "../plans";
-import { insertEvent } from "./queries";
-import { EVENT_NAME_MAX, hostHomePage, newEventPage } from "./views";
+import { findMemberSites, insertEvent, type MemberSite } from "./queries";
+import { EVENT_NAME_MAX, PERSONAL, newEventPage } from "./new-event";
+import { hostHomePage } from "./views";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -27,30 +28,38 @@ function toLogin(request: Request): Response {
 async function hostHome(request: Request, env: Env, assistantCards: AssistantCards[]): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return toLogin(request);
-  const [events, credits, gifts] = await Promise.all([findHostEvents(env, email), findPackCredits(env, email), findUnusedGifts(env, email)]);
-  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: credits.left, gifts });
+  const [events, credits, gifts, sites] = await Promise.all([findHostEvents(env, email), findPackCredits(env, email), findUnusedGifts(env, email), findMemberSites(env, email)]);
+  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: credits.left, gifts, sites });
 }
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {
-  if (!(await sessionEmail(request, env))) return toLogin(request);
-  return newEventPage();
+  const email = await sessionEmail(request, env);
+  if (!email) return toLogin(request);
+  return newEventPage({ sites: await findMemberSites(env, email) });
+}
+
+// A missing choice is a personal event, as for a host in no company. A company the host isn't a member of is refused.
+function chosenSite(posted: unknown, sites: MemberSite[]): MemberSite | null | "refused" {
+  if (posted === null || posted === PERSONAL) return null;
+  return sites.find((site) => String(site.id) === posted) ?? "refused";
 }
 
 async function createEvent(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return toLogin(request);
-  const form = await request.formData();
+  const [form, sites] = await Promise.all([request.formData(), findMemberSites(env, email)]);
   const name = String(form.get("name") ?? "").trim();
   const date = String(form.get("date") ?? "").trim();
-  const values = { name, date };
-  if (!name) return newEventPage("Please enter an event name.", values, 400);
-  if (name.length > EVENT_NAME_MAX) {
-    return newEventPage(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`, values, 400);
-  }
-  if (!date) return newEventPage("Please choose the event date.", values, 400, "date");
-  if (!isRealDate(date)) return newEventPage("Please enter a valid event date.", values, 400, "date");
+  const site = chosenSite(form.get("site"), sites);
+  const values = { name, date, site: site === null || site === "refused" ? PERSONAL : String(site.id) };
+  const refuse = (error: string, field: "name" | "date" | "site" = "name") => newEventPage({ error, values, field, sites, status: 400 });
+  if (!name) return refuse("Please enter an event name.");
+  if (name.length > EVENT_NAME_MAX) return refuse(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
+  if (!date) return refuse("Please choose the event date.", "date");
+  if (!isRealDate(date)) return refuse("Please enter a valid event date.", "date");
+  if (site === "refused") return refuse("You’re not a member of that company, so the event can only be personal.", "site");
 
-  const id = await insertEvent(env, email, name, date, form.get("mode") === "just-me");
+  const id = await insertEvent(env, email, name, date, form.get("mode") === "just-me", site);
   const flash = `event_created=1; Path=/host/events/${id}; Max-Age=60; Secure; SameSite=Lax`;
   return new Response(null, { status: 303, headers: { location: `/host/events/${id}`, "set-cookie": flash } });
 }

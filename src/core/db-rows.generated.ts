@@ -245,6 +245,12 @@ export type SiteHostnamesRow = {
   is_primary: number;
 };
 
+export type SiteMembersRow = {
+  site_id: number;
+  email: string;
+  created_at: number;
+};
+
 export type SitesRow = {
   id: number;
   name: string;

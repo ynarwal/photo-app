@@ -1,12 +1,26 @@
 import { EVENT_LIFETIME_MS, newShareToken } from "../../core/event";
-import type { EventsRow } from "../../core/db-rows.generated";
+import type { EventsRow, SitesRow } from "../../core/db-rows.generated";
 
-export async function insertEvent(env: Env, host: string, name: string, date: string, justMe: boolean): Promise<number> {
+export type MemberSite = Pick<SitesRow, "id" | "name">;
+
+function parseMemberSite(row: Record<string, unknown>): MemberSite[] {
+  const { id, name } = row;
+  return typeof id === "number" && typeof name === "string" ? [{ id, name }] : [];
+}
+
+export async function findMemberSites(env: Env, email: string): Promise<MemberSite[]> {
+  const sites = await env.DB.prepare("SELECT sites.id, sites.name FROM site_members JOIN sites ON sites.id = site_members.site_id WHERE site_members.email = ? ORDER BY sites.id")
+    .bind(email)
+    .all();
+  return sites.results.flatMap(parseMemberSite);
+}
+
+export async function insertEvent(env: Env, host: string, name: string, date: string, justMe: boolean, site: MemberSite | null): Promise<number> {
   const now = Date.now();
   const created = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan) VALUES (?, ?, ?, ?, ?, ?, ?, 'free') RETURNING id",
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan, site_id) VALUES (?, ?, ?, ?, ?, ?, ?, 'free', ?) RETURNING id",
   )
-    .bind(host, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS, justMe ? 1 : 0)
+    .bind(host, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS, justMe ? 1 : 0, site?.id ?? null)
     .first<Pick<EventsRow, "id">>();
   return created!.id;
 }
