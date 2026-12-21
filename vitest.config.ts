@@ -12,7 +12,13 @@ export async function testConfig() {
         miniflare: { bindings: { TEST_MIGRATIONS: migrations, RESEND_API_KEY: "test-key", STRIPE_SECRET_KEY: "sk_test_stub", STRIPE_WEBHOOK_SECRET: "whsec_test_stub" } },
       }),
     ],
-    test: { isolate: false, include: ["test/**/*.test.ts"], setupFiles: ["./test/apply-migrations.ts"] },
+    test: {
+      isolate: false,
+      include: ["test/**/*.test.ts"],
+      setupFiles: ["./test/apply-migrations.ts"],
+      // Read by scripts/untested-changes.ts when `npm test` passes --coverage.
+      coverage: { provider: "istanbul" as const, include: ["src/**/*.ts", "src/**/*.tsx"], reporter: ["json" as const], reportsDirectory: "coverage" },
+    },
   };
 }
 
