@@ -58,8 +58,7 @@ function GiftForm({ values, refusal, currency }: { values: GiftValues; refusal: 
   const errorFor = (field: GiftField) => (refusal?.field === field ? refusal.error : "");
   const invalid = (field: GiftField) => (errorFor(field) ? { "aria-invalid": "true", "aria-describedby": `${field}-error` } : {});
   return (
-    <section class="card" aria-labelledby="gift-title">
-      <h2 id="gift-title">Give someone a photo event</h2>
+    <section class="card">
       <p>For a wedding, a birthday or any party. They get an email from you, then set up the event themselves and use your gift on it. Their guests add photos from their phones, with no app to install.</p>
       <form method="post" action="/gift">
         <input type="hidden" name="currency" value={currency} />

@@ -11,7 +11,8 @@ test("anyone can fill in a gift on a phone, and bad input is refused with the fo
   const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await context.newPage();
   await page.goto("/gift");
-  await expect(page.getByRole("heading", { name: "Give someone a photo event" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Give an event", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Give someone a photo event" })).toHaveCount(0);
   await expect(page.getByRole("radio")).toHaveCount(5);
   await expect(page.locator("fieldset.mode label")).toHaveText([/Up to 25 guests\s*\$2\.49/, /Up to 50 guests\s*\$7\.49/, /Up to 100 guests\s*\$17\.49/, /Up to 250 guests\s*\$44\.99/, /Up to 500 guests\s*\$69\.99/]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

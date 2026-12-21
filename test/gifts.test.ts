@@ -118,6 +118,15 @@ describe("the gift page", () => {
     expect(page).not.toContain('id="gift-sent"');
   });
 
+  it("calls itself Give an event once, in the title and the app bar, and keeps the paragraph on how a gift works", async () => {
+    const page = await pageText("/gift");
+    expect(page).toContain("<title>Give an event");
+    expect(page).toContain("<h1>Give an event</h1>");
+    expect(page).not.toContain("<h2");
+    expect(page).not.toContain("Give someone a photo event");
+    expect(page).toContain("They get an email from you, then set up the event themselves and use your gift on it.");
+  });
+
   it("thanks the gifter on return from Stripe, without repeating anything from the link", async () => {
     const page = await pageText("/gift?sent=%3Cb%3Ecouple%40example.com");
     expect(page).toContain("Thanks for your gift");
