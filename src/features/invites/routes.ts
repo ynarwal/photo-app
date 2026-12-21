@@ -2,7 +2,8 @@ import { Hono } from "hono";
 import { EVENT_BASE_PATH, HOST_EVENT_BASE_PATH, type AppEnv } from "../../core/feature";
 import { ownedEventGate, type OwnedEvent } from "../../core/host-session";
 import { INVITE_COOKIE, inviteLinkGate } from "../../core/access";
-import { EMAIL_PATTERN, emailBody, sendEmail } from "../../core/email";
+import { EMAIL_PATTERN, emailBody, emailCompany, sendEmail } from "../../core/email";
+import type { SiteTheme } from "../../core/theme";
 import { badRequest, notFound } from "../../core/html";
 import { originFor } from "../../core/site";
 import { findInviteOnlyEvent } from "../../core/queries";
@@ -40,7 +41,7 @@ async function setInviteOnly(request: Request, env: Env, event: OwnedEvent): Pro
   return redirect(`/host/events/${event.id}`);
 }
 
-function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_origin: string | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
+function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_origin: string | null; site_theme: SiteTheme | null }, guestEmail: string, inviteToken: string): Promise<boolean> {
   const eventName = event.name;
   const link = `${originFor(event)}/i/${inviteToken}`;
   const intro = `You’re invited to the photo event "${eventName}". Open your personal link to view and add photos.`;
@@ -51,6 +52,7 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_
       preheader: `Open the link to add your photos to ${eventName}`,
       eventName,
       wrapper: event.wrapper,
+      company: emailCompany(event),
       paragraphs: [intro, `You got this because the host of “${eventName}” added your email to the guest list.`, "This link is only for you. Please don’t share it."],
       button: { label: "Open the event", url: link },
     }),
@@ -90,6 +92,7 @@ async function requestInviteLink(request: Request, env: Env, shareToken: string)
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const inviteToken = await findInviteToken(env, event.id, guestEmail);
-  if (inviteToken !== null) await sendInviteEmail(env, event, guestEmail, inviteToken).catch(() => false);
-  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", gateEvent?.site_theme ?? null);
+  const siteTheme = gateEvent?.site_theme ?? null;
+  if (inviteToken !== null) await sendInviteEmail(env, { ...event, site_theme: siteTheme }, guestEmail, inviteToken).catch(() => false);
+  return emailPage("Check your email", "If that address is invited, we’ve sent it a personal link.", siteTheme);
 }

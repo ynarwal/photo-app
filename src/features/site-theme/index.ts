@@ -3,7 +3,7 @@ import { hasPaidFeatures } from "../../core/event";
 import { routes } from "./routes";
 import { SITE_THEME_CSS, ThemeNote } from "./views";
 
-// A company's theme on its events: the stylesheet and logo under each event's own path, and the note for its hosts.
+// A company's theme on its events: the stylesheet and logo under each event's own path, the logo on the company's address for emails, and the note for its hosts.
 export const siteTheme: Feature = {
   name: "site-theme",
   basePath: "/",

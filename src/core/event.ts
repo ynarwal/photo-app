@@ -28,6 +28,13 @@ export function eventSiteOrigin(events: string): string {
 
 export const EVENT_SITE_ORIGIN = eventSiteOrigin("events");
 
+// The live theme's JSON on a paid company event, else NULL.
+export function eventSiteTheme(events: string): string {
+  return `CASE WHEN ${events}.plan = 'free' OR ${events}.site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = ${events}.site_id ORDER BY version DESC LIMIT 1) END AS site_theme`;
+}
+
+export const EVENT_SITE_THEME = eventSiteTheme("events");
+
 export const EVENT_COLUMNS = `id, host_email, name, event_date, share_token, ${EVENT_WRAPPER}, COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) AS expires_at, site_id, ${EVENT_SITE_ORIGIN}`;
 
 export function toHex(bytes: Uint8Array): string {

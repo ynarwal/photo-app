@@ -1,4 +1,4 @@
-import { emailBody, sendEmail } from "../../core/email";
+import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { SHARE_ORIGIN } from "../../core/html";
 import type { Flag } from "./check";
 import { claimFlagEmail, releaseFlagEmail } from "./queries";
@@ -22,6 +22,7 @@ export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, 
       preheader: REASONS[flag],
       eventName: event.name,
       wrapper: event.wrapper,
+      company: emailCompany(event),
       paragraphs: [
         `A new photo at "${event.name}" is hidden until you approve it. ${REASONS[flag]}`,
         "It can make mistakes, so have a look and approve or delete the photo. Other guests can’t see it until you do.",

@@ -1,6 +1,7 @@
 import type { Child } from "hono/jsx";
 import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
+import type { CompanySite } from "./queries";
 import { themeBarColours, themeCss, themeCssFile, themeFileUrl, themeIconUrl, type SiteTheme, type Theme } from "./theme";
 import { originFor } from "./site";
 import { escapeHtml } from "./safe-html";
@@ -177,10 +178,13 @@ export async function streamPage(layout: (children: Child) => { toString(): stri
   return new Response(stream, { status: 200, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": policy } });
 }
 
-export function renderAuthPage(title: string, heading: string, lead: string, content: SafeHtml, status = 200): Promise<Response> {
+// On a company's address the page wears its theme and names its app where ours would be.
+export function renderAuthPage(title: string, heading: string, lead: string, content: SafeHtml, company: CompanySite | null = null, status = 200): Promise<Response> {
+  const theme = company?.theme;
+  const appName = company ? (theme?.appName ?? company.name) : "Photos";
   return renderPage(
-    <Layout title={title} bodyClass="auth">
-      <p class="wordmark">Photos</p>
+    <Layout title={title} head={theme ? raw(themeStyle(theme)) : undefined} bodyClass="auth">
+      <p class="wordmark">{appName}</p>
       <h1>{heading}</h1>
       <p>{lead}</p>
       {raw(content)}

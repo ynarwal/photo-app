@@ -1,6 +1,6 @@
 import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, AssistantCards, HostEventPageParts } from "../../core/feature";
-import { emailBody, sendEmail } from "../../core/email";
+import { emailBody, emailCompany, sendEmail } from "../../core/email";
 import { badRequest, requestCountry } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
@@ -182,6 +182,7 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
       preheader: `Download all photos from ${event.name}`,
       eventName: event.name,
       wrapper: event.wrapper,
+      company: emailCompany(event),
       paragraphs: [
         `Download every photo from "${event.name}" as a zip:`,
         "The link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.",

@@ -1,4 +1,5 @@
-import { emailBody, sendEmail, type EmailContent } from "../../core/email";
+import { emailBody, emailCompany, sendEmail, type EmailContent } from "../../core/email";
+import { withSiteTheme } from "../../core/queries";
 import { SHARE_ORIGIN } from "../../core/html";
 import { claimLimitEmails, countAndRankGuest, releaseLimitEmail, type LimitEmailClaim, type LimitEvent, type TierLimitEvent } from "./queries";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
@@ -68,6 +69,7 @@ function pastTierEmail(event: TierLimitEvent): HostEmail {
       preheader: `${event.name} has passed its plan’s ${event.guests} guests.`,
       eventName: event.name,
       wrapper: event.wrapper,
+      company: emailCompany(withSiteTheme(event)),
       paragraphs: [
         `More than ${event.guests} guests have now added photos or notes to "${event.name}". Your plan includes ${event.guests} guests.`,
         "Nobody was turned away. Photos from the newer guests are held for you: only you can see them, along with the guest who took each one. Other guests can’t see them yet.",

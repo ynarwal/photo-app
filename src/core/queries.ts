@@ -1,4 +1,4 @@
-import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow, type Plan } from "./event";
+import { EVENT_COLUMNS, EVENT_LIVE, EVENT_SITE_THEME, guestId, type EventRow, type Plan } from "./event";
 import type { EventsRow, SessionsRow } from "./db-rows.generated";
 import { parseThemeJson, type SiteTheme, type Theme } from "./theme";
 
@@ -10,8 +10,6 @@ declare const OPEN: unique symbol;
 export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; plan: Plan; site_theme: SiteTheme | null };
 
 type OpenEventRow = Omit<OpenEvent, "site_theme"> & { site_theme: string | null };
-const SITE_THEME =
-  "CASE WHEN events.plan = 'free' OR events.site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme";
 
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
 // The map is empty when the preload found no open event, so a second preload of the same request env costs nothing.
@@ -49,8 +47,8 @@ export function siteTheme(siteId: number | null, json: string | null): SiteTheme
   return null;
 }
 
-function openEvent({ site_theme, ...row }: OpenEventRow): OpenEvent {
-  return { ...row, site_theme: siteTheme(row.site_id, site_theme) };
+export function withSiteTheme<T extends { site_id: number | null; site_theme: string | null }>(row: T): Omit<T, "site_theme"> & { site_theme: SiteTheme | null } {
+  return { ...row, site_theme: siteTheme(row.site_id, row.site_theme) };
 }
 
 function preloadedEnv(env: Env, token: string, row: (OpenEventRow & RequestSiteRow) | null): Env {
@@ -60,7 +58,7 @@ function preloadedEnv(env: Env, token: string, row: (OpenEventRow & RequestSiteR
     return requestEnv;
   }
   const { request_site_id, ...event } = row;
-  PRELOADED.set(requestEnv, new Map([[token, openEvent(event)]]));
+  PRELOADED.set(requestEnv, new Map([[token, withSiteTheme(event)]]));
   PRELOADED_REQUEST_SITE_IDS.set(requestEnv, request_site_id);
   return requestEnv;
 }
@@ -84,7 +82,7 @@ async function preloadOpenPhotoFile(env: Env, request: Request, token: string, p
     : "0 AS photo_is_co_uploader";
   const row = await env.DB.prepare(
     `WITH open_event AS (
-       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${SITE_THEME} FROM events
+       SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME} FROM events
        WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
      )
      SELECT open_event.*, ${REQUEST_SITE_ID}, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type, photos.awaiting_original AS photo_awaiting_original,
@@ -113,7 +111,7 @@ export async function preloadOpenEvent(env: Env, request: Request, pathname: str
   if (!match) return env;
   const token = match[1]!;
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${SITE_THEME}, ${REQUEST_SITE_ID} FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME}, ${REQUEST_SITE_ID} FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
   )
     .bind(requestHostname(request), token, Date.now())
     .first<OpenEventRow & RequestSiteRow>();
@@ -187,17 +185,17 @@ export async function findEvent(token: string, env: Env): Promise<OpenEvent | nu
     preloaded!.delete(token);
     return event;
   }
-  const row = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${SITE_THEME} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
+  const row = await env.DB.prepare(`SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${EVENT_SITE_THEME} FROM events WHERE share_token = ? AND ${EVENT_LIVE}`)
     .bind(token, Date.now())
     .first<OpenEventRow>();
-  return row ? openEvent(row) : null;
+  return row ? withSiteTheme(row) : null;
 }
 
 export type LockedEvent = EventRow & { password_hash: string; password_salt: string; password_version: number; site_theme: SiteTheme | null };
 
 export async function findLockedEvent(token: string, env: Env): Promise<LockedEvent | null> {
   if (!SHARE_TOKEN_PATTERN.test(token)) return null;
-  const sql = `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version, ${SITE_THEME} FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`;
+  const sql = `SELECT ${EVENT_COLUMNS}, password_hash, password_salt, password_version, ${EVENT_SITE_THEME} FROM events WHERE share_token = ? AND password_hash IS NOT NULL AND ${EVENT_LIVE}`;
   const row = await env.DB.prepare(sql).bind(token, Date.now()).first<Omit<LockedEvent, "site_theme"> & { site_theme: string | null }>();
   return row ? { ...row, site_theme: siteTheme(row.site_id, row.site_theme) } : null;
 }
@@ -227,17 +225,19 @@ export type OwnedEvent = EventRow & {
   plan: Plan;
   logo: string | null;
   signed_in_email: string;
+  site_theme: SiteTheme | null;
 };
 
 const MEMBER_SITES = "SELECT site_id FROM site_members WHERE email = ?";
 
 // A personal event belongs to its creator. A company event belongs to the company, so only its current members match.
 export async function findOwnedEvent(env: Env, id: string, email: string): Promise<OwnedEvent | null> {
-  return env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo, ? AS signed_in_email FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}))`,
+  const row = await env.DB.prepare(
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo, ? AS signed_in_email, ${EVENT_SITE_THEME} FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}))`,
   )
     .bind(email, id, email, email)
-    .first<OwnedEvent>();
+    .first<Omit<OwnedEvent, "site_theme"> & { site_theme: string | null }>();
+  return row ? withSiteTheme(row) : null;
 }
 
 export async function isSiteMember(env: Env, siteId: number, email: string): Promise<boolean> {

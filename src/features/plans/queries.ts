@@ -36,7 +36,7 @@ function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_
   ).bind(eventId, minGuests, Date.now());
 }
 
-export type TierLimitEvent = LimitEvent & { guests: number; plan: Plan };
+export type TierLimitEvent = LimitEvent & { guests: number; plan: Plan; site_id: number | null; site_origin: string | null; site_theme: string | null };
 
 // Remembers which tier was emailed, so the host hears once per tier and again only after moving up and outgrowing that one.
 function claimTierLimitEmail(env: Env, eventId: number) {
@@ -45,7 +45,7 @@ function claimTierLimitEmail(env: Env, eventId: number) {
       AND tier_limit_emailed_plan IS NOT plan
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1)
         > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END
-      RETURNING id, name, wrapper, host_email, plan,
+      RETURNING id, name, wrapper, host_email, plan, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme,
         CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END AS guests`,
   ).bind(eventId, GUEST_LIMITS.guests_25, GUEST_LIMITS.guests_50, GUEST_LIMITS.guests_100, GUEST_LIMITS.guests_250, GUEST_LIMITS.guests_500);
 }
