@@ -17,11 +17,13 @@ This file steers the factory. It wins over every other input. Only the owner cha
 Small events are free. Bigger events pay once per event, by how many guests add photos, at about half what the best-known guest camera app charges. No subscriptions.
 
 - Up to 10 guests: free.
-- Up to 25 guests: $2.49.
-- Up to 50 guests: $7.49.
-- Up to 100 guests: $17.49.
-- Up to 250 guests: $44.99.
-- Up to 500 guests: $69.99.
+- Up to 25 guests: $2.49, £1.99, €2.29 or A$3.99.
+- Up to 50 guests: $7.49, £5.99, €6.49 or A$11.49.
+- Up to 100 guests: $17.49, £13.99, €14.99 or A$26.99.
+- Up to 250 guests: $44.99, £34.99, €38.99 or A$69.99.
+- Up to 500 guests: $69.99, £54.99, €59.99 or A$107.99.
+
+Visitors in the UK see pounds, visitors in the eurozone see euros, visitors in Australia see Australian dollars, and everyone else sees US dollars. Checkout charges the price the visitor saw, in that currency. Upgrading a paid event charges the difference between the two tiers' prices, in the currency of the new payment.
 
 A guest counts once they add a photo or a guestbook note. Opening the link and looking never counts.
 
@@ -31,7 +33,7 @@ When a free event goes past 10 guests, nobody is stopped. New guests still join 
 
 Events made before pricing launched keep every feature they had, free, until they expire.
 
-Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
+Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, £139, €155 or A$275, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
 
 Anyone can give someone an event as a gift, such as a parent for a couple's wedding. The gifter picks a tier, types the person's email and a short note, and pays on Stripe's hosted Checkout, with no sign-in. The person is emailed, and once signed in with that address has a credit for one event of that tier, used like a pack credit. If the event outgrows it, the host pays the difference. Gift credits never expire, and an unused one is refunded on request. Guests never see gifting.
 
@@ -71,6 +73,8 @@ In this order:
 12. A fair-use limit that real guests never meet. One guest can upload at most 500 photos an hour to an event. Past that, uploads are refused with a clear message, which keeps a script or a stuck phone from running up the bill.
 13. Photos I'm in. When the host has turned it on, a guest or the host can take a selfie and see only the photos they're in. The matching happens on their phone, and the selfie never leaves it. Don't start until the owner says the phone trial in `docs/face-search-spec.md` has passed.
 14. An AI assistant for hosts. A host can ask it to set up and run their event. It asks before it emails anyone, changes a setting or changes when guests see photos. It never approves or deletes photos, and never sees them.
+15. Local currencies. Prices, the upgrade sheet, packs, gifts and Checkout are in pounds, euros or Australian dollars for visitors from those places, as listed under Pricing, and in US dollars everywhere else.
+16. Languages. The guest and host pages in languages other than English. Don't start until the owner says which languages come first.
 
 ## Out of scope
 
