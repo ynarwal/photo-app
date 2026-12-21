@@ -176,7 +176,7 @@ async function setPassword(request: Request, env: Env, event: OwnedEvent): Promi
 async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response> {
   const link = await downloadLink(env, event);
   const sent = await sendEmail(env, "download-link", {
-    to: event.host_email,
+    to: event.signed_in_email,
     subject: `Download all photos from ${event.name}`,
     ...emailBody({
       preheader: `Download all photos from ${event.name}`,

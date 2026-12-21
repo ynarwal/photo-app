@@ -202,14 +202,23 @@ export type OwnedEvent = EventRow & {
   reveal_at: number | null;
   plan: Plan;
   logo: string | null;
+  signed_in_email: string;
 };
 
+const MEMBER_SITES = "SELECT site_id FROM site_members WHERE email = ?";
+
+// A personal event belongs to its creator. A company event belongs to the company, so only its current members match.
 export async function findOwnedEvent(env: Env, id: string, email: string): Promise<OwnedEvent | null> {
   return env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo FROM events WHERE id = ? AND host_email = ?`,
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo, ? AS signed_in_email FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}))`,
   )
-    .bind(id, email)
+    .bind(email, id, email, email)
     .first<OwnedEvent>();
+}
+
+export async function isSiteMember(env: Env, siteId: number, email: string): Promise<boolean> {
+  const row = await env.DB.prepare("SELECT 1 AS member FROM site_members WHERE site_id = ? AND email = ?").bind(siteId, email).first();
+  return row !== null;
 }
 
 export type HostEventListing = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
@@ -223,9 +232,9 @@ export async function findHostEvents(env: Env, email: string): Promise<HostEvent
         (SELECT id FROM photos WHERE id = events.cover_photo_id AND event_id = events.id AND approved = 1),
         (SELECT id FROM photos WHERE event_id = events.id AND approved = 1 ORDER BY created_at DESC, rowid DESC LIMIT 1)
       ) AS cover_id
-    FROM events WHERE host_email = ? ORDER BY created_at DESC, id DESC`,
+    FROM events WHERE site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}) ORDER BY created_at DESC, id DESC`,
   )
-    .bind(email)
+    .bind(email, email)
     .all<HostEventListing>();
   return events.results;
 }
@@ -238,10 +247,10 @@ export async function findSessionEmail(env: Env, tokenHash: string): Promise<str
 }
 
 // Invite-only events never become an OpenEvent, so this finds only what the invite gate needs.
-export async function findInviteOnlyEvent(env: Env, token: string): Promise<Pick<EventsRow, "id" | "host_email"> | null> {
-  return env.DB.prepare("SELECT id, host_email FROM events WHERE share_token = ? AND invite_only = 1")
+export async function findInviteOnlyEvent(env: Env, token: string): Promise<Pick<EventsRow, "id" | "host_email" | "site_id"> | null> {
+  return env.DB.prepare("SELECT id, host_email, site_id FROM events WHERE share_token = ? AND invite_only = 1")
     .bind(token)
-    .first<Pick<EventsRow, "id" | "host_email">>();
+    .first<Pick<EventsRow, "id" | "host_email" | "site_id">>();
 }
 
 export async function findRevealColumns(env: Env, eventId: number): Promise<Pick<EventsRow, "reveal_mode" | "reveal_at"> | null> {

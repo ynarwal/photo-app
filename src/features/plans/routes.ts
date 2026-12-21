@@ -79,7 +79,7 @@ async function startCheckout(request: Request, env: Env, event: OwnedEvent): Pro
   if (!currency) return unknownCurrency();
   const eventUrl = `${new URL(request.url).origin}/host/events/${event.id}`;
   const checkoutUrl = await openCheckout(env, {
-    email: event.host_email,
+    email: event.signed_in_email,
     cents: tier.due[currency],
     currency,
     name: `Photo event for up to ${tier.guests} guests`,
@@ -96,12 +96,15 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
   if (!tier) return badRequest("Please pick which prepaid event to use.");
   const isBigEnough = !upgradeOffers(event.plan).some((offer) => offer.plan === tier.plan);
   if (isBigEnough) return badRequest(`This event already has room for ${tier.guests} guests or more.`);
-  const outcome = await spendPackCredit(env, event.id, event.host_email, tier);
+  const outcome = await spendPackCredit(env, event.id, event.signed_in_email, tier);
   if (outcome === "none-left") return badRequest("You have no prepaid events left.");
+  const wearsCompanyTheme = event.site_id !== null;
   // The credit is spent by now, so a logo that can't be copied is logged and the host can still add it on the event.
-  await brandEvent(env, event.id, event.host_email).catch((error: unknown) => {
-    console.error(`branding event ${event.id} failed: ${error instanceof Error ? error.message : "unknown error"}`);
-  });
+  if (!wearsCompanyTheme) {
+    await brandEvent(env, event.id, event.signed_in_email).catch((error: unknown) => {
+      console.error(`branding event ${event.id} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    });
+  }
   const checkout = outcome === "used-gift" ? "gift" : "prepaid";
   return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?checkout=${checkout}` } });
 }

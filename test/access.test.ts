@@ -466,49 +466,53 @@ describe("a guest of event B", () => {
   });
 });
 
+function hostEventRoutes(id: number): [string, string][] {
+  return [
+    ["GET", `/host/events/${id}`],
+    ["GET", `/host/events/${id}/cards`],
+    ["GET", `/host/events/${id}/qr.svg`],
+    ["GET", `/host/events/${id}/face-test`],
+    ["GET", `/host/events/${id}/cover-photos`],
+    ["POST", `/host/events/${id}/revoke`],
+    ["POST", `/host/events/${id}/faces`],
+    ["POST", `/host/events/${id}/approval`],
+    ["POST", `/host/events/${id}/flag-photos`],
+    ["POST", `/host/events/${id}/photo-map`],
+    ["POST", `/host/events/${id}/just-me`],
+    ["POST", `/host/events/${id}/likes`],
+    ["POST", `/host/events/${id}/comments`],
+    ["POST", `/host/events/${id}/review/${A_PHOTO}/approve`],
+    ["POST", `/host/events/${id}/review/${A_PHOTO}/delete`],
+    ["POST", `/host/events/${id}/review/all/approve`],
+    ["POST", `/host/events/${id}/reports/${A_PHOTO}/keep`],
+    ["POST", `/host/events/${id}/reports/${A_PHOTO}/delete`],
+    ["POST", `/host/events/${id}/extend`],
+    ["POST", `/host/events/${id}/password`],
+    ["POST", `/host/events/${id}/invite-only`],
+    ["POST", `/host/events/${id}/invites`],
+    ["POST", `/host/events/${id}/invites/remove`],
+    ["POST", `/host/events/${id}/download-link`],
+    ["POST", `/host/events/${id}/challenges`],
+    ["POST", `/host/events/${id}/challenges/${aChallenge}/up`],
+    ["POST", `/host/events/${id}/challenges/${aChallenge}/down`],
+    ["POST", `/host/events/${id}/challenges/${aChallenge}/remove`],
+    ["POST", `/host/events/${id}/reveal`],
+    ["POST", `/host/events/${id}/wrapper`],
+    ["POST", `/host/events/${id}/logo`],
+    ["POST", `/host/events/${id}/logo/remove`],
+    ["POST", `/host/events/${id}/details`],
+    ["POST", `/host/events/${id}/checklist`],
+    ["POST", `/host/events/${id}/kit-line`],
+    ["POST", `/host/events/${id}/upgrade`],
+    ["POST", `/host/events/${id}/use-prepaid`],
+    ["GET", `/host/events/${id}/upgrade`],
+    ["POST", `/host/events/${id}/agent`],
+  ];
+}
+
 describe("host B", () => {
   it("cannot open or change host A's event", async () => {
-    const hostRoutes = [
-      ["GET", `/host/events/${aId}`],
-      ["GET", `/host/events/${aId}/cards`],
-      ["GET", `/host/events/${aId}/qr.svg`],
-      ["GET", `/host/events/${aId}/face-test`],
-      ["GET", `/host/events/${aId}/cover-photos`],
-      ["POST", `/host/events/${aId}/revoke`],
-      ["POST", `/host/events/${aId}/faces`],
-      ["POST", `/host/events/${aId}/approval`],
-      ["POST", `/host/events/${aId}/flag-photos`],
-      ["POST", `/host/events/${aId}/photo-map`],
-      ["POST", `/host/events/${aId}/just-me`],
-      ["POST", `/host/events/${aId}/likes`],
-      ["POST", `/host/events/${aId}/comments`],
-      ["POST", `/host/events/${aId}/review/${A_PHOTO}/approve`],
-      ["POST", `/host/events/${aId}/review/${A_PHOTO}/delete`],
-      ["POST", `/host/events/${aId}/review/all/approve`],
-      ["POST", `/host/events/${aId}/reports/${A_PHOTO}/keep`],
-      ["POST", `/host/events/${aId}/reports/${A_PHOTO}/delete`],
-      ["POST", `/host/events/${aId}/extend`],
-      ["POST", `/host/events/${aId}/password`],
-      ["POST", `/host/events/${aId}/invite-only`],
-      ["POST", `/host/events/${aId}/invites`],
-      ["POST", `/host/events/${aId}/invites/remove`],
-      ["POST", `/host/events/${aId}/download-link`],
-      ["POST", `/host/events/${aId}/challenges`],
-      ["POST", `/host/events/${aId}/challenges/${aChallenge}/up`],
-      ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
-      ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
-      ["POST", `/host/events/${aId}/reveal`],
-      ["POST", `/host/events/${aId}/wrapper`],
-      ["POST", `/host/events/${aId}/logo`],
-      ["POST", `/host/events/${aId}/logo/remove`],
-      ["POST", `/host/events/${aId}/details`],
-      ["POST", `/host/events/${aId}/checklist`],
-      ["POST", `/host/events/${aId}/kit-line`],
-      ["POST", `/host/events/${aId}/upgrade`],
-      ["POST", `/host/events/${aId}/use-prepaid`],
-      ["GET", `/host/events/${aId}/upgrade`],
-      ["POST", `/host/events/${aId}/agent`],
-    ];
+    const hostRoutes = hostEventRoutes(aId);
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     for (const [method, path] of hostRoutes) {
       const res = await call(method!, path!, hostB);
@@ -537,6 +541,66 @@ describe("host B", () => {
     await eventAUnchanged();
   });
 
+});
+
+const COMPANY_SECRET = "Secret party of the company";
+
+describe("a member of a company", () => {
+  let companyEvent = 0;
+  let member = "";
+  let otherCompanyMember = "";
+
+  beforeAll(async () => {
+    const addSite = env.DB.prepare("INSERT INTO sites (name, created_at) VALUES (?, ?) RETURNING id");
+    const company = await addSite.bind("Access Co", Date.now()).first<{ id: number }>();
+    const other = await addSite.bind("Other Co", Date.now()).first<{ id: number }>();
+    const addMember = env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, ?)");
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES (?, ?, 1)").bind("photos.access-co.test", company!.id),
+      addMember.bind(company!.id, "access-a@example.com", Date.now()),
+      addMember.bind(company!.id, "access-member@example.com", Date.now()),
+      addMember.bind(other!.id, "access-other-co@example.com", Date.now()),
+    ]);
+    const row = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, site_id) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
+      .bind("access-a@example.com", COMPANY_SECRET, "2026-06-01", "c0".repeat(16), Date.now(), company!.id)
+      .first<{ id: number }>();
+    companyEvent = row!.id;
+    member = await signIn("access-member@example.com", "tok-access-member");
+    otherCompanyMember = await signIn("access-other-co@example.com", "tok-access-other-co");
+  });
+
+  async function expectRefused(eventId: number, cookie: string, secret: string) {
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    for (const [method, path] of hostEventRoutes(eventId)) {
+      const res = await call(method, path, cookie);
+      expect(res.status, `${method} ${path}`).toBe(404);
+      expect(res.text).not.toContain(secret);
+    }
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  }
+
+  it("cannot open or change the personal event of another member of the same company", async () => {
+    await expectRefused(aId, member, SECRET_NAME);
+    expect((await call("POST", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/delete`, member)).status).toBe(403);
+    expect((await call("GET", `/e/${A_TOKEN}/guestbook.zip`, member)).status).toBe(403);
+    const list = await call("GET", "/host", member);
+    expect(list.text).not.toContain(SECRET_NAME);
+    expect(list.text).toContain(COMPANY_SECRET);
+    await eventAUnchanged();
+  });
+
+  it("of another company, or of none, cannot open or change the company's events", async () => {
+    await expectRefused(companyEvent, otherCompanyMember, COMPANY_SECRET);
+    await expectRefused(companyEvent, hostB, COMPANY_SECRET);
+    for (const cookie of [otherCompanyMember, hostB]) expect((await call("GET", "/host", cookie)).text).not.toContain(COMPANY_SECRET);
+  });
+
+  it("can open the company's event, so the refusals above are real", async () => {
+    const res = await call("GET", `/host/events/${companyEvent}`, member);
+    expect(res.status).toBe(200);
+    expect(res.text).toContain(COMPANY_SECRET);
+  });
 });
 
 describe("anyone opening the sample event", () => {

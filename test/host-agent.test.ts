@@ -481,6 +481,15 @@ describe("keeping the cost down", () => {
     expect(await claimAgentCall(env, "someone-else@example.com", Date.now())).toBe(true);
   });
 
+  it("counts a company member's question against that member, not the event's creator", async () => {
+    const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', 0) RETURNING id").first<{ id: number }>();
+    await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, 'other-agent@example.com', 0)").bind(site!.id).run();
+    const { agent } = await makeEvent({ site_id: site!.id });
+    const { aiEnv } = withModel(says("Hi"));
+    expect((await ask(agent, aiEnv, { cookie: "session=s-agent-other" })).status).toBe(200);
+    expect((await env.DB.prepare("SELECT host_email, calls FROM agent_calls").all()).results).toEqual([{ host_email: "other-agent@example.com", calls: 1 }]);
+  });
+
   it("stops every host at the site's daily limit", async () => {
     await setCalls("busy@example.com", SITE_DAILY_CALLS - 1);
     expect(await claimAgentCall(env, HOST_EMAIL, Date.now())).toBe(true);

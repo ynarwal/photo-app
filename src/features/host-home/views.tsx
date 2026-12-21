@@ -2,15 +2,14 @@ import type { Child } from "hono/jsx";
 import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { Layout, WRAPPERS, parseWrapper, renderPage, SheetHeader } from "../../core/layout";
+import { Layout, WRAPPERS, parseWrapper, renderPage } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
 import { Toast } from "../../core/toast";
 import { CAMERA_ICON } from "../../icons";
-import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
-
-export const EVENT_NAME_MAX = 200;
+import { AppBar, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
+import { NewEventSheet, type Company } from "./new-event";
 
 export type EventCard = EventRow & { photo_count: number; waiting_count: number; cover_id: string | null; created_at: number };
 
@@ -105,12 +104,6 @@ body.host .copy-row:active { background: color-mix(in srgb, var(--fg) 10%, var(-
 }
 `;
 
-const NEW_EVENT_CSS = `
-form.card > label:first-child { margin-top: 0; }
-form.card button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-lg) 0 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
-form.card input { max-width: none; }
-`;
-
 function EventGroup({ title, events }: { title: string; events: EventCard[] }) {
   if (events.length === 0) return null;
   return (
@@ -134,13 +127,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number; gifts: UnusedGift[] };
+type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number; gifts: UnusedGift[]; sites: Company[] };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, assistants, prepaidLeft, gifts }: HostHomeProps) {
+function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const account = (
     <form method="post" action="/logout" class="account">
@@ -191,110 +184,9 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts }: HostHom
           <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
         </svg>
       </a>
-      <NewEventSheet />
+      <NewEventSheet sites={sites} />
       <Toast />
       <script type="module" src={clientScriptUrl("host-home")} />
     </Layout>
-  );
-}
-
-function NewEventPage({ error, field, values }: { error: string; field: "name" | "date"; values: { name: string; date: string } }) {
-  const nameError = error && field === "name" ? error : "";
-  const dateError = error && field === "date" ? error : "";
-  return (
-    <Layout title="New event" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={NEW_EVENT_CSS} bodyClass="host">
-      <AppBar title="New event" back={BACK_TO_EVENTS} />
-      <HostMain>
-        <form method="post" action="/host" class="card">
-          <label>
-            Event name{" "}
-            <input
-              type="text"
-              name="name"
-              autofocus={!error || field === "name"}
-              enterkeyhint="next"
-              autocapitalize="words"
-              value={values.name}
-              maxlength={EVENT_NAME_MAX}
-              required
-              autocomplete="off"
-              aria-invalid={nameError ? "true" : undefined}
-              aria-describedby={nameError ? "name-error" : undefined}
-            />
-          </label>
-          {nameError ? (
-            <p id="name-error" class="field-error" role="alert">
-              {nameError}
-            </p>
-          ) : null}
-          <label>
-            Date{" "}
-            <input
-              type="date"
-              name="date"
-              value={values.date}
-              data-default-today={error ? undefined : ""}
-              autofocus={field === "date" && !!error}
-              required
-              autocomplete="off"
-              aria-invalid={dateError ? "true" : undefined}
-              aria-describedby={dateError ? "date-error" : undefined}
-            />
-          </label>
-          {dateError ? (
-            <p id="date-error" class="field-error" role="alert">
-              {dateError}
-            </p>
-          ) : null}
-          <ModeChoice />
-          <button type="submit">Create event</button>
-        </form>
-      </HostMain>
-      <script type="module" src={clientScriptUrl("new-event")} />
-    </Layout>
-  );
-}
-
-export function newEventPage(error = "", values = { name: "", date: new Date().toISOString().slice(0, 10) }, status = 200, field: "name" | "date" = "name"): Promise<Response> {
-  return renderPage(<NewEventPage error={error} field={field} values={values} />, status);
-}
-
-function ModeChoice() {
-  return (
-    <fieldset class="mode">
-      <legend>Who can add photos?</legend>
-      <label>
-        <input type="radio" name="mode" value="everyone" checked /> Everyone can add photos
-        <span class="note">Guests open the link and upload their own.</span>
-      </label>
-      <label>
-        <input type="radio" name="mode" value="just-me" /> Just me
-        <span class="note">Only you add photos. Everyone with the link can view, like and comment.</span>
-      </label>
-    </fieldset>
-  );
-}
-
-export function NewEventSheet() {
-  return (
-    <dialog id="new-sheet" class="sheet" aria-labelledby="new-title">
-      <form method="post" action="/host">
-        <SheetHeader>
-          <h2 id="new-title">New event</h2>
-        </SheetHeader>
-        <p class="new-sheet-hint">You’ll get a link and a QR code to share.</p>
-        <label>
-          Event name <input type="text" name="name" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength={EVENT_NAME_MAX} required />
-        </label>
-        <label>
-          Date <input type="date" name="date" autocomplete="off" value={new Date().toISOString().slice(0, 10)} data-default-today required />
-        </label>
-        <ModeChoice />
-        <button type="submit">Create event</button>
-        <button type="button" class="secondary cancel">
-          Cancel
-        </button>
-      </form>
-    </dialog>
   );
 }

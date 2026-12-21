@@ -5,7 +5,7 @@ const SOURCE_FILES = import.meta.glob<string>("../src/**/*.{ts,tsx,js}", { query
 const HOST_FILE = "../src/core/queries.ts";
 const OWNERSHIP_CLAUSE = /host_email\s*=\s*\?/i;
 // The ownership check in ownedEvent, and the list of a host's own events on /host.
-const ALLOWED_QUERIES = ["FROM events WHERE id = ? AND host_email = ?", "FROM events WHERE host_email = ? ORDER BY"];
+const ALLOWED_QUERIES = ["FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN", "FROM events WHERE site_id IS NULL AND host_email = ? OR site_id IN"];
 
 function ownershipClauses(files: Record<string, string>): string[] {
   const found: string[] = [];
@@ -69,6 +69,7 @@ describe("host ownership", () => {
       reveal_mode: "now",
       reveal_at: null,
       logo: null,
+      signed_in_email: "host@example.com",
     };
     // @ts-expect-error A plain object is not an OwnedEvent.
     const forgedEvent: OwnedEvent = plainEvent;

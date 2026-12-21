@@ -22,7 +22,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/reveal.ts`: the reveal rule: when guests see each other's photos, and `seesEveryone`, which lets the host see them all along.
 - `src/core/access.ts`: the gates in front of every `/e/` route: the invite-only check and its email page, the password check with the password page and form, `eventGate`, `inviteLinkGate` and `paidOnly`, the middleware that applies them to a feature's routes, and `passwordForm` and `refusedOrNotFound`, which answer the password form and any `/e/` path no route answers.
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
-- `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its own host, and the name a guest or host acts under.
+- `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
@@ -149,9 +149,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
 - `src/features/host-home/index.ts`: the host home feature: its routes at `/host`, its styles for the site's stylesheet, and the event name limit and date check the host event page reuses.
-- `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event.
-- `src/features/host-home/queries.ts`: the D1 insert for a new event.
-- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, and the new event page and sheet, with their styles.
+- `src/features/host-home/routes.ts`: the host's home page, the new event form and creating an event, for one of the host's companies or as a personal event.
+- `src/features/host-home/queries.ts`: the D1 insert for a new event, and the companies the host is a member of.
+- `src/features/host-home/views.tsx`: the host's home page listing upcoming and past events and any unused prepaid events and gifts, with its styles.
+- `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, and the choice between a company the host belongs to and a personal event.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
 - `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.

@@ -1,6 +1,6 @@
 import type { MiddlewareHandler } from "hono";
 import { getCookie, guestName, toHex, type EventRow } from "./event";
-import { findOwnedEvent, findSessionEmail, type OwnedEvent } from "./queries";
+import { findOwnedEvent, findSessionEmail, isSiteMember, type OwnedEvent } from "./queries";
 import { hostOnly, notFound } from "./html";
 import type { HostEnv } from "./feature";
 
@@ -40,11 +40,14 @@ declare const HOSTS: unique symbol;
 export type EventHost = { readonly [HOSTS]: true; role: "host"; eventId: number };
 
 // The only place that decides whether the signed-in person hosts this event, and the only place that builds an EventHost.
-export async function eventHost(request: Request, env: Env, event: { id: number; host_email: string }): Promise<EventHost | null> {
+// A personal event's creator hosts it. A company event is hosted by its site's current members, the creator only while one.
+// Guests and personal events cost no query.
+export async function eventHost(request: Request, env: Env, event: { id: number; host_email: string; site_id: number | null }): Promise<EventHost | null> {
   const email = await sessionEmail(request, env);
-  const isHost = email !== null && email === event.host_email;
-  if (!isHost) return null;
-  return { role: "host", eventId: event.id } as EventHost;
+  if (email === null) return null;
+  const host = { role: "host", eventId: event.id } as EventHost;
+  if (event.site_id === null) return email === event.host_email ? host : null;
+  return (await isSiteMember(env, event.site_id, email)) ? host : null;
 }
 
 // The only place that builds an OwnedEvent: handlers that take one never check ownership again.
@@ -59,7 +62,7 @@ export async function ownedEvent(request: Request, env: Env, id: string): Promis
   return Response.redirect(new URL("/login", url).href, 302);
 }
 
-// The gate in front of every route under HOST_EVENT_BASE_PATH: the signed-in host's own event, then that event on c.var.event.
+// The gate in front of every route under HOST_EVENT_BASE_PATH: an event the signed-in host may manage, then that event on c.var.event.
 export function ownedEventGate(): MiddlewareHandler<HostEnv> {
   return async (c, next) => {
     // Hono also routes HEAD and percent-decoded paths here; they have always got 404.

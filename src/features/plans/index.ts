@@ -25,7 +25,7 @@ export const plans: Feature = {
     load: (env, event) => {
       if (!upgradeOffers(event.plan).length) return null;
       return {
-        statement: unusedCreditsStatement(env, event.host_email, event.plan),
+        statement: unusedCreditsStatement(env, event.signed_in_email, event.plan),
         render: (result) => {
           const credits = unusedCredits(result);
           return credits.length ? { topOfUpgradeSheet: UsePrepaidEvents({ eventId: event.id, credits }) } : {};

@@ -38,7 +38,7 @@ async function helpWithEvent(request: Request, env: Env, event: OwnedEvent): Pro
   const asked = await readRequest(request);
   if (asked instanceof Response) return asked;
   const [challenges, stats] = await Promise.all([eventChallenges(env, event.id), eventStats(env, event.id)]);
-  return reply(env, event.host_email, asked, eventPrompt(event, challenges, stats, asked.today), eventTools(event, challenges));
+  return reply(env, event.signed_in_email, asked, eventPrompt(event, challenges, stats, asked.today), eventTools(event, challenges));
 }
 
 async function readRequest(request: Request): Promise<AgentRequest | Response> {

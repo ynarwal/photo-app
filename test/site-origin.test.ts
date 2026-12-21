@@ -76,6 +76,7 @@ describe("guest links of an event on a company site", () => {
     const main = "c1".repeat(16);
     const companyId = await makeEvent("site-page@example.com", company, site.id);
     const mainId = await makeEvent("site-page@example.com", main, null);
+    await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, 'site-page@example.com', 0)").bind(site.id).run();
     const cookie = await signIn("site-page@example.com", "tok-site-page");
 
     const companyPage = await (await exports.default.fetch(`${ORIGIN}/host/events/${companyId}`, { headers: { cookie } })).text();

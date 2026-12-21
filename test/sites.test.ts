@@ -68,6 +68,7 @@ beforeAll(async () => {
   await env.DB.prepare("UPDATE events SET invite_only = 1 WHERE id = ?").bind(inviteOnlyId).run();
   await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, 'guest@example.com', ?, ?)").bind(inviteOnlyId, ACME_INVITE, Date.now()).run();
   await makeEvent("main-host@example.com", MAIN_NAME, MAIN_TOKEN, null, MAIN_PHOTO);
+  await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, 'acme-host@example.com', 0)").bind(acme).run();
   acmeHost = await signIn("acme-host@example.com", "tok-acme-host");
 });
 

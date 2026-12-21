@@ -20,7 +20,7 @@ function request(cookie?: string) {
   return new Request("https://example.com/e/x", { headers: cookie ? { cookie } : {} });
 }
 
-const EVENT = { id: 42, host_email: "host-eh@example.com" };
+const EVENT = { id: 42, host_email: "host-eh@example.com", site_id: null };
 
 describe("eventHost", () => {
   it("gives no proof to a visitor who isn't signed in", async () => {
