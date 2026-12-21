@@ -38,7 +38,7 @@ export function photoKeys(eventId: number, id: string): { original: string; thum
 
 function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
   return env.DB.prepare(
-    "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
+    "SELECT photos.approved, photos.held, photos.guest_id, photos.content_type, photos.awaiting_original, events.reveal_mode, events.reveal_at, EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?3) AS is_co_uploader FROM photos JOIN events ON events.id = photos.event_id WHERE photos.id = ?1 AND photos.event_id = ?2",
   )
     .bind(id, eventId, guestId)
     .first<PreloadedPhoto & RevealColumns>();
@@ -51,6 +51,7 @@ class CheckedPhoto {
     readonly eventId: number,
     readonly id: string,
     readonly contentType: string,
+    readonly awaitingOriginal: boolean,
   ) {}
 }
 export type ViewablePhoto = CheckedPhoto;
@@ -63,7 +64,7 @@ export async function viewablePhoto(request: Request, env: Env, event: OpenEvent
       ? preloaded && { ...preloaded, reveal_mode: event.reveal_mode, reveal_at: event.reveal_at }
       : await findPhotoAccess(env, event.id, id, gid);
   if (!photo) return null;
-  const allowed = new CheckedPhoto(event.id, id, photo.content_type);
+  const allowed = new CheckedPhoto(event.id, id, photo.content_type, photo.awaiting_original === 1);
   const isPublic = photo.approved === 1 && photo.held === 0 && isRevealed(parseReveal(photo));
   if (isPublic) return allowed;
   const isUploader = gid !== null && gid === photo.guest_id;
@@ -81,7 +82,7 @@ export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer
   // One JSON list rather than a parameter per id, since D1 takes at most 100 parameters.
   const filter = selected ? " AND id IN (SELECT value FROM json_each(?4))" : "";
   const photos = await env.DB.prepare(
-    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")}${filter} ORDER BY created_at, rowid`,
+    `SELECT id, guest_name, content_type, COALESCE(taken_at, created_at) AS at FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}${filter} ORDER BY created_at, rowid`,
   )
     .bind(eventId, viewer.everyone ? 1 : 0, viewer.guestId, ...(selected ? [JSON.stringify(selected)] : []))
     .all<ZipPhoto>();
@@ -203,7 +204,7 @@ async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null>
   }
 }
 
-export type PendingUpload = Omit<PendingUploadsRow, "created_at">;
+export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes">;
 
 export async function addPendingUpload(env: Env, upload: PendingUpload): Promise<void> {
   await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")

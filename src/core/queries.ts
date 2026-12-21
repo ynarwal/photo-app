@@ -13,7 +13,7 @@ const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
 const EVENT_PATH_TOKEN_PATTERN = /^\/e\/([0-9a-f]{32})(\/|$)/;
 const PHOTO_FILE_PRELOAD_PATTERN = /^\/e\/([0-9a-f]{32})\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 
-export type PreloadedPhoto = { approved: number; held: number; guest_id: string | null; content_type: string; is_co_uploader: number };
+export type PreloadedPhoto = { approved: number; held: number; guest_id: string | null; content_type: string; awaiting_original: number; is_co_uploader: number };
 
 // The photo row fetched together with its open event, for photo file requests. Null when the photo isn't in that event.
 const PRELOADED_PHOTOS = new WeakMap<object, Map<string, PreloadedPhoto | null>>();
@@ -30,6 +30,7 @@ type PhotoJoinRow = OpenEvent & {
   photo_held: number | null;
   photo_guest_id: string | null;
   photo_content_type: string | null;
+  photo_awaiting_original: number | null;
   photo_is_co_uploader: number | null;
 };
 
@@ -45,18 +46,18 @@ async function preloadOpenPhotoFile(env: Env, request: Request, token: string, p
        SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events
        WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
      )
-     SELECT open_event.*, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type,
+     SELECT open_event.*, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type, photos.awaiting_original AS photo_awaiting_original,
        ${coUploaderFlag}
      FROM open_event LEFT JOIN photos ON photos.event_id = open_event.id AND photos.id = ?`,
   )
     .bind(...(gid ? [token, Date.now(), gid, photoId] : [token, Date.now(), photoId]))
     .first<PhotoJoinRow>();
   if (!row) return env;
-  const { photo_approved, photo_held, photo_guest_id, photo_content_type, photo_is_co_uploader, ...event } = row;
+  const { photo_approved, photo_held, photo_guest_id, photo_content_type, photo_awaiting_original, photo_is_co_uploader, ...event } = row;
   const photo =
     photo_content_type === null
       ? null
-      : { approved: photo_approved!, held: photo_held!, guest_id: photo_guest_id, content_type: photo_content_type, is_co_uploader: photo_is_co_uploader! };
+      : { approved: photo_approved!, held: photo_held!, guest_id: photo_guest_id, content_type: photo_content_type, awaiting_original: photo_awaiting_original ?? 0, is_co_uploader: photo_is_co_uploader! };
   const requestEnv: Env = Object.create(env);
   PRELOADED.set(requestEnv, new Map([[token, event]]));
   PRELOADED_PHOTOS.set(requestEnv, new Map([[photoId, photo]]));
