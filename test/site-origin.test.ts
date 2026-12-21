@@ -139,7 +139,7 @@ describe("guest links of an event on a company site", () => {
     await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, 'guest@example.com', ?, ?)").bind(companyId, inviteToken, Date.now()).run();
     const sent = mockEmail();
 
-    const res = await exports.default.fetch(`${ORIGIN}/e/${company}/invite-link`, {
+    const res = await exports.default.fetch(`${site.origin}/e/${company}/invite-link`, {
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded" },
       body: "email=guest%40example.com",
