@@ -1,6 +1,7 @@
 import { hasPaidFeatures } from "../../core/event";
 import type { OwnedEvent } from "../../core/host-session";
 import type { HostChallenge } from "../challenges";
+import type { MemberSite } from "../host-home";
 import type { EventStats } from "../stats";
 
 const RULES = `Rules:
@@ -22,11 +23,17 @@ function todayLine(today: string): string {
   return `Today is ${weekday(today)} ${today}.`;
 }
 
-export function newEventPrompt(today: string): string {
+function companiesLine(sites: MemberSite[]): string {
+  if (sites.length === 0) return "";
+  const names = JSON.stringify(sites.map((site) => site.name));
+  return `\nThe host is a member of these companies, as JSON data: ${names}. An event can be for one of them or just for the host. If they didn't say which, ask before creating it, and never pick a company that isn't on this list.`;
+}
+
+export function newEventPrompt(today: string, sites: MemberSite[]): string {
   return `You help a host set up a photo-sharing event on everyone.camera. Guests open the event from a link or QR code, add photos and see everyone else's.
 ${todayLine(today)}
 
-First create the event with create_event. After that you get the tools for everything else they asked for, so don't apologise for what you can't do yet. If they didn't say when the event is, ask.
+First create the event with create_event. After that you get the tools for everything else they asked for, so don't apologise for what you can't do yet. If they didn't say when the event is, ask.${companiesLine(sites)}
 
 ${RULES}`;
 }
