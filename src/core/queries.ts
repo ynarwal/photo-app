@@ -9,7 +9,17 @@ declare const OPEN: unique symbol;
 export type OpenEvent = EventRow & { readonly [OPEN]: true; reveal_mode: string; reveal_at: number | null; just_me: number; approval_required: number; flag_photos: number; photo_map: number; likes_enabled: number; comments_enabled: number; plan: Plan };
 
 // Open events found by preloadOpenEvent, per request env, so the gates and findEvent share one query.
+// The map is empty when the preload found no open event, so a second preload of the same request env costs nothing.
 const PRELOADED = new WeakMap<object, Map<string, OpenEvent>>();
+// The site id of the request's hostname, looked up in the same query as the preloaded event.
+const PRELOADED_REQUEST_SITE_IDS = new WeakMap<object, number | null>();
+const REQUEST_SITE_ID = "(SELECT site_id FROM site_hostnames WHERE hostname = ?) AS request_site_id";
+
+// URL already lowercases the hostname. A fully qualified name ends in a dot, which names the same host.
+export function requestHostname(request: Request): string {
+  return new URL(request.url).hostname.replace(/\.$/, "");
+}
+type RequestSiteRow = { request_site_id: number | null };
 const EVENT_PATH_TOKEN_PATTERN = /^\/e\/([0-9a-f]{32})(\/|$)/;
 const PHOTO_FILE_PRELOAD_PATTERN = /^\/e\/([0-9a-f]{32})\/photos\/([0-9a-f-]{36})\/(thumb|display|original)$/;
 
@@ -25,7 +35,19 @@ export function takePreloadedPhoto(env: Env, id: string): PreloadedPhoto | null 
   return photo;
 }
 
-type PhotoJoinRow = OpenEvent & {
+function preloadedEnv(env: Env, token: string, row: (OpenEvent & RequestSiteRow) | null): Env {
+  const requestEnv: Env = Object.create(env);
+  if (!row) {
+    PRELOADED.set(requestEnv, new Map());
+    return requestEnv;
+  }
+  const { request_site_id, ...event } = row;
+  PRELOADED.set(requestEnv, new Map([[token, event]]));
+  PRELOADED_REQUEST_SITE_IDS.set(requestEnv, request_site_id);
+  return requestEnv;
+}
+
+type PhotoJoinRow = OpenEvent & RequestSiteRow & {
   photo_approved: number | null;
   photo_held: number | null;
   photo_guest_id: string | null;
@@ -37,6 +59,7 @@ type PhotoJoinRow = OpenEvent & {
 // One query for the event and the photo, so serving a file costs a single D1 round trip.
 async function preloadOpenPhotoFile(env: Env, request: Request, token: string, photoId: string): Promise<Env> {
   const gid = guestId(request, token);
+  const hostname = requestHostname(request);
   // Without a guest id there is no co-uploader to look for.
   const coUploaderFlag = gid
     ? "EXISTS (SELECT 1 FROM photo_uploaders WHERE photo_id = photos.id AND guest_id = ?) AS photo_is_co_uploader"
@@ -46,40 +69,85 @@ async function preloadOpenPhotoFile(env: Env, request: Request, token: string, p
        SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events
        WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL
      )
-     SELECT open_event.*, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type, photos.awaiting_original AS photo_awaiting_original,
+     SELECT open_event.*, ${REQUEST_SITE_ID}, photos.approved AS photo_approved, photos.held AS photo_held, photos.guest_id AS photo_guest_id, photos.content_type AS photo_content_type, photos.awaiting_original AS photo_awaiting_original,
        ${coUploaderFlag}
      FROM open_event LEFT JOIN photos ON photos.event_id = open_event.id AND photos.id = ?`,
   )
-    .bind(...(gid ? [token, Date.now(), gid, photoId] : [token, Date.now(), photoId]))
+    .bind(...(gid ? [token, Date.now(), hostname, gid, photoId] : [token, Date.now(), hostname, photoId]))
     .first<PhotoJoinRow>();
-  if (!row) return env;
+  if (!row) return preloadedEnv(env, token, null);
   const { photo_approved, photo_held, photo_guest_id, photo_content_type, photo_awaiting_original, photo_is_co_uploader, ...event } = row;
   const photo =
     photo_content_type === null
       ? null
       : { approved: photo_approved!, held: photo_held!, guest_id: photo_guest_id, content_type: photo_content_type, awaiting_original: photo_awaiting_original ?? 0, is_co_uploader: photo_is_co_uploader! };
-  const requestEnv: Env = Object.create(env);
-  PRELOADED.set(requestEnv, new Map([[token, event]]));
+  const requestEnv = preloadedEnv(env, token, event);
   PRELOADED_PHOTOS.set(requestEnv, new Map([[photoId, photo]]));
   return requestEnv;
 }
 
 // Looks up an event that is live, not invite-only and has no password. Returns the env to use for the rest of the request.
 export async function preloadOpenEvent(env: Env, request: Request, pathname: string): Promise<Env> {
+  if (PRELOADED.has(env)) return env;
   const fileMatch = PHOTO_FILE_PRELOAD_PATTERN.exec(pathname);
   if (fileMatch) return preloadOpenPhotoFile(env, request, fileMatch[1]!, fileMatch[2]!);
   const match = EVENT_PATH_TOKEN_PATTERN.exec(pathname);
   if (!match) return env;
   const token = match[1]!;
   const event = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
+    `SELECT ${EVENT_COLUMNS}, reveal_mode, reveal_at, just_me, approval_required, flag_photos, photo_map, likes_enabled, comments_enabled, plan, ${REQUEST_SITE_ID} FROM events WHERE share_token = ? AND ${EVENT_LIVE} AND invite_only = 0 AND password_hash IS NULL`,
   )
-    .bind(token, Date.now())
-    .first<OpenEvent>();
-  if (!event) return env;
-  const requestEnv: Env = Object.create(env);
-  PRELOADED.set(requestEnv, new Map([[token, event]]));
-  return requestEnv;
+    .bind(requestHostname(request), token, Date.now())
+    .first<OpenEvent & RequestSiteRow>();
+  return preloadedEnv(env, token, event);
+}
+
+export type EventTokenKind = "share" | "invite" | "download" | "unsubscribe";
+
+export type PlacedEvent = Pick<EventRow, "id" | "host_email" | "site_id" | "site_origin">;
+export type EventPlacement = { event: PlacedEvent; requestSiteId: number | null };
+
+function parsePlacement(row: Record<string, unknown> | null): EventPlacement | null {
+  if (!row) return null;
+  const { id, host_email: hostEmail, site_id, site_origin, request_site_id } = row;
+  const hasEventTypes = typeof id === "number" && typeof hostEmail === "string";
+  const hasSiteTypes = (site_id === null || typeof site_id === "number") && (site_origin === null || typeof site_origin === "string");
+  const hasRequestSiteType = request_site_id === null || typeof request_site_id === "number";
+  if (!hasEventTypes || !hasSiteTypes || !hasRequestSiteType) throw new Error("An event's site has a column of the wrong type");
+  return { event: { id, host_email: hostEmail, site_id, site_origin }, requestSiteId: request_site_id };
+}
+
+function placementStatement(env: Env, kind: EventTokenKind): D1PreparedStatement {
+  if (kind === "share") {
+    return env.DB.prepare(
+      "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE share_token = ?2",
+    );
+  }
+  if (kind === "invite") {
+    return env.DB.prepare(
+      "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE id = (SELECT event_id FROM invites WHERE token = ?2)",
+    );
+  }
+  if (kind === "download") {
+    return env.DB.prepare(
+      "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE download_token = ?2",
+    );
+  }
+  return env.DB.prepare(
+    "SELECT id, host_email, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, (SELECT site_id FROM site_hostnames WHERE hostname = ?1) AS request_site_id FROM events WHERE id = (SELECT event_id FROM digest_subscribers WHERE token = ?2)",
+  );
+}
+
+// The event a token leads to, live or not, with the site id of the request's hostname (null when it has none).
+export async function findEventPlacement(env: Env, hostname: string, kind: EventTokenKind, token: string): Promise<EventPlacement | null> {
+  const preloaded = kind === "share" ? PRELOADED.get(env)?.get(token) : undefined;
+  if (preloaded) return { event: preloaded, requestSiteId: PRELOADED_REQUEST_SITE_IDS.get(env) ?? null };
+  return parsePlacement(await placementStatement(env, kind).bind(hostname, token).first());
+}
+
+export async function findSiteId(env: Env, hostname: string): Promise<number | null> {
+  const siteId = await env.DB.prepare("SELECT site_id FROM site_hostnames WHERE hostname = ?").bind(hostname).first("site_id");
+  return typeof siteId === "number" ? siteId : null;
 }
 
 export function isPreloadedOpen(env: Env, token: string): boolean {

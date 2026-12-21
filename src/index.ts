@@ -42,6 +42,7 @@ import {
   withSecurityHeaders,
 } from "./core/html";
 import { siteAddressFor } from "./core/redirect-domain";
+import { siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
 import { KIND_PATHS, SAMPLE_KINDS } from "./features/demo";
 import { currencyFor } from "./features/plans";
@@ -133,6 +134,8 @@ app.use(async (c, next) => {
   if (siteAddress) return new Response(null, { status: 301, headers: { location: siteAddress, "cache-control": "no-store" } });
   return next();
 });
+
+app.use(siteGate());
 
 app.use(async (c, next) => {
   c.set("zipFiles", ZIP_FILES);

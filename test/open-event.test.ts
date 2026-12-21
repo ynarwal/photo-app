@@ -61,6 +61,7 @@ describe("open event", () => {
       share_token: "a".repeat(32),
       expires_at: 0,
       wrapper: "cobalt",
+      site_id: null,
       site_origin: null,
       reveal_mode: "now",
       reveal_at: null,
