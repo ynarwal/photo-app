@@ -125,10 +125,7 @@ const meSheet = byId("me-sheet", HTMLDialogElement);
 const meButton = byId("me");
 setUpBand(byId("top"));
 meButton.addEventListener("click", () => {
-  if (!GUEST) {
-    askName("What’s your name?", null, meButton);
-    return;
-  }
+  if (!GUEST) return askName("What’s your name?", null, meButton);
   if (!meSheet.querySelector("form")) {
     const form = (nameFormTemplate.content.cloneNode(true) as DocumentFragment).children;
     find(meSheet, ".hint").after(...form);
@@ -701,7 +698,7 @@ const photoPicker = setUpPhotoPicker({
   dropHint: byId("drop-hint"),
   albumSheet,
   hasName: () => Boolean(GUEST),
-  askName: (then, opener) => askName("Who’s taking these?", then, opener),
+  askName: (then, opener, submitLabel) => askName("Who’s taking these?", then, opener, submitLabel),
   uploadAlbum: () => uploadAlbum,
   setUploadAlbum,
 });
@@ -738,10 +735,11 @@ function rememberedName(): string {
 }
 let afterName: (() => void) | null = null;
 let nameOpener: HTMLElement = shutter;
-function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter): void {
+function askName(title: string, then: (() => void) | null, opener: HTMLElement = shutter, submitLabel = "Save"): void {
   afterName = then;
   nameOpener = opener;
   byId("name-title").textContent = title;
+  find(nameForm, 'button[type="submit"]').textContent = submitLabel;
   if (!nameInput.value) nameInput.value = rememberedName();
   nameError.hidden = true;
   nameSheet.showModal();

@@ -25,7 +25,7 @@ test("guest name prompt focuses the name field and shows the button without scro
   await page.getByRole("button", { name: "Add photos" }).click();
   const sheet = page.locator("#name-sheet");
   await expect(sheet.getByLabel("Your name")).toBeFocused();
-  await expect(sheet.getByRole("button", { name: "Save" })).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByRole("button", { name: "Choose photos" })).toBeInViewport({ ratio: 1 });
 });
 
 test("the sign-in pop-up offers Send again after a 30 second countdown", async ({ page }) => {

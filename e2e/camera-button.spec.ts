@@ -45,7 +45,7 @@ test("Take a photo opens the camera for one photo and Add photos opens the galle
   await camera.click();
   const sheet = page.locator("#name-sheet");
   await sheet.getByLabel("Your name").fill("Cleo");
-  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "Choose photos" }).click();
   const first = await firstChooser;
   expect(first.isMultiple()).toBe(false);
   expect(await first.element().getAttribute("capture")).toBe("environment");
