@@ -220,6 +220,10 @@ export type PendingUploadsRow = {
   longitude: number | null;
   declared_hash: string | null;
   declared_original_bytes: number | null;
+  duration_ms: number | null;
+  declared_clip_bytes: number | null;
+  original_upload_id: string | null;
+  clip_upload_id: string | null;
 };
 
 export type PhotoReportsRow = {
@@ -255,6 +259,7 @@ export type PhotosRow = {
   longitude: number | null;
   awaiting_original: number;
   shared_at: number | null;
+  duration_ms: number | null;
 };
 
 export type PushSubscriptionsRow = {

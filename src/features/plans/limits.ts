@@ -1,3 +1,4 @@
+import { CLIP_ROOM } from "../../core/photos";
 import { emailBody, emailCompany, type EmailContent } from "../../core/email";
 import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/queries";
@@ -107,8 +108,18 @@ function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Pro
 export function fullEventMessage(plan: Plan, photoCount: number): string | null {
   const limit = PHOTO_LIMITS[plan];
   if (limit === null || photoCount < limit) return null;
-  const waysToMakeRoom = upgradeOffers(plan).length > 0 ? "upgrade it or delete photos" : "delete photos";
-  return `This event is full, with ${formatCount(limit)} photos. The host can ${waysToMakeRoom} to make room.`;
+  return `This event is full, with ${formatCount(limit)} photos. The host can ${waysToMakeRoom(plan)} to make room.`;
+}
+
+function waysToMakeRoom(plan: Plan): string {
+  return upgradeOffers(plan).length > 0 ? "upgrade it or delete photos" : "delete photos";
+}
+
+// The same for a clip, which can be turned away while there is still room for a few photos.
+export function noRoomForClipMessage(plan: Plan, photoCount: number): string | null {
+  const limit = PHOTO_LIMITS[plan];
+  if (limit === null || photoCount + CLIP_ROOM <= limit) return null;
+  return `This event has no room for another video. The host can ${waysToMakeRoom(plan)} to make room.`;
 }
 
 export function isNearPhotoLimit(plan: Plan, photoCount: number): boolean {
