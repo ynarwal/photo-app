@@ -54,13 +54,18 @@ export function syncTiles({ id, liked, likes, comments }: Reel): void {
 export function removeTiles(id: string): void {
   const isInGrid = byId("grid").querySelector(`button.open[data-id="${CSS.escape(id)}"]`) !== null;
   for (const button of tilesOf(id)) button.closest("figure")?.remove();
-  if (isInGrid) window.viewerHost.photoDeleted();
+  if (!isInGrid) return;
+  const gridEnd = byId("grid-end");
+  gridEnd.dataset.clips = String(Math.max(0, Number(gridEnd.dataset.clips) - 1));
+  window.viewerHost.photoDeleted();
 }
 
 export function focusTile(id: string): void {
   const button = tileOf(id);
-  const fallback = byId("add");
-  if (!button) return fallback.focus({ preventScroll: true });
+  if (!button) {
+    document.getElementById("add")?.focus({ preventScroll: true });
+    return;
+  }
   const { top, bottom } = button.getBoundingClientRect();
   const isOnScreen = top >= 0 && bottom <= innerHeight;
   if (!isOnScreen) button.scrollIntoView({ block: "center", behavior: "instant" });

@@ -124,7 +124,9 @@ function applyChanges(changes: ((list: ReelList) => ReelList)[]): void {
   place = kept ?? Math.max(reels.start, Math.min(place, lastLoaded));
   drawSlides();
   slides.jumpTo(place);
+  const reel = current();
   if (kept === null) showCurrent();
+  else if (reel) drawControls(reel);
 }
 
 async function fetchPage(query: string): Promise<ReelPage | null> {

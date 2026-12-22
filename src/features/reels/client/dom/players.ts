@@ -38,6 +38,11 @@ function createVideo(): HTMLVideoElement {
   return video;
 }
 
+// Some browsers play only the sound of a format they can't decode, and report no error.
+function hasNoPicture(video: HTMLVideoElement): boolean {
+  return video.readyState >= HTMLMediaElement.HAVE_METADATA && video.videoWidth === 0;
+}
+
 // Three video elements, moved between the slides, so a phone never holds more than three decoders and three downloads.
 export function createPlayers(host: PlayersHost) {
   const players: Player[] = Array.from({ length: PLAYER_COUNT }, () => ({ video: createVideo(), reel: null, canPlayThrough: false }));
@@ -150,9 +155,8 @@ export function createPlayers(host: PlayersHost) {
       if (video.currentTime > 0) video.classList.add("has-frame");
       if (video.duration > 0) host.onProgress(video.currentTime / video.duration);
     });
-    // Some browsers play only the sound of a format they can't decode, and report no error.
     whenCurrent("loadedmetadata", () => {
-      if (video.videoWidth > 0) return;
+      if (!hasNoPicture(video)) return;
       video.pause();
       setPhase("failed");
     });
@@ -224,7 +228,8 @@ export function createPlayers(host: PlayersHost) {
       if (current.video.currentTime > 0) current.video.currentTime = 0;
       placeVideos();
       host.onProgress(0);
-      if (host.startsByItself()) {
+      if (hasNoPicture(current.video)) setPhase("failed");
+      else if (host.startsByItself()) {
         setPhase("loading");
         void start(current);
       } else setPhase("blocked");

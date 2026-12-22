@@ -14,7 +14,7 @@ export const REELS_CSS = `
 .reel-video { pointer-events: none; }
 .reel-video:not(.has-frame) { opacity: 0; }
 .reel-video[hidden] { display: none; }
-#reels-over { position: absolute; inset: 0; width: 100%; margin: 0 auto; pointer-events: none; }
+#reels-over { position: absolute; inset: 0; isolation: isolate; width: 100%; margin: 0 auto; pointer-events: none; }
 #reels-over::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 40%; background: linear-gradient(transparent, rgba(0, 0, 0, 0.62)); }
 #reels-over :is(button, a) { pointer-events: auto; -webkit-tap-highlight-color: transparent; }
 #reels :is(button, a):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -56,6 +56,7 @@ export const REELS_CSS = `
   #reels-over { width: min(100% - 2 * var(--side), 100vh * var(--shape, 0.5625)); width: min(100% - 2 * var(--side), 100dvh * var(--shape, 0.5625)); min-width: 320px; }
   .reels-rail { right: auto; left: calc(100% + 20px); }
   .reels-caption { right: 16px; }
+  .reels-steps { top: 30%; }
 }
 @media (hover: hover) and (max-width: 899px), (hover: hover) and (max-height: 499px) { .reels-steps { left: auto; right: 14px; top: 40%; } }
 #reels-comments { overflow-wrap: anywhere; }

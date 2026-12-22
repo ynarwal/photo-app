@@ -9,6 +9,8 @@ const MB = 1024 * 1024;
 describe("download summary", () => {
   it("formats counts and sizes", () => {
     expect(downloadSummary(1, MB)).toBe("1 photo, about 1 MB");
+    expect(downloadSummary(2, MB, 2)).toBe("2 videos, about 1 MB");
+    expect(downloadSummary(5, MB, 2)).toBe("5 photos and videos, about 1 MB");
     expect(downloadSummary(214, 1.3 * 1024 * MB)).toBe("214 photos, about 1.3 GB");
     expect(formatBytes(10)).toBe("1 MB");
   });

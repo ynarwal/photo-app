@@ -105,6 +105,8 @@ describe("clips on the guest page", () => {
     expect(html).toContain('aria-label="Like video by Ann');
     expect(html).toMatch(/<span class="clip-mark" aria-hidden="true">.*?0:09/s);
     expect(html).toContain('data-clips="1"');
+    expect(html).toContain("Download all photos and videos");
+    expect(html).toContain("1 video, about 1 MB");
   });
 
   it("adds the reels view to a paid event, and to a free one only once it has a clip", async () => {

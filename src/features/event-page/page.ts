@@ -63,7 +63,7 @@ export type PageProps = {
   offersNewEvent: boolean;
   hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;
-  download: { n: number; bytes: number };
+  download: { n: number; bytes: number; clips: number };
   logos: Child[];
   tabsAfterMine: Child[];
   tabs: Child[];

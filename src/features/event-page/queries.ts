@@ -90,7 +90,7 @@ export type PageData = {
   albums: AlbumRow[];
   othersCount: number;
   hasPendingOthers: boolean;
-  download: { n: number; bytes: number };
+  download: { n: number; bytes: number; clips: number };
   ownCount: number;
   partResults: D1Result[];
 };
@@ -112,7 +112,7 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
     env.DB.prepare(`SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND ${othersSharedSql("?2")}`).bind(event.id, gid),
     env.DB.prepare("SELECT EXISTS (SELECT 1 FROM photos WHERE event_id = ?1 AND approved = 0 AND guest_id IS NOT ?2 AND id NOT IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2)) AS pending").bind(event.id, gid),
     env.DB.prepare(
-      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}`,
+      `SELECT COUNT(*) AS n, COALESCE(SUM(COALESCE(original_bytes, ?4)), 0) AS bytes, COUNT(duration_ms) AS clips FROM photos WHERE event_id = ?1 AND awaiting_original = 0 AND ${approvedVisibleSql("?2", "?3")}`,
     ).bind(event.id, everyone ? 1 : 0, gid, UNKNOWN_PHOTO_BYTES),
     env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?1 AND (guest_id = ?2 OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id = ?2))").bind(event.id, gid),
     ...partStatements,
@@ -128,7 +128,7 @@ export async function loadPage(env: Env, event: EventRow, viewer: Viewer, view: 
     albums: albums.results as AlbumRow[],
     othersCount: (others.results[0] as { n: number }).n,
     hasPendingOthers: (pending.results[0] as { pending: number }).pending === 1,
-    download: zipSize!.results[0] as { n: number; bytes: number },
+    download: zipSize!.results[0] as { n: number; bytes: number; clips: number },
     ownCount: (own!.results[0] as { n: number }).n,
     partResults,
   };

@@ -27,7 +27,8 @@ export async function loadClip(photoUrl: string, id: string): Promise<HTMLVideoE
   video.poster = `${photoUrl}/display`;
   video.src = `${photoUrl}/clip`;
   const isReady = await new Promise<boolean>((resolve) => {
-    video.addEventListener("canplay", () => resolve(video.videoWidth > 0), { once: true });
+    // An iPad fetches no more than this of a video nobody has tapped. The poster covers the rest of the wait.
+    video.addEventListener("loadedmetadata", () => resolve(video.videoWidth > 0), { once: true });
     video.addEventListener("error", () => resolve(false), { once: true });
     setTimeout(() => resolve(false), LOAD_WAIT_MS);
   });

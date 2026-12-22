@@ -21,6 +21,7 @@ async function joinedEvent(browser: Browser, page: Page, name: string): Promise<
 const tile = (page: Page, id: string) => page.locator(`#grid button.open[data-id="${id}"]`);
 const reels = (page: Page) => page.locator("#reels");
 const video = (page: Page, id: string) => page.locator(`#reels-list video[src$="/photos/${id}/clip"]`);
+const nextButton = (page: Page) => page.getByRole("button", { name: "Next video" });
 const isPaused = (page: Page, id: string) => video(page, id).evaluate((el) => (el as HTMLVideoElement).paused);
 const playedSeconds = (page: Page, id: string) => video(page, id).evaluate((el) => (el as HTMLVideoElement).currentTime);
 const isMuted = (page: Page, id: string) => video(page, id).evaluate((el) => (el as HTMLVideoElement).muted);
@@ -53,6 +54,7 @@ test.describe("with motion allowed", () => {
     await expect(page.locator("#reels-who")).toHaveText("Alma");
     await expectPlaying(page, newer);
     await expect(video(page, newer)).toHaveClass(/has-frame/);
+    await expect(nextButton(page)).toBeEnabled();
 
     await swipe(page, 1);
     await expectPlaying(page, older);
@@ -71,13 +73,14 @@ test.describe("with motion allowed", () => {
     const ids = (await addClips(page, path, 9)).reverse();
     await page.goto(path);
     await tile(page, ids[0]!).click();
+    await expect(nextButton(page)).toBeEnabled();
     for (const [place, id] of ids.entries()) {
       if (place > 0) await swipe(page, 1);
       await expectPlaying(page, id);
       await expect(page.locator("video:not(#review-clip)")).toHaveCount(3);
       expect(await page.locator(".reel-slide").count()).toBeLessThanOrEqual(7);
     }
-    await expect(page.getByRole("button", { name: "Next video" })).toBeDisabled();
+    await expect(nextButton(page)).toBeDisabled();
   });
 
   test("a video in the middle opens at its own place, with newer ones above it", async ({ browser, page }) => {
@@ -87,7 +90,7 @@ test.describe("with motion allowed", () => {
     await tile(page, middle!).click();
     await expectPlaying(page, middle!);
     await expect(page.getByRole("button", { name: "Previous video" })).toBeEnabled();
-    await expect(page.getByRole("button", { name: "Next video" })).toBeEnabled();
+    await expect(nextButton(page)).toBeEnabled();
     await swipe(page, -1);
     await expectPlaying(page, newest!);
     await page.keyboard.press("ArrowDown");
@@ -107,6 +110,7 @@ test.describe("with motion allowed", () => {
     await page.locator("#reels-list").click();
     await expect.poll(() => isMuted(page, newer!)).toBe(false);
     await expect(page.getByRole("button", { name: "Sound", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(nextButton(page)).toBeEnabled();
     await swipe(page, 1);
     await expectPlaying(page, older!);
     expect(await isMuted(page, older!)).toBe(false);
@@ -162,14 +166,14 @@ test("a guest deletes their own video and the next one takes its place", async (
   const [older, newer] = await addClips(page, path, 2);
   await page.goto(path);
   await tile(page, newer!).click();
-  await expect(page.getByRole("button", { name: "Next video" })).toBeEnabled();
+  await expect(nextButton(page)).toBeEnabled();
   await page.getByRole("button", { name: "Delete video" }).click();
   const sheet = page.locator("#reels-delete-sheet");
   await expect(sheet).toContainText("Delete your video?");
   await sheet.getByRole("button", { name: "Delete" }).click();
   await expect(tile(page, newer!)).toHaveCount(0);
   await expect(video(page, older!)).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Next video" })).toBeDisabled();
+  await expect(nextButton(page)).toBeDisabled();
 
   await page.getByRole("button", { name: "Delete video" }).click();
   await sheet.getByRole("button", { name: "Delete" }).click();
