@@ -22,14 +22,20 @@ async function setup(token: string) {
   return ((await res.json()) as { id: string }).id;
 }
 
+// Each name is one guest here, with the identity cookie the event page gives every guest.
+function guestCookies(token: string, name: string): string {
+  const id = `00000000-0000-4000-8000-${name.replace(/[^a-z]/gi, "").split("").map((c) => c.charCodeAt(0).toString(16)).join("").padStart(12, "0").slice(-12)}`;
+  return `guest_name=${name}; guest_id_${token}=${id}`;
+}
+
 const like = (token: string, id: string, method: string, guest = "Bob") =>
   exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/like`, {
     method,
-    headers: { cookie: `guest_name=${guest}` },
+    headers: { cookie: guestCookies(token, guest) },
   });
 
 const page = async (token: string, guest: string) =>
-  (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: `guest_name=${guest}` } })).text();
+  (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: guestCookies(token, guest) } })).text();
 
 describe("likes", () => {
   it("counts one like per guest and lets them unlike", async () => {

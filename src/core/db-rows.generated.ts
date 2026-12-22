@@ -103,6 +103,13 @@ export type GiftsRow = {
   emailed_at: number | null;
 };
 
+export type GuestLikesRow = {
+  photo_id: string;
+  guest_id: string;
+  guest_name: string;
+  created_at: number;
+};
+
 export type GuestOpensRow = {
   event_id: number;
   guest_id: string;

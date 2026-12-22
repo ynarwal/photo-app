@@ -1,4 +1,5 @@
 import type { Reactions } from "../../core/event";
+import { LIKE_COUNT_SQL } from "../../core/photos";
 import { approvedVisibleSql } from "../../core/reveal";
 import type { BookPhoto } from "./chapters";
 
@@ -18,7 +19,7 @@ function toBookPhoto(row: unknown): BookPhoto {
 export async function loadBookPhotos(env: Env, eventId: number, viewer: BookViewer, reactions: Reactions): Promise<BookPhoto[]> {
   const rows = await env.DB.prepare(
     `SELECT id, guest_name AS guest, taken_at, width, height, starred_at IS NOT NULL AS starred,
-      CASE WHEN ?4 = 1 THEN (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) ELSE 0 END AS likes,
+      CASE WHEN ?4 = 1 THEN ${LIKE_COUNT_SQL} ELSE 0 END AS likes,
       CASE WHEN ?5 = 1 THEN (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) ELSE 0 END AS comments
     FROM photos WHERE event_id = ?1 AND ${approvedVisibleSql("?2", "?3")} ORDER BY COALESCE(taken_at, created_at), rowid`,
   )
