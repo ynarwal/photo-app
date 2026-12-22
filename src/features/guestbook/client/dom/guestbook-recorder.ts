@@ -24,6 +24,8 @@ export function setUpRecorder({ voiceMax, recordingType, setMode, showNoteError,
   let startedAt = 0;
   let ticker: ReturnType<typeof setInterval> | undefined;
   let discard = false;
+  // Set while the phone asks for the microphone. Closing the sheet clears it, so a late yes is turned off again.
+  let pendingStart: symbol | null = null;
   let recording: { blob: Blob; seconds: number } | null = null;
 
   function releaseMicrophone() {
@@ -49,17 +51,25 @@ export function setUpRecorder({ voiceMax, recordingType, setMode, showNoteError,
   }
 
   async function startRecording() {
+    if (pendingStart) return;
+    const thisStart = Symbol();
+    pendingStart = thisStart;
     showNoteError("");
     showVoiceError("");
     clearPreview();
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
+    const microphone = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
+    if (pendingStart !== thisStart) {
+      for (const track of microphone?.getTracks() ?? []) track.stop();
+      return;
+    }
+    pendingStart = null;
+    if (!microphone) {
       setMode("write");
       showNoteError("Allow the microphone to record a voice message, or write a note instead.");
       return;
     }
-    const active = new MediaRecorder(stream, { mimeType: recordingType!, audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
+    stream = microphone;
+    const active = new MediaRecorder(microphone, { mimeType: recordingType!, audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
     recorder = active;
     chunks = [];
     discard = false;
@@ -85,6 +95,7 @@ export function setUpRecorder({ voiceMax, recordingType, setMode, showNoteError,
   }
 
   function cancel() {
+    pendingStart = null;
     discard = true;
     stopRecording();
     releaseMicrophone();
