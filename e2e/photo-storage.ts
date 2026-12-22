@@ -1,6 +1,6 @@
 import { expect, type Page, type Request } from "./test";
 import { joinAs } from "./join";
-import { createEvent, expectAllAdded, expectZipHolds, fingerprints, takeShots, type Shot } from "./photo-journey";
+import { closeHomeScreenOffer, createEvent, expectAllAdded, expectZipHolds, fingerprints, takeShots, type Shot } from "./photo-journey";
 import { DIRECT_SERVER, STORAGE_URL } from "./worker";
 
 // Photos that go straight to storage, as on the live site. The storage is the stand-in in e2e/storage/worker.ts.
@@ -86,6 +86,7 @@ async function shareFirstPhoto(page: Page): Promise<Buffer> {
 
 async function addOneToShare(page: Page): Promise<Shot> {
   await catchShares(page);
+  await closeHomeScreenOffer(page);
   const [shot] = await takeShots(page, 1);
   await openAsGuest(page);
   await page.locator("#pick").setInputFiles(shot!);
