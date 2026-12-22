@@ -98,6 +98,7 @@ const HTML_SECURITY_HEADERS: Record<string, string> = {
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
   "permissions-policy": "camera=(self), microphone=(self)",
+  "strict-transport-security": "max-age=31536000",
 };
 
 // Inline code the app wrote itself. Only these snippets get a hash, so injected markup stays blocked.
