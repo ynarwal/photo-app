@@ -192,7 +192,7 @@ test("the cover picker says when photos didn't load, and loads them the next tim
   const host = await signedInHost(browser, `cover-offline-${RUN}@example.com`);
   const { path } = await createEvent(host, `Cover offline ${RUN}`);
   await guestWithPhoto(browser, path, "Cleo");
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.route("**/cover-photos?*", (route) => route.abort());
   await host.locator("#cover-change").click();

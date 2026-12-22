@@ -20,6 +20,7 @@ test("the X on the selfie sheet closes it", async ({ page }) => {
   await joinAs(page, "Ana");
   await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
   await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
+  await page.reload();
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   const sheet = page.locator("#selfie-sheet");
   await expect(sheet).toBeVisible();
