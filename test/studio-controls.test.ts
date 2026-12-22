@@ -52,7 +52,9 @@ it("gives bottom sheets 20px top corners, the sheet shadow and the sheet glide",
   expect(sheet).toContain("background: var(--raised);");
   expect(sheet).toContain("box-shadow: var(--shadow-sheet);");
   expect(sheet).toContain("animation: sheet-up var(--dur-sheet) var(--ease-sheet);");
-  expect(sheet).toContain("max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px);");
+  expect(sheet).toContain("inset: auto 0 var(--keyboard, 0px) 0;");
+  expect(sheet).toContain("max-height: calc(100vh - 40px); max-height: calc(var(--visible-height, 100dvh) - 40px);");
+  expect(STYLESHEET_CSS).toContain("@supports not (height: 1dvh) { dialog.sheet { max-height: calc(100vh - 40px); } @media (max-width: 599px) { dialog.sheet { max-height: calc(100vh - 40px - env(safe-area-inset-top)); } } }");
   expect(ruleFor("dialog.sheet::backdrop")).toBe(" background: var(--scrim); ");
   expect(ruleFor("dialog.sheet::before, #delete-sheet::before")).toContain("width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: var(--hairline-strong);");
   expect(STYLESHEET_CSS).toContain("@media (prefers-reduced-motion: reduce) { dialog.sheet, #delete-sheet { animation: sheet-fade var(--dur-sheet) ease-out; } }");
