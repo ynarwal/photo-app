@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { addSelfie, canAddSelfie, downloadLabel, isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, storeName } from "../src/features/faces/client/_photos-im-in";
+import { addSelfie, canAddSelfie, downloadLabel, isFound, parseSaved, placeBefore, progressText, resumeCheck, selfieProblem, storeName, uncheckedText } from "../src/features/faces/client/_photos-im-in";
 import { selfieScore, toUnitLength } from "../src/features/faces/client/_matcher";
 
 const ORIGIN = "https://example.com";
@@ -24,6 +24,8 @@ describe("what the Photos I'm in tab decides", () => {
   it("counts the photos checked, and says when there are none", () => {
     expect(progressText(120, 480)).toBe("Checked 120 of 480");
     expect(progressText(0, 0)).toBe("This event has no photos yet.");
+    expect(uncheckedText(1)).toBe("Couldn’t check 1 photo. Check your signal, then tap Photos I’m in to try again.");
+    expect(uncheckedText(12)).toBe("Couldn’t check 12 photos. Check your signal, then tap Photos I’m in to try again.");
     expect(downloadLabel(7, true)).toBe("Download 7 found so far");
     expect(downloadLabel(7, false)).toBe("Download all 7");
     expect(downloadLabel(1, false)).toBe("Download the photo");
