@@ -63,6 +63,7 @@ test("a guest turns photo notifications on and off under Your name", async ({ pa
   const sent = await standInForPush(page);
   await page.goto(`/e/${shareToken}`);
   await joinAs(page, "Dee");
+  await page.reload();
   await page.locator("#me").click();
   const setting = page.locator("#me-sheet #notify-me");
   await expect(setting).toContainText("At most one notification an hour");
@@ -71,4 +72,17 @@ test("a guest turns photo notifications on and off under Your name", async ({ pa
   await setting.getByRole("button", { name: "Turn off" }).click();
   await expect(setting.getByRole("button", { name: "Turn on" })).toBeVisible();
   expect(sent).toEqual([`/on ${DEVICE}`, `/off ${DEVICE}`]);
+});
+
+test("a browser that refuses push says so to a host, without an error", async ({ page }) => {
+  await openSettings(page);
+  await page.addInitScript(() => {
+    const refuse = async () => {
+      throw new DOMException("Error retrieving push subscription.", "AbortError");
+    };
+    navigator.serviceWorker.getRegistration = async () => ({ pushManager: { getSubscription: refuse } }) as unknown as ServiceWorkerRegistration;
+  });
+  await page.reload();
+  await page.locator("#notifications-row").click();
+  await expect(page.locator("#notifications-note")).toContainText("This browser can’t show notifications");
 });

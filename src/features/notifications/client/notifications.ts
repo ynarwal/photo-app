@@ -6,8 +6,9 @@ const note = byId("notifications-note");
 const button = byId("notifications-switch", HTMLButtonElement);
 const ROUTE = button.dataset.route ?? "";
 const IS_GUEST = button.dataset.for === "guest";
-const CAN_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const HAS_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+let canPush = HAS_PUSH;
 let publicKey: string | null = null;
 let isOn = false;
 
@@ -27,8 +28,8 @@ function show(): void {
     userAgent: navigator.userAgent,
     touchPoints: navigator.maxTouchPoints,
     isStandalone: matchMedia("(display-mode: standalone)").matches,
-    canPush: CAN_PUSH,
-    permission: CAN_PUSH ? Notification.permission : "default",
+    canPush,
+    permission: HAS_PUSH ? Notification.permission : "default",
   };
   const state = notifyState(device, isOn);
   const view = notifyView(state, IS_GUEST);
@@ -41,9 +42,15 @@ function show(): void {
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {
-  if (!CAN_PUSH) return null;
+  if (!canPush) return null;
   const registration = await navigator.serviceWorker.getRegistration();
-  return (await registration?.pushManager.getSubscription()) ?? null;
+  try {
+    return (await registration?.pushManager.getSubscription()) ?? null;
+  } catch {
+    // Firefox has push but refuses it in some windows, such as private ones.
+    canPush = false;
+    return null;
+  }
 }
 
 async function load(): Promise<void> {
@@ -91,4 +98,6 @@ button.addEventListener("click", async () => {
 
 // Saving another setting redraws the rows from the server, which doesn't know this device.
 document.addEventListener("settings-refreshed", show);
-if (entry()) void load();
+// A guest's page asks nothing until they open Your name.
+if (IS_GUEST) document.getElementById("me")?.addEventListener("click", () => void load());
+else if (entry()) void load();
