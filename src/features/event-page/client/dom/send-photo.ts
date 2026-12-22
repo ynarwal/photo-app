@@ -1,7 +1,9 @@
 import { withinTime } from "../_within-time";
-import { bytesPerSecond, responseOutcome } from "../_send-photo";
+import { responseOutcome } from "../_send-photo";
+import { createTurns } from "../_turns";
+import { WORKER_MAX_AT_ONCE, type Route } from "../_upload-speed";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
-import { sendDirect } from "./send-direct";
+import { sendDirect, usesDirectStorage } from "./send-direct";
 import { errorFor, watchedRequest } from "./watched-request";
 
 export type { Saved } from "./photo-details";
@@ -10,6 +12,11 @@ export { connectionDropped, permanent, type UploadError } from "./watched-reques
 const KNOWN_TIMEOUT_MS = 10_000;
 
 let hasDirectFailed = false;
+const takeWorkerTurn = createTurns(WORKER_MAX_AT_ONCE);
+
+export function uploadRoute(): Route {
+  return usesDirectStorage() && !hasDirectFailed ? "direct" : "worker";
+}
 
 // Straight to R2 when that is switched on. After one failure there, this page sends every photo through the Worker.
 export async function sendPhoto(token: string, photo: Photo, watch: SendWatch): Promise<Saved> {
@@ -21,25 +28,28 @@ export async function sendPhoto(token: string, photo: Photo, watch: SendWatch): 
       watch.progress(0);
     }
   }
-  return sendThroughWorker(token, photo, watch);
+  return takeWorkerTurn(() => sendThroughWorker(token, photo, watch));
 }
 
-async function sendThroughWorker(token: string, photo: Photo, { activity, progress, measured }: SendWatch): Promise<Saved> {
+async function sendThroughWorker(token: string, photo: Photo, { activity, progress, meter, measured }: SendWatch): Promise<Saved> {
   const { prepared } = photo;
   const body = photoDetails(photo);
   body.append("original", prepared.original, prepared.originalName);
   body.append("thumb", prepared.thumb, "thumb.jpg");
   body.append("display", prepared.display, "display.jpg");
-  const startedAt = Date.now();
+  const speedAt = meter.start(Date.now());
+  let sent = 0;
   const onSent = (bytes: number, total: number) => {
     activity();
+    meter.add(bytes - sent);
+    sent = bytes;
     if (total > 0) progress(Math.round((bytes / total) * 100));
   };
   const { status, text } = await watchedRequest({ method: "POST", url: "/e/" + token + "/photos", body, onSent });
   activity();
   const outcome = responseOutcome(status, text);
   if (outcome.kind !== "saved") throw errorFor(outcome);
-  measured(bytesPerSecond(prepared.original.size + prepared.thumb.size + prepared.display.size, Date.now() - startedAt));
+  measured(speedAt(Date.now()));
   return JSON.parse(text) as Saved;
 }
 

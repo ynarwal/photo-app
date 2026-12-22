@@ -1,5 +1,4 @@
 import { parseLinks, parseSaved, sentPercent, startOutcome, type WriteLink } from "../_direct-upload";
-import { bytesPerSecond } from "../_send-photo";
 import { photoDetails, type Photo, type Saved, type SendWatch } from "./photo-details";
 import { errorFor, watchedRequest } from "./watched-request";
 
@@ -10,7 +9,7 @@ export function usesDirectStorage(): boolean {
 }
 
 // Throws when the server turned the photo down, which sending it another way wouldn't change.
-export async function sendDirect(token: string, photo: Photo, { activity, progress, measured }: SendWatch): Promise<DirectResult> {
+export async function sendDirect(token: string, photo: Photo, { activity, progress, filesSent, meter, measured }: SendWatch): Promise<DirectResult> {
   if (!usesDirectStorage()) return { kind: "switched-off" };
   const { original, thumb, display } = photo.prepared;
   const details = photoDetails(photo);
@@ -27,13 +26,14 @@ export async function sendDirect(token: string, photo: Photo, { activity, progre
   const files: [WriteLink, Blob][] = [[links.original, original], [links.thumb, thumb], [links.display, display]];
   const totalBytes = original.size + thumb.size + display.size;
   const sent = files.map(() => 0);
-  const startedAt = Date.now();
+  const speedAt = meter.start(Date.now());
   const stop = new AbortController();
-  const clock = { lastMoveAt: startedAt };
+  const clock = { lastMoveAt: Date.now() };
   try {
     await Promise.all(
       files.map(async ([link, file], i) => {
         const onSent = (bytes: number) => {
+          meter.add(bytes - (sent[i] ?? 0));
           sent[i] = bytes;
           activity();
           progress(sentPercent(sent, totalBytes));
@@ -42,7 +42,8 @@ export async function sendDirect(token: string, photo: Photo, { activity, progre
         if (put.status !== 200) throw new Error(`storage answered ${put.status}`);
       }),
     );
-    measured(bytesPerSecond(totalBytes, Date.now() - startedAt));
+    measured(speedAt(Date.now()));
+    filesSent();
     const finish = await watchedRequest({ method: "POST", url: `/e/${token}/photos/direct/${links.id}`, onSent: activity });
     activity();
     if (finish.status !== 201) throw new Error(`finishing answered ${finish.status}`);
