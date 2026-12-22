@@ -43,7 +43,7 @@ Payments go through Stripe's hosted Checkout page, so the app never sees a card 
 
 ## Version 1
 
-Hosts sign in with an email magic link, create an event (name and date), and get a link and a printable QR code. They can delete any photo, and revoke the link to issue a new one.
+Hosts sign in with an email magic link, create an event (name and date), and get a link and a printable QR code. They can delete any photo or the whole event, and revoke the link to issue a new one.
 
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 
@@ -51,7 +51,7 @@ Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
 Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
 
-Free events expire 90 days after creation and paid events a year after. The host gets a warning email 30 days and 10 days before, and can extend once. Expired events and their photos are deleted for good.
+Free events expire 90 days after creation and paid events a year after, but an event dated up to two years ahead is kept until at least 30 days after its date. The host gets a warning email 30 days and 10 days before, and can extend once. Expired events and their photos are deleted for good.
 
 ## Roadmap
 
