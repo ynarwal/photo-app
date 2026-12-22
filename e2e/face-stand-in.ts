@@ -17,7 +17,9 @@ self.onmessage = async ({ data }) => {
     selfies = data.faces.length;
     return self.postMessage({ id: data.id, job: "faces" });
   }
-  await (await fetch(data.photoUrl + "/thumb")).blob();
+  const thumb = await fetch(data.photoUrl + "/thumb").catch(() => null);
+  if (!thumb) return self.postMessage({ id: data.id, job: "failed", message: "Failed to fetch" });
+  await thumb.blob();
   const isIn = (ids) => ids.some((id) => data.photoUrl.endsWith("/" + id));
   const score = isIn(MATCHES) || (selfies >= 2 && isIn(SECOND_MATCHES)) ? 0.9 : 0.1;
   self.postMessage({ id: data.id, job: "photo", result: { score, faces: 1 } });
