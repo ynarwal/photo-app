@@ -24,7 +24,7 @@ export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
-export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions"];
+export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions", "guest_push_subscriptions"];
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(

@@ -39,7 +39,7 @@ export function reviewLists(result: D1Result): ReviewLists {
 }
 
 export async function approvePhoto(env: Env, eventId: number, photoId: string): Promise<number> {
-  const approved = await env.DB.prepare("UPDATE photos SET approved = 1 WHERE event_id = ? AND approved = 0 AND id = ?").bind(eventId, photoId).run();
+  const approved = await env.DB.prepare("UPDATE photos SET approved = 1, shared_at = unixepoch() * 1000 WHERE event_id = ? AND approved = 0 AND id = ?").bind(eventId, photoId).run();
   return approved.meta.changes;
 }
 
@@ -47,7 +47,7 @@ export async function approvePhoto(env: Env, eventId: number, photoId: string): 
 export async function approveAll(env: Env, eventId: number, photos: "all" | string[]): Promise<void> {
   const ids = photos === "all" ? null : JSON.stringify(photos);
   await env.DB.prepare(
-    "UPDATE photos SET approved = 1 WHERE event_id = ?1 AND approved = 0 AND (flag IS NULL OR flag = 'unchecked') AND (?2 IS NULL OR id IN (SELECT value FROM json_each(?2)))",
+    "UPDATE photos SET approved = 1, shared_at = unixepoch() * 1000 WHERE event_id = ?1 AND approved = 0 AND (flag IS NULL OR flag = 'unchecked') AND (?2 IS NULL OR id IN (SELECT value FROM json_each(?2)))",
   )
     .bind(eventId, ids)
     .run();

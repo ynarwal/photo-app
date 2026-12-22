@@ -30,6 +30,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
 - `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
+- `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
@@ -165,15 +166,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
-- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its five-minute job.
-- `src/features/notifications/routes.ts`: a host turning notifications on or off for one device, and whether they are on there.
+- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
+- `src/features/notifications/routes.ts`: a host or guest turning notifications on or off for one device, and whether they are on there.
 - `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
 - `src/features/notifications/subscription.ts`: reads a browser's push subscription, accepting only the browser makers' push services.
 - `src/features/notifications/keys.ts`: the site's signing key, a browser's key, and the base64url they are written in.
 - `src/features/notifications/push.ts`: encrypts, signs and sends one Web Push message with Web Crypto.
 - `src/features/notifications/notify.ts`: the five-minute job that sends each device one notification for its new photos.
-- `src/features/notifications/queries.ts`: saving and deleting devices, and finding the ones with new guest photos.
-- `src/features/notifications/views.tsx`: the "Notify me about new photos" row and sheet.
+- `src/features/notifications/queries.ts`: saving and deleting the devices of hosts and guests, and finding the ones with new photos to hear about.
+- `src/features/notifications/views.tsx`: the host's "Notify me about new photos" row and sheet, and the guest's setting with its styles.
 - `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
 - `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
