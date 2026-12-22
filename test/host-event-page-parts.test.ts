@@ -10,7 +10,7 @@ import { invites } from "../src/features/invites";
 import { logo } from "../src/features/logo";
 import { messages } from "../src/features/messages";
 import { photoReview } from "../src/features/photo-review";
-import { UPGRADE_CSS, plans } from "../src/features/plans";
+import { PHOTO_LIMITS, UPGRADE_CSS, plans } from "../src/features/plans";
 import { reveal } from "../src/features/reveal";
 import { wrapper } from "../src/features/wrapper";
 
@@ -39,6 +39,15 @@ async function addChallenge(eventId: number, name: string, position: number) {
 
 async function invite(eventId: number, email: string, at: number) {
   await env.DB.prepare("INSERT INTO invites (event_id, email, token, created_at) VALUES (?, ?, ?, ?)").bind(eventId, email, crypto.randomUUID().replace(/-/g, ""), at).run();
+}
+
+async function addPhotos(eventId: number, count: number) {
+  await env.DB.prepare(
+    `WITH RECURSIVE seq(n) AS (SELECT 1 WHERE ?1 > 0 UNION ALL SELECT n + 1 FROM seq WHERE n < ?1)
+      INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT lower(hex(randomblob(16))), ?2, 'Zoe', 'image/jpeg', 1 FROM seq`,
+  )
+    .bind(count, eventId)
+    .run();
 }
 
 async function renderSpots(parts: HostEventPageParts, event: OwnedEvent) {
@@ -188,7 +197,10 @@ describe("host event page parts", () => {
     const free = await makeEvent("free");
     const part = plans.hostEventPage!;
     const page = new URL(`https://example.com/host/events/${free.id}`);
-    for (const plan of ["before_pricing", "guests_500"] as const) expect(part.load!(env, await makeEvent(plan)), plan).toBeNull();
+    expect(part.load!(env, await makeEvent("before_pricing"))).toBeNull();
+    const biggest = part.load!(env, await makeEvent("guests_500"))!;
+    const [biggestResult] = await env.DB.batch([biggest.statement]);
+    expect(biggest.render(biggestResult!), "guests_500").toEqual({});
     const load = part.load!(env, free)!;
     const [without] = await env.DB.batch([load.statement]);
     expect(load.render(without!)).toEqual({});
@@ -200,6 +212,50 @@ describe("host event page parts", () => {
     const sheet = String(part.sheet!(free, page, undefined, [load.render(result!)]));
     expect(sheet).toContain("Use your last prepaid event");
     expect(sheet.indexOf("Use your last prepaid event")).toBeLessThan(sheet.indexOf('class="tier"'));
+  });
+
+  it("lets plans tell the host near the top of the page when the event is full of photos, until there is room again", async () => {
+    const free = await makeEvent("free");
+    const top = await makeEvent("guests_500");
+    const legacy = await makeEvent("before_pricing");
+    const part = plans.hostEventPage!;
+    const fullCard = async (event: OwnedEvent) => {
+      const load = part.load!(env, event)!;
+      const [result] = await env.DB.batch([load.statement]);
+      const card = load.render(result!).cardAfterHeader;
+      return card === undefined ? undefined : String(card);
+    };
+
+    await addPhotos(free.id, PHOTO_LIMITS.free - 1);
+    expect(await fullCard(free), "one photo short of full").toBeUndefined();
+    await addPhotos(free.id, 1);
+    const freeCard = await fullCard(free);
+    expect(freeCard).toContain("This event is full, so guests can’t add more photos.");
+    expect(freeCard).toContain("It holds 2,000 photos.");
+    expect(freeCard).toContain('id="photos-full-upgrade" data-sheet="upgrade-sheet"');
+    await env.DB.prepare("DELETE FROM photos WHERE rowid = (SELECT MAX(rowid) FROM photos WHERE event_id = ?)").bind(free.id).run();
+    expect(await fullCard(free), "deleting a photo makes room").toBeUndefined();
+
+    await addPhotos(top.id, PHOTO_LIMITS.guests_500);
+    const topCard = await fullCard(top);
+    expect(topCard).toContain("It holds 50,000 photos.");
+    expect(topCard).toContain("delete photos");
+    expect(topCard).not.toContain("data-sheet");
+
+    expect(part.load!(env, legacy), "events made before pricing have no limit").toBeNull();
+  });
+
+  it("puts the full-of-photos card after the page header, with an upgrade sheet for its button", async () => {
+    const event = await makeEvent("free");
+    await addPhotos(event.id, PHOTO_LIMITS.free);
+    const cookie = await signIn("host-full-token");
+    const html = await (await exports.default.fetch(`https://example.com/host/events/${event.id}`, { headers: { cookie } })).text();
+    const header = html.indexOf('class="event-header"');
+    const card = html.indexOf('id="photos-full"');
+    expect(header).toBeGreaterThan(0);
+    expect(card).toBeGreaterThan(header);
+    expect(card).toBeLessThan(html.indexOf('id="share"'));
+    expect(html).toContain('<dialog id="upgrade-sheet"');
   });
 
   it("lets plans turn the header's guest count into the plan line", async () => {

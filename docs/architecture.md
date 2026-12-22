@@ -153,6 +153,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 ### HostEventPageSpots
 
 - `cardBeforeHeader`: a card at the top of the page, before the event header.
+- `cardAfterHeader`: a card right after the event header, before the parts' own `cardAfterHeader`.
 - `cardAfterShare`: a card after the "Share with guests" group.
 - `sheetAtEnd`: a sheet at the end of the page, before the parts' sheets.
 - `settingAfterWelcome`: a row in the Look group, after the welcome note.
