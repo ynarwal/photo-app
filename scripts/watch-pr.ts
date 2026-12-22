@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 
 export type Check = { name: string; result: string; startedAt: string };
-export type PullRequest = { state: "OPEN" | "MERGED" | "CLOSED"; mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN"; checks: Check[] };
+export type PullRequest = { state: "OPEN" | "MERGED" | "CLOSED"; isDraft: boolean; mergeable: "MERGEABLE" | "CONFLICTING" | "UNKNOWN"; checks: Check[] };
 export type Outcome =
   | { kind: "waiting" }
   | { kind: "merged" }
@@ -19,7 +19,9 @@ export function outcomeOf(pr: PullRequest): Outcome {
   if (pr.state === "MERGED") return { kind: "merged" };
   if (pr.state === "CLOSED") return { kind: "closed" };
   if (pr.mergeable === "CONFLICTING") return { kind: "conflict" };
-  const failed = REQUIRED_CHECKS.filter((name) => FAILED_RESULTS.includes(latestResult(pr.checks, name)));
+  // CI skips the e2e tests on a draft and fails the check, so that alone is nothing to fix.
+  const required = pr.isDraft ? REQUIRED_CHECKS.filter((name) => name !== "e2e") : REQUIRED_CHECKS;
+  const failed = required.filter((name) => FAILED_RESULTS.includes(latestResult(pr.checks, name)));
   return failed.length > 0 ? { kind: "failed", checks: failed } : { kind: "waiting" };
 }
 
@@ -42,10 +44,10 @@ export function messageFor(number: number, outcome: Exclude<Outcome, { kind: "wa
 }
 
 // A check run has a name and conclusion; a commit status such as factory/review has a context and state.
-const PR_SHAPE = `{state, mergeable, checks: [.statusCheckRollup[] | {name: (.name // .context), result: (.conclusion // .state // ""), startedAt: (.startedAt // "")}]}`;
+const PR_SHAPE = `{state, isDraft, mergeable, checks: [.statusCheckRollup[] | {name: (.name // .context), result: (.conclusion // .state // ""), startedAt: (.startedAt // "")}]}`;
 
 function readPullRequest(number: number): PullRequest {
-  return JSON.parse(execFileSync("gh", ["pr", "view", String(number), "--json", "state,mergeable,statusCheckRollup", "--jq", PR_SHAPE], { encoding: "utf8" }));
+  return JSON.parse(execFileSync("gh", ["pr", "view", String(number), "--json", "state,isDraft,mergeable,statusCheckRollup", "--jq", PR_SHAPE], { encoding: "utf8" }));
 }
 
 async function watch(number: number): Promise<void> {
