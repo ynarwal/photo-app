@@ -1,4 +1,5 @@
 import { renderHostAuthPage } from "../../core/layout";
+import { clientScriptUrl } from "../../core/client-scripts";
 import { escapeHtml, safeHtml, type SafeHtml } from "../../core/html";
 
 export const AFTER_SIGN_IN = "/host";
@@ -37,4 +38,19 @@ ${error}<button type="submit">Sign in with code</button>
 </form>
 <p><a href="/login">Use a different email</a></p>`;
   return renderHostAuthPage("Check your email", "We sent you a sign-in link.", form, codeError ? 400 : 200);
+}
+
+const COPY_CODE_CSS = safeHtml`<style>
+#login-code { margin: var(--space-lg) 0 0; color: var(--fg); font: 600 40px/1.2 var(--font); letter-spacing: 0.12em; font-variant-numeric: tabular-nums; user-select: all; }
+#copy-code { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; font: 600 17px/1 var(--font); }
+#copy-status { margin: var(--space-md) 0 0; }
+</style>`;
+
+// The code is in the link's fragment, which browsers never send, so only the page's script can read it.
+export function copyCodePage(): Promise<Response> {
+  const content = safeHtml`${COPY_CODE_CSS}<p id="login-code" hidden></p>
+<button type="button" id="copy-code" hidden>Copy code</button>
+<p id="copy-status" role="status">There’s no code in this link. Open it again from the email.</p>
+<script type="module" src="${escapeHtml(clientScriptUrl("copy-code"))}"></script>`;
+  return renderHostAuthPage("Your sign-in code", "Paste it where you asked to sign in.", content);
 }
