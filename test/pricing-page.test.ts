@@ -51,6 +51,7 @@ describe("the pricing page", () => {
     expect(photos.map((m) => Number(m[2]?.replaceAll(",", "")))).toEqual(enforced);
     expect(photos.map((m) => m[2])).toEqual(["2,000", "2,500", "5,000", "10,000", "25,000", "50,000"]);
     for (const { feature, free, paid } of PRICING_COMPARISON) expect(cells(page, feature)).toEqual([free, paid]);
+    expect(cells(page, "Short video clips, up to 30 seconds")).toEqual(["No", "Yes"]);
     for (const words of [PRICING_OVER, PRICING_NOTE, packOffer("usd")]) expect(page).toContain(words);
     expect(page).toContain('<a href="/login?next=/host/packs">See event packs</a>');
     expect(page).toContain('<dialog id="signin-sheet"');
