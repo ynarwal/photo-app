@@ -280,7 +280,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
 - `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
 - `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.
-- `src/features/event-page/client/_upload-speed.ts`: how many photos to upload at once for a connection's speed.
+- `src/features/event-page/client/_turns.ts`: running only so many jobs at a time, which keeps uploads through the Worker to three.
+- `src/features/event-page/client/_upload-slots.ts`: which photos are sending and which only wait for the server, and whether another can start.
+- `src/features/event-page/client/_refusal.ts`: why a picked file can't be shared.
+- `src/features/event-page/client/_ready-photos.ts`: getting the next photos ready while others send: their copies, and whether the event already has them.
+- `src/features/event-page/client/_upload-speed.ts`: measuring the whole connection's upload speed, and how many photos to upload at once for it.
 - `src/features/event-page/client/_upload-status.ts`: the upload status line and its retry button.
 - `src/features/event-page/client/_wake-lock.ts`: keeps the screen awake while photos upload.
 - `src/features/event-page/client/dom/prepare-in-worker.ts`: hands photo preparation to the worker and gets the result back.

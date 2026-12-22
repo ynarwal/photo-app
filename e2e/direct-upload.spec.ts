@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { expect, test, type Page } from "./test";
 import { joinAs } from "./join";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -78,4 +78,51 @@ test("a photo is added only once its original has been sent, even when the page 
   await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
   await added;
   expect(sentWhenAdded.sort()).toEqual(["PUT display image/jpeg *", "PUT original image/png *", "PUT thumb image/jpeg *"]);
+});
+
+function photoFiles(count: number) {
+  return Array.from({ length: count }, (_, i) => ({ name: `p${i}.png`, mimeType: "image/png", buffer: distinct(PNG) }));
+}
+
+// Every photo's files arrive, but the server doesn't answer that they did until release is called.
+async function holdFinishing(page: Page) {
+  let waiting = 0;
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(`**/photos/direct/${PHOTO_ID}`, async (route) => {
+    waiting++;
+    await gate;
+    return route.fulfill({ status: 500 });
+  });
+  return { waiting: () => waiting, release: () => release() };
+}
+
+test("the next photos are sent while the server is still finishing the ones before", async ({ page }) => {
+  await openWithDirectUploads(page, "Overlap", 200);
+  const finishing = await holdFinishing(page);
+  await page.locator("#pick").setInputFiles(photoFiles(4));
+  await expect.poll(finishing.waiting, { timeout: 15_000 }).toBe(4);
+});
+
+test("no more than three photos go through the Worker at once when direct uploads fail together", async ({ page }) => {
+  test.setTimeout(60_000);
+  await openWithDirectUploads(page, "Together", 200);
+  const finishing = await holdFinishing(page);
+  let inFlight = 0;
+  let mostInFlight = 0;
+  await page.route("**/photos", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    inFlight++;
+    mostInFlight = Math.max(mostInFlight, inFlight);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    inFlight--;
+    return route.continue();
+  });
+  await page.locator("#pick").setInputFiles(photoFiles(5));
+  await expect.poll(finishing.waiting, { timeout: 15_000 }).toBe(5);
+  finishing.release();
+  await expect(page.locator("#grid figure:not(.uploading)")).toHaveCount(5, { timeout: 30_000 });
+  expect(mostInFlight).toBe(3);
 });
