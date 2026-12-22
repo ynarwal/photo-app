@@ -24,10 +24,12 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
   const albumSheet = document.getElementById("album-sheet") as HTMLDialogElement | null;
   let albumNameMode: "new" | "rename" = "new";
 
-  async function albumRequest(path: string, name: string): Promise<Response | null> {
-    const res = await fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
-    if (res.ok) return res;
-    showError(albumNameError!, (await res.text()) || "Couldn’t save the album.");
+  async function albumRequest(form: HTMLElement, path: string, name: string): Promise<Response | null> {
+    const save = find(form, "button[type=submit]", HTMLButtonElement);
+    const res = await whileBusy(save, () => fetch(`/e/${TOKEN}/albums${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }).catch(() => null));
+    if (res?.ok) return res;
+    const refusal = res ? await res.text() : "Couldn’t save the album. Check your connection and try again.";
+    showError(albumNameError!, refusal || "Couldn’t save the album.");
     return null;
   }
   function openAlbumNameSheet(mode: "new" | "rename", current: string): void {
@@ -69,7 +71,8 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
   document.getElementById("album-new")?.addEventListener("click", () => openAlbumNameSheet("new", ""));
   document.getElementById("album-rename")?.addEventListener("click", () => openAlbumNameSheet("rename", activeTab().textContent ?? ""));
   document.getElementById("album-name-close")?.addEventListener("click", () => albumNameSheet!.close());
-  document.getElementById("album-name-form")?.addEventListener("submit", async (e) => {
+  const albumNameForm = document.getElementById("album-name-form");
+  albumNameForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = albumNameInput!.value.trim();
     if (!name) {
@@ -77,13 +80,13 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
       return;
     }
     if (albumNameMode === "rename") {
-      if (!(await albumRequest("/" + activeAlbum() + "/rename", name))) return;
+      if (!(await albumRequest(albumNameForm, "/" + activeAlbum() + "/rename", name))) return;
       activeTab().textContent = name;
       albumChoice(activeAlbum()).lastChild!.textContent = " " + name;
       albumNameSheet!.close();
       return;
     }
-    const res = await albumRequest("", name);
+    const res = await albumRequest(albumNameForm, "", name);
     if (!res) return;
     albumNameSheet!.close();
     filterSheet.close();
@@ -96,9 +99,9 @@ export function setUpAlbumSheets({ TOKEN, tabs, activeAlbum, onTab, setView }: A
   });
   document.getElementById("album-delete-cancel")?.addEventListener("click", () => albumDeleteSheet!.close());
   document.getElementById("album-delete-confirm")?.addEventListener("click", async (e) => {
-    const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/albums/${activeAlbum()}/delete`, { method: "POST" }));
-    if (!res.ok) {
-      showError(albumDeleteError!, "Couldn’t delete the album.");
+    const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/albums/${activeAlbum()}/delete`, { method: "POST" }).catch(() => null));
+    if (!res?.ok) {
+      showError(albumDeleteError!, "Couldn’t delete the album. Check your connection and try again.");
       return;
     }
     const id = activeAlbum();
