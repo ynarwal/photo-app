@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "./test";
 import { goToHostPage } from "./host-pages";
 import { BASE_URL, runSql } from "./worker";
@@ -25,16 +25,23 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await expect(checklist).toContainText("Add a welcome note");
   await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "0");
 
-  await goToHostPage(host, "Guest page");
-  await host.getByRole("button", { name: /^Welcome note/ }).click();
+  await checklist.getByRole("button", { name: /^Add a welcome note/ }).click();
   await host.getByRole("textbox", { name: /Welcome note/ }).fill("Glad you came!");
   await host.locator("#welcome-sheet").getByRole("button", { name: "Save" }).click();
-  await expect(host.locator('[data-sheet="welcome-sheet"] .value')).toHaveText("Added");
+  await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "1");
   await host.keyboard.press("Escape");
   await expect(host.locator("#welcome-sheet")).toBeHidden();
+  await goToHostPage(host, "Guest page");
+  await expect(host.locator('[data-sheet="welcome-sheet"] .value')).toHaveText("Added");
 
   await goToHostPage(host, "Share");
-  await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "1");
+  await host.evaluate(() => document.body.setAttribute("data-before-tick", ""));
   await checklist.getByRole("button", { name: "Print the kit" }).click();
   await expect(checklist.locator('[data-item="kit"]')).toHaveAttribute("data-done", "1");
+  await expect(host.locator("body")).toHaveAttribute("data-before-tick", "");
+
+  const eventId = new URL(host.url()).pathname.split("/").pop();
+  runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at, approved) VALUES ('${randomUUID()}', ${eventId}, 'Cleo', 'image/png', ${Date.now()}, 1)`);
+  await checklist.getByRole("button", { name: "Send the invite message" }).click();
+  await expect(checklist).toContainText("All done. You’re ready for the day.");
 });

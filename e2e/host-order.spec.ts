@@ -32,6 +32,8 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
   expect(shareTab!.x).toBeLessThan(statsTab!.x);
   await goToHostPage(host, "Stats");
   await expect(host.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
+  await expect(tabs.getByRole("link", { name: "Stats", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(tabs.getByRole("link", { name: "Open event" })).toBeInViewport({ ratio: 1 });
 
   await goToHostPage(host, "Settings");
   const buttons = host.locator("button:visible");
