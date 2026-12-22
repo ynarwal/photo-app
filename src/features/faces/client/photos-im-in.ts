@@ -3,7 +3,7 @@
 
 import { byId } from "../../../client/dom/find";
 import { shareWork, type Helper } from "./_share-work";
-import { addSelfie, canAddSelfie, isFound, placeBefore, progressText, resumeCheck, selfieProblem, type SavedCheck } from "./_photos-im-in";
+import { addSelfie, canAddSelfie, isFound, placeBefore, progressText, resumeCheck, selfieProblem, uncheckedText, type SavedCheck } from "./_photos-im-in";
 import { createCheckStore } from "./dom/check-store";
 import { CheckerStopped, createFaceChecker, type FaceChecker } from "./dom/face-checker";
 import { tileFor, tilesFor, visiblePhotoIds } from "./dom/event-photos";
@@ -126,8 +126,7 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
   refreshDownload();
   const shown = shownIds();
   const tiles: Promise<void>[] = [];
-  let count = done.size;
-  progress.textContent = progressText(count, ids.length);
+  progress.textContent = progressText(done.size, ids.length);
   const showTile = async (id: string) => {
     const tile = await tileFor(token, id);
     if (!tile || run !== current) return;
@@ -139,11 +138,9 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
   };
   // A photo that failed isn't saved as checked, so the next visit tries it again.
   const onScore = (id: string, score: number | null) => {
-    if (run !== current) return;
-    count++;
-    progress.textContent = progressText(count, ids.length);
-    if (score === null) return;
+    if (run !== current || score === null) return;
     done.add(id);
+    progress.textContent = progressText(done.size, ids.length);
     if (isFound(score)) {
       matched.add(id);
       tiles.push(showTile(id));
@@ -154,7 +151,9 @@ async function checkPhotos(run: number, check: SavedCheck, firstReady: Promise<u
   await shareWork(toCheck, [helper(run, first, () => firstReady, onScore), helper(run, second, secondReady, onScore)]);
   await Promise.all(tiles);
   if (run !== current) return;
-  none.hidden = ids.length === 0 || grid.childElementCount > 0;
+  const unchecked = ids.length - done.size;
+  if (unchecked > 0) progress.textContent = uncheckedText(unchecked);
+  none.hidden = ids.length === 0 || unchecked > 0 || grid.childElementCount > 0;
 }
 
 // A locked phone pauses the check.
