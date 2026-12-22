@@ -32,6 +32,14 @@ const CORNERS = [
   [48, 80, 208],
   [224, 192, 48],
 ];
+
+// The app draws small copies in Display P3. Real Safari labels them so; its Linux build on CI doesn't, so other browsers show these colours.
+export const UNLABELLED_P3_CORNERS = [
+  [192, 63, 56],
+  [83, 158, 76],
+  [55, 79, 200],
+  [219, 193, 79],
+];
 const COLOUR_TOLERANCE = 40;
 const FORMAT_UPLOAD_TIMEOUT_MS = 30_000;
 
@@ -76,8 +84,8 @@ export async function lookAt(page: Page, bytes: Buffer, mimeType: string, region
   );
 }
 
-export function expectRightColours(look: Look, what: string): void {
-  const furthestOff = Math.max(...look.squares.flatMap((spots, i) => spots.flatMap((colour) => colour.map((value, channel) => Math.abs(value - CORNERS[i]![channel]!)))));
+export function expectRightColours(look: Look, what: string, colours = CORNERS): void {
+  const furthestOff = Math.max(...look.squares.flatMap((spots, i) => spots.flatMap((colour) => colour.map((value, channel) => Math.abs(value - colours[i]![channel]!)))));
   expect(furthestOff, `${what} has the right colours out to its edges, not ${JSON.stringify(look.squares)}`).toBeLessThan(COLOUR_TOLERANCE);
 }
 

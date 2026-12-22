@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "./test";
 import { joinAs } from "./join";
 import { closeHomeScreenOffer, createEvent, expectAllAdded, type Shot } from "./photo-journey";
-import { expectRightColours, FORMATS, lookAt, photoFile, type Region } from "./photo-formats";
+import { expectRightColours, FORMATS, lookAt, photoFile, type Region, UNLABELLED_P3_CORNERS } from "./photo-formats";
 import { type TestServer } from "./worker";
 
 // What the browser really paints: every format in the grid and in the viewer, read back from screenshots.
@@ -55,7 +55,7 @@ async function moveToMiddle(tile: Locator): Promise<void> {
   await tile.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
 }
 
-async function expectGridPaints(page: Page, count: number): Promise<void> {
+async function expectGridPaints(page: Page, count: number, colours?: number[][]): Promise<void> {
   const tiles = page.locator("#grid button.open");
   await expect(tiles).toHaveCount(count);
   for (let i = 0; i < count; i++) {
@@ -63,7 +63,7 @@ async function expectGridPaints(page: Page, count: number): Promise<void> {
     await moveToMiddle(tile);
     await expect.poll(() => hasPainted(tile.locator("img"))).toBe(true);
     await expect(tile.locator("img")).toHaveCSS("opacity", "1");
-    expectRightColours(await lookAt(page, await tile.screenshot(), "image/png"), `Tile ${i + 1} of ${count}`);
+    expectRightColours(await lookAt(page, await tile.screenshot(), "image/png"), `Tile ${i + 1} of ${count}`, colours);
   }
 }
 
@@ -118,7 +118,7 @@ function paintedArea(img: Locator): Promise<Painted> {
 }
 
 // Each photo is whole, with no border of its own, and as big as its place on the screen allows.
-async function expectViewerPaints(page: Page, ratios: number[]): Promise<void> {
+async function expectViewerPaints(page: Page, ratios: number[], colours?: number[][]): Promise<void> {
   const full = page.locator("#full");
   const isComputer = page.viewportSize()!.width >= COMPUTER_WIDTH;
   const shownRatios: number[] = [];
@@ -132,7 +132,7 @@ async function expectViewerPaints(page: Page, ratios: number[]): Promise<void> {
     const what = `Photo ${i + 1} of ${ratios.length} in the viewer`;
     const { region, ratio, roomLeft } = await paintedArea(full);
     const picture = await full.screenshot(isComputer ? { style: WITHOUT_CONTROLS } : {});
-    expectRightColours(await lookAt(page, picture, "image/png", region), what);
+    expectRightColours(await lookAt(page, picture, "image/png", region), what, colours);
     expect(roomLeft, `${what} uses all the room it has`).toBeLessThanOrEqual(1);
     shownRatios.push(ratio);
     await page.keyboard.press("Escape");
@@ -168,8 +168,8 @@ export async function showOnOtherBrowsers(page: Page, server: TestServer, otherP
   const { path, ratios } = await addEveryPhoto(page, server);
   for (const other of otherPages) {
     await other.goto(server.url + path);
-    await expectGridPaints(other, ratios.length);
+    await expectGridPaints(other, ratios.length, UNLABELLED_P3_CORNERS);
     await expectTidyGrid(other);
-    await expectViewerPaints(other, ratios);
+    await expectViewerPaints(other, ratios, UNLABELLED_P3_CORNERS);
   }
 }
