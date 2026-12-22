@@ -31,7 +31,9 @@ const COVERED_ROUTES = [
   "GET /sitemap.xml",
   "POST /login",
   "GET /login/verify",
+  "POST /login/verify",
   "POST /login/code",
+  "GET /login/copy",
   "GET /host",
   "GET /host/new",
   "POST /host",
@@ -59,6 +61,7 @@ const COVERED_ROUTES = [
   "GET /icon.svg",
   "GET /icon-180.png",
   "GET /icon-512.png",
+  "GET /copy.png",
   "GET /preview.png",
   "GET /assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}",
   "GET /assets/:file{styles\\.[0-9a-f]+\\.css}",
@@ -114,6 +117,9 @@ const COVERED_ROUTES = [
   "GET /e/:token{[0-9a-f]{32}}/manifest.webmanifest",
   "ALL /e/:token/password",
   "POST /e/:token{[0-9a-f]{32}}/faces",
+  "POST /e/:token{[0-9a-f]{32}}/notifications",
+  "POST /e/:token{[0-9a-f]{32}}/notifications/status",
+  "POST /e/:token{[0-9a-f]{32}}/notifications/off",
   "POST /e/:token{[0-9a-f]{32}}/upload-failed",
   "POST /e/:token{[0-9a-f]{32}}/digest",
   "GET /unsubscribe/:token{[0-9a-f]{32}}",
@@ -345,6 +351,9 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["GET", `/e/${token}/guestbook`],
     ["POST", `/e/${token}/guestbook`],
     ["GET", `/e/${token}/guestbook.zip`],
+    ["POST", `/e/${token}/notifications`],
+    ["POST", `/e/${token}/notifications/status`],
+    ["POST", `/e/${token}/notifications/off`],
     ["POST", `/e/${token}/guestbook/voice?duration=5`],
     ["GET", `/e/${token}/guestbook/${A_MESSAGE}/audio`],
     ["GET", `/e/${token}/logo/${A_LOGO}`],
@@ -360,6 +369,7 @@ describe("security headers", () => {
       ...getOnly(eventPaths(A_TOKEN, A_PHOTO)),
       ...getOnly(eventPaths(UNKNOWN_TOKEN, A_PHOTO)),
       ["GET", "/login"],
+      ["GET", "/login/copy"],
       ["GET", "/demo"],
       ["GET", "/privacy"],
       ["GET", "/terms"],
@@ -802,7 +812,6 @@ describe("a visitor with no session", () => {
   it("is sent to sign in, or gets 404, on every host route", async () => {
     const toLogin = [
       ["GET", "/host"],
-      ["GET", "/host/new"],
       ["POST", "/host"],
       ["POST", "/host/packs"],
       ["POST", "/host/packs/logo"],
@@ -852,6 +861,9 @@ describe("a visitor with no session", () => {
       expect(res.location).toBe(`${ORIGIN}/login`);
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
+    const newEvent = await call("GET", "/host/new");
+    expect(newEvent.status).toBe(302);
+    expect(newEvent.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/new")}`);
     const packs = await call("GET", "/host/packs");
     expect(packs.status).toBe(302);
     expect(packs.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);

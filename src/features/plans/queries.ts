@@ -102,7 +102,7 @@ function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "T
     env.DB.prepare(
       `WITH fitting AS (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
           AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
-        UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
+        UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE event_id = ?1 AND held = 1
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
           AND (guest_id IN (SELECT guest_id FROM fitting)
             OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,

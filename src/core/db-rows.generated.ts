@@ -109,6 +109,21 @@ export type GuestOpensRow = {
   opened_at: number;
 };
 
+export type GuestPushSubscriptionsRow = {
+  id: number;
+  event_id: number;
+  guest_id: string;
+  share_token: string;
+  password_version: number;
+  invite_token: string | null;
+  icon: string | null;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: number;
+  notified_at: number;
+};
+
 export type GuestbookRow = {
   id: string;
   event_id: number;
@@ -232,6 +247,7 @@ export type PhotosRow = {
   latitude: number | null;
   longitude: number | null;
   awaiting_original: number;
+  shared_at: number | null;
 };
 
 export type PushSubscriptionsRow = {

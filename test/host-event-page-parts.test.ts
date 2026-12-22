@@ -169,12 +169,18 @@ describe("host event page parts", () => {
     const fromCheckout = new URL(`https://example.com/host/events/${free.id}?checkout=done`);
 
     expect(part.css).toBe(UPGRADE_CSS);
-    expect(String(part.cardAfterHeader!(free, page, undefined))).toContain('<button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">');
-    expect(String(part.cardAfterHeader!(free, page, undefined))).not.toContain('id="payment-confirming"');
-    expect(String(part.cardAfterHeader!(free, fromCheckout, undefined))).toContain('id="payment-confirming"');
+    expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).toContain('<button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">');
+    expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).not.toContain('id="payment-confirming"');
+    expect(String(part.cardAfterHeader!(free, fromCheckout, undefined, 0))).toContain('id="payment-confirming"');
     expect(String(part.sheet!(free, page, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
     expect(String(part.sheet!(free, upgradeLink, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
-    expect(part.cardAfterHeader!(top, page, undefined)).toBeNull();
+    expect(part.cardAfterChecklist!(free, fromCheckout, undefined, 0)).toBeNull();
+    expect(part.cardAfterHeader!(free, page, undefined, 0)).toBeNull();
+    expect(part.cardAfterChecklist!(top, page, undefined, 0)).toBeNull();
+    expect(part.cardAfterHeader!(top, page, undefined, 0)).toBeNull();
+    expect(part.cardAfterHeader!(free, page, undefined, 9)).toBeNull();
+    expect(String(part.cardAfterHeader!(free, page, undefined, 10)), "a full event leads with the upgrade").toContain('id="upgrade"');
+    expect(part.cardAfterChecklist!(free, page, undefined, 10)).toBeNull();
     expect(part.sheet!(top, page, undefined)).toBeNull();
   });
 
@@ -290,7 +296,7 @@ describe("the host event page with parts", () => {
     const settings = await pageAt("/settings");
     const inOrder = (html: string, texts: string[]) => texts.map((text) => html.indexOf(text)).every((index, i, all) => index > 0 && (i === 0 || index > all[i - 1]!));
 
-    expect(inOrder(share, ['class="event-header"', 'class="sharecard upgrade-card"', 'id="checklist"'])).toBe(true);
+    expect(inOrder(share, ['class="event-header"', 'id="share"', 'id="checklist"', 'class="sharecard upgrade-card"'])).toBe(true);
     expect(inOrder(guestPage, ['data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'])).toBe(true);
     expect(settings).toContain('id="settings-card"');
     expect(guestPage).not.toContain('id="settings-card"');

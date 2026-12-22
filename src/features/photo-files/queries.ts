@@ -29,6 +29,8 @@ export type NewPhoto = {
   takenAt: number | null;
   coordinates: Coordinates | null;
 };
+// How many photos the event holds, or null for no limit. Direct uploads started after `since` take up room too.
+export type Room = { limit: number | null; since: number };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
 export function photoKeys(eventId: number, id: string): { original: string; thumb: string; display: string } {
@@ -145,7 +147,7 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
 }
 
 // A NULL parameter makes a read match nothing, so all three always run in one batch.
-// eventPhotos includes photos still on their way straight to R2, so many sent at once can't pass the limit.
+// eventPhotos includes photos still on their way straight to R2. It can be out of date by the time the photo is saved, so the inserts check for room again.
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare(
@@ -162,8 +164,8 @@ export async function uploadChecks(env: Env, eventId: number, limitGuestId: stri
   };
 }
 
-// Null when the new photo went in. Otherwise a parallel upload of the same file won, and this is its copy.
-export async function storeNewPhoto(env: Env, photo: NewPhoto, { original, thumb, display }: PhotoFiles): Promise<PhotoCopy | null> {
+// Null when the new photo went in, or "full" when others took the last room. Otherwise a parallel upload of the same file won, and this is its copy.
+export async function storeNewPhoto(env: Env, photo: NewPhoto, { original, thumb, display }: PhotoFiles, room: Room): Promise<PhotoCopy | "full" | null> {
   const keys = photoKeys(photo.eventId, photo.id);
   const { contentHash } = photo;
   const puts = [
@@ -179,28 +181,29 @@ export async function storeNewPhoto(env: Env, photo: NewPhoto, { original, thumb
     await env.PHOTOS.delete(Object.values(keys));
     throw err;
   }
-  return insertPhoto(env, photo);
+  return insertPhoto(env, photo, room);
 }
 
 // Adds the row of a photo whose files are already in R2, and deletes the files when the row doesn't go in.
-async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null> {
+async function insertPhoto(env: Env, photo: NewPhoto, room: Room): Promise<PhotoCopy | "full" | null> {
   const files = Object.values(photoKeys(photo.eventId, photo.id));
   try {
     const flag = await photo.flag;
     const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        "INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag),
+        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17 WHERE ?18 IS NULL OR ((SELECT COUNT(*) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19)) < ?18`,
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, room.limit, room.since),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
-    // Lost the race: our uploader row matched nothing, so the winner needs one.
-    const lostRace = inserted!.meta.changes === 0;
-    if (!lostRace) return null;
+    if (inserted!.meta.changes > 0) return null;
+    // Our uploader row matched nothing, so a winner needs one.
     await env.PHOTOS.delete(files);
     const winner = await findCopy(env, photo.eventId, photo.contentHash);
-    if (!winner) throw new Error("lost the race to a photo that is already gone");
-    return winner;
+    if (winner) return winner;
+    if (room.limit === null) throw new Error("lost the race to a photo that is already gone");
+    return "full";
   } catch (err) {
     await env.PHOTOS.delete(files);
     throw err;
@@ -209,10 +212,15 @@ async function insertPhoto(env: Env, photo: NewPhoto): Promise<PhotoCopy | null>
 
 export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes">;
 
-export async function addPendingUpload(env: Env, upload: PendingUpload): Promise<void> {
-  await env.DB.prepare("INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now())
+// Holds room for one photo, or answers false when others took the last of it.
+export async function addPendingUpload(env: Env, upload: PendingUpload, room: Room): Promise<boolean> {
+  const added = await env.DB.prepare(
+    `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at)
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?12 IS NULL OR ((SELECT COUNT(*) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13)) < ?12`,
+  )
+    .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now(), room.limit, room.since)
     .run();
+  return added.meta.changes > 0;
 }
 
 function parsePendingUpload(row: Record<string, unknown>): PendingUpload {
@@ -229,10 +237,12 @@ export async function findPendingUpload(env: Env, eventId: number, id: string, g
 }
 
 // Only one request can take the pending row, so a repeated finish can't record the photo twice or delete its files.
-export async function recordPendingUpload(env: Env, photo: NewPhoto): Promise<PhotoCopy | null> {
+// The photo had room held for it when it started, so there is no limit here. The AI check comes first, so that room is given up only just before the photo takes it.
+export async function recordPendingUpload(env: Env, photo: NewPhoto): Promise<PhotoCopy | "full" | null> {
+  await photo.flag;
   const taken = await env.DB.prepare("DELETE FROM pending_uploads WHERE id = ?").bind(photo.id).run();
   if (taken.meta.changes === 0) throw new Error("this upload was already finished");
-  return insertPhoto(env, photo);
+  return insertPhoto(env, photo, { limit: null, since: 0 });
 }
 
 export type UploadedSizes = { original: number; thumb: number; display: number };
@@ -281,5 +291,5 @@ export async function addUploader(env: Env, photoId: string, eventId: number, gu
 
 // Shows everyone a photo that was held because the guest who added it first was past the plan's limit.
 export async function releaseHeld(env: Env, photoId: string, eventId: number): Promise<void> {
-  await env.DB.prepare("UPDATE photos SET held = 0 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
+  await env.DB.prepare("UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
 }

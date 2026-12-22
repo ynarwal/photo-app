@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
 
@@ -15,7 +16,7 @@ async function signIn(email: string) {
   });
   const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)[0] as string;
   vi.restoreAllMocks();
-  const response = await exports.default.fetch(link, { redirect: "manual" });
+  const response = await openSignInLink(link);
   return response.headers.get("set-cookie")!.split(";")[0]!;
 }
 
@@ -151,13 +152,14 @@ describe("host events", () => {
     expect(await list(b)).not.toContain("44444444-4444-4444-4444-444444444444");
   });
 
-  it("shows the empty state and a floating New event button when the host has no events", async () => {
+  it("shows the empty state with one button to create an event when the host has no events", async () => {
     const page = await list(await signIn("empty@example.com"));
     expect(page).toContain("No events yet");
     expect(page).toContain("Create an event.");
     expect(page).toContain("Print the QR code.");
     expect(page).toContain("Watch photos arrive.");
-    expect(page).toContain('<a class="fab" href="/host/new" aria-label="New event">');
+    expect(page.match(/href="\/host\/new"/g)).toHaveLength(1);
+    expect(page).toContain('<a class="start" href="/host/new">');
   });
 
   it("keeps the New event button when the host has events", async () => {
@@ -175,11 +177,12 @@ describe("host events", () => {
     expect(page).toMatch(/<input type="text" name="name" autofocus enterkeyhint="next"/);
   });
 
-  it("serves the new-event form with today’s date and requires sign-in", async () => {
+  it("serves the new-event form with no date picked and requires sign-in", async () => {
     const cookie = await signIn("newform@example.com");
     const page = await (await exports.default.fetch(`${ORIGIN}/host/new`, { headers: { cookie } })).text();
     expect(page).toContain('<form method="post" action="/host"');
-    expect(page).toContain(`value="${new Date().toISOString().slice(0, 10)}"`);
+    expect(page).toMatch(/<input type="date" name="date" value="" required/);
+    expect(page).not.toContain(new Date().toISOString().slice(0, 10));
     expect(page).toContain("Create event");
     expect(page).not.toContain("class=\"events\"");
 

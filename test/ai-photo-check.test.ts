@@ -264,6 +264,6 @@ describe("the setting", () => {
 describe("what the pages say", () => {
   it("tells visitors about the check on the privacy page and among the paid features", async () => {
     expect(await (await get("/privacy", "")).text()).toContain("an AI model run by Cloudflare checks a small copy of each new photo");
-    expect(await (await get("/pricing", "")).text()).toContain("an AI check for inappropriate photos");
+    expect(await (await get("/pricing", "")).text()).toContain('or have AI check them</th><td class="no">No</td><td>Yes</td>');
   });
 });

@@ -60,6 +60,7 @@ export type PageProps = {
   asksForLocation: boolean;
   reactions: Reactions;
   shareable: boolean;
+  offersNewEvent: boolean;
   hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number };

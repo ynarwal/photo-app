@@ -159,6 +159,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     viewOnly: false,
     asksForLocation: false,
     shareable: false,
+    offersNewEvent: false,
     hasHiddenPhotos: false,
     hasPendingOthers: false,
     download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES },

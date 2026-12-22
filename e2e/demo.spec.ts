@@ -66,7 +66,7 @@ test("the sample grid ends with a Create an event button that opens sign-in", as
   await end.scrollIntoViewIfNeeded();
   await expect(end).toContainText("That’s the sample. Your event looks like this.");
   await end.getByRole("link", { name: "Create an event" }).click();
-  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Create your event" })).toBeVisible();
 });
 
 test("a visitor can open a sample photo, read its comments and like it", async ({ page }) => {

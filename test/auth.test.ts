@@ -2,6 +2,7 @@ import { textWithCss } from "./stylesheet";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
 
@@ -23,7 +24,7 @@ async function requestLink(email: string) {
 async function signIn(email: string) {
   const { link } = await requestLink(email);
   vi.restoreAllMocks();
-  const response = await exports.default.fetch(link!, { redirect: "manual" });
+  const response = await openSignInLink(link!);
   return response.headers.get("set-cookie")!.split(";")[0]!;
 }
 
@@ -103,7 +104,7 @@ describe("login", () => {
   it("starts a session with a safe cookie and lands on /host", async () => {
     const { link } = await requestLink("a@example.com");
     vi.restoreAllMocks();
-    const response = await exports.default.fetch(link!, { redirect: "manual" });
+    const response = await openSignInLink(link!);
     const cookie = response.headers.get("set-cookie")!;
 
     expect(response.status).toBe(302);
@@ -116,9 +117,33 @@ describe("login", () => {
   it("works only once", async () => {
     const { link } = await requestLink("a@example.com");
     vi.restoreAllMocks();
-    await exports.default.fetch(link!, { redirect: "manual" });
-    const second = await exports.default.fetch(link!, { redirect: "manual" });
+    await openSignInLink(link!);
+    const second = await openSignInLink(link!);
 
+    expect(second.status).toBe(400);
+    expect(second.headers.get("set-cookie")).toBeNull();
+  });
+
+  it("survives a mail scanner opening the link before the host does", async () => {
+    const { link } = await requestLink("scanned@example.com");
+    vi.restoreAllMocks();
+    for (const method of ["HEAD", "GET", "GET"]) {
+      const scan = await exports.default.fetch(link!, { method, redirect: "manual" });
+      expect(scan.status).toBe(200);
+      expect(scan.headers.get("set-cookie")).toBeNull();
+    }
+    const signedIn = await openSignInLink(link!);
+    expect(signedIn.headers.get("location")).toBe("/host");
+    expect(signedIn.headers.get("set-cookie")).toMatch(/^session=/);
+  });
+
+  it("refuses a second press of the button on a page that was already open", async () => {
+    const { link } = await requestLink("twice@example.com");
+    vi.restoreAllMocks();
+    const token = new URL(link!).searchParams.get("token")!;
+    const press = () => exports.default.fetch(`${ORIGIN}/login/verify`, { method: "POST", body: new URLSearchParams({ token }), redirect: "manual" });
+    expect((await press()).status).toBe(302);
+    const second = await press();
     expect(second.status).toBe(400);
     expect(second.headers.get("set-cookie")).toBeNull();
   });
@@ -127,7 +152,7 @@ describe("login", () => {
     const { link } = await requestLink("a@example.com");
     vi.restoreAllMocks();
     vi.spyOn(Date, "now").mockReturnValue(Date.now() + 16 * 60 * 1000);
-    const response = await exports.default.fetch(link!, { redirect: "manual" });
+    const response = await openSignInLink(link!);
 
     expect(response.status).toBe(400);
   });
@@ -142,7 +167,7 @@ describe("login", () => {
     const sent = JSON.parse(String(spy.mock.calls[0]![1]?.body));
     const link = sent.text.match(/https:\/\/\S+/)?.[0] as string;
     vi.restoreAllMocks();
-    const response = await exports.default.fetch(link, { redirect: "manual" });
+    const response = await openSignInLink(link);
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe("/host/events/42/upgrade");
   });
@@ -150,7 +175,8 @@ describe("login", () => {
   it("sends a visitor who pressed Create to the new event form after signing in", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/login?next=%2Fhost%2Fnew`)).text();
     expect(page).toContain('<input type="hidden" name="next" value="/host/new">');
-    expect(page).toContain("We’ll email you a link to manage your events.");
+    expect(page).toContain("<h1>Create your event</h1>");
+    expect(page).toContain("Type your email and we’ll send you a link to carry on. There’s no password to make up.");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     await exports.default.fetch(`${ORIGIN}/login`, {
       method: "POST",
@@ -159,8 +185,21 @@ describe("login", () => {
     });
     const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)?.[0] as string;
     vi.restoreAllMocks();
-    const response = await exports.default.fetch(link, { redirect: "manual" });
+    const response = await openSignInLink(link);
     expect(response.headers.get("location")).toBe("/host/new");
+  });
+
+  it("sends a host who is already signed in straight to the page they asked for", async () => {
+    const cookie = await signIn("already@example.com");
+    const visit = async (path: string) => {
+      const response = await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie }, redirect: "manual" });
+      return [response.status, response.headers.get("location")];
+    };
+    expect(await visit("/login")).toEqual([302, `${ORIGIN}/host`]);
+    expect(await visit("/login?next=/host/new")).toEqual([302, `${ORIGIN}/host/new`]);
+    expect(await visit("/login?next=https://evil.example/")).toEqual([302, `${ORIGIN}/host`]);
+    const signedOut = await exports.default.fetch(`${ORIGIN}/login`, { headers: { cookie: "session=gone" } });
+    expect(await signedOut.text()).toContain("<h1>Sign in</h1>");
   });
 
   it("opens the sign-in pop-up from Create links with the new event form as the return page", async () => {
@@ -187,7 +226,7 @@ describe("login", () => {
       const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)?.[0] as string;
       vi.restoreAllMocks();
       expect(link, next).not.toContain("next=");
-      const response = await exports.default.fetch(`${link}&next=${encodeURIComponent(next)}`, { redirect: "manual" });
+      const response = await openSignInLink(`${link}&next=${encodeURIComponent(next)}`);
       expect(response.headers.get("location"), next).toBe("/host");
     }
   });

@@ -21,12 +21,12 @@ test("each page of the host's event shows only its own part, and a save stays on
   const nav = page.getByRole("navigation", { name: "Event pages" });
   const headings = {
     Share: page.getByRole("heading", { name: "Share with guests" }),
-    "Guest page": page.getByRole("heading", { name: "Guest page", exact: true }),
+    "Look": page.getByRole("heading", { name: "Look", exact: true }),
     Settings: page.getByRole("heading", { name: "Settings", exact: true }),
     Stats: page.getByRole("heading", { name: "Stats", exact: true }),
   };
-  const paths = { Share: "", "Guest page": "/guest-page", Settings: "/settings", Stats: "/stats" };
-  for (const name of ["Guest page", "Settings", "Stats", "Share"] as const) {
+  const paths = { Share: "", "Look": "/guest-page", Settings: "/settings", Stats: "/stats" };
+  for (const name of ["Look", "Settings", "Stats", "Share"] as const) {
     await nav.getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(`${eventUrl}${paths[name]}`);
     await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
