@@ -4,7 +4,7 @@ import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../../core/host-session";
 import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
-import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, copyCodePage, linkExpiredPage, signInMessage, signInPage } from "./views";
+import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInMessage, signInPage } from "./views";
 
 const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
@@ -15,7 +15,6 @@ routes.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 routes.get("/login/verify", (c) => confirmLogin(c.req.raw, c.env));
 routes.post("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 routes.post("/login/code", (c) => verifyCode(c.req.raw, c.env));
-routes.get("/login/copy", () => copyCodePage());
 routes.post("/logout", (c) => logout(c.req.raw, c.env));
 
 // Only a host page path is allowed back, so the sign-in link can't send anyone to another site.
@@ -70,12 +69,12 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
   const link = `${origin}/login/verify?token=${token}${nextParam}`;
   const sent = await sendEmail(env, "sign-in", {
     to: email,
-    subject: "Your sign-in link",
+    subject: "Your sign-in code",
     ...emailBody({
-      preheader: "Your sign-in link, valid for 15 minutes",
+      preheader: "Your sign-in code, valid for 15 minutes",
       paragraphs: ["Type this code where you asked to sign in, or use the button. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
       button: { label: "Sign in", url: link },
-      code: { intro: "Your sign-in code:", digits: code, copyUrl: `${origin}/login/copy#${code}` },
+      code: { intro: "Your sign-in code:", digits: code },
     }),
   });
   if (!sent) {

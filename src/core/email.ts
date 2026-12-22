@@ -29,8 +29,8 @@ export type EmailContent = {
   // A quieter link under the button, such as "Download every photo".
   secondary?: { intro: string; label: string; url: string } | null;
   unsubscribeUrl?: string;
-  // A short code shown first, for typing into the page that asked. Mail apps run no scripts, so Copy opens a page that copies it.
-  code?: { intro: string; digits: string; copyUrl: string };
+  // A short code shown first, for typing into the page that asked.
+  code?: { intro: string; digits: string };
 };
 
 type Look = { page: string; card: string; ink: string; muted: string; buttonFill: string; buttonText: string; buttonRadius: string; sender: string };
@@ -87,11 +87,9 @@ function emailWordmark(): string {
   return `<span style="font-size:17px;letter-spacing:-0.02em;">${APP_NAME.split(".").map(escapeHtml).join(dot)}</span>`;
 }
 
-function codeRow({ intro, digits, copyUrl }: NonNullable<EmailContent["code"]>, look: Look): string {
-  const icon = `<img src="${escapeHtml(new URL("/copy.png", copyUrl).href)}" width="20" height="20" alt="" style="display:inline-block;width:20px;height:20px;vertical-align:middle;border:0;">`;
-  const copy = `<a href="${escapeHtml(copyUrl)}" style="display:inline-block;padding:12px 0 12px 12px;font-size:15px;line-height:20px;font-weight:600;color:${look.ink};text-decoration:none;white-space:nowrap;">${icon}&nbsp;Copy</a>`;
-  const digitsCell = `<td style="padding:12px 0 12px 16px;font-family:${FONT};font-size:32px;line-height:40px;font-weight:600;letter-spacing:4px;color:${look.ink};-webkit-user-select:all;user-select:all;">${escapeHtml(digits)}</td>`;
-  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:${look.page};border:1px solid ${HAIRLINE};border-radius:${CARD_RADIUS};"><tr>${digitsCell}<td align="right" style="padding:0 16px 0 0;font-family:${FONT};">${copy}</td></tr></table>`;
+function codeRow({ intro, digits }: NonNullable<EmailContent["code"]>, look: Look): string {
+  const digitsCell = `<td style="padding:12px 16px;font-family:${FONT};font-size:32px;line-height:40px;font-weight:600;letter-spacing:4px;color:${look.ink};-webkit-user-select:all;user-select:all;">${escapeHtml(digits)}</td>`;
+  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:${look.page};border:1px solid ${HAIRLINE};border-radius:${CARD_RADIUS};"><tr>${digitsCell}</tr></table>`;
   return `<tr><td style="padding:0 24px 24px 24px;font-family:${FONT};font-size:16px;line-height:24px;color:${look.ink};"><div style="margin:0 0 8px 0;">${escapeHtml(intro)}</div>${box}</td></tr>`;
 }
 
