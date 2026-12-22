@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, expect, it, vi } from "vitest";
+import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
 
@@ -15,7 +16,7 @@ async function signedInHostWithEvent(email: string) {
   });
   const link = JSON.parse(String(spy.mock.calls[0]![1]?.body)).text.match(/https:\/\/\S+/)[0] as string;
   vi.restoreAllMocks();
-  const login = await exports.default.fetch(link, { redirect: "manual" });
+  const login = await openSignInLink(link);
   const cookie = login.headers.get("set-cookie")!.split(";")[0]!;
   const created = await exports.default.fetch(`${ORIGIN}/host`, {
     method: "POST",

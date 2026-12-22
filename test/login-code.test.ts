@@ -1,5 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
 
@@ -47,7 +48,7 @@ it("works only once, and then the link is spent too", async () => {
   const { code, link } = await requestEmail("code-once@example.com");
   expect((await submitCode("code-once@example.com", code)).status).toBe(200);
   expect((await submitCode("code-once@example.com", code)).status).toBe(400);
-  expect((await exports.default.fetch(link, { redirect: "manual" })).status).toBe(400);
+  expect((await openSignInLink(link)).status).toBe(400);
 });
 
 it("rejects a wrong code and a code for another email", async () => {
