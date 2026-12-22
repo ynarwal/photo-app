@@ -108,7 +108,9 @@ body.event #me-count { position: absolute; top: -4px; right: -6px; box-sizing: b
 body.event #me-count[hidden] { display: none; }
 body.event .action-label { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media ${FLOATING_BAR_SCREEN} {
-  body.event #top .actions { position: static; order: 6; margin-left: auto; height: auto; padding: 0; gap: var(--space-sm); justify-content: flex-end; pointer-events: auto; }
+  body.event #top:not(.compact) { padding-right: calc(var(--pad) + 352px); }
+  body.event #top .actions { position: absolute; left: auto; right: var(--pad); top: calc(6px + env(safe-area-inset-top)); bottom: 10px; height: 36px; margin: auto 0; padding: 0; gap: var(--space-sm); justify-content: flex-end; pointer-events: auto; }
+  body.event #admin-bar ~ #top .actions { top: 6px; }
   body.event #top .actions > * { flex-direction: row; gap: var(--space-sm); min-width: 0; min-height: 36px; padding: 0 14px 0 12px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); }
   body.event #top .actions > :active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
   body.event #top #download-all { margin-left: 0; }
