@@ -1,11 +1,11 @@
-import { byId, find } from "../../../client/dom/find";
+import { byId } from "../../../client/dom/find";
 import { showToast } from "../../../client/dom/toast";
-import { NOTIFY_VIEWS, notifyState, parseStatus } from "./_notify-state";
+import { notifyState, notifyView, parseStatus } from "./_notify-state";
 
-const sheet = byId("notifications-sheet", HTMLDialogElement);
 const note = byId("notifications-note");
 const button = byId("notifications-switch", HTMLButtonElement);
-const ROUTE = `/host/events/${sheet.dataset.eventId}/notifications`;
+const ROUTE = button.dataset.route ?? "";
+const IS_GUEST = button.dataset.for === "guest";
 const CAN_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 let publicKey: string | null = null;
@@ -15,9 +15,14 @@ function post(path: string, body: object): Promise<Response> {
   return fetch(ROUTE + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
+// The host's row, which opens a sheet, or the guest's setting under Your name.
+function entry(): HTMLElement | null {
+  return document.getElementById(IS_GUEST ? "notify-me" : "notifications-row");
+}
+
 function show(): void {
-  const row = document.getElementById("notifications-row");
-  if (!row || publicKey === null) return;
+  const shown = entry();
+  if (!shown || publicKey === null) return;
   const device = {
     userAgent: navigator.userAgent,
     touchPoints: navigator.maxTouchPoints,
@@ -25,9 +30,11 @@ function show(): void {
     canPush: CAN_PUSH,
     permission: CAN_PUSH ? Notification.permission : "default",
   };
-  const view = NOTIFY_VIEWS[notifyState(device, isOn)];
-  find(row, ".value").textContent = view.value;
-  row.hidden = false;
+  const state = notifyState(device, isOn);
+  const view = notifyView(state, IS_GUEST);
+  const value = shown.querySelector(".value");
+  if (value) value.textContent = view.value;
+  shown.hidden = IS_GUEST && state === "unsupported";
   note.textContent = view.note;
   button.hidden = view.button === null;
   button.textContent = view.button;
@@ -59,7 +66,7 @@ async function turnOn(applicationServerKey: string): Promise<void> {
   isOn = true;
 }
 
-// The browser keeps its subscription, because the host's other events may use it.
+// The browser keeps its subscription, because this person's other events may use it.
 async function turnOff(): Promise<void> {
   const subscription = await currentSubscription();
   if (subscription) {
@@ -84,4 +91,4 @@ button.addEventListener("click", async () => {
 
 // Saving another setting redraws the rows from the server, which doesn't know this device.
 document.addEventListener("settings-refreshed", show);
-if (document.getElementById("notifications-row")) void load();
+if (entry()) void load();
