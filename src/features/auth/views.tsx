@@ -29,6 +29,16 @@ export function signInMessage(title: string, lead: string, retryLabel: string, s
   return renderHostAuthPage(title, lead, safeHtml`<p><a href="/login">${escapeHtml(retryLabel)}</a></p>`, status);
 }
 
+export function linkExpiredPage(): Promise<Response> {
+  return signInMessage("Link expired", "This link is invalid, expired or already used.", "Try again", 400);
+}
+
+export function confirmSignInPage(token: string, next: string): Promise<Response> {
+  return renderHostAuthPage("Sign in", "Tap the button to finish signing in on this device.", safeHtml`<form method="post" action="/login/verify"><input type="hidden" name="token" value="${escapeHtml(token)}">${nextField(next)}
+<button type="submit">Sign in</button>
+</form>`);
+}
+
 export function checkEmailPage(email: string, next: string, codeError = ""): Promise<Response> {
   const invalid = codeError ? safeHtml` aria-invalid="true" aria-describedby="code-error"` : safeHtml``;
   const error = codeError ? safeHtml`<p id="code-error" class="field-error" role="alert">${escapeHtml(codeError)}</p>` : safeHtml``;

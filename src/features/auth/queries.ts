@@ -31,6 +31,13 @@ export async function saveLoginToken(env: Env, token: string, email: string, cod
     .run();
 }
 
+export async function isLoginTokenUsable(env: Env, token: string): Promise<boolean> {
+  const row = await env.DB.prepare("SELECT 1 AS usable FROM login_tokens WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
+    .bind(await hashToken(token), Date.now())
+    .first();
+  return row !== null;
+}
+
 export async function useLoginToken(env: Env, token: string): Promise<string | null> {
   const row = await env.DB.prepare(
     "UPDATE login_tokens SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at > ? RETURNING email",

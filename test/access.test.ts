@@ -31,6 +31,7 @@ const COVERED_ROUTES = [
   "GET /sitemap.xml",
   "POST /login",
   "GET /login/verify",
+  "POST /login/verify",
   "POST /login/code",
   "GET /login/copy",
   "GET /host",
