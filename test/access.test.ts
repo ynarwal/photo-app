@@ -802,7 +802,6 @@ describe("a visitor with no session", () => {
   it("is sent to sign in, or gets 404, on every host route", async () => {
     const toLogin = [
       ["GET", "/host"],
-      ["GET", "/host/new"],
       ["POST", "/host"],
       ["POST", "/host/packs"],
       ["POST", "/host/packs/logo"],
@@ -852,6 +851,9 @@ describe("a visitor with no session", () => {
       expect(res.location).toBe(`${ORIGIN}/login`);
     }
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
+    const newEvent = await call("GET", "/host/new");
+    expect(newEvent.status).toBe(302);
+    expect(newEvent.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/new")}`);
     const packs = await call("GET", "/host/packs");
     expect(packs.status).toBe(302);
     expect(packs.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);

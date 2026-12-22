@@ -31,7 +31,7 @@ test("a new event shows the checklist and adding a note ticks it", async ({ brow
   await expect(checklist.locator('[data-item="note"]')).toHaveAttribute("data-done", "1");
   await host.keyboard.press("Escape");
   await expect(host.locator("#welcome-sheet")).toBeHidden();
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await expect(host.locator('[data-sheet="welcome-sheet"] .value')).toHaveText("Added");
 
   await goToHostPage(host, "Share");

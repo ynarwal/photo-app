@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON, ZIP_ICON } from "../../icons";
+import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -12,6 +12,7 @@ import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
+import { DownloadGroup, ZipLink } from "./download";
 import { HOST_EVENT_CSS } from "./styles";
 import { hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
@@ -77,7 +78,7 @@ function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; st
   );
 }
 
-function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloadSent: boolean; parts: HostEventPageParts[] }) {
+function ShareGroup({ event, hasDownloadCard, downloadSent, parts }: { event: OwnedEvent; hasDownloadCard: boolean; downloadSent: boolean; parts: HostEventPageParts[] }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
   const short = shortLink(link);
   const pathAt = short.indexOf("/e/");
@@ -132,17 +133,7 @@ function ShareGroup({ event, downloadSent, parts }: { event: OwnedEvent; downloa
           {raw(EYE_ICON)}
           See it as a guest
         </a>
-        <form method="post" action={`/host/events/${event.id}/download-link`} class="download-link">
-          <button type="submit" class="secondary action">
-            {raw(ZIP_ICON)}
-            Email me a zip link
-          </button>
-        </form>
-        {downloadSent ? (
-          <p class="note" role="status">
-            Link sent to your email.
-          </p>
-        ) : null}
+        {hasDownloadCard ? null : <ZipLink event={event} downloadSent={downloadSent} />}
       </div>
     </div>
   );
@@ -195,7 +186,7 @@ function SlideshowSheet({ event }: { event: OwnedEvent }) {
 
 const PAGE_LINKS: { page: HostPage; label: string }[] = [
   { page: "share", label: "Share" },
-  { page: "guest-page", label: "Guest page" },
+  { page: "guest-page", label: "Look" },
   { page: "settings", label: "Settings" },
   { page: "stats", label: "Stats" },
 ];
@@ -210,8 +201,8 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
           </a>
         ))}
       </div>
-      <a class="pill" href={`/e/${shareToken}`}>
-        Open event
+      <a class="pill" href={`/e/${shareToken}`} aria-label="Open event">
+        Open
       </a>
     </nav>
   );
@@ -228,15 +219,19 @@ function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country
       </>
     );
   }
+  const isPast = event.event_date < new Date().toISOString().slice(0, 10);
+  const hasDownloadCard = isPast && hasPhotos;
   return (
     <>
       {assistants}
       {spots.map((spot) => spot.cardBeforeHeader)}
       <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
       {parts.map((part) => part.cardAfterHeader?.(event, url, country))}
-      <Checklist event={event} hasPhotos={hasPhotos} />
-      <ShareGroup event={event} downloadSent={downloadSent} parts={parts} />
+      {hasDownloadCard ? <DownloadGroup event={event} downloadSent={downloadSent} /> : null}
+      <ShareGroup event={event} hasDownloadCard={hasDownloadCard} downloadSent={downloadSent} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
+      <Checklist event={event} hasPhotos={hasPhotos} />
+      {parts.map((part) => part.cardAfterChecklist?.(event, url, country))}
     </>
   );
 }

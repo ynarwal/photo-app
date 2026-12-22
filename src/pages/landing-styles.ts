@@ -8,6 +8,7 @@ body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clam
 @media (max-width: 1199px) { body.landing { --pad: 48px; } }
 @media (max-width: 719px) { body.landing { --pad: 20px; } }
 .landing .brand { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); height: 60px; }
+.landing .brand nav { display: flex; }
 .landing .brand a:not(.wordmark) { display: inline-flex; align-items: center; min-height: 44px; margin-right: -14px; padding: 0 14px; border-radius: var(--radius-control); color: var(--muted); font: 550 15px/1 var(--font); letter-spacing: -0.011em; text-decoration: none; transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
 @media (hover: hover) { .landing .brand a:not(.wordmark):hover { background: var(--surface-2); color: var(--fg); } }
 .landing .brand a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
@@ -71,6 +72,11 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing :is(.price-pack a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .landing a.price-all { margin: 0 20px; color: var(--muted); }
 .landing main > .pricing-page { margin-top: var(--space-lg); }
+.landing .price-compare { width: 100%; border-collapse: collapse; color: var(--fg); font: 400 15px/1.4 var(--font); }
+.landing .price-compare :is(th, td) { padding: 12px 8px; border-top: 1px solid var(--hairline); text-align: center; vertical-align: top; white-space: nowrap; }
+.landing .price-compare thead th { border-top: 0; font-weight: 600; }
+.landing .price-compare :is(th, td):first-child { padding-left: 0; font-weight: 400; text-align: left; white-space: normal; overflow-wrap: normal; text-wrap: pretty; }
+.landing .price-compare .no { color: var(--muted); }
 .landing .price-column { max-width: 40rem; margin-top: 48px; }
 .landing .price-pack p + p { margin-top: var(--space-sm); }
 .landing .price-column .price-pack { margin-top: var(--space-lg); }

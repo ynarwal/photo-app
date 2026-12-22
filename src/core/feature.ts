@@ -9,6 +9,7 @@ export type HostEventPageParts = {
   css?: string;
   guestCountInHeader?: (event: OwnedEvent, counted: number, plainCount: string) => string;
   cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined) => Child;
+  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageSetting?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Child;
