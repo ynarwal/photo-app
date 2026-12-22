@@ -1,4 +1,5 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/index";
 import { questions } from "../src/pages/landing-copy";
@@ -33,6 +34,10 @@ async function addPhotos(photos: number) {
     `WITH RECURSIVE seq(n) AS (SELECT 1 WHERE ?1 > 0 UNION ALL SELECT n + 1 FROM seq WHERE n < ?1)
       INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT lower(hex(randomblob(16))), ?2, 'Zoe', 'image/jpeg', 1 FROM seq`,
   ).bind(photos, eventId).run();
+}
+
+function addClip() {
+  return env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, duration_ms) VALUES (?, ?, 'Old', 'video/mp4', 1, 12000)").bind(crypto.randomUUID(), eventId).run();
 }
 
 async function send(path: string, body: FormData | null, cookie: string, workerEnv: Env = env) {
@@ -140,6 +145,16 @@ describe("how many photos an event can hold", () => {
   });
 });
 
+it("tells the host the event is full when clips took the last of the room", async () => {
+  await addEvent("guests_25", 2489);
+  const cookie = await hostCookie();
+  const hostPage = async () => (await exports.default.fetch(new Request(`https://example.com/host/events/${eventId}`, { headers: { cookie } }))).text();
+  await addClip();
+  expect(await hostPage()).not.toContain('id="photos-full"');
+  await addPhotos(1);
+  expect(await hostPage()).toContain('id="photos-full"');
+});
+
 describe("the email about running out of room", () => {
   it("goes to the host once per plan, at 80% of the limit", async () => {
     await addEvent("free", 1_598);
@@ -157,6 +172,13 @@ describe("the email about running out of room", () => {
     expect((await upload()).status).toBe(201);
     expect(roomEmails()).toHaveLength(2);
     expect(roomEmails()[1]!.text).toContain("your plan holds 2,500");
+  });
+
+  it("counts a clip as ten photos", async () => {
+    await addEvent("guests_25", 1989);
+    await addClip();
+    expect((await upload()).status).toBe(201);
+    expect(roomEmails()).toHaveLength(1);
   });
 
   it("offers no upgrade on the biggest plan", async () => {

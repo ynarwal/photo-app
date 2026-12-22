@@ -4,6 +4,7 @@ const ROOT = `${import.meta.dirname}/../`;
 const CLIENT_FOLDERS = ["src/client/*.ts", "src/features/*/client/*.ts"];
 const OUTPUT_FILE = `${ROOT}src/core/client-scripts.generated.ts`;
 const CODE_FOLDER = `${ROOT}src/core/client-scripts`;
+const PUBLIC_FOLDER = `${ROOT}public/assets`;
 const HASH_LENGTH = 16;
 const FACE_RUNTIME_SOURCE = `${ROOT}node_modules/onnxruntime-web/dist/`;
 const PAGE_SCRIPT = /\/([^/_][^/]*)\.ts$/;
@@ -23,7 +24,7 @@ export function pageScripts(paths: string[]): Record<string, string> {
 
 export async function buildClient(): Promise<void> {
   const { createHash } = await import("node:crypto");
-  const { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
+  const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } = await import("node:fs");
   const { build } = await import("esbuild");
 
   // Test runs side by side build at the same time, so a file another run may be reading is left alone when nothing changed.
@@ -35,7 +36,9 @@ export async function buildClient(): Promise<void> {
   const paths = globSync(CLIENT_FOLDERS, { cwd: ROOT }).sort();
   const names: string[] = [];
   const hashes: Record<string, string> = {};
+  const publicFiles = new Set<string>();
   mkdirSync(CODE_FOLDER, { recursive: true });
+  mkdirSync(PUBLIC_FOLDER, { recursive: true });
   for (const [name, path] of Object.entries(pageScripts(paths))) {
     const result = await build({
       entryPoints: [`${ROOT}${path}`],
@@ -48,9 +51,17 @@ export async function buildClient(): Promise<void> {
     const code = result.outputFiles[0]!.text;
     hashes[name] = createHash("sha256").update(code).digest("hex").slice(0, HASH_LENGTH);
     writeChanged(`${CODE_FOLDER}/${name}.txt`, code);
+    const publicFile = `${name}.${hashes[name]}.js`;
+    writeChanged(`${PUBLIC_FOLDER}/${publicFile}`, code);
+    publicFiles.add(publicFile);
     names.push(name);
   }
 
+  for (const file of readdirSync(PUBLIC_FOLDER)) {
+    if (!publicFiles.has(file)) rmSync(`${PUBLIC_FOLDER}/${file}`, { force: true });
+  }
+
+  // Cloudflare serves the copies in public/ without running the Worker. The Worker keeps its own for the routes behind them.
   // The code goes in text modules, which the Worker loads without parsing them as JavaScript.
   const imports = names.map((name, i) => `import code${i} from "./client-scripts/${name}.txt";\n`).join("");
   const entries = names.map((name, i) => `  ${JSON.stringify(name)}: { hash: "${hashes[name]}", code: code${i} },\n`).join("");

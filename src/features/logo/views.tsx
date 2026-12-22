@@ -15,8 +15,10 @@ export const LOGO_CSS = `
 `;
 
 // The guest page's header: before the name on its row. Hidden once the header compacts on scroll.
+// Beside a cover it keeps a wider gap from the circle than from the name, so it reads with the name, not as a second avatar.
 export const BAND_LOGO_CSS = `
-body.event #top .band-logo { flex: none; display: block; max-width: min(160px, 40%); max-height: 28px; width: auto; height: auto; object-fit: contain; border-radius: 6px; }
+body.event #top .band-logo { flex: none; display: block; max-width: min(160px, 40%); max-height: 28px; width: auto; height: auto; object-fit: contain; border-radius: var(--radius-button); }
+body.event #top.has-cover .band-logo { margin-left: var(--space-sm); }
 body.event #top.compact .band-logo { display: none; }
 `;
 
