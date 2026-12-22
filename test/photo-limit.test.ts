@@ -182,6 +182,6 @@ describe("the email about running out of room", () => {
 it("says how many photos an event holds in the questions on the landing page", () => {
   const answer = questions("usd").find(([question]) => question === "Is there a limit on uploads?")?.[1];
   expect(answer).toBe(
-    "Each photo can be up to 25 MB. An event holds up to 2,000 photos if it’s free or 2,500 to 50,000 if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.",
+    "Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to 2,000 photos if it’s free or 2,500 to 50,000 if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.",
   );
 });

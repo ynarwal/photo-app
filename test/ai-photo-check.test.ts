@@ -247,6 +247,11 @@ describe("the setting", () => {
     expect(await setting(id)).toBe(0);
   });
 
+  it("tells the host that a video is judged by its still alone", async () => {
+    const { id } = await makeEvent({ flagPhotos: 1 });
+    expect(await (await get(`/host/events/${id}/settings`, HOST)).text()).toContain("For a video, it only sees the still picture shown in the grid.");
+  });
+
   it("is refused and not shown on a free event", async () => {
     const { id } = await makeEvent({ plan: "free", flagPhotos: 0 });
     expect((await post(`/host/events/${id}/flag-photos`, { flag_photos: "1" })).status).toBe(403);

@@ -15,7 +15,9 @@ export type SendWatch = {
   measured(bytesPerSecond: number): void;
 };
 
-export function photoDetails({ prepared, album, details }: Photo): FormData {
+export type Described = { prepared: Pick<Prepared, "width" | "height">; album: string; details: PhotoDetails };
+
+export function photoDetails({ prepared, album, details }: Described): FormData {
   const form = new FormData();
   form.append("album", album);
   form.append("width", String(prepared.width));

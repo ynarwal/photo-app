@@ -1,7 +1,7 @@
 // The upload progress line and its screen reader announcements.
 // The page elements come in through Elements so this can be tested without a browser.
 
-export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; slow?: boolean; waitingForSignal?: number };
+export type Counts = { total: number; finished: number; failed: number; blocked: number; waitingOnLimit: boolean; slow?: boolean; waitingForSignal?: number; videos?: number; preparing?: number };
 type Line = { hidden: boolean | string; textContent: string | null };
 export type Elements = {
   status: Line & { replaceChildren(button: unknown): void };
@@ -14,7 +14,19 @@ export type Elements = {
 
 const SUCCESS_STATUS_MS = 4000;
 const ANNOUNCE_STEPS = 4;
-const SLOW_MESSAGE = "Slow connection. Your photos will keep trying.";
+
+type Batch = Pick<Counts, "total" | "videos">;
+
+// What this batch is made of, for a count of its files: "1 photo", "2 videos" or "3 photos and videos".
+function filesIn({ total, videos = 0 }: Batch, count: number): string {
+  if (videos === 0) return count === 1 ? "photo" : "photos";
+  if (videos === total) return count === 1 ? "video" : "videos";
+  return count === 1 ? "photo or video" : "photos and videos";
+}
+
+function slowMessage(batch: Batch): string {
+  return `Slow connection. Your ${filesIn(batch, 2)} will keep trying.`;
+}
 
 // How far the progress line along the bottom bar's top edge reaches, from 0 to 1.
 export function sentShare({ total, finished }: Counts): number {
@@ -43,18 +55,23 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
   }
 
   return function show(counts: Counts): void {
-    const { total, finished, failed, blocked, waitingOnLimit, slow, waitingForSignal = 0 } = counts;
+    const { total, finished, failed, blocked, waitingOnLimit, slow, waitingForSignal = 0, preparing = 0 } = counts;
     clearTimeout(hideTimer);
     bar?.style.setProperty("--sent", String(sentShare(counts)));
     status.hidden = total === 0;
     const isUploading = finished + failed + blocked < total;
     (globalThis as { onbeforeunload?: unknown }).onbeforeunload = isUploading ? warnBeforeLeaving : null;
     if (waitingForSignal > 0) {
-      showTrouble(waitingForSignal + (waitingForSignal === 1 ? " photo" : " photos") + " waiting for signal");
+      showTrouble(`${waitingForSignal} ${filesIn(counts, waitingForSignal)} waiting for signal`);
       return;
     }
     if (isUploading && slow) {
-      showTrouble(SLOW_MESSAGE);
+      showTrouble(slowMessage(counts));
+      return;
+    }
+    const isOnlyPreparing = preparing > 0 && preparing === total - finished - failed - blocked;
+    if (isOnlyPreparing) {
+      showTrouble(preparing === 1 ? "Getting your video ready" : `Getting ${preparing} videos ready`);
       return;
     }
     if (isUploading) {
@@ -66,7 +83,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
       return;
     }
     if (!failed && !blocked) {
-      status.textContent = total === 1 ? "Photo uploaded" : "All " + total + " uploaded";
+      status.textContent = total === 1 ? (counts.videos ? "Video uploaded" : "Photo uploaded") : "All " + total + " uploaded";
       announce(status.textContent);
       onAllUploaded?.();
       hideTimer = setTimeout(() => {
@@ -75,7 +92,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
       return;
     }
     if (!failed) {
-      status.textContent = blocked + (blocked === 1 ? " photo can’t be uploaded. Tap it to see why." : " photos can’t be uploaded. Tap one to see why.");
+      status.textContent = `${blocked} ${filesIn(counts, blocked)} can’t be uploaded. Tap ${blocked === 1 ? "it" : "one"} to see why.`;
       announce(status.textContent);
       return;
     }

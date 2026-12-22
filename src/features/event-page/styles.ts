@@ -64,6 +64,8 @@ button.open:active img { filter: brightness(0.8); }
 .uploading .cloud svg { display: block; width: 28px; height: 28px; fill: none; stroke: var(--fg); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .uploading .cloud .ring { transform: rotate(-90deg); transform-origin: 14px 14px; stroke: var(--fg); stroke-width: 2; }
 .uploading .cloud .slash { display: none; }
+.uploading[data-state="preparing"] .cloud .ring { stroke: var(--muted); }
+.uploading[data-state="preparing"] .cloud g { opacity: 0.35; }
 .uploading[data-state="failed"] .cloud svg { stroke: var(--danger-text); }
 .uploading[data-state="failed"] .cloud .slash { display: block; }
 .uploading[data-state="failed"] .cloud .ring { display: none; }

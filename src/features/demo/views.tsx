@@ -171,6 +171,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     sections: [],
     sheetsAfterYourName: [],
     sendsDirect: false,
+    takesClips: false,
     total: photoRowsList.length,
     ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
