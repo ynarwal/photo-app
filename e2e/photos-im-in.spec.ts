@@ -224,6 +224,8 @@ test("the host sees the Photos I'm in tab on their event page too", async ({ pag
 test("the selfie sheet's close button closes it, and the tab can open it again", async ({ page }) => {
   const event = makeEvent("Close button", true);
   await page.goto(event.path);
+  await joinAs(page, "Ada");
+  await page.reload();
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   const sheet = page.locator("#selfie-sheet");
   await expect(sheet).toBeVisible();
