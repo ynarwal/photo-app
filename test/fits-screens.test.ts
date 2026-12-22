@@ -64,7 +64,7 @@ describe("screens with a notch", () => {
   it("keeps pages and fixed buttons clear of a notch at the side", async () => {
     expect(SHARED_CSS).toContain("html { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }");
     expect(SHARED_CSS).toContain("margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(88px + env(safe-area-inset-bottom));");
-    expect(SHARED_CSS).toContain("@media (max-width: 599px) { dialog.sheet { max-height: calc(100vh - 40px - env(safe-area-inset-top)); max-height: calc(100dvh - 40px - env(safe-area-inset-top)); } }");
+    expect(SHARED_CSS).toContain("@media (max-width: 599px) { dialog.sheet { max-height: calc(100vh - 40px - env(safe-area-inset-top)); max-height: calc(var(--visible-height, 100dvh) - 40px - env(safe-area-inset-top)); } }");
     expect(BAR_CSS).toContain("right: calc(env(safe-area-inset-right) + max(var(--space-lg),");
     expect(BAR_CSS).toMatch(/#selectbar \{[^}]*calc\(env\(safe-area-inset-left\) \+ max/);
     expect(await (await open("/host", true)).text()).toContain("position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));");
