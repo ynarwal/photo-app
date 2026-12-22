@@ -51,8 +51,12 @@ export async function claimPackRefund(env: Env, email: string, sessionId: string
   return { sessionId, email, credits, paymentIntent: typeof paymentIntent === "string" ? paymentIntent : null };
 }
 
-// Puts back the credits of a claim whose refund Stripe didn't make.
+// Puts back the credits of a claim whose refund Stripe didn't make. When only Stripe's answer was lost, its webhook may have
+// marked the payment refunded already, and then the credits stay out.
 export async function releasePackRefund(env: Env, { sessionId, email, credits }: PackRefundClaim): Promise<void> {
-  const statement = env.DB.prepare("INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES (?, ?, ?, ?, ?)");
+  const statement = env.DB.prepare(
+    `INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at)
+      SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM credit_payments WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL)`,
+  );
   await env.DB.batch(credits.map((credit) => statement.bind(sessionId, credit.number, email, credit.plan, credit.createdAt)));
 }

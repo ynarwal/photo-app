@@ -66,9 +66,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
-- `src/features/auth/views.tsx`: the sign-in page, its message pages and the page that copies the emailed code.
-- `src/features/auth/client/copy-code.ts`: shows and copies the sign-in code in the link the email's copy icon opens.
-- `src/features/auth/client/_code-in-link.ts`: reads the 6-digit code from that link's fragment.
+- `src/features/auth/views.tsx`: the sign-in page and its message pages.
 - `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its strip on the guest event page.
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
 - `src/features/challenges/queries.ts`: the challenge prompts in D1, the host's list of them for the host event page's batch, and the guest's progress through them for the event page's batch.

@@ -7,7 +7,7 @@ describe("email text body", () => {
       preheader: "A short preview",
       paragraphs: ["Hello there."],
       button: { label: "Open", url: "https://example.com/main" },
-      code: { intro: "Your code:", digits: "123456", copyUrl: "https://example.com/login/copy#123456" },
+      code: { intro: "Your code:", digits: "123456" },
       secondary: { intro: "Or download:", label: "Zip", url: "https://example.com/zip" },
       unsubscribeUrl: "https://example.com/unsub",
     });
