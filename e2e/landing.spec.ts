@@ -33,6 +33,7 @@ test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ pa
   await expect(page.getByText("try again when the signal comes back")).toBeVisible();
   await page.getByText("Is there a limit on uploads?").click();
   await expect(page.getByText("500 photos an hour")).toBeVisible();
+  await expect(page.getByText("An event holds up to 2,000 photos if it’s free")).toBeVisible();
   await page.getByText("Can a guest take a photo back?").click();
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
 });

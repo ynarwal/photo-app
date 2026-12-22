@@ -1,8 +1,10 @@
 import { emailBody, emailCompany, sendEmail, type EmailContent } from "../../core/email";
 import { withSiteTheme } from "../../core/queries";
-import { SHARE_ORIGIN } from "../../core/html";
+import type { Plan } from "../../core/event";
+import { formatCount, SHARE_ORIGIN } from "../../core/html";
 import { claimLimitEmails, countAndRankGuest, releaseLimitEmail, type LimitEmailClaim, type LimitEvent, type TierLimitEvent } from "./queries";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT } from "./tiers";
+import { claimPhotoLimitEmail, releasePhotoLimitEmail } from "./photo-limit/queries";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, nearPhotoLimit, PHOTO_LIMITS, upgradeOffers } from "./tiers";
 
 // Counts a guest adding a photo, and says whether their photos are held for the host because the plan's limit was
 // already reached when they were first counted. The first guests up to the limit are never held.
@@ -91,8 +93,52 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
     ...pastTier.map((event) => ({ email: pastTierEmail(event), claim: { kind: "tier" as const, eventId, plan: event.plan } })),
   ];
   for (const { email, claim } of emails) {
-    const message = { to: email.to, subject: email.subject, ...emailBody(email.content) };
-    const isSent = await sendEmail(env, "guest-limit", message).catch(() => false);
+    const isSent = await sendLimitEmail(env, email);
     if (!isSent) await releaseLimitEmail(env, claim);
   }
+}
+
+function sendLimitEmail(env: Env, { to, subject, content }: HostEmail): Promise<boolean> {
+  return sendEmail(env, "guest-limit", { to, subject, ...emailBody(content) }).catch(() => false);
+}
+
+// What to tell someone adding a photo to an event that has no room for it, or null when it has.
+export function fullEventMessage(plan: Plan, photoCount: number): string | null {
+  const limit = PHOTO_LIMITS[plan];
+  if (limit === null || photoCount < limit) return null;
+  const waysToMakeRoom = upgradeOffers(plan).length > 0 ? "upgrade it or delete photos" : "delete photos";
+  return `This event is full, with ${formatCount(limit)} photos. The host can ${waysToMakeRoom} to make room.`;
+}
+
+export function isNearPhotoLimit(plan: Plan, photoCount: number): boolean {
+  const limit = PHOTO_LIMITS[plan];
+  return limit !== null && photoCount >= nearPhotoLimit(limit);
+}
+
+// Emails the host once per plan when the event has used most of its room for photos. Call after storing a photo.
+export async function emailHostNearPhotoLimit(env: Env, eventId: number, plan: Plan): Promise<void> {
+  const limit = PHOTO_LIMITS[plan];
+  if (limit === null) return;
+  const near = nearPhotoLimit(limit);
+  const event = await claimPhotoLimitEmail(env, eventId, plan, near);
+  if (!event) return;
+  const canUpgrade = upgradeOffers(plan).length > 0;
+  const email: HostEmail = {
+    to: event.host_email,
+    subject: `Running out of room for photos: ${event.name}`,
+    content: {
+      preheader: `Your event can hold ${formatCount(limit)} photos.`,
+      eventName: event.name,
+      wrapper: event.wrapper,
+      company: emailCompany(withSiteTheme(event)),
+      paragraphs: [
+        `"${event.name}" has reached ${formatCount(near)} photos, and your plan holds ${formatCount(limit)}.`,
+        "Once it’s full, nobody can add another photo until there’s room. The photos already there are safe.",
+        canUpgrade ? "To make room, move up to a bigger plan or delete photos you don’t need." : "You’re on the biggest plan, so to make room, delete photos you don’t need.",
+      ],
+      button: canUpgrade ? upgradeButton(event) : { label: "Open your event", url: `${SHARE_ORIGIN}/host/events/${event.id}` },
+    },
+  };
+  const isSent = await sendLimitEmail(env, email);
+  if (!isSent) await releasePhotoLimitEmail(env, eventId, plan);
 }

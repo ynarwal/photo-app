@@ -192,8 +192,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/gift-page.tsx`: the `/gift` page with its form and thank-you state, and the host home's line for each unused gift.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
-- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
-- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit.
+- `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
+- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan and the plan line on the host event page.
+- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page with its refund button.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
