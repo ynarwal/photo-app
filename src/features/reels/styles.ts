@@ -59,6 +59,7 @@ export const REELS_CSS = `
   .reels-steps { top: 30%; }
 }
 @media (hover: hover) and (max-width: 899px), (hover: hover) and (max-height: 499px) { .reels-steps { left: auto; right: 14px; top: 40%; } }
+@media (hover: hover) and (max-width: 899px) and (max-height: 599px), (hover: hover) and (max-height: 499px) { .reels-steps { left: 14px; right: auto; top: 50%; } }
 #reels-comments { overflow-wrap: anywhere; }
 #reels-comments .comment { display: grid; grid-template-columns: 32px 1fr auto; column-gap: var(--space-sm); align-items: start; padding: var(--space-sm) 0; }
 #reels-comments .avatar { grid-row: 1 / span 2; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--hairline); border-radius: 50%; background: var(--line); font: 600 13px/1 var(--font); }
