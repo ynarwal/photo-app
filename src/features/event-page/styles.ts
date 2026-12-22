@@ -2,6 +2,7 @@ import { BAR_CSS } from "./bar-styles";
 import { SCREEN_FIT_CSS } from "./screen-fit-styles";
 import { FLOATING_BAR_SCREEN } from "./short-screen";
 import { VIEWER_PHONE_CSS } from "./viewer-phone-styles";
+import { VIEWER_STAGE_CSS } from "./viewer-stage-styles";
 
 export const EVENT_PAGE_CSS = `
 button.open { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--raised); margin: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -40,15 +41,7 @@ button.open[aria-pressed="true"] img { transform: scale(0.88); }
 #grid button.open:focus-visible { outline-offset: -2px; }
 button.open:active img { filter: brightness(0.8); }
 @media (prefers-reduced-motion: no-preference) { button.open:active img { transform: scale(0.96); transition-duration: var(--dur-fast); } }
-#stage.zoomed { overflow-x: hidden; touch-action: none; }
-#stage #slide-full { position: relative; }
-#stage #full { position: relative; transform-origin: center; }
-#stage #placeholder { position: absolute; inset: 0; height: 100%; filter: blur(8px); }
-#stage #slide-full { container-type: size; }
-#stage #placeholder.sized { inset: 0; margin: auto; flex: none; height: auto; width: min(100cqw, calc(100cqh * var(--ar-num))); aspect-ratio: var(--ar); object-fit: fill; }
-#stage #slide-full:not(.loading) #placeholder { display: none; }
-#stage #full { opacity: 1; }
-#stage .loading #full { opacity: 0; }
+${VIEWER_STAGE_CSS}
 #top .actions { display: flex; align-items: center; gap: 4px; flex: none; }
 #top .actions a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 600; color: var(--fg); text-decoration: none; }
 #upload-announce, #photo-announce { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
