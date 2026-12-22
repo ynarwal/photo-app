@@ -5,7 +5,7 @@ const ORIGIN = "https://example.com";
 
 async function startWorker(openPages: { url: string; focus: () => void }[]) {
   const listeners = new Map<string, (event: object) => void>();
-  const showNotification = vi.fn(async () => {});
+  const showNotification = vi.fn(async (_title: string, _options: object) => {});
   const openWindow = vi.fn(async () => {});
   const self = {
     location: { origin: ORIGIN },
@@ -28,6 +28,17 @@ describe("the service worker", () => {
     const message = { title: "Ana’s wedding", body: "12 new photos", url: "/host/events/7", tag: "event-7" };
     await worker.fire("push", { data: { json: () => message } });
     expect(worker.showNotification).toHaveBeenCalledWith("Ana’s wedding", expect.objectContaining({ body: "12 new photos", tag: "event-7", renotify: true, data: { url: "/host/events/7" } }));
+  });
+
+  it("shows our icon unless the message names another or says there is none", async () => {
+    const worker = await startWorker([]);
+    const iconFor = async (extra: object) => {
+      await worker.fire("push", { data: { json: () => ({ title: "Party", body: "1 new photo", url: "/e/a", tag: "a", ...extra }) } });
+      return worker.showNotification.mock.lastCall;
+    };
+    expect(await iconFor({})).toMatchObject(["Party", { icon: "/icon-180.png" }]);
+    expect(await iconFor({ icon: "/site-icons/1/x" })).toMatchObject(["Party", { icon: "/site-icons/1/x" }]);
+    expect(await iconFor({ icon: null })).toMatchObject(["Party", { icon: undefined }]);
   });
 
   it("opens the event when tapped, or goes back to it when it is already open", async () => {
