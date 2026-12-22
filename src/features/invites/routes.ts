@@ -61,6 +61,7 @@ function sendInviteEmail(env: Env, event: { name: string; wrapper: string; site_
 }
 
 async function addInvite(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
+  if (!hasPaidFeatures(event.plan)) return paidPlanOnly();
   const form = await request.formData().catch(() => null);
   const guestEmail = String(form?.get("email") ?? "").trim().toLowerCase();
   const isValidEmail = guestEmail.length <= INVITE_EMAIL_MAX && EMAIL_PATTERN.test(guestEmail);

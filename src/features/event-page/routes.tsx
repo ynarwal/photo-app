@@ -4,7 +4,7 @@ import type { AppEnv, EventPageParts, EventPageSpots, EventPageViewer } from "..
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, guestId, guestIdSetCookie, reactionsOf } from "../../core/event";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -134,7 +134,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: [...parts.map((part) => part.noticeBeforeStrips?.(env, event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],
-    settingsInYourName: spots.flatMap((spot) => spot.settingInYourName ?? []),
+    settingsInYourName: [...spots.flatMap((spot) => spot.settingInYourName ?? []), ...parts.map((part) => part.settingInYourName?.(event, isHost))],
     sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
@@ -147,8 +147,9 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   const token = event.share_token;
   const name = (await actingName(request, env, event)) ?? "";
   const params = new URL(request.url).searchParams;
-  const existing = guestId(request, token);
-  const gid = existing ?? crypto.randomUUID();
+  const linkGuestId = guestId(request, token);
+  const knownGuestId = eventGuestId(request, event.id);
+  const gid = linkGuestId ?? knownGuestId ?? crypto.randomUUID();
   const isEventHost = (await eventHost(request, env, event)) !== null;
   const isPreview = isEventHost && params.get("preview") === "1";
   const isHost = isEventHost && !isPreview;
@@ -162,7 +163,8 @@ async function showEvent(request: Request, env: Env, event: OpenEvent, parts: Ev
   if (isFragment) return gridFragment(env, event, isHost, viewer, view, parseCursor(params.get("after")), parseLimit(params.get("limit")));
   // The whole page always opens on every album; its script asks for a tab's photos as a fragment.
   const page = await eventPage(env, { event, parts, isHost, isPreview, revealed, viewer, view: { ...view, tab: null } });
-  if (!existing && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  if (!linkGuestId && !isPreview) page.headers.append("set-cookie", guestIdSetCookie(token, gid));
+  if (!knownGuestId && !isPreview) page.headers.append("set-cookie", eventGuestIdSetCookie(event.id, gid));
   return page;
 }
 
