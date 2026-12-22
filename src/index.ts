@@ -41,6 +41,7 @@ import {
   requestCountry,
   withSecurityHeaders,
 } from "./core/html";
+import { httpsAddressFor } from "./core/https";
 import { siteAddressFor } from "./core/redirect-domain";
 import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
@@ -132,6 +133,12 @@ app.onError(async (error, c) => {
   return new Response(errorPage(await errorLook(c.req.raw, c.env)), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
+
+app.use(async (c, next) => {
+  const httpsAddress = httpsAddressFor(c.req.raw);
+  if (httpsAddress) return c.redirect(httpsAddress, 301);
+  return next();
+});
 
 app.use(async (c, next) => {
   const siteAddress = siteAddressFor(c.req.raw);

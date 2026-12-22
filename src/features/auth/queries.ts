@@ -42,16 +42,13 @@ export async function useLoginToken(env: Env, token: string): Promise<string | n
 
 export async function useLoginCode(env: Env, email: string, code: string): Promise<string | null> {
   const now = Date.now();
-  const row = await env.DB.prepare(
-    "UPDATE login_tokens SET used_at = ? WHERE email = ? AND code = ? AND used_at IS NULL AND expires_at > ? AND code_attempts < ? RETURNING email",
-  )
-    .bind(now, email, code, now, LOGIN_CODE_MAX_ATTEMPTS)
-    .first<TokenEmail>();
-  if (row) return row.email;
-  await env.DB.prepare("UPDATE login_tokens SET code_attempts = code_attempts + 1 WHERE email = ? AND used_at IS NULL AND expires_at > ?")
-    .bind(email, now)
-    .run();
-  return null;
+  // One batch, so guesses sent together are judged and counted one at a time.
+  const [used] = await env.DB.batch<TokenEmail>([
+    env.DB.prepare("UPDATE login_tokens SET used_at = ? WHERE email = ? AND code = ? AND used_at IS NULL AND expires_at > ? AND code_attempts < ? RETURNING email")
+      .bind(now, email, code, now, LOGIN_CODE_MAX_ATTEMPTS),
+    env.DB.prepare("UPDATE login_tokens SET code_attempts = code_attempts + 1 WHERE email = ? AND used_at IS NULL AND expires_at > ?").bind(email, now),
+  ]);
+  return used?.results[0]?.email ?? null;
 }
 
 export async function createSession(env: Env, email: string): Promise<string> {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { type Check, messageFor, outcomeOf, type PullRequest } from "../scripts/watch-pr";
 
 const check = (name: string, result: string, startedAt = "2026-01-01T00:00:00Z"): Check => ({ name, result, startedAt });
-const open = (checks: Check[], mergeable: PullRequest["mergeable"] = "MERGEABLE"): PullRequest => ({ state: "OPEN", mergeable, checks });
+const open = (checks: Check[], mergeable: PullRequest["mergeable"] = "MERGEABLE"): PullRequest => ({ state: "OPEN", isDraft: false, mergeable, checks });
 
 describe("watching a pull request", () => {
   it("stops once it is merged or closed, whatever its checks say", () => {
@@ -23,6 +23,12 @@ describe("watching a pull request", () => {
   it("names every required check that failed, including the reviewer's status", () => {
     const checks = [check("test", "SUCCESS"), check("e2e", "TIMED_OUT"), check("factory/review", "ERROR")];
     expect(outcomeOf(open(checks))).toEqual({ kind: "failed", checks: ["e2e", "factory/review"] });
+  });
+
+  it("ignores a draft's e2e check, which CI fails without running, but no other", () => {
+    const draft = { ...open([check("test", "SUCCESS"), check("e2e", "FAILURE")]), isDraft: true };
+    expect(outcomeOf(draft)).toEqual({ kind: "waiting" });
+    expect(outcomeOf({ ...draft, checks: [check("test", "FAILURE"), check("e2e", "FAILURE")] })).toEqual({ kind: "failed", checks: ["test"] });
   });
 
   it("goes by a check's latest run", () => {

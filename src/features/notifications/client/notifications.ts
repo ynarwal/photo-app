@@ -1,13 +1,14 @@
-import { byId, find } from "../../../client/dom/find";
+import { byId } from "../../../client/dom/find";
 import { showToast } from "../../../client/dom/toast";
-import { NOTIFY_VIEWS, notifyState, parseStatus } from "./_notify-state";
+import { notifyState, notifyView, parseStatus } from "./_notify-state";
 
-const sheet = byId("notifications-sheet", HTMLDialogElement);
 const note = byId("notifications-note");
 const button = byId("notifications-switch", HTMLButtonElement);
-const ROUTE = `/host/events/${sheet.dataset.eventId}/notifications`;
-const CAN_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const ROUTE = button.dataset.route ?? "";
+const IS_GUEST = button.dataset.for === "guest";
+const HAS_PUSH = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
+let canPush = HAS_PUSH;
 let publicKey: string | null = null;
 let isOn = false;
 
@@ -15,28 +16,41 @@ function post(path: string, body: object): Promise<Response> {
   return fetch(ROUTE + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }
 
+// The host's row, which opens a sheet, or the guest's setting under Your name.
+function entry(): HTMLElement | null {
+  return document.getElementById(IS_GUEST ? "notify-me" : "notifications-row");
+}
+
 function show(): void {
-  const row = document.getElementById("notifications-row");
-  if (!row || publicKey === null) return;
+  const shown = entry();
+  if (!shown || publicKey === null) return;
   const device = {
     userAgent: navigator.userAgent,
     touchPoints: navigator.maxTouchPoints,
     isStandalone: matchMedia("(display-mode: standalone)").matches,
-    canPush: CAN_PUSH,
-    permission: CAN_PUSH ? Notification.permission : "default",
+    canPush,
+    permission: HAS_PUSH ? Notification.permission : "default",
   };
-  const view = NOTIFY_VIEWS[notifyState(device, isOn)];
-  find(row, ".value").textContent = view.value;
-  row.hidden = false;
+  const state = notifyState(device, isOn);
+  const view = notifyView(state, IS_GUEST);
+  const value = shown.querySelector(".value");
+  if (value) value.textContent = view.value;
+  shown.hidden = IS_GUEST && state === "unsupported";
   note.textContent = view.note;
   button.hidden = view.button === null;
   button.textContent = view.button;
 }
 
 async function currentSubscription(): Promise<PushSubscription | null> {
-  if (!CAN_PUSH) return null;
+  if (!canPush) return null;
   const registration = await navigator.serviceWorker.getRegistration();
-  return (await registration?.pushManager.getSubscription()) ?? null;
+  try {
+    return (await registration?.pushManager.getSubscription()) ?? null;
+  } catch {
+    // Firefox has push but refuses it in some windows, such as private ones.
+    canPush = false;
+    return null;
+  }
 }
 
 async function load(): Promise<void> {
@@ -59,7 +73,7 @@ async function turnOn(applicationServerKey: string): Promise<void> {
   isOn = true;
 }
 
-// The browser keeps its subscription, because the host's other events may use it.
+// The browser keeps its subscription, because this person's other events may use it.
 async function turnOff(): Promise<void> {
   const subscription = await currentSubscription();
   if (subscription) {
@@ -84,4 +98,6 @@ button.addEventListener("click", async () => {
 
 // Saving another setting redraws the rows from the server, which doesn't know this device.
 document.addEventListener("settings-refreshed", show);
-if (document.getElementById("notifications-row")) void load();
+// A guest's page asks nothing until they open Your name.
+if (IS_GUEST) document.getElementById("me")?.addEventListener("click", () => void load());
+else if (entry()) void load();
