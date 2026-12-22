@@ -1,13 +1,15 @@
 import { Hono } from "hono";
 import { EVENT_BASE_PATH, type AppEnv, type ZipFiles } from "../../core/feature";
-import { eventGate } from "../../core/access";
+import { eventGate, paidOnly } from "../../core/access";
 import { guestId, type EventRow } from "../../core/event";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost } from "../../core/host-session";
-import { notFound } from "../../core/html";
+import { badRequest, notFound } from "../../core/html";
 import { EXTENSIONS, attachmentHeader, downloadName, slug } from "../../core/photos";
 import { zipLength, zipStream, type ZipEntry } from "../../core/zip";
 import { seesEveryone } from "../../core/reveal";
+import { playClip } from "./clips/play";
+import { finishClip, receivePart, startClip } from "./clips/upload";
 import { finishDirectUpload, startDirectUpload } from "./direct-upload";
 import { directStorage, readLink } from "./presign";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
@@ -17,13 +19,12 @@ import {
   getPhotoFile,
   headOriginal,
   listZipPhotos,
-  originalSizes,
   photoKeys,
   readOriginal,
   viewablePhoto,
 } from "./queries";
 import type { ZipViewer } from "./zip-link";
-import { findZipLink, saveZipLink } from "./zip-links/queries";
+import { findZipLink, saveZipLink, originalSizes } from "./zip-links/queries";
 
 const NOINDEX = "noindex, noimageindex";
 export const SELECTION_MAX = 50;
@@ -37,6 +38,14 @@ routes.post(`${EVENT_BASE_PATH}/photos`, eventGate(), (c) => uploadPhoto(c.req.r
 routes.post(`${EVENT_BASE_PATH}/photos/known`, eventGate(), (c) => claimKnownPhoto(c.req.raw, c.env, c.var.event, c.var.emit));
 routes.post(`${EVENT_BASE_PATH}/photos/direct`, eventGate(), (c) => startDirectUpload(c.req.raw, c.env, c.var.event, () => c.req.formData()));
 routes.post(`${EVENT_BASE_PATH}/photos/direct/:id{[0-9a-f-]{36}}`, eventGate(), (c) => finishDirectUpload(c.req.raw, c.env, c.executionCtx, c.var.event, c.req.param("id")));
+const clipsArePaid = paidOnly(() => badRequest("Videos can’t be added to this event, only photos.", 403));
+routes.post(`${EVENT_BASE_PATH}/clips`, eventGate(), clipsArePaid, (c) => startClip(c.req.raw, c.env, c.var.event, () => c.req.formData()));
+routes.put(`${EVENT_BASE_PATH}/clips/:id{[0-9a-f-]{36}}/:file{original|clip}/:part{[0-9]+}`, eventGate(), (c) => {
+  const file = c.req.param("file") === "clip" ? "clip" : "original";
+  return receivePart(c.req.raw, c.env, c.var.event, c.req.param("id"), file, Number(c.req.param("part")));
+});
+routes.post(`${EVENT_BASE_PATH}/clips/:id{[0-9a-f-]{36}}`, eventGate(), (c) => finishClip(c.req.raw, c.env, c.executionCtx, c.var.event, c.req.param("id"), () => c.req.json()));
+routes.get(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/clip`, eventGate(), (c) => playClip(c.req.raw, c.env, c.var.event, c.req.param("id")));
 routes.get(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), (c) => {
   const ids = new URL(c.req.url).searchParams.get("ids");
   return downloadAll(c.req.raw, c.env, c.var.event, ids, c.var.zipFiles);

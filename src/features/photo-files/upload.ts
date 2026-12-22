@@ -2,7 +2,7 @@ import { guestId, guestIdSetCookie } from "../../core/event";
 import type { OpenEvent } from "../../core/queries";
 import { eventHost, actingName } from "../../core/host-session";
 import { badRequest } from "../../core/html";
-import { downloadName } from "../../core/photos";
+import { downloadName, roomNeeded } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { savesLocations } from "../photo-map";
@@ -43,8 +43,9 @@ export async function parseSender(request: Request, env: Env, event: OpenEvent):
   return { isHost, name, existingGuestId: guestId(request, event.share_token) };
 }
 
-export function refuseOverLimit(checks: UploadChecks): Response | null {
-  if (checks.recent.n < UPLOAD_LIMIT) return null;
+export function refuseOverLimit(checks: UploadChecks, needed = 1): Response | null {
+  if (checks.recent.n + needed <= UPLOAD_LIMIT) return null;
+  if (needed > 1) return badRequest("You’ve added a lot in the last hour, so there’s no room for another video yet. Please wait a little and try again.", 429);
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 
@@ -104,11 +105,11 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
   if (refusal) return refusal;
 
-  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, readThumb: async () => thumb };
+  const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, durationMs: null, readThumb: async () => thumb };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
-export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates"> & { readThumb: () => Promise<Blob> };
+export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates" | "durationMs"> & { readThumb: () => Promise<Blob> };
 
 // Every photo goes through here, however its files reached R2: plan limits, the host's approval, the AI check and duplicates.
 export async function recordPhoto(
@@ -146,7 +147,7 @@ export async function recordPhoto(
       flag: aiCheck,
     }));
   if (stored === "full") return refuseLateArrival(event);
-  if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
+  if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + roomNeeded(upload.durationMs))) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));
