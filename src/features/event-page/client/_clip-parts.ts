@@ -10,6 +10,13 @@ export type PartOutcome = { kind: "stored"; etag: string } | { kind: "gone" } | 
 // The server forgets an unfinished video after an hour, and then it has to start again.
 export class ClipGone extends Error {}
 
+// Starting again sends every part again, so a video that keeps getting lost mustn't use up a guest's data.
+const MOST_TIMES_LOST = 2;
+
+export function mayStartAgain(timesLost: number): boolean {
+  return timesLost < MOST_TIMES_LOST;
+}
+
 const FILES: ClipFile[] = ["clip", "original"];
 const MOST_AT_ONCE = 3;
 const PART_RETRY_MS = [1000, 2000, 4000];

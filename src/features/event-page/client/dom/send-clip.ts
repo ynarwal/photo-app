@@ -1,11 +1,11 @@
 import type { ClipType } from "../_clip-file";
 import type { ClipWork, ShownClip } from "../_clip-lane";
-import { allParts, ClipGone, isStored, parseStarted, partOutcome, partsAtOnce, sendParts, type ClipSizes, type Part, type StartedClip } from "../_clip-parts";
+import { allParts, ClipGone, isStored, mayStartAgain, parseStarted, partOutcome, partsAtOnce, sendParts, type ClipSizes, type Part, type StartedClip } from "../_clip-parts";
 import { parseSaved, sentPercent } from "../_direct-upload";
 import { responseOutcome } from "../_send-photo";
 import type { SpeedMeter } from "../_upload-speed";
 import { photoDetails, type Saved } from "./photo-details";
-import { errorFor, watchedRequest } from "./watched-request";
+import { errorFor, permanent, watchedRequest } from "./watched-request";
 
 export type ReadyClip = { file: File; type: ClipType; album: string; checked: ShownClip; work: ClipWork };
 export type ClipWatch = {
@@ -90,6 +90,8 @@ export async function sendClip(token: string, clip: ReadyClip, { activity, progr
     const cause = lastWord ?? error;
     if (!(cause instanceof ClipGone)) throw cause;
     work.upload = null;
+    work.timesLost++;
+    if (!mayStartAgain(work.timesLost)) throw permanent("The video couldn’t be finished. Try again on a faster connection.");
     throw new Error("The server lost part of the video.");
   }
 }

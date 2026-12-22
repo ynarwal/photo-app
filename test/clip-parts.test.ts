@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { PART_BYTES } from "../src/features/photo-files/clips/upload";
-import { allParts, isStored, parseStarted, partOutcome, partsAtOnce, sendParts, type Part } from "../src/features/event-page/client/_clip-parts";
+import { allParts, isStored, mayStartAgain, parseStarted, partOutcome, partsAtOnce, sendParts, type Part } from "../src/features/event-page/client/_clip-parts";
 
 const MB = 1024 * 1024;
 const SIZES = { original: 20 * MB, clip: 3 * MB };
@@ -44,6 +44,10 @@ it("tells apart a part that is stored, worth trying again, refused, or for a vid
   expect(partOutcome(404, "").kind).toBe("gone");
   expect(partOutcome(400, "Wrong size")).toEqual({ kind: "turned-down", message: "Wrong size" });
   expect(partOutcome(403, "")).toEqual({ kind: "turned-down", message: "The server turned it down." });
+});
+
+it("starts a lost video again once, then leaves it to the guest", () => {
+  expect([1, 2, 3].map(mayStartAgain)).toEqual([true, false, false]);
 });
 
 it("sends three parts at once, or one while photos are going out", () => {

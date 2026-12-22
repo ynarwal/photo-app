@@ -6,8 +6,8 @@ import type { StartedClip } from "./_clip-parts";
 export type Still = { thumb: Blob; display: Blob };
 export type CheckedClip = { durationMs: number; width: number; height: number; still: Still | null; details: PhotoDetails };
 export type ShownClip = CheckedClip & { still: Still };
-// `copy` is null when the original is what the event plays.
-export type ClipWork = { checked: ShownClip | null; isCopyDone: boolean; copy: Blob | null; upload: StartedClip | null };
+// `copy` is null when the original is what the event plays. `timesLost` counts how often the server forgot the parts already sent.
+export type ClipWork = { checked: ShownClip | null; isCopyDone: boolean; copy: Blob | null; upload: StartedClip | null; timesLost: number };
 
 export type LaneState = { isChecking: boolean; isCopying: boolean; isSending: boolean; canPrepare: boolean; isOnline: boolean };
 type Queued = { state: string; clip: ClipWork | null };
@@ -15,7 +15,7 @@ type Queued = { state: string; clip: ClipWork | null };
 const MAX_COPIES_WAITING = 2;
 
 export function newClip(): ClipWork {
-  return { checked: null, isCopyDone: false, copy: null, upload: null };
+  return { checked: null, isCopyDone: false, copy: null, upload: null, timesLost: 0 };
 }
 
 export function isPreparing({ state, clip }: Queued): boolean {

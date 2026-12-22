@@ -52,6 +52,25 @@ test("a part of a video that is lost on the way is sent again without starting o
   expect(started).toBe(1);
 });
 
+test("a video the server keeps losing stops after two tries, and Retry sends it", async ({ page }) => {
+  let started = 0;
+  page.on("request", (request) => {
+    if (isClipStart(request)) started++;
+  });
+  const finish = (url: URL) => /\/clips\/[^/]+$/.test(url.pathname);
+  await page.route(finish, (route) => route.fulfill({ status: 404, body: "Not found" }));
+  await openAsGuest(page, HTTP_SERVER);
+  await page.locator("#pick").setInputFiles(VIDEO);
+  const failed = page.locator('#grid .uploading[data-state="failed"]');
+  await expect(failed).toHaveCount(1, { timeout: ADDED_TIMEOUT_MS });
+  expect(started).toBe(2);
+  await page.unroute(finish);
+  await failed.locator("button.local").click();
+  await expect(page.locator("#upload-sheet")).toContainText("The video couldn’t be finished.");
+  await page.locator("#unsent-retry").click();
+  await expectAllAdded(page, 1, ADDED_TIMEOUT_MS);
+});
+
 test("a video that hasn't finished sending is still there after a reload, and finishes by itself", async ({ page }) => {
   await page.route(FIRST_PART, (route) => route.abort());
   await openAsGuest(page, HTTP_SERVER);

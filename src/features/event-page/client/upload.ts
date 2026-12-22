@@ -257,7 +257,7 @@ function retryItem(item: Item): void {
 
 function retryByHand(item: Item): void {
   item.isReported = false;
-  if (item.clip) item.clip.upload = null;
+  if (item.clip) Object.assign(item.clip, { upload: null, timesLost: 0 });
   retryItem(item);
 }
 
@@ -358,5 +358,5 @@ async function restoreUnsent(): Promise<void> {
 void restoreUnsent();
 
 setInterval(() => {
-  if (slots.inFlight() > 0) showStatus();
+  if (isSending()) showStatus();
 }, 1000);
