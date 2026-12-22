@@ -243,6 +243,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it, showing it again, and the arrow keys.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
+- `src/features/event-page/client/dom/viewer-more.ts`: the host's More sheet on phones, whose choices press the viewer's own buttons.
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
 - `src/features/event-page/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
 - `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.

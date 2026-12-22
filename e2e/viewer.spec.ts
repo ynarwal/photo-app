@@ -3,6 +3,7 @@ import { expect, type Page, test } from "./test";
 import { joinAs } from "./join";
 import { goToHostPage } from "./host-pages";
 import { BASE_URL, distinct, runSql } from "./worker";
+import { chooseFromMore } from "./viewer-more";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -227,7 +228,7 @@ test("host deletes a photo after confirming; guests have no delete button",async
   await host.goto(path);
   await expect(host.locator("button.open")).toHaveCount(1);
   await host.locator("button.open").click();
-  await host.locator("#delete").click();
+  await chooseFromMore(host, "Delete photo");
   await expect(host.locator("#delete-sheet")).toBeVisible();
   const sheetButtons = host.locator("#delete-sheet button");
   const inSheet = () => host.evaluate(() => !!document.activeElement?.closest("#delete-sheet"));
@@ -239,9 +240,11 @@ test("host deletes a photo after confirming; guests have no delete button",async
   expect(await inSheet()).toBe(true);
   await host.locator("#delete-cancel").click();
   await expect(host.locator("#delete-sheet")).toBeHidden();
-  await expect(host.locator("#delete")).toBeFocused();
+  await expect(host.locator("#more-btn")).toBeFocused();
+  await host.waitForFunction(() => history.state?.viewer === true);
+  await expect(host.locator("#viewer")).toBeVisible();
   await expect(host.locator("button.open")).toHaveCount(1);
-  await host.locator("#delete").click();
+  await chooseFromMore(host, "Delete photo");
   await host.locator("#delete-confirm").click();
   await expect(host.locator("#viewer")).toBeHidden();
   await expect(host.locator("button.open")).toHaveCount(0);

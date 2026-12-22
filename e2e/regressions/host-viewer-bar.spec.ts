@@ -19,7 +19,7 @@ test("the host's viewer bar fits at 360px with a long uploader name", async ({ b
   await expect(host.locator("#viewer")).toBeVisible();
   const who = (await host.locator("#who").boundingBox())!;
   expect(who.height).toBeLessThan(30);
-  for (const id of ["comments-btn", "like-full", "star-full", "delete", "download"]) {
+  for (const id of ["comments-btn", "like-full", "star-full", "download", "more-btn"]) {
     const box = (await host.locator(`#${id}`).boundingBox())!;
     expect(box.width, id).toBeGreaterThanOrEqual(44);
     expect(box.x + box.width, id).toBeLessThanOrEqual(360);

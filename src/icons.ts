@@ -40,6 +40,7 @@ export const COMMENT_ICON = icon('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A
 export const DOWNLOAD_ICON = icon('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>');
 export const EYE_ICON = icon('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
 export const PAUSE_ICON = icon('<path d="M9 5v14M15 5v14"/>');
+export const MORE_ICON = icon('<path d="M5 12h.01M12 12h.01M19 12h.01"/>', 3);
 export const PLUS_ICON = icon('<path d="M12 5v14M5 12h14"/>');
 export const FILTER_ICON = icon('<path d="M4 7h16M7 12h10M10 17h4"/>');
 export const ARROW_ICON = icon('<path d="M5 12h14M13 6l6 6-6 6"/>');
