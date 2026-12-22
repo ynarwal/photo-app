@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { servedStylesheet } from "../src";
 
 const ORIGIN = "https://example.com";
 
@@ -59,10 +60,10 @@ describe("host event page", () => {
       .first<{ id: number }>();
     const sheets = ["You can only do this once.", "Printed QR codes and shared links will stop working"];
     const pages: { path: string; texts: string[]; labels: number; pills: number }[] = [
-      { path: "", texts: ["0 guests", "Open event", "Share with guests", "Print kit"], labels: 1, pills: 1 },
-      { path: "/guest-page", texts: ["Guest page"], labels: 1, pills: 0 },
-      { path: "/settings", texts: ["Settings", "Extend by 90 days", "Danger", "Revoke link"], labels: 2, pills: 0 },
-      { path: "/stats", texts: ["Stats"], labels: 1, pills: 0 },
+      { path: "", texts: ["0 guests", "Share with guests", "Print kit"], labels: 1, pills: 1 },
+      { path: "/guest-page", texts: ["Guest page"], labels: 1, pills: 1 },
+      { path: "/settings", texts: ["Settings", "Extend by 90 days", "Danger", "Revoke link"], labels: 2, pills: 1 },
+      { path: "/stats", texts: ["Stats"], labels: 1, pills: 1 },
     ];
     for (const { path, texts, labels, pills } of pages) {
       const body = await (await page(row!.id, cookie, path)).text();
@@ -148,7 +149,7 @@ describe("host event header", () => {
   it("leads with the band, counter, days left and an Open event link, and keeps the QR in a sheet", async () => {
     const { id, shareToken, cookie } = await eventWithCover("hdr1@example.com", "tok-hdr-1", false);
     const body = await (await page(id, cookie)).text();
-    const order = ['class="counter"', "90 days left", 'class="event-header"', `href="/e/${shareToken}">Open event`, "Share with guests", "Show QR code"].map((text) => body.indexOf(text));
+    const order = ['class="counter"', "90 days left", `href="/e/${shareToken}">Open event`, 'class="event-header"', "Share with guests", "Show QR code"].map((text) => body.indexOf(text));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(body).toContain('aria-label="0 photos">000<');
@@ -175,12 +176,24 @@ describe("host event header", () => {
     expect(soon).toContain('class="extend-soon" data-sheet="extend-sheet"');
   });
 
-  it("keeps the cover box inside the column and makes Open event 48px tall", async () => {
+  it("keeps the cover box inside the column and makes Open event 44px tall", async () => {
     const { id, cookie } = await eventWithCover("hdr-fit@example.com", "tok-hdr-fit", false);
     const body = await (await page(id, cookie)).text();
     expect(body).toMatch(/\.event-header \{ margin: 0 0 24px;/);
     expect(body).not.toMatch(/\.event-header \{[^}]*-16px/);
-    expect(body).toMatch(/\.event-row a\.pill \{[^}]*min-height: 48px/);
+    expect(body).toMatch(/#section-nav a\.pill \{[^}]*min-height: 44px/);
+  });
+
+  it("keeps Open event in the sticky row of every page, beside the page links", async () => {
+    const { id, shareToken, cookie } = await eventWithCover("hdr-sticky@example.com", "tok-hdr-sticky", false);
+    for (const path of ["", ...SUBPAGES]) {
+      const html = await (await page(id, cookie, path)).text();
+      const nav = html.match(/<nav id="section-nav"[^>]*>(.*?)<\/nav>/s)![1]!;
+      expect(nav, path).toContain(`</div><a class="pill" href="/e/${shareToken}">Open event</a>`);
+    }
+    const body = await (await page(id, cookie)).text();
+    expect(body).toMatch(/#section-nav \{ position: sticky; top: 0;[^}]*display: flex;/);
+    expect(body).not.toContain("linkrow button.copy {");
   });
 
   it("draws the share and stats cards as Studio panels with the link in mono", async () => {
@@ -190,7 +203,7 @@ describe("host event header", () => {
     expect(body).toContain(".sharecard .linkrow { display: contents; }");
     expect(body).toMatch(/\.sharecard \.linkrow \.link \{[^}]*font: 500 13px\/1\.5 var\(--mono\); overflow-wrap: anywhere;/);
     expect(body).toContain("  .sharecard .linkrow .link { font-size: 19px; line-height: 1.4; }\n}");
-    expect(body).toContain("body.host .sharecard .linkrow button.copy { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); box-shadow: none; }");
+    expect(servedStylesheet().css).toContain("button.secondary, button.copy, button.share { background: var(--raised); color: var(--fg); border-color: var(--hairline); box-shadow: var(--shadow-key); }");
     expect(body).toContain(".sharecard .action { min-height: 56px; padding: 0; box-shadow: none; color: var(--fg); font: 600 14px/1.3 var(--font); }");
     expect(body).toContain(".paid-only .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border: 0; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); letter-spacing: normal; text-transform: none; }");
     expect(body).toContain(".qr .tile { background: #fff; border-radius: var(--radius-control); padding: 6px;");
@@ -206,15 +219,16 @@ describe("host event header", () => {
     expect(body).toContain(".linkrow .link .link-host { color: var(--faint); }");
   });
 
-  it("rounds the cover, frosts Change cover and makes Open event a secondary button", async () => {
+  it("rounds the cover, frosts Change cover and makes Open event the primary button", async () => {
     const { id, cookie } = await eventWithCover("hdr-studio@example.com", "tok-hdr-studio", false);
     const body = await (await page(id, cookie)).text();
     expect(body).toContain(".cover-hero img { display: block; width: 100%; height: 100%; border-radius: var(--radius-control); object-fit: cover; }");
     expect(body).toMatch(/\.cover-hero \.change-cover \{[^}]*background: var\(--toast-material\); -webkit-backdrop-filter: blur\(20px\); backdrop-filter: blur\(20px\);[^}]*color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
-    expect(body).toMatch(/\.cover-hero \.cover-empty \{[^}]*border: 1px dashed var\(--dim\); border-radius: var\(--radius-control\); background: var\(--surface-2\); color: var\(--muted\); font: 600 14px\/1\.2 var\(--font\);/);
+    expect(body).toContain(".cover-hero .cover-empty { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; padding: 0; border: 0; background: transparent; color: var(--fg); font: 400 13px/1.5 var(--font); text-decoration: underline;");
+    expect(body).toContain(".cover-hero:has(img) { aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; }");
     expect(body).toMatch(/\.event-row \.guest-count \{[^}]*color: var\(--muted\); font: 400 13px\/1\.5 var\(--font\); font-variant-numeric: tabular-nums; \}/);
-    expect(body).toMatch(/\.event-row a\.pill \{[^}]*border: 1px solid var\(--hairline\); border-radius: var\(--radius-button\); background: var\(--raised\); box-shadow: var\(--shadow-key\);/);
-    expect(body).toContain("body.host .event-row a.pill { color: var(--fg); }");
+    expect(body).toMatch(/#section-nav a\.pill \{[^}]*border-radius: var\(--radius-button\); background: var\(--accent\);/);
+    expect(servedStylesheet().css).toContain("body.host a.pill { color: var(--accent-fg); }");
     expect(body).toMatch(/\.event-row \.extend-soon \{[^}]*min-height: 44px;[^}]*border-radius: var\(--radius-button\); background: var\(--raised\); box-shadow: var\(--shadow-key\); color: var\(--fg\); font: 600 14px\/1 var\(--font\); \}/);
   });
 
@@ -223,7 +237,7 @@ describe("host event header", () => {
     await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES ('hdr2-photo', ?, 'Ann', 'image/jpeg', ?)").bind(id, Date.now()).run();
     const body = await (await page(id, cookie)).text();
     expect(body).toContain("Add a cover photo");
-    expect(body).toContain('<div class="cover-hero">');
+    expect(body).toContain('<div class="cover-hero"><button type="button" class="cover-empty" id="cover-change-hero">');
     expect(body).not.toContain("Change cover");
   });
 
