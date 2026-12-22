@@ -1,7 +1,7 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
-import { actionFrom, pageAt, pageForOldHash } from "./_host-page";
+import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
 import { showToast } from "../../../client/dom/toast";
 
@@ -207,8 +207,7 @@ function refreshAfterSave(page: Document) {
 
 settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
-  const leavesPage = form.classList.contains("extend") || form.classList.contains("revoke") || form.classList.contains("details");
-  if (leavesPage) return;
+  if (leavesPage(form.classList)) return;
   e.preventDefault();
   void saveInPlace(form, e.submitter as HTMLButtonElement | null, refreshAfterSave);
 });

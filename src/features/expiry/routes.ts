@@ -8,7 +8,7 @@ import { EMAIL_PATTERN } from "../../core/email";
 import { badRequest, notFound, safeHtml } from "../../core/html";
 import { renderAuthPage } from "../../core/layout";
 import { companyFor } from "../../core/site";
-import { addSubscriber, countSubscribers, extendLifetime, removeSubscriber } from "./queries";
+import { addSubscriber, countSubscribers, deleteEvent, extendLifetime, removeSubscriber } from "./queries";
 import { backToHostPage } from "../../core/host-pages";
 
 const DIGEST_MAX_SUBSCRIBERS = 200;
@@ -16,6 +16,7 @@ const DIGEST_MAX_SUBSCRIBERS = 200;
 export const routes = new Hono<AppEnv>();
 
 routes.post(`${HOST_EVENT_BASE_PATH}/extend`, ownedEventGate(), (c) => extendEvent(c.req.raw, c.env, c.var.event));
+routes.post(`${HOST_EVENT_BASE_PATH}/delete`, ownedEventGate(), (c) => deleteOwnedEvent(c.env, c.var.event));
 routes.post(`${EVENT_BASE_PATH}/digest`, eventGate(), (c) => subscribeDigest(c.req.raw, c.env, c.var.event));
 routes.on(["GET", "POST"], "/unsubscribe/:token{[0-9a-f]{32}}", (c) => {
   // Hono also routes HEAD and percent-decoded paths here; they have always got 404.
@@ -29,6 +30,11 @@ async function extendEvent(request: Request, env: Env, event: OwnedEvent): Promi
   if (event.extended) return badRequest("This event has already been extended once.", 409);
   await extendLifetime(env, event.id);
   return backToHostPage(request, event.id);
+}
+
+async function deleteOwnedEvent(env: Env, event: OwnedEvent): Promise<Response> {
+  await deleteEvent(env, event.id);
+  return new Response(null, { status: 303, headers: { location: "/host", "set-cookie": "event_deleted=1; Path=/host; Max-Age=60; Secure; SameSite=Lax" } });
 }
 
 async function subscribeDigest(request: Request, env: Env, event: OpenEvent): Promise<Response> {

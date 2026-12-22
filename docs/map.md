@@ -151,7 +151,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
 - `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, copy and share buttons and the invite messages.
 - `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
-- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, and maps the old hash links to pages.
+- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
@@ -320,8 +320,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
 - `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
-- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
-- `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
+- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
+- `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.

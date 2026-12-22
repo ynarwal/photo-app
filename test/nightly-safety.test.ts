@@ -14,6 +14,9 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+// Long enough ago that the event may expire around NOW.
+const EXPIRING_DATE = "2026-05-01";
+
 type Settings = { id: number; expiresAt?: number; eventDate?: string };
 
 async function makeEvent({ id, expiresAt = NOW + 60 * DAY, eventDate = "2026-06-09" }: Settings): Promise<void> {
@@ -74,7 +77,7 @@ function catchEmails(status = 200): Mail[] {
 describe("deleting an expired event", () => {
   it("leaves every other event's photos and rows alone, even one whose id starts with the same digits", async () => {
     catchEmails();
-    await makeEvent({ id: 7, expiresAt: NOW - DAY });
+    await makeEvent({ id: 7, expiresAt: NOW - DAY, eventDate: EXPIRING_DATE });
     await makeEvent({ id: 70 });
     const [expired, live] = [await addPhoto(7), await addPhoto(70)];
     await addActivity(expired);
@@ -94,7 +97,7 @@ describe("deleting an expired event", () => {
 
   it("deletes every file when there are more than one listing returns, and still only that event's", async () => {
     catchEmails();
-    await makeEvent({ id: 8, expiresAt: NOW - DAY });
+    await makeEvent({ id: 8, expiresAt: NOW - DAY, eventDate: EXPIRING_DATE });
     await makeEvent({ id: 80 });
     await addFiles(8, R2_LIST_LIMIT + 1);
     await addFiles(80, 3);
@@ -118,7 +121,7 @@ describe("the expiry warning", () => {
     { daysLeft: 5, words: "expires in 5 days, on" },
   ])("says how many days are left: $daysLeft", async ({ daysLeft, words }) => {
     const mails = catchEmails();
-    await makeEvent({ id: 9, expiresAt: NOW + daysLeft * DAY });
+    await makeEvent({ id: 9, expiresAt: NOW + daysLeft * DAY, eventDate: EXPIRING_DATE });
     await runExpiry(env, NOW);
     expect(mails[0]!.text).toContain(words);
     expect(mails[0]!.text).toContain("You can extend it once by another 90 days.");
@@ -127,7 +130,7 @@ describe("the expiry warning", () => {
 
   it("writes the deletion day the way the app does, in the subject, preheader and body", async () => {
     const mails = catchEmails();
-    await makeEvent({ id: 9, expiresAt: NOW + 5 * DAY });
+    await makeEvent({ id: 9, expiresAt: NOW + 5 * DAY, eventDate: EXPIRING_DATE });
     await runExpiry(env, NOW);
     expect(mails[0]!.subject).toBe("Deleted on Mon 15 Jun: Party");
     expect(mails[0]!.text).toContain("expires in 5 days, on Mon 15 Jun.");
@@ -137,7 +140,7 @@ describe("the expiry warning", () => {
 
   it("sends the extend button to the event's host page", async () => {
     const mails = catchEmails();
-    await makeEvent({ id: 9, expiresAt: NOW + 5 * DAY });
+    await makeEvent({ id: 9, expiresAt: NOW + 5 * DAY, eventDate: EXPIRING_DATE });
     await runExpiry(env, NOW);
     expect(mails[0]!.html).toContain(`href="${SHARE_ORIGIN}/host/events/9"`);
     expect(mails[0]!.html).not.toContain(`href="${SHARE_ORIGIN}/host"`);
@@ -146,7 +149,7 @@ describe("the expiry warning", () => {
   it("makes the night's run fail when one can't be recorded, so someone hears about it", async () => {
     catchEmails();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    await makeEvent({ id: 9, expiresAt: NOW + DAY });
+    await makeEvent({ id: 9, expiresAt: NOW + DAY, eventDate: EXPIRING_DATE });
     const db = {
       batch: (statements: D1PreparedStatement[]) => env.DB.batch(statements),
       prepare: (sql: string) => {

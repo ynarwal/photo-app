@@ -5,7 +5,7 @@ import { EXPIRY_CSS, expirySheet } from "./views";
 import { raw } from "../../core/html";
 
 export { daysLeft, expirySheet, keptDaysLeft, formatExpiry } from "./views";
-export { downloadLink, nightlyFinishedAt, recordNightlyFinished } from "./queries";
+export { downloadLink, keepForDate, nightlyFinishedAt, recordNightlyFinished } from "./queries";
 export { runDigests, runExpiry, runHostSummaries, runRecaps };
 
 // In this order, so a deleted event's guests get no digest. Each step runs even when an earlier one threw.
