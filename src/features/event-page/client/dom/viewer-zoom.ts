@@ -81,6 +81,14 @@ export function setUpZoom({ stage, full, reducedMotion, current, photoSize, phot
     applyZoom();
   }
 
+  // Turning the phone changes the photo's size, so a zoomed photo would be left somewhere its limits don't allow.
+  let stageWidth = 0;
+  new ResizeObserver(() => {
+    if (stage.clientWidth === stageWidth) return;
+    stageWidth = stage.clientWidth;
+    if (zoom.scale !== 1) resetZoom();
+  }).observe(stage);
+
   function frame(): Frame {
     return { stage: { width: stage.clientWidth, height: stage.clientHeight }, photo: photoSize() };
   }

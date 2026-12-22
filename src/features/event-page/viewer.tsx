@@ -41,6 +41,7 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
         </button>
         <div id="stage">
           <div class="slide" id="slide-prev" hidden>
+            <img class="side-placeholder" alt="" draggable="false" />
             <img id="prev-img" alt="" fetchpriority="low" decoding="async" draggable="false" />
           </div>
           <div class="slide" id="slide-full">
@@ -48,6 +49,7 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
             <img id="full" alt="" fetchpriority="high" decoding="async" draggable="false" />
           </div>
           <div class="slide" id="slide-next" hidden>
+            <img class="side-placeholder" alt="" draggable="false" />
             <img id="next-img" alt="" fetchpriority="low" decoding="async" draggable="false" />
           </div>
         </div>

@@ -548,7 +548,9 @@ These sections say how each part of a surface looks. They are not a list of thin
 **Selecting photos.** In select mode the bottom bar is replaced by a bar of the same material holding the selected count in Label type and the actions as secondary buttons, with Download as the primary one. Each tile's check in the corner is a 22px circle: an empty white ring with a soft shadow, filled Ink with a white tick when selected.
 
 ### Photo viewer
-The viewer always uses the dark palette, whatever the device theme, on Photo ground. The photo is always shown whole and never covered. Swipe sideways for the next photo and swipe down to close; pinch or double-tap to zoom. A zoomed photo moves like one in the phone's own gallery: it keeps sliding when flicked, gives a little past its edges and zoom limits, and springs back. With reduced motion it goes straight to where it would stop.
+The viewer always uses the dark palette, whatever the device theme, on Photo ground. The photo is always shown whole and never covered. Swipe sideways for the next photo and swipe down to close; pinch or double-tap to zoom. A zoomed photo moves like one in the phone's own gallery: it keeps sliding when flicked, gives a little past its edges and zoom limits, and springs back. With reduced motion it goes straight to where it would stop. Turning the phone fits it to the screen again.
+
+A photo that is still loading shows its own thumbnail, blurred, in its place, both when open and when it comes in from the side. A swipe held partway stays under the finger until it lifts.
 
 The close button sits at the top left as a 44px round button of the toast material with an Ink icon.
 
