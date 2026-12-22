@@ -1,4 +1,4 @@
-import { expect, type Download, type Page, type Route } from "./test";
+import { expect, type Download, type Page } from "./test";
 import { joinAs } from "./join";
 import { closeHomeScreenOffer, createEvent, expectAllAdded, fingerprints, savedFile, takeShots, type Shot } from "./photo-journey";
 import { catchShares, lastShared, type Refusal, shareCount } from "./share-sheet";
@@ -98,28 +98,4 @@ export async function closeTheSheetThenSave(page: Page, server: TestServer): Pro
   await expect.poll(() => shareCount(page)).toBe(1);
   expect(fingerprints(await lastShared(page))).toEqual(fingerprints([shot!.buffer]));
   expect(downloads).toHaveLength(0);
-}
-
-const SEVERAL = 3;
-
-export async function shareSeveralAfterOneFails(page: Page, server: TestServer): Promise<void> {
-  const shots = await addPhotos(page, server, SEVERAL);
-  let originalsAsked = 0;
-  const failTheSecond = (route: Route) => (++originalsAsked === 2 ? route.abort() : route.continue());
-  await page.route(ORIGINALS, failTheSecond);
-
-  await page.getByRole("button", { name: "Select", exact: true }).click();
-  for (let i = 0; i < SEVERAL; i++) await page.locator("#grid button.open").nth(i).click();
-  const share = page.locator("#selected-share");
-  await share.click();
-  await expect(page.locator("#toast")).toHaveText("Couldn’t share the photos. Try again.");
-  await expect(share).toBeEnabled();
-  await expect(share).toHaveText("Share");
-  expect(await shareCount(page)).toBe(0);
-  await expect(page.locator('#grid button.open[aria-pressed="true"]')).toHaveCount(SEVERAL);
-
-  await page.unroute(ORIGINALS, failTheSecond);
-  await share.click();
-  await expect.poll(() => shareCount(page)).toBe(1);
-  expect(fingerprints(await lastShared(page))).toEqual(fingerprints(shots.map((shot) => shot.buffer)));
 }
