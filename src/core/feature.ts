@@ -47,6 +47,7 @@ export type EventPageParts = {
   noticeBeforeStrips?: (env: Env, event: OpenEvent, isHost: boolean) => Child;
   tabAfterMine?: (event: OpenEvent) => Child;
   section?: (event: OpenEvent, isHost: boolean) => Child;
+  settingInYourName?: (event: OpenEvent, isHost: boolean) => Child;
   sheetAfterYourName?: (event: OpenEvent) => Child;
   load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots } | null;
 };

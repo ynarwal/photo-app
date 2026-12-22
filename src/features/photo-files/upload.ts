@@ -6,8 +6,8 @@ import { downloadName } from "../../core/photos";
 import type { Emit } from "../../core/feature";
 import { checkPhoto, emailHostAboutFlag } from "../ai-check";
 import { savesLocations } from "../photo-map";
-import { countUploader, emailHostAtLimits } from "../plans";
-import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type UploadChecks } from "./queries";
+import { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, PHOTO_LIMITS } from "../plans";
+import { addUploader, findCopy, releaseHeld, storeNewPhoto, uploadChecks, type Coordinates, type NewPhoto, type PhotoCopy, type Room, type UploadChecks } from "./queries";
 
 export const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 
@@ -48,6 +48,22 @@ export function refuseOverLimit(checks: UploadChecks): Response | null {
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 
+// A photo the event already has takes no more room, so it still goes in.
+export function refuseFullEvent(checks: UploadChecks, event: OpenEvent): Response | null {
+  if (checks.copy) return null;
+  const message = fullEventMessage(event.plan, checks.recent.eventPhotos);
+  return message === null ? null : badRequest(message, 403);
+}
+
+// For a photo that passed the check above, but found the last room taken when it was saved.
+export function refuseLateArrival(event: OpenEvent): Response {
+  return badRequest(fullEventMessage(event.plan, Infinity) ?? "This event is full.", 403);
+}
+
+export function roomFor(event: OpenEvent): Room {
+  return { limit: PHOTO_LIMITS[event.plan], since: Date.now() - UPLOAD_LIMIT_WINDOW_MS };
+}
+
 export function refuseOtherEventsAlbum(checks: UploadChecks, event: OpenEvent): Response | null {
   const isOtherEventsAlbum = checks.album !== undefined && checks.album.event_id !== event.id;
   return isOtherEventsAlbum ? badRequest("Unknown album.") : null;
@@ -85,11 +101,11 @@ export async function uploadPhoto(request: Request, env: Env, ctx: Pick<Executio
   if (thumb.size === 0 || thumb.size > THUMB_MAX_BYTES) return badRequest("Thumbnail is too large.", 413);
   if (display && (display.size === 0 || display.size > DISPLAY_MAX_BYTES)) return badRequest("Screen-sized copy is too large.", 413);
 
-  const otherEventsAlbum = refuseOtherEventsAlbum(checks, event);
-  if (otherEventsAlbum) return otherEventsAlbum;
+  const refusal = refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
+  if (refusal) return refusal;
 
   const upload: Upload = { id: crypto.randomUUID(), contentType: original.type, originalBytes: original.size, contentHash, width, height, takenAt, coordinates, readThumb: async () => thumb };
-  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }));
+  return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => storeNewPhoto(env, photo, { original, thumb, display }, roomFor(event)));
 }
 
 export type Upload = Pick<NewPhoto, "id" | "contentType" | "originalBytes" | "contentHash" | "width" | "height" | "takenAt" | "coordinates"> & { readThumb: () => Promise<Blob> };
@@ -102,7 +118,7 @@ export async function recordPhoto(
   { isHost, name, existingGuestId }: Sender,
   upload: Upload,
   checks: UploadChecks,
-  store: (photo: NewPhoto) => Promise<PhotoCopy | null>,
+  store: (photo: NewPhoto) => Promise<PhotoCopy | "full" | null>,
 ): Promise<Response> {
   const token = event.share_token;
   const { readThumb, ...details } = upload;
@@ -129,6 +145,8 @@ export async function recordPhoto(
       held: visibility === "held",
       flag: aiCheck,
     }));
+  if (stored === "full") return refuseLateArrival(event);
+  if (!stored && isNearPhotoLimit(event.plan, checks.recent.eventPhotos + 1)) ctx.waitUntil(emailHostNearPhotoLimit(env, event.id, event.plan).catch(logLimitEmailFailure));
   const filedIn = stored ? await addUploader(env, stored.id, event.id, gid, albumId) : albumId;
   const flag = stored ? null : await aiCheck;
   if (flag) ctx.waitUntil(emailHostAboutFlag(env, event.id, flag).catch(logFlagEmailFailure));

@@ -16,7 +16,7 @@ const PASSWORD_REQUIRED_HEAD = "401 no body";
 const PASSWORD_PAGE = "401 password page";
 const WRONG_PASSWORD = "401 wrong password page";
 const INVITE_PAGE = "200 invite page";
-const EVENT_PAGE = "200 event page, sets guest_id_:token=<value>; Path=/e/:token; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax";
+const EVENT_PAGE = "200 event page, sets guest_id_:token=<value>; Path=/e/:token; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax, guest_event_:id=<value>; Path=/e; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax";
 const TO_EVENT = "303 no body, to /e/:token";
 const UNLOCKED = "303 no body, to /e/:token, sets event_access=<value>; Path=/e/:token; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax";
 
@@ -174,9 +174,9 @@ async function answer(res: Response, token: string): Promise<string> {
   const body = await res.text();
   const parts = [`${res.status} ${pageName(res, body, token)}`];
   const location = res.headers.get("location");
-  const cookie = res.headers.get("set-cookie");
+  const cookie = res.headers.getSetCookie().map((set) => set.replace(/=[^;]+;/, "=<value>;").replace(/^guest_event_\d+/, "guest_event_:id")).join(", ");
   if (location) parts.push(`to ${location}`);
-  if (cookie) parts.push(`sets ${cookie.replace(/=[^;]+;/, "=<value>;")}`);
+  if (cookie) parts.push(`sets ${cookie}`);
   return parts.join(", ").replaceAll(token, ":token");
 }
 

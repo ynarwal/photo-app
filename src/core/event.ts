@@ -91,6 +91,20 @@ export function guestIdSetCookie(token: string, id: string): string {
   return `${guestIdCookie(token)}=${id}; Path=/e/${token}; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
 }
 
+function eventGuestIdCookie(eventId: number): string {
+  return `guest_event_${eventId}`;
+}
+
+// The same guest id kept under the event, so a guest is still the same guest after the host makes a new link.
+export function eventGuestId(request: Request, eventId: number): string | null {
+  const raw = getCookie(request, eventGuestIdCookie(eventId));
+  return raw && GUEST_ID_PATTERN.test(raw) ? raw : null;
+}
+
+export function eventGuestIdSetCookie(eventId: number, id: string): string {
+  return `${eventGuestIdCookie(eventId)}=${id}; Path=/e; Max-Age=${GUEST_COOKIE_TTL_S}; HttpOnly; Secure; SameSite=Lax`;
+}
+
 export const PASSWORD_MIN = 4;
 export const PASSWORD_MAX = 200;
 export const ATTEMPT_WINDOW_MS = 15 * 60 * 1000;

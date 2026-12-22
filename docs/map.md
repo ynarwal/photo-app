@@ -30,6 +30,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
 - `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
+- `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
@@ -165,15 +166,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
-- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its five-minute job.
-- `src/features/notifications/routes.ts`: a host turning notifications on or off for one device, and whether they are on there.
+- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
+- `src/features/notifications/routes.ts`: a host or guest turning notifications on or off for one device, and whether they are on there.
 - `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
 - `src/features/notifications/subscription.ts`: reads a browser's push subscription, accepting only the browser makers' push services.
 - `src/features/notifications/keys.ts`: the site's signing key, a browser's key, and the base64url they are written in.
 - `src/features/notifications/push.ts`: encrypts, signs and sends one Web Push message with Web Crypto.
 - `src/features/notifications/notify.ts`: the five-minute job that sends each device one notification for its new photos.
-- `src/features/notifications/queries.ts`: saving and deleting devices, and finding the ones with new guest photos.
-- `src/features/notifications/views.tsx`: the "Notify me about new photos" row and sheet.
+- `src/features/notifications/queries.ts`: saving and deleting the devices of hosts and guests, and finding the ones with new photos to hear about.
+- `src/features/notifications/views.tsx`: the host's "Notify me about new photos" row and sheet, and the guest's setting with its styles.
 - `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
 - `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
@@ -190,8 +191,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/gift-page.tsx`: the `/gift` page with its form and thank-you state, and the host home's line for each unused gift.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
-- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
-- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit.
+- `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
+- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan and the plan line on the host event page.
+- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page with its refund button.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.

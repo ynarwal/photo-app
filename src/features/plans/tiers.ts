@@ -14,6 +14,28 @@ export const GUEST_LIMITS: Record<Plan, number | null> = {
   guests_500: 500,
 };
 
+// Photos an event can hold. Null means no limit.
+export const PHOTO_LIMITS: Record<Exclude<Plan, "before_pricing">, number> & { before_pricing: null } = {
+  before_pricing: null,
+  free: 2_000,
+  guests_25: 2_500,
+  guests_50: 5_000,
+  guests_100: 10_000,
+  guests_250: 25_000,
+  guests_500: 50_000,
+};
+const NEAR_PHOTO_LIMIT_SHARE = 0.8;
+
+export function nearPhotoLimit(limit: number): number {
+  return limit * NEAR_PHOTO_LIMIT_SHARE;
+}
+
+// The fewest and most photos a paid event can hold, by tier.
+export function paidPhotoLimits(): { fewest: number; most: number } {
+  const limits = PAID_TIERS.map((tier) => PHOTO_LIMITS[tier.plan]);
+  return { fewest: Math.min(...limits), most: Math.max(...limits) };
+}
+
 type PaidPlan = Exclude<Plan, "before_pricing" | "free">;
 export type Currency = "usd" | "gbp" | "eur" | "aud";
 // Amounts in each currency's smallest unit, such as cents or pence, as Stripe takes them.
