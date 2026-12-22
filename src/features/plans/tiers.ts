@@ -102,8 +102,9 @@ export function packOffer(currency: Currency): string {
 }
 
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
-export function priceList(currency: Currency): { guests: number; label: string }[] {
-  return [{ guests: FREE_LIMIT, label: "Free" }, ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices[currency], currency) }))];
+export function priceList(currency: Currency): { guests: number; label: string; photos: number }[] {
+  const free = { guests: FREE_LIMIT, label: "Free", photos: PHOTO_LIMITS.free };
+  return [free, ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices[currency], currency), photos: PHOTO_LIMITS[tier.plan] }))];
 }
 
 export type UnusedCredits = { tier: Tier; packs: number; gifts: number };

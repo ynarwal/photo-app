@@ -23,7 +23,19 @@ test("a kind's own page opens on that kind, and a tab moves the address to anoth
 test("the pricing page lists every price and offers a gift", async ({ page }) => {
   await page.goto(`${BASE_URL}/pricing`);
   await expect(page.getByRole("heading", { level: 1, name: "Small events are free. Bigger ones pay once." })).toBeVisible();
-  await expect(page.locator(".price-list li")).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
+  await expect(page.locator(".price-list li")).toHaveText([
+    "Up to 10 guestsFree2,000 photos",
+    "Up to 25 guests$2.492,500 photos",
+    "Up to 50 guests$7.495,000 photos",
+    "Up to 100 guests$17.4910,000 photos",
+    "Up to 250 guests$44.9925,000 photos",
+    "Up to 500 guests$69.9950,000 photos",
+  ]);
+  const free = page.locator(".price-list li").first();
+  const [title, photos, price] = await Promise.all([".title", ".photos", ".price"].map((part) => free.locator(part).boundingBox()));
+  expect(photos!.y).toBeGreaterThan(title!.y);
+  expect(Math.abs(photos!.x - title!.x)).toBeLessThan(1);
+  expect(price!.x).toBeGreaterThan(photos!.x + photos!.width);
   const gift = page.locator("main").getByRole("link", { name: "Give an event" });
   await expect(gift).toHaveAttribute("href", "/gift");
   expect((await gift.boundingBox())!.height).toBeGreaterThanOrEqual(44);

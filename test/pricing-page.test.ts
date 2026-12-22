@@ -1,6 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { packOffer } from "../src/features/plans";
+import { packOffer, PHOTO_LIMITS } from "../src/features/plans";
+import { PAID_TIERS } from "../src/features/plans/tiers";
 import { PRICING_COMPARISON, PRICING_NOTE, PRICING_OVER, PRICING_QUESTIONS, questions } from "../src/pages/landing-copy";
 import { pricingPage } from "../src/pages/pricing";
 
@@ -45,6 +46,10 @@ describe("the pricing page", () => {
       ["250", "$44.99"],
       ["500", "$69.99"],
     ]);
+    const photos = [...page.matchAll(/<span class="title">Up to (\d+) guests<\/span><span class="price">[^<]+<\/span><span class="photos">([\d,]+) photos<\/span>/g)];
+    const enforced = [PHOTO_LIMITS.free, ...PAID_TIERS.map((tier) => PHOTO_LIMITS[tier.plan])];
+    expect(photos.map((m) => Number(m[2]?.replaceAll(",", "")))).toEqual(enforced);
+    expect(photos.map((m) => m[2])).toEqual(["2,000", "2,500", "5,000", "10,000", "25,000", "50,000"]);
     for (const { feature, free, paid } of PRICING_COMPARISON) expect(cells(page, feature)).toEqual([free, paid]);
     for (const words of [PRICING_OVER, PRICING_NOTE, packOffer("usd")]) expect(page).toContain(words);
     expect(page).toContain('<a href="/login?next=/host/packs">See event packs</a>');

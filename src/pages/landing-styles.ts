@@ -72,6 +72,10 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing :is(.price-pack a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .landing a.price-all { margin: 0 20px; color: var(--muted); }
 .landing main > .pricing-page { margin-top: var(--space-lg); }
+.landing .pricing-page .price-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title price" "photos price"; align-content: center; column-gap: var(--space-md); row-gap: 2px; min-height: 64px; padding-block: 12px; }
+.landing .pricing-page .price-list .title { grid-area: title; }
+.landing .pricing-page .price-list .price { grid-area: price; align-self: center; }
+.landing .pricing-page .price-list .photos { grid-area: photos; color: var(--muted); font: 400 14px/1.3 var(--font); font-variant-numeric: tabular-nums; }
 .landing .price-compare { width: 100%; border-collapse: collapse; color: var(--fg); font: 400 15px/1.4 var(--font); }
 .landing .price-compare :is(th, td) { padding: 12px 8px; border-top: 1px solid var(--hairline); text-align: center; vertical-align: top; white-space: nowrap; }
 .landing .price-compare thead th { border-top: 0; font-weight: 600; }
