@@ -58,7 +58,7 @@ export async function expectAllAdded(page: Page, count: number, timeout = UPLOAD
   await expect(page.locator("#grid .uploading")).toHaveCount(0);
 }
 
-async function addPhotos(page: Page, path: string): Promise<Shot[]> {
+export async function addPhotos(page: Page, path: string): Promise<Shot[]> {
   const shots = await takeShots(page);
   await page.goto(path);
   await joinAs(page, "Cleo");
