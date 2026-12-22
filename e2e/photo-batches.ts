@@ -34,7 +34,7 @@ export async function loseSignalHalfway(page: Page, server: TestServer): Promise
   await halfway;
   await page.context().setOffline(true);
   await expect(page.locator("#status")).toHaveText(/waiting for signal/);
-  expect(await page.locator("#grid figure.uploading").count()).toBeGreaterThan(0);
+  expect(await page.locator("#grid .uploading").count()).toBeGreaterThan(0);
 
   await page.context().setOffline(false);
   await expectAllAdded(page, shots.length, BATCH_UPLOAD_TIMEOUT_MS);
@@ -55,7 +55,7 @@ export async function addFromSeveralGuests(browser: Browser, page: Page, server:
 
   await Promise.all(guests.map(({ guest, shots }) => guest.locator("#pick").setInputFiles(shots)));
   for (const { guest } of guests) {
-    await expect(guest.locator("#grid figure.uploading")).toHaveCount(0, { timeout: BATCH_UPLOAD_TIMEOUT_MS });
+    await expect(guest.locator("#grid .uploading")).toHaveCount(0, { timeout: BATCH_UPLOAD_TIMEOUT_MS });
   }
 
   const everyShot = guests.flatMap(({ shots }) => shots);
@@ -74,7 +74,7 @@ export async function pickMoreWhileUploading(page: Page, server: TestServer): Pr
   const firstUpload = page.waitForRequest(isUpload);
   await page.locator("#pick").setInputFiles(shots.slice(0, 4));
   await firstUpload;
-  expect(await page.locator("#grid figure.uploading").count()).toBeGreaterThan(0);
+  expect(await page.locator("#grid .uploading").count()).toBeGreaterThan(0);
   await page.locator("#pick").setInputFiles(shots.slice(4));
 
   await expectAllAdded(page, shots.length, BATCH_UPLOAD_TIMEOUT_MS);

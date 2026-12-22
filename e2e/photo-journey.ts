@@ -55,7 +55,7 @@ export async function takeShots(page: Page, count = SHOT_SIZES.length): Promise<
 
 export async function expectAllAdded(page: Page, count: number, timeout = UPLOAD_TIMEOUT_MS): Promise<void> {
   await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(count, { timeout });
-  await expect(page.locator("#grid figure.uploading")).toHaveCount(0);
+  await expect(page.locator("#grid .uploading")).toHaveCount(0);
 }
 
 async function addPhotos(page: Page, path: string): Promise<Shot[]> {
