@@ -12,7 +12,7 @@ const SERVER_FILES: Files = Object.fromEntries(
 );
 
 // Fonts, images and built browser scripts that the Worker imports as files. Only the paths are read.
-const IMPORTED_FILES = Object.keys(import.meta.glob(["../fonts/*.woff2", "../images/*.png", "../src/core/client-scripts/*.txt"])).map((path) => path.replace("../", ""));
+const IMPORTED_FILES = Object.keys(import.meta.glob(["../public/fonts/*.woff2", "../images/*.png", "../src/core/client-scripts/*.txt"])).map((path) => path.replace("../", ""));
 const BROWSER_FILES = import.meta.glob<string>(["../src/client/**/*.ts", "../src/features/*/client/**/*.ts"], { query: "?raw", import: "default", eager: true });
 const TEST_FILES = import.meta.glob<string>("./**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });
 const BROWSER_AND_TEST_FILES: Files = Object.fromEntries([
