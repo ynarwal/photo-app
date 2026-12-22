@@ -106,7 +106,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     sheet.addEventListener("touchcancel", () => endDrag(lastTouchY, true));
     sheet.addEventListener("keydown", (e) => {
       if (e.key !== "Tab") return;
-      const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+      const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("a[href], input, select, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
       const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
       if (document.activeElement !== edge) return;
       e.preventDefault();
