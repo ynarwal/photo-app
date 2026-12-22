@@ -1,9 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { joinAs } from "./join";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const EMAIL = `sheet-controls-${RUN}@example.com`;
 
 function makeEvent(): { id: number; path: string } {
@@ -17,6 +18,8 @@ function makeEvent(): { id: number; path: string } {
 test("the X on the selfie sheet closes it", async ({ page }) => {
   await page.goto(makeEvent().path);
   await joinAs(page, "Ana");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   const sheet = page.locator("#selfie-sheet");
   await expect(sheet).toBeVisible();
