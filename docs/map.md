@@ -24,7 +24,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
-- `src/core/host-pages.ts`: the host event's four pages (Share, Guest page, Settings, Stats), their addresses, and sending a save back to the page it came from.
+- `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
@@ -141,6 +141,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
+- `src/features/host-event-page/download.tsx`: the "Download all photos" card that leads the page once the day has passed, and the "Email me a zip link" row.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
@@ -159,7 +160,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, and the choice between a company the host belongs to and a personal event.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
-- `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, and the invited guests for the host event page's batch.
@@ -220,7 +220,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
 - `src/features/wrapper/routes.ts`: saving the band colour the host picks.
 - `src/features/wrapper/queries.ts`: the D1 update for the band colour.
-- `src/features/wrapper/views.tsx`: the band colour's row in the Guest page group and its picker sheet.
+- `src/features/wrapper/views.tsx`: the band colour's row in the Look group and its picker sheet.
 - `src/features/logo/index.ts`: the band logo feature for paid events: its routes, its row, sheet and styles on the host event page, and the logo the guest event page's band shows.
 - `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.

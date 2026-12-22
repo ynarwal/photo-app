@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { BACK_ICON, DOWNLOAD_ICON, FILTER_ICON, PLUS_ICON } from "../../icons";
+import { BACK_ICON, DOWNLOAD_ICON, FILTER_ICON, PERSON_ICON } from "../../icons";
 import { SORT_LABELS, type PageProps, type Sort } from "./page";
 import { trusted, photoCount, raw } from "../../core/html";
 import type { EventRow } from "../../core/event";
@@ -60,7 +60,7 @@ export function Band({ event, coverId, logos, eventDate, count, ownCount, isHost
       <span id="counter" role="img" aria-label={photoCount(count)}>
         {counterDigits(count)}
       </span>
-      <span class="count-word" aria-hidden="true">photos</span>
+      <span class="count-word" aria-hidden="true">{count === 1 ? "photo" : "photos"}</span>
       <p id="dateline">
         {eventDate}
         {left.soon ? (
@@ -79,7 +79,7 @@ export function Band({ event, coverId, logos, eventDate, count, ownCount, isHost
       </p>
       <div class="actions">
         <button type="button" id="me" aria-haspopup="dialog" aria-label={name ? meLabel(name, ownCount) : undefined}>
-          <span class="action-icon" id="me-initial" aria-hidden="true">{name ? initial(name) : raw(PLUS_ICON)}</span>
+          <span class="action-icon" id="me-initial" aria-hidden="true">{name ? initial(name) : raw(PERSON_ICON)}</span>
           <span class="action-label" id="me-name">{name || "Add name"}</span>
           <span id="me-count" hidden={!name || ownCount === 0}>{ownCount}</span>
         </button>
@@ -150,6 +150,7 @@ export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) 
             </button>
           )}
           {p.tabsAfterMine}
+          {p.tabs}
           {hasHighlights ? (
             <button type="button" class="tab" data-album="starred" aria-pressed="false">
               Highlights
@@ -160,7 +161,6 @@ export function Toolbar({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) 
               {a.name}
             </button>
           ))}
-          {p.tabs}
         </nav>
         <button type="button" id="filter-btn" aria-haspopup="dialog" aria-label="Filter and sort" hidden={!showFilter}>
           {raw(FILTER_ICON)}

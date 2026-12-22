@@ -2,6 +2,7 @@ import { renderHostAuthPage } from "../../core/layout";
 import { escapeHtml, safeHtml, type SafeHtml } from "../../core/html";
 
 export const AFTER_SIGN_IN = "/host";
+const NEW_EVENT = "/host/new";
 
 function nextField(next: string): SafeHtml {
   if (next === AFTER_SIGN_IN) return safeHtml``;
@@ -9,15 +10,15 @@ function nextField(next: string): SafeHtml {
 }
 
 export function signInPage(next: string): Promise<Response> {
-  return renderHostAuthPage("Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField(next)}
+  return renderHostAuthPage(next === NEW_EVENT ? "Create your event" : "Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField(next)}
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>`);
 }
 
 function signInLead(next: string): string {
-  const isHostHome = next === AFTER_SIGN_IN || next === "/host/new";
-  if (isHostHome) return "We’ll email you a link to manage your events.";
+  if (next === NEW_EVENT) return "Type your email and we’ll send you a link to carry on. There’s no password to make up.";
+  if (next === AFTER_SIGN_IN) return "We’ll email you a link to manage your events.";
   if (next.endsWith("/upgrade")) return "Sign in to upgrade your event. We’ll email you a link.";
   if (next.endsWith("/packs")) return "Sign in to see your event packs. We’ll email you a link.";
   return "Sign in to open your event. We’ll email you a link.";

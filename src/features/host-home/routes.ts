@@ -34,7 +34,7 @@ async function hostHome(request: Request, env: Env, assistantCards: AssistantCar
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
-  if (!email) return toLogin(request);
+  if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent("/host/new")}`, request.url).href, 302);
   return newEventPage({ sites: await findMemberSites(env, email) });
 }
 

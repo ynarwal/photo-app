@@ -42,7 +42,7 @@ describe("host event page", () => {
     expect(response.status).toBe(200);
     expect(body).toContain("Garden party");
     expect(body).toContain("Sat 1 Aug");
-    expect(body).toContain(`href="/e/${row!.share_token}">Open event`);
+    expect(body).toContain(`href="/e/${row!.share_token}" aria-label="Open event">Open`);
     expect(body).toContain(`http://localhost:8787/e/${row!.share_token}`);
     expect(body).toContain("Copy link");
     expect(body).toContain("<svg");
@@ -61,7 +61,7 @@ describe("host event page", () => {
     const sheets = ["You can only do this once.", "Printed QR codes and shared links will stop working"];
     const pages: { path: string; texts: string[]; labels: number; pills: number }[] = [
       { path: "", texts: ["0 guests", "Share with guests", "Print kit"], labels: 1, pills: 1 },
-      { path: "/guest-page", texts: ["Guest page"], labels: 1, pills: 1 },
+      { path: "/guest-page", texts: ["Look"], labels: 1, pills: 1 },
       { path: "/settings", texts: ["Settings", "Extend by 90 days", "Danger", "Revoke link"], labels: 2, pills: 1 },
       { path: "/stats", texts: ["Stats"], labels: 1, pills: 1 },
     ];
@@ -149,7 +149,7 @@ describe("host event header", () => {
   it("leads with the band, counter, days left and an Open event link, and keeps the QR in a sheet", async () => {
     const { id, shareToken, cookie } = await eventWithCover("hdr1@example.com", "tok-hdr-1", false);
     const body = await (await page(id, cookie)).text();
-    const order = ['class="counter"', "90 days left", `href="/e/${shareToken}">Open event`, 'class="event-header"', "Share with guests", "Show QR code"].map((text) => body.indexOf(text));
+    const order = ['class="counter"', "90 days left", `href="/e/${shareToken}" aria-label="Open event">Open`, 'class="event-header"', "Share with guests", "Show QR code"].map((text) => body.indexOf(text));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(body).toContain('aria-label="0 photos">000<');
@@ -189,7 +189,7 @@ describe("host event header", () => {
     for (const path of ["", ...SUBPAGES]) {
       const html = await (await page(id, cookie, path)).text();
       const nav = html.match(/<nav id="section-nav"[^>]*>(.*?)<\/nav>/s)![1]!;
-      expect(nav, path).toContain(`</div><a class="pill" href="/e/${shareToken}">Open event</a>`);
+      expect(nav, path).toContain(`</div><a class="pill" href="/e/${shareToken}" aria-label="Open event">Open</a>`);
     }
     const body = await (await page(id, cookie)).text();
     expect(body).toMatch(/#section-nav \{ position: sticky; top: 0;[^}]*display: flex;/);

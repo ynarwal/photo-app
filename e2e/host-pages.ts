@@ -1,6 +1,6 @@
 import { expect, type Page } from "./test";
 
-export type HostPageName = "Share" | "Guest page" | "Settings" | "Stats";
+export type HostPageName = "Share" | "Look" | "Settings" | "Stats";
 
 export async function goToHostPage(page: Page, name: HostPageName) {
   const nav = page.getByRole("navigation", { name: "Event pages" });

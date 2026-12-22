@@ -14,7 +14,7 @@ describe("home page", () => {
     expect(page).toContain('<button type="button" id="add"');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="table"')).toBeLessThan(page.indexOf("how-title"));
-    expect(page).toContain('<header class="band">\n<div class="brand"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a><a href="/login">Sign in</a></div>');
+    expect(page).toContain('<header class="band">\n<div class="brand"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a><nav aria-label="Site"><a href="/pricing">Pricing</a><a href="/login">Sign in</a></nav></div>');
   });
 
   it("answers questions instead of showing tiles or the guest and host bullet lists", async () => {

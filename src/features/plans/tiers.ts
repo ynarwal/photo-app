@@ -152,3 +152,10 @@ export function planLine(plan: Plan, counted: number, plainCount: string): strin
   const label = plan === "free" ? "Free" : "Paid";
   return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
 }
+
+// A full event's next guests wait for an upgrade, and a host back from Checkout looks for their payment.
+export function planComesFirst(plan: Plan, counted: number, checkout: CheckoutReturn | null): boolean {
+  const limit = GUEST_LIMITS[plan];
+  const isFull = limit !== null && counted >= limit;
+  return isFull || checkout !== null;
+}
