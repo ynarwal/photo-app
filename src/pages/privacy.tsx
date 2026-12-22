@@ -20,6 +20,7 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
           <li>For each guest: the name they type in, which is shown next to what they add.</li>
           <li>A guest’s email address, if the host invites them by email or they ask to be emailed about new photos.</li>
           <li>The photos guests upload, and the thumbnails we make from them.</li>
+          <li>The videos guests add, kept as they were taken, with the smaller copy their phone makes for playback and the still picture shown in the grid.</li>
           <li>Where each photo was taken, if the host turns that on and the guest’s phone shares it.</li>
           <li>Likes, comments, and guestbook notes (written or voice).</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
