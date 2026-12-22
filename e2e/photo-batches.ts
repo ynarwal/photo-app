@@ -1,6 +1,7 @@
 import { expect, type Browser, type Page, type Request } from "./test";
 import { joinAs } from "./join";
 import { createEvent, expectAllAdded, expectZipHolds, takeShots } from "./photo-journey";
+import { type TestServer } from "./worker";
 
 // Many photos at once, on any phone. Each e2e/phone-*-batches.spec.ts runs these steps on its own device.
 
@@ -11,8 +12,8 @@ function isUpload(request: Request): boolean {
   return request.method() === "POST" && new URL(request.url()).pathname.endsWith("/photos");
 }
 
-export async function addBigBatch(page: Page): Promise<void> {
-  const path = createEvent();
+export async function addBigBatch(page: Page, server: TestServer): Promise<void> {
+  const path = createEvent(server);
   const shots = await takeShots(page, 20);
   await page.goto(path);
   await joinAs(page, "Cleo");
@@ -21,8 +22,8 @@ export async function addBigBatch(page: Page): Promise<void> {
   await expectZipHolds(page, path, shots);
 }
 
-export async function loseSignalHalfway(page: Page): Promise<void> {
-  const path = createEvent();
+export async function loseSignalHalfway(page: Page, server: TestServer): Promise<void> {
+  const path = createEvent(server);
   const shots = await takeShots(page, 10);
   await page.goto(path);
   await joinAs(page, "Cleo");
@@ -40,8 +41,8 @@ export async function loseSignalHalfway(page: Page): Promise<void> {
   await expectZipHolds(page, path, shots);
 }
 
-export async function addFromSeveralGuests(browser: Browser, page: Page): Promise<void> {
-  const path = createEvent();
+export async function addFromSeveralGuests(browser: Browser, page: Page, server: TestServer): Promise<void> {
+  const path = createEvent(server);
   const guests = [];
   for (const name of ["Ana", "Ben", "Cleo"]) {
     const phone = await browser.newContext();
@@ -64,8 +65,8 @@ export async function addFromSeveralGuests(browser: Browser, page: Page): Promis
   await expectZipHolds(page, path, everyShot);
 }
 
-export async function pickMoreWhileUploading(page: Page): Promise<void> {
-  const path = createEvent();
+export async function pickMoreWhileUploading(page: Page, server: TestServer): Promise<void> {
+  const path = createEvent(server);
   const shots = await takeShots(page, 8);
   await page.goto(path);
   await joinAs(page, "Cleo");

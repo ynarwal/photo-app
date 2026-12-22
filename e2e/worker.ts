@@ -8,11 +8,11 @@ const FIRST_INSPECTOR_PORT = 9230;
 const D1_FILES_DIR = "v3/d1/miniflare-D1DatabaseObject";
 const BUSY_TIMEOUT_MS = 5000;
 
-// Safari's engine drops the app's Secure cookies over plain http, so the specs that run on several phones have an https server.
-export const PHONES_SERVER = 2;
+// Safari's engine drops the app's Secure cookies over plain http, so its specs have an https server. Chrome's stay on http: it won't load the service worker from a self-signed one.
+export const HTTPS_SERVER = 2;
 
 function protocolOf(parallelIndex: number): "http" | "https" {
-  return parallelIndex === PHONES_SERVER ? "https" : "http";
+  return parallelIndex === HTTPS_SERVER ? "https" : "http";
 }
 
 export function serverUrl(parallelIndex: number): string {
@@ -43,7 +43,9 @@ export const ASSISTANT_SERVER = 1;
 export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
 export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
 
-export const PHONES_URL = serverUrl(PHONES_SERVER);
+export type TestServer = { index: number; url: string };
+export const CHROME_SERVER: TestServer = { index: PARALLEL_INDEX, url: BASE_URL };
+export const SAFARI_SERVER: TestServer = { index: HTTPS_SERVER, url: serverUrl(HTTPS_SERVER) };
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;
