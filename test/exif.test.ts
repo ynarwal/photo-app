@@ -148,6 +148,14 @@ describe("reading where a photo was taken", () => {
     expect(readLocation(jpegWithGps(SYDNEY, { heicListing: true }))?.latitude).toBeCloseTo(-33.8568, 6);
   });
 
+  it.each([
+    ["little-endian", false],
+    ["big-endian", true],
+  ])("reads the date past that name too, in a %s file", (_, bigEndian) => {
+    const heic = jpegWithGps(null, { bigEndian, date: "2026:06:01 18:30:15", heicListing: true });
+    expect(readTakenAt(heic)).toBe(Date.UTC(2026, 5, 1, 18, 30, 15));
+  });
+
   it.each<[string, Gps]>([
     ["a zero denominator", { ...SYDNEY, latitude: [[33, 1], [51, 0], [0, 1]] }],
     ["seconds of 0/0", { ...SYDNEY, longitude: [[151, 1], [12, 1], [0, 0]] }],
