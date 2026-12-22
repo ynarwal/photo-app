@@ -140,7 +140,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `css`: rules for the host event page.
 - `guestCountInHeader`: the guest count in the event header, given the guests who count toward the plan and the plain "12 guests" line. The first part that sets it wins; without one the plain line shows.
 - `cardAfterChecklist`: a card under the checklist, given the same things as `cardAfterHeader`.
-- `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL and the visitor's country too.
+- `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL, the visitor's country and the number of guests counted too.
 - `shareAction`: an action shown with the share link.
 - `guestPageSetting`: a setting for what guests see.
 - `settingAfterJoin`: a row in the Settings group, after "Who can join".

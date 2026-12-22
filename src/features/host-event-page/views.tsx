@@ -226,12 +226,12 @@ function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country
       {assistants}
       {spots.map((spot) => spot.cardBeforeHeader)}
       <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
-      {parts.map((part) => part.cardAfterHeader?.(event, url, country))}
+      {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted))}
       {hasDownloadCard ? <DownloadGroup event={event} downloadSent={downloadSent} /> : null}
       <ShareGroup event={event} hasDownloadCard={hasDownloadCard} downloadSent={downloadSent} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
       <Checklist event={event} hasPhotos={hasPhotos} />
-      {parts.map((part) => part.cardAfterChecklist?.(event, url, country))}
+      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, stats.counted))}
     </>
   );
 }

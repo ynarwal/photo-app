@@ -8,8 +8,8 @@ import type { ZipEntry } from "./zip";
 export type HostEventPageParts = {
   css?: string;
   guestCountInHeader?: (event: OwnedEvent, counted: number, plainCount: string) => string;
-  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined) => Child;
-  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined) => Child;
+  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
+  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageSetting?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Child;

@@ -12,11 +12,12 @@ test("a host sees their prepaid events, what a pack costs, and uses one on an ev
   const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Pack ${RUN}', '2027-01-15', '${randomBytes(16).toString("hex")}', ${Date.now()})`);
   await host.goto("/host");
   await host.setViewportSize({ width: 1280, height: 800 });
   const prepaidBox = (await host.getByRole("link", { name: "2 prepaid events left" }).boundingBox())!;
-  const newEventBox = (await host.locator("a.start").boundingBox())!;
-  expect(prepaidBox.y + prepaidBox.height, "on a wide screen the link sits above Create an event, not beside it").toBeLessThanOrEqual(newEventBox.y);
+  const newEventBox = (await host.locator("a.new-event").boundingBox())!;
+  expect(prepaidBox.y + prepaidBox.height, "on a wide screen the link sits above New event, not beside it").toBeLessThanOrEqual(newEventBox.y);
   await host.setViewportSize({ width: 360, height: 740 });
   await host.getByRole("link", { name: "2 prepaid events left" }).click();
   await expect(host).toHaveURL(/\/host\/packs$/);
