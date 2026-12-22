@@ -45,6 +45,7 @@ export async function parseSender(request: Request, env: Env, event: OpenEvent):
 
 export function refuseOverLimit(checks: UploadChecks, needed = 1): Response | null {
   if (checks.recent.n + needed <= UPLOAD_LIMIT) return null;
+  if (needed > 1) return badRequest("You’ve added a lot in the last hour, so there’s no room for another video yet. Please wait a little and try again.", 429);
   return badRequest(`You’ve added ${UPLOAD_LIMIT} photos in the last hour. Please wait a little and try again.`, 429);
 }
 

@@ -222,7 +222,9 @@ describe("video clips", () => {
       `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 491)
         INSERT INTO photos (id, event_id, guest_name, content_type, created_at, guest_id) SELECT 'hour-' || ?1 || '-' || i, ?1, 'Ann', 'image/jpeg', ?2, ?3 FROM n`,
     ).bind(eventId, Date.now(), ANN).run();
-    expect((await call("POST", "/clips", guest("Ann", ANN), details(100, 0))).status).toBe(429);
+    const response = await call("POST", "/clips", guest("Ann", ANN), details(100, 0));
+    expect(response.status).toBe(429);
+    expect(await response.text()).toContain("no room for another video yet");
   });
 
   it("removes every file of a clip the guest deletes", async () => {
