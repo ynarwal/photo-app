@@ -12,6 +12,7 @@ import {
   dueSummaries,
   dueWarnings,
   expiredEventIds,
+  keepForDate,
   markDigestSent,
   markRecapSent,
   markSummarySent,
@@ -153,6 +154,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
 }
 
 export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
+  await keepForDate(env).run();
   let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
   await deleteStaleSignIns(env, now);
 

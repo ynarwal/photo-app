@@ -4,6 +4,11 @@ import { openSheet } from "../../../client/dom/sheets";
 import "./dom/today";
 import { showToast } from "../../../client/dom/toast";
 
+if (document.cookie.split("; ").includes("event_deleted=1")) {
+  document.cookie = "event_deleted=; Path=/host; Max-Age=0";
+  showToast("Event deleted.");
+}
+
 const newSheet = byId("new-sheet", HTMLDialogElement);
 function openNewSheet(): void {
   openSheet(newSheet);

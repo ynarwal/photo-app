@@ -1,5 +1,5 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, type EventRow } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, KEPT_FOR_DATE_SQL, type EventRow } from "../../core/event";
 import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
@@ -33,6 +33,14 @@ export async function extendLifetime(env: Env, id: number): Promise<void> {
   )
     .bind(id)
     .run();
+}
+
+// Moves the expiry out for events whose date needs it, never in. The warnings go out again before the new expiry.
+export function keepForDate(env: Env, eventId: number | null = null): D1PreparedStatement {
+  return env.DB.prepare(
+    `UPDATE events SET expires_at = ${KEPT_FOR_DATE_SQL}, warned_60_at = NULL, warned_80_at = NULL
+      WHERE (?1 IS NULL OR id = ?1) AND COALESCE(expires_at, created_at + ?2) < ${KEPT_FOR_DATE_SQL}`,
+  ).bind(eventId, EVENT_LIFETIME_MS);
 }
 
 export async function downloadLink(env: Env, event: Pick<EventRow, "id" | "site_origin">): Promise<string> {

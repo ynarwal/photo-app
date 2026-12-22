@@ -15,6 +15,12 @@ export function paidPlanOnly(): Response {
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const EVENT_LIFETIME_MS = 90 * DAY_MS;
 export const PAID_EVENT_LIFETIME_MS = 365 * DAY_MS;
+export const KEPT_AFTER_DATE_DAYS = 30;
+
+// The soonest an event may expire because of its date. A date over two years after creation sets no limit,
+// so a mistyped year can't keep an event for good.
+export const KEPT_FOR_DATE_SQL = `(CASE WHEN event_date <= date(created_at / 1000, 'unixepoch', '+2 years') THEN strftime('%s', event_date) * 1000 + ${KEPT_AFTER_DATE_DAYS * DAY_MS} ELSE 0 END)`;
+
 export const EVENT_LIVE = `COALESCE(expires_at, created_at + ${EVENT_LIFETIME_MS}) > ?`;
 
 // The colour is branding: a free event shows the default, and its saved choice comes back once it is paid.
