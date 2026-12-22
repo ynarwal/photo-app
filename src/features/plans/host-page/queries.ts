@@ -7,7 +7,7 @@ export function planPageStatement(env: Env, eventId: number, hostEmail: string, 
   const above = JSON.stringify(upgradeOffers(plan).map((offer) => offer.plan));
   return env.DB.prepare(
     `SELECT stored.photos, credits.plan, credits.packs, credits.gifts
-      FROM (SELECT COUNT(*) AS photos FROM photos WHERE event_id = ?3) AS stored
+      FROM (SELECT (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?3) AS photos) AS stored
       LEFT JOIN (SELECT plan, COUNT(*) - COUNT(gifts.id) AS packs, COUNT(gifts.id) AS gifts
         FROM pack_credits LEFT JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
         WHERE buyer_email = ?1 AND used_at IS NULL AND plan IN (SELECT value FROM json_each(?2)) GROUP BY plan) AS credits ON 1`,

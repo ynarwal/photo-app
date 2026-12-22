@@ -171,6 +171,6 @@ async function runDelete(env: Env, eventId: number, photoId: string, statements:
   const results = await env.DB.batch(statements);
   const isDeleted = (results.at(-1)?.meta.changes ?? 0) > 0;
   if (!isDeleted) return false;
-  await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`]);
+  await env.PHOTOS.delete([`events/${eventId}/${photoId}/original`, `events/${eventId}/${photoId}/thumb`, `events/${eventId}/${photoId}/display`, `events/${eventId}/${photoId}/clip`]);
   return true;
 }

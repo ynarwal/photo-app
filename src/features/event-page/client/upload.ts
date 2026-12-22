@@ -1,49 +1,31 @@
-// The guest page's upload queue: picks, resizing, retries and the IndexedDB store of unsent photos.
+// The guest page's upload queue: picks, resizing, retries and the IndexedDB stores of unsent photos and videos.
 // It talks to the inline page script through the "photo-uploaded" and "unsent-removed" events on document,
 // and reads the target album from the input, or else from document.body.dataset.uploadAlbum.
-import { byId, find } from "../../../client/dom/find";
+import { byId } from "../../../client/dom/find";
 import { createPreparer } from "./dom/preparer";
 import { cantOpenMessage, refusalMessage } from "./_refusal";
-import { createReadyPhotos, isReady, NOT_READY, type Readiness } from "./_ready-photos";
+import { createReadyPhotos, isReady, NOT_READY } from "./_ready-photos";
+import { clipRefusal } from "./_clip-file";
+import { isPreparing } from "./_clip-lane";
+import { setUpPickFiles } from "./dom/pick-files";
+import type { UploadState } from "./_tile-state";
+import { createClipJobs } from "./dom/clip-jobs";
+import { createClipLane } from "./dom/clip-lane";
 import { createUnsentStore } from "./dom/unsent-store";
 import { readPhotoDetails } from "./_exif";
-import { LOW_BATTERY_MESSAGE, readBattery, shouldWarnLowBattery } from "./_battery";
 import { createWakeLock } from "./_wake-lock";
-import { showToast } from "../../../client/dom/toast";
 import { createUploadStatus } from "./_upload-status";
 import { createUploadSlots } from "./_upload-slots";
 import { startsAgain, waitingForSignal } from "./_signal";
-import { createStorageKeeper } from "./_keep-storage";
 import { connectionDropped, findKnown, permanent, sendPhoto, uploadRoute, type Saved, type UploadError } from "./dom/send-photo";
-import { buildTile } from "./dom/upload-tile";
+import { createItem, showProgress, showState, showThumb, type Item, type Picked } from "./dom/unsent-item";
 import { createUnsentSheet } from "./dom/unsent-sheet";
-
-type State = "saving" | "waiting" | "uploading" | "retrying" | "failed";
-type Item = Readiness & {
-  file: File;
-  album: string;
-  sharesLocation: boolean;
-  id: IDBValidKey | undefined;
-  tile: HTMLElement;
-  img: HTMLImageElement;
-  badge: HTMLElement;
-  state: State;
-  attempts: number;
-  reason: string;
-  timer: number;
-  thumbUrl: string;
-  final?: boolean;
-  refused?: boolean;
-  limited?: boolean;
-  isReported?: boolean;
-};
 
 const RETRY_BASE_MS = 2000;
 const RETRY_MAX_MS = 30000;
 const MAX_AUTO_RETRIES = 6;
 const LIMIT_RETRY_MS = 5 * 60 * 1000;
 const SLOW_AFTER_MS = 15000;
-const FLASH_MS = 120;
 const BUZZ_MS = 30;
 
 const pick = byId("pick", HTMLInputElement);
@@ -51,15 +33,15 @@ const token = pick.dataset.token!;
 const maxBytes = Number(pick.dataset.maxBytes);
 const heicUrl = pick.dataset.heicUrl!;
 const prepareWorkerUrl = pick.dataset.prepareWorkerUrl!;
+const clipRules = { isAllowed: pick.dataset.clips === "1", maxBytes: Number(pick.dataset.clipMaxBytes) };
 const grid = byId("grid");
 const status = byId("status");
 const uploadAnnounce = byId("upload-announce");
-const flash = byId("flash");
-const uploadSheet = byId("upload-sheet", HTMLDialogElement);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const unsent: Item[] = [];
 let total = 0;
+let videos = 0;
 let finished = 0;
 let failed = 0;
 let blocked = 0;
@@ -84,36 +66,39 @@ const renderStatus = createUploadStatus({
 
 function showStatus(): void {
   const waitingOnLimit = unsent.some((i) => i.state === "failed" && i.limited);
-  const isStalled = slots.inFlight() > 0 && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
+  const isStalled = isSending() && navigator.onLine && Date.now() - lastProgressAt >= SLOW_AFTER_MS;
   const waiting = waitingForSignal({
     isOnline: navigator.onLine,
     isConnectionLost,
     pending: total - finished - failed - blocked,
     restartable: unsent.filter(startsAgain).length,
   });
-  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled, waitingForSignal: waiting });
+  renderStatus({ total, finished, failed, blocked, waitingOnLimit, slow: isStalled, waitingForSignal: waiting, videos, preparing: unsent.filter(isPreparing).length });
 }
 
 const prepare = createPreparer(prepareWorkerUrl, heicUrl);
 
-const { saveUnsent, saveCopies, readCopies, forgetUnsent, readUnsent } = createUnsentStore(token);
+const photoStore = createUnsentStore(token, "photo-app-unsent");
+const clipStore = createUnsentStore(token, "photo-app-unsent-clips");
+const storeOf = (item: Item) => (item.clip ? clipStore : photoStore);
 
-function addUnsent(file: File, album: string, sharesLocation: boolean, id: IDBValidKey | undefined): Item {
-  const { tile, open, img, badge } = buildTile(file, album);
-  const item: Item = { file, album, sharesLocation, id, tile, img, badge, state: "saving", attempts: 0, reason: "", timer: 0, thumbUrl: "", ...NOT_READY };
-  open.addEventListener("click", () => unsentSheet.open(item));
+function addUnsent(picked: Picked): Item {
+  const item = createItem(picked);
+  item.open.addEventListener("click", () => unsentSheet.open(item));
   unsent.push(item);
+  total++;
+  if (item.clip) videos++;
   setState(item, "saving");
-  grid.prepend(tile);
+  grid.prepend(item.tile);
   return item;
 }
 
 const getNextReady = createReadyPhotos<Item>({
   unsent,
-  makeCopies: async (item) => (await readCopies(item.id)) ?? (await prepare(item.file)),
+  makeCopies: async (item) => (await photoStore.readCopies(item.id)) ?? (await prepare(item.file)),
   findKnown: async (item, original) => (refusalMessage(item.file, maxBytes) ? null : findKnown(token, original, item.album)),
   onPrepared: (item, prepared) => {
-    if (item.id !== undefined) saveCopies(item.id, prepared);
+    if (item.id !== undefined) photoStore.saveCopies(item.id, { prepared });
     showThumb(item);
   },
   onUnreadable: (item) => item.tile.classList.add("no-preview"),
@@ -121,22 +106,37 @@ const getNextReady = createReadyPhotos<Item>({
   onChange: () => pump(),
 });
 
-function showThumb(item: Item): void {
-  if (item.thumbUrl || !item.prepared) return;
-  item.thumbUrl = URL.createObjectURL(item.prepared.thumb);
-  item.img.src = item.thumbUrl;
-}
-
-function setState(item: Item, state: State): void {
-  item.state = state;
-  item.tile.dataset.state = state === "failed" || state === "retrying" ? state : "uploading";
-  item.badge.setAttribute("aria-label", state === "failed" ? "Didn’t upload" : "Uploading");
+function setState(item: Item, state: UploadState): void {
+  showState(item, state);
   unsentSheet.refresh(item);
 }
 
-function setProgress(item: Item, pct: number): void {
-  find(item.badge, ".ring", SVGElement).setAttribute("stroke-dasharray", pct + " " + (100 - pct));
-  item.tile.style.setProperty("--p", String(pct / 100));
+function connectionMoved(): void {
+  lastProgressAt = Date.now();
+  isConnectionLost = false;
+}
+
+const clipLane = createClipLane<Item>({
+  token,
+  unsent,
+  jobs: createClipJobs(pick.dataset.clipWorkerUrl ?? ""),
+  meter: slots.meter,
+  photosSending: slots.inFlight,
+  show: (item, state) => {
+    setState(item, state);
+    showStatus();
+  },
+  progress: showProgress,
+  onChecked: showThumb,
+  onReady: keepCopies,
+  onSent: finishUnsent,
+  onFailed: handleFailure,
+  onMove: connectionMoved,
+  onChange: () => pump(),
+});
+
+function isSending(): boolean {
+  return slots.inFlight() > 0 || clipLane.isSending();
 }
 
 const holdScreenAwake = createWakeLock(navigator, document);
@@ -144,11 +144,12 @@ const holdScreenAwake = createWakeLock(navigator, document);
 function pump(): void {
   holdScreenAwake(unsent.some((i) => i.state !== "failed"));
   getNextReady();
+  if (!isSending()) lastProgressAt = Date.now();
+  clipLane.pump();
   if (!slots.canStart(uploadRoute()) || !navigator.onLine) return;
-  const item = unsent.find((i) => i.state === "waiting" && isReady(i));
+  const item = unsent.find((i) => !i.clip && i.state === "waiting" && isReady(i));
   if (!item) return;
   const slot = slots.take();
-  if (slots.inFlight() === 1) lastProgressAt = Date.now();
   setState(item, "uploading");
   const filesSent = () => {
     slot.filesSent();
@@ -173,33 +174,33 @@ async function upload(item: Item, filesSent: () => void): Promise<void> {
       return;
     }
     const saved = await sendPhoto(token, { prepared, album: item.album, details: await readPhotoDetails(file, item.sharesLocation) }, {
-      activity: () => {
-        lastProgressAt = Date.now();
-        isConnectionLost = false;
-      },
-      progress: (pct) => setProgress(item, pct),
+      activity: connectionMoved,
+      progress: (pct) => showProgress(item, pct),
       filesSent,
       meter: slots.meter,
       measured: slots.measured,
     });
     finishUnsent(item, saved);
   } catch (caught) {
-    const err = caught as UploadError;
-    Object.assign(item, NOT_READY);
-    item.limited = Boolean(err.limited);
-    item.refused = Boolean(err.permanent);
-    if (err.noAnswer) isConnectionLost = true;
-    const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
-    if (canRetry) scheduleRetry(item);
-    else giveUp(item, err.message, err.final);
+    handleFailure(item, caught as UploadError);
   }
+}
+
+function handleFailure(item: Item, err: UploadError): void {
+  Object.assign(item, NOT_READY);
+  item.limited = Boolean(err.limited);
+  item.refused = Boolean(err.permanent);
+  if (err.noAnswer) isConnectionLost = true;
+  const canRetry = !err.permanent && !err.limited && item.attempts < MAX_AUTO_RETRIES;
+  if (canRetry) scheduleRetry(item);
+  else giveUp(item, err.message, err.final);
 }
 
 function scheduleRetry(item: Item): void {
   const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** item.attempts);
   item.attempts++;
   setState(item, "retrying");
-  setProgress(item, 0);
+  showProgress(item, 0);
   showStatus();
   item.timer = window.setTimeout(() => {
     setState(item, "waiting");
@@ -211,6 +212,7 @@ function giveUp(item: Item, reason: string, final: boolean | undefined): void {
   item.reason = reason;
   item.final = Boolean(final);
   setState(item, "failed");
+  if (item.clip && item.final) clipStore.forgetUnsent(item.id);
   if (item.final) blocked++;
   else failed++;
   showStatus();
@@ -231,7 +233,7 @@ async function reportFailure(item: Item): Promise<void> {
 function dropUnsent(item: Item): void {
   clearTimeout(item.timer);
   unsent.splice(unsent.indexOf(item), 1);
-  forgetUnsent(item.id);
+  storeOf(item).forgetUnsent(item.id);
   if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
   unsentSheet.closeFor(item);
 }
@@ -247,7 +249,7 @@ function retryItem(item: Item): void {
   clearTimeout(item.timer);
   failed--;
   item.attempts = 0;
-  setProgress(item, 0);
+  showProgress(item, 0);
   setState(item, "waiting");
   showStatus();
   pump();
@@ -255,20 +257,17 @@ function retryItem(item: Item): void {
 
 function retryByHand(item: Item): void {
   item.isReported = false;
+  if (item.clip) Object.assign(item.clip, { upload: null, timesLost: 0 });
   retryItem(item);
 }
 
 const unsentSheet = createUnsentSheet<Item>({
-  sheet: uploadSheet,
-  img: byId("unsent-img", HTMLImageElement),
-  reason: byId("unsent-reason"),
-  retry: byId("unsent-retry", HTMLButtonElement),
-  remove: byId("unsent-remove", HTMLButtonElement),
   onRetry: retryByHand,
   onRemove: (item) => {
     if (item.final) blocked--;
     else failed--;
     total--;
+    if (item.clip) videos--;
     dropUnsent(item);
     item.tile.remove();
     document.dispatchEvent(new Event("unsent-removed"));
@@ -296,58 +295,59 @@ window.addEventListener("offline", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") retryNow();
 });
-async function warnIfBatteryLow(photoCount: number): Promise<void> {
-  const battery = await readBattery(navigator);
-  if (shouldWarnLowBattery(battery, photoCount)) showToast(LOW_BATTERY_MESSAGE);
-}
 
-const keepStorage = createStorageKeeper(navigator.storage);
-
-pick.addEventListener("change", () => {
+function addPicked(files: File[], album: string): void {
   if (finished === total) {
     total = 0;
+    videos = 0;
     finished = 0;
     failed = 0;
     blocked = 0;
   }
-  const files: File[] = [];
-  for (const file of pick.files ?? []) {
-    const isSame = (other: File) => other.name === file.name && other.size === file.size && other.lastModified === file.lastModified;
-    const isAlreadyQueued = unsent.some((i) => isSame(i.file)) || files.some(isSame);
-    if (!isAlreadyQueued) files.push(file);
-  }
-  if (files.length && !reducedMotion.matches) {
-    flash.classList.add("on");
-    setTimeout(() => flash.classList.remove("on"), FLASH_MS);
-  }
-  void warnIfBatteryLow(files.length);
-  if (files.length) keepStorage();
-  total += files.length;
-  showStatus();
-  const album = pick.dataset.album ?? document.body.dataset.uploadAlbum ?? "";
   for (const file of files) {
-    const item = addUnsent(file, album, pick.dataset.savesLocation === "1", undefined);
-    void saveUnsent(file, album, item.sharesLocation).then((id) => {
+    const item = addUnsent({ file, album, sharesLocation: pick.dataset.savesLocation === "1", id: undefined });
+    if (item.clip) startClip(item);
+    else void photoStore.saveUnsent(file, album, item.sharesLocation).then((id) => {
       item.id = id;
-      if (id !== undefined && item.prepared) saveCopies(id, item.prepared);
+      if (id !== undefined && item.prepared) photoStore.saveCopies(id, { prepared: item.prepared });
       setState(item, "waiting");
       pump();
     });
   }
-  pick.value = "";
-});
-byId("upload-close").addEventListener("click", () => uploadSheet.close());
+  showStatus();
+  pump();
+}
+
+// A video doesn't wait to be stored: that can take a while, and a phone short of space may refuse.
+function startClip(item: Item): void {
+  const refusal = clipRefusal(item.file, clipRules);
+  if (refusal) {
+    handleFailure(item, permanent(refusal, true));
+    return;
+  }
+  setState(item, "waiting");
+  void clipStore.saveUnsent(item.file, item.album, item.sharesLocation).then((id) => {
+    item.id = id;
+    const isStillNeeded = unsent.includes(item) && !item.final;
+    if (isStillNeeded) keepCopies(item);
+    else clipStore.forgetUnsent(id);
+  });
+}
+
+function keepCopies({ id, clip }: Item): void {
+  if (id !== undefined && clip?.checked && clip.isCopyDone) clipStore.saveCopies(id, { clip: { checked: clip.checked, copy: clip.copy } });
+}
+
+setUpPickFiles({ pick, hasReducedMotion: () => reducedMotion.matches, waitingFiles: () => unsent.map((i) => i.file), add: addPicked });
 
 async function restoreUnsent(): Promise<void> {
-  const stored = await readUnsent();
-  const mine = stored.filter((entry) => entry.token === token);
+  const stored = await Promise.all([photoStore.readUnsent(), clipStore.readUnsent()]);
+  const mine = stored.flat().filter((entry) => entry.token === token);
   for (const entry of mine) {
-    total++;
-    const item = addUnsent(entry.file, entry.album, entry.sharesLocation, entry.id);
-    if (entry.prepared) {
-      item.prepared = entry.prepared;
-      showThumb(item);
-    }
+    const item = addUnsent(entry);
+    if (entry.prepared) item.prepared = entry.prepared;
+    if (item.clip && entry.clip) Object.assign(item.clip, entry.clip, { isCopyDone: true });
+    showThumb(item);
     setState(item, "waiting");
   }
   if (!mine.length) return;
@@ -358,5 +358,5 @@ async function restoreUnsent(): Promise<void> {
 void restoreUnsent();
 
 setInterval(() => {
-  if (slots.inFlight() > 0) showStatus();
+  if (isSending()) showStatus();
 }, 1000);

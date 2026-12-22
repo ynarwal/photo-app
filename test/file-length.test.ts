@@ -36,7 +36,7 @@ function tooLong(files: Record<string, string>, ceilings: Record<string, number>
 
 function embeddedFiles(files: Record<string, string>): string[] {
   return Object.entries(files).flatMap(([file, source]) =>
-    source.split("\n").flatMap((line, i) => (line.length > MAX_LINE_LENGTH ? [`${file}:${i + 1} is ${line.length} characters long. Put the data in a file and import it, like fonts/ and images/.`] : [])),
+    source.split("\n").flatMap((line, i) => (line.length > MAX_LINE_LENGTH ? [`${file}:${i + 1} is ${line.length} characters long. Put the data in a file and import it, like public/fonts/ and images/.`] : [])),
   );
 }
 

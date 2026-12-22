@@ -212,6 +212,7 @@ describe("a company event's host page", () => {
     const page = await (await get(`${MAIN}/host/events/${ids.unpaid}`, HOST)).text();
     const sheet = page.slice(page.indexOf('id="upgrade-sheet"'));
     expect(sheet).toContain("host controls, your company’s theme on every page guests see, and a year");
+    expect(sheet).toContain("You also get videos of up to 30 seconds, the slideshow");
     expect(sheet).not.toContain("your colour and a logo");
   });
 

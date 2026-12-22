@@ -1,19 +1,33 @@
+import { byId } from "../../../../client/dom/find";
+import { isPreparing, type ClipWork } from "../_clip-lane";
 import type { Prepared } from "../_prepare";
 
-type SheetItem = { file: File; tile: HTMLElement; prepared: Prepared | null; state: string; reason: string; final?: boolean };
+type SheetItem = { file: File; tile: HTMLElement; prepared: Prepared | null; clip: ClipWork | null; state: string; reason: string; final?: boolean };
 
 type SheetParts<T> = {
-  sheet: HTMLDialogElement;
-  img: HTMLImageElement;
-  reason: HTMLElement;
-  retry: HTMLButtonElement;
-  remove: HTMLButtonElement;
   onRetry(item: T): void;
   onRemove(item: T): void;
 };
 
-// The sheet for one photo that isn't shared yet: why, and what the guest can do about it.
-export function createUnsentSheet<T extends SheetItem>({ sheet, img, reason, retry, remove, onRetry, onRemove }: SheetParts<T>) {
+// A video shows its still, once there is one.
+function pictureOf({ file, prepared, clip }: SheetItem): Blob | null {
+  if (clip) return clip.checked?.still.display ?? null;
+  return prepared?.original ?? file;
+}
+
+function reasonFor(item: SheetItem): string {
+  if (item.state === "failed") return "Didn’t upload. " + item.reason;
+  if (isPreparing(item)) return "Getting this video ready. After that it uploads by itself.";
+  return "Not shared yet. It uploads by itself; it will try again if the connection drops.";
+}
+
+// The sheet for one photo or video that isn't shared yet: why, and what the guest can do about it.
+export function createUnsentSheet<T extends SheetItem>({ onRetry, onRemove }: SheetParts<T>) {
+  const sheet = byId("upload-sheet", HTMLDialogElement);
+  const img = byId("unsent-img", HTMLImageElement);
+  const reason = byId("unsent-reason");
+  const retry = byId("unsent-retry", HTMLButtonElement);
+  const remove = byId("unsent-remove", HTMLButtonElement);
   let current: T | null = null;
   let url = "";
 
@@ -21,17 +35,19 @@ export function createUnsentSheet<T extends SheetItem>({ sheet, img, reason, ret
     if (current !== item) return;
     const isFailed = item.state === "failed";
     reason.classList.toggle("failed", isFailed);
-    reason.textContent = isFailed ? "Didn’t upload. " + item.reason : "Not shared yet. It uploads by itself; it will try again if the connection drops.";
+    reason.textContent = reasonFor(item);
     retry.hidden = !isFailed || Boolean(item.final);
     remove.hidden = !isFailed;
   }
 
   function open(item: T): void {
     current = item;
-    img.hidden = item.tile.classList.contains("no-preview");
+    const picture = pictureOf(item);
+    img.hidden = !picture || item.tile.classList.contains("no-preview");
     URL.revokeObjectURL(url);
-    url = URL.createObjectURL(item.prepared?.original ?? item.file);
+    url = picture ? URL.createObjectURL(picture) : "";
     img.src = url;
+    img.alt = `Your ${item.clip ? "video" : "photo"}, not shared yet`;
     refresh(item);
     sheet.showModal();
   }
@@ -44,6 +60,7 @@ export function createUnsentSheet<T extends SheetItem>({ sheet, img, reason, ret
     current = null;
     URL.revokeObjectURL(url);
   });
+  byId("upload-close").addEventListener("click", () => sheet.close());
   retry.addEventListener("click", () => {
     const item = current;
     sheet.close();

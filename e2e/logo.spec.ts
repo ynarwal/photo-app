@@ -50,6 +50,57 @@ test("the host of a paid event adds a logo and guests see it in the band", async
   expect(refused.status()).toBe(404);
 });
 
+test("beside a cover, the band logo has 3px corners and sits closer to the name than to the cover", async ({ browser }) => {
+  const email = `logo-cover-${RUN}@example.com`;
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 60 * 60 * 1000})`);
+  const hostContext = await browser.newContext();
+  await hostContext.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await hostContext.newPage();
+
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(`Logo cover ${RUN}`);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
+  const path = new URL(link).pathname;
+  const shareToken = path.split("/")[2]!;
+  runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${shareToken}'`);
+  await host.reload();
+
+  await goToHostPage(host, "Look");
+  await host.locator("#logo-change").click();
+  await host.locator("#logo-sheet input[type=file]").setInputFiles([{ name: "logo.png", mimeType: "image/png", buffer: PNG }]);
+  await host.getByRole("button", { name: "Add logo" }).click();
+  await expect(host.locator("#logo-change .value")).toHaveText("Added");
+
+  const guest = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
+  await guest.goto(path);
+  await joinAs(guest, "Cleo");
+  await guest.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) });
+  await expect(guest.locator("button.open")).toHaveCount(1);
+  runSql(`UPDATE events SET cover_photo_id = (SELECT id FROM photos WHERE photos.event_id = events.id) WHERE share_token = '${shareToken}'`);
+  await guest.reload();
+
+  const cover = guest.locator("#top #cover-open");
+  const logo = guest.locator("#top .band-logo");
+  const name = guest.locator("#top h1");
+  await expect(cover).toBeVisible();
+  await expect(logo).toBeVisible();
+  await expect.poll(() => logo.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+  await expect(logo).toHaveCSS("border-radius", "3px");
+  await expect(cover.locator("img")).toHaveCSS("border-radius", "50%");
+
+  const coverBox = (await cover.boundingBox())!;
+  const logoBox = (await logo.boundingBox())!;
+  const nameBox = (await name.boundingBox())!;
+  const gapFromCover = logoBox.x - (coverBox.x + coverBox.width);
+  const gapToName = nameBox.x - (logoBox.x + logoBox.width);
+  expect(gapFromCover).toBeGreaterThanOrEqual(16);
+  expect(gapFromCover).toBeGreaterThanOrEqual(gapToName * 2);
+});
+
 test("the slideshow of a paid event shows its logo while waiting and next to the QR code", async ({ browser }) => {
   const email = `logo-show-${RUN}@example.com`;
   const token = randomBytes(32).toString("hex");

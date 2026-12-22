@@ -2,8 +2,8 @@ import { EVENT_LIFETIME_MS } from "../../core/event";
 import { SHARED_SQL } from "../../core/reveal";
 import type { Endpoint, NewSubscription, Subscription } from "./subscription";
 
-export type DueNotification = Subscription & { id: number; eventId: number; eventName: string; photos: number; waiting: number };
-export type DueGuestNotification = Subscription & { id: number; eventName: string; shareToken: string; icon: string | null; photos: number };
+export type DueNotification = Subscription & { id: number; eventId: number; eventName: string; photos: number; clips: number; waiting: number };
+export type DueGuestNotification = Subscription & { id: number; eventName: string; shareToken: string; icon: string | null; photos: number; clips: number };
 // How a guest reached the event. The invite cookie is null, or a token that may not be real.
 export type GuestAccess = { guestId: string; inviteCookie: string | null };
 
@@ -26,18 +26,18 @@ export async function hasSubscription(env: Env, eventId: number, email: string, 
 }
 
 function parseDue(row: Record<string, unknown>): DueNotification {
-  const { id, endpoint, p256dh, auth, event_id: eventId, name: eventName, photos, waiting } = row;
+  const { id, endpoint, p256dh, auth, event_id: eventId, name: eventName, photos, clips, waiting } = row;
   const hasDevice = typeof id === "number" && typeof endpoint === "string" && typeof p256dh === "string" && typeof auth === "string";
-  const hasEvent = typeof eventId === "number" && typeof eventName === "string" && typeof photos === "number" && typeof waiting === "number";
+  const hasEvent = typeof eventId === "number" && typeof eventName === "string" && typeof photos === "number" && typeof clips === "number" && typeof waiting === "number";
   if (!hasDevice || !hasEvent) throw new Error("A device due a notification has a column of the wrong type");
-  return { id, endpoint, p256dh, auth, eventId, eventName, photos, waiting };
+  return { id, endpoint, p256dh, auth, eventId, eventName, photos, clips, waiting };
 }
 
 // Devices whose host still manages a live event with guest photos since the last notification, longest waiting first.
 // Every guest is counted in event_guests as they add a photo, and the host never is.
 export async function dueNotifications(env: Env, until: number, now: number, limit: number): Promise<DueNotification[]> {
   const due = await env.DB.prepare(
-    `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.event_id, e.name, COUNT(*) AS photos, SUM(p.approved = 0) AS waiting
+    `SELECT s.id, s.endpoint, s.p256dh, s.auth, s.event_id, e.name, COUNT(*) AS photos, SUM(p.duration_ms IS NOT NULL) AS clips, SUM(p.approved = 0) AS waiting
     FROM push_subscriptions s
       JOIN events e ON e.id = s.event_id
       JOIN photos p ON p.event_id = e.id AND p.created_at > s.notified_at AND p.created_at <= ?1
@@ -88,12 +88,12 @@ export async function removeGuestSubscription(env: Env, eventId: number, endpoin
 }
 
 function parseDueGuest(row: Record<string, unknown>): DueGuestNotification {
-  const { id, endpoint, p256dh, auth, name: eventName, share_token: shareToken, icon, photos } = row;
+  const { id, endpoint, p256dh, auth, name: eventName, share_token: shareToken, icon, photos, clips } = row;
   const hasDevice = typeof id === "number" && typeof endpoint === "string" && typeof p256dh === "string" && typeof auth === "string";
-  const hasEvent = typeof eventName === "string" && typeof shareToken === "string" && typeof photos === "number";
+  const hasEvent = typeof eventName === "string" && typeof shareToken === "string" && typeof photos === "number" && typeof clips === "number";
   const hasIcon = icon === null || typeof icon === "string";
   if (!hasDevice || !hasEvent || !hasIcon) throw new Error("A guest's device due a notification has a column of the wrong type");
-  return { id, endpoint, p256dh, auth, eventName, shareToken, icon, photos };
+  return { id, endpoint, p256dh, auth, eventName, shareToken, icon, photos, clips };
 }
 
 // Devices whose guest can still open the event and may now see photos others added since the last notification.
@@ -102,10 +102,10 @@ export async function dueGuestNotifications(env: Env, until: number, now: number
   const due = await env.DB.prepare(
     `WITH ready AS (
       SELECT s.id, s.endpoint, s.p256dh, s.auth, s.icon, s.notified_at, e.name, e.share_token,
-        (SELECT COUNT(*) FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL}
+        (SELECT json_array(COUNT(*), COALESCE(SUM(p.duration_ms IS NOT NULL), 0)) FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL}
           AND (p.shared_at IS NULL AND p.created_at > s.notified_at AND p.created_at <= ?1 OR p.shared_at > s.notified_at AND p.shared_at <= ?1)
           AND p.guest_id IS NOT s.guest_id
-          AND NOT EXISTS (SELECT 1 FROM photo_uploaders u WHERE u.photo_id = p.id AND u.guest_id = s.guest_id)) AS photos
+          AND NOT EXISTS (SELECT 1 FROM photo_uploaders u WHERE u.photo_id = p.id AND u.guest_id = s.guest_id)) AS counts
       FROM guest_push_subscriptions s JOIN events e ON e.id = s.event_id
       WHERE (s.notified_at = s.created_at OR s.notified_at <= ?3)
         AND COALESCE(e.expires_at, e.created_at + ?5) > ?2
@@ -114,7 +114,7 @@ export async function dueGuestNotifications(env: Env, until: number, now: number
         AND (e.password_hash IS NULL OR s.password_version = e.password_version)
         AND (e.invite_only = 0 OR EXISTS (SELECT 1 FROM invites i WHERE i.event_id = e.id AND i.token = s.invite_token))
     )
-    SELECT * FROM ready WHERE photos > 0 ORDER BY notified_at, id LIMIT ?4`,
+    SELECT *, counts ->> 0 AS photos, counts ->> 1 AS clips FROM ready WHERE counts ->> 0 > 0 ORDER BY notified_at, id LIMIT ?4`,
   )
     .bind(until, now, quietSince, limit, EVENT_LIFETIME_MS)
     .all();

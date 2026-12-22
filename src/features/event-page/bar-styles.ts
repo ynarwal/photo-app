@@ -2,6 +2,8 @@ import { BOTTOM_BAR_SCREEN, FLOATING_BAR_SCREEN, LAPTOP_SCREEN, SHORT_SCREEN } f
 
 export const BAR_CSS = `
 #status { margin: 0; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--muted); font: 500 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+.uploading[data-state="preparing"] .cloud .ring { stroke: var(--muted); }
+.uploading[data-state="preparing"] .cloud g { opacity: 0.35; }
 body.event #bar::before { content: ""; display: none; position: absolute; left: 0; top: -1px; width: calc(var(--sent, 0) * 100%); height: 2px; background: var(--gold); transition: width var(--dur-base) var(--ease); }
 body.event #bar:has(#status:not([hidden]))::before { display: block; }
 @media ${FLOATING_BAR_SCREEN} { body.event #bar { left: auto; right: calc(env(safe-area-inset-right) + max(var(--space-lg), calc(50% - var(--photos) / 2 + var(--space-lg)))); bottom: calc(var(--space-lg) + env(safe-area-inset-bottom)); display: block; padding: 0; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 0; } body.event #bar:has(#status:not([hidden]))::before { display: none; } }
