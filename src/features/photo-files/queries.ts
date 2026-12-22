@@ -1,10 +1,10 @@
 import type { AlbumsRow, PendingUploadsRow, PhotosRow } from "../../core/db-rows.generated";
-import { EVENT_COLUMNS, EVENT_LIVE, guestId, newShareToken, type EventRow } from "../../core/event";
+import { EVENT_COLUMNS, EVENT_LIVE, guestId, type EventRow } from "../../core/event";
 import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
-import { parseZipLink, type ZipLink, type ZipRequest, type ZipViewer } from "./zip-link";
+import type { ZipViewer } from "./zip-link";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
@@ -79,19 +79,6 @@ export function findEventToDownload(env: Env, token: string, linkedEventId: numb
   return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE (download_token = ? OR id = ?) AND ${EVENT_LIVE}`)
     .bind(token, linkedEventId, Date.now())
     .first<EventRow>();
-}
-
-export async function saveZipLink(env: Env, eventId: number, { viewer, isHost, photoIds }: ZipRequest, expiresAt: number): Promise<string> {
-  const token = newShareToken();
-  await env.DB.prepare("INSERT INTO zip_links (token, event_id, guest_id, sees_everyone, is_host, photo_ids, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .bind(token, eventId, viewer.guestId, viewer.everyone ? 1 : 0, isHost ? 1 : 0, photoIds && photoIds.join(","), expiresAt)
-    .run();
-  return token;
-}
-
-export async function findZipLink(env: Env, token: string): Promise<ZipLink | null> {
-  const link = await env.DB.prepare("SELECT * FROM zip_links WHERE token = ? AND expires_at > ?").bind(token, Date.now()).first();
-  return link && parseZipLink(link);
 }
 
 export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer, selected: string[] | null): Promise<ZipPhoto[]> {

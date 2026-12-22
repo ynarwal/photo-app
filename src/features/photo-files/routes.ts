@@ -13,7 +13,6 @@ import { directStorage, readLink } from "./presign";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
   findEventToDownload,
-  findZipLink,
   getOriginalRange,
   getPhotoFile,
   headOriginal,
@@ -21,10 +20,10 @@ import {
   originalSizes,
   photoKeys,
   readOriginal,
-  saveZipLink,
   viewablePhoto,
 } from "./queries";
 import type { ZipViewer } from "./zip-link";
+import { findZipLink, saveZipLink } from "./zip-links/queries";
 
 const NOINDEX = "noindex, noimageindex";
 export const SELECTION_MAX = 50;
