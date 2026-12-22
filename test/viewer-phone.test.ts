@@ -10,11 +10,24 @@ const actionsOf = (isHost: boolean) => {
 describe("the photo viewer on phones", () => {
   it.each([
     { isHost: false, count: 6 },
-    { isHost: true, count: 8 },
+    { isHost: true, count: 9 },
   ])("gives every button a written label when host is $isHost", ({ isHost, count }) => {
     const actions = actionsOf(isHost);
     expect(actions).toHaveLength(count);
     for (const action of actions) expect(action).toMatch(/class="(phone-)?label"[^>]*>[^<]+</);
+  });
+
+  it("puts four of the host's actions behind More, and leaves a guest's row alone", () => {
+    const pageFor = (isHost: boolean) => String(Viewer({ isHost, reactions: { likes: true, comments: true } }));
+    const choices = [...pageFor(true).matchAll(/data-action="([^"]+)"/g)].map((match) => match[1]);
+    expect(choices).toEqual(["use-as-cover", "add-to-album", "copy-link", "delete"]);
+    for (const id of choices) expect(pageFor(true)).toContain(`id="${id}"`);
+    expect(pageFor(false)).not.toContain('id="more-btn"');
+    expect(pageFor(false)).not.toContain('id="more-sheet"');
+  });
+
+  it("gives a host's photo the same room as a guest's", () => {
+    expect(EVENT_PAGE_CSS.match(/--actions-height: /g)).toHaveLength(1);
   });
 
   it("keeps the same space above and below the photo, so it stays in the stage's centre", () => {

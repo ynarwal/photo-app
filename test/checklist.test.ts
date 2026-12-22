@@ -35,16 +35,31 @@ describe("before-the-day checklist", () => {
     const id = await makeEvent("c1".repeat(16), "2099-01-01");
     let html = await page(id);
     expect(html).toContain('id="checklist"');
-    expect(html).toContain('data-item="note" data-done="0"');
+    expect(html).toContain('data-item="note" data-done="0"><button type="button" data-sheet="welcome-sheet">');
 
     await env.DB.prepare("UPDATE events SET welcome_note = 'Hi' WHERE id = ?").bind(id).run();
-    expect(await page(id)).toContain('data-item="note" data-done="1"');
+    html = await page(id);
+    expect(html).toContain('data-item="note" data-done="1">');
+    expect(html).not.toContain('data-done="1"><button type="button" data-sheet="welcome-sheet">');
 
     expect((await tick(id, "kit", "1")).status).toBe(303);
     html = await page(id);
     expect(html).toContain('data-item="kit" data-done="1"');
     await tick(id, "kit", "0");
     expect(await page(id)).toContain('data-item="kit" data-done="0"');
+  });
+
+  it("says which items tick themselves, until they do", async () => {
+    const id = await makeEvent("c5".repeat(16), "2099-01-01");
+    let html = await page(id);
+    expect(html).toContain("Ticks itself once you save one");
+    expect(html).toContain("Ticks itself when the first photo arrives");
+
+    await env.DB.prepare("UPDATE events SET welcome_note = 'Hi' WHERE id = ?").bind(id).run();
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, created_at, approved, content_type) VALUES ('c5c5c5c5-0000-0000-0000-000000000001', ?, 'G', ?, 1, 'image/jpeg')").bind(id, Date.now()).run();
+    html = await page(id);
+    expect(html).toContain('id="checklist"');
+    expect(html).not.toContain("Ticks itself");
   });
 
   it("rejects items that tick from data", async () => {
