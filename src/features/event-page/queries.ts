@@ -27,9 +27,9 @@ function tabBinds(tab: Tab): [number | null, number] {
   return [typeof tab === "number" ? tab : null, tab === "starred" ? 1 : 0];
 }
 
-// The total and highlights flag for a view, without touching likes or comments. Highlights ignore the tab, so its tab stays.
+// The total, how many of them are videos, and the highlights flag for a view, without touching likes or comments. Highlights ignore the tab, so its tab stays.
 function metaStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView): D1PreparedStatement {
-  return env.DB.prepare(`SELECT COALESCE(SUM(${IN_TAB}), 0) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights ${VISIBLE_PHOTOS}`)
+  return env.DB.prepare(`SELECT COALESCE(SUM(${IN_TAB}), 0) AS total, COALESCE(MAX(starred_at IS NOT NULL), 0) AS highlights, COALESCE(SUM(duration_ms IS NOT NULL AND ${IN_TAB}), 0) AS clips ${VISIBLE_PHOTOS}`)
     .bind(...visibleBinds(event, viewer, view), ...tabBinds(view.tab));
 }
 
@@ -49,7 +49,7 @@ const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starr
       ${LIKE_COUNT_SQL} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM guest_likes WHERE photo_id = photos.id AND guest_id = ?1) AS liked,
-      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type`;
+      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type, duration_ms`;
 
 export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
   const { sort, tab } = view;

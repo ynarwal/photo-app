@@ -172,6 +172,7 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     sheetsAfterYourName: [],
     sendsDirect: false,
     total: photoRowsList.length,
+    clips: 0,
     ownCount: 0,
     hasHighlights: photoRowsList.some((p) => p.starred === 1),
     cursor: "",

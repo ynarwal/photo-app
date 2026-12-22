@@ -59,7 +59,7 @@ async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer:
           <Tile event={event} photo={photo} isHost={isHost} hasLikes={event.likes_enabled === 1} index={index} />
         ))}
       </div>
-      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(view.sort, photos, limit)}></div>
+      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-clips={meta.clips} data-cursor={nextCursor(view.sort, photos, limit)}></div>
     </>,
   );
 }
@@ -116,6 +116,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     mine: view.mine,
     photos: data.photos,
     total: data.meta.total,
+    clips: data.meta.clips,
     ownCount: data.ownCount,
     hasHighlights: data.meta.highlights === 1,
     cursor: nextCursor(view.sort, data.photos, PAGE_SIZE),
