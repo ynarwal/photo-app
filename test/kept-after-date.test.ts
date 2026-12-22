@@ -70,6 +70,14 @@ describe("how long an event is kept for its date", () => {
     expect(await kept(id)).toMatchObject({ expires_at: thirtyDaysAfter(later), warned_60_at: 2 });
   });
 
+  it("adds the full 90 days when the host extends an event kept for its date", async () => {
+    const cookie = await signIn();
+    const date = dayFromNow(300);
+    const id = await create(cookie, date);
+    expect((await post(`/host/events/${id}/extend`, cookie, {})).status).toBe(303);
+    expect((await kept(id)).expires_at).toBe(thirtyDaysAfter(date) + 90 * DAY);
+  });
+
   it("doesn't touch another event when one event's date changes", async () => {
     const cookie = await signIn();
     const id = await create(cookie, dayFromNow(10));
