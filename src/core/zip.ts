@@ -26,6 +26,25 @@ const MAX_32 = 0xfffffffe;
 const MAX_16 = 0xfffe;
 const FLAGS = 0x0808; // sizes follow the data; names are UTF-8
 
+const DELETED_NOTE = "This photo was deleted while the zip was downloading.\n";
+const NOTE_CHUNK_BYTES = 64 * 1024;
+
+// Stands in for a file deleted since its size was promised, so the download still ends at the promised byte.
+function deletedNote(name: string, size: number): { name: string; body: ReadableStream<Uint8Array> } {
+  let left = size;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (left === 0) return controller.close();
+      const text = left === size ? DELETED_NOTE : "";
+      const bytes = Math.min(left, NOTE_CHUNK_BYTES);
+      controller.enqueue(new TextEncoder().encode(text.padEnd(bytes, "\n").slice(0, bytes)));
+      left -= bytes;
+    },
+  });
+  // The name keeps its length too.
+  return { name: name.slice(0, -4).replace(/\.$/, "-") + ".txt", body };
+}
+
 async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
   const encoder = new TextEncoder();
   const central: Uint8Array[] = [];
@@ -37,9 +56,10 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
     // Start the next open now so its R2 round trip overlaps this entry's streaming.
     pending = entries[i + 1]?.open();
     pending?.catch(() => {});
-    const body = await opening;
-    if (!body) continue;
-    const name = encoder.encode(entry.name);
+    const opened = await opening;
+    if (!opened && entry.size === undefined) continue;
+    const file = opened ? { name: entry.name, body: opened } : deletedNote(entry.name, entry.size ?? 0);
+    const name = encoder.encode(file.name);
     const { date, time } = dosDateTime(entry.time);
     const header = record(30, name, (v) => {
       v.setUint32(0, 0x04034b50, true);
@@ -52,7 +72,7 @@ async function* zipChunks(entries: ZipEntry[]): AsyncGenerator<Uint8Array> {
     yield header;
     let crc = 0;
     let size = 0;
-    const reader = body.getReader();
+    const reader = file.body.getReader();
     for (let r = await reader.read(); !r.done; r = await reader.read()) {
       crc = crc32(crc, r.value);
       size += r.value.length;
@@ -149,7 +169,7 @@ export function zipLength(entries: ZipEntry[]): number | null {
 // Store-only zip, streamed one chunk at a time. Zip64 records appear once the zip passes 4 GB or 65534 files; each file must stay under 4 GB.
 export function zipStream(entries: ZipEntry[]): ReadableStream<Uint8Array> {
   const chunks = zipChunks(entries);
-  return new ReadableStream<Uint8Array>({
+  const stream = new ReadableStream<Uint8Array>({
     async pull(controller) {
       const next = await chunks.next();
       if (next.done) controller.close();
@@ -159,6 +179,9 @@ export function zipStream(entries: ZipEntry[]): ReadableStream<Uint8Array> {
       await chunks.return(undefined);
     },
   });
+  // Cloudflare drops a content-length header unless the body is a FixedLengthStream.
+  const length = zipLength(entries);
+  return length === null ? stream : stream.pipeThrough(new FixedLengthStream(length));
 }
 
 export const WIFI_SUGGESTED_BYTES = 500 * 1024 * 1024;

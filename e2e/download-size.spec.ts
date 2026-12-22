@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { addPhotos, createEvent } from "./photo-journey";
 import { expect, test } from "./test";
-import { BASE_URL, runSql } from "./worker";
+import { BASE_URL, HTTP_SERVER, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const MB = 1024 * 1024;
@@ -35,4 +36,11 @@ test("Download all says how many photos and how big, and suggests wifi for a big
   await page.locator("#download-all").click();
   await expect(page.locator("#download-summary")).toHaveText("2 photos, about 5 MB");
   await expect(page.locator("#download-wifi")).toBeHidden();
+});
+
+test("a zip arrives with its size, so the browser can show how much is left", async ({ page, request }) => {
+  const path = createEvent(HTTP_SERVER);
+  await addPhotos(page, path);
+  const zip = await request.get(`${path}/photos.zip`);
+  expect(zip.headers()["content-length"]).toBe(String((await zip.body()).length));
 });
