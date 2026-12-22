@@ -67,7 +67,7 @@ async function addPhotos(page: Page, path: string): Promise<Shot[]> {
   return shots;
 }
 
-function fingerprints(files: Buffer[]): string[] {
+export function fingerprints(files: Buffer[]): string[] {
   return files.map((file) => `${file.length} bytes, ${createHash("sha256").update(file).digest("hex")}`).sort();
 }
 
@@ -76,7 +76,7 @@ export async function expectZipHolds(page: Page, path: string, shots: Shot[]): P
   expect(fingerprints(await downloadZip(page, path))).toEqual(fingerprints(shots.map((shot) => shot.buffer)));
 }
 
-async function savedFile(download: Download): Promise<Buffer> {
+export async function savedFile(download: Download): Promise<Buffer> {
   return readFileSync(await download.path());
 }
 
