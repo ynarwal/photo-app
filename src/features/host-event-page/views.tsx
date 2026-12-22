@@ -72,9 +72,6 @@ function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; st
           </button>
         ) : null}
         <span class="guest-count">{guestCount}</span>
-        <a class="pill" href={`/e/${event.share_token}`}>
-          Open event
-        </a>
       </div>
     </div>
   );
@@ -203,7 +200,7 @@ const PAGE_LINKS: { page: HostPage; label: string }[] = [
   { page: "stats", label: "Stats" },
 ];
 
-function PageNav({ eventId, current }: { eventId: number; current: HostPage }) {
+function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken: string; current: HostPage }) {
   return (
     <nav id="section-nav" aria-label="Event pages">
       <div class="tabs">
@@ -213,6 +210,9 @@ function PageNav({ eventId, current }: { eventId: number; current: HostPage }) {
           </a>
         ))}
       </div>
+      <a class="pill" href={`/e/${shareToken}`}>
+        Open event
+      </a>
     </nav>
   );
 }
@@ -248,7 +248,7 @@ export function HostEventPage(props: HostEventProps) {
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
       <AppBar title={event.name} back={BACK_TO_EVENTS} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
-        <PageNav eventId={event.id} current={page} />
+        <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
         <section class="event">
           <PageContent {...props} />
           <SettingsSheets event={event} hasPhotos={hasPhotos} parts={parts} spots={spots} />
