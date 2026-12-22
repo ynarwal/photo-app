@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from "./test";
 import { joinAs } from "./join";
 import { closeHomeScreenOffer, createEvent, expectAllAdded, type Shot } from "./photo-journey";
-import { expectRightColours, FORMATS, lookAt, photoFile, type Region, UNLABELLED_P3_CORNERS } from "./photo-formats";
+import { expectRightColours, FORMATS, lookAt, photoFile, type Region } from "./photo-formats";
 import { type TestServer } from "./worker";
 
 // What the browser really paints: every format in the grid and in the viewer, read back from screenshots.
@@ -164,12 +164,12 @@ export async function showEveryPhoto(page: Page, server: TestServer): Promise<vo
   await expectViewerPaints(page, ratios);
 }
 
-export async function showOnOtherBrowsers(page: Page, server: TestServer, otherPages: Page[]): Promise<void> {
+export async function showOnOtherBrowsers(page: Page, server: TestServer, others: { page: Page; colours?: number[][] }[]): Promise<void> {
   const { path, ratios } = await addEveryPhoto(page, server);
-  for (const other of otherPages) {
+  for (const { page: other, colours } of others) {
     await other.goto(server.url + path);
-    await expectGridPaints(other, ratios.length, UNLABELLED_P3_CORNERS);
+    await expectGridPaints(other, ratios.length, colours);
     await expectTidyGrid(other);
-    await expectViewerPaints(other, ratios, UNLABELLED_P3_CORNERS);
+    await expectViewerPaints(other, ratios, colours);
   }
 }

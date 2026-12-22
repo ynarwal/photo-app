@@ -33,8 +33,8 @@ const CORNERS = [
   [224, 192, 48],
 ];
 
-// The app draws small copies in Display P3. Real Safari labels them so; its Linux build on CI doesn't, so other browsers show these colours.
-export const UNLABELLED_P3_CORNERS = [
+// The app draws small copies in Display P3 and labels them so. Playwright's Firefox has colour correction off, unlike a real one, and shows these.
+export const UNCORRECTED_P3_CORNERS = [
   [192, 63, 56],
   [83, 158, 76],
   [55, 79, 200],
