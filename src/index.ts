@@ -25,6 +25,7 @@ import geistMonoFont from "../fonts/geist-mono-500.woff2";
 import alumniFont from "../fonts/alumni-sans-variable.woff2";
 import albertFont from "../fonts/albert-sans-variable.woff2";
 import jetbrainsMonoFont from "../fonts/jetbrains-mono-500.woff2";
+import copyIcon from "../images/copy.png";
 import icon180 from "../images/icon-180.png";
 import icon512 from "../images/icon-512.png";
 import previewImage from "../images/preview.png";
@@ -85,6 +86,7 @@ const INSTALL_FILES: Record<string, () => Response> = {
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
   "/icon-180.png": () => new Response(icon180, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/icon-512.png": () => new Response(icon512, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
+  "/copy.png": () => new Response(copyIcon, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/preview.png": () => new Response(previewImage, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
 };
 
