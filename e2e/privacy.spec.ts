@@ -371,7 +371,7 @@ test("a company's address and members never reach another company's event or a p
   const globex = companyOrigin("globex");
   const acmeLaunch = `Acme launch ${RUN}`;
   const globexParty = `Globex party ${RUN}`;
-  const birthday = `Cleo's birthday ${RUN}`;
+  const birthday = `Cleo birthday ${RUN}`;
   const acmeEvent = addCompanyEvent(`Acme ${RUN}`, acme, `co-ann-${RUN}@example.com`, acmeLaunch);
   const globexEvent = addCompanyEvent(`Globex ${RUN}`, globex, `co-ben-${RUN}@example.com`, globexParty);
   const personalToken = randomBytes(16).toString("hex");
