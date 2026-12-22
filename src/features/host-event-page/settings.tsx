@@ -8,11 +8,11 @@ import { hasPaidFeatures } from "../../core/event";
 import { DetailsForm, ExtendForm, PasswordForm, SwitchForm, WelcomeForm } from "./settings-forms";
 
 export const CHECKLIST_ITEMS = [
-  { key: "note", label: "Add a welcome note", auto: true },
-  { key: "kit", label: "Print the kit", auto: false },
-  { key: "invite", label: "Send the invite message", auto: false },
-  { key: "upload", label: "Try an upload", auto: true },
-  { key: "slideshow", label: "Test the slideshow on the venue screen", auto: false },
+  { key: "note", label: "Add a welcome note", auto: true, hint: "Ticks itself once you save one" },
+  { key: "kit", label: "Print the kit", auto: false, hint: null },
+  { key: "invite", label: "Send the invite message", auto: false, hint: null },
+  { key: "upload", label: "Try an upload", auto: true, hint: "Ticks itself when the first photo arrives" },
+  { key: "slideshow", label: "Test the slideshow on the venue screen", auto: false, hint: null },
 ] as const;
 
 const onOff = (isOn: boolean) => (isOn ? "On" : "Off");
@@ -80,11 +80,29 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
               {item.done ? "✓" : ""}
             </span>
           );
+          const showsHint = item.hint !== null && !item.done;
+          const title = (
+            <span class="title">
+              {item.label}
+              {showsHint && <span class="hint">{item.hint}</span>}
+            </span>
+          );
+          const opensWelcomeSheet = item.key === "note" && !item.done;
+          if (opensWelcomeSheet) {
+            return (
+              <div class="check-row" data-item={item.key} data-done="0">
+                <button type="button" data-sheet="welcome-sheet">
+                  {tick}
+                  {title}
+                </button>
+              </div>
+            );
+          }
           if (item.auto) {
             return (
               <div class="check-row" data-item={item.key} data-done={item.done ? "1" : "0"}>
                 {tick}
-                <span class="title">{item.label}</span>
+                {title}
               </div>
             );
           }
@@ -94,7 +112,7 @@ export function Checklist({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: 
               <input type="hidden" name="done" value={item.done ? "0" : "1"} />
               <button type="submit" aria-pressed={item.done ? "true" : "false"}>
                 {tick}
-                <span class="title">{item.label}</span>
+                {title}
               </button>
             </form>
           );

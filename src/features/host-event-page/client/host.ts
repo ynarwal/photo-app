@@ -14,6 +14,10 @@ const NEAR_END_PX = 200;
 const movedPage = PAGE === "share" ? pageForOldHash(location.hash) : null;
 if (movedPage) location.replace(hostPagePath(EVENT_ID, movedPage));
 
+const pageTabs = find(document, "#section-nav .tabs");
+const openTab = find(pageTabs, "a[aria-current]");
+pageTabs.scrollTo({ left: openTab.offsetLeft - (pageTabs.clientWidth - openTab.offsetWidth) / 2 });
+
 document.addEventListener(
   "submit",
   (e) => {
@@ -173,7 +177,7 @@ function refreshSettings(page: Document) {
   const checklist = document.getElementById("checklist");
   const savedChecklist = page.getElementById("checklist");
   if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
-  if (checklist && !savedChecklist) checklist.remove();
+  if (checklist && !savedChecklist) showChecklistDone(checklist);
   const coverHero = document.querySelector(".cover-hero");
   if (coverHero) coverHero.innerHTML = find(page, ".cover-hero").innerHTML;
   settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
@@ -184,6 +188,14 @@ function refreshSettings(page: Document) {
     reopened.showModal();
   }
   document.dispatchEvent(new Event("settings-refreshed"));
+}
+
+function showChecklistDone(checklist: HTMLElement) {
+  const line = document.createElement("p");
+  line.className = "all-done";
+  line.setAttribute("role", "status");
+  line.textContent = "All done. You’re ready for the day.";
+  find(checklist, ".group").replaceChildren(line);
 }
 
 function refreshAfterSave(page: Document) {
@@ -199,6 +211,11 @@ settingsSheets.addEventListener("submit", (e) => {
   if (leavesPage) return;
   e.preventDefault();
   void saveInPlace(form, e.submitter as HTMLButtonElement | null, refreshAfterSave);
+});
+document.getElementById("checklist")?.addEventListener("submit", (e) => {
+  if (!(e.target instanceof HTMLFormElement)) return;
+  e.preventDefault();
+  void saveInPlace(e.target, e.submitter instanceof HTMLButtonElement ? e.submitter : null, refreshSettings);
 });
 settingsSheets.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
