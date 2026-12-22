@@ -26,16 +26,27 @@ async function dropOldCaches() {
     if (name !== CACHE) await caches.delete(name);
   }
 }
+async function preloadPages() {
+  await self.registration.navigationPreload?.enable();
+}
+// The browser requests the page while this worker starts. Only a form post, or a browser without preload, needs a fetch here.
+async function loadPage(event) {
+  try {
+    return (await event.preloadResponse) ?? (await fetch(event.request));
+  } catch {
+    return saved("${OFFLINE_PATH}");
+  }
+}
 // A new version takes over at once, so a first notification never reaches one that can't show it.
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(save());
 });
-self.addEventListener("activate", (event) => event.waitUntil(dropOldCaches()));
+self.addEventListener("activate", (event) => event.waitUntil(Promise.all([dropOldCaches(), preloadPages()])));
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(() => saved("${OFFLINE_PATH}")));
+    event.respondWith(loadPage(event));
     return;
   }
   const { origin, pathname } = new URL(request.url);
