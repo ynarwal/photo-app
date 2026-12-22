@@ -42,6 +42,13 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await expect(guest.locator("#cover-open")).toBeVisible();
   const cover = (await guest.locator("#cover-open").boundingBox())!;
   expect(cover.height).toBe(40);
+  const name = (await guest.locator("#top h1").boundingBox())!;
+  const dateline = (await guest.locator("#dateline").boundingBox())!;
+  const buttons = (await guest.locator("#top .actions").boundingBox())!;
+  const coverMiddle = cover.y + cover.height / 2;
+  expect(Math.abs(coverMiddle - (name.y + dateline.y + dateline.height) / 2)).toBeLessThanOrEqual(2);
+  expect(Math.abs(coverMiddle - (buttons.y + buttons.height / 2))).toBeLessThanOrEqual(2);
+  expect(name.x + name.width).toBeLessThanOrEqual(buttons.x);
   const firstRow = (await guest.locator("#grid figure").first().boundingBox())!;
   expect(firstRow.y + firstRow.height).toBeLessThanOrEqual(800);
 
