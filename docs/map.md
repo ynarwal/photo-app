@@ -36,6 +36,8 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
+- `src/core/host-email.ts`: sending an event's own emails to its creator, or to the company's current members once the creator has left.
+- `src/core/host-email/queries.ts`: who those emails go to.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
 - `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
@@ -64,7 +66,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
-- `src/features/auth/views.tsx`: the sign-in page and its message pages.
+- `src/features/auth/views.tsx`: the sign-in page, its message pages and the page that copies the emailed code.
+- `src/features/auth/client/copy-code.ts`: shows and copies the sign-in code in the link the email's copy icon opens.
+- `src/features/auth/client/_code-in-link.ts`: reads the 6-digit code from that link's fragment.
 - `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its strip on the guest event page.
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
 - `src/features/challenges/queries.ts`: the challenge prompts in D1, the host's list of them for the host event page's batch, and the guest's progress through them for the event page's batch.

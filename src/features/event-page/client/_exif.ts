@@ -67,15 +67,9 @@ function readIfd(view: DataView, tiff: number, ifd: number, little: boolean, wan
 // Epoch milliseconds, or null when the file has no readable date.
 // Without OffsetTimeOriginal the camera's clock time is taken as UTC, so every guest sees the time the camera showed.
 export function readTakenAt(buffer: ArrayBuffer): number | null {
-  const bytes = new Uint8Array(buffer);
-  const marker = indexOfBytes(bytes, EXIF_MARKER);
-  if (marker === -1) return null;
-  const view = new DataView(buffer);
-  const tiff = marker + EXIF_MARKER.length;
-  if (tiff + 8 > view.byteLength) return null;
-  const order = readText(view, tiff, 2);
-  if (order !== "II" && order !== "MM") return null;
-  const little = order === "II";
+  const found = findTiff(buffer);
+  if (!found || found.start + 8 > buffer.byteLength) return null;
+  const { view, start: tiff, little } = found;
 
   const first = readIfd(view, tiff, view.getUint32(tiff + 4, little), little, []);
   if (first.exifIfd === null) return null;

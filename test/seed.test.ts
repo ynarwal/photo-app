@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { expect, it } from "vitest";
 import { buildSeed } from "../scripts/seed-data";
+import { openSignInLink } from "./open-sign-in-link";
 
 const LOGIN_TOKEN = "ab".repeat(32);
 
@@ -31,7 +32,7 @@ it("seeds events whose guest pages show their photos, and runs twice without cla
 
 it("gives a one-use host login link for the seeded host", async () => {
   await applySeed();
-  const res = await exports.default.fetch(`https://example.com/login/verify?token=${LOGIN_TOKEN}`, { redirect: "manual" });
+  const res = await openSignInLink(`https://example.com/login/verify?token=${LOGIN_TOKEN}`);
   expect(res.status).toBe(302);
   expect(res.headers.get("location")).toBe("/host");
 });
