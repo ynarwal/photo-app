@@ -100,3 +100,41 @@ test("opening an album in a 300-photo event asks the server for just that album"
   await expect(page.locator("#grid figure")).toHaveCount(120);
   await expect(page.locator("#counter")).toHaveAttribute("aria-label", "300 photos");
 });
+
+test("an album that can't be saved or deleted says so, and tapping twice makes one album", async ({ browser }) => {
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const shareToken = randomBytes(16).toString("hex");
+  const email = `album-errors-${RUN}@example.com`;
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', '${email}', ${Date.now() + 3600_000})`);
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('${email}', 'Album errors', '2027-01-15', '${shareToken}', ${Date.now()})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const host = await context.newPage();
+  await host.goto(`/e/${shareToken}`);
+
+  const saves = `**/e/${shareToken}/albums`;
+  await host.route(saves, (route) => route.abort());
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.getByRole("button", { name: "New album" }).click();
+  await host.getByLabel("Album name").fill("Speeches");
+  await host.locator("#album-name-save").click();
+  await expect(host.locator("#album-name-error")).toHaveText("Couldn’t save the album. Check your connection and try again.");
+
+  await host.unroute(saves);
+  let requests = 0;
+  await host.route(saves, async (route) => {
+    requests++;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  await host.locator("#album-name-save").dblclick();
+  await expect(host.locator("#tabs .tab", { hasText: "Speeches" })).toHaveCount(1);
+  expect(requests).toBe(1);
+
+  await host.route(/\/albums\/\d+\/delete$/, (route) => route.abort());
+  await host.getByRole("button", { name: "Filter and sort" }).click();
+  await host.getByRole("button", { name: "Delete album" }).click();
+  await host.locator("#album-delete-confirm").click();
+  await expect(host.locator("#album-delete-error")).toHaveText("Couldn’t delete the album. Check your connection and try again.");
+});

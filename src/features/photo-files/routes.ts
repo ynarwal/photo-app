@@ -12,7 +12,7 @@ import { finishDirectUpload, startDirectUpload } from "./direct-upload";
 import { directStorage, readLink } from "./presign";
 import { claimKnownPhoto, uploadPhoto } from "./upload";
 import {
-  findEventByDownloadToken,
+  findEventToDownload,
   getOriginalRange,
   getPhotoFile,
   headOriginal,
@@ -21,13 +21,15 @@ import {
   photoKeys,
   readOriginal,
   viewablePhoto,
-  type ZipViewer,
 } from "./queries";
+import type { ZipViewer } from "./zip-link";
+import { findZipLink, saveZipLink } from "./zip-links/queries";
 
 const NOINDEX = "noindex, noimageindex";
 export const SELECTION_MAX = 50;
 // Far more photos than one person is in at any real event, while keeping one request's list bounded.
 export const FOUND_MAX = 10_000;
+const ZIP_LINK_LIFETIME_MS = 10 * 60 * 1000;
 
 export const routes = new Hono<AppEnv>();
 
@@ -50,6 +52,21 @@ routes.post(`${EVENT_BASE_PATH}/photos.zip`, eventGate(), async (c) => {
   const viewer = { everyone: await seesEveryone(c.req.raw, c.env, c.var.event), guestId: guestId(c.req.raw, c.var.event.share_token) };
   return zipResponse(c.env, c.var.event, selected, viewer);
 });
+// An iPhone's Home Screen app gets stuck on a zip served under the event link, so it opens one of these links instead.
+// Cookies don't reach that address, so what the viewer may see is saved with the link.
+routes.post(`${EVENT_BASE_PATH}/zip-link`, eventGate(), async (c) => {
+  const form = await c.req.raw.formData().catch(() => null);
+  const ids = form?.get("ids");
+  const photoIds = typeof ids === "string" ? [...new Set(ids.split(",").filter(Boolean))] : null;
+  if (photoIds && (photoIds.length === 0 || photoIds.length > FOUND_MAX)) {
+    return new Response(`Choose between 1 and ${FOUND_MAX} photos.`, { status: 400 });
+  }
+  const event = c.var.event;
+  const viewer = { everyone: await seesEveryone(c.req.raw, c.env, event), guestId: guestId(c.req.raw, event.share_token) };
+  const isHost = Boolean(await eventHost(c.req.raw, c.env, event));
+  const token = await saveZipLink(c.env, event.id, { viewer, isHost, photoIds }, Date.now() + ZIP_LINK_LIFETIME_MS);
+  return new Response(`/download/${token}.zip`, { headers: { "cache-control": "no-store" } });
+});
 routes.get(`${EVENT_BASE_PATH}/photos/:id{[0-9a-f-]{36}}/:kind{thumb|display|original}`, eventGate(), (c) => {
   const download = new URL(c.req.url).searchParams.has("download");
   return photoFile(c.req.raw, c.env, c.var.event, c.req.param("id"), c.req.param("kind"), download);
@@ -59,13 +76,20 @@ routes.get("/download/:file{[0-9a-f]{32}\\.zip}", (c) => {
   const isHead = c.req.method === "HEAD";
   const wasEncoded = c.req.path !== new URL(c.req.url).pathname;
   if (isHead || wasEncoded) return notFound();
-  return downloadByToken(c.env, c.req.param("file").slice(0, 32));
+  return downloadByToken(c.env, c.req.param("file").slice(0, 32), c.var.zipFiles);
 });
 
-async function downloadByToken(env: Env, token: string): Promise<Response> {
-  const event = await findEventByDownloadToken(env, token);
+async function downloadByToken(env: Env, token: string, zipFiles: ZipFiles[]): Promise<Response> {
+  const link = await findZipLink(env, token);
+  const event = await findEventToDownload(env, token, link?.eventId ?? null);
   if (!event) return notFound();
-  return zipResponse(env, event, null, { everyone: true, guestId: null });
+  if (!link) return zipResponse(env, event, null, { everyone: true, guestId: null });
+  const extras = link.isHost && link.photoIds === null ? await otherFiles(env, event, zipFiles) : [];
+  return zipResponse(env, event, link.photoIds, link.viewer, extras);
+}
+
+async function otherFiles(env: Env, event: EventRow, zipFiles: ZipFiles[]): Promise<ZipEntry[]> {
+  return (await Promise.all(zipFiles.map((files) => files(env, event)))).flat();
 }
 
 async function downloadAll(request: Request, env: Env, event: OpenEvent, ids: string | null, zipFiles: ZipFiles[]): Promise<Response> {
@@ -75,7 +99,7 @@ async function downloadAll(request: Request, env: Env, event: OpenEvent, ids: st
     return new Response(`Select between 1 and ${SELECTION_MAX} photos.`, { status: 400 });
   }
   const host = await eventHost(request, env, event);
-  const extras = host && selected === null ? (await Promise.all(zipFiles.map((files) => files(env, event)))).flat() : [];
+  const extras = host && selected === null ? await otherFiles(env, event, zipFiles) : [];
   return zipResponse(env, event, selected, viewer, extras);
 }
 

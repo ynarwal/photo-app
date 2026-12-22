@@ -296,3 +296,13 @@ export type UploadFailuresRow = {
   event_id: number;
   created_at: number;
 };
+
+export type ZipLinksRow = {
+  token: string;
+  event_id: number;
+  guest_id: string | null;
+  sees_everyone: number;
+  is_host: number;
+  photo_ids: string | null;
+  expires_at: number;
+};

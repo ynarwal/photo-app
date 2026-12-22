@@ -193,3 +193,25 @@ it("accepts two plain numbers in range as coordinates and nothing else", () => {
   const refused = [["90.1", "0"], ["1", "180.1"], ["0", "0"], ["-0.0", "0.000000"], ["1", null], [null, "1"], ["1e1", "1"], ["NaN", "1"], ["", "1"], [" 1", "1"], ["0x1", "1"], ["1,5", "1"]];
   for (const [latitude, longitude] of refused) expect(parseCoordinates(latitude, longitude)).toBeNull();
 });
+
+describe("a photo file that is damaged or cut short", () => {
+  it("never throws, wherever the file ends", () => {
+    const whole = new Uint8Array(jpegWithGps(SYDNEY, { date: "2026:06:01 18:30:15" }));
+    for (let length = 0; length < whole.length; length++) {
+      const cut = whole.slice(0, length).buffer;
+      expect(() => [readTakenAt(cut), readLocation(cut)], `cut at ${length}`).not.toThrow();
+    }
+  });
+
+  it("has no date when its byte order is neither of the two real ones", () => {
+    const bytes = new Uint8Array(jpegWithGps(null, { bigEndian: true, date: "2026:06:01 18:30:15" }));
+    expect(readTakenAt(bytes.buffer)).toBe(Date.UTC(2026, 5, 1, 18, 30, 15));
+    bytes.set(ascii("XX").slice(0, 2), bytes.indexOf(0x4d));
+    expect(readTakenAt(bytes.buffer)).toBeNull();
+  });
+
+  it("still uploads, with no details, when the phone can't read the file", async () => {
+    const unreadable = { slice: () => ({ arrayBuffer: () => Promise.reject(new Error("NotReadableError")) }) } as unknown as Blob;
+    expect(await readPhotoDetails(unreadable, true)).toEqual({ takenAt: null, location: null });
+  });
+});

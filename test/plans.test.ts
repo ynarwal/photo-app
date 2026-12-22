@@ -354,6 +354,17 @@ describe("event plans", () => {
     expect(log).toHaveBeenCalledWith("limit emails failed: claim failed");
   });
 
+  it("sends the near-limit email on the next contribution when the first send fails", async () => {
+    const email = "plans-near-retry@example.com";
+    const { id, token } = await createEvent(email);
+    await env.DB.batch(Array.from({ length: 7 }, (_, i) => env.DB.prepare("INSERT INTO event_guests (event_id, guest_id, counted_at) VALUES (?, ?, ?)").bind(id, `near-${i}`, Date.now())));
+    sent.mockResolvedValueOnce(new Response("down", { status: 500 }));
+    await upload(token, guest(token, "Eighth"));
+    await upload(token, guest(token, "Ninth"));
+    await upload(token, guest(token, "Tenth"));
+    expect(sentTo(email).map((mail) => mail.subject)).toEqual(["Close to the free limit: Plan party", "Close to the free limit: Plan party"]);
+  });
+
   it("sends the past-limit email on the next contribution when the first send fails", async () => {
     const email = "plans-past-retry@example.com";
     const { id, token } = await createEvent(email);
