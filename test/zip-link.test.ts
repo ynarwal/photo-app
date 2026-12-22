@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
-import { photoFiles } from "../src/features/photo-files";
+import { runExpiry } from "../src/features/expiry";
 
 const ORIGIN = "https://example.com";
 const TOKEN = "2c".repeat(16);
@@ -92,7 +92,7 @@ describe("a zip link for the Home Screen app", () => {
     await env.DB.prepare("UPDATE zip_links SET expires_at = ? WHERE token = ?").bind(Date.now() - 1, token).run();
     expect((await exports.default.fetch(ORIGIN + url)).status).toBe(404);
     const fresh = await linkFor(GUEST);
-    await photoFiles.scheduled!(env);
+    await runExpiry(env);
     expect(await env.DB.prepare("SELECT token FROM zip_links WHERE token = ?").bind(token).first()).toBeNull();
     expect(await photosAt(fresh)).toEqual([MINE]);
   });
