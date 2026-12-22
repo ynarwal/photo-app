@@ -1,4 +1,4 @@
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags } from "../core/html";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, photoCount, previewTags } from "../core/html";
 import { demoPath } from "../features/demo";
 import { packOffer, priceList, type Currency } from "../features/plans";
 import { siteFooter } from "./landing";
@@ -10,7 +10,7 @@ import { stylesheetLink } from "./stylesheet";
 export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd"): string {
   const demo = demoPath("wedding");
   const description = pricingDescription(currency);
-  const prices = priceList(currency).map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span></li>`).join("");
+  const prices = priceList(currency).map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span><span class="photos">${photoCount(tier.photos)}</span></li>`).join("");
   const faq = questions(currency).filter(([q = ""]) => PRICING_QUESTIONS.includes(q)).map(([q, a]) => `<details open><summary>${q}</summary><p>${a}</p></details>`).join("");
   const cell = (value: string) => `<td${value === "No" ? ' class="no"' : ""}>${value}</td>`;
   const comparison = PRICING_COMPARISON.map(({ feature, free, paid }) => `<tr><th scope="row">${feature}</th>${cell(free)}${cell(paid)}</tr>`).join("");
