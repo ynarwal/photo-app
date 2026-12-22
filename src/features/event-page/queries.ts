@@ -1,6 +1,7 @@
 import type { EventRow } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import type { JoinDetails } from "../../core/join-screen";
+import { LIKE_COUNT_SQL } from "../../core/photos";
 import { approvedVisibleSql, gridVisibleSql, isRevealed, loadReveal, othersSharedSql, ownPhotoSql } from "../../core/reveal";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
 import { PAGE_SIZE, type AlbumRow, type Cursor, type GridView, type PageMeta, type PageRow, type Sort, type Tab, type Viewer } from "./page";
@@ -11,15 +12,15 @@ const SORT_ORDER: Record<Sort, string> = {
   liked: "likes DESC, created_at DESC, rowid DESC",
 };
 
-const IS_OWN = ownPhotoSql("?2");
-const IS_VISIBLE = `${gridVisibleSql("?4", "?2")} AND (?5 = '' OR guest_name = ?5) AND (?6 = 0 OR ${IS_OWN})`;
-const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?3 AND ${IS_VISIBLE}`;
+const IS_OWN = ownPhotoSql("?1");
+const IS_VISIBLE = `${gridVisibleSql("?3", "?1")} AND (?4 = '' OR guest_name = ?4) AND (?5 = 0 OR ${IS_OWN})`;
+const VISIBLE_PHOTOS = `FROM photos WHERE event_id = ?2 AND ${IS_VISIBLE}`;
 
-const IN_TAB = "(?7 IS NULL OR album_id = ?7) AND (?8 = 0 OR starred_at IS NOT NULL)";
+const IN_TAB = "(?6 IS NULL OR album_id = ?6) AND (?7 = 0 OR starred_at IS NOT NULL)";
 
-// ?1 to ?6, which every query over VISIBLE_PHOTOS binds first.
+// ?1 to ?5, which every query over VISIBLE_PHOTOS binds first.
 function visibleBinds(event: EventRow, viewer: Viewer, view: { by: string; mine: boolean }): (string | number)[] {
-  return [viewer.name, viewer.guestId, event.id, viewer.seesEveryone ? 1 : 0, view.by, view.mine ? 1 : 0];
+  return [viewer.guestId, event.id, viewer.seesEveryone ? 1 : 0, view.by, view.mine ? 1 : 0];
 }
 
 function tabBinds(tab: Tab): [number | null, number] {
@@ -32,12 +33,10 @@ function metaStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView
     .bind(...visibleBinds(event, viewer, view), ...tabBinds(view.tab));
 }
 
-const LIKE_COUNT = "(SELECT COUNT(*) FROM likes WHERE photo_id = photos.id)";
-
 const AFTER_CURSOR: Record<Sort, string> = {
-  newest: "(created_at < ?9 OR (created_at = ?9 AND rowid < ?10))",
-  oldest: "(created_at > ?9 OR (created_at = ?9 AND rowid > ?10))",
-  liked: `(${LIKE_COUNT} < ?11 OR (${LIKE_COUNT} = ?11 AND (created_at < ?9 OR (created_at = ?9 AND rowid < ?10))))`,
+  newest: "(created_at < ?8 OR (created_at = ?8 AND rowid < ?9))",
+  oldest: "(created_at > ?8 OR (created_at = ?8 AND rowid > ?9))",
+  liked: `(${LIKE_COUNT_SQL} < ?10 OR (${LIKE_COUNT_SQL} = ?10 AND (created_at < ?8 OR (created_at = ?8 AND rowid < ?9))))`,
 };
 
 function cursorBinds(sort: Sort, after: Cursor | null): number[] {
@@ -45,11 +44,11 @@ function cursorBinds(sort: Sort, after: Cursor | null): number[] {
   return sort === "liked" ? [after.createdAt, after.seq, after.likes] : [after.createdAt, after.seq];
 }
 
-// Everything a Tile shows; ?1 is the guest's name and ?2 their guest id.
+// Everything a Tile shows; ?1 is the guest's id.
 const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starred_at IS NOT NULL AS starred,
-      ${LIKE_COUNT} AS likes,
+      ${LIKE_COUNT_SQL} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
-      EXISTS (SELECT 1 FROM likes WHERE photo_id = photos.id AND guest_name = ?1) AS liked,
+      EXISTS (SELECT 1 FROM guest_likes WHERE photo_id = photos.id AND guest_id = ?1) AS liked,
       COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type`;
 
 export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
@@ -73,7 +72,7 @@ export async function loadGridPage(env: Env, event: EventRow, viewer: Viewer, vi
 // The + keeps SQLite on the few ids asked for; without it, it walks every photo in the event.
 export async function loadArrivedPhotos(env: Env, event: EventRow, viewer: Viewer, ids: string[]): Promise<PageRow[]> {
   const result = await env.DB.prepare(
-    `SELECT ${PHOTO_COLUMNS} FROM photos WHERE id IN (SELECT value FROM json_each(?7)) AND +event_id = ?3 AND ${IS_VISIBLE} ORDER BY created_at DESC, rowid DESC`,
+    `SELECT ${PHOTO_COLUMNS} FROM photos WHERE id IN (SELECT value FROM json_each(?6)) AND +event_id = ?2 AND ${IS_VISIBLE} ORDER BY created_at DESC, rowid DESC`,
   )
     .bind(...visibleBinds(event, viewer, { by: "", mine: false }), JSON.stringify(ids))
     .all<PageRow>();

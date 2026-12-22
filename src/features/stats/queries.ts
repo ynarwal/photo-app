@@ -9,7 +9,8 @@ export async function eventStats(env: Env, eventId: number): Promise<EventStats>
   const [totals, top, perHour, firstUploads, failures] = await env.DB.batch<Record<string, unknown>>([
     env.DB.prepare(
       `SELECT COUNT(DISTINCT guest_name) AS guests, COUNT(*) AS photos,
-        (SELECT COUNT(*) FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS likes,
+        (SELECT COUNT(*) FROM guest_likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1))
+          + (SELECT COUNT(*) FROM likes WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS likes,
         (SELECT COUNT(*) FROM comments WHERE photo_id IN (SELECT id FROM photos WHERE event_id = ?1 AND approved = 1)) AS comments,
         (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) AS counted
       FROM photos WHERE event_id = ?1 AND approved = 1`,

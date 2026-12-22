@@ -1,3 +1,4 @@
+import { LIKE_COUNT_SQL } from "../../core/photos";
 import { gridVisibleSql } from "../../core/reveal";
 import { shelfOf, toAlbumName, toPrint, type Shelf } from "./shelf";
 
@@ -9,7 +10,7 @@ export async function loadShelf(env: Env, eventId: number, viewer: ShelfViewer, 
     env.DB.prepare("SELECT id, name, challenge_position IS NOT NULL AS is_challenge FROM albums WHERE event_id = ? ORDER BY id").bind(eventId),
     env.DB.prepare(
       `WITH shown AS MATERIALIZED (
-        SELECT id, album_id, guest_name, starred_at, created_at, CASE WHEN ?4 = 1 THEN (SELECT COUNT(*) FROM likes WHERE photo_id = photos.id) ELSE 0 END AS likes
+        SELECT id, album_id, guest_name, starred_at, created_at, CASE WHEN ?4 = 1 THEN ${LIKE_COUNT_SQL} ELSE 0 END AS likes
         FROM photos WHERE event_id = ?1 AND ${gridVisibleSql("?2", "?3")}
       ),
       filed AS (
