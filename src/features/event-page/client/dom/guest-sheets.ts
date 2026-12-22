@@ -23,7 +23,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     });
   }
 
-  for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
+  function setUpSheet(sheet: HTMLDialogElement): void {
     for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => sheet.close());
     let startY: number | null = null;
     if (!sheet.querySelector(".sheet-header")) {
@@ -130,6 +130,10 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       });
     });
   }
+  for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
+  document.addEventListener("sheet-added", (e) => {
+    if (e.target instanceof HTMLDialogElement) setUpSheet(e.target);
+  });
   window.addEventListener("popstate", () => {
     const wasOwnStepBack = isLeavingSheetEntry;
     isLeavingSheetEntry = false;
