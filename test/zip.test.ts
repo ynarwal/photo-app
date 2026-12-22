@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { zipLength, zipStream, type ZipEntry } from "../src/core/zip";
 
 const ORIGIN = "https://example.com";
 
@@ -166,5 +167,16 @@ describe("zip content-length", () => {
     const res = await exports.default.fetch(`${ORIGIN}/e/${"cd".repeat(16)}/photos.zip`);
     await res.arrayBuffer();
     expect(res.headers.get("content-length")).toBeNull();
+  });
+
+  it("still ends at the promised byte when a photo is deleted during the download", async () => {
+    const photo = (name: string, bytes: Uint8Array | null, size: number): ZipEntry => ({ name, time: Date.now(), size, open: async () => bytes && new Blob([bytes]).stream() });
+    const entries = [photo("ann-1.jpg", null, 200_000), photo("ann-2.webp", null, 10), photo("ann-3.jpg", new Uint8Array(70).fill(3), 70)];
+    const zip = new Uint8Array(await new Response(zipStream(entries)).arrayBuffer());
+    expect(zip.length).toBe(zipLength(entries));
+    const files = readZip(zip);
+    expect(files.map((file) => file.name)).toEqual(["ann-1.txt", "ann-2-.txt", "ann-3.jpg"]);
+    expect(new TextDecoder().decode(files[0]!.data).trim()).toBe("This photo was deleted while the zip was downloading.");
+    expect(files[2]!.data).toEqual(new Uint8Array(70).fill(3));
   });
 });
