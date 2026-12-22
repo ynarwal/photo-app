@@ -176,12 +176,13 @@ test("a choice that couldn't be saved goes back to the one guests really have", 
   const { id } = await createEvent(host, `Reveal offline ${RUN}`);
   await goToHostPage(host, "Settings");
   await host.getByRole("button", { name: /^When guests see photos/ }).click();
-  await host.route(`**/host/events/${id}/reveal`, (route) => route.abort());
+  const saves = new RegExp(`/host/events/${id}/reveal(\\?|$)`);
+  await host.route(saves, (route) => route.abort());
   await host.getByRole("radio", { name: "Only me" }).click();
   await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
   await expect(host.getByRole("radio", { name: "Right away" })).toBeChecked();
 
-  await host.unroute(`**/host/events/${id}/reveal`);
+  await host.unroute(saves);
   await host.getByRole("radio", { name: "Only me" }).click();
   await expect(host.locator("#toast")).toHaveText("Saved");
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
