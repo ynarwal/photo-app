@@ -8,8 +8,15 @@ const FIRST_INSPECTOR_PORT = 9230;
 const D1_FILES_DIR = "v3/d1/miniflare-D1DatabaseObject";
 const BUSY_TIMEOUT_MS = 5000;
 
+// Safari's engine drops the app's Secure cookies over plain http, so its specs have an https server. Chrome's stay on http: it won't load the service worker from a self-signed one.
+export const HTTPS_SERVER = 2;
+
+function protocolOf(parallelIndex: number): "http" | "https" {
+  return parallelIndex === HTTPS_SERVER ? "https" : "http";
+}
+
 export function serverUrl(parallelIndex: number): string {
-  return `http://localhost:${FIRST_PORT + parallelIndex}`;
+  return `${protocolOf(parallelIndex)}://localhost:${FIRST_PORT + parallelIndex}`;
 }
 
 // A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
@@ -20,7 +27,7 @@ export function serverCommand(parallelIndex: number, flags = ""): string {
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
   const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
+  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
 }
 
 function stateDir(parallelIndex: number): string {
@@ -35,6 +42,10 @@ export const BASE_URL = serverUrl(PARALLEL_INDEX);
 export const ASSISTANT_SERVER = 1;
 export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
 export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
+
+export type TestServer = { index: number; url: string };
+export const CHROME_SERVER: TestServer = { index: PARALLEL_INDEX, url: BASE_URL };
+export const SAFARI_SERVER: TestServer = { index: HTTPS_SERVER, url: serverUrl(HTTPS_SERVER) };
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;
