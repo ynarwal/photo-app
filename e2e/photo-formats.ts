@@ -32,19 +32,30 @@ const CORNERS = [
   [48, 80, 208],
   [224, 192, 48],
 ];
+
+// The app draws small copies in Display P3 and labels them so. Playwright's Firefox has colour correction off, unlike a real one, and shows these.
+export const UNCORRECTED_P3_CORNERS = [
+  [192, 63, 56],
+  [83, 158, 76],
+  [55, 79, 200],
+  [219, 193, 79],
+];
 const COLOUR_TOLERANCE = 40;
 const FORMAT_UPLOAD_TIMEOUT_MS = 30_000;
 
-function photoFile(name: string): Buffer {
+export function photoFile(name: string): Buffer {
   return readFileSync(`e2e/photos/${name}`);
 }
 
-type Look = { shape: string; corners: number[][] };
+// For each square, its colour in the middle, near both outer edges and near the photo's centre.
+export type Look = { shape: string; squares: number[][][] };
+export type Region = { x: number; y: number; width: number; height: number };
+const WHOLE: Region = { x: 0, y: 0, width: 1, height: 1 };
 
-// Decodes an image in the page, so a sideways, blank or black photo shows up.
-async function lookAt(page: Page, bytes: Buffer, mimeType: string): Promise<Look> {
+// Decodes an image in the page, so a sideways, blank or black photo, or one with a border, shows up. The region is in fractions of the image.
+export async function lookAt(page: Page, bytes: Buffer, mimeType: string, region = WHOLE): Promise<Look> {
   return page.evaluate(
-    async ({ base64, type }) => {
+    async ({ base64, type, area }) => {
       const blob = new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type });
       const bitmap = await createImageBitmap(blob);
       const canvas = document.createElement("canvas");
@@ -52,20 +63,35 @@ async function lookAt(page: Page, bytes: Buffer, mimeType: string): Promise<Look
       canvas.height = bitmap.height;
       const context = canvas.getContext("2d")!;
       context.drawImage(bitmap, 0, 0);
-      const colourAt = (x: number, y: number) => [...context.getImageData(Math.floor(x * bitmap.width), Math.floor(y * bitmap.height), 1, 1).data.slice(0, 3)];
+      const colourAt = (x: number, y: number) => {
+        const left = Math.floor((area.x + x * area.width) * bitmap.width);
+        const top = Math.floor((area.y + y * area.height) * bitmap.height);
+        return [...context.getImageData(left, top, 1, 1).data.slice(0, 3)];
+      };
+      const spots = [
+        [0.25, 0.25],
+        [0.03, 0.25],
+        [0.25, 0.03],
+        [0.4, 0.4],
+      ] as const;
+      const squareAt = (isRight: boolean, isBottom: boolean) => spots.map(([x, y]) => colourAt(isRight ? 1 - x : x, isBottom ? 1 - y : y));
       return {
         shape: bitmap.width > bitmap.height ? "wide" : "tall",
-        corners: [colourAt(0.25, 0.25), colourAt(0.75, 0.25), colourAt(0.25, 0.75), colourAt(0.75, 0.75)],
+        squares: [squareAt(false, false), squareAt(true, false), squareAt(false, true), squareAt(true, true)],
       };
     },
-    { base64: bytes.toString("base64"), type: mimeType },
+    { base64: bytes.toString("base64"), type: mimeType, area: region },
   );
+}
+
+export function expectRightColours(look: Look, what: string, colours = CORNERS): void {
+  const furthestOff = Math.max(...look.squares.flatMap((spots, i) => spots.flatMap((colour) => colour.map((value, channel) => Math.abs(value - colours[i]![channel]!)))));
+  expect(furthestOff, `${what} has the right colours out to its edges, not ${JSON.stringify(look.squares)}`).toBeLessThan(COLOUR_TOLERANCE);
 }
 
 function expectRightLook(look: Look, format: Format, what: string): void {
   expect(look.shape, `${what} has the right shape`).toBe(format.shape);
-  const furthestOff = Math.max(...look.corners.flatMap((colour, i) => colour.map((value, channel) => Math.abs(value - CORNERS[i]![channel]!))));
-  expect(furthestOff, `${what} has the right colours in its corners, not ${JSON.stringify(look.corners)}`).toBeLessThan(COLOUR_TOLERANCE);
+  expectRightColours(look, what);
 }
 
 export async function addAndDownloadFormat(page: Page, server: TestServer, format: Format): Promise<void> {
