@@ -1,5 +1,6 @@
+import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { FREE_LIMIT, PACK, priceList, type Currency } from "../features/plans";
+import { FREE_LIMIT, PACK, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
 export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
@@ -242,6 +243,7 @@ export const FAQ_TITLE = "Answers before\nyou ask";
 export function questions(currency: Currency): string[][] {
   const [freeTier, cheapestTier] = priceList(currency);
   const freeGuests = freeTier?.guests;
+  const { fewest, most } = paidPhotoLimits();
   return [
     ["Is it really free?", `For up to ${freeGuests} guests, yes, and a bigger event pays once, from ${cheapestTier?.label}, with no subscription. If a free event passes ${freeGuests} guests, no guest is stopped: new guests still join and add photos, which wait for you until you upgrade.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
@@ -255,7 +257,7 @@ export function questions(currency: Currency): string[][] {
     ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "No, photos only."],
-    ["Is there a limit on uploads?", "Each photo can be up to 25 MB. One guest can add up to 500 photos an hour to an event, which real guests never reach: it only stops a script or a stuck phone."],
+    ["Is there a limit on uploads?", `Each photo can be up to 25 MB. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.`],
     ["Can a guest take a photo back?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }
