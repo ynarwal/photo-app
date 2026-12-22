@@ -1,3 +1,4 @@
+import { clientScriptUrl } from "../core/client-scripts";
 import { trusted } from "../core/html";
 
 export const CREATE_SIGN_IN = "/login?next=/host/new";
@@ -142,4 +143,4 @@ resend.addEventListener("click", async () => {
   startCountdown();
 });
 })();
-`)}</script>`;
+`)}</script><script type="module" src="${clientScriptUrl("sheet-keyboard")}"></script>`;
