@@ -123,3 +123,8 @@ export async function leaveOncePhotosAreAdded(browser: Browser, page: Page, serv
   expect(fingerprints(await downloadEachPhoto(otherGuest, path, shots.length))).toEqual(originals);
   await expectZipHolds(otherGuest, path, shots);
 }
+
+// An iPhone offers "Add to Home Screen" after a guest's first upload. The guest closes it whenever it is in the way.
+export async function closeHomeScreenOffer(page: Page): Promise<void> {
+  await page.addLocatorHandler(page.locator("#install-sheet"), () => page.locator("#install-close").click());
+}
