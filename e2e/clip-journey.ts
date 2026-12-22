@@ -48,7 +48,7 @@ export async function sharedAt(page: Page): Promise<string> {
 export async function addClip(page: Page, server: TestServer, clip: Clip): Promise<void> {
   const picked = clipFile(clip.file, clip.pickedAs, clip.mimeType);
   await openAsGuest(page, server);
-  const starting = page.waitForRequest(isClipStart);
+  const starting = page.waitForRequest(isClipStart, { timeout: ADDED_TIMEOUT_MS });
   await page.locator("#pick").setInputFiles(picked);
   await starting;
   await expectAllAdded(page, 1, ADDED_TIMEOUT_MS);

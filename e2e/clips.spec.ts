@@ -76,7 +76,7 @@ test("a page downloads the code for videos only once a video is picked", async (
   expect(downloads).toBeGreaterThan(0);
 });
 
-test("a free event offers photos only, and turns away a video that is dropped on it anyway", async ({ page }) => {
+test("a free event offers photos only, and turns away a video that is added anyway", async ({ page }) => {
   const token = randomBytes(16).toString("hex");
   runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at, plan) VALUES ('clips@example.com', 'Free clips', '2027-01-15', '${token}', ${Date.now()}, 'free')`);
   await page.goto(`/e/${token}`);
