@@ -7,11 +7,11 @@ type ListName = keyof ReviewLists;
 // One statement for the host page's batch: each row says which list it belongs to, in that list's order.
 export function reviewListsStatement(env: Env, eventId: number): D1PreparedStatement {
   return env.DB.prepare(
-    `SELECT 'pending' AS list, id, guest_name, flag, 0 AS reports, created_at AS at, rowid AS seq FROM photos WHERE event_id = ?1 AND approved = 0
+    `SELECT 'pending' AS list, id, guest_name, duration_ms, flag, 0 AS reports, created_at AS at, rowid AS seq FROM photos WHERE event_id = ?1 AND approved = 0
     UNION ALL
-    SELECT 'held', id, guest_name, NULL, 0, created_at, rowid FROM photos WHERE event_id = ?1 AND held = 1
+    SELECT 'held', id, guest_name, duration_ms, NULL, 0, created_at, rowid FROM photos WHERE event_id = ?1 AND held = 1
     UNION ALL
-    SELECT 'reported', photos.id, photos.guest_name, NULL, COUNT(*), MIN(photo_reports.created_at), 0
+    SELECT 'reported', photos.id, photos.guest_name, photos.duration_ms, NULL, COUNT(*), MIN(photo_reports.created_at), 0
       FROM photo_reports JOIN photos ON photos.id = photo_reports.photo_id
       WHERE photos.event_id = ?1 AND photo_reports.resolved_at IS NULL GROUP BY photos.id
     ORDER BY at, seq`,
@@ -19,21 +19,21 @@ export function reviewListsStatement(env: Env, eventId: number): D1PreparedState
 }
 
 function toRow(row: unknown): PendingPhoto & ReportedPhoto & { list: ListName } {
-  const hasColumns = typeof row === "object" && row !== null && "list" in row && "id" in row && "guest_name" in row && "flag" in row && "reports" in row;
+  const hasColumns = typeof row === "object" && row !== null && "list" in row && "id" in row && "guest_name" in row && "duration_ms" in row && "flag" in row && "reports" in row;
   if (!hasColumns) throw new Error("A photo row for review is missing a column");
-  const { list, id, guest_name, flag, reports } = row;
+  const { list, id, guest_name, duration_ms, flag, reports } = row;
   const isList = list === "pending" || list === "held" || list === "reported";
-  const hasTypes = isList && typeof id === "string" && typeof guest_name === "string" && typeof reports === "number" && (flag === null || isFlag(flag));
+  const hasTypes = isList && typeof id === "string" && typeof guest_name === "string" && (duration_ms === null || typeof duration_ms === "number") && typeof reports === "number" && (flag === null || isFlag(flag));
   if (!hasTypes) throw new Error("A photo row for review has a column of the wrong type");
-  return { list, id, guest_name, flag, reports };
+  return { list, id, guest_name, duration_ms, flag, reports };
 }
 
 export function reviewLists(result: D1Result): ReviewLists {
   const lists: ReviewLists = { pending: [], held: [], reported: [] };
-  for (const { list, id, guest_name, flag, reports } of result.results.map(toRow)) {
-    if (list === "reported") lists.reported.push({ id, guest_name, reports });
-    else if (list === "held") lists.held.push({ id, guest_name });
-    else lists.pending.push({ id, guest_name, flag });
+  for (const { list, id, guest_name, duration_ms, flag, reports } of result.results.map(toRow)) {
+    if (list === "reported") lists.reported.push({ id, guest_name, duration_ms, reports });
+    else if (list === "held") lists.held.push({ id, guest_name, duration_ms });
+    else lists.pending.push({ id, guest_name, duration_ms, flag });
   }
   return lists;
 }

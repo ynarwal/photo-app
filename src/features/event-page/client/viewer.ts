@@ -2,6 +2,7 @@
 // The inline page script talks to this module in two ways:
 //   window.viewerHost        (in)  what the page knows: who the guest is, the grid's paging state, a few callbacks
 //   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
+//   "open-clip"              (out) on document, the button was a video's, for the reels feature to open
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
 import { byId, closest, find } from "../../../client/dom/find";
@@ -13,6 +14,7 @@ import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
 import { setUpMore } from "./dom/viewer-more";
 import { setUpBar } from "./dom/viewer-bar";
+import { loadNextPhoto, neighbour, placeInGrid } from "./dom/viewer-order";
 import { setUpComments } from "./dom/viewer-comments";
 import { setUpSideSlides } from "./dom/side-slides";
 import { setUpReactions } from "./dom/viewer-reactions";
@@ -40,8 +42,6 @@ declare global {
     viewerHost: ViewerHost;
   }
 }
-
-type Sibling = "previousElementSibling" | "nextElementSibling";
 
 const SETTLE_MS = 120;
 const CLOSE_DRAG_DISTANCE = 120;
@@ -78,12 +78,6 @@ const preloads: { warmed?: HTMLImageElement; touched?: HTMLImageElement } = {};
 
 function figureOf(button: HTMLElement): HTMLElement {
   return closest(button, "figure");
-}
-
-function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
-  let f = figure[key] as HTMLElement | null;
-  while (f && (f.hidden || f.tagName !== "FIGURE")) f = f[key] as HTMLElement | null;
-  return f?.querySelector<HTMLElement>("button.open") ?? null;
 }
 
 // ---- Opening, closing and moving between photos
@@ -129,12 +123,6 @@ function swapFullWhenDecoded(fetch: PhotoFetch, retriesLeft: number) {
 let place = 0;
 let totalShown = 0;
 
-function countPosition(figure: HTMLElement) {
-  const shownFigures = [...grid.children].filter((f): f is HTMLElement => f.tagName === "FIGURE" && !(f as HTMLElement).hidden && f.querySelector("button.open") !== null);
-  place = shownFigures.indexOf(figure) + 1;
-  totalShown = shownFigures.length + host.unloaded();
-}
-
 let announceTimer: ReturnType<typeof setTimeout> | undefined;
 function announceSoon(text: string) {
   clearTimeout(announceTimer);
@@ -171,7 +159,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   byId("who").textContent = name;
   byId("when").textContent = recentTime(Number(button.dataset.taken ?? button.dataset.at), Date.now());
   const figure = figureOf(button);
-  if (step === 0) countPosition(figure);
+  if (step === 0) ({ place, total: totalShown } = placeInGrid(figure, host.unloaded()));
   else place += step;
   byId("position").textContent = place > 0 ? `${place} of ${totalShown}` : "";
   announceSoon(photoAnnouncement(name, place, totalShown));
@@ -188,9 +176,9 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (!after) showSlide("next", null);
   startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }));
   if (!beyondAfter && host.unloaded() > 0) {
-    host.loadMore().then(() => {
+    loadNextPhoto(figure, host).then((found) => {
       if (current !== button) return;
-      const more = idOf(neighbour(figure, "nextElementSibling"));
+      const more = idOf(found);
       showSlide("next", more ? slideFetch("next", more) : null);
     });
   }
@@ -370,6 +358,10 @@ function settleBack(release: Point) {
 }
 
 function openViewer(button: HTMLElement) {
+  if (button.dataset.clip) {
+    document.dispatchEvent(new CustomEvent("open-clip", { detail: button }));
+    return;
+  }
   const tile = reducedMotion.matches ? null : tileOnScreen(button);
   const from = tile?.getBoundingClientRect();
   show(button);
@@ -399,7 +391,7 @@ async function closeViewer(release: Point = { x: 0, y: 0 }) {
 grid.addEventListener("pointerdown", (e) => {
   const button = (e.target as HTMLElement).closest<HTMLElement>("button.open");
   const isSelecting = document.body.classList.contains("selecting");
-  if (!button || isSelecting) return;
+  if (!button || button.dataset.clip || isSelecting) return;
   preloads.touched = fetchImage(pressedFetch(button.dataset.id!));
 }, { passive: true });
 

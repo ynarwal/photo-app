@@ -1,3 +1,5 @@
+import { spokenClipLength } from "./clip-words";
+
 export function commentInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   const letters = words.slice(0, 2).map((word) => Array.from(word)[0]);
@@ -12,10 +14,18 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
+function madeBy(kind: string, name: string, createdAt: number): string {
+  if (!createdAt) return `${kind} by ${name}`;
+  const time = new Date(createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return `${kind} by ${name}, ${time.toLowerCase()}`;
+}
+
 export function photoAlt(name: string, createdAt: number): string {
-  if (!createdAt) return "Photo by " + name;
-  const time = new Date(createdAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }).toLowerCase();
-  return `Photo by ${name}, ${time}`;
+  return madeBy("Photo", name, createdAt);
+}
+
+export function clipAlt(name: string, createdAt: number, durationMs: number): string {
+  return `${madeBy("Video", name, createdAt)}, ${spokenClipLength(durationMs)}`;
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
