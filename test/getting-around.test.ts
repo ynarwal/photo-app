@@ -121,7 +121,7 @@ describe("landmarks and headings", () => {
 it("links each page of the event from the row at its top, marking the one open, which holds its part", async () => {
   const pages = [
     { label: "Share", path: `/host/events/${eventId}`, id: "share" },
-    { label: "Guest page", path: `/host/events/${eventId}/guest-page`, id: "guest-page" },
+    { label: "Look", path: `/host/events/${eventId}/guest-page`, id: "guest-page" },
     { label: "Settings", path: `/host/events/${eventId}/settings`, id: "settings" },
     { label: "Stats", path: `/host/events/${eventId}/stats`, id: "stats" },
   ];

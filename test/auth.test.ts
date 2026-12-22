@@ -150,7 +150,8 @@ describe("login", () => {
   it("sends a visitor who pressed Create to the new event form after signing in", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/login?next=%2Fhost%2Fnew`)).text();
     expect(page).toContain('<input type="hidden" name="next" value="/host/new">');
-    expect(page).toContain("We’ll email you a link to manage your events.");
+    expect(page).toContain("<h1>Create your event</h1>");
+    expect(page).toContain("Type your email and we’ll send you a link to carry on. There’s no password to make up.");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     await exports.default.fetch(`${ORIGIN}/login`, {
       method: "POST",
@@ -161,6 +162,19 @@ describe("login", () => {
     vi.restoreAllMocks();
     const response = await exports.default.fetch(link, { redirect: "manual" });
     expect(response.headers.get("location")).toBe("/host/new");
+  });
+
+  it("sends a host who is already signed in straight to the page they asked for", async () => {
+    const cookie = await signIn("already@example.com");
+    const visit = async (path: string) => {
+      const response = await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie }, redirect: "manual" });
+      return [response.status, response.headers.get("location")];
+    };
+    expect(await visit("/login")).toEqual([302, `${ORIGIN}/host`]);
+    expect(await visit("/login?next=/host/new")).toEqual([302, `${ORIGIN}/host/new`]);
+    expect(await visit("/login?next=https://evil.example/")).toEqual([302, `${ORIGIN}/host`]);
+    const signedOut = await exports.default.fetch(`${ORIGIN}/login`, { headers: { cookie: "session=gone" } });
+    expect(await signedOut.text()).toContain("<h1>Sign in</h1>");
   });
 
   it("opens the sign-in pop-up from Create links with the new event form as the return page", async () => {

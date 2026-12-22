@@ -33,7 +33,7 @@ test("login, host and event pages fit a 360px screen with tappable controls", as
   await host.getByRole("button", { name: "Create event" }).click();
   const card = host.locator("section.event");
   const link = await card.locator(".link").evaluate((el) => (el as HTMLElement).dataset.link!);
-  for (const tab of ["Share", "Guest page", "Settings", "Stats"] as const) {
+  for (const tab of ["Share", "Look", "Settings", "Stats"] as const) {
     await goToHostPage(host, tab);
     await expectNoSidewaysScroll(host);
     for (const button of await host.getByRole("button").all()) {
@@ -159,7 +159,7 @@ for (const scheme of ["light", "dark"] as const) {
     const link = await host.locator("section.event .link").evaluate((el) => (el as HTMLElement).dataset.link!);
     await expectInsideContainer(host);
     await saveScreenshot(host, "host-event", scheme);
-    for (const tab of ["Guest page", "Settings", "Stats"] as const) {
+    for (const tab of ["Look", "Settings", "Stats"] as const) {
       await goToHostPage(host, tab);
       await expectInsideContainer(host);
     }

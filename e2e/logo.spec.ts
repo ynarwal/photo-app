@@ -28,7 +28,7 @@ test("the host of a paid event adds a logo and guests see it in the band", async
   runSql(`UPDATE events SET plan = 'guests_25' WHERE share_token = '${shareToken}'`);
   await host.reload();
 
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await expect(host.locator("#logo-change .value")).toHaveText("None");
   await host.locator("#logo-change").click();
   await host.locator("#logo-sheet input[type=file]").setInputFiles([{ name: "logo.png", mimeType: "image/png", buffer: PNG }]);
@@ -74,7 +74,7 @@ test("the slideshow of a paid event shows its logo while waiting and next to the
   await expect(screen.locator(".logo")).toHaveCount(0);
 
   await host.reload();
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await host.locator("#logo-change").click();
   await host.locator("#logo-sheet input[type=file]").setInputFiles([{ name: "logo.png", mimeType: "image/png", buffer: PNG }]);
   await host.getByRole("button", { name: "Add logo" }).click();
@@ -133,7 +133,7 @@ test("the print kit of a paid event shows its logo on every sheet without pushin
     return canvas.toDataURL("image/png").split(",")[1]!;
   });
   const eventPath = new URL(host.url()).pathname;
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await host.locator("#logo-change").click();
   await host.locator("#logo-sheet input[type=file]").setInputFiles([{ name: "logo.png", mimeType: "image/png", buffer: Buffer.from(wideLogo, "base64") }]);
   await host.getByRole("button", { name: "Add logo" }).click();

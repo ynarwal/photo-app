@@ -33,6 +33,7 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await expect(sheet).toBeVisible();
   await expect(host).toHaveURL(/\/host$/);
   await sheet.getByLabel("Event name").fill(`Sheet party ${RUN}`);
+  await sheet.getByLabel("Date").fill("2027-01-15");
   await sheet.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await expect(host.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
@@ -43,26 +44,26 @@ test("host creates an event from a sheet and sees it under the band, expired eve
   await context.close();
 });
 
-test("the new event form starts on today in the browser's time zone and the date stays editable", async ({ browser }) => {
+test("the new event form starts with no date and won't create an event until one is picked", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'today-${RUN}@example.com', ${Date.now() + 3600_000})`);
   const context = await browser.newContext({ viewport: VIEWPORT, timezoneId: "Pacific/Kiritimati" });
   await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
   const host = await context.newPage();
-  const localToday = await host.evaluate(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  });
 
   await host.goto("/host/new");
-  await expect(host.getByLabel("Date")).toHaveValue(localToday);
+  await expect(host.getByLabel("Date")).toHaveValue("");
+  await host.getByLabel("Event name").fill(`Undated ${RUN}`);
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/new$/);
+  await expect(host.getByLabel("Date")).toBeFocused();
   await host.getByLabel("Date").fill("2031-05-06");
   await expect(host.getByLabel("Date")).toHaveValue("2031-05-06");
 
   await host.goto("/host");
-  await host.getByRole("link", { name: "New event" }).click();
-  await expect(host.locator("#new-sheet").getByLabel("Date")).toHaveValue(localToday);
+  await host.getByRole("link", { name: "Create an event" }).click();
+  await expect(host.locator("#new-sheet").getByLabel("Date")).toHaveValue("");
   await context.close();
 });
 
@@ -79,11 +80,12 @@ test("on desktop the list has a labelled New event button, the email sits in the
   await expect(host.locator(".who")).toHaveText(email);
   await expect(host.locator(".appbar .who")).toHaveCount(0);
   await expect(host.locator("a.fab")).toBeHidden();
-  await host.getByRole("link", { name: "New event" }).click();
+  await host.getByRole("link", { name: "Create an event" }).click();
   const sheet = host.locator("#new-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText("link and a QR code");
   await sheet.getByLabel("Event name").fill(`Desk ${RUN}`);
+  await sheet.getByLabel("Date").fill("2027-01-15");
   await sheet.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
 

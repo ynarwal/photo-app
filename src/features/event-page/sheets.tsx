@@ -23,6 +23,15 @@ export function NameForm({ event, value, error, button, autofocus, showPrivacy }
   );
 }
 
+// In a new tab, so photos still uploading here carry on.
+export function CreateEventLink() {
+  return (
+    <a class="create-event" href="/host/new" target="_blank" rel="noopener">
+      Create an event
+    </a>
+  );
+}
+
 function Choice({ name, value, checked, label, count }: { name: string; value: string; checked?: boolean; label: string; count?: number }) {
   return (
     <label class="choice">
@@ -52,6 +61,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
           </button>
         ) : null}
         {name ? p.settingsInYourName : null}
+        {p.offersNewEvent ? <CreateEventLink /> : null}
       </dialog>
       {p.sheetsAfterYourName}
       <dialog id="download-sheet" class="sheet" aria-labelledby="download-title" data-count={p.download.n}>

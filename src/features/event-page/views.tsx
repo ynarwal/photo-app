@@ -1,6 +1,6 @@
 import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { CoverView, Viewer } from "./viewer";
-import { NameForm, Sheets } from "./sheets";
+import { NameForm, CreateEventLink, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -125,6 +125,11 @@ export function EventBody({ p }: { p: PageProps }) {
           </div>
           <p id="digest-status" role="status"></p>
         </form>
+        {p.offersNewEvent ? (
+          <p id="create-event" class="needs-photos" hidden={!hasPhotos}>
+            Planning something too? <CreateEventLink />
+          </p>
+        ) : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}

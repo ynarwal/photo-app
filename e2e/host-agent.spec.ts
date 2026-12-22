@@ -72,7 +72,7 @@ test("a host describes an event, and the assistant creates it and carries on the
   await expect(host.locator("#assistant-log .asked")).toHaveText("Garden wedding for Priya and Tom on 14 March, with a challenge for the first dance");
   await expect(host.locator('#assistant-log .step[data-state="done"]')).toHaveText("Add the challenge The first dance");
   await expect(host.locator("#assistant-log .reply")).toHaveText("Your event is ready.");
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await expect(settingValue(host, "challenges-sheet")).toHaveText("1");
   expect(lastResult(requests[1])).toBe(`Done: Create ${name}.`);
   expect(lastResult(requests[2])).toBe("Done: Add the challenge The first dance.");

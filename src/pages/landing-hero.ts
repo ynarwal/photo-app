@@ -64,7 +64,7 @@ export function heroSection(sample: LandingSample, lead: string, bandHref: strin
   const onTable = count - 1;
   return `<div class="hero">
 <header class="band">
-<div class="brand">${homeLink()}<a href="${bandHref}">${bandLabel}</a></div>
+<div class="brand">${homeLink()}<nav aria-label="Site"><a href="/pricing">Pricing</a><a href="${bandHref}">${bandLabel}</a></nav></div>
 <div class="hero-text">
 <h1>${HERO_TITLE}</h1>
 <p class="lead">${lead}</p>

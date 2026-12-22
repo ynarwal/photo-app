@@ -36,7 +36,7 @@ export function AppBar({ title, back, right, count, dateline, lastPhoto }: AppBa
           <span class="counter" role="img" aria-label={photoCount(count)}>
             {String(count).padStart(3, "0")}
             <span class="count-word" aria-hidden="true">
-              photos
+              {count === 1 ? "photo" : "photos"}
             </span>
           </span>
         )}

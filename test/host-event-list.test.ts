@@ -168,7 +168,7 @@ describe("host event list", () => {
     const pages = { share: await pageAt(""), guestPage: await pageAt("/guest-page"), settings: await pageAt("/settings"), stats: await pageAt("/stats") };
     const page = pages.share;
     expect(list).toContain('<h2 class="section-label">');
-    const labels: [string, keyof typeof pages][] = [["Share with guests", "share"], ["Guest page", "guestPage"], ["Settings", "settings"], ["Danger", "settings"], ["Stats", "stats"]];
+    const labels: [string, keyof typeof pages][] = [["Share with guests", "share"], ["Look", "guestPage"], ["Settings", "settings"], ["Danger", "settings"], ["Stats", "stats"]];
     for (const [title, where] of labels) {
       expect(pages[where]).toContain(`<h2 class="section-label">${title}</h2>`);
     }
