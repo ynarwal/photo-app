@@ -1,4 +1,5 @@
 import { AppBar, HostMain } from "../../core/host-layout";
+import { SHARE_ORIGIN, escapeHtml, previewTags, raw, safeHtml } from "../../core/html";
 import { Layout, renderPage } from "../../core/layout";
 import { GIFT_EMAIL_MAX, GIFT_NAME_MAX, GIFT_NOTE_MAX, type GiftField, type GiftValues } from "./gift";
 import { PAID_TIERS, price, type Currency, type UnusedGift } from "./tiers";
@@ -22,9 +23,13 @@ export type GiftView = { kind: "form"; values: GiftValues; refusal: { field: Gif
 
 export const EMPTY_GIFT: GiftView = { kind: "form", values: { tier: "", email: "", fromName: "", note: "" }, refusal: null };
 
+const GIFT_TITLE = "Give an event as a gift: everyone.camera";
+const GIFT_DESCRIPTION = "Pay for someone’s wedding or party photo sharing. Pick how many guests, add a short note and pay once. Their guests add photos with no app to install.";
+const GIFT_HEAD = safeHtml`<meta name="description" content="${escapeHtml(GIFT_DESCRIPTION)}"><link rel="canonical" href="${escapeHtml(SHARE_ORIGIN)}/gift">${previewTags(GIFT_TITLE, GIFT_DESCRIPTION)}`;
+
 export function giftPage(view: GiftView, currency: Currency, status = 200): Promise<Response> {
   return renderPage(
-    <Layout title="Give an event" css={GIFT_CSS} bodyClass="host">
+    <Layout title={GIFT_TITLE} head={raw(GIFT_HEAD)} css={GIFT_CSS} bodyClass="host">
       <AppBar title="Give an event" />
       <HostMain>
         <div class="gift">{view.kind === "sent" ? <GiftSent /> : <GiftForm values={view.values} refusal={view.refusal} currency={currency} />}</div>

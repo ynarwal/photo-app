@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CHECK_CIRCLE_ICON, CHEVRON_ICON, COMMENT_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
+import { CHECK_CIRCLE_ICON, CHEVRON_ICON, COMMENT_ICON, DELETE_ICON, EXTEND_ICON, LOCK_ICON, NOTE_ICON, PERSON_ICON, UNLINK_ICON } from "../../icons";
 import { formatEventDate, raw, type SafeHtml } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
@@ -51,6 +51,27 @@ function likesAndCommentsValue(event: OwnedEvent): string {
   if (hasLikes && hasComments) return "On";
   if (hasLikes) return "Likes only";
   return hasComments ? "Comments only" : "Off";
+}
+
+function DeleteEventSheet({ event }: { event: OwnedEvent }) {
+  const hasPaid = event.plan !== "free" && event.plan !== "before_pricing";
+  return (
+    <dialog id="delete-event-sheet" class="sheet" aria-labelledby="delete-event-title">
+      <SheetHeader>
+        <h2 id="delete-event-title">Delete this event?</h2>
+      </SheetHeader>
+      <p class="hint">Every photo is deleted for good and the link stops working. This can’t be undone, so download the photos you want to keep first.</p>
+      {hasPaid ? <p class="hint">What you paid for this event isn’t refunded, and a prepaid or gifted event you used on it isn’t given back.</p> : null}
+      <form method="post" action={`/host/events/${event.id}/delete`} class="delete-event">
+        <button type="submit" id="delete-event-confirm" class="danger">
+          Delete event and photos
+        </button>
+      </form>
+      <button type="button" class="secondary cancel">
+        Cancel
+      </button>
+    </dialog>
+  );
 }
 
 function justMeNote(event: OwnedEvent): string {
@@ -142,6 +163,7 @@ export function DangerGroup() {
       <h2 class="section-label">Danger</h2>
       <div class="group" id="danger-card">
         <SettingRow sheet="revoke-sheet" icon={UNLINK_ICON} title="Revoke link" value="" destructive />
+        <SettingRow sheet="delete-event-sheet" icon={DELETE_ICON} title="Delete event" value="" destructive />
       </div>
     </div>
   );
@@ -267,6 +289,7 @@ export function SettingsSheets({ event, hasPhotos, parts, spots }: { event: Owne
           Cancel
         </button>
       </dialog>
+      <DeleteEventSheet event={event} />
     </div>
   );
 }

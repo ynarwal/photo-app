@@ -1,5 +1,5 @@
 import type { OwnedEvent } from "../../core/host-session";
-import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS } from "../../core/event";
+import { PASSWORD_MAX, PASSWORD_MIN, EVENT_LIFETIME_MS, KEPT_AFTER_DATE_DAYS } from "../../core/event";
 import { formatEventDate } from "../../core/html";
 import { EVENT_NAME_MAX } from "../host-home";
 
@@ -62,7 +62,7 @@ export function DetailsForm({ event }: { event: OwnedEvent }) {
       <label>
         Date <input type="date" name="date" value={event.event_date} autocomplete="off" required />
       </label>
-      <p class="note">Guests, emails and the print kit use the new name. The expiry date stays the same.</p>
+      <p class="note">Guests, emails and the print kit use the new name. The expiry date only changes if the event would expire less than {KEPT_AFTER_DATE_DAYS} days after its new date.</p>
       <button type="submit">Save</button>
     </form>
   );

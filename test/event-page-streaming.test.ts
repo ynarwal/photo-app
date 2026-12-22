@@ -36,6 +36,7 @@ it("sends the head through the full Worker before the photo query finishes", asy
     expect(firstChunk).toContain("</head>");
     expect(firstChunk).toContain("<body");
     expect(firstChunk).not.toContain('id="grid"');
+    const preloaded = [...firstChunk.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((match) => match[1]);
 
     releaseBatch();
     let rest = "";
@@ -44,6 +45,9 @@ it("sends the head through the full Worker before the photo query finishes", asy
     }
     expect(rest).toContain('id="grid"');
     expect(rest).toContain("</html>");
+    const bodyScripts = [...rest.matchAll(/<script type="module" src="([^"]+)">/g)].map((match) => match[1]);
+    expect(preloaded).toEqual(["guest", "viewer", "upload"].map((name) => expect.stringMatching(new RegExp(`^/assets/${name}\\.[0-9a-f]+\\.js$`))));
+    expect(bodyScripts).toEqual(expect.arrayContaining(preloaded));
   } finally {
     releaseBatch();
     vi.restoreAllMocks();
