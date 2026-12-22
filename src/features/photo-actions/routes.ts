@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import type { OpenEvent } from "../../core/queries";
-import { guestId, type EventRow } from "../../core/event";
+import { guestId, guestIdSetCookie, type EventRow } from "../../core/event";
 import { eventHost, actingName, type EventHost } from "../../core/host-session";
 import { badRequest, notFound } from "../../core/html";
 import { SELECTION_MAX, viewablePhoto } from "../photo-files";
@@ -94,14 +94,18 @@ async function removeAlbum(request: Request, env: Env, event: OpenEvent, id: num
 const likesAreOff = () => badRequest("The host turned off likes for this event.", 403);
 const commentsAreOff = () => badRequest("The host turned off comments for this event.", 403);
 
-async function likePhoto(request: Request, env: Env, event: OpenEvent, id: string, liked: boolean): Promise<Response> {
+async function likePhoto(request: Request, env: Env, event: OpenEvent, photoId: string, liked: boolean): Promise<Response> {
   if (event.likes_enabled !== 1) return likesAreOff();
   const name = await actingName(request, env, event);
   if (!name) return badRequest("Enter your name first.", 403);
-  const photo = await viewablePhoto(request, env, event, id);
+  const photo = await viewablePhoto(request, env, event, photoId);
   if (!photo) return notFound();
-  const count = await saveLike(env, photo, name, liked);
-  return Response.json({ liked, count });
+  const existing = guestId(request, event.share_token);
+  const id = existing ?? crypto.randomUUID();
+  const count = await saveLike(env, photo, { id, name }, liked);
+  const response = Response.json({ liked, count });
+  if (!existing) response.headers.append("set-cookie", guestIdSetCookie(event.share_token, id));
+  return response;
 }
 
 async function reportPhoto(request: Request, env: Env, event: OpenEvent, id: string): Promise<Response> {
