@@ -206,24 +206,29 @@ for (const feature of FEATURES) {
 app.all("/e/:token/password", passwordForm);
 app.all("/e/*", refusedOrNotFound);
 
+const FIVE_MINUTE_CRON = "*/5 * * * *";
+type JobName = "scheduled" | "everyFiveMinutes";
+
 // Each feature's job runs even when an earlier one threw; the run still ends in an error naming the failures.
-async function runFeatureJobs(env: Env): Promise<void> {
+async function runFeatureJobs(env: Env, job: JobName, label: string): Promise<void> {
   const failed: string[] = [];
   for (const feature of FEATURES) {
-    if (!feature.scheduled) continue;
+    const run = feature[job];
+    if (!run) continue;
     try {
-      await feature.scheduled(env);
+      await run(env);
     } catch (error) {
-      console.error(`nightly ${feature.name} failed: ${error instanceof Error ? error.message : "unknown error"}`);
+      console.error(`${label} ${feature.name} failed: ${error instanceof Error ? error.message : "unknown error"}`);
       failed.push(feature.name);
     }
   }
-  if (failed.length > 0) throw new Error(`nightly jobs failed: ${failed.join(", ")}`);
+  if (failed.length > 0) throw new Error(`${label} jobs failed: ${failed.join(", ")}`);
 }
 
 export default {
-  async scheduled(_controller, env) {
-    await runFeatureJobs(env);
+  async scheduled(controller, env) {
+    if (controller.cron === FIVE_MINUTE_CRON) return runFeatureJobs(env, "everyFiveMinutes", "five-minute");
+    await runFeatureJobs(env, "scheduled", "nightly");
     await recordNightlyFinished(env, Date.now());
   },
   async fetch(request, env, ctx) {

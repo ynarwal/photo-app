@@ -98,4 +98,5 @@ export type Feature = FeatureRoutes & {
   assistantCards?: AssistantCards;
   on?: Reactions;
   scheduled?: (env: Env) => Promise<void>;
+  everyFiveMinutes?: (env: Env) => Promise<void>;
 };

@@ -2,7 +2,8 @@ import { OFFLINE_PATH } from "../core/html";
 import { ALBERT_FONT_PATH } from "../fonts";
 import { hashText } from "./stylesheet";
 
-// The service worker. It saves only the offline page, its stylesheet and its font, so it never stores event data:
+// The service worker. It shows the notifications hosts turn on.
+// It saves only the offline page, its stylesheet and its font, so it never stores event data:
 // a saved event page would still open after the host revokes the link.
 // The cache is named after the page, which links the hashed stylesheet, so a deploy that changes either saves both again.
 export function offlineWorkerScript(offlineHtml: string): string {
@@ -25,7 +26,11 @@ async function dropOldCaches() {
     if (name !== CACHE) await caches.delete(name);
   }
 }
-self.addEventListener("install", (event) => event.waitUntil(save()));
+// A new version takes over at once, so a host's first notification never reaches one that can't show it.
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(save());
+});
 self.addEventListener("activate", (event) => event.waitUntil(dropOldCaches()));
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -36,6 +41,19 @@ self.addEventListener("fetch", (event) => {
   const { origin, pathname } = new URL(request.url);
   const isOfflineAsset = origin === self.location.origin && (FONTS.includes(pathname) || STYLESHEET.test(pathname));
   if (isOfflineAsset) event.respondWith(saved(pathname).then((copy) => copy ?? fetch(request)));
+});
+self.addEventListener("push", (event) => {
+  const { title, body, url, tag } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, tag, renotify: true, icon: "/icon-180.png", data: { url } }));
+});
+async function openPage(url) {
+  const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  const open = pages.find((page) => new URL(page.url).pathname === url);
+  return open ? open.focus() : self.clients.openWindow(url);
+}
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(openPage(event.notification.data.url));
 });
 `;
 }

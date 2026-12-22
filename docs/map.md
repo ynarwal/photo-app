@@ -165,6 +165,17 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
+- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its five-minute job.
+- `src/features/notifications/routes.ts`: a host turning notifications on or off for one device, and whether they are on there.
+- `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
+- `src/features/notifications/subscription.ts`: reads a browser's push subscription, accepting only the browser makers' push services.
+- `src/features/notifications/keys.ts`: the site's signing key, a browser's key, and the base64url they are written in.
+- `src/features/notifications/push.ts`: encrypts, signs and sends one Web Push message with Web Crypto.
+- `src/features/notifications/notify.ts`: the five-minute job that sends each device one notification for its new photos.
+- `src/features/notifications/queries.ts`: saving and deleting devices, and finding the ones with new guest photos.
+- `src/features/notifications/views.tsx`: the "Notify me about new photos" row and sheet.
+- `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
+- `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
 - `src/features/photo-actions/routes.ts`: things done to a photo: likes, comments, albums, highlights, cover, reports and deleting.
 - `src/features/photo-actions/queries.ts`: the D1 rows for likes, comments, albums, highlights, cover and reports, and deleting a photo's rows and files.
@@ -355,7 +366,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/styles.ts`: the shared rules for app pages.
 - `src/pages/stylesheet.ts`: the hashed URL of the site's one stylesheet, which `src/index.ts` sets and pages link.
 - `src/pages/not-found.ts`: the message page behind the "link not working", error and offline pages, in our look or a company's.
-- `src/pages/offline-worker.ts`: the service worker that saves the offline page, its stylesheet and its font, and nothing about events.
+- `src/pages/offline-worker.ts`: the service worker that shows notifications and saves the offline page, its stylesheet and its font, and nothing about events.
 - `src/pages/privacy.tsx`: the privacy policy page.
 - `src/pages/terms.tsx`: the terms page.
 - `src/pages/info-page.tsx`: the shell privacy, terms and similar pages share: the header with the site's name, the "Last updated" line and the site footer. On a company's address it wears the company's theme and says we store its photos.

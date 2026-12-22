@@ -14,6 +14,7 @@ import { hostHome } from "./host-home";
 import { invites } from "./invites";
 import { logo } from "./logo";
 import { messages } from "./messages";
+import { notifications } from "./notifications";
 import { photoActions } from "./photo-actions";
 import { photoBook } from "./photo-book";
 import { photoFiles } from "./photo-files";
@@ -45,6 +46,7 @@ export const FEATURES: Feature[] = [
   siteTheme,
   messages,
   challenges,
+  notifications,
   photoActions,
   photoBook,
   photoFiles,

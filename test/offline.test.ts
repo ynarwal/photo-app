@@ -28,7 +28,7 @@ async function startWorker(oldCaches: string[]) {
     return { add, addAll: (paths: string[]) => Promise.all(paths.map(add)), match: async (path: string) => store.get(path)?.clone() };
   };
   const caches = { open, keys: async () => [...stores.keys()], delete: async (name: string) => stores.delete(name) };
-  const self = { location: { origin: ORIGIN }, addEventListener: (name: string, run: (event: WorkerEvent) => void) => listeners.set(name, run) };
+  const self = { skipWaiting: () => {}, location: { origin: ORIGIN }, addEventListener: (name: string, run: (event: WorkerEvent) => void) => listeners.set(name, run) };
   const script = await (await exports.default.fetch(`${ORIGIN}/sw.js`)).text();
   new Function("self", "caches", "fetch", script)(self, caches, network);
 
