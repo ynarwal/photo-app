@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
+import { chooseFromMore } from "./viewer-more";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -38,7 +39,7 @@ test("the host files a photo into an album from the viewer", async ({ browser, p
 
   await host.goto(path);
   await host.locator("#grid button.open").first().click();
-  await host.getByRole("button", { name: "Add to album" }).click();
+  await chooseFromMore(host, "Add to album");
   await host.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "Ceremony" }).click();
   await expect(host.getByText("Added to album")).toBeVisible();
 
@@ -48,6 +49,6 @@ test("the host files a photo into an album from the viewer", async ({ browser, p
   await expect(host.locator("#grid figure:not([hidden])")).toHaveCount(1);
 
   await host.locator("#grid button.open").first().click();
-  await host.getByRole("button", { name: "Add to album" }).click();
+  await chooseFromMore(host, "Add to album");
   await expect(host.getByRole("dialog", { name: "Photo" }).getByRole("button", { name: "✓ Ceremony" })).toBeVisible();
 });

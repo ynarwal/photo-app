@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type Browser, expect, type Page, test } from "./test";
 import { BASE_URL, runSql } from "./worker";
+import { chooseFromMore } from "./viewer-more";
 
 const RUN = randomBytes(3).toString("hex");
 const PAST_BAR_HIDE_MS = 4_000;
@@ -95,12 +96,11 @@ test("cover, delete and report say when the request never reaches the server, an
   for (const who of [host, page]) await who.route(/\/photos\/[^/]+\/(cover|delete|report)$/, (route) => route.abort());
 
   await openFirstPhoto(host, path);
-  const cover = host.getByRole("button", { name: "Use as cover" });
-  await cover.click();
+  await chooseFromMore(host, "Use as cover");
   await expect(host.locator("#toast")).toHaveText("Couldn’t set the cover photo.");
-  await expect(cover).toBeEnabled();
+  await expect(host.locator("#use-as-cover")).toBeEnabled();
 
-  await host.getByRole("button", { name: "Delete photo" }).click();
+  await chooseFromMore(host, "Delete photo");
   await host.locator("#delete-confirm").click();
   await expect(host.locator("#toast")).toHaveText("Couldn’t delete the photo.");
   await expect(host.locator("#delete-confirm")).toBeEnabled();
@@ -191,7 +191,7 @@ test("comments, Highlights, likers and albums say when the request never reaches
   await expect(toast).toHaveText("Couldn’t show who liked the photo.");
   await expect(host.locator("#likers-sheet")).toBeHidden();
 
-  await host.locator("#add-to-album").click();
+  await chooseFromMore(host, "Add to album");
   const album = host.getByRole("button", { name: "Ceremony" }).and(host.locator(".album-choice"));
   await album.click();
   await expect(toast).toHaveText("Couldn’t change the album.");
