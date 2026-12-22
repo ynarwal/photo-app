@@ -49,7 +49,6 @@ function NewEventPage({ error, field, values, sites }: NewEventForm) {
               type="date"
               name="date"
               value={values.date}
-              data-default-today={error ? undefined : ""}
               autofocus={field === "date" && !!error}
               required
               autocomplete="off"
@@ -80,7 +79,7 @@ function NewEventPage({ error, field, values, sites }: NewEventForm) {
 type NewEventOptions = Partial<NewEventForm> & { status?: number };
 
 export function newEventPage({ error = "", field = "name", values, sites = [], status = 200 }: NewEventOptions = {}): Promise<Response> {
-  const shown = values ?? { name: "", date: new Date().toISOString().slice(0, 10), site: firstChoice(sites) };
+  const shown = values ?? { name: "", date: "", site: firstChoice(sites) };
   return renderPage(<NewEventPage error={error} field={field} values={shown} sites={sites} />, status);
 }
 
@@ -141,7 +140,7 @@ export function NewEventSheet({ sites }: { sites: Company[] }) {
           Event name <input type="text" name="name" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength={EVENT_NAME_MAX} required />
         </label>
         <label>
-          Date <input type="date" name="date" autocomplete="off" value={new Date().toISOString().slice(0, 10)} data-default-today required />
+          Date <input type="date" name="date" autocomplete="off" required />
         </label>
         <SiteChoice sites={sites} selected={firstChoice(sites)} />
         <ModeChoice />

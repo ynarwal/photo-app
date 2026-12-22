@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
-import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-session";
+import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../../core/host-session";
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
 import { AFTER_SIGN_IN, checkEmailPage, copyCodePage, signInMessage, signInPage } from "./views";
 
@@ -10,7 +10,7 @@ const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/login", (c) => signInPage(returnPath(new URL(c.req.url).searchParams.get("next"))));
+routes.get("/login", (c) => signInOrContinue(c.req.raw, c.env));
 routes.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 routes.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 routes.post("/login/code", (c) => verifyCode(c.req.raw, c.env));
@@ -21,6 +21,12 @@ routes.post("/logout", (c) => logout(c.req.raw, c.env));
 function returnPath(value: unknown): string {
   const isAllowed = typeof value === "string" && RETURN_PAGE.test(value);
   return isAllowed ? value : AFTER_SIGN_IN;
+}
+
+async function signInOrContinue(request: Request, env: Env): Promise<Response> {
+  const next = returnPath(new URL(request.url).searchParams.get("next"));
+  if (await sessionEmail(request, env)) return Response.redirect(new URL(next, request.url).href, 302);
+  return signInPage(next);
 }
 
 async function sendLoginEmail(request: Request, env: Env): Promise<Response> {

@@ -80,9 +80,9 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
 
         <h2>Notifications</h2>
         <p>
-          A host can turn on notifications about new photos for each phone or computer they use. We then keep the address their browser gives us for that device until they turn it off or the event is
-          deleted. The message goes through the browser maker’s own service (Google, Apple, Mozilla or Microsoft), encrypted so only that device can read it. It gives the event’s name and how many
-          photos arrived, never a photo or a guest’s name.
+          Hosts and guests can turn on notifications about new photos for each phone or computer they use. We then keep the address their browser gives us for that device until they turn it off or the
+          event is deleted. The message goes through the browser maker’s own service (Google, Apple, Mozilla or Microsoft), encrypted so only that device can read it. It gives the event’s name and how
+          many photos arrived, never a photo or a guest’s name.
         </p>
 
         <h2>How long we keep things</h2>

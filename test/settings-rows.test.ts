@@ -89,7 +89,7 @@ describe("host settings rows", () => {
     after("Printed QR codes and shared links will stop working", "revoke-sheet");
   });
 
-  it("puts colour, welcome note and challenges under Guest page, Extend under Settings and Revoke under Danger", async () => {
+  it("puts colour, welcome note and challenges under Look, Extend under Settings and Revoke under Danger", async () => {
     const id = await makeEvent("a5".repeat(16));
     let guestPage = await page(id, "/guest-page");
     let settings = await page(id, "/settings");
@@ -99,7 +99,7 @@ describe("host settings rows", () => {
     expect(rowText(guestPage, "challenges-sheet")).toBe("Photo challenges None");
     expect(rowText(settings, "extend-sheet")).toBe("Extend by 90 days Once");
     expect(rowText(settings, "revoke-sheet")).toBe("Revoke link");
-    const guestPageItems = [">Guest page</h2>", 'data-sheet="wrapper-sheet"', 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'];
+    const guestPageItems = [">Look</h2>", 'data-sheet="wrapper-sheet"', 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'];
     const settingsItems = [">Settings</h2>", 'data-sheet="extend-sheet"', 'data-sheet="join-sheet"', "<h2 class=\"section-label\">Danger</h2>", 'data-sheet="revoke-sheet"'];
     const statsLabel = "<h2 class=\"section-label\">Stats</h2>";
     for (const [html, items] of [[guestPage, guestPageItems], [settings, settingsItems]] as const) {

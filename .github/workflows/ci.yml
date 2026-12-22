@@ -2,8 +2,14 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+
+# A new commit cancels the pull request's older run. A push to main gets a group of its own, so a deploy is never cancelled.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -37,7 +43,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # Every e2e job needs this one, so a draft skips them all.
   changes:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -133,7 +141,7 @@ jobs:
         env:
           WRANGLER_SEND_METRICS: "false"
 
-  # Branch protection requires this check, and GitHub counts a skipped required job as passing.
+  # Branch protection requires this check, and GitHub counts a skipped required job as passing, so it fails on a draft.
   e2e:
     needs: [changes, e2e-shard, e2e-privacy, e2e-new-tests]
     if: always()
@@ -142,7 +150,11 @@ jobs:
     steps:
       - env:
           NEEDS: ${{ toJSON(needs) }}
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
+          if [ "$IS_DRAFT" = true ]; then
+            echo "::error::This is a draft. The e2e tests run when it is marked ready for review."; exit 1
+          fi
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
           all_passed_or_skipped=$(jq 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS")
           suite_ran=$(jq '.["e2e-shard"].result == "success" or .["e2e-privacy"].result == "success"' <<<"$NEEDS")

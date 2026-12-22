@@ -2,7 +2,7 @@ import { OFFLINE_PATH } from "../core/html";
 import { ALBERT_FONT_PATH } from "../fonts";
 import { hashText } from "./stylesheet";
 
-// The service worker. It shows the notifications hosts turn on.
+// The service worker. It shows the notifications people turn on.
 // It saves only the offline page, its stylesheet and its font, so it never stores event data:
 // a saved event page would still open after the host revokes the link.
 // The cache is named after the page, which links the hashed stylesheet, so a deploy that changes either saves both again.
@@ -26,7 +26,7 @@ async function dropOldCaches() {
     if (name !== CACHE) await caches.delete(name);
   }
 }
-// A new version takes over at once, so a host's first notification never reaches one that can't show it.
+// A new version takes over at once, so a first notification never reaches one that can't show it.
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(save());
@@ -43,8 +43,8 @@ self.addEventListener("fetch", (event) => {
   if (isOfflineAsset) event.respondWith(saved(pathname).then((copy) => copy ?? fetch(request)));
 });
 self.addEventListener("push", (event) => {
-  const { title, body, url, tag } = event.data.json();
-  event.waitUntil(self.registration.showNotification(title, { body, tag, renotify: true, icon: "/icon-180.png", data: { url } }));
+  const { title, body, url, tag, icon = "/icon-180.png" } = event.data.json();
+  event.waitUntil(self.registration.showNotification(title, { body, tag, renotify: true, icon: icon ?? undefined, data: { url } }));
 });
 async function openPage(url) {
   const pages = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

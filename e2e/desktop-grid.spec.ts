@@ -33,7 +33,7 @@ test("on a 1280px screen the grid has six columns and the shutter floats bottom 
   await expect(guest.locator("#grid figure")).toHaveCount(8);
 
   await page.reload();
-  await goToHostPage(page, "Guest page");
+  await goToHostPage(page, "Look");
   await page.getByRole("button", { name: /^Welcome note/ }).click();
   await page.locator("#cover-change").click();
   await page.locator("#cover-grid .tile").first().click();

@@ -39,7 +39,7 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
   });
   await page.goto("/");
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
-  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  const sheet = page.getByRole("dialog", { name: "Create your event" });
   await sheet.getByLabel("Email", { exact: true }).fill(`resend-${RUN}@example.com`);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
 
@@ -66,7 +66,7 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
   });
   await page.goto("/");
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
-  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  const sheet = page.getByRole("dialog", { name: "Create your event" });
   await sheet.getByLabel("Email", { exact: true }).fill(email);
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
 
@@ -84,6 +84,6 @@ test("the sign-in pop-up signs in with the code from the email", async ({ page }
 test("the sign-in pop-up says why it asks for an email", async ({ page }) => {
   await page.goto("/");
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
-  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  const sheet = page.getByRole("dialog", { name: "Create your event" });
   await expect(sheet.getByText("We’ll email you a link to sign in. No password, no newsletter.")).toBeVisible();
 });

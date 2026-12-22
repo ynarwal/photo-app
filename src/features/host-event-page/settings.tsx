@@ -126,7 +126,7 @@ export function GuestPageGroup({ event, parts, spots }: { event: OwnedEvent; par
   const hasNote = event.welcome_note !== null && event.welcome_note !== "";
   return (
     <div class="settings-group" id="guest-page">
-      <h2 class="section-label">Guest page</h2>
+      <h2 class="section-label">Look</h2>
       <div class="group" id="guest-card">
         {parts.map((part) => part.guestPageSetting?.(event))}
         <SettingRow sheet="welcome-sheet" icon={NOTE_ICON} title="Welcome note" value={hasNote ? "Added" : "None"} />

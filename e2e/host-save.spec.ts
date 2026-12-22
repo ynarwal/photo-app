@@ -29,7 +29,7 @@ test("saving a setting keeps the page, the scroll position and shows Saved", asy
   await host.getByRole("button", { name: "Create event" }).click();
   await expect(host).toHaveURL(/\/host\/events\/\d+$/);
   await withPaidPlan(host);
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await host.addStyleTag({ content: "main { min-height: 4000px; }" });
 
   let navigations = 0;
@@ -158,7 +158,7 @@ test("a save button is disabled and busy while its request runs", async ({ brows
     await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
-  await goToHostPage(host, "Guest page");
+  await goToHostPage(host, "Look");
   await host.getByRole("button", { name: /^Welcome note/ }).click();
   await host.getByRole("textbox", { name: "Welcome note" }).fill("Hello");
   const save = host.locator(".welcome-form").getByRole("button", { name: "Save" });
