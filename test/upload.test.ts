@@ -157,7 +157,7 @@ describe("photo upload", () => {
   it("shows a multiple-image upload input on the event page", async () => {
     await addEvent("2".repeat(32));
     const page = await exports.default.fetch(`${ORIGIN}/e/${"2".repeat(32)}`, { headers: { cookie: "guest_name=Zoe" } });
-    expect(await page.text()).toContain('accept="image/*" multiple');
+    expect(await page.text()).toContain('accept="image/*,video/*" multiple');
   });
 });
 

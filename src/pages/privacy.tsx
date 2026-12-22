@@ -39,10 +39,10 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
           the event invite-only, only invited guests get in.
         </p>
 
-        <h2>Details inside a photo</h2>
+        <h2>Details inside a photo or video</h2>
         <p>
-          Phones can save details inside a photo, such as when and where it was taken. We keep most photos exactly as they were uploaded, so anyone who can download the original may be able to see
-          those details. To keep a place private, remove the location from the photo before you add it.
+          Phones can save details inside a photo or video, such as when and where it was taken. We keep videos and most photos exactly as they were uploaded, so anyone who can download the original may be able to see
+          those details. To keep a place private, remove the location from the photo before you add it. The same goes for a video.
         </p>
 
         <h2>AI photo check</h2>

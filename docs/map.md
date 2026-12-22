@@ -292,8 +292,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
 - `src/features/event-page/client/dom/side-slides.ts`: the photos waiting on either side of the open one, and whether one has already loaded.
 - `src/features/event-page/client/dom/motion.ts`: turns a spring or a glide into animation timing, with a plain curve for browsers that can't follow one.
-- `src/features/event-page/client/upload.ts`: the guest page's upload queue: picking, resizing, retries and the store of unsent photos.
+- `src/features/event-page/client/upload.ts`: the guest page's upload queue: resizing, retries and the stores of unsent photos and videos.
 - `src/features/event-page/client/prepare-worker.ts`: a worker that makes photo copies off the main thread.
+- `src/features/event-page/client/clip-worker.ts`: a worker that checks a picked video, takes its still and makes its smaller copy. Pages load it only once a video is picked.
 - `src/features/event-page/client/heic.ts`: decodes HEIC photos in browsers that can't, loaded only when one is picked.
 - `src/features/event-page/client/_heic-loader.ts`: downloads the HEIC converter, and downloads it again after a failure.
 - `src/features/event-page/client/_signal.ts`: which photos wait for signal, and which start again when it returns.
@@ -305,7 +306,18 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_saved-view.ts`: whether to bring back the sort and filter from the guest's last visit.
 - `src/features/event-page/client/_send-photo.ts`: what a photo upload's response means for the guest, when a stalled upload is dropped, and its measured speed.
 - `src/features/event-page/client/_within-time.ts`: gives up on work that takes too long, so one photo can't hold up the rest.
-- `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo, dropping stored copies from an older version.
+- `src/features/event-page/client/_unsent.ts`: reading back a saved unsent photo or video, dropping stored copies from an older version.
+- `src/features/event-page/client/_picked-files.ts`: leaves out picked files that are already waiting to be sent.
+- `src/features/event-page/client/_tile-state.ts`: what an unsent file's tile shows: getting ready, uploading, trying again or failed.
+- `src/features/event-page/client/_clip-file.ts`: which picked files are videos, and why one can't be shared.
+- `src/features/event-page/client/_clip-lane.ts`: which video is checked, copied or sent next, beside the photos.
+- `src/features/event-page/client/_clip-copy.ts`: how a video's smaller copy is made: its size, bits, frame rate and sound.
+- `src/features/event-page/client/_clip-media.ts`: reads a video and writes its smaller copy with mediabunny. Only the clip worker imports it.
+- `src/features/event-page/client/_clip-still.ts`: which frame of a video stands for it in the grid, skipping a black opening.
+- `src/features/event-page/client/_clip-tags.ts`: when and where a video was taken, from its tags.
+- `src/features/event-page/client/_clip-parts.ts`: sending a video in parts: which are left, how many at once, and trying one again.
+- `src/features/event-page/client/_fast-start.ts`: whether an MP4 can start playing before it has all arrived.
+- `src/features/event-page/client/_silence.ts`: when a worker that has gone quiet, or takes too long, counts as failed.
 - `src/features/event-page/client/_turns.ts`: running only so many jobs at a time, which keeps uploads through the Worker to three.
 - `src/features/event-page/client/_upload-slots.ts`: which photos are sending and which only wait for the server, and whether another can start.
 - `src/features/event-page/client/_refusal.ts`: why a picked file can't be shared.
@@ -321,7 +333,14 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/watched-request.ts`: a request that reports its progress and gives up when nothing moves, and the errors a failed upload ends in.
 - `src/features/event-page/client/dom/fetch-original.ts`: reading an original to save or share, straight from R2 when that is switched on.
 - `src/features/event-page/client/_direct-upload.ts`: reading the server's answers to an upload straight to R2, and how much of its files has been sent.
-- `src/features/event-page/client/dom/unsent-store.ts`: keeps photos not yet sent in IndexedDB, so uploads are never lost.
+- `src/features/event-page/client/dom/unsent-store.ts`: keeps photos and videos not yet sent in IndexedDB, so uploads are never lost.
+- `src/features/event-page/client/dom/unsent-item.ts`: a photo or video in the grid that isn't shared yet, and its tile's look.
+- `src/features/event-page/client/dom/pick-files.ts`: hands each batch of picked files to the upload queue.
+- `src/features/event-page/client/dom/clip-lane.ts`: takes videos through checking, copying and sending beside the photo queue.
+- `src/features/event-page/client/dom/clip-jobs.ts`: runs the clip worker, one job at a time, and stops it when it goes quiet.
+- `src/features/event-page/client/dom/clip-video.ts`: reads a video's length and still through a `<video>` element, where the worker can't.
+- `src/features/event-page/client/dom/send-clip.ts`: sends one video to the server in parts, picking up where the last try stopped.
+- `src/features/event-page/client/dom/worker-canvas.ts`: a canvas for workers that `_prepare.ts` can draw on.
 - `src/features/event-page/client/dom/unsent-sheet.ts`: the sheet for one photo that isn't shared yet: why, with Retry and Remove.
 - `src/features/event-page/client/dom/upload-tile.ts`: the grid tile of a photo while it uploads.
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
