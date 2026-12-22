@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EVENT_NAME_MAX } from "../src/features/host-home/new-event";
 
 const ORIGIN = "https://example.com";
 
@@ -243,4 +244,14 @@ describe("host events", () => {
     expect(body).toContain("1 photo");
     expect(body).not.toContain("2 photos");
   });
+});
+
+it("refuses a name that is too long, keeping what was typed and creating nothing", async () => {
+  const cookie = await signIn("long-name@example.com");
+  const refused = await create(cookie, { name: "n".repeat(EVENT_NAME_MAX + 1), date: "2026-06-01" });
+  expect(refused.status).toBe(400);
+  const html = await refused.text();
+  expect(html).toContain(`The event name must be ${EVENT_NAME_MAX} characters or fewer.`);
+  expect(html).toContain("n".repeat(EVENT_NAME_MAX + 1));
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM events WHERE host_email = 'long-name@example.com'").first("n")).toBe(0);
 });

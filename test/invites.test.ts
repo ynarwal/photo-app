@@ -263,3 +263,29 @@ describe("asking for a personal link again", () => {
     expect(sent).not.toHaveBeenCalled();
   });
 });
+
+describe("an invitation that can't be sent", () => {
+  it("is refused for an address that isn't one, without saving or emailing anything", async () => {
+    const host = await signIn("invites-bad@example.com");
+    const id = await makeEvent("invites-bad@example.com", crypto.randomUUID().replaceAll("-", ""), "eeeeeeee-1111-0000-0000-00000000000b");
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    for (const email of ["", "raj", `${"r".repeat(250)}@example.com`]) expect((await post(`/host/events/${id}/invites`, host, { email })).status, email).toBe(400);
+    expect(spy).not.toHaveBeenCalled();
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ?").bind(id).first("n")).toBe(0);
+  });
+
+  it("tells the host when the email fails, and sends the same link when they try again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const host = await signIn("invites-down@example.com");
+    const id = await makeEvent("invites-down@example.com", crypto.randomUUID().replaceAll("-", ""), "eeeeeeee-1111-0000-0000-00000000000c");
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 500 }));
+    const linkIn = (call: number) => /\/i\/[0-9a-f]{32}/.exec(JSON.parse(String(spy.mock.calls[call]![1]!.body)).text)![0];
+    const failed = await post(`/host/events/${id}/invites`, host, { email: "raj@example.com" });
+    expect(failed.status).toBe(502);
+    expect(await failed.text()).toBe("We couldn’t send the invitation. Please try again.");
+    const triedOnce = spy.mock.calls.length;
+    spy.mockImplementation(async () => new Response("{}", { status: 200 }));
+    expect((await post(`/host/events/${id}/invites`, host, { email: "raj@example.com" })).status).toBe(303);
+    expect(linkIn(triedOnce)).toBe(linkIn(0));
+  });
+});

@@ -132,3 +132,29 @@ it("calls onAllUploaded once when a batch finishes, not while uploading or after
   show({ total: 2, finished: 2, failed: 0, blocked: 0, waitingOnLimit: false });
   expect(buzzes).toBe(1);
 });
+
+it("says which photos can't be uploaded, and asks for a tap to retry the rest", () => {
+  const said: (string | null)[] = [];
+  let retries = 0;
+  let tap = () => {};
+  const announcer = { hidden: false, get textContent() { return said.at(-1) ?? null; }, set textContent(value: string | null) { said.push(value); } };
+  const show = createUploadStatus({
+    status: { hidden: true, textContent: "", replaceChildren() {} },
+    announcer,
+    makeRetryButton: () => ({ hidden: false, textContent: "", type: "", addEventListener: (_, onClick) => (tap = onClick) }),
+    retryAll: () => retries++,
+  });
+  const done = { total: 3, finished: 1, failed: 0, blocked: 0, waitingOnLimit: false };
+  show({ ...done, finished: 2, blocked: 1 });
+  show({ ...done, blocked: 2 });
+  show({ ...done, failed: 2 });
+  show({ ...done, failed: 2, waitingOnLimit: true });
+  expect(said).toEqual([
+    "1 photo can’t be uploaded. Tap it to see why.",
+    "2 photos can’t be uploaded. Tap one to see why.",
+    "2 didn’t upload, tap to retry",
+    "2 waiting for the hourly limit, will retry in a while. Tap to retry now",
+  ]);
+  tap();
+  expect(retries).toBe(1);
+});
