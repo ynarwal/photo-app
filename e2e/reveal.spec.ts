@@ -170,3 +170,36 @@ test("an open slideshow goes back to the waiting card when the host moves the re
   await host.clock.fastForward(SLIDESHOW_CHECK_MS);
   await expect(host.locator("#stage img.on")).toHaveCount(1, { timeout: 45_000 });
 });
+
+test("a choice that couldn't be saved goes back to the one guests really have", async ({ browser }) => {
+  const host = await signedInHost(browser, `reveal-offline-${RUN}@example.com`);
+  const { id } = await createEvent(host, `Reveal offline ${RUN}`);
+  await goToHostPage(host, "Settings");
+  await host.getByRole("button", { name: /^When guests see photos/ }).click();
+  const saves = new RegExp(`/host/events/${id}/reveal(\\?|$)`);
+  await host.route(saves, (route) => route.abort());
+  await host.getByRole("radio", { name: "Only me" }).click();
+  await expect(host.locator("#toast")).toHaveText("Couldn’t save. Try again.");
+  await expect(host.getByRole("radio", { name: "Right away" })).toBeChecked();
+
+  await host.unroute(saves);
+  await host.getByRole("radio", { name: "Only me" }).click();
+  await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
+});
+
+test("the cover picker says when photos didn't load, and loads them the next time it opens", async ({ browser }) => {
+  const host = await signedInHost(browser, `cover-offline-${RUN}@example.com`);
+  const { path } = await createEvent(host, `Cover offline ${RUN}`);
+  await guestWithPhoto(browser, path, "Cleo");
+  await goToHostPage(host, "Guest page");
+  await host.getByRole("button", { name: /^Welcome note/ }).click();
+  await host.route("**/cover-photos?*", (route) => route.abort());
+  await host.locator("#cover-change").click();
+  await expect(host.locator("#toast")).toHaveText("Couldn’t load the photos. Close this and try again.");
+  await host.keyboard.press("Escape");
+
+  await host.unroute("**/cover-photos?*");
+  await host.locator("#cover-change").click();
+  await expect(host.locator("#cover-grid .tile")).toHaveCount(1);
+});
