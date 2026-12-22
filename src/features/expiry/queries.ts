@@ -159,8 +159,8 @@ export async function deleteEvent(env: Env, id: number): Promise<void> {
   await env.DB.batch(statements.map((sql) => env.DB.prepare(sql).bind(id)));
 }
 
-// Old password tries, sign-in tries, sessions and sign-in links.
-export async function deleteStaleSignIns(env: Env, now: number): Promise<void> {
+// Old password tries, sign-in tries, sessions, zip links and sign-in links.
+export async function deleteStaleAccess(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
   await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at <= ?").bind(now - 60 * 60 * 1000).run();
   await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
