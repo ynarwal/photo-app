@@ -123,3 +123,16 @@ export async function shareSeveralAfterOneFails(page: Page, server: TestServer):
   await expect.poll(() => shareCount(page)).toBe(1);
   expect(fingerprints(await lastShared(page))).toEqual(fingerprints(shots.map((shot) => shot.buffer)));
 }
+
+export async function saveWithNoSignal(page: Page, server: TestServer): Promise<void> {
+  await addPhotos(page, server, 1);
+  await openFirstPhoto(page);
+  const event = page.url();
+  await page.context().setOffline(true);
+  const failed = page.waitForEvent("requestfailed", (request) => ORIGINALS.test(request.url()));
+  await page.locator("#download").click();
+  await failed;
+  await expect(page.locator("#toast")).toBeVisible();
+  await expect(page.locator("#viewer")).toBeVisible();
+  expect(page.url()).toBe(event);
+}
