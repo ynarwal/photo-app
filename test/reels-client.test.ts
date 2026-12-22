@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseComment, parseComments, parseLike } from "../src/features/reels/client/_answers";
-import { afterRefusedPlay, clipFit, isStopped, isWaiting, keyMeans, tapMeans, whyBroken, type Phase } from "../src/features/reels/client/_playback";
+import { afterRefusedPlay, clipFit, isStopped, isWaiting, keyMeans, startsByItself, tapMeans, whyBroken, type Phase } from "../src/features/reels/client/_playback";
 import { mayPreload, pickPlayer, playersToEmpty } from "../src/features/reels/client/_player-pool";
 import { listOf, mountedPlaces, onlyReel, pageToLoad, parseReelPage, placeOf, reelAt, withChanges, withoutReel, withPage, type Reel } from "../src/features/reels/client/_reel-list";
 import { commentsLabel, countText, deleteQuestion, likeLabel, reelAnnouncement } from "../src/features/reels/client/_reel-words";
@@ -142,6 +142,12 @@ describe("playing a clip", () => {
     expect(afterRefusedPlay("AbortError", true)).toBe("ignore");
     expect(afterRefusedPlay("NotAllowedError", false)).toBe("play-muted");
     expect(afterRefusedPlay("NotAllowedError", true)).toBe("wait-for-tap");
+  });
+
+  it("waits for the first press with reduced motion, then plays the next clips by itself", () => {
+    expect(startsByItself({ reducesMotion: false, hasPressedPlay: false })).toBe(true);
+    expect(startsByItself({ reducesMotion: true, hasPressedPlay: false })).toBe(false);
+    expect(startsByItself({ reducesMotion: true, hasPressedPlay: true })).toBe(true);
   });
 
   it("tells a deleted clip from one this device can't play and from no signal", () => {

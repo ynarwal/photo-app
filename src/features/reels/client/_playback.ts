@@ -9,6 +9,11 @@ export function isStopped(phase: Phase): boolean {
   return phase === "paused" || phase === "blocked";
 }
 
+// With reduced motion on, clips wait for the guest until they have pressed play once.
+export function startsByItself({ reducesMotion, hasPressedPlay }: { reducesMotion: boolean; hasPressedPlay: boolean }): boolean {
+  return !reducesMotion || hasPressedPlay;
+}
+
 export type Tap = "play" | "pause" | "turn-sound-on" | "nothing";
 
 // The first tap turns the sound on, since clips start silent. After that a tap pauses and plays.

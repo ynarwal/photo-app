@@ -1,7 +1,7 @@
 // The reels view: every clip the guest may see, one to a screen, swiped up and down.
 //   "open-clip" (in) on document, a clip's tile was tapped; detail is the tile's button
 import { byId } from "../../../client/dom/find";
-import { isStopped, keyMeans, tapMeans } from "./_playback";
+import { isStopped, keyMeans, startsByItself, tapMeans } from "./_playback";
 import { listOf, onlyReel, pageToLoad, parseReelPage, placeOf, reelAt, withChanges, withoutReel, withPage, type Reel, type ReelList, type ReelPage } from "./_reel-list";
 import { setUpActions } from "./dom/actions";
 import { setUpComments } from "./dom/comments";
@@ -27,6 +27,7 @@ let direction: 1 | -1 = 1;
 // Marks this opening's history entry, and tells its answers from those of an earlier one.
 let opening = 0;
 let hadSound = false;
+let hasPressedPlay = false;
 let isLoading = false;
 let waitingChanges: ((list: ReelList) => ReelList)[] = [];
 let sharpenTimer: ReturnType<typeof setTimeout> | undefined;
@@ -37,7 +38,7 @@ const players = createPlayers({
   list,
   screen: () => slides.screen(),
   clipUrl: (id) => `${photoUrl(id)}/clip`,
-  startsByItself: () => !reducedMotion.matches,
+  startsByItself: () => startsByItself({ reducesMotion: reducedMotion.matches, hasPressedPlay }),
   onPhase: showPhase,
   onMuted: showSound,
   onProgress: showProgress,
@@ -189,8 +190,12 @@ function step(delta: 1 | -1): void {
 }
 
 function togglePlay(): void {
-  if (isStopped(players.phase())) players.play();
-  else players.pause();
+  if (!isStopped(players.phase())) {
+    players.pause();
+    return;
+  }
+  hasPressedPlay = true;
+  players.play();
 }
 
 function toggleSound(): void {

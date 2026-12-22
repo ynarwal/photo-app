@@ -10,7 +10,6 @@ type PlayersHost = {
   list: HTMLElement;
   screen(): { width: number; height: number };
   clipUrl(id: string): string;
-  // A phone set to reduce motion plays a clip only when the guest asks.
   startsByItself(): boolean;
   onPhase(phase: Phase): void;
   onMuted(isMuted: boolean): void;

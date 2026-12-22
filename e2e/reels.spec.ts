@@ -127,8 +127,9 @@ test.describe("with motion allowed", () => {
   });
 });
 
-test("with reduced motion a video waits for the play button", async ({ browser, page }) => {
+test("with reduced motion a video waits for the play button, and the next one plays by itself", async ({ browser, page }) => {
   const path = await joinedEvent(browser, page, "still");
+  const next = await addClip(page, path);
   const id = await addClip(page, path);
   await page.goto(path);
   await tile(page, id).click();
@@ -136,6 +137,9 @@ test("with reduced motion a video waits for the play button", async ({ browser, 
   expect(await isPaused(page, id)).toBe(true);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await expectPlaying(page, id);
+  await expect(nextButton(page)).toBeEnabled();
+  await swipe(page, 1);
+  await expectPlaying(page, next);
 });
 
 test("likes and comments in the view stay in step with the grid", async ({ browser, page }) => {
