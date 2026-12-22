@@ -170,7 +170,7 @@ export type EmailKind =
 
 export type EmailMessage = {
   from?: string;
-  to: string;
+  to: string | string[];
   subject: string;
   text: string;
   html?: string;

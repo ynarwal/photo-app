@@ -1,4 +1,5 @@
-import { emailBody, emailCompany, sendEmail, type EmailContent } from "../../core/email";
+import { emailBody, emailCompany, type EmailContent } from "../../core/email";
+import { sendHostEmail } from "../../core/host-email";
 import { withSiteTheme } from "../../core/queries";
 import type { Plan } from "../../core/event";
 import { formatCount, SHARE_ORIGIN } from "../../core/html";
@@ -19,7 +20,7 @@ export async function countUploader(env: Env, eventId: number, guestId: string):
   return { visibility: isPastLimit ? "held" : "shown", canTripLimitEmail };
 }
 
-type HostEmail = { to: string; subject: string; content: EmailContent };
+type HostEmail = { eventId: number; subject: string; content: EmailContent };
 
 const UPGRADE_LINE = "Upgrade from your phone and everyone sees every photo, and the event is kept for a year. You pay once, with no subscription.";
 
@@ -29,7 +30,7 @@ function upgradeButton(event: LimitEvent): EmailContent["button"] {
 
 function nearLimitEmail(event: LimitEvent): HostEmail {
   return {
-    to: event.host_email,
+    eventId: event.id,
     subject: `Close to the free limit: ${event.name}`,
     content: {
       preheader: `A free event includes ${FREE_LIMIT} guests.`,
@@ -47,7 +48,7 @@ function nearLimitEmail(event: LimitEvent): HostEmail {
 
 function pastLimitEmail(event: LimitEvent): HostEmail {
   return {
-    to: event.host_email,
+    eventId: event.id,
     subject: `Photos held for you: ${event.name}`,
     content: {
       preheader: `${event.name} has passed the free limit of ${FREE_LIMIT} guests.`,
@@ -65,7 +66,7 @@ function pastLimitEmail(event: LimitEvent): HostEmail {
 
 function pastTierEmail(event: TierLimitEvent): HostEmail {
   return {
-    to: event.host_email,
+    eventId: event.id,
     subject: `Photos held for you: ${event.name}`,
     content: {
       preheader: `${event.name} has passed its plan’s ${event.guests} guests.`,
@@ -98,8 +99,8 @@ export async function emailHostAtLimits(env: Env, eventId: number): Promise<void
   }
 }
 
-function sendLimitEmail(env: Env, { to, subject, content }: HostEmail): Promise<boolean> {
-  return sendEmail(env, "guest-limit", { to, subject, ...emailBody(content) }).catch(() => false);
+function sendLimitEmail(env: Env, { eventId, subject, content }: HostEmail): Promise<boolean> {
+  return sendHostEmail(env, "guest-limit", eventId, { subject, ...emailBody(content) }).catch(() => false);
 }
 
 // What to tell someone adding a photo to an event that has no room for it, or null when it has.
@@ -124,7 +125,7 @@ export async function emailHostNearPhotoLimit(env: Env, eventId: number, plan: P
   if (!event) return;
   const canUpgrade = upgradeOffers(plan).length > 0;
   const email: HostEmail = {
-    to: event.host_email,
+    eventId: event.id,
     subject: `Running out of room for photos: ${event.name}`,
     content: {
       preheader: `Your event can hold ${formatCount(limit)} photos.`,
