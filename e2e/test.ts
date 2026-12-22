@@ -112,4 +112,5 @@ export const test = base.extend<Options & Fixtures>({
 });
 
 export { expect };
-export type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
+export { devices } from "@playwright/test";
+export type { Browser, BrowserContext, Download, Locator, Page } from "@playwright/test";
