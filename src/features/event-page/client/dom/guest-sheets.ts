@@ -34,6 +34,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       x.addEventListener("click", () => sheet.close());
       sheet.prepend(x);
     }
+    for (const close of sheet.querySelectorAll(".sheet-close")) close.addEventListener("click", () => sheet.close());
     // A drag across the sheet also fires a click on the dialog, so check the point is really outside it.
     sheet.addEventListener("click", (e) => {
       if (e.target !== sheet) return;
@@ -105,7 +106,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     sheet.addEventListener("touchcancel", () => endDrag(lastTouchY, true));
     sheet.addEventListener("keydown", (e) => {
       if (e.key !== "Tab") return;
-      const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+      const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("a[href], input, select, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
       const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
       if (document.activeElement !== edge) return;
       e.preventDefault();
