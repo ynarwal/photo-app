@@ -44,7 +44,7 @@ export const ASSISTANT_URL = serverUrl(ASSISTANT_SERVER);
 export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
 
 export type TestServer = { index: number; url: string };
-export const CHROME_SERVER: TestServer = { index: PARALLEL_INDEX, url: BASE_URL };
+export const HTTP_SERVER: TestServer = { index: PARALLEL_INDEX, url: BASE_URL };
 export const SAFARI_SERVER: TestServer = { index: HTTPS_SERVER, url: serverUrl(HTTPS_SERVER) };
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
