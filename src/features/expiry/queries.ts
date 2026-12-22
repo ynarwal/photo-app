@@ -24,7 +24,7 @@ export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
-export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions", "guest_push_subscriptions"];
+export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions", "guest_push_subscriptions", "zip_links"];
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(
@@ -159,11 +159,12 @@ export async function deleteEvent(env: Env, id: number): Promise<void> {
   await env.DB.batch(statements.map((sql) => env.DB.prepare(sql).bind(id)));
 }
 
-// Old password tries, sign-in tries, sessions and sign-in links.
-export async function deleteStaleSignIns(env: Env, now: number): Promise<void> {
+// Old password tries, sign-in tries, sessions, zip links and sign-in links.
+export async function deleteStaleAccess(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
   await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at <= ?").bind(now - 60 * 60 * 1000).run();
   await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
+  await env.DB.prepare("DELETE FROM zip_links WHERE expires_at <= ?").bind(now).run();
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();
 }
 

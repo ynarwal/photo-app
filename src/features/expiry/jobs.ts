@@ -6,7 +6,7 @@ import { calendarDaysLeft, expiryDate } from "./views";
 import {
   WARNINGS,
   deleteEvent,
-  deleteStaleSignIns,
+  deleteStaleAccess,
   downloadLink,
   dueDigests,
   dueRecaps,
@@ -153,7 +153,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
 
 export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
   let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
-  await deleteStaleSignIns(env, now);
+  await deleteStaleAccess(env, now);
 
   for (const warning of WARNINGS) {
     failed += await eachItem("expiry warnings", await dueWarnings(env, warning, now), async (event) => {
