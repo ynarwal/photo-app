@@ -223,3 +223,21 @@ describe("stat tiles", () => {
     expect(tile(html, "stat-comments")).toEqual({ number: "1", label: "Comments" });
   });
 });
+
+it("shows a typical first upload of over a minute in minutes", async () => {
+  const token = "e7".repeat(16);
+  const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('stats@example.com', 'Slow party', '2026-08-01', ?, ?) RETURNING id").bind(token, Date.now()).first<{ id: number }>();
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, 'stats@example.com', ?)").bind(await hash("s-slow"), Date.now() + HOUR).run();
+  await env.DB.prepare("INSERT INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, 'slow-guest', ?)").bind(event!.id, DAY).run();
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, approved) VALUES ('slow-photo', ?, 'Ann', 'slow-guest', 'image/jpeg', ?, 1)").bind(event!.id, DAY + 95_000).run();
+  const html = await (await exports.default.fetch(`${ORIGIN}/host/events/${event!.id}/stats`, { headers: { cookie: "session=s-slow" } })).text();
+  expect(html).toContain("Typical time to first upload: 1 min 35 s");
+  expect(html).toContain('<span id="stat-first-upload">2m</span>');
+});
+
+it("counts a first upload that lands before the recorded opening as no wait at all", async () => {
+  const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('stats@example.com', 'Clock party', '2026-08-01', ?, ?) RETURNING id").bind("e8".repeat(16), Date.now()).first<{ id: number }>();
+  await env.DB.prepare("INSERT INTO guest_opens (event_id, guest_id, opened_at) VALUES (?, 'early-guest', ?)").bind(event!.id, DAY + 5000).run();
+  await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, approved) VALUES ('early-photo', ?, 'Ann', 'early-guest', 'image/jpeg', ?, 1)").bind(event!.id, DAY).run();
+  expect((await eventStats(env, event!.id)).medianFirstUploadMs).toBe(0);
+});

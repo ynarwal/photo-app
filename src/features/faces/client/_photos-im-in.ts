@@ -18,6 +18,12 @@ export function progressText(checked: number, total: number): string {
   return `Checked ${checked} of ${total}`;
 }
 
+// Said instead of "none of the photos look like you", which nobody can know while some weren't checked.
+export function uncheckedText(unchecked: number): string {
+  const photos = unchecked === 1 ? "1 photo" : `${unchecked} photos`;
+  return `Couldn’t check ${photos}. Check your signal, then tap Photos I’m in to try again.`;
+}
+
 // While the check runs, the button downloads only what is found so far, and says so.
 export function downloadLabel(found: number, checking: boolean): string {
   if (checking) return `Download ${found} found so far`;

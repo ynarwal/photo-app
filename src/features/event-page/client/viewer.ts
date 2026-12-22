@@ -409,7 +409,10 @@ const { revealBar, stopHiding } = setUpBar({ viewer, bar: byId("viewer-bar"), co
 
 document.addEventListener("open-photo", (e) => openViewer((e as CustomEvent<HTMLElement>).detail));
 window.addEventListener("popstate", () => {
-  if (!history.state?.viewer) closeViewer();
+  if (history.state?.viewer) return;
+  // Left open inside the closed viewer, the question would block every tap on the page.
+  deleteSheet.close();
+  closeViewer();
 });
 // A photo opened from the made album closes back into the album.
 let isFromAlbum = new URLSearchParams(location.search).has("from-album");

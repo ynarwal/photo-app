@@ -95,3 +95,13 @@ describe("downloading the photos I'm in", () => {
     expect(response.status).toBe(400);
   });
 });
+
+it("refuses more than 10,000 photos at once", async () => {
+  const token = "f6".repeat(16);
+  await makeEvent(token);
+  const listOf = (count: number) => Array.from({ length: count }, (_, i) => String(i));
+  expect((await downloadFound(token, listOf(10_001))).status).toBe(400);
+  const most = await downloadFound(token, listOf(10_000));
+  expect(most.status).toBe(200);
+  await most.arrayBuffer();
+});

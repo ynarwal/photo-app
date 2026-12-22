@@ -275,6 +275,13 @@ describe("asking for links", () => {
     expect((await call("POST", "/photos/direct", guest("Ann", ANN_ID), details(FILES))).status).toBe(429);
     expect((await call("POST", "/photos/direct", guest("Bob", BOB_ID), details(FILES))).status).toBe(201);
   });
+
+  it("turns down a form far bigger than a photo's details, before reading it", async () => {
+    const headers = { cookie: guest("Ann", ANN_ID), "content-type": "multipart/form-data; boundary=zzz", "content-length": String(1024 * 1024) };
+    const refused = await worker.fetch(new Request(`${ORIGIN}/e/${token}/photos/direct`, { method: "POST", headers, body: "x" }), FLAG_ON, createExecutionContext());
+    expect(refused.status).toBe(413);
+    expect(await countRows("pending_uploads")).toBe(0);
+  });
 });
 
 describe("reading an original direct", () => {
@@ -307,5 +314,25 @@ describe("the nightly job", () => {
     expect(await original(fresh.id)).not.toBeNull();
     expect(await original(saved.id)).not.toBeNull();
     expect(await countRows("pending_uploads")).toBe(1);
+  });
+});
+
+describe("finishing someone else's upload", () => {
+  it("is refused without a name or without the id the upload was started with", async () => {
+    const started = await start(guest("Ann", ANN_ID));
+    await sendFiles(started);
+    const finish = async (cookie: string) => (await call("POST", `/photos/direct/${started.id}`, cookie)).status;
+    expect(await finish("")).toBe(403);
+    expect(await finish("guest_name=Ann")).toBe(404);
+    expect(await countRows("photos")).toBe(0);
+    expect(await finish(guest("Ann", ANN_ID))).toBe(201);
+  });
+
+  it("is refused more than an hour after it was started", async () => {
+    const started = await start(guest("Ann", ANN_ID));
+    await sendFiles(started);
+    await env.DB.prepare("UPDATE pending_uploads SET created_at = ? WHERE id = ?").bind(Date.now() - 61 * 60_000, started.id).run();
+    expect((await call("POST", `/photos/direct/${started.id}`, guest("Ann", ANN_ID))).status).toBe(404);
+    expect(await countRows("photos")).toBe(0);
   });
 });

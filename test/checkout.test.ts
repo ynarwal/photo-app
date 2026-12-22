@@ -573,3 +573,31 @@ describe("recording Stripe payments", () => {
     expect(await paymentsOf(id)).toEqual([]);
   });
 });
+
+describe("a webhook the app has to be careful with", () => {
+  it("logs a payment for an event that has since been deleted, so it can be refunded", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await sendWebhook(paidWebhook(999_999, "guests_25"))).status).toBe(204);
+    expect(warn.mock.calls).toEqual([["payment cs_999999_guests_25 for event 999999 paid $2.49 for guests_25, but the event no longer exists"]]);
+  });
+
+  it("accepts any one good signature, as Stripe sends two while a secret is being changed", async () => {
+    const { id } = await createFreeEvent("webhook-rotated@example.com");
+    const body = paidWebhook(id, "guests_25");
+    const [timestamp, good] = (await stripeSignature(body)).split(",");
+    expect((await sendWebhook(body, `${timestamp},v1=not-hex,v1=${"0".repeat(64)}`)).status).toBe(400);
+    expect(await planOf(id)).toBe("free");
+    expect((await sendWebhook(body, `${timestamp},v1=not-hex,v1=${"0".repeat(64)},${good}`)).status).toBe(204);
+    expect(await planOf(id)).toBe("guests_25");
+  });
+});
+
+it("ignores a payment whose event number isn't a whole number, rather than guessing which event it was", async () => {
+  const { id } = await createFreeEvent("webhook-odd-id@example.com");
+  for (const eventId of [`${id}abc`, `x${id}`, `${id}.0`, "-1", ""]) {
+    const session = { id: `cs_odd_${eventId}`, amount_total: 249, currency: "usd", payment_status: "paid", metadata: { event_id: eventId, plan: "guests_25" } };
+    expect((await sendWebhook(JSON.stringify({ type: "checkout.session.completed", data: { object: session } }))).status).toBe(204);
+  }
+  expect(await planOf(id)).toBe("free");
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM payments WHERE stripe_session_id LIKE 'cs_odd_%'").first("n")).toBe(0);
+});

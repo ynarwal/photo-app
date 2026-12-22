@@ -118,3 +118,14 @@ describe("comments", () => {
     expect(left!.n).toBe(0);
   });
 });
+
+it("tells the host when a comment they delete is already gone, and never deletes one from another photo", async () => {
+  const host = await signIn("tok-comment-gone");
+  const [token, otherToken] = ["ca".repeat(16), "cb".repeat(16)];
+  const [id, otherId] = [await setup(token), await setup(otherToken)];
+  const kept = ((await (await post(otherToken, otherId, "Kept")).json()) as { id: number }).id;
+  const remove = async (commentId: number) => (await exports.default.fetch(`${url(token, id)}/${commentId}/delete`, { method: "POST", headers: { cookie: host } })).status;
+  expect(await remove(kept)).toBe(404);
+  expect(await remove(999_999)).toBe(404);
+  expect((await list(otherToken, otherId)).map((comment) => comment.body)).toEqual(["Kept"]);
+});

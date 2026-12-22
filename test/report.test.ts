@@ -103,3 +103,10 @@ describe("reporting a photo", () => {
     expect(await reportCount(id)).toBe(0);
   });
 });
+
+it("is refused from someone who has a name but never opened the event page", async () => {
+  const token = "d9".repeat(16);
+  const { id } = await setup(token);
+  expect((await report(token, id, "guest_name=Bob")).status).toBe(403);
+  expect(await reportCount(id)).toBe(0);
+});

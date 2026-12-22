@@ -4,10 +4,10 @@ import { eventHost } from "../../core/host-session";
 import { takePreloadedPhoto, type OpenEvent, type PreloadedPhoto } from "../../core/queries";
 import { approvedVisibleSql, isRevealed, parseReveal, type RevealColumns } from "../../core/reveal";
 import type { Flag } from "../ai-check";
+import type { ZipViewer } from "./zip-link";
 
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
-export type ZipViewer = { everyone: boolean; guestId: string | null };
 export type UploadChecks = { recent: { n: number; eventPhotos: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
 export type Coordinates = { latitude: number; longitude: number };
@@ -74,9 +74,10 @@ export async function viewablePhoto(request: Request, env: Env, event: OpenEvent
   return (await eventHost(request, env, event)) ? allowed : null;
 }
 
-export function findEventByDownloadToken(env: Env, token: string): Promise<EventRow | null> {
-  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE download_token = ? AND ${EVENT_LIVE}`)
-    .bind(token, Date.now())
+// The event an emailed link's token belongs to, or the one a zip link names.
+export function findEventToDownload(env: Env, token: string, linkedEventId: number | null): Promise<EventRow | null> {
+  return env.DB.prepare(`SELECT ${EVENT_COLUMNS} FROM events WHERE (download_token = ? OR id = ?) AND ${EVENT_LIVE}`)
+    .bind(token, linkedEventId, Date.now())
     .first<EventRow>();
 }
 

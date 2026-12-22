@@ -201,3 +201,10 @@ describe("photo challenges", () => {
     expect(hostPage).not.toContain("Photo challenges");
   });
 });
+
+it("leaves the order alone when the host adds a challenge the event already has", async () => {
+  const id = await event("c000000000000000000000000000000d");
+  const cookie = await signIn("c-again");
+  for (const name of ["The cake", "The toast", "the CAKE"]) await post(`/host/events/${id}/challenges`, cookie, { name });
+  expect((await challenges(id)).map((challenge) => challenge.name)).toEqual(["The cake", "The toast"]);
+});

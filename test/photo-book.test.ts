@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import { chaptersOf, type BookPhoto } from "../src/features/photo-book/chapters";
+import { loadBookPhotos } from "../src/features/photo-book/queries";
 import { burst, composeBook, photosOn, pickEvenly, sameMoment } from "../src/features/photo-book/compose";
 
 const MINUTE = 60_000;
@@ -130,5 +131,77 @@ describe("GET /e/:token/album", () => {
     expect(page).toContain("There are 2 photos you can see so far");
     expect(page).not.toContain("Ben");
     for (let i = 2; i < 12; i++) expect(page).not.toContain(photoId(200 + i));
+  });
+});
+
+describe("the made album's pages", () => {
+  const ORIGIN = "https://photos.example";
+  const SECOND = 1000;
+
+  type Shot = { guest: string; at: number; comments?: number; likes?: number };
+
+  async function albumOf(shots: Shot[], { likes: likesOn = 1, comments: commentsOn = 1, cover = null }: { likes?: number; comments?: number; cover?: number | null } = {}): Promise<string> {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, likes_enabled, comments_enabled) VALUES ('host@example.com', 'Book', '2027-01-16', ?, 0, 9999999999999, ?, ?) RETURNING id").bind(token, likesOn, commentsOn).first<{ id: number }>();
+    for (const [i, { guest, at, comments = 0, likes = 0 }] of shots.entries()) {
+      const id = crypto.randomUUID();
+      if (i === cover) await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ?").bind(id, event!.id).run();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, guest_id, content_type, created_at, taken_at) VALUES (?, ?, ?, ?, 'image/jpeg', ?, ?)").bind(id, event!.id, guest, guest, i, START + at),
+        ...Array.from({ length: comments }, () => env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES (?, 'Cy', 'Lovely', 1)").bind(id)),
+        ...Array.from({ length: likes }, (_, n) => env.DB.prepare("INSERT INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, 1)").bind(id, `liker-${n}`)),
+      ]);
+    }
+    const page = await exports.default.fetch(`${ORIGIN}/e/${token}/album`, { headers: { cookie: "guest_name=Ann" } });
+    expect(page.status).toBe(200);
+    return page.text();
+  }
+
+  const spread = (count: number, gapMinutes: number, more: Partial<Shot> = {}): Shot[] => Array.from({ length: count }, (_, i) => ({ guest: i % 2 === 0 ? "Ann" : "Ben", at: i * gapMinutes * MINUTE, ...more }));
+
+  it("name everyone who caught the same minute, and the one person behind a burst", async () => {
+    const minute = ["Ann", "Ben", "Cat"].map((guest, i) => ({ guest, at: 60 * MINUTE + i * SECOND }));
+    const photoBooth = Array.from({ length: 4 }, (_, i) => ({ guest: "Dee", at: 70 * MINUTE + i * 2 * SECOND }));
+    const page = await albumOf([...spread(8, 7), ...minute, ...photoBooth]);
+    expect(page).toContain("One minute, 3 cameras");
+    expect(page).toContain("Dee, in quick succession");
+  });
+
+  it.each([
+    [9, 5, "35 min"],
+    [10, 15, "2 h"],
+    [9, 10, "1 h 10 min"],
+  ])("say how long a chapter lasted, without the photo on the cover: %i photos, %i minutes apart", async (count, gap, expected) => {
+    expect(await albumOf(spread(count, gap))).toMatch(new RegExp(`photos · 2 people · ${expected}<`));
+  });
+
+  it.each([
+    ["likes are off", { likes: 0 }, "The photos with the most comments"],
+    ["comments are off", { comments: 0 }, "The photos with the most likes"],
+    ["both are on", {}, "The photos with the most likes and comments"],
+  ])("say why the favourites were picked when %s", async (_, switches, expected) => {
+    expect(await albumOf(spread(30, 5, { likes: 1, comments: 1 }), switches)).toContain(`${expected}<`);
+  });
+
+  it("open on the photo the host chose as the cover, over one with more likes", async () => {
+    const shots = [...spread(9, 5), { guest: "Eve", at: 60 * MINUTE }, { guest: "Dee", at: 65 * MINUTE, likes: 5 }];
+    const coverBy = (html: string) => /<header class="cover">.*?aria-label="Photo by (\w+)"/s.exec(html)?.[1];
+    expect(coverBy(await albumOf(shots))).toBe("Dee");
+    expect(coverBy(await albumOf(shots, { cover: 9 }))).toBe("Eve");
+  });
+
+  it("are made from photos in the order they were taken, ignoring likes and comments the host has turned off", async () => {
+    const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('host@example.com', 'Order', '2027-01-16', ?, 0) RETURNING id").bind(crypto.randomUUID().replaceAll("-", "")).first<{ id: number }>();
+    for (const [id, uploadedAt, takenAt] of [["order-late", 1, 300], ["order-untimed", 200, null], ["order-early", 3, 100]] as const) {
+      await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at, taken_at) VALUES (?, ?, 'Ann', 'image/jpeg', ?, ?)").bind(id, event!.id, uploadedAt, takenAt).run();
+    }
+    await env.DB.prepare("INSERT INTO likes (photo_id, guest_name, created_at) VALUES ('order-early', 'Ben', 1)").run();
+    await env.DB.prepare("INSERT INTO comments (photo_id, guest_name, body, created_at) VALUES ('order-early', 'Ben', 'Lovely', 1)").run();
+    const load = (likes: boolean, comments: boolean) => loadBookPhotos(env, event!.id, { guestId: null, seesEveryone: true }, { likes, comments });
+    const photos = await load(true, true);
+    expect(ids(photos)).toEqual(["order-early", "order-untimed", "order-late"]);
+    expect(photos[0]).toMatchObject({ likes: 1, comments: 1 });
+    expect((await load(false, true))[0]).toMatchObject({ likes: 0, comments: 1 });
+    expect((await load(true, false))[0]).toMatchObject({ likes: 1, comments: 0 });
   });
 });
