@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ASSISTANT_FLAGS, ASSISTANT_SERVER, ASSISTANT_URL, BASE_URL, PHONES_SERVER, PHONES_URL, serverCommand, serverUrl } from "./e2e/worker";
+import { ASSISTANT_FLAGS, ASSISTANT_SERVER, ASSISTANT_URL, BASE_URL, HTTPS_SERVER, SAFARI_SERVER, serverCommand, serverUrl } from "./e2e/worker";
 
-// Servers are numbered from 0, so raising this means moving ASSISTANT_SERVER and PHONES_SERVER past the last one.
+// Servers are numbered from 0, so raising this means moving ASSISTANT_SERVER and HTTPS_SERVER past the last one.
 const WORKERS = 1;
 const START_TIMEOUT_MS = 120_000;
 
@@ -20,6 +20,6 @@ export default defineConfig({
       timeout: START_TIMEOUT_MS,
     })),
     { command: serverCommand(ASSISTANT_SERVER, ASSISTANT_FLAGS), url: `${ASSISTANT_URL}/health`, timeout: START_TIMEOUT_MS },
-    { command: serverCommand(PHONES_SERVER), url: `${PHONES_URL}/health`, timeout: START_TIMEOUT_MS, ignoreHTTPSErrors: true },
+    { command: serverCommand(HTTPS_SERVER), url: `${SAFARI_SERVER.url}/health`, timeout: START_TIMEOUT_MS, ignoreHTTPSErrors: true },
   ],
 });

@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, type Browser, type Download, type Page } from "./test";
 import { joinAs } from "./join";
-import { PHONES_SERVER, PHONES_URL, runSql } from "./worker";
+import { runSql, type TestServer } from "./worker";
 import { zipFiles } from "./zip-files";
 
 // What a guest does with photos on any phone. Each e2e/phone-*.spec.ts runs these steps on its own device.
@@ -18,11 +18,11 @@ const CAMERA_SHOTS = [
 
 type Shot = { name: string; mimeType: string; buffer: Buffer };
 
-function createEvent(): string {
+function createEvent(server: TestServer): string {
   const token = randomBytes(16).toString("hex");
   runSql(
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phones@example.com', 'Phones', '2027-01-15', '${token}', ${Date.now()})`,
-    PHONES_SERVER,
+    server.index,
   );
   return `/e/${token}`;
 }
@@ -95,8 +95,8 @@ async function downloadZip(page: Page, path: string): Promise<Buffer[]> {
   return zipFiles(await savedFile(await download));
 }
 
-export async function addReloadAndDownload(page: Page): Promise<void> {
-  const path = createEvent();
+export async function addReloadAndDownload(page: Page, server: TestServer): Promise<void> {
+  const path = createEvent(server);
   const shots = await addPhotos(page, path);
   const originals = fingerprints(shots.map((shot) => shot.buffer));
   await page.reload();
@@ -105,14 +105,14 @@ export async function addReloadAndDownload(page: Page): Promise<void> {
   expect(fingerprints(await downloadZip(page, path))).toEqual(originals);
 }
 
-export async function leaveOncePhotosAreAdded(browser: Browser, page: Page): Promise<void> {
-  const path = createEvent();
+export async function leaveOncePhotosAreAdded(browser: Browser, page: Page, server: TestServer): Promise<void> {
+  const path = createEvent(server);
   const shots = await addPhotos(page, path);
   await page.close();
   const originals = fingerprints(shots.map((shot) => shot.buffer));
 
   const otherPhone = await browser.newContext();
-  await otherPhone.addCookies([{ name: "guest_name", value: "Bea", url: PHONES_URL }]);
+  await otherPhone.addCookies([{ name: "guest_name", value: "Bea", url: server.url }]);
   const otherGuest = await otherPhone.newPage();
   expect(fingerprints(await downloadEachPhoto(otherGuest, path, shots.length))).toEqual(originals);
   expect(fingerprints(await downloadZip(otherGuest, path))).toEqual(originals);
