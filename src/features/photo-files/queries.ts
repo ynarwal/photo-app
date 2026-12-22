@@ -8,7 +8,7 @@ import type { Flag } from "../ai-check";
 export type PhotoCopy = Pick<PhotosRow, "id" | "approved" | "content_type">;
 export type ZipPhoto = Pick<PhotosRow, "id" | "guest_name" | "content_type"> & { at: number };
 export type ZipViewer = { everyone: boolean; guestId: string | null };
-export type UploadChecks = { recent: { n: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
+export type UploadChecks = { recent: { n: number; eventPhotos: number }; album: Pick<AlbumsRow, "id" | "event_id"> | undefined; copy: PhotoCopy | undefined };
 
 export type Coordinates = { latitude: number; longitude: number };
 
@@ -145,16 +145,18 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
 }
 
 // A NULL parameter makes a read match nothing, so all three always run in one batch.
+// eventPhotos includes photos still on their way straight to R2, so many sent at once can't pass the limit.
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare(
-      "SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n",
+      `SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
+        (SELECT COUNT(*) FROM photos WHERE event_id = ?1) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3) AS eventPhotos`,
     ).bind(eventId, limitGuestId, since),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
   ]);
   return {
-    recent: recentRows!.results[0] as { n: number },
+    recent: recentRows!.results[0] as UploadChecks["recent"],
     album: albumRows!.results[0] as UploadChecks["album"],
     copy: copyRows!.results[0] as PhotoCopy | undefined,
   };
