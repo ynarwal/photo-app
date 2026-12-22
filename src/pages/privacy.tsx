@@ -1,5 +1,5 @@
 import type { CompanySite } from "../core/queries";
-import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../core/event";
+import { DAY_MS, EVENT_LIFETIME_MS, KEPT_AFTER_DATE_DAYS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { infoPage } from "./info-page";
 
 export const PRIVACY_UPDATED = "22 Dec 2026";
@@ -87,15 +87,15 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
 
         <h2>How long we keep things</h2>
         <p>
-          Events and their photos are deleted for good {EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or {PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event, and later if the
-          host extends it. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Stripe keeps its own. Hosts get warning emails first, so
+          Events and their photos are deleted for good {EVENT_LIFETIME_MS / DAY_MS} days after the event is created, or {PAID_EVENT_LIFETIME_MS / DAY_MS} days after for a paid event. An event dated up to two
+          years ahead is kept until at least {KEPT_AFTER_DATE_DAYS} days after its date. All of these are later if the host extends it. Our record of a payment is deleted with its event. Records of packs and gifts are kept, so a used one stays used. Stripe keeps its own. Hosts get warning emails first, so
           they can download everything.
         </p>
 
         <h2>Deleting sooner</h2>
         <p>
-          Hosts can delete any photo from the event page at any time. To have a whole event and its photos deleted sooner, email <a href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a> from the
-          host’s address and name the event.
+          Hosts can delete any photo from the event page at any time, or the whole event and its photos from the event’s settings. If you can’t sign in, email{" "}
+          <a href={`mailto:${PRIVACY_CONTACT}`}>{PRIVACY_CONTACT}</a> from the host’s address and name the event.
         </p>
       </>
     ),

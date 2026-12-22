@@ -2,7 +2,7 @@ import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, esc
 import { demoPath } from "../features/demo";
 import { packOffer, priceList, type Currency } from "../features/plans";
 import { siteFooter } from "./landing";
-import { CLOSING_TITLE, FAQ_TITLE, PRICING_COMPARISON, PRICING_GIFT_LINK, PRICING_PAGE_GIFT_TEXT, PRICING_GIFT_TITLE, PRICING_MORE, PRICING_NOTE, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_PAGE_TITLE, PRICING_QUESTIONS, PRICING_TEXT, PRICING_TITLE, pricingDescription, questions } from "./landing-copy";
+import { CLOSING_TITLE, FAQ_TITLE, PRICING_COMPARISON, PRICING_GIFT_LINK, PRICING_PAGE_GIFT_TEXT, PRICING_GIFT_TITLE, PRICING_MORE, PRICING_NOTE, PRICING_KEPT, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_PAGE_TITLE, PRICING_QUESTIONS, PRICING_TEXT, PRICING_TITLE, pricingDescription, questions } from "./landing-copy";
 import { packsHref } from "./landing-price";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
@@ -36,7 +36,7 @@ ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 <div class="price-column">
 <ul class="price-list">${prices}</ul>
 <div class="price-pack"><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></div>
-<div class="price-pack"><h2>${PRICING_MORE}</h2><table class="price-compare"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Paid</th></tr></thead><tbody>${comparison}</tbody></table></div>
+<div class="price-pack"><h2>${PRICING_MORE}</h2><table class="price-compare"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Paid</th></tr></thead><tbody>${comparison}</tbody></table><p class="price-note">${PRICING_KEPT}</p></div>
 <div class="price-pack"><h2>${PRICING_PACK_TITLE}</h2><p>${packOffer(currency)}</p><a href="${packsHref(isHost)}">${PRICING_PACK_LINK}</a></div>
 <div class="price-pack"><h2>${PRICING_GIFT_TITLE}</h2><p>${PRICING_PAGE_GIFT_TEXT}</p><a href="/gift">${PRICING_GIFT_LINK}</a></div>
 </div>

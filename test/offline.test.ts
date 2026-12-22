@@ -6,14 +6,17 @@ const ORIGIN = "https://example.com";
 const TOKEN = "f0".repeat(16);
 const EVENT_NAME = "Offline Secret Wedding";
 
-type WorkerEvent = { waitUntil(work: Promise<unknown>): void; request: { mode: string; url: string }; respondWith(answer: Promise<Response>): void };
+type WorkerEvent = { waitUntil(work: Promise<unknown>): void; request: { mode: string; url: string }; preloadResponse: Promise<Response | undefined>; respondWith(answer: Promise<Response>): void };
 
 // Runs the served worker script against caches kept in memory and this app as the network.
 async function startWorker(oldCaches: string[]) {
   const stores = new Map<string, Map<string, Response>>(oldCaches.map((name) => [name, new Map()]));
   const listeners = new Map<string, (event: WorkerEvent) => void>();
   let isOnline = true;
+  let isPreloading = false;
+  const fetched: string[] = [];
   const network = async (target: string | { url: string }) => {
+    fetched.push(new URL(typeof target === "string" ? target : target.url, ORIGIN).pathname);
     if (!isOnline) throw new TypeError("Failed to fetch");
     return exports.default.fetch(new URL(typeof target === "string" ? target : target.url, ORIGIN).href);
   };
@@ -28,22 +31,23 @@ async function startWorker(oldCaches: string[]) {
     return { add, addAll: (paths: string[]) => Promise.all(paths.map(add)), match: async (path: string) => store.get(path)?.clone() };
   };
   const caches = { open, keys: async () => [...stores.keys()], delete: async (name: string) => stores.delete(name) };
-  const self = { skipWaiting: () => {}, location: { origin: ORIGIN }, addEventListener: (name: string, run: (event: WorkerEvent) => void) => listeners.set(name, run) };
+  const registration = { navigationPreload: { enable: async () => void (isPreloading = true) } };
+  const self = { registration, skipWaiting: () => {}, location: { origin: ORIGIN }, addEventListener: (name: string, run: (event: WorkerEvent) => void) => listeners.set(name, run) };
   const script = await (await exports.default.fetch(`${ORIGIN}/sw.js`)).text();
   new Function("self", "caches", "fetch", script)(self, caches, network);
 
   async function lifecycle(name: string): Promise<void> {
     const work: Promise<unknown>[] = [];
-    listeners.get(name)?.({ waitUntil: (p) => work.push(p), request: { mode: "", url: "" }, respondWith: () => {} });
+    listeners.get(name)?.({ waitUntil: (p) => work.push(p), request: { mode: "", url: "" }, preloadResponse: Promise.resolve(undefined), respondWith: () => {} });
     await Promise.all(work);
   }
-  function request(path: string, mode: string): Promise<Response> | undefined {
+  function request(path: string, mode: string, preloadResponse: Promise<Response | undefined> = Promise.resolve(undefined)): Promise<Response> | undefined {
     let answer: Promise<Response> | undefined;
-    listeners.get("fetch")!({ waitUntil: () => {}, request: { mode, url: ORIGIN + path }, respondWith: (p) => (answer = p) });
+    listeners.get("fetch")!({ waitUntil: () => {}, request: { mode, url: ORIGIN + path }, preloadResponse, respondWith: (p) => (answer = p) });
     return answer;
   }
   await lifecycle("install");
-  return { stores, activate: () => lifecycle("activate"), request, goOffline: () => (isOnline = false) };
+  return { stores, fetched, isPreloading: () => isPreloading, activate: () => lifecycle("activate"), request, goOffline: () => (isOnline = false) };
 }
 
 describe("offline page", () => {
@@ -101,6 +105,29 @@ describe("offline page", () => {
     for (const path of [`/e/${TOKEN}?fragment=1`, `/e/${TOKEN}/slideshow/photos`, `/e/${TOKEN}/photos/p1/thumb`]) {
       expect(worker.request(path, "cors"), path).toBeUndefined();
     }
+  });
+
+  it("has the browser request pages while the worker starts, and uses that answer without a second request", async () => {
+    const worker = await startWorker([]);
+    await worker.activate();
+    expect(worker.isPreloading()).toBe(true);
+    worker.fetched.length = 0;
+    const page = await worker.request("/privacy", "navigate", Promise.resolve(new Response("preloaded page")));
+    expect(await page!.text()).toBe("preloaded page");
+    expect(worker.fetched).toEqual([]);
+  });
+
+  it("fetches a page the browser didn't request early, such as a form post", async () => {
+    const worker = await startWorker([]);
+    worker.fetched.length = 0;
+    expect((await worker.request("/privacy", "navigate"))!.status).toBe(200);
+    expect(worker.fetched).toEqual(["/privacy"]);
+  });
+
+  it("shows the offline page when the browser's early request fails", async () => {
+    const worker = await startWorker([]);
+    const page = await worker.request("/privacy", "navigate", Promise.reject(new TypeError("Failed to fetch")));
+    expect(await page!.text()).toContain("You’re offline");
   });
 
   it("is registered from the event page", async () => {

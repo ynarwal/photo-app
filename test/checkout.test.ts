@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PAID_TIERS, PHOTO_LIMITS } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_123";
@@ -422,6 +423,18 @@ describe("upgrading a paid event", () => {
     }
     expect(spy).not.toHaveBeenCalled();
     expect(await planOf(id)).toBe("guests_50");
+  });
+
+  it("shows how many photos each tier holds, from the limits uploads enforce, and says upgrading adds photo room", async () => {
+    const photosOf = (page: string) => [...page.matchAll(/<span class="photos">([\d,]+) photos<\/span>/g)].map((m) => Number(m[1]!.replace(/,/g, "")));
+    const { id, host } = await createFreeEvent("photo-tiers@example.com");
+    const free = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(photosOf(free)).toEqual(PAID_TIERS.map((tier) => PHOTO_LIMITS[tier.plan]));
+    expect(photosOf(free)).toEqual([2500, 5000, 10000, 25000, 50000]);
+    await setPlan(id, "guests_50");
+    const paid = await (await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie: host } })).text();
+    expect(photosOf(paid)).toEqual([10000, 25000, 50000]);
+    expect(paid).toContain("Make room for more guests and more photos.");
   });
 
   it("offers no upgrade on a 500-guest event", async () => {

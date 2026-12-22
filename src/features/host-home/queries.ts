@@ -1,4 +1,4 @@
-import { EVENT_LIFETIME_MS, newShareToken } from "../../core/event";
+import { EVENT_LIFETIME_MS, KEPT_FOR_DATE_SQL, newShareToken } from "../../core/event";
 import type { EventsRow, SitesRow } from "../../core/db-rows.generated";
 
 export type MemberSite = Pick<SitesRow, "id" | "name">;
@@ -18,7 +18,8 @@ export async function findMemberSites(env: Env, email: string): Promise<MemberSi
 export async function insertEvent(env: Env, host: string, name: string, date: string, justMe: boolean, site: MemberSite | null): Promise<number> {
   const now = Date.now();
   const created = await env.DB.prepare(
-    "INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan, site_id) VALUES (?, ?, ?, ?, ?, ?, ?, 'free', ?) RETURNING id",
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at, expires_at, just_me, plan, site_id)
+      SELECT ?1, ?2, event_date, ?4, created_at, MAX(?6, ${KEPT_FOR_DATE_SQL}), ?7, 'free', ?8 FROM (SELECT ?3 AS event_date, ?5 AS created_at) RETURNING id`,
   )
     .bind(host, name, date, newShareToken(), now, now + EVENT_LIFETIME_MS, justMe ? 1 : 0, site?.id ?? null)
     .first<Pick<EventsRow, "id">>();

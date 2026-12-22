@@ -141,6 +141,19 @@ describe("refunding a pack from the packs page", () => {
     expect(await creditsOf("cs_failed")).toBe(5);
     expect(await packsPage(cookie)).toContain('value="cs_failed"');
   });
+
+  it("keeps the credits out when Stripe refunded the pack but its answer was lost", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const email = "refund-lost-answer@example.com";
+    const cookie = await signIn(email);
+    await addPack(email, "cs_lost");
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      await env.DB.prepare("UPDATE credit_payments SET refunded_at = ? WHERE stripe_session_id = 'cs_lost'").bind(Date.now()).run();
+      return Response.json({ error: { type: "api_error" } }, { status: 500 });
+    });
+    await postRefund(cookie, "cs_lost");
+    expect(await creditsOf("cs_lost")).toBe(0);
+  });
 });
 
 describe("refunding an older pack when Stripe can't say which payment it was", () => {
