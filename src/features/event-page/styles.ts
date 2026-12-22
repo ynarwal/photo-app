@@ -182,6 +182,9 @@ ${BAR_CSS}
 #digest input { flex: 1; min-width: 0; max-width: none; margin: 0; }
 #digest button { flex: none; width: auto; margin: 0; }
 #digest p { margin: 4px 0 0; }
+#own-event { margin: var(--space-lg) var(--space-md); color: var(--muted); font-size: 14px; text-align: center; }
+#own-event a { display: inline-block; padding-block: 12px; color: var(--fg); text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+#own-event a:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 figure > button.like, figure > button.star { display: none; }
 button.like { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; min-width: 44px; margin: 0; padding: 2px 8px; border: 0; background: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; font-weight: 400; }
 button.like svg { width: 16px; height: 16px; }

@@ -2,7 +2,7 @@ import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { CoverView, Viewer } from "./viewer";
 import { NameForm, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
+import { SHARE_ORIGIN, PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
 import type { Child } from "hono/jsx";
 import { Layout, guestHead, guestIcon, guestTitle } from "../../core/layout";
@@ -51,6 +51,18 @@ function HostQrSheet({ link }: { link: string }) {
       <h2>QR code</h2>
       <div style="background:#fff;padding:16px;border-radius:8px;max-width:280px;margin:8px auto;line-height:0">{raw(qrSvg(link))}</div>
     </dialog>
+  );
+}
+
+// Opens a new tab, so photos still uploading on this page aren't interrupted.
+function OwnEventInvite({ hasPhotos }: { hasPhotos: boolean }) {
+  return (
+    <p id="own-event" class="needs-photos" hidden={!hasPhotos}>
+      Planning something?{" "}
+      <a href={`${SHARE_ORIGIN}/`} target="_blank" rel="noopener">
+        Create an event like this
+      </a>
+    </p>
   );
 }
 
@@ -125,6 +137,7 @@ export function EventBody({ p }: { p: PageProps }) {
           </div>
           <p id="digest-status" role="status"></p>
         </form>
+        {p.invitesToHost ? <OwnEventInvite hasPhotos={hasPhotos} /> : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
