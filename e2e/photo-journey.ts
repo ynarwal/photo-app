@@ -9,16 +9,17 @@ import { zipFiles } from "./zip-files";
 
 export const JOURNEY_TIMEOUT_MS = 120_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
+const PATTERN_BLOCKS = 500;
 
-const CAMERA_SHOTS = [
-  { name: "wide.jpg", width: 4032, height: 3024 },
-  { name: "tall.jpg", width: 3024, height: 4032 },
-  { name: "small.jpg", width: 1600, height: 1200 },
+const SHOT_SIZES = [
+  { width: 4032, height: 3024 },
+  { width: 3024, height: 4032 },
+  { width: 1600, height: 1200 },
 ];
 
-type Shot = { name: string; mimeType: string; buffer: Buffer };
+export type Shot = { name: string; mimeType: string; buffer: Buffer };
 
-function createEvent(): string {
+export function createEvent(): string {
   const token = randomBytes(16).toString("hex");
   runSql(
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('phones@example.com', 'Phones', '2027-01-15', '${token}', ${Date.now()})`,
@@ -28,16 +29,16 @@ function createEvent(): string {
 }
 
 // JPEGs as big as a phone camera's, each with its own pattern so no two are the same photo.
-async function takeShots(page: Page): Promise<Shot[]> {
+export async function takeShots(page: Page, count = SHOT_SIZES.length): Promise<Shot[]> {
   const shots: Shot[] = [];
-  for (const { name, width, height } of CAMERA_SHOTS) {
+  for (let i = 0; i < count; i++) {
     const base64 = await page.evaluate(
       async (size) => {
         const canvas = document.createElement("canvas");
         canvas.width = size.width;
         canvas.height = size.height;
         const context = canvas.getContext("2d")!;
-        for (let i = 0; i < 3000; i++) {
+        for (let block = 0; block < size.blocks; block++) {
           context.fillStyle = `hsl(${Math.random() * 360} 70% 50%)`;
           context.fillRect(Math.random() * size.width, Math.random() * size.height, 120, 90);
         }
@@ -45,15 +46,15 @@ async function takeShots(page: Page): Promise<Shot[]> {
         canvas.width = 0;
         return url.split(",")[1]!;
       },
-      { width, height },
+      { ...SHOT_SIZES[i % SHOT_SIZES.length]!, blocks: PATTERN_BLOCKS },
     );
-    shots.push({ name, mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") });
+    shots.push({ name: `IMG_${i}.jpg`, mimeType: "image/jpeg", buffer: Buffer.from(base64, "base64") });
   }
   return shots;
 }
 
-async function expectAllAdded(page: Page, count: number): Promise<void> {
-  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(count, { timeout: UPLOAD_TIMEOUT_MS });
+export async function expectAllAdded(page: Page, count: number, timeout = UPLOAD_TIMEOUT_MS): Promise<void> {
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(count, { timeout });
   await expect(page.locator("#grid figure.uploading")).toHaveCount(0);
 }
 
@@ -68,6 +69,11 @@ async function addPhotos(page: Page, path: string): Promise<Shot[]> {
 
 function fingerprints(files: Buffer[]): string[] {
   return files.map((file) => `${file.length} bytes, ${createHash("sha256").update(file).digest("hex")}`).sort();
+}
+
+// The zip must hold exactly these photos, each once and byte for byte.
+export async function expectZipHolds(page: Page, path: string, shots: Shot[]): Promise<void> {
+  expect(fingerprints(await downloadZip(page, path))).toEqual(fingerprints(shots.map((shot) => shot.buffer)));
 }
 
 async function savedFile(download: Download): Promise<Buffer> {
@@ -102,7 +108,7 @@ export async function addReloadAndDownload(page: Page): Promise<void> {
   await page.reload();
   await expectAllAdded(page, shots.length);
   expect(fingerprints(await downloadEachPhoto(page, path, shots.length))).toEqual(originals);
-  expect(fingerprints(await downloadZip(page, path))).toEqual(originals);
+  await expectZipHolds(page, path, shots);
 }
 
 export async function leaveOncePhotosAreAdded(browser: Browser, page: Page): Promise<void> {
@@ -115,5 +121,5 @@ export async function leaveOncePhotosAreAdded(browser: Browser, page: Page): Pro
   await otherPhone.addCookies([{ name: "guest_name", value: "Bea", url: PHONES_URL }]);
   const otherGuest = await otherPhone.newPage();
   expect(fingerprints(await downloadEachPhoto(otherGuest, path, shots.length))).toEqual(originals);
-  expect(fingerprints(await downloadZip(otherGuest, path))).toEqual(originals);
+  await expectZipHolds(otherGuest, path, shots);
 }
