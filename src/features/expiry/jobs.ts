@@ -1,4 +1,5 @@
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
+import { sendHostEmail } from "../../core/host-email";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { originFor } from "../../core/site";
 import { calendarDaysLeft, expiryDate } from "./views";
@@ -60,8 +61,7 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
           paragraphs: [expires, "You have already extended it, so download every photo you want to keep before then."],
           button: { label: "Download a zip", url: zip },
         };
-  return sendEmail(env, "expiry-warning", {
-    to: event.host_email,
+  return sendHostEmail(env, "expiry-warning", event.id, {
     subject: `Deleted on ${expiryDay}: ${event.name}`,
     ...emailBody({ eventName: event.name, wrapper: event.wrapper, company: emailCompany(event), ...options }),
   });
@@ -133,8 +133,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
     const zip = await downloadLink(env, event);
     const fromGuests = event.guests === 0 ? "" : ` from ${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
     const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
-    const sent = await sendEmail(env, "host-summary", {
-      to: event.host_email,
+    const sent = await sendHostEmail(env, "host-summary", event.id, {
       subject: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
       ...emailBody({
         preheader: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
