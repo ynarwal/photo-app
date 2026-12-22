@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { KEPT_FOR_DATE_SQL } from "../src/core/event";
+import { LIKE_COUNT_SQL } from "../src/core/photos";
 import { approvedVisibleSql, gridVisibleSql, othersSharedSql, ownPhotoSql, SHARED_SQL } from "../src/core/reveal";
 
 const SOURCE_FILES = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/icons.ts", "!../src/fonts.ts", "!../src/**/*.generated.ts"], {
@@ -38,7 +39,7 @@ const GUEST_RULES = { ownPhotoSql, othersSharedSql };
 function expandRules(raw: string): string {
   const expanded = raw.replace(RULE_CALL, (_, name: keyof typeof RULES, everyone: string, guestId: string) => RULES[name](everyone, guestId));
   const guestExpanded = expanded.replace(GUEST_RULE_CALL, (_, name: keyof typeof GUEST_RULES, guestId: string) => GUEST_RULES[name](guestId));
-  return guestExpanded.replaceAll("${SHARED_SQL}", SHARED_SQL).replaceAll("${KEPT_FOR_DATE_SQL}", KEPT_FOR_DATE_SQL);
+  return guestExpanded.replaceAll("${SHARED_SQL}", SHARED_SQL).replaceAll("${KEPT_FOR_DATE_SQL}", KEPT_FOR_DATE_SQL).replaceAll("${LIKE_COUNT_SQL}", LIKE_COUNT_SQL);
 }
 
 function readLiteral(source: string, start: number): { text: string; end: number } | null {
