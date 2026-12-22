@@ -20,16 +20,29 @@ function afterReveal(at: number, then: () => void) {
   setTimeout(() => afterReveal(at, then), wait);
 }
 
+function showTimeField(form: HTMLFormElement, isTimed: boolean) {
+  find(form, ".reveal-time").hidden = !isTimed;
+  find(form, "input[name=reveal_local]", HTMLInputElement).required = isTimed;
+}
+
 document.addEventListener("change", (e) => {
   const input = e.target as HTMLInputElement;
   const form = input.closest<HTMLFormElement>("form.reveal");
   if (!form || input.name !== "reveal") return;
-  const local = find(form, "input[name=reveal_local]", HTMLInputElement);
   const isTimed = input.value === "at";
-  find(form, ".reveal-time").hidden = !isTimed;
-  local.required = isTimed;
-  if (isTimed) return local.focus();
+  showTimeField(form, isTimed);
+  if (isTimed) return find(form, "input[name=reveal_local]", HTMLInputElement).focus();
   form.requestSubmit();
+});
+
+// A failed save resets the form to the saved choice. The event fires before the fields change, so wait a tick.
+document.addEventListener("reset", (e) => {
+  const form = e.target;
+  if (!(form instanceof HTMLFormElement) || !form.matches("form.reveal")) return;
+  setTimeout(() => {
+    showTimeField(form, find(form, "input[name=reveal]:checked", HTMLInputElement).value === "at");
+    refresh();
+  });
 });
 
 // Captured, so it runs before the settings card's in-place save reads the form.
