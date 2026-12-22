@@ -15,3 +15,6 @@ stryker.log
 
 # Copied from node_modules by scripts/build-client.ts.
 public/face/ort-*/
+
+# Built by scripts/build-client.ts.
+public/assets/
