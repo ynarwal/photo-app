@@ -23,6 +23,7 @@ describe("sitemap.xml", () => {
       "https://photos.example.org/work-events",
       "https://photos.example.org/street-parties",
       "https://photos.example.org/pricing",
+      "https://photos.example.org/gift",
     ]);
     expect(xml).not.toContain("/e/");
   });
