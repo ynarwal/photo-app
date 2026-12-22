@@ -109,9 +109,10 @@ describe("how long an event is kept for its date", () => {
     expect(page).toContain("The expiry date only changes if the event would expire less than 30 days after its new date.");
   });
 
-  it("says so on the home page and the privacy page", async () => {
+  it("says so on the home page, the pricing page and the privacy page", async () => {
     const read = async (path: string) => (await (await exports.default.fetch(`${ORIGIN}${path}`)).text()).replace(/\s+/g, " ");
     expect(await read("/")).toContain("an event is always kept until at least 30 days after its date");
+    expect(await read("/pricing")).toContain("An event dated up to two years ahead is kept until at least 30 days after its date, on either plan.");
     expect(await read("/privacy")).toContain("An event dated up to two years ahead is kept until at least 30 days after its date.");
     expect(await read("/privacy")).toContain("or the whole event and its photos from the event’s settings");
   });

@@ -18,3 +18,9 @@ export function actionFrom(action: string, page: HostPage): string {
   url.searchParams.set("from", page);
   return url.href;
 }
+
+const FORMS_THAT_LEAVE = ["extend", "revoke", "details", "delete-event"];
+
+export function leavesPage(formClasses: Iterable<string>): boolean {
+  return [...formClasses].some((name) => FORMS_THAT_LEAVE.includes(name));
+}

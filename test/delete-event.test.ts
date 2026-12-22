@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
+import { leavesPage } from "../src/features/host-event-page/client/_host-page";
 
 const ORIGIN = "https://example.com";
 
@@ -52,6 +53,14 @@ describe("a host deleting an event", () => {
     expect((await deleteEvent(event.id, await signIn("delete-other@example.com"))).status).toBe(404);
     expect(await photosOf(event.id)).toBe(1);
     expect(await filesOf(event.id)).toBe(1);
+  });
+
+  it("goes to the event list instead of saving in the background, which can't show a deleted event", async () => {
+    const cookie = await signIn("delete-leaves@example.com");
+    const { id } = await makeEvent("delete-leaves@example.com");
+    expect(await settings(id, cookie)).toContain(`<form method="post" action="/host/events/${id}/delete" class="delete-event">`);
+    for (const form of ["extend", "revoke", "details", "delete-event"]) expect(leavesPage([form]), form).toBe(true);
+    expect(leavesPage(["protect"])).toBe(false);
   });
 
   it("asks first, and mentions the payment only on a paid event", async () => {

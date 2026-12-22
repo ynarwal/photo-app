@@ -191,6 +191,8 @@ export const PRICING_COMPARISON: { feature: string; free: string; paid: string }
   { feature: "Surprise reveal", free: "No", paid: "Yes" },
 ];
 
+export const PRICING_KEPT = "Planning ahead? An event dated up to two years ahead is kept until at least 30 days after its date, on either plan.";
+
 export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you upgrade.";
 
 export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";

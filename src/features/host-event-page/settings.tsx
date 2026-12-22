@@ -62,7 +62,7 @@ function DeleteEventSheet({ event }: { event: OwnedEvent }) {
       </SheetHeader>
       <p class="hint">Every photo is deleted for good and the link stops working. This can’t be undone, so download the photos you want to keep first.</p>
       {hasPaid ? <p class="hint">What you paid for this event isn’t refunded, and a prepaid or gifted event you used on it isn’t given back.</p> : null}
-      <form method="post" action={`/host/events/${event.id}/delete`}>
+      <form method="post" action={`/host/events/${event.id}/delete`} class="delete-event">
         <button type="submit" id="delete-event-confirm" class="danger">
           Delete event and photos
         </button>
