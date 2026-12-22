@@ -343,3 +343,73 @@ test("before the reveal, a guest's Photos I'm in tab never shows or fetches some
   expect(asked.filter((url) => url.includes(otherId))).toEqual([]);
   expect(await page.content()).not.toContain(otherId);
 });
+
+function companyOrigin(name: string): string {
+  const url = new URL(BASE_URL);
+  url.hostname = `${name}-${RUN}.localhost`;
+  return url.origin;
+}
+
+function idOf(sql: string): number {
+  return JSON.parse(runSql(sql))[0].results[0].id as number;
+}
+
+function addCompanyEvent(name: string, origin: string, member: string, eventName: string): { token: string; eventId: number } {
+  runSql(`INSERT INTO sites (name, created_at) VALUES ('${name}', 0)`);
+  const siteId = idOf(`SELECT id FROM sites WHERE name = '${name}'`);
+  const token = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES ('${new URL(origin).hostname}', ${siteId}, 1);
+     INSERT INTO site_members (site_id, email, created_at) VALUES (${siteId}, '${member}', 0);
+     INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES ('${member}', '${eventName}', '2027-01-15', '${token}', ${Date.now()}, 'guests_50', ${siteId})`,
+  );
+  return { token, eventId: idOf(`SELECT id FROM events WHERE share_token = '${token}'`) };
+}
+
+test("a company's address and members never reach another company's event or a personal one", async ({ browser, page, request }) => {
+  const acme = companyOrigin("acme");
+  const globex = companyOrigin("globex");
+  const acmeLaunch = `Acme launch ${RUN}`;
+  const globexParty = `Globex party ${RUN}`;
+  const birthday = `Cleo's birthday ${RUN}`;
+  const acmeEvent = addCompanyEvent(`Acme ${RUN}`, acme, `co-ann-${RUN}@example.com`, acmeLaunch);
+  const globexEvent = addCompanyEvent(`Globex ${RUN}`, globex, `co-ben-${RUN}@example.com`, globexParty);
+  const personalToken = randomBytes(16).toString("hex");
+  runSql(
+    `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('co-cleo-${RUN}@example.com', '${birthday}', '2027-01-15', '${personalToken}', ${Date.now()})`,
+  );
+
+  await page.goto(`${acme}/e/${acmeEvent.token}`);
+  await joinAs(page, "Alma");
+  await page.locator("#pick").setInputFiles({ name: "a.png", mimeType: "image/png", buffer: PNG });
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: acmeLaunch })).toBeVisible();
+  const thumb = (await page.locator("button.open img").first().getAttribute("src"))!;
+  const display = thumb.replace(/thumb$/, "display");
+  expect((await page.goto(`${acme}${display}`))?.status()).toBe(200);
+
+  const unknown = await (await page.goto(`${acme}/e/${randomBytes(16).toString("hex")}`))!.text();
+  for (const token of [globexEvent.token, personalToken]) {
+    const other = await page.goto(`${acme}/e/${token}`);
+    expect(other?.status()).toBe(404);
+    expect(await other!.text()).toBe(unknown);
+  }
+  expect(unknown).not.toContain(globexParty);
+  expect(unknown).not.toContain(birthday);
+
+  const onGlobex = await page.goto(`${globex}/e/${acmeEvent.token}`);
+  expect(onGlobex?.status()).toBe(404);
+  expect(await onGlobex!.text()).not.toContain(acmeLaunch);
+  for (const photo of [thumb, display]) {
+    expect((await page.goto(`${globex}${photo}`))?.status()).toBe(404);
+    expect((await request.get(photo)).status()).toBe(404);
+  }
+
+  const onMain = await request.get(`/e/${acmeEvent.token}`, { headers: { accept: "text/html" }, maxRedirects: 0 });
+  expect(onMain.status()).toBe(302);
+  expect(onMain.headers().location).toBe(`https://${new URL(acme).hostname}/e/${acmeEvent.token}`);
+
+  const ben = await signedInHost(browser, `co-ben-${RUN}@example.com`);
+  expect((await ben.request.get(`/host/events/${acmeEvent.eventId}`)).status()).toBe(404);
+  expect((await ben.request.get(`/host/events/${globexEvent.eventId}`)).status()).toBe(200);
+});
