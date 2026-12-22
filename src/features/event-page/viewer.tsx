@@ -1,5 +1,5 @@
 import { raw, safeHtml } from "../../core/html";
-import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON } from "../../icons";
+import { ALBUM_ICON, BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, COPY_ICON, COVER_ICON, DELETE_ICON, DOWNLOAD_ICON, FLAG_ICON, MORE_ICON } from "../../icons";
 import { COMMENT_MAX } from "../photo-actions";
 import type { Reactions } from "../../core/event";
 
@@ -120,6 +120,12 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
                 {raw(DOWNLOAD_ICON)}
                 <span class="label">Download</span>
               </a>
+              {isHost ? (
+                <button type="button" id="more-btn" class="pill" aria-label="More" aria-haspopup="dialog">
+                  {raw(MORE_ICON)}
+                  <span class="label">More</span>
+                </button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -136,6 +142,7 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           Cancel
         </button>
       </dialog>
+      {isHost ? <MoreSheet /> : null}
       {isHost ? (
         <dialog id="album-pick-sheet" class="sheet" aria-labelledby="album-pick-title">
           <div class="sheet-header">
@@ -161,6 +168,33 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           <ul id="likers"></ul>
         </dialog>
       ) : null}
+    </dialog>
+  );
+}
+
+// On phones these stand in for the host's buttons of the same id, which only fit in the bar on a computer.
+const MORE_CHOICES = [
+  { action: "use-as-cover", icon: COVER_ICON, label: "Use as cover", name: "Use as cover", look: "secondary" },
+  { action: "add-to-album", icon: ALBUM_ICON, label: "Add to album", name: "Add to album", look: "secondary" },
+  { action: "copy-link", icon: COPY_ICON, label: "Copy link", name: "Copy link to photo", look: "secondary" },
+  { action: "delete", icon: DELETE_ICON, label: "Delete", name: "Delete photo", look: "danger" },
+];
+
+function MoreSheet() {
+  return (
+    <dialog id="more-sheet" class="sheet" aria-labelledby="more-title">
+      <div class="sheet-header">
+        <h2 id="more-title">More</h2>
+        <button type="button" id="more-close" class="sheet-close" aria-label="Close">
+          {raw(CLOSE_ICON)}
+        </button>
+      </div>
+      {MORE_CHOICES.map(({ action, icon, label, name, look }) => (
+        <button type="button" class={`more-choice ${look}`} data-action={action} aria-label={name}>
+          {raw(icon)}
+          {label}
+        </button>
+      ))}
     </dialog>
   );
 }

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type Browser, expect, type Page, test } from "./test";
 import { BASE_URL, RUN, runSqlForEvent, signedInHost } from "./regressions/helpers";
+import { chooseFromMore } from "./viewer-more";
 
 const PAST_BAR_HIDE_MS = 4_000;
 
@@ -34,7 +35,7 @@ function overlaps(a: Box, b: Box): boolean {
 async function expectPhotoUncovered(page: Page, ratio: number) {
   const photo = (await page.locator("#placeholder").boundingBox())!;
   expect(photo.width / photo.height).toBeCloseTo(ratio, 1);
-  for (const id of ["who", "when", "position", "comments-btn", "like-full", "star-full", "delete", "download", "close"]) {
+  for (const id of ["who", "when", "position", "comments-btn", "like-full", "star-full", "download", "more-btn", "close"]) {
     const box = (await page.locator(`#${id}`).boundingBox())!;
     expect(overlaps(box, photo), id).toBe(false);
   }
@@ -61,7 +62,47 @@ test("on a phone the name stays after the viewer's buttons fade", async ({ brows
 
 test("on a phone every viewer button says what it does", async ({ browser }) => {
   const page = await openPhoto(browser, "caption-labels");
-  for (const label of ["Comment", "Likes", "Highlight", "Use as cover", "Add to album", "Delete", "Copy link", "Download"]) {
+  for (const label of ["Comment", "Likes", "Highlight", "Download", "More"]) {
     await expect(page.locator("#viewer .actions").getByText(label, { exact: true }), label).toBeVisible();
   }
+  await page.locator("#more-btn").click();
+  for (const label of ["Use as cover", "Add to album", "Copy link", "Delete"]) {
+    await expect(page.locator("#more-sheet").getByText(label, { exact: true }), label).toBeVisible();
+  }
+});
+
+test("on a phone a host's upright photo fills the screen's width, less a sliver", async ({ browser }) => {
+  const page = await openPhoto(browser, "caption-size", 1200, 1600);
+  const photo = (await page.locator("#placeholder").boundingBox())!;
+  expect(photo.width).toBeGreaterThan(0.95 * page.viewportSize()!.width);
+});
+
+test("on a phone the host's buttons stay in one row", async ({ browser }) => {
+  const page = await openPhoto(browser, "caption-row");
+  const tops: number[] = [];
+  for (const id of ["comments-btn", "like-full", "star-full", "download", "more-btn"]) tops.push((await page.locator(`#${id}`).boundingBox())!.y);
+  expect(new Set(tops.map(Math.round)).size).toBe(1);
+});
+
+test("on a computer the host's eight buttons all stay in the bar, with no More", async ({ browser }) => {
+  const page = await openPhoto(browser, "caption-computer");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const id of ["comments-btn", "like-full", "star-full", "use-as-cover", "add-to-album", "delete", "copy-link", "download"]) {
+    await expect(page.locator(`#${id}`), id).toBeVisible();
+  }
+  await expect(page.locator("#more-btn")).toBeHidden();
+});
+
+test("a host copies a photo's link from More, and Back then closes only the viewer", async ({ browser }) => {
+  const page = await openPhoto(browser, "caption-more-link");
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  const event = page.url();
+  await chooseFromMore(page, "Copy link to photo");
+  await expect(page.locator("#toast")).toHaveText("Link copied");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`${event}#photo-`);
+  await expect(page.locator("#more-sheet")).toBeHidden();
+  await page.waitForFunction(() => history.state?.viewer === true);
+  await page.goBack();
+  await expect(page.locator("#viewer")).toBeHidden();
+  expect(page.url()).toBe(event);
 });

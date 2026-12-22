@@ -11,6 +11,7 @@ import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed
 import { ANNOUNCE_WAIT_MS, photoAnnouncement } from "./_photo-announcement";
 import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
+import { setUpMore } from "./dom/viewer-more";
 import { setUpBar } from "./dom/viewer-bar";
 import { setUpComments } from "./dom/viewer-comments";
 import { setUpSideSlides } from "./dom/side-slides";
@@ -581,6 +582,7 @@ document.getElementById("use-as-cover")?.addEventListener("click", async (e) => 
 });
 
 setUpAlbumPick({ host, photoUrl, current: () => current });
+setUpMore();
 
 // ---- Delete
 

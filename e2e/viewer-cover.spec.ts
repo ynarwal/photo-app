@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
+import { chooseFromMore } from "./viewer-more";
 
 const RUN = randomBytes(3).toString("hex");
 const PNG = Buffer.from(
@@ -32,7 +33,7 @@ test("the host sets the cover from the viewer and guests see it", async ({ brows
 
   await host.goto(path);
   await host.locator("#grid button.open").first().click();
-  await host.getByRole("button", { name: "Use as cover" }).click();
+  await chooseFromMore(host, "Use as cover");
   await expect(host.getByText("Cover photo set")).toBeVisible();
 
   await page.reload();
