@@ -2,6 +2,7 @@
 
 import { createHeicLoader } from "./_heic-loader";
 import { prepare, type Tools } from "./_prepare";
+import { workerCanvas } from "./dom/worker-canvas";
 import type { WorkerReply, WorkerRequest } from "./dom/prepare-in-worker";
 
 const workerScope = self as unknown as {
@@ -10,16 +11,6 @@ const workerScope = self as unknown as {
 };
 
 const loadHeic = createHeicLoader((url) => import(/* @vite-ignore */ url));
-
-// The OffscreenCanvas itself with toBlob added, so drawImage accepts it as a source.
-function createCanvas() {
-  const canvas = new OffscreenCanvas(1, 1);
-  return Object.assign(canvas, {
-    toBlob: (done: (blob: Blob | null) => void, type: string, quality: number) => {
-      canvas.convertToBlob({ type, quality }).then(done, () => done(null));
-    },
-  });
-}
 
 function toolsFor(request: WorkerRequest): Tools {
   return {
@@ -30,7 +21,7 @@ function toolsFor(request: WorkerRequest): Tools {
         ...(resize ? { resizeQuality: "high" } : {}),
       }),
     readSize: async () => request.size,
-    createCanvas,
+    createCanvas: () => workerCanvas(),
     decodeHeic: async (file) => (await loadHeic(request.heicUrl)).decodeHeic(file),
   };
 }

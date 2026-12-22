@@ -1,4 +1,5 @@
 import { setUpDropPhotos } from "./drop-photos";
+import { pickerAccept } from "../_clip-file";
 import { nameSubmitLabel } from "../_name-sheet";
 
 export type PhotoSource = "camera" | "gallery";
@@ -22,6 +23,7 @@ export type PhotoPicker = {
 
 export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
   const { pick, shutter, camera, albumSheet } = parts;
+  const takesClips = pick.dataset.clips === "1";
   let uploadSource: PhotoSource = "gallery";
 
   function uploadButton(): HTMLElement {
@@ -34,6 +36,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
     else pick.dataset.album = album;
     if (source === "camera") pick.setAttribute("capture", "environment");
     else pick.removeAttribute("capture");
+    pick.accept = pickerAccept(source, takesClips);
     pick.multiple = source === "gallery";
     pick.click();
   }
@@ -44,7 +47,7 @@ export function setUpPhotoPicker(parts: PhotoPickerParts): PhotoPicker {
       openPicker(source, album);
       return;
     }
-    parts.askName(() => openPicker(source, album), uploadButton(), nameSubmitLabel("open-photo-picker"));
+    parts.askName(() => openPicker(source, album), uploadButton(), nameSubmitLabel("open-photo-picker", takesClips && source === "gallery"));
   }
 
   // Hands photos to the upload queue as if they were picked.

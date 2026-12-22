@@ -28,14 +28,15 @@ export type NewPhoto = {
   height: number | null;
   takenAt: number | null;
   coordinates: Coordinates | null;
+  durationMs: number | null;
 };
 // How many photos the event holds, or null for no limit. Direct uploads started after `since` take up room too.
 export type Room = { limit: number | null; since: number };
 export type PhotoFiles = { original: File; thumb: File; display: File | null };
 
-export function photoKeys(eventId: number, id: string): { original: string; thumb: string; display: string } {
+export function photoKeys(eventId: number, id: string): { original: string; thumb: string; display: string; clip: string } {
   const folder = `events/${eventId}/${id}`;
-  return { original: `${folder}/original`, thumb: `${folder}/thumb`, display: `${folder}/display` };
+  return { original: `${folder}/original`, thumb: `${folder}/thumb`, display: `${folder}/display`, clip: `${folder}/clip` };
 }
 
 function findPhotoAccess(env: Env, eventId: number, id: string, guestId: string | null): Promise<(PreloadedPhoto & RevealColumns) | null> {
@@ -92,31 +93,6 @@ export async function listZipPhotos(env: Env, eventId: number, viewer: ZipViewer
   return photos.results;
 }
 
-// R2 answers six requests at a time, so asking about this few photos is one short wait however big the event is.
-const LOOKUPS_AT_ONCE = 6;
-
-export async function originalSizes(env: Env, eventId: number, photoIds: string[]): Promise<Map<string, number>> {
-  const prefix = `events/${eventId}/`;
-  const sizes = new Map<string, number>();
-  if (photoIds.length <= LOOKUPS_AT_ONCE) {
-    const originals = await Promise.all(photoIds.map((id) => env.PHOTOS.head(`${prefix}${id}/original`)));
-    for (const [i, id] of photoIds.entries()) {
-      const original = originals[i];
-      if (original) sizes.set(id, original.size);
-    }
-    return sizes;
-  }
-  let page: R2Objects | null = null;
-  do {
-    page = await env.PHOTOS.list(page?.truncated ? { prefix, cursor: page.cursor } : { prefix });
-    for (const object of page.objects) {
-      const [id, kind] = object.key.slice(prefix.length).split("/");
-      if (kind === "original" && id) sizes.set(id, object.size);
-    }
-  } while (page.truncated);
-  return sizes;
-}
-
 export async function readOriginal(env: Env, eventId: number, id: string): Promise<ReadableStream<Uint8Array> | null> {
   return (await env.PHOTOS.get(`events/${eventId}/${id}/original`))?.body ?? null;
 }
@@ -152,8 +128,8 @@ export function findCopy(env: Env, eventId: number, contentHash: string | null):
 export async function uploadChecks(env: Env, eventId: number, limitGuestId: string | null, since: number, albumId: number | null, contentHash: string | null): Promise<UploadChecks> {
   const [recentRows, albumRows, copyRows] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT (SELECT COUNT(*) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
-        (SELECT COUNT(*) FROM photos WHERE event_id = ?1) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3) AS eventPhotos`,
+      `SELECT (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND guest_id = ?2 AND created_at > ?3) AS n,
+        (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?1 AND created_at > ?3) AS eventPhotos`,
     ).bind(eventId, limitGuestId, since),
     env.DB.prepare("SELECT id, event_id FROM albums WHERE id = ?").bind(albumId),
     copyStatement(env, eventId, contentHash),
@@ -193,9 +169,9 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room): Promise<Photo
     const isApproved = !photo.pending && flag === null;
     const [inserted] = await env.DB.batch([
       env.DB.prepare(
-        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17 WHERE ?18 IS NULL OR ((SELECT COUNT(*) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19)) < ?18`,
-      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, room.limit, room.since),
+        `INSERT OR IGNORE INTO photos (id, event_id, guest_name, content_type, created_at, album_id, guest_id, approved, content_hash, original_bytes, width, height, taken_at, latitude, longitude, held, flag, duration_ms)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?20 WHERE ?18 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?19) + CASE WHEN ?20 IS NULL THEN 1 ELSE 10 END <= ?18`,
+      ).bind(photo.id, photo.eventId, photo.guestName, photo.contentType, Date.now(), photo.albumId, photo.guestId, isApproved ? 1 : 0, photo.contentHash, photo.originalBytes, photo.width, photo.height, photo.takenAt, photo.coordinates?.latitude ?? null, photo.coordinates?.longitude ?? null, photo.held ? 1 : 0, flag, room.limit, room.since, photo.durationMs),
       uploaderStatement(env, photo.id, photo.eventId, photo.guestId),
     ]);
     if (inserted!.meta.changes > 0) return null;
@@ -211,13 +187,14 @@ async function insertPhoto(env: Env, photo: NewPhoto, room: Room): Promise<Photo
   }
 }
 
-export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes">;
+type ClipColumn = "duration_ms" | "declared_clip_bytes" | "original_upload_id" | "clip_upload_id";
+export type PendingUpload = Omit<PendingUploadsRow, "created_at" | "declared_hash" | "declared_original_bytes" | ClipColumn>;
 
 // Holds room for one photo, or answers false when others took the last of it.
 export async function addPendingUpload(env: Env, upload: PendingUpload, room: Room): Promise<boolean> {
   const added = await env.DB.prepare(
     `INSERT INTO pending_uploads (id, event_id, guest_id, content_type, album_id, width, height, taken_at, latitude, longitude, created_at)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?12 IS NULL OR ((SELECT COUNT(*) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13)) < ?12`,
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11 WHERE ?12 IS NULL OR (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?2) + (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM pending_uploads WHERE event_id = ?2 AND created_at > ?13) + 1 <= ?12`,
   )
     .bind(upload.id, upload.event_id, upload.guest_id, upload.content_type, upload.album_id, upload.width, upload.height, upload.taken_at, upload.latitude, upload.longitude, Date.now(), room.limit, room.since)
     .run();
@@ -261,6 +238,16 @@ export async function readThumb(env: Env, eventId: number, id: string): Promise<
   return thumb.blob();
 }
 
+// Throws away the parts of a clip that never finished. R2 refuses when it already has, or when the clip did finish.
+async function abandonParts(env: Env, row: Record<string, unknown>): Promise<void> {
+  const keys = photoKeys(Number(row.event_id), String(row.id));
+  const unfinished: [string, unknown][] = [[keys.original, row.original_upload_id], [keys.clip, row.clip_upload_id]];
+  for (const [key, uploadId] of unfinished) {
+    if (typeof uploadId !== "string") continue;
+    await env.PHOTOS.resumeMultipartUpload(key, uploadId).abort().catch((error: unknown) => console.warn(`could not abandon the parts of ${key}: ${String(error)}`));
+  }
+}
+
 const CLEARED_AT_ONCE = 300;
 
 export async function clearPendingUploads(env: Env, before: number): Promise<void> {
@@ -268,6 +255,7 @@ export async function clearPendingUploads(env: Env, before: number): Promise<voi
     const rows = await env.DB.prepare("SELECT * FROM pending_uploads WHERE created_at <= ? LIMIT ?").bind(before, CLEARED_AT_ONCE).all();
     const stale = rows.results.map(parsePendingUpload);
     if (stale.length === 0) return;
+    await Promise.all(rows.results.map((row) => abandonParts(env, row)));
     await env.PHOTOS.delete(stale.flatMap((upload) => Object.values(photoKeys(upload.event_id, upload.id))));
     await env.DB.prepare("DELETE FROM pending_uploads WHERE id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(stale.map((upload) => upload.id))).run();
   }

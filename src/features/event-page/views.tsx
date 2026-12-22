@@ -12,7 +12,7 @@ import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, type EventRow } from 
 import { PAGE_SIZE, type PageProps, type PartsCss } from "./page";
 import { AdminBar, Band, PreviewBar, Toolbar, WelcomeNote } from "./header";
 import { Tile } from "./tile";
-import { PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
+import { CLIP_MAX_BYTES, PHOTO_MAX_BYTES, SELECTION_MAX } from "../photo-files";
 
 const ICON_SPRITE = safeHtml`<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><symbol id="icon-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9.2C1.8 7.6 3.7 4 7.3 4c2 0 3.7 1.1 4.7 2.8C13 5.1 14.7 4 16.7 4 20.3 4 22.2 7.6 21 10.8 19 15.6 12 20 12 20z"/></symbol><symbol id="icon-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol></svg>`;
 
@@ -74,7 +74,7 @@ export function EventDocument({ p, css }: { p: PageProps; css: PartsCss }) {
 }
 
 export function EventBody({ p }: { p: PageProps }) {
-  const { event, isHost, photos } = p;
+  const { event, isHost, photos, takesClips } = p;
   const hasPhotos = photos.length > 0 || p.mine || p.by !== "";
   const isWaiting = !isHost && !p.viewOnly && (p.hasHiddenPhotos || p.hasPendingOthers);
   return (
@@ -101,7 +101,7 @@ export function EventBody({ p }: { p: PageProps }) {
               <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} />
             ))}
           </div>
-          <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
+          <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-clips={p.clips} data-cursor={p.cursor}></div>
         </div>
         <p id="empty-mine" hidden={!p.mine || photos.length > 0}>
           Photos you add show up here
@@ -169,7 +169,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <div id="flash" aria-hidden="true"></div>
       <Toast />
       <p id="drop-hint" role="status" hidden>
-        Drop to add your photos
+        {takesClips ? "Drop to add your photos and videos" : "Drop to add your photos"}
       </p>
       <div id="bar">
         <div id="progress">
@@ -177,8 +177,8 @@ export function EventBody({ p }: { p: PageProps }) {
           <p id="status" hidden></p>
           <p id="upload-announce" role="status"></p>
         </div>
-        <input type="file" id="pick" accept="image/*" multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-direct={p.sendsDirect ? "1" : undefined} data-saves-location={p.asksForLocation ? "1" : undefined} />
-        <button type="button" id="add" aria-label="Add photos" hidden={p.viewOnly || p.isPreview}>
+        <input type="file" id="pick" accept={takesClips ? "image/*,video/*" : "image/*"} multiple hidden data-token={event.share_token} data-max-bytes={PHOTO_MAX_BYTES} data-heic-url={clientScriptUrl("heic")} data-prepare-worker-url={clientScriptUrl("prepare-worker")} data-clips={takesClips ? "1" : undefined} data-clip-max-bytes={takesClips ? CLIP_MAX_BYTES : undefined} data-clip-worker-url={takesClips ? clientScriptUrl("clip-worker") : undefined} data-direct={p.sendsDirect ? "1" : undefined} data-saves-location={p.asksForLocation ? "1" : undefined} />
+        <button type="button" id="add" aria-label={takesClips ? "Add photos or videos" : "Add photos"} hidden={p.viewOnly || p.isPreview}>
           {raw(PLUS_ICON)}
         </button>
         <button type="button" id="camera" aria-label="Take a photo" hidden={p.viewOnly || p.isPreview}>

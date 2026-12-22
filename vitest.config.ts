@@ -15,6 +15,8 @@ export async function testConfig() {
         miniflare: { bindings: { TEST_MIGRATIONS: migrations, RESEND_API_KEY: "test-key", STRIPE_SECRET_KEY: "sk_test_stub", STRIPE_WEBHOOK_SECRET: "whsec_test_stub", VAPID_PRIVATE_KEY: TEST_PUSH_KEY } },
       }),
     ],
+    // The package's main entry imports Node's file system, which the Workers runtime lacks. This is the same code built for browsers.
+    resolve: { alias: { mediabunny: `${import.meta.dirname}/node_modules/mediabunny/dist/bundles/mediabunny.mjs` } },
     test: {
       isolate: false,
       include: ["test/**/*.test.ts"],

@@ -37,6 +37,7 @@ describe("privacy page", () => {
     const page = await (await exports.default.fetch("https://example.com/privacy")).text();
     expect(page).toContain("when and where it was taken");
     expect(page).toContain("remove the location from the photo before you add it");
+    expect(page).toContain("The same goes for a video.");
   });
 
   it("says what the phone keeps for Photos I'm in, and when it is deleted", async () => {

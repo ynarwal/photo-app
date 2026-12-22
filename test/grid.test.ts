@@ -34,9 +34,9 @@ describe("photo grid", () => {
     const response = await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } });
     const page = await textWithCss(response);
     expect(page).toContain('id="add"');
-    expect(page).toContain('aria-label="Add photos"');
+    expect(page).toContain('aria-label="Add photos or videos"');
     expect(page).toContain("<svg");
-    expect(page).toContain('accept="image/*" multiple');
+    expect(page).toContain('accept="image/*,video/*" multiple');
     expect(page).toContain("body.event #add { grid-column: 2; grid-row: 1; width: 72px; height: 72px;");
     expect(page).not.toContain("style=");
     expect(page).toMatch(/<script type="module" src="\/assets\/upload\.[0-9a-f]+\.js"/);

@@ -30,5 +30,5 @@ it("keeps the drop message on the guest page, hidden until photos are dragged ov
     .bind(TOKEN, Date.now())
     .run();
   const page = await (await exports.default.fetch(`https://example.com/e/${TOKEN}`, { headers: { cookie: "guest_name=Zoe" } })).text();
-  expect(page).toMatch(/<p id="drop-hint" role="status" hidden(="")?>\s*Drop to add your photos\s*<\/p>/);
+  expect(page).toMatch(/<p id="drop-hint" role="status" hidden(="")?>\s*Drop to add your photos and videos\s*<\/p>/);
 });

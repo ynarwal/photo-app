@@ -11,11 +11,11 @@ ${JETBRAINS_MONO_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; overflow: hidden; }
 #stage { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 #stage .slide { position: absolute; inset: 0; display: flex; justify-content: center; gap: 12px; }
-#stage img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
-#stage img.on { opacity: 1; }
+#stage :is(img, video) { flex: 1 1 0; min-width: 0; height: 100%; object-fit: contain; opacity: 0; transition: opacity 0.8s; }
+#stage :is(img, video).on { opacity: 1; }
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { #stage img { transition: none; } #stage .slide.zoom { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #stage :is(img, video) { transition: none; } #stage .slide.zoom { animation: none; } }
 #empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #e8e8e8; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #empty[hidden] { display: none; }
 #empty .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
