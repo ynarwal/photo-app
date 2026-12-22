@@ -1,5 +1,5 @@
 import type { Feature } from "../../core/feature";
-import { clearPendingUploads } from "./queries";
+import { clearPendingUploads, clearZipLinks } from "./queries";
 import { routes } from "./routes";
 
 export { SELECTION_MAX } from "./routes";
@@ -14,5 +14,8 @@ export const photoFiles: Feature = {
   name: "photo-files",
   basePath: "/",
   routes,
-  scheduled: (env) => clearPendingUploads(env, Date.now() - PENDING_UPLOAD_LIFETIME_MS),
+  scheduled: async (env) => {
+    await clearZipLinks(env, Date.now());
+    await clearPendingUploads(env, Date.now() - PENDING_UPLOAD_LIFETIME_MS);
+  },
 };
