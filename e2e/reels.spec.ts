@@ -147,7 +147,7 @@ test("likes and comments in the view stay in step with the grid", async ({ brows
   const id = await addClip(page, path);
   await page.goto(path);
   await tile(page, id).click();
-  const figure = page.locator("#grid figure", { has: tile(page, id) });
+  const figure = page.locator("#grid figure", { has: page.locator(`button.open[data-id="${id}"]`) });
 
   await reels(page).getByRole("button", { name: "Like, 0 likes" }).click();
   await expect(reels(page).getByRole("button", { name: "Like, 1 like" })).toHaveAttribute("aria-pressed", "true");
