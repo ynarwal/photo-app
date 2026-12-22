@@ -41,6 +41,7 @@ import {
   requestCountry,
   withSecurityHeaders,
 } from "./core/html";
+import { httpsAddressFor } from "./core/https";
 import { siteAddressFor } from "./core/redirect-domain";
 import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
@@ -53,7 +54,8 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift"];
+const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
@@ -67,7 +69,8 @@ export function servedStylesheet(): { url: string; css: string } {
   return { url: STYLESHEET_URL, css: STYLESHEET_CSS };
 }
 
-const ROBOTS_TXT = `User-agent: *\n${PUBLIC_PATHS.map((path) => `Allow: ${path}$\n`).join("")}Disallow: /\n`;
+const CRAWLABLE = [...PUBLIC_PATHS.map((path) => `${path}$`), ...CRAWLABLE_FILES];
+const ROBOTS_TXT = `User-agent: *\n${CRAWLABLE.map((path) => `Allow: ${path}\n`).join("")}Disallow: /\n`;
 
 const CLIENT_SCRIPT_ROUTE = "/assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}";
 const STYLESHEET_ROUTE = "/assets/:file{styles\\.[0-9a-f]+\\.css}";
@@ -132,6 +135,12 @@ app.onError(async (error, c) => {
   return new Response(errorPage(await errorLook(c.req.raw, c.env)), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
+
+app.use(async (c, next) => {
+  const httpsAddress = httpsAddressFor(c.req.raw);
+  if (httpsAddress) return c.redirect(httpsAddress, 301);
+  return next();
+});
 
 app.use(async (c, next) => {
   const siteAddress = siteAddressFor(c.req.raw);

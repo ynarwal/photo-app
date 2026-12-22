@@ -8,7 +8,7 @@ test("the sign-in pop-up shows an error, then Check your email, on the same URL"
   await page.goto("/");
   const url = page.url();
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
-  const sheet = page.getByRole("dialog", { name: "Sign in" });
+  const sheet = page.getByRole("dialog", { name: "Create your event" });
   await sheet.getByLabel("Email", { exact: true }).fill("host@example.com");
   await sheet.getByRole("button", { name: "Email me a sign-in link" }).click();
   await expect(sheet.getByRole("alert")).toContainText("couldn’t send");
@@ -23,7 +23,7 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Everyone’s photos. One link." })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
-  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Create your event" })).toBeVisible();
   await expect(page).not.toHaveURL(/\/login/);
 });
 
@@ -33,6 +33,7 @@ test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ pa
   await expect(page.getByText("try again when the signal comes back")).toBeVisible();
   await page.getByText("Is there a limit on uploads?").click();
   await expect(page.getByText("500 photos an hour")).toBeVisible();
+  await expect(page.getByText("An event holds up to 2,000 photos if it’s free")).toBeVisible();
   await page.getByText("Can a guest take a photo back?").click();
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
 });

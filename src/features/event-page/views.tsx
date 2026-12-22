@@ -1,6 +1,6 @@
 import { CAMERA_ICON, CLOSE_ICON, PLUS_ICON } from "../../icons";
 import { CoverView, Viewer } from "./viewer";
-import { NameForm, Sheets } from "./sheets";
+import { NameForm, CreateEventLink, Sheets } from "./sheets";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { PAGE_TRANSITION, trusted, qrSvg, raw, safeHtml, styleText } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -54,10 +54,12 @@ function HostQrSheet({ link }: { link: string }) {
   );
 }
 
+const PAGE_SCRIPTS = ["guest", "viewer", "upload"].map(clientScriptUrl);
+
 // Everything in the head depends on the event alone, so it can be sent before the photo query returns.
 export function EventShell({ event, siteTheme, css, children }: { event: EventRow; siteTheme: SiteTheme | null; css: PartsCss; children?: Child }) {
   return (
-    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" icon={guestIcon(siteTheme)} css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme))}{raw(PAGE_TRANSITION)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
+    <Layout title={guestTitle(event, siteTheme)} bodyClass="event" icon={guestIcon(siteTheme)} css={css.afterStylesheet} head={<>{raw(guestHead(event, siteTheme))}{raw(PAGE_TRANSITION)}{PAGE_SCRIPTS.map((src) => <link rel="modulepreload" href={src} />)}{css.beforeStylesheet ? <style>{raw(styleText(css.beforeStylesheet))}</style> : null}</>}>
       {children}
     </Layout>
   );
@@ -125,6 +127,11 @@ export function EventBody({ p }: { p: PageProps }) {
           </div>
           <p id="digest-status" role="status"></p>
         </form>
+        {p.offersNewEvent ? (
+          <p id="create-event" class="needs-photos" hidden={!hasPhotos}>
+            Planning something too? <CreateEventLink />
+          </p>
+        ) : null}
       </main>
       <Viewer isHost={isHost} reactions={p.reactions} />
       {p.welcome.cover ? <CoverView src={`/e/${event.share_token}/photos/${p.welcome.cover}/display`} /> : null}
@@ -182,9 +189,7 @@ export function EventBody({ p }: { p: PageProps }) {
       <template id="name-form-template">
         <NameForm event={event} value="" error="" button="Save name" />
       </template>
-      <script type="module" src={clientScriptUrl("guest")} />
-      <script type="module" src={clientScriptUrl("viewer")} />
-      <script type="module" src={clientScriptUrl("upload")} />
+      {PAGE_SCRIPTS.map((src) => <script type="module" src={src} />)}
     </>
   );
 }

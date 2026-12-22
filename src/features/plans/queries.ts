@@ -25,14 +25,14 @@ export async function countAndRankGuest(env: Env, eventId: number, guestId: stri
   return { ...row, isNew: (counted?.meta.changes ?? 0) > 0 };
 }
 
-export type LimitEvent = { id: number; name: string; wrapper: string; host_email: string };
+export type LimitEvent = { id: number; name: string; wrapper: string };
 
 // Claims the email in the same write that checks the count, so two guests arriving together can't both send it.
 function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_at" | "past_limit_emailed_at", minGuests: number) {
   return env.DB.prepare(
     `UPDATE events SET ${column} = ?3 WHERE id = ?1 AND plan = 'free' AND ${column} IS NULL
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) >= ?2
-      RETURNING id, name, ${EVENT_WRAPPER}, host_email`,
+      RETURNING id, name, ${EVENT_WRAPPER}`,
   ).bind(eventId, minGuests, Date.now());
 }
 
@@ -45,7 +45,7 @@ function claimTierLimitEmail(env: Env, eventId: number) {
       AND tier_limit_emailed_plan IS NOT plan
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1)
         > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END
-      RETURNING id, name, wrapper, host_email, plan, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme,
+      RETURNING id, name, wrapper, plan, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme,
         CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END AS guests`,
   ).bind(eventId, GUEST_LIMITS.guests_25, GUEST_LIMITS.guests_50, GUEST_LIMITS.guests_100, GUEST_LIMITS.guests_250, GUEST_LIMITS.guests_500);
 }
@@ -102,7 +102,7 @@ function upgradeStatements(env: Env, eventId: number, tier: Tier, condition = "T
     env.DB.prepare(
       `WITH fitting AS (SELECT guest_id FROM event_guests AS counted WHERE event_id = ?1
           AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1 AND rowid < counted.rowid) < ?3)
-        UPDATE photos SET held = 0 WHERE event_id = ?1 AND held = 1
+        UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE event_id = ?1 AND held = 1
           AND EXISTS (SELECT 1 FROM events WHERE id = ?1 AND plan = ?2)
           AND (guest_id IN (SELECT guest_id FROM fitting)
             OR id IN (SELECT photo_id FROM photo_uploaders WHERE guest_id IN (SELECT guest_id FROM fitting)))`,

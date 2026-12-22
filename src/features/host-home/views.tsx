@@ -158,11 +158,11 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites, pa
         ) : null}
         <GiftLines gifts={gifts} />
         {assistants}
-        <a class="new-event" href="/host/new">
-          New event
-        </a>
         {events.length ? (
           <>
+            <a class="new-event" href="/host/new">
+              New event
+            </a>
             <EventGroup title="Upcoming" events={upcoming} />
             <EventGroup title="Past" events={past} />
           </>
@@ -181,11 +181,13 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites, pa
           </section>
         )}
       </HostMain>
-      <a class="fab" href="/host/new" aria-label="New event">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
-        </svg>
-      </a>
+      {events.length ? (
+        <a class="fab" href="/host/new" aria-label="New event">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </a>
+      ) : null}
       <NewEventSheet sites={sites} />
       <PasskeysSheets passkeys={passkeys} />
       <Toast />

@@ -1,7 +1,11 @@
 import { EVENT_LIFETIME_MS } from "../../core/event";
+import { SHARED_SQL } from "../../core/reveal";
 import type { Endpoint, NewSubscription, Subscription } from "./subscription";
 
 export type DueNotification = Subscription & { id: number; eventId: number; eventName: string; photos: number; waiting: number };
+export type DueGuestNotification = Subscription & { id: number; eventName: string; shareToken: string; icon: string | null; photos: number };
+// How a guest reached the event. The invite cookie is null, or a token that may not be real.
+export type GuestAccess = { guestId: string; inviteCookie: string | null };
 
 export async function saveSubscription(env: Env, eventId: number, email: string, { endpoint, p256dh, auth }: NewSubscription, now: number): Promise<void> {
   await env.DB.prepare(
@@ -53,4 +57,74 @@ export async function markNotified(env: Env, id: number, until: number): Promise
 
 export async function dropSubscription(env: Env, id: number): Promise<void> {
   await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(id).run();
+}
+
+// Records how the guest got in, so losing that access also stops their notifications.
+export async function saveGuestSubscription(env: Env, eventId: number, { guestId, inviteCookie }: GuestAccess, icon: string | null, { endpoint, p256dh, auth }: NewSubscription, now: number): Promise<void> {
+  await env.DB.prepare(
+    `INSERT INTO guest_push_subscriptions (event_id, guest_id, share_token, password_version, invite_token, icon, endpoint, p256dh, auth, created_at, notified_at)
+      SELECT id, ?2, share_token, password_version, (SELECT token FROM invites WHERE event_id = ?1 AND token = ?3), ?4, ?5, ?6, ?7, ?8, ?8 FROM events WHERE id = ?1
+      ON CONFLICT (event_id, endpoint) DO UPDATE SET guest_id = excluded.guest_id, share_token = excluded.share_token, password_version = excluded.password_version,
+        invite_token = excluded.invite_token, icon = excluded.icon, p256dh = excluded.p256dh, auth = excluded.auth, created_at = excluded.created_at, notified_at = excluded.notified_at`,
+  )
+    .bind(eventId, guestId, inviteCookie, icon, endpoint, p256dh, auth, now)
+    .run();
+}
+
+// Whether this device is on. The guest is inside the event now, so a device from before a new link or password carries on.
+export async function renewGuestSubscription(env: Env, eventId: number, { guestId, inviteCookie }: GuestAccess, endpoint: Endpoint): Promise<boolean> {
+  const renewed = await env.DB.prepare(
+    `UPDATE guest_push_subscriptions SET guest_id = ?2, share_token = e.share_token, password_version = e.password_version,
+        invite_token = (SELECT token FROM invites WHERE event_id = ?1 AND token = ?3)
+      FROM events e WHERE e.id = ?1 AND event_id = ?1 AND endpoint = ?4`,
+  )
+    .bind(eventId, guestId, inviteCookie, endpoint)
+    .run();
+  return renewed.meta.changes > 0;
+}
+
+export async function removeGuestSubscription(env: Env, eventId: number, endpoint: Endpoint): Promise<void> {
+  await env.DB.prepare("DELETE FROM guest_push_subscriptions WHERE event_id = ? AND endpoint = ?").bind(eventId, endpoint).run();
+}
+
+function parseDueGuest(row: Record<string, unknown>): DueGuestNotification {
+  const { id, endpoint, p256dh, auth, name: eventName, share_token: shareToken, icon, photos } = row;
+  const hasDevice = typeof id === "number" && typeof endpoint === "string" && typeof p256dh === "string" && typeof auth === "string";
+  const hasEvent = typeof eventName === "string" && typeof shareToken === "string" && typeof photos === "number";
+  const hasIcon = icon === null || typeof icon === "string";
+  if (!hasDevice || !hasEvent || !hasIcon) throw new Error("A guest's device due a notification has a column of the wrong type");
+  return { id, endpoint, p256dh, auth, eventName, shareToken, icon, photos };
+}
+
+// Devices whose guest can still open the event and may now see photos others added since the last notification.
+// The first notification doesn't wait; after that a device waits until `quietSince`.
+export async function dueGuestNotifications(env: Env, until: number, now: number, quietSince: number, limit: number): Promise<DueGuestNotification[]> {
+  const due = await env.DB.prepare(
+    `WITH ready AS (
+      SELECT s.id, s.endpoint, s.p256dh, s.auth, s.icon, s.notified_at, e.name, e.share_token,
+        (SELECT COUNT(*) FROM photos p WHERE p.event_id = s.event_id AND ${SHARED_SQL}
+          AND (p.shared_at IS NULL AND p.created_at > s.notified_at AND p.created_at <= ?1 OR p.shared_at > s.notified_at AND p.shared_at <= ?1)
+          AND p.guest_id IS NOT s.guest_id
+          AND NOT EXISTS (SELECT 1 FROM photo_uploaders u WHERE u.photo_id = p.id AND u.guest_id = s.guest_id)) AS photos
+      FROM guest_push_subscriptions s JOIN events e ON e.id = s.event_id
+      WHERE (s.notified_at = s.created_at OR s.notified_at <= ?3)
+        AND COALESCE(e.expires_at, e.created_at + ?5) > ?2
+        AND (e.reveal_mode = 'now' OR e.reveal_mode = 'at' AND e.reveal_at <= ?2)
+        AND s.share_token = e.share_token
+        AND (e.password_hash IS NULL OR s.password_version = e.password_version)
+        AND (e.invite_only = 0 OR EXISTS (SELECT 1 FROM invites i WHERE i.event_id = e.id AND i.token = s.invite_token))
+    )
+    SELECT * FROM ready WHERE photos > 0 ORDER BY notified_at, id LIMIT ?4`,
+  )
+    .bind(until, now, quietSince, limit, EVENT_LIFETIME_MS)
+    .all();
+  return due.results.map(parseDueGuest);
+}
+
+export async function markGuestNotified(env: Env, id: number, until: number): Promise<void> {
+  await env.DB.prepare("UPDATE guest_push_subscriptions SET notified_at = ? WHERE id = ?").bind(until, id).run();
+}
+
+export async function dropGuestSubscription(env: Env, id: number): Promise<void> {
+  await env.DB.prepare("DELETE FROM guest_push_subscriptions WHERE id = ?").bind(id).run();
 }

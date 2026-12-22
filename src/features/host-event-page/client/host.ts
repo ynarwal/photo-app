@@ -1,7 +1,7 @@
 import { byId, find } from "../../../client/dom/find";
 import { openSheet, setUpSheet } from "../../../client/dom/sheets";
 import "../../../client/dom/reveal";
-import { actionFrom, pageAt, pageForOldHash } from "./_host-page";
+import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
 import { showToast } from "../../../client/dom/toast";
 
@@ -62,9 +62,12 @@ if (coverChange) {
   const loadCovers = async (): Promise<void> => {
     if (loading || !more) return;
     loading = true;
-    const res = await fetch(`/host/events/${EVENT_ID}/cover-photos?offset=${loaded}`);
+    const res = await fetch(`/host/events/${EVENT_ID}/cover-photos?offset=${loaded}`).catch(() => null);
     loading = false;
-    if (!res.ok) return;
+    if (!res?.ok) {
+      showToast("Couldn’t load the photos. Close this and try again.");
+      return;
+    }
     const page = (await res.json()) as { more: boolean; ids: string[] };
     more = page.more;
     loaded += page.ids.length;
@@ -158,6 +161,8 @@ async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement |
     s.closest(".switch-row")?.classList.remove("saving");
     if (failed && submitter === null) s.checked = !s.checked;
   }
+  const savesOnChoice = form.querySelector('input[type="radio"]') !== null && submitter === null;
+  if (failed && savesOnChoice) form.reset();
 }
 
 const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
@@ -207,8 +212,7 @@ function refreshAfterSave(page: Document) {
 
 settingsSheets.addEventListener("submit", (e) => {
   const form = e.target as HTMLFormElement;
-  const leavesPage = form.classList.contains("extend") || form.classList.contains("revoke") || form.classList.contains("details");
-  if (leavesPage) return;
+  if (leavesPage(form.classList)) return;
   e.preventDefault();
   void saveInPlace(form, e.submitter as HTMLButtonElement | null, refreshAfterSave);
 });

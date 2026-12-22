@@ -1,5 +1,5 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, type EventRow } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, KEPT_FOR_DATE_SQL, type EventRow } from "../../core/event";
 import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
@@ -24,7 +24,7 @@ export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
 // Every table with an event_id column; deleting an event clears its rows in each.
-export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions"];
+export const EVENT_TABLES = ["photos", "albums", "digest_subscribers", "face_optins", "upload_failures", "invites", "guest_opens", "event_guests", "guestbook", "password_attempts", "payments", "pending_uploads", "push_subscriptions", "guest_push_subscriptions", "zip_links"];
 
 export async function extendLifetime(env: Env, id: number): Promise<void> {
   await env.DB.prepare(
@@ -33,6 +33,14 @@ export async function extendLifetime(env: Env, id: number): Promise<void> {
   )
     .bind(id)
     .run();
+}
+
+// Moves the expiry out for events whose date needs it, never in. The warnings go out again before the new expiry.
+export function keepForDate(env: Env, eventId: number | null = null): D1PreparedStatement {
+  return env.DB.prepare(
+    `UPDATE events SET expires_at = ${KEPT_FOR_DATE_SQL}, warned_60_at = NULL, warned_80_at = NULL
+      WHERE (?1 IS NULL OR id = ?1) AND COALESCE(expires_at, created_at + ?2) < ${KEPT_FOR_DATE_SQL}`,
+  ).bind(eventId, EVENT_LIFETIME_MS);
 }
 
 export async function downloadLink(env: Env, event: Pick<EventRow, "id" | "site_origin">): Promise<string> {
@@ -159,11 +167,12 @@ export async function deleteEvent(env: Env, id: number): Promise<void> {
   await env.DB.batch(statements.map((sql) => env.DB.prepare(sql).bind(id)));
 }
 
-// Old password tries, sign-in tries, sessions, sign-in links and passkey challenges.
-export async function deleteStaleSignIns(env: Env, now: number): Promise<void> {
+// Old password tries, sign-in tries, sessions, zip links, sign-in links and passkey challenges.
+export async function deleteStaleAccess(env: Env, now: number): Promise<void> {
   await env.DB.prepare("DELETE FROM password_attempts WHERE attempted_at <= ?").bind(now - ATTEMPT_WINDOW_MS).run();
   await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at <= ?").bind(now - 60 * 60 * 1000).run();
   await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
+  await env.DB.prepare("DELETE FROM zip_links WHERE expires_at <= ?").bind(now).run();
   await env.DB.prepare("DELETE FROM login_tokens WHERE expires_at <= ?").bind(now - DAY_MS).run();
   await env.DB.prepare("DELETE FROM passkey_challenges WHERE expires_at <= ?").bind(now).run();
 }

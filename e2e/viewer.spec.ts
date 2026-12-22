@@ -439,6 +439,24 @@ test("the back button closes the photo viewer and stays on the event page", asyn
   expect(new URL(page.url()).pathname).not.toBe(path);
 });
 
+test("going back with the delete question open leaves a page that still answers taps", async ({ page }) => {
+  const token = randomBytes(16).toString("hex");
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('back-delete-${RUN}@example.com', 'Back from delete', '2027-01-17', '${token}', ${Date.now()})`);
+  await page.goto(`/e/${token}`);
+  await joinAs(page, "Bea");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(page.locator("#grid figure:not(.uploading) button.open")).toHaveCount(1);
+
+  await page.locator("button.open").first().click();
+  await page.locator("#delete").click();
+  await expect(page.locator("#delete-sheet")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#viewer")).toBeHidden();
+  await expect(page.locator("#delete-sheet")).toHaveJSProperty("open", false);
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#viewer")).toBeVisible();
+});
+
 test("the viewer shows the blurred thumbnail until the display copy has loaded", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");

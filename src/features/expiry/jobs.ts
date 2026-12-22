@@ -1,17 +1,19 @@
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
+import { sendHostEmail } from "../../core/host-email";
 import { SHARE_ORIGIN, formatCount, formatEventDate, photoCount } from "../../core/html";
 import { originFor } from "../../core/site";
 import { calendarDaysLeft, expiryDate } from "./views";
 import {
   WARNINGS,
   deleteEvent,
-  deleteStaleSignIns,
+  deleteStaleAccess,
   downloadLink,
   dueDigests,
   dueRecaps,
   dueSummaries,
   dueWarnings,
   expiredEventIds,
+  keepForDate,
   markDigestSent,
   markRecapSent,
   markSummarySent,
@@ -60,8 +62,7 @@ async function sendWarning(env: Env, event: ExpiringEvent, now: number): Promise
           paragraphs: [expires, "You have already extended it, so download every photo you want to keep before then."],
           button: { label: "Download a zip", url: zip },
         };
-  return sendEmail(env, "expiry-warning", {
-    to: event.host_email,
+  return sendHostEmail(env, "expiry-warning", event.id, {
     subject: `Deleted on ${expiryDay}: ${event.name}`,
     ...emailBody({ eventName: event.name, wrapper: event.wrapper, company: emailCompany(event), ...options }),
   });
@@ -104,7 +105,7 @@ export async function runRecaps(env: Env, now = Date.now()): Promise<void> {
     const link = `${originFor(sub)}/e/${sub.share_token}`;
     const unsubscribe = `${originFor(sub)}/unsubscribe/${sub.token}`;
     const company = emailCompany(sub);
-    const ownEvent = { intro: "Want photos from your own event?", label: "Make your own event", url: `${SHARE_ORIGIN}/` };
+    const ownEvent = { intro: "Want photos from your own event?", label: "Make your own event", url: `${SHARE_ORIGIN}/host/new` };
     const thumbUrls = sub.protected ? [] : starred.map((p) => `${link}/photos/${p.id}/thumb`);
     const sent = await sendEmail(env, "recap", {
       to: sub.email,
@@ -133,8 +134,7 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
     const zip = await downloadLink(env, event);
     const fromGuests = event.guests === 0 ? "" : ` from ${formatCount(event.guests)} ${event.guests === 1 ? "guest" : "guests"}`;
     const waiting = event.waiting > 0 ? `\n\n${photoCount(event.waiting)} ${event.waiting === 1 ? "is" : "are"} waiting for your approval.` : "";
-    const sent = await sendEmail(env, "host-summary", {
-      to: event.host_email,
+    const sent = await sendHostEmail(env, "host-summary", event.id, {
       subject: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
       ...emailBody({
         preheader: `${photoCount(event.photos)}${fromGuests} at ${event.name}`,
@@ -153,8 +153,9 @@ export async function runHostSummaries(env: Env, now = Date.now()): Promise<void
 }
 
 export async function runExpiry(env: Env, now = Date.now()): Promise<void> {
+  await keepForDate(env).run();
   let failed = await eachItem("expiry deletion", await expiredEventIds(env, now), (id) => deleteEvent(env, id));
-  await deleteStaleSignIns(env, now);
+  await deleteStaleAccess(env, now);
 
   for (const warning of WARNINGS) {
     failed += await eachItem("expiry warnings", await dueWarnings(env, warning, now), async (event) => {

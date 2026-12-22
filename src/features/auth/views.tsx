@@ -6,6 +6,7 @@ import { PASSKEY_SIGN_IN } from "../../core/passkey-sign-in";
 export type HostPasskey = { credentialId: string; device: string; createdAt: number };
 
 export const AFTER_SIGN_IN = "/host";
+const NEW_EVENT = "/host/new";
 
 function nextField(next: string): SafeHtml {
   if (next === AFTER_SIGN_IN) return safeHtml``;
@@ -13,15 +14,15 @@ function nextField(next: string): SafeHtml {
 }
 
 export function signInPage(next: string): Promise<Response> {
-  return renderHostAuthPage("Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField(next)}
+  return renderHostAuthPage(next === NEW_EVENT ? "Create your event" : "Sign in", signInLead(next), safeHtml`<form method="post" action="/login">${nextField(next)}
 <label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
 <button type="submit">Email me a sign-in link</button>
 </form>${PASSKEY_SIGN_IN}`);
 }
 
 function signInLead(next: string): string {
-  const isHostHome = next === AFTER_SIGN_IN || next === "/host/new";
-  if (isHostHome) return "We’ll email you a link to manage your events.";
+  if (next === NEW_EVENT) return "Type your email and we’ll send you a link to carry on. There’s no password to make up.";
+  if (next === AFTER_SIGN_IN) return "We’ll email you a link to manage your events.";
   if (next.endsWith("/upgrade")) return "Sign in to upgrade your event. We’ll email you a link.";
   if (next.endsWith("/packs")) return "Sign in to see your event packs. We’ll email you a link.";
   return "Sign in to open your event. We’ll email you a link.";
@@ -29,6 +30,16 @@ function signInLead(next: string): string {
 
 export function signInMessage(title: string, lead: string, retryLabel: string, status = 200): Promise<Response> {
   return renderHostAuthPage(title, lead, safeHtml`<p><a href="/login">${escapeHtml(retryLabel)}</a></p>`, status);
+}
+
+export function linkExpiredPage(): Promise<Response> {
+  return signInMessage("Link expired", "This link is invalid, expired or already used.", "Try again", 400);
+}
+
+export function confirmSignInPage(token: string, next: string): Promise<Response> {
+  return renderHostAuthPage("Sign in", "Tap the button to finish signing in on this device.", safeHtml`<form method="post" action="/login/verify"><input type="hidden" name="token" value="${escapeHtml(token)}">${nextField(next)}
+<button type="submit">Sign in</button>
+</form>`);
 }
 
 export function checkEmailPage(email: string, next: string, codeError = ""): Promise<Response> {

@@ -1,23 +1,24 @@
 import type { Child } from "hono/jsx";
 import { CHEVRON_ICON, LOCK_ICON } from "../../icons";
-import { raw } from "../../core/html";
+import { photoCount, raw } from "../../core/html";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
 import { Layout, parseWrapper, renderPage, SheetHeader, WRAPPERS, type Wrapper } from "../../core/layout";
 import { LOGO_MAX_BYTES, LOGO_TYPES } from "../logo";
 import { Swatch, WRAPPER_CSS } from "../wrapper";
 import type { OwnedEvent } from "../../core/host-session";
-import { PACK, packPrice, price, upgradeOffers, type CheckoutReturn, type Currency, type RefundablePack, type UnusedCredits } from "./tiers";
+import { PACK, packPrice, PHOTO_LIMITS, price, upgradeOffers, type CheckoutReturn, type Currency, type RefundablePack, type UnusedCredits } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
 #upgrade-sheet .prepaid { margin: 0 0 var(--space-lg); }
 #upgrade-sheet .prepaid button { width: 100%; min-height: 52px; margin: var(--space-sm) 0 0; font: 600 17px/1.2 var(--font); }
-#upgrade-sheet .tier { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
+#upgrade-sheet .tier { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "title price icon" "photos price icon"; align-content: center; align-items: center; column-gap: 16px; row-gap: 2px; width: 100%; min-height: 64px; margin: 0; padding: var(--space-sm) 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--fg); font: inherit; font-weight: 600; text-align: left; }
 #upgrade-sheet form:first-of-type .tier { border-top: 0; }
 #upgrade-sheet .tier:active { background: var(--line); transform: none; }
-#upgrade-sheet .tier .title { flex: 1; min-width: 0; }
-#upgrade-sheet .tier .price { flex: none; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
-#upgrade-sheet .tier svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); }
+#upgrade-sheet .tier .title { grid-area: title; }
+#upgrade-sheet .tier .photos { grid-area: photos; color: var(--muted); font: 400 14px/1.3 var(--font); }
+#upgrade-sheet .tier .price { grid-area: price; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+#upgrade-sheet .tier svg { grid-area: icon; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); }
 #upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 .upgrade-card .action { min-height: 44px; }
 .upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
@@ -98,7 +99,7 @@ export function UpgradeSheet({ event, currency, openOnLoad, top }: { event: Owne
   const note =
     event.plan === "free"
       ? `Pay once for this event. You also get the slideshow, the guestbook, host controls, ${branding}, and a year before it expires. You pay on Stripe.`
-      : "Make room for more guests. You pay only the difference from your current plan, on Stripe.";
+      : "Make room for more guests and more photos. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
       <SheetHeader>
@@ -113,6 +114,7 @@ export function UpgradeSheet({ event, currency, openOnLoad, top }: { event: Owne
           <button type="submit" class="tier">
             <span class="title">Up to {tier.guests} guests</span>
             <span class="price">{price(tier.due[currency], currency)}</span>
+            <span class="photos">{photoCount(PHOTO_LIMITS[tier.plan])}</span>
             {raw(CHEVRON_ICON)}
           </button>
         </form>

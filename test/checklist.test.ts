@@ -79,3 +79,13 @@ describe("before-the-day checklist", () => {
     expect(await page(id)).not.toContain('id="checklist"');
   });
 });
+
+it("keeps the other ticks when one is added or taken away", async () => {
+  const id = await makeEvent("c8".repeat(16), "2099-01-01");
+  const ticked = async () => (await env.DB.prepare("SELECT checklist_done FROM events WHERE id = ?").bind(id).first<string>("checklist_done"))!.split(",").filter(Boolean).sort();
+  for (const item of ["kit", "invite", "slideshow"]) await tick(id, item, "1");
+  await tick(id, "kit", "1");
+  expect(await ticked()).toEqual(["invite", "kit", "slideshow"]);
+  await tick(id, "invite", "0");
+  expect(await ticked()).toEqual(["kit", "slideshow"]);
+});

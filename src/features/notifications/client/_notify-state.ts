@@ -33,3 +33,10 @@ export const NOTIFY_VIEWS: Record<NotifyState, NotifyView> = {
   },
   unsupported: { value: "Off", note: "This browser can’t show notifications. Try Chrome, Edge, Firefox or Safari.", button: null },
 };
+
+const GUEST_PROMISE = "We’ll tell you on this device when others add photos, even when your browser is minimised. At most one notification an hour.";
+
+export function notifyView(state: NotifyState, isGuest: boolean): NotifyView {
+  const view = NOTIFY_VIEWS[state];
+  return isGuest && view.note === PROMISE ? { ...view, note: GUEST_PROMISE } : view;
+}

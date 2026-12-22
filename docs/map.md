@@ -24,17 +24,20 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/feature.ts`: the `Feature` type every feature exports, `AppEnv`, `EventEnv` and `HostEnv` for its Hono routes, the event and host event base paths, the zip hook, the announcements a feature can emit or react to, and the parts a feature adds to the host event page.
 - `src/core/host-session.ts`: the host's session cookie and reading it, `eventHost`, and `ownedEvent` and `ownedEventGate`, which load an event only for its host (its creator, or for a company event the company's current members), and the name a guest or host acts under.
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
-- `src/core/host-pages.ts`: the host event's four pages (Share, Guest page, Settings, Stats), their addresses, and sending a save back to the page it came from.
+- `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the event's band colours and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.
 - `src/core/theme-css.ts`: the stylesheet a company's theme becomes: its colours, corners, filled or image header and fonts, and the file name it is kept under.
+- `src/core/https.ts`: which plain HTTP visits are sent to the same address over HTTPS.
 - `src/core/redirect-domain.ts`: which visits to the second address go to the site, and which stay because the visitor has used that address before.
 - `src/core/html.ts`: HTML escaping (re-exported from `safe-html.ts`), page responses including not-found and the error page, security headers, the QR code, the install head and manifest, the visitor's country from Cloudflare, and shared formatting.
 - `src/core/toast.tsx`: the toast element pages include for short messages.
 - `src/core/join-screen.tsx`: the join screen layout shared by the name, password and invite-only screens, with the event's date, photo count and cover when the guest may see them.
 - `src/core/email.ts`: the shared HTML and plain-text layout of every email, which on a paid company event uses the company's colours and logo and its app name as the From name, and `sendEmail`, the one place that posts to Resend, with a timeout and a log line on failure.
+- `src/core/host-email.ts`: sending an event's own emails to its creator, or to the company's current members once the creator has left.
+- `src/core/host-email/queries.ts`: who those emails go to.
 - `src/core/zip.ts`: streaming a zip file and describing its size.
 - `src/core/photos.ts`: file extensions and download file names for photos, and `PHOTO_TABLES`, the tables whose rows go when a photo is deleted.
 - `src/core/comment-format.ts`: small formatting helpers shared by the server and the browser: initials, alt text, day labels and times.
@@ -149,6 +152,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/index.ts`: the host's event page feature: its routes under `/host/events/:id` and its styles for the site's stylesheet.
 - `src/features/host-event-page/routes.ts`: the host's event page, the same page with the upgrade sheet open for the link in the limit emails, and the settings that each save one thing: details, welcome note, checklist, cover photos, likes, comments, just-me, approval, password, the download link email and revoking the link.
 - `src/features/host-event-page/queries.ts`: the one D1 batch behind the host's event page: the time of the last photo and its parts' statements, and the updates its settings make.
+- `src/features/host-event-page/download.tsx`: the "Download all photos" card that leads the page once the day has passed, and the "Email me a zip link" row.
 - `src/features/host-event-page/views.tsx`: the host's page for one event, putting its cards and sheets together with the parts other features add.
 - `src/features/host-event-page/settings.tsx`: the host event page's checklist and settings groups and sheets, and the checklist items.
 - `src/features/host-event-page/settings-forms.tsx`: the forms inside the host's settings sheets: welcome, details, switches, password and extend, and the welcome note limits.
@@ -156,7 +160,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
 - `src/features/host-event-page/client/host-share.ts`: the host's Share page: the link, QR code, copy and share buttons and the invite messages.
 - `src/features/host-event-page/client/host-stats.ts`: the host's Stats page: the busy-hours chart in the viewer's time zone.
-- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, and maps the old hash links to pages.
+- `src/features/host-event-page/client/_host-page.ts`: names the page a host event save came from in its address, maps the old hash links to pages, and says which forms leave the page.
 - `src/features/host-event-page/client/_hours.ts`: shifts hourly counts into the local time zone.
 - `src/features/host-event-page/client/dom/link-toggle.ts`: opens and shortens the event link on the share card.
 - `src/features/host-event-page/client/dom/qr-png.ts`: downloads the event's QR code as a PNG.
@@ -167,22 +171,21 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-home/new-event.tsx`: the new event page and sheet, the event name limit, and the choice between a company the host belongs to and a personal event.
 - `src/features/host-home/client/host-home.ts`: the host's home page: the new event sheet and copying event links.
 - `src/features/host-home/client/new-event.ts`: the new event page, filling in today's date.
-- `src/features/host-home/client/dom/today.ts`: fills date inputs marked `data-default-today` with the local date.
 - `src/features/invites/index.ts`: the invites feature: its routes, its styles for the site's stylesheet, and its invite list in the host event page's "Who can join" sheet.
 - `src/features/invites/routes.ts`: invite-only events: switching it on, adding and removing invited guests, each guest's own invite link at `/i/:token`, and emailing it again on request.
 - `src/features/invites/queries.ts`: the D1 reads and writes for invites and the invite-only switch, and the invited guests for the host event page's batch.
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
-- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its five-minute job.
-- `src/features/notifications/routes.ts`: a host turning notifications on or off for one device, and whether they are on there.
+- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
+- `src/features/notifications/routes.ts`: a host or guest turning notifications on or off for one device, and whether they are on there.
 - `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
 - `src/features/notifications/subscription.ts`: reads a browser's push subscription, accepting only the browser makers' push services.
 - `src/features/notifications/keys.ts`: the site's signing key and a browser's key.
 - `src/features/notifications/push.ts`: encrypts, signs and sends one Web Push message with Web Crypto.
 - `src/features/notifications/notify.ts`: the five-minute job that sends each device one notification for its new photos.
-- `src/features/notifications/queries.ts`: saving and deleting devices, and finding the ones with new guest photos.
-- `src/features/notifications/views.tsx`: the "Notify me about new photos" row and sheet.
+- `src/features/notifications/queries.ts`: saving and deleting the devices of hosts and guests, and finding the ones with new photos to hear about.
+- `src/features/notifications/views.tsx`: the host's "Notify me about new photos" row and sheet, and the guest's setting with its styles.
 - `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
 - `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
@@ -199,8 +202,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/gift-page.tsx`: the `/gift` page with its form and thank-you state, and the host home's line for each unused gift.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
-- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest limits, prices, the offers above a plan and the plan line on the host event page.
-- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit.
+- `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
+- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan and the plan line on the host event page.
+- `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
 - `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page with its refund button.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
@@ -227,7 +231,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/wrapper/index.ts`: the band colour feature: its route under `/host/events/:id`, and its row, sheet and styles on the host event page.
 - `src/features/wrapper/routes.ts`: saving the band colour the host picks.
 - `src/features/wrapper/queries.ts`: the D1 update for the band colour.
-- `src/features/wrapper/views.tsx`: the band colour's row in the Guest page group and its picker sheet.
+- `src/features/wrapper/views.tsx`: the band colour's row in the Look group and its picker sheet.
 - `src/features/logo/index.ts`: the band logo feature for paid events: its routes, its row, sheet and styles on the host event page, and the logo the guest event page's band shows.
 - `src/features/logo/routes.ts`: uploading, replacing and removing the logo as the host, and serving it under the event link.
 - `src/features/logo/queries.ts`: the D1 and R2 reads and writes for the logo, kept at `events/<id>/logo/<logo id>`.
@@ -322,11 +326,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
+- `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
+- `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
 - `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
-- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
-- `src/features/expiry/routes.ts`: extending an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
+- `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
+- `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
 - `src/features/expiry/jobs.ts`: the nightly jobs: deleting expired events and old sign-ins, expiry warnings, guest digests, recaps and host summaries, and their emails.
 - `src/features/expiry/queries.ts`: the D1 rows and R2 files the expiry routes and nightly jobs read, write and delete, and the emailed zip link.
 - `src/features/expiry/views.tsx`: days left with the warning style for the last two weeks, the expiry date and the guest page's expiry sheet with its styles.
@@ -339,10 +345,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-book/views.tsx`: the album page's markup.
 - `src/features/photo-book/styles.ts`: the album page's styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
-- `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), with the files other features add.
+- `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), the short-lived zip links for an iPhone's Home Screen app, with the files other features add.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, recording it however its files reached R2, and recognising a file already uploaded.
 - `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
 - `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.
+- `src/features/photo-files/zip-link.ts`: what a saved zip link holds: whose view of the event it is, and which photos.
+- `src/features/photo-files/zip-links/queries.ts`: saves and finds zip links.
 - `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
 - `src/features/photo-map/flag.ts`: whether the `FEATURE_FLAG_PHOTO_LOCATION` flag is on.
 - `src/features/photo-map/index.ts`: the photo map feature: whether an event saves where photos were taken, its row and sheet on the host event page, and the notice on the guest event page. There is no map yet.

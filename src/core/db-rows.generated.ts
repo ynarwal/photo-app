@@ -84,6 +84,7 @@ export type EventsRow = {
   comments_enabled: number;
   photo_map: number;
   site_id: number | null;
+  photo_limit_emailed_plan: string | null;
 };
 
 export type FaceOptinsRow = {
@@ -106,6 +107,21 @@ export type GuestOpensRow = {
   event_id: number;
   guest_id: string;
   opened_at: number;
+};
+
+export type GuestPushSubscriptionsRow = {
+  id: number;
+  event_id: number;
+  guest_id: string;
+  share_token: string;
+  password_version: number;
+  invite_token: string | null;
+  icon: string | null;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: number;
+  notified_at: number;
 };
 
 export type GuestbookRow = {
@@ -251,6 +267,7 @@ export type PhotosRow = {
   latitude: number | null;
   longitude: number | null;
   awaiting_original: number;
+  shared_at: number | null;
 };
 
 export type PushSubscriptionsRow = {
@@ -298,4 +315,14 @@ export type SitesRow = {
 export type UploadFailuresRow = {
   event_id: number;
   created_at: number;
+};
+
+export type ZipLinksRow = {
+  token: string;
+  event_id: number;
+  guest_id: string | null;
+  sees_everyone: number;
+  is_host: number;
+  photo_ids: string | null;
+  expires_at: number;
 };

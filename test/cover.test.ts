@@ -73,3 +73,23 @@ describe("use as cover", () => {
     expect(await page(`${host}; guest_name=Host`)).toContain('id="use-as-cover"');
   });
 });
+
+it("hands the cover picker 30 photos at a time, and says whether there are more", async () => {
+  const token = "c6".repeat(16);
+  const { host } = await setup(token);
+  const eventId = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<number>("id");
+  const addPhotos = (from: number, to: number) =>
+    env.DB.batch(Array.from({ length: to - from }, (_, i) => env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Bo', 'image/jpeg', 1)").bind(`picker-${from + i}`, eventId)));
+  const picker = async (offset: number) => {
+    const res = await exports.default.fetch(`${ORIGIN}/host/events/${eventId}/cover-photos?offset=${offset}`, { headers: { cookie: host } });
+    return (await res.json()) as { ids: string[]; more: boolean };
+  };
+  await addPhotos(1, 30);
+  const exactlyOnePage = await picker(0);
+  expect([exactlyOnePage.ids.length, exactlyOnePage.more]).toEqual([30, false]);
+
+  await addPhotos(30, 32);
+  const [first, second] = [await picker(0), await picker(30)];
+  expect([first.ids.length, first.more, second.ids.length, second.more]).toEqual([30, true, 2, false]);
+  expect(new Set([...first.ids, ...second.ids]).size).toBe(32);
+});

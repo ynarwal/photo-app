@@ -79,6 +79,7 @@ addEventListener("click", (e) => {
   if (!link) return;
   e.preventDefault();
   nextInput.value = new URL(link.href).searchParams.get("next") ?? "";
+  document.getElementById("signin-title").textContent = nextInput.value === "/host/new" ? "Create your event" : "Sign in";
   document.querySelectorAll("dialog[open]").forEach((d) => d.close());
   showForm();
   sheet.showModal();

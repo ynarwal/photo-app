@@ -148,6 +148,14 @@ describe("reading where a photo was taken", () => {
     expect(readLocation(jpegWithGps(SYDNEY, { heicListing: true }))?.latitude).toBeCloseTo(-33.8568, 6);
   });
 
+  it.each([
+    ["little-endian", false],
+    ["big-endian", true],
+  ])("reads the date past that name too, in a %s file", (_, bigEndian) => {
+    const heic = jpegWithGps(null, { bigEndian, date: "2026:06:01 18:30:15", heicListing: true });
+    expect(readTakenAt(heic)).toBe(Date.UTC(2026, 5, 1, 18, 30, 15));
+  });
+
   it.each<[string, Gps]>([
     ["a zero denominator", { ...SYDNEY, latitude: [[33, 1], [51, 0], [0, 1]] }],
     ["seconds of 0/0", { ...SYDNEY, longitude: [[151, 1], [12, 1], [0, 0]] }],
@@ -184,4 +192,26 @@ it("accepts two plain numbers in range as coordinates and nothing else", () => {
   expect(parseCoordinates("0", "6.5")).toEqual({ latitude: 0, longitude: 6.5 });
   const refused = [["90.1", "0"], ["1", "180.1"], ["0", "0"], ["-0.0", "0.000000"], ["1", null], [null, "1"], ["1e1", "1"], ["NaN", "1"], ["", "1"], [" 1", "1"], ["0x1", "1"], ["1,5", "1"]];
   for (const [latitude, longitude] of refused) expect(parseCoordinates(latitude, longitude)).toBeNull();
+});
+
+describe("a photo file that is damaged or cut short", () => {
+  it("never throws, wherever the file ends", () => {
+    const whole = new Uint8Array(jpegWithGps(SYDNEY, { date: "2026:06:01 18:30:15" }));
+    for (let length = 0; length < whole.length; length++) {
+      const cut = whole.slice(0, length).buffer;
+      expect(() => [readTakenAt(cut), readLocation(cut)], `cut at ${length}`).not.toThrow();
+    }
+  });
+
+  it("has no date when its byte order is neither of the two real ones", () => {
+    const bytes = new Uint8Array(jpegWithGps(null, { bigEndian: true, date: "2026:06:01 18:30:15" }));
+    expect(readTakenAt(bytes.buffer)).toBe(Date.UTC(2026, 5, 1, 18, 30, 15));
+    bytes.set(ascii("XX").slice(0, 2), bytes.indexOf(0x4d));
+    expect(readTakenAt(bytes.buffer)).toBeNull();
+  });
+
+  it("still uploads, with no details, when the phone can't read the file", async () => {
+    const unreadable = { slice: () => ({ arrayBuffer: () => Promise.reject(new Error("NotReadableError")) }) } as unknown as Blob;
+    expect(await readPhotoDetails(unreadable, true)).toEqual({ takenAt: null, location: null });
+  });
 });

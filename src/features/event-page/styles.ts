@@ -151,6 +151,7 @@ dialog.sheet #album-tools { display: flex; flex-direction: column; }
 #album-pick-list { list-style: none; margin: 0; padding: 0; }
 #album-pick-list button { text-align: left; }
 #album-pick-list button[aria-pressed="true"] { border-color: var(--fg); font-weight: 600; }
+@media (max-width: 599px) { body.event #toolbar #tabs .tab { padding-inline: 9px; } }
 @media (min-width: 600px) { body.event #roll { grid-template-columns: repeat(4, 1fr); } }
 @media (min-width: 900px) { body.event #roll { grid-template-columns: repeat(5, 1fr); } }
 @media (min-width: 1200px) { body.event #roll { grid-template-columns: repeat(6, 1fr); } }
@@ -177,6 +178,9 @@ body.event #empty.to-shutter::after, body.event #empty-mine::after { content: "â
 body.event #empty[hidden], body.event #empty-mine[hidden] { display: none; }
 ${BAR_CSS}
 #digest { display: block; margin: 16px 0; padding: var(--space-md); border-color: var(--hairline); border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
+#create-event { margin: 0; padding: var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); text-align: center; }
+a.create-event { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
+#me-sheet a.create-event { display: flex; margin-top: var(--space-sm); }
 #digest label { margin: 0 0 4px; }
 #digest .row { display: flex; gap: 8px; align-items: center; }
 #digest input { flex: 1; min-width: 0; max-width: none; margin: 0; }

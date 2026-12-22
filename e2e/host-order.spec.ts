@@ -7,7 +7,7 @@ const RUN = randomBytes(3).toString("hex");
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test("host page puts sharing above stats, with revoke last and buttons full width", async ({ browser }) => {
+test("host page puts sharing above stats, with revoke then delete last and buttons full width", async ({ browser }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const sql = `INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'order-${RUN}@example.com', ${Date.now() + 3600_000})`;
@@ -37,7 +37,8 @@ test("host page puts sharing above stats, with revoke last and buttons full widt
 
   await goToHostPage(host, "Settings");
   const buttons = host.locator("button:visible");
-  await expect(buttons.last()).toHaveText("Revoke link");
+  await expect(host.locator("#danger-card button")).toHaveText(["Revoke link", "Delete event"]);
+  await expect(buttons.last()).toHaveText("Delete event");
 
   await expect(host.getByText("You can only do this once.")).toBeHidden();
   await host.getByRole("button", { name: /^Extend by 90 days/ }).click();

@@ -39,7 +39,7 @@ describe("landing claims match pricing", () => {
 
   it("mentions the 90-day keep for free events and the one-year keep for paid ones", async () => {
     const page = await landing();
-    expect(await pricingPage()).toContain("A free event is kept for 90 days");
+    expect(await pricingPage()).toContain('<th scope="row">Photos kept</th><td>90 days</td><td>A year</td>');
     expect(page).toContain("a paid event after a year");
     expect(page).not.toContain("Events and their photos are deleted after 90 days");
     expect(page).not.toContain("An event is kept for 90 days");
@@ -54,7 +54,10 @@ describe("landing claims match pricing", () => {
     expect(answer(page, "Can I approve photos first?")).toContain("Yes, on a paid event: turn on approval and nothing appears until you’ve seen it.");
     for (const label of ["Password", "Invite-only"]) expect(choice(page, label)).toContain(mark);
     expect(answer(page, "Do I get the original files?")).not.toMatch(/paid/i);
-    expect(await pricingPage()).toContain("A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls");
+    const pricing = await pricingPage();
+    for (const feature of ["Slideshow for a big screen", "Guestbook with voice messages", "Your colour and logo", "Password or invite-only", "Approve photos first, or have AI check them", "Surprise reveal"]) {
+      expect(pricing).toContain(`<th scope="row">${feature}</th><td class="no">No</td><td>Yes</td>`);
+    }
   });
 
   it("never says guests need no password, since a paid event can have one", async () => {

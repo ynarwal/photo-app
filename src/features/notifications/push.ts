@@ -11,7 +11,8 @@ const LAST_RECORD = 2;
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 
-export type PushMessage = { title: string; body: string; url: string; tag: string };
+// No icon means ours, and null means none, for a company whose guests see no sign of us.
+export type PushMessage = { title: string; body: string; url: string; tag: string; icon?: string | null };
 export type PushResult = "sent" | "gone" | "failed";
 
 async function hkdf(secret: Uint8Array<ArrayBuffer>, salt: Uint8Array<ArrayBuffer>, info: Uint8Array<ArrayBuffer>, length: number): Promise<Uint8Array<ArrayBuffer>> {

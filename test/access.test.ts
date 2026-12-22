@@ -31,6 +31,7 @@ const COVERED_ROUTES = [
   "GET /sitemap.xml",
   "POST /login",
   "GET /login/verify",
+  "POST /login/verify",
   "POST /login/code",
   "POST /login/passkey/options",
   "POST /login/passkey",
@@ -99,6 +100,7 @@ const COVERED_ROUTES = [
   "POST /host/events/:id{[0-9]+}/comments",
   "POST /host/events/:id{[0-9]+}/review/:target{all|[0-9a-f-]{36}}/:action{approve|delete}",
   "POST /host/events/:id{[0-9]+}/extend",
+  "POST /host/events/:id{[0-9]+}/delete",
   "POST /host/events/:id{[0-9]+}/details",
   "POST /host/events/:id{[0-9]+}/welcome",
   "POST /host/events/:id{[0-9]+}/checklist",
@@ -113,12 +115,16 @@ const COVERED_ROUTES = [
   "POST /e/:token{[0-9a-f]{32}}/photos/direct/:id{[0-9a-f-]{36}}",
   "GET /e/:token{[0-9a-f]{32}}/photos.zip",
   "POST /e/:token{[0-9a-f]{32}}/photos.zip",
+  "POST /e/:token{[0-9a-f]{32}}/zip-link",
   "GET /download/:file{[0-9a-f]{32}\\.zip}",
   "POST /host/events/:id{[0-9]+}/download-link",
   "POST /host/events/:id{[0-9]+}/reports/:photoId{[0-9a-f-]{36}}/:action{keep|delete}",
   "GET /e/:token{[0-9a-f]{32}}/manifest.webmanifest",
   "ALL /e/:token/password",
   "POST /e/:token{[0-9a-f]{32}}/faces",
+  "POST /e/:token{[0-9a-f]{32}}/notifications",
+  "POST /e/:token{[0-9a-f]{32}}/notifications/status",
+  "POST /e/:token{[0-9a-f]{32}}/notifications/off",
   "POST /e/:token{[0-9a-f]{32}}/upload-failed",
   "POST /e/:token{[0-9a-f]{32}}/digest",
   "GET /unsubscribe/:token{[0-9a-f]{32}}",
@@ -325,6 +331,7 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/upload-failed`],
     ["GET", `/e/${token}/photos.zip`],
     ["POST", `/e/${token}/photos.zip`],
+    ["POST", `/e/${token}/zip-link`],
     ["GET", `/e/${token}/slideshow`],
     ["GET", `/e/${token}/slideshow/photos`],
     ["GET", `/e/${token}/photos/${photo}/thumb`],
@@ -350,6 +357,9 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["GET", `/e/${token}/guestbook`],
     ["POST", `/e/${token}/guestbook`],
     ["GET", `/e/${token}/guestbook.zip`],
+    ["POST", `/e/${token}/notifications`],
+    ["POST", `/e/${token}/notifications/status`],
+    ["POST", `/e/${token}/notifications/off`],
     ["POST", `/e/${token}/guestbook/voice?duration=5`],
     ["GET", `/e/${token}/guestbook/${A_MESSAGE}/audio`],
     ["GET", `/e/${token}/logo/${A_LOGO}`],
@@ -508,6 +518,7 @@ function hostEventRoutes(id: number): [string, string][] {
     ["POST", `/host/events/${id}/reports/${A_PHOTO}/keep`],
     ["POST", `/host/events/${id}/reports/${A_PHOTO}/delete`],
     ["POST", `/host/events/${id}/extend`],
+    ["POST", `/host/events/${id}/delete`],
     ["POST", `/host/events/${id}/password`],
     ["POST", `/host/events/${id}/invite-only`],
     ["POST", `/host/events/${id}/invites`],
@@ -807,7 +818,6 @@ describe("a visitor with no session", () => {
   it("is sent to sign in, or gets 404, on every host route", async () => {
     const toLogin = [
       ["GET", "/host"],
-      ["GET", "/host/new"],
       ["POST", "/host"],
       ["POST", "/host/packs"],
       ["POST", "/host/packs/logo"],
@@ -833,6 +843,7 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/reports/${A_PHOTO}/keep`],
       ["POST", `/host/events/${aId}/reports/${A_PHOTO}/delete`],
       ["POST", `/host/events/${aId}/extend`],
+      ["POST", `/host/events/${aId}/delete`],
       ["POST", `/host/events/${aId}/password`],
       ["POST", `/host/events/${aId}/invite-only`],
       ["POST", `/host/events/${aId}/invites`],
@@ -859,6 +870,9 @@ describe("a visitor with no session", () => {
     }
     for (const path of ["/host/passkeys/options", "/host/passkeys"]) expect((await call("POST", path)).status, path).toBe(401);
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
+    const newEvent = await call("GET", "/host/new");
+    expect(newEvent.status).toBe(302);
+    expect(newEvent.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/new")}`);
     const packs = await call("GET", "/host/packs");
     expect(packs.status).toBe(302);
     expect(packs.location).toBe(`${ORIGIN}/login?next=${encodeURIComponent("/host/packs")}`);

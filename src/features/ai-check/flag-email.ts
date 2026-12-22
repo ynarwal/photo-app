@@ -1,4 +1,5 @@
-import { emailBody, emailCompany, sendEmail } from "../../core/email";
+import { emailBody, emailCompany } from "../../core/email";
+import { sendHostEmail } from "../../core/host-email";
 import { SHARE_ORIGIN } from "../../core/html";
 import type { Flag } from "./check";
 import { claimFlagEmail, releaseFlagEmail } from "./queries";
@@ -15,8 +16,7 @@ const REASONS: Record<Flag, string> = {
 export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, now = Date.now()): Promise<void> {
   const event = await claimFlagEmail(env, eventId, now);
   if (!event) return;
-  const isSent = await sendEmail(env, "flagged-photo", {
-    to: event.hostEmail,
+  const isSent = await sendHostEmail(env, "flagged-photo", eventId, {
     subject: `A photo is waiting for you: ${event.name}`,
     ...emailBody({
       preheader: REASONS[flag],

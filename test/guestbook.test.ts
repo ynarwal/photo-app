@@ -196,7 +196,7 @@ describe("the event page", () => {
     expect(page).toContain('id="gb-sheet"');
     expect(page).not.toContain('id="gb-delete-sheet"');
     const guestUrl = /src="(\/assets\/guest\.[0-9a-f]+\.js)"/.exec(page)![1]!;
-    expect(await (await exports.default.fetch(`${ORIGIN}${guestUrl}`)).text()).toContain('querySelectorAll("input, textarea, button")');
+    expect(await (await exports.default.fetch(`${ORIGIN}${guestUrl}`)).text()).toContain('querySelectorAll("a[href], input, select, textarea, button")');
     const justMe = await makeEvent({ justMe: true });
     const viewOnly = await (await exports.default.fetch(`${ORIGIN}/e/${justMe.token}`, { headers: { cookie: "guest_name=Ann" } })).text();
     expect(viewOnly).not.toContain('id="guestbook-tab"');
@@ -281,5 +281,84 @@ describe("expiry", () => {
     expect(left!.n).toBe(0);
     expect(await env.PHOTOS.head(`events/${id}/guestbook/${message.id}`)).toBeNull();
     expect(await list(kept.token)).toHaveLength(1);
+  });
+});
+
+describe("playing a voice message", () => {
+  const OGG = new Uint8Array([...new TextEncoder().encode("OggS"), 4, 5, 6, 7]);
+
+  async function savedRecording() {
+    const { token } = await makeEvent();
+    const { id } = (await (await postVoice(token, OGG, "audio/ogg")).json()) as { id: string };
+    return (range: string) => exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/${id}/audio`, { headers: { range } });
+  }
+
+  it.each([
+    ["from the middle on", "bytes=4-", 4],
+    ["the last bytes", "bytes=-3", 5],
+  ])("sends %s", async (_, range, from) => {
+    const audio = await (await savedRecording())(range);
+    expect(audio.status).toBe(206);
+    expect(audio.headers.get("content-type")).toBe("audio/ogg");
+    expect(audio.headers.get("content-range")).toBe(`bytes ${from}-7/8`);
+    expect(new Uint8Array(await audio.arrayBuffer())).toEqual(OGG.subarray(from));
+  });
+
+  it("answers 416 past the end, and the whole recording for a range it can't read", async () => {
+    const play = await savedRecording();
+    expect((await play("bytes=100-")).status).toBe(416);
+    const whole = await play("bytes=-");
+    expect(whole.status).toBe(200);
+    expect(new Uint8Array(await whole.arrayBuffer())).toEqual(OGG);
+  });
+
+  it("refuses an oversized recording that doesn't say how big it is", async () => {
+    const { token } = await makeEvent();
+    const chunk = new Uint8Array(1024 * 1024);
+    chunk.set(WEBM);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent++ < 5) controller.enqueue(chunk);
+        else controller.close();
+      },
+    });
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/guestbook/voice?duration=12`, { method: "POST", headers: { cookie: "guest_name=Ann", "content-type": "audio/webm" }, body });
+    expect(res.status).toBe(413);
+    expect(await list(token)).toEqual([]);
+  });
+});
+
+describe("what counts as a voice message", () => {
+  it("takes from 1 to 60 seconds and nothing that only looks like it", async () => {
+    const { token } = await makeEvent();
+    for (const duration of ["1", "60"]) expect((await postVoice(token, WEBM, "audio/webm", duration)).status, duration).toBe(201);
+    for (const duration of ["12abc", "x12", "0012", "-5"]) expect((await postVoice(token, WEBM, "audio/webm", encodeURIComponent(duration))).status, duration).toBe(400);
+  });
+
+  it("checks the recording's first bytes against each type it can claim to be", async () => {
+    const { token } = await makeEvent();
+    const ogg = new Uint8Array([...new TextEncoder().encode("OggS"), 1, 2, 3, 4]);
+    const recordings = { "audio/webm": WEBM, "audio/mp4": MP4, "audio/ogg": ogg };
+    for (const [type, own] of Object.entries(recordings)) {
+      for (const bytes of Object.values(recordings)) expect((await postVoice(token, bytes, type)).status, type).toBe(bytes === own ? 201 : 415);
+    }
+    for (const at of [0, 1, 2, 3]) {
+      const damaged = WEBM.map((byte, i) => (i === at ? 0 : byte));
+      expect((await postVoice(token, damaged, "audio/webm")).status, `byte ${at}`).toBe(415);
+    }
+  });
+
+  it("lists the zip's messages oldest first, naming each voice file", async () => {
+    const { id, token } = await makeEvent();
+    await postNote(token, "First note", "guest_name=Ann");
+    await postVoice(token, WEBM, "audio/webm", "5", "guest_name=Bo");
+    await env.DB.prepare("UPDATE guestbook SET created_at = CASE guest_name WHEN 'Ann' THEN 1000 ELSE 2000 END WHERE event_id = ?").bind(id).run();
+    const event = await findEvent(token, env);
+    const entries = await guestbook.zipFiles!(env, event!);
+    const text = await new Response(await entries[0]!.open()).text();
+    expect(text).toMatch(/^Ann \(1970-01-01T00:00:01\.000Z\)\nFirst note\n\nBo \(1970-01-01T00:00:02\.000Z\)\nVoice note: bo-[0-9a-f]{8}\.webm$/);
+    expect(text).toContain(entries[1]!.name.replace("guestbook/", ""));
+    expect(entries).toHaveLength(2);
   });
 });

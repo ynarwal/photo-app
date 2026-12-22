@@ -31,6 +31,8 @@ A free event has the core: uploads, the grid, likes and comments, albums, full-s
 
 When a free event goes past 10 guests, nobody is stopped. New guests still join and upload, and see their own photos. Their photos are held for the host, who is emailed and can upgrade from their phone in under a minute. Once paid, everyone sees everything. The same applies when a paid event outgrows its tier: the host pays the difference.
 
+An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000, 10,000, 25,000 and 50,000 for the paid tiers. The host is emailed at 80%. When it is full, new photos are turned away until the host upgrades or deletes some. Events made before pricing have no limit.
+
 Events made before pricing launched keep every feature they had, free, until they expire.
 
 Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, £139, €155 or A$275, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
@@ -41,7 +43,7 @@ Payments go through Stripe's hosted Checkout page, so the app never sees a card 
 
 ## Version 1
 
-Hosts sign in with an email magic link, or with a passkey once they have added one, create an event (name and date), and get a link and a printable QR code. They can delete any photo, and revoke the link to issue a new one.
+Hosts sign in with an email magic link, or with a passkey once they have added one, create an event (name and date), and get a link and a printable QR code. They can delete any photo or the whole event, and revoke the link to issue a new one.
 
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 
@@ -49,7 +51,7 @@ Uploads are resized into thumbnails so the grid loads quickly on poor wifi.
 
 Hosts can start a slideshow for a screen at the venue. It shows the event's photos as they arrive, with the event name and its QR code in a corner so guests in the room can join.
 
-Free events expire 90 days after creation and paid events a year after. The host gets a warning email 30 days and 10 days before, and can extend once. Expired events and their photos are deleted for good.
+Free events expire 90 days after creation and paid events a year after, but an event dated up to two years ahead is kept until at least 30 days after its date. The host gets a warning email 30 days and 10 days before, and can extend once. Expired events and their photos are deleted for good.
 
 ## Roadmap
 
@@ -77,6 +79,7 @@ In this order:
 16. Languages. The guest and host pages in languages other than English. Don't start until the owner says which languages come first.
 17. Company sites. A company runs events under its own name and address, such as photos.acme.com, with acme.everyone.camera working too. It has a theme: light and dark colours, fonts, corners, header style, app icon, link preview and app name. The theme may fill the header and buttons with the company's colour and use its own fonts and shapes, but must meet the same contrast, tap size and motion rules as our look. The owner sets each company up by hand. Its members are hosts who sign in on everyone.camera. When one creates an event, they choose the company or just themselves, and every current member can manage every company event. A company event is paid for like any other event. Guests reach it only on the company's address, and it never shows the host's band colour, logo or saved brand. Once it is paid, it shows in the company's theme and guests see no sign of us, except on the privacy and terms pages, which are themed and say that everyone.camera stores the photos for the company, next to an optional link to the company's own policy. Emails about the event carry the company's name and are sent from everyone.camera. Not yet: custom wording, the company's own email sender, a page where companies edit their theme, member roles, and anything built for stadium-sized events.
 18. Photo notifications for hosts. A host can turn on notifications for an event on each phone or computer they use, and is told when guests add photos, even with the browser minimised. Photos are grouped into one notification, at most one every five minutes. It shows the event name and how many photos, never a photo or a guest's name. It is off until the host turns it on. On iPhone, the host adds the site to their Home Screen first. Notifications travel through the push services of Google, Apple, Mozilla and Microsoft, which are free.
+19. Photo notifications for guests. A guest can turn on the same notifications from the event page, and is told when others add photos they may see: never one waiting for approval, held for an upgrade or hidden until the reveal, and never their own. After the first, at most one an hour. They stop when the guest can no longer open the event.
 
 ## Out of scope
 

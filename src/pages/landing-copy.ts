@@ -1,5 +1,6 @@
+import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { FREE_LIMIT, PACK, priceList, type Currency } from "../features/plans";
+import { FREE_LIMIT, PACK, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
 export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
@@ -177,7 +178,21 @@ export const PRICING_PAGE_GIFT_TEXT = "Pick how many guests, type their email an
 
 export const PRICING_MORE = "What’s included";
 
-export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls (approval, an AI check for inappropriate photos, a password or invite-only, and the surprise reveal), and is kept for a year.";
+// What each plan includes, as `/pricing` compares them.
+export const PRICING_COMPARISON: { feature: string; free: string; paid: string }[] = [
+  { feature: "Guests who add photos, up to", free: "10", paid: "500" },
+  { feature: "Photos kept", free: "90 days", paid: "A year" },
+  { feature: "Uploads, likes, comments, albums and photo challenges", free: "Yes", paid: "Yes" },
+  { feature: "Full-size downloads", free: "Yes", paid: "Yes" },
+  { feature: "Slideshow for a big screen", free: "No", paid: "Yes" },
+  { feature: "Guestbook with voice messages", free: "No", paid: "Yes" },
+  { feature: "Your colour and logo", free: "No", paid: "Yes" },
+  { feature: "Password or invite-only", free: "No", paid: "Yes" },
+  { feature: "Approve photos first, or have AI check them", free: "No", paid: "Yes" },
+  { feature: "Surprise reveal", free: "No", paid: "Yes" },
+];
+
+export const PRICING_KEPT = "Planning ahead? An event dated up to two years ahead is kept until at least 30 days after its date, on either plan.";
 
 export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you upgrade.";
 
@@ -242,6 +257,7 @@ export const FAQ_TITLE = "Answers before\nyou ask";
 export function questions(currency: Currency): string[][] {
   const [freeTier, cheapestTier] = priceList(currency);
   const freeGuests = freeTier?.guests;
+  const { fewest, most } = paidPhotoLimits();
   return [
     ["Is it really free?", `For up to ${freeGuests} guests, yes, and a bigger event pays once, from ${cheapestTier?.label}, with no subscription. If a free event passes ${freeGuests} guests, no guest is stopped: new guests still join and add photos, which wait for you until you upgrade.`],
     ["Do guests need an app?", "No app and no account: they open the link in their phone’s browser and type their name once. Try it in the sample event, where nothing you do is saved."],
@@ -250,12 +266,12 @@ export function questions(currency: Currency): string[][] {
     ["Can I approve photos first?", "Yes, on a paid event: turn on approval and nothing appears until you’ve seen it. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
     ["Do I get the original files?", "Yes: downloads are the file the guest added, and iPhone HEIC photos are saved as full-size JPEGs so they open everywhere. Take every photo in one zip, or just the ones you like."],
     ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
-    ["Can I set it up before the day?", "Yes: a free event is kept for 90 days from when you make it and a paid event for a year, and you can extend either once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
+    ["Can I set it up before the day?", "Yes, up to two years ahead: an event is always kept until at least 30 days after its date, and you can extend it once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
     ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
     ["What if the wifi is bad at the venue?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
     ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "No, photos only."],
-    ["Is there a limit on uploads?", "Each photo can be up to 25 MB. One guest can add up to 500 photos an hour to an event, which real guests never reach: it only stops a script or a stuck phone."],
+    ["Is there a limit on uploads?", `Each photo can be up to 25 MB. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour.`],
     ["Can a guest take a photo back?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }

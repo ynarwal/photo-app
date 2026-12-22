@@ -89,3 +89,15 @@ describe("duplicate uploads", () => {
     expect(hex(head!.checksums.sha256!)).toBe(hex(await crypto.subtle.digest("SHA-256", bytes)));
   });
 });
+
+it("says a repeat of a photo still waiting for the host is waiting too", async () => {
+  const token = "e9".repeat(16);
+  const eventId = await addEvent(token);
+  await env.DB.prepare("UPDATE events SET approval_required = 1 WHERE id = ?").bind(eventId).run();
+  const first = await (await upload(token, [5, 5, 5])).json();
+  await env.DB.prepare("UPDATE events SET approval_required = 0 WHERE id = ?").bind(eventId).run();
+  const repeat = await (await upload(token, [5, 5, 5], "Max")).json();
+  expect(repeat).toEqual(first);
+  expect(repeat).toMatchObject({ pending: true });
+  expect(await photoCount(eventId)).toBe(1);
+});

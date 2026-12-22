@@ -275,3 +275,11 @@ describe("the five-minute job", () => {
     expect(await env.DB.prepare("SELECT * FROM job_runs").first()).toBeNull();
   });
 });
+
+it("says notifications are off on a device that never turned them on, even when another one did", async () => {
+  const id = await makeEvent();
+  await addDevice(id);
+  const isOn = async (endpoint: string) => ((await (await post(id, "/status", { endpoint })).json()) as { isOn: boolean }).isOn;
+  expect(await isOn(DEVICE)).toBe(true);
+  expect(await isOn("https://fcm.googleapis.com/fcm/send/device-2")).toBe(false);
+});

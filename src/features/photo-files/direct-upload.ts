@@ -15,8 +15,11 @@ import {
   parseSender,
   pixelCount,
   recordPhoto,
+  refuseFullEvent,
+  refuseLateArrival,
   refuseOtherEventsAlbum,
   refuseOverLimit,
+  roomFor,
   sha256Hex,
   takenAtMillis,
 } from "./upload";
@@ -57,14 +60,15 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
 
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, details.albumId, null);
-  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event);
+  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
   if (refusal) return refusal;
 
   const id = crypto.randomUUID();
   const gid = sender.existingGuestId ?? crypto.randomUUID();
   const { contentType, sizes, albumId, width, height, takenAt } = details;
   const coordinates = savesLocations(env, event) ? details.coordinates : null;
-  await addPendingUpload(env, { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null });
+  const hasRoom = await addPendingUpload(env, { id, event_id: event.id, guest_id: gid, content_type: contentType, album_id: albumId, width, height, taken_at: takenAt, latitude: coordinates?.latitude ?? null, longitude: coordinates?.longitude ?? null }, roomFor(event));
+  if (!hasRoom) return refuseLateArrival(event);
   const keys = photoKeys(event.id, id);
   const [original, thumb, display] = await Promise.all([
     writeLink(storage, keys.original, contentType, sizes.original),

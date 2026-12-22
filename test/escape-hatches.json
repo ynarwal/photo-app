@@ -27,18 +27,18 @@
     "as-cast": 1
   },
   "src/core/queries.ts": {
-    "non-null-assertion": 8,
-    "unchecked-d1-row": 10
+    "non-null-assertion": 7,
+    "unchecked-d1-row": 9
   },
   "src/core/zip.ts": {
     "non-null-assertion": 2
   },
   "src/features/auth/queries.ts": {
     "non-null-assertion": 2,
-    "unchecked-d1-row": 4
+    "unchecked-d1-row": 3
   },
   "src/features/auth/routes.ts": {
-    "raw-request-body": 2
+    "raw-request-body": 1
   },
   "src/features/ai-check/routes.ts": {
     "raw-request-body": 1

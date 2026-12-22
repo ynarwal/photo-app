@@ -1,8 +1,12 @@
 import { byId, find } from "../../../client/dom/find";
 import { fillEventName } from "../../../client/dom/event-name-draft";
 import { openSheet } from "../../../client/dom/sheets";
-import "./dom/today";
 import { showToast } from "../../../client/dom/toast";
+
+if (document.cookie.split("; ").includes("event_deleted=1")) {
+  document.cookie = "event_deleted=; Path=/host; Max-Age=0";
+  showToast("Event deleted.");
+}
 
 const newSheet = byId("new-sheet", HTMLDialogElement);
 function openNewSheet(): void {
@@ -10,7 +14,7 @@ function openNewSheet(): void {
   find(newSheet, "input").focus();
 }
 
-for (const opener of document.querySelectorAll("a.fab, a.new-event")) {
+for (const opener of document.querySelectorAll("a.fab, a.new-event, a.start")) {
   opener.addEventListener("click", (e) => {
     e.preventDefault();
     openNewSheet();
