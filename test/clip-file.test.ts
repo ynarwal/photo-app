@@ -9,6 +9,8 @@ it("knows a video by its type, or by its name when the phone gives no type", () 
   expect(isVideo(MOV)).toBe(true);
   expect(isVideo({ name: "IMG_1.MOV", type: "" })).toBe(true);
   expect(isVideo({ name: "VID_2.3gp", type: "" })).toBe(true);
+  expect(isVideo({ name: "VID_2.mp4", type: "application/octet-stream" })).toBe(true);
+  expect(isVideo({ name: "IMG_1.HEIC", type: "application/octet-stream" })).toBe(false);
   expect(isVideo({ name: "IMG_1.HEIC", type: "" })).toBe(false);
   expect(isVideo({ name: "IMG_1.jpg", type: "image/jpeg" })).toBe(false);
   expect(isVideo({ name: "noextension", type: "" })).toBe(false);
@@ -20,6 +22,7 @@ it("gives every video it takes one of the types the server takes", () => {
   expect(named.every((type) => type !== null && VIDEO_TYPES.has(type))).toBe(true);
   expect(clipType({ name: "a", type: "video/x-m4v" })).toBe("video/mp4");
   expect(clipType({ name: "a.mp4", type: "video/mp4;codecs=avc1" })).toBe("video/mp4");
+  expect(clipType({ name: "a.MOV", type: "application/octet-stream" })).toBe("video/quicktime");
   expect(clipType({ name: "a.mkv", type: "video/x-matroska" })).toBeNull();
 });
 

@@ -31,14 +31,19 @@ function typeByExtension(name: string): ClipType | null {
   return TYPES_BY_EXTENSION[extension] ?? null;
 }
 
-// Some Androids and iPhones hand over a file with no type, so its name decides.
+// Some phones hand over a file with no type, or a type that says nothing. Then its name decides.
+function namedType(type: string): string {
+  const named = type.toLowerCase().split(";")[0]?.trim() ?? "";
+  return named === "application/octet-stream" ? "" : named;
+}
+
 export function isVideo({ name, type }: Pick<PickedFile, "name" | "type">): boolean {
-  if (type.startsWith("video/")) return true;
-  return type === "" && typeByExtension(name) !== null;
+  const named = namedType(type);
+  return named === "" ? typeByExtension(name) !== null : named.startsWith("video/");
 }
 
 export function clipType({ name, type }: Pick<PickedFile, "name" | "type">): ClipType | null {
-  const named = type.toLowerCase().split(";")[0]?.trim() ?? "";
+  const named = namedType(type);
   return named === "" ? typeByExtension(name) : (TYPES[named] ?? null);
 }
 
