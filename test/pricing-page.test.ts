@@ -1,7 +1,7 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { packOffer } from "../src/features/plans";
-import { PRICING_FEATURES, PRICING_NOTE, PRICING_OVER, PRICING_QUESTIONS, questions } from "../src/pages/landing-copy";
+import { PRICING_COMPARISON, PRICING_NOTE, PRICING_OVER, PRICING_QUESTIONS, questions } from "../src/pages/landing-copy";
 import { pricingPage } from "../src/pages/pricing";
 
 const ORIGIN = "https://example.com";
@@ -33,6 +33,8 @@ describe("the pricing page", () => {
     expect(page).toContain('<h1 id="pricing-title">Small events are free.\nBigger ones pay once.</h1>');
   });
 
+  const cells = (page: string, feature: string) => page.split(`<th scope="row">${feature}</th>`)[1]?.split("</tr>")[0]?.match(/(?<=>)[^<]+(?=<\/td>)/g);
+
   it("lists every tier, what's included, the limits, packs and gifts", async () => {
     const page = await (await visit("/pricing")).text();
     expect([...page.matchAll(TIER_ROW)].map((m) => [m[1], m[2]])).toEqual([
@@ -43,7 +45,8 @@ describe("the pricing page", () => {
       ["250", "$44.99"],
       ["500", "$69.99"],
     ]);
-    for (const words of [PRICING_FEATURES, PRICING_OVER, PRICING_NOTE, packOffer("usd")]) expect(page).toContain(words);
+    for (const { feature, free, paid } of PRICING_COMPARISON) expect(cells(page, feature)).toEqual([free, paid]);
+    for (const words of [PRICING_OVER, PRICING_NOTE, packOffer("usd")]) expect(page).toContain(words);
     expect(page).toContain('<a href="/login?next=/host/packs">See event packs</a>');
     expect(page).toContain('<dialog id="signin-sheet"');
     expect(page).toContain('<h2>Paying for someone else’s event?</h2><p>Pick how many guests, type their email and a short note, and pay, with no sign-in. They get it by email, and it never expires.</p><a href="/gift">Give an event</a>');

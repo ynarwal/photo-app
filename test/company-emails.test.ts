@@ -172,9 +172,13 @@ describe("a paid company event's emails", () => {
         body: new URLSearchParams({ email: `invite-${key}@example.com` }),
         redirect: "manual",
       });
-      expect(res.status).toBe(303);
+      expect(res.status, key).toBe(EVENTS[key].plan === "free" ? 403 : 303);
     }
-    expectEveryLook(sent, { isGuestEmail: true });
+    expect(sent, "a free event sends no invitation").toHaveBeenCalledTimes(2);
+    const paid = mailAbout(sent, "paid");
+    expectCompanyLook(paid);
+    expectOnlyCompanyAddress(paid);
+    expectOurLook(mailAbout(sent, "personal"), WRAPPERS.rose.fill);
   });
 
   it("send the invite link a guest asks for on an invite-only event", async () => {

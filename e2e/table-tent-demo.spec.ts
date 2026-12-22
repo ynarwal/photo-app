@@ -61,7 +61,7 @@ test("the name is waiting in the new event form after sign-in, and no request ca
   await page.keyboard.press("Enter");
   await expect(create).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Create your event" })).toBeVisible();
   await signIn(page);
   await page.goto("/host");
   const sheet = page.getByRole("dialog", { name: "New event" });
@@ -72,6 +72,7 @@ test("the name is waiting in the new event form after sign-in, and no request ca
   await expect(sheet).toBeHidden();
   await page.getByRole("link", { name: "Create an event" }).click();
   await expect(page.getByLabel("Event name")).toHaveValue(NAME);
+  await page.getByLabel("Date").fill("2027-01-15");
   await page.getByRole("button", { name: "Create event" }).click();
   await expect(page).toHaveURL(/\/host\/events\/\d+$/);
   await page.goto("/host/new");

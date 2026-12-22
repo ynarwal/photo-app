@@ -90,6 +90,9 @@ body.host .sharecard .linkrow button.share { background: var(--raised); color: v
 .sharecard .linkrow button.icon:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .sharecard .group > .note, .sharecard .note { margin: 0; padding: 4px 0 8px; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .sharecard form { margin: 0; }
+#download-photos { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: 52px; margin: 0 0 var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1.2 var(--font); text-decoration: none; }
+#download-photos:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+#download-photos svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .slideshow-device { display: flex; align-items: center; gap: 16px; padding: 20px 0 0; border-top: 1px solid var(--hairline); }
 .slideshow-device .slideshow-qr { flex: none; width: 96px; height: 96px; background: #fff; border-radius: var(--radius-control); padding: 4px; box-sizing: border-box; line-height: 0; }
 .slideshow-device .slideshow-qr svg { width: 100%; height: 100%; }

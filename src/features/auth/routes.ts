@@ -2,24 +2,31 @@ import { Hono } from "hono";
 import type { AppEnv } from "../../core/feature";
 import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
-import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-session";
+import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie, sessionEmail } from "../../core/host-session";
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
-import { AFTER_SIGN_IN, checkEmailPage, signInMessage, signInPage } from "./views";
+import { AFTER_SIGN_IN, checkEmailPage, copyCodePage, signInMessage, signInPage } from "./views";
 
 const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
 
 export const routes = new Hono<AppEnv>();
 
-routes.get("/login", (c) => signInPage(returnPath(new URL(c.req.url).searchParams.get("next"))));
+routes.get("/login", (c) => signInOrContinue(c.req.raw, c.env));
 routes.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 routes.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 routes.post("/login/code", (c) => verifyCode(c.req.raw, c.env));
+routes.get("/login/copy", () => copyCodePage());
 routes.post("/logout", (c) => logout(c.req.raw, c.env));
 
 // Only a host page path is allowed back, so the sign-in link can't send anyone to another site.
 function returnPath(value: unknown): string {
   const isAllowed = typeof value === "string" && RETURN_PAGE.test(value);
   return isAllowed ? value : AFTER_SIGN_IN;
+}
+
+async function signInOrContinue(request: Request, env: Env): Promise<Response> {
+  const next = returnPath(new URL(request.url).searchParams.get("next"));
+  if (await sessionEmail(request, env)) return Response.redirect(new URL(next, request.url).href, 302);
+  return signInPage(next);
 }
 
 async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
@@ -47,15 +54,16 @@ async function sendLoginEmail(request: Request, env: Env): Promise<Response> {
 
   const next = returnPath(form.get("next"));
   const nextParam = next === AFTER_SIGN_IN ? "" : `&next=${encodeURIComponent(next)}`;
-  const link = `${new URL(request.url).origin}/login/verify?token=${token}${nextParam}`;
+  const { origin } = new URL(request.url);
+  const link = `${origin}/login/verify?token=${token}${nextParam}`;
   const sent = await sendEmail(env, "sign-in", {
     to: email,
     subject: "Your sign-in link",
     ...emailBody({
       preheader: "Your sign-in link, valid for 15 minutes",
-      paragraphs: ["Open this link to sign in. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
+      paragraphs: ["Type this code where you asked to sign in, or use the button. It works once and expires in 15 minutes.", "If you didn’t ask for this, you can ignore this email."],
       button: { label: "Sign in", url: link },
-      code: { intro: "Or type this code where you asked for the link:", digits: code },
+      code: { intro: "Your sign-in code:", digits: code, copyUrl: `${origin}/login/copy#${code}` },
     }),
   });
   if (!sent) {

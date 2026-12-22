@@ -178,7 +178,19 @@ export const PRICING_PAGE_GIFT_TEXT = "Pick how many guests, type their email an
 
 export const PRICING_MORE = "What’s included";
 
-export const PRICING_FEATURES = "Every event gets uploads, the grid, likes, comments, albums, photo challenges and full-size downloads. A free event is kept for 90 days. A paid event also gets the slideshow, the guestbook, your colour and logo, and host controls (approval, an AI check for inappropriate photos, a password or invite-only, and the surprise reveal), and is kept for a year.";
+// What each plan includes, as `/pricing` compares them.
+export const PRICING_COMPARISON: { feature: string; free: string; paid: string }[] = [
+  { feature: "Guests who add photos, up to", free: "10", paid: "500" },
+  { feature: "Photos kept", free: "90 days", paid: "A year" },
+  { feature: "Uploads, likes, comments, albums and photo challenges", free: "Yes", paid: "Yes" },
+  { feature: "Full-size downloads", free: "Yes", paid: "Yes" },
+  { feature: "Slideshow for a big screen", free: "No", paid: "Yes" },
+  { feature: "Guestbook with voice messages", free: "No", paid: "Yes" },
+  { feature: "Your colour and logo", free: "No", paid: "Yes" },
+  { feature: "Password or invite-only", free: "No", paid: "Yes" },
+  { feature: "Approve photos first, or have AI check them", free: "No", paid: "Yes" },
+  { feature: "Surprise reveal", free: "No", paid: "Yes" },
+];
 
 export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you upgrade.";
 

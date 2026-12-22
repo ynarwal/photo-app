@@ -8,7 +8,8 @@ import type { ZipEntry } from "./zip";
 export type HostEventPageParts = {
   css?: string;
   guestCountInHeader?: (event: OwnedEvent, counted: number, plainCount: string) => string;
-  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined) => Child;
+  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
+  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageSetting?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Child;
@@ -46,6 +47,7 @@ export type EventPageParts = {
   noticeBeforeStrips?: (env: Env, event: OpenEvent, isHost: boolean) => Child;
   tabAfterMine?: (event: OpenEvent) => Child;
   section?: (event: OpenEvent, isHost: boolean) => Child;
+  settingInYourName?: (event: OpenEvent, isHost: boolean) => Child;
   sheetAfterYourName?: (event: OpenEvent) => Child;
   load?: (env: Env, viewer: EventPageViewer) => { statement: D1PreparedStatement; render: (result: D1Result) => EventPageSpots } | null;
 };
