@@ -190,6 +190,12 @@ describe("print kit instruction line", () => {
     await saveLine("");
   });
 
+  it("counts an emoji as one character", async () => {
+    expect((await saveLine("📷".repeat(60))).status).toBe(303);
+    expect((await saveLine("📷".repeat(61))).status).toBe(400);
+    await saveLine("");
+  });
+
   it("sends the host back to the layout and paper they were on, or to the cards", async () => {
     const back = async (fields: Record<string, string>) => {
       const body = new URLSearchParams({ line: "", ...fields });

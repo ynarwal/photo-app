@@ -142,3 +142,21 @@ describe("refunding a pack from the packs page", () => {
     expect(await packsPage(cookie)).toContain('value="cs_failed"');
   });
 });
+
+describe("refunding an older pack when Stripe can't say which payment it was", () => {
+  it.each([
+    ["refuses the lookup", async () => Response.json({}, { status: 500 })],
+    ["knows no payment for it", async () => Response.json({ id: "cs", payment_intent: null })],
+    ["can't be reached", async () => Promise.reject(new Error("network down"))],
+  ])("keeps the credits and asks for no refund when Stripe %s", async (_, answer) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const email = `refund-lookup-${crypto.randomUUID()}@example.com`;
+    const sessionId = `cs_${crypto.randomUUID()}`;
+    const cookie = await signIn(email);
+    await addPack(email, sessionId, { paymentIntent: null });
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(answer);
+    expect((await postRefund(cookie, sessionId)).status).toBe(502);
+    expect(refundCalls(fetchSpy)).toEqual([]);
+    expect(await creditsOf(sessionId)).toBe(5);
+  });
+});

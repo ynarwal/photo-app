@@ -183,3 +183,29 @@ describe("refunding a pack or a gift", () => {
     expect(await creditsOf(email)).toHaveLength(5);
   });
 });
+
+it("asks Stripe to send a refund again when Stripe can't be reached to look it up", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const email = "refund-offline@example.com";
+  await sendWebhook(packWebhook(email, "cs_refund_offline"));
+  vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
+  expect(await sendWebhook(refundWebhook("pi_refund_offline"))).toBe(500);
+  expect(await creditsOf(email)).toHaveLength(5);
+});
+
+it("asks Stripe which gift an older payment bought, and takes its credit away", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const email = "refund-older-gift@example.com";
+  mockResend();
+  await sendWebhook(giftWebhook(email, "cs_refund_older_gift", "pi_kept_then_lost"));
+  await env.DB.prepare("DELETE FROM credit_payments WHERE stripe_session_id = 'cs_refund_older_gift'").run();
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ data: [{ id: "cs_refund_older_gift", metadata: { kind: "gift" } }] }));
+  expect(await sendWebhook(refundWebhook("pi_kept_then_lost"))).toBe(204);
+  expect(await creditsOf(email)).toEqual([]);
+});
+
+it("takes nothing away for another kind of charge event, even one marked refunded", () => {
+  const charge = { payment_intent: "pi_1", refunded: true };
+  expect(parseFullRefund(JSON.stringify({ type: "charge.updated", data: { object: charge } }))).toBeNull();
+  expect(parseFullRefund(JSON.stringify({ type: "charge.refunded", data: { object: charge } }))).toEqual({ paymentIntent: "pi_1" });
+});

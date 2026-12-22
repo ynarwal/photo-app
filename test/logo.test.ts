@@ -178,3 +178,15 @@ describe("the band logo", () => {
     expect(await storedLogo(id)).toBeNull();
   });
 });
+
+it("refuses a logo that says it is huge before reading it, and an empty one", async () => {
+  const id = await addEvent("1f".repeat(16), "guests_25");
+  const huge = await exports.default.fetch(`${ORIGIN}/host/events/${id}/logo`, {
+    method: "POST",
+    body: "x",
+    headers: { cookie: HOST, "content-type": "multipart/form-data; boundary=zzz", "content-length": String(50 * 1024 * 1024) },
+  });
+  expect(huge.status).toBe(413);
+  expect((await uploadLogo(id, new File([], "logo.png", { type: "image/png" }))).status).toBe(413);
+  expect(await storedLogo(id)).toBeNull();
+});
