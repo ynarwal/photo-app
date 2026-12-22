@@ -287,13 +287,14 @@ export async function hasInvite(env: Env, eventId: number, inviteToken: string):
   return invited !== null;
 }
 
-export async function countPasswordAttempts(env: Env, eventId: number, ip: string, since: number): Promise<number> {
-  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM password_attempts WHERE event_id = ? AND ip = ? AND attempted_at > ?")
-    .bind(eventId, ip, since)
-    .first<{ n: number }>();
-  return recent!.n;
+// Counts an attempt before its password is checked, so guesses sent together can't pass the limit. Null when none are left.
+export async function claimPasswordAttempt(env: Env, eventId: number, ip: string, since: number, limit: number): Promise<number | null> {
+  const id = await env.DB.prepare(
+    `INSERT INTO password_attempts (event_id, ip, attempted_at) SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM password_attempts WHERE event_id = ?1 AND ip = ?2 AND attempted_at > ?4) < ?5 RETURNING rowid AS id`,
+  ).bind(eventId, ip, Date.now(), since, limit).first("id");
+  return typeof id === "number" ? id : null;
 }
 
-export async function recordPasswordAttempt(env: Env, eventId: number, ip: string): Promise<void> {
-  await env.DB.prepare("INSERT INTO password_attempts (event_id, ip, attempted_at) VALUES (?, ?, ?)").bind(eventId, ip, Date.now()).run();
+export async function releasePasswordAttempt(env: Env, id: number): Promise<void> {
+  await env.DB.prepare("DELETE FROM password_attempts WHERE rowid = ?").bind(id).run();
 }
