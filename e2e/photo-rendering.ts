@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "./test";
 import { joinAs } from "./join";
-import { createEvent, expectAllAdded, type Shot } from "./photo-journey";
+import { closeHomeScreenOffer, createEvent, expectAllAdded, type Shot } from "./photo-journey";
 import { expectRightColours, FORMATS, lookAt, photoFile, type Region } from "./photo-formats";
 import { type TestServer } from "./worker";
 
@@ -147,6 +147,7 @@ async function expectViewerPaints(page: Page, ratios: number[]): Promise<void> {
 async function addEveryPhoto(page: Page, server: TestServer): Promise<{ path: string; ratios: number[] }> {
   const { photos, ratios } = await everyPhoto(page);
   const path = createEvent(server);
+  await closeHomeScreenOffer(page);
   await page.goto(path);
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles(photos);
