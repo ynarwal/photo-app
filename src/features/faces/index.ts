@@ -1,7 +1,7 @@
 import type { Feature } from "../../core/feature";
 import { routes } from "./routes";
 import { guestFaces, guestFacesStatement } from "./queries";
-import { FACES_CSS, FACES_TAB_CSS, FacesRow, FacesSection, FacesSheet, FacesTab, ForgetFaces, OptinSwitch } from "./views";
+import { FACES_CSS, FACES_TAB_CSS, FacesAfterName, FacesRow, FacesSection, FacesSheet, FacesTab, ForgetFaces, OptinSwitch } from "./views";
 
 export const faces: Feature = {
   name: "faces",
@@ -21,8 +21,8 @@ export const faces: Feature = {
         if (!enabled) return forget;
         const optin = { settingInYourName: OptinSwitch({ token: event.share_token, opted }) };
         // Like the opt-in switch, the tab waits until the guest has given their name.
-        const isShown = hasName && event.just_me !== 1;
-        if (!isShown) return { ...optin, ...forget };
+        if (event.just_me === 1) return { ...optin, ...forget };
+        if (!hasName) return { ...optin, section: [ForgetFaces({ eventId: event.id }), FacesAfterName({ token: event.share_token })] };
         return { ...optin, tabAfterMine: FacesTab(), section: FacesSection({ token: event.share_token, eventId: event.id, opted }) };
       },
     }),

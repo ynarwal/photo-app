@@ -94,6 +94,32 @@ function thumbsChecked(context: BrowserContext): string[] {
   return asked;
 }
 
+test("a new guest gets the tab as soon as they give their name, without a reload, and it finds their photos", async ({ page, context }) => {
+  const event = makeEvent("At once", true);
+  await page.goto(event.path);
+  await expect(page.locator("#found-tab")).toHaveCount(0);
+  await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
+  await joinAs(page, "Dee");
+  const [, mine] = await addPhotos(page, 2);
+  await standInFaceWorker(context, [mine!]);
+
+  const tab = page.getByRole("button", { name: "Photos I’m in" });
+  await expect(tab).toBeVisible();
+  await expect(page.locator('#tabs .tab[data-album="mine"] + #found-tab')).toHaveCount(1);
+  await tab.click();
+  const sheet = page.locator("#selfie-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await page.waitForFunction(() => !history.state?.sheet);
+
+  await page.locator("#found-begin").click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2");
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", mine!);
+  await expect(page.locator("body")).toHaveAttribute("data-same-page", "");
+});
+
 test("closing the page partway loses nothing: found photos show straight away, only unchecked photos are checked, and turning it off leaves nothing on the phone", async ({ page, context }) => {
   const event = makeEvent("Resume", true);
   await page.goto(event.path);

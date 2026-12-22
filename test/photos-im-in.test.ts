@@ -174,6 +174,36 @@ describe("the Photos I'm in tab on the event page", () => {
     expect(html).not.toContain('id="selfie-sheet"');
   });
 
+  it("comes to an open page once the guest gives their name", async () => {
+    const token = "b".repeat(32);
+    const id = await makeEvent(token, true);
+    const visit = (path: string, cookie: string) => exports.default.fetch(`${ORIGIN}/e/${token}${path}`, { headers: { cookie } });
+    const newGuest = `guest_id_${token}=${GID}`;
+    const html = await (await visit("", newGuest)).text();
+    expect(html).toMatch(new RegExp(`<script type="module" id="found-later" data-token="${token}" src="/assets/found-after-name\\.[0-9a-f]+\\.js"></script>`));
+    expect(html).toMatch(FORGET);
+    expect((await visit("/faces", newGuest)).status).toBe(403);
+
+    const parts = await visit("/faces", `guest_name=Bob; ${newGuest}`);
+    expect(parts.status).toBe(200);
+    const named = await page(token);
+    const tab = await parts.text();
+    expect(tab).toContain('id="found-tab"');
+    expect(tab).toContain(`data-event="${id}" data-opted="false"`);
+    expect(tab).toContain('id="selfie-sheet"');
+    expect(tab.match(/<script[^>]*src="[^"]+"/g)).toEqual([named.match(/<script[^>]*src="\/assets\/photos-im-in\.[^"]+"/)?.[0]]);
+    expect(named).not.toContain("found-later");
+  });
+
+  it("never comes to a page whose host turned it off, or a Just me event", async () => {
+    for (const [token, faces, justMe] of [["c".repeat(32), false, false], ["d".repeat(32), true, true]] as const) {
+      await makeEvent(token, faces, justMe);
+      const cookie = `guest_id_${token}=${GID}`;
+      expect(await (await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie } })).text()).not.toContain("found-later");
+      expect((await exports.default.fetch(`${ORIGIN}/e/${token}/faces`, { headers: { cookie: `guest_name=Bob; ${cookie}` } })).status).toBe(404);
+    }
+  });
+
   it("is left out on a Just me event, where guests see only their own photos", async () => {
     const token = "3".repeat(32);
     await makeEvent(token, true, true);
