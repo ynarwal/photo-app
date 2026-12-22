@@ -14,7 +14,9 @@ import { setUpAlbumPick } from "./dom/viewer-album-pick";
 import { setUpMore } from "./dom/viewer-more";
 import { setUpBar } from "./dom/viewer-bar";
 import { setUpComments } from "./dom/viewer-comments";
+import { showPlaceholder } from "./dom/placeholder";
 import { setUpSideSlides } from "./dom/side-slides";
+import { setUpStrip } from "./dom/strip";
 import { setUpReactions } from "./dom/viewer-reactions";
 import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
@@ -43,7 +45,6 @@ declare global {
 
 type Sibling = "previousElementSibling" | "nextElementSibling";
 
-const SETTLE_MS = 120;
 const CLOSE_DRAG_DISTANCE = 120;
 const CLOSE_DRAG_START = 10;
 const MIN_FADE = 0.2;
@@ -91,11 +92,13 @@ function neighbour(figure: HTMLElement, key: Sibling): HTMLElement | null {
 const { fetchImage, showSlide, isSharp } = setUpSideSlides(displayUrl);
 const idOf = (button: HTMLElement | null) => button?.dataset.id ?? null;
 
-function startFetches(fetches: PhotoFetch[]) {
+function startFetches(fetches: PhotoFetch[], sides: { prev: HTMLElement | null; next: HTMLElement | null }) {
   for (const fetch of fetches) {
     if (fetch.slot === "centre") swapFullWhenDecoded(fetch, DISPLAY_RETRIES);
-    else if (fetch.slot === "prev" || fetch.slot === "next") showSlide(fetch.slot, fetch);
-    else preloads.warmed = fetchImage(fetch);
+    else if (fetch.slot === "prev" || fetch.slot === "next") {
+      const button = sides[fetch.slot];
+      showSlide(fetch.slot, button && { fetch, button });
+    } else preloads.warmed = fetchImage(fetch);
   }
 }
 
@@ -151,16 +154,7 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   const id = button.dataset.id!;
   const thumb = find(button, "img", HTMLImageElement);
   resetZoom();
-  const placeholder = byId("placeholder", HTMLImageElement);
-  placeholder.src = thumb.src;
-  const width = Number(button.dataset.w);
-  const height = Number(button.dataset.h);
-  const isSized = width > 0 && height > 0;
-  placeholder.classList.toggle("sized", isSized);
-  if (isSized) {
-    placeholder.style.setProperty("--ar", `${width} / ${height}`);
-    placeholder.style.setProperty("--ar-num", String(width / height));
-  }
+  showPlaceholder(byId("placeholder", HTMLImageElement), button);
   const isSharpAlready = isSharp(id);
   // Sync only here, so the strip never jumps back to the centre before its new photo is painted.
   full.decoding = isSharpAlready ? "sync" : "async";
@@ -186,12 +180,13 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   const beyondAfter = after && neighbour(figureOf(after), "nextElementSibling");
   if (!before) showSlide("prev", null);
   if (!after) showSlide("next", null);
-  startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }));
+  startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }), { prev: before, next: after });
   if (!beyondAfter && host.unloaded() > 0) {
     host.loadMore().then(() => {
       if (current !== button) return;
-      const more = idOf(neighbour(figure, "nextElementSibling"));
-      showSlide("next", more ? slideFetch("next", more) : null);
+      const more = neighbour(figure, "nextElementSibling");
+      const id = idOf(more);
+      showSlide("next", more && id ? { fetch: slideFetch("next", id), button: more } : null);
     });
   }
   if (viewer.open) centerStage();
@@ -468,24 +463,7 @@ function stepTo(delta: -1 | 1) {
   revealBar();
 }
 
-let scrollTimer: ReturnType<typeof setTimeout> | undefined;
-function settleStrip() {
-  const width = stage.clientWidth;
-  if (!width) return;
-  const offset = slidePrev.hidden ? 0 : width;
-  const moved = Math.round((stage.scrollLeft - offset) / width);
-  if (moved === 0) return;
-  stepTo(moved < 0 ? -1 : 1);
-}
-
-stage.addEventListener("scroll", () => {
-  clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(settleStrip, SETTLE_MS);
-});
-stage.addEventListener("scrollend", () => {
-  clearTimeout(scrollTimer);
-  settleStrip();
-});
+setUpStrip({ stage, hasPrevious: () => !slidePrev.hidden, step: stepTo });
 
 const { zoomNow, isPinching, resetZoom, loadFullSize } = setUpZoom({
   stage,
