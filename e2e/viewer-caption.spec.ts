@@ -84,10 +84,11 @@ test("on a phone the host's buttons stay in one row", async ({ browser }) => {
   expect(new Set(tops.map(Math.round)).size).toBe(1);
 });
 
-test("on a computer the host's eight buttons all stay in the bar, with no More", async ({ browser }) => {
+test("on a computer the host's buttons all stay in the bar, with no More", async ({ browser }) => {
   const page = await openPhoto(browser, "caption-computer");
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const id of ["comments-btn", "like-full", "star-full", "use-as-cover", "add-to-album", "delete", "copy-link", "download"]) {
+  await expect(page.locator("#comments-panel")).toBeVisible();
+  for (const id of ["like-full", "star-full", "use-as-cover", "add-to-album", "delete", "copy-link", "download"]) {
     await expect(page.locator(`#${id}`), id).toBeVisible();
   }
   await expect(page.locator("#more-btn")).toBeHidden();
