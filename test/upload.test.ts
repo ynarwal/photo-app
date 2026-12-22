@@ -89,6 +89,24 @@ describe("photo upload", () => {
     expect(new Uint8Array(await fallback.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
   });
 
+  it("sends each copy as what it is: the smaller ones as JPEG, and the original standing in for one as itself", async () => {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const eventId = await addEvent(token);
+    const body = new FormData();
+    body.append("original", new File([new Uint8Array([1, 2, 3])], "a.png", { type: "image/png" }));
+    body.append("thumb", jpeg(5));
+    body.append("display", jpeg(6));
+    const { id } = (await (await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } })).json()) as { id: string };
+    const typeOf = async (kind: string) => {
+      const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos/${id}/${kind}`);
+      await res.arrayBuffer();
+      return res.headers.get("content-type");
+    };
+    expect([await typeOf("thumb"), await typeOf("display"), await typeOf("original")]).toEqual(["image/jpeg", "image/jpeg", "image/png"]);
+    await env.PHOTOS.delete(`events/${eventId}/${id}/display`);
+    expect(await typeOf("display")).toBe("image/png");
+  });
+
   it("rejects a screen-sized copy that is not a JPEG", async () => {
     const token = "8".repeat(32);
     await addEvent(token);
@@ -140,5 +158,29 @@ describe("photo upload", () => {
     await addEvent("2".repeat(32));
     const page = await exports.default.fetch(`${ORIGIN}/e/${"2".repeat(32)}`, { headers: { cookie: "guest_name=Zoe" } });
     expect(await page.text()).toContain('accept="image/*" multiple');
+  });
+});
+
+describe("the smaller copies sent with a photo", () => {
+  const TOO_BIG_THUMB = 2 * 1024 * 1024 + 1;
+  const TOO_BIG_DISPLAY = 5 * 1024 * 1024 + 1;
+
+  it.each([
+    ["an empty thumbnail", 0, 5, "Thumbnail is too large."],
+    ["a thumbnail over 2 MB", TOO_BIG_THUMB, 5, "Thumbnail is too large."],
+    ["an empty screen-sized copy", 5, 0, "Screen-sized copy is too large."],
+    ["a screen-sized copy over 5 MB", 5, TOO_BIG_DISPLAY, "Screen-sized copy is too large."],
+  ])("refuses %s and keeps nothing", async (_, thumbBytes, displayBytes, message) => {
+    const token = crypto.randomUUID().replaceAll("-", "");
+    const eventId = await addEvent(token);
+    const body = new FormData();
+    body.append("original", jpeg());
+    body.append("thumb", jpeg(thumbBytes));
+    body.append("display", jpeg(displayBytes));
+    const res = await exports.default.fetch(`${ORIGIN}/e/${token}/photos`, { method: "POST", body, headers: { cookie: "guest_name=Zoe" } });
+    expect(res.status).toBe(413);
+    expect(await res.text()).toBe(message);
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE event_id = ?").bind(eventId).first("n")).toBe(0);
+    expect((await env.PHOTOS.list({ prefix: `events/${eventId}/` })).objects).toEqual([]);
   });
 });

@@ -66,9 +66,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
-- `src/features/auth/views.tsx`: the sign-in page, its message pages and the page that copies the emailed code.
-- `src/features/auth/client/copy-code.ts`: shows and copies the sign-in code in the link the email's copy icon opens.
-- `src/features/auth/client/_code-in-link.ts`: reads the 6-digit code from that link's fragment.
+- `src/features/auth/views.tsx`: the sign-in page and its message pages.
 - `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its strip on the guest event page.
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
 - `src/features/challenges/queries.ts`: the challenge prompts in D1, the host's list of them for the host event page's batch, and the guest's progress through them for the event page's batch.
@@ -101,11 +99,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos, and the marble statue in the landing page's demo of the AI photo check.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
-- `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
+- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
 - `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
 - `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: the selfie sheet, adding a second selfie, the check on the phone and the photos it finds, downloading them, picking up where it stopped, and turning it off.
+- `src/features/faces/client/found-after-name.ts`: brings the "Photos I'm in" tab onto the open page once a new guest gives their name.
 - `src/features/faces/client/face-worker.ts`: a worker that loads the face models, reads a selfie and scores photos against the closest of the guest's selfies.
 - `src/features/faces/client/_face-files.ts`: where the face models and their runtime are served from.
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.
@@ -195,10 +194,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/gift-page.tsx`: the `/gift` page with its form and thank-you state, and the host home's line for each unused gift.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
+- `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the upgrade sheet.
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan and the plan line on the host event page.
 - `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
-- `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, and the event packs page with its refund button.
+- `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, the card that leads it while the event is full of photos, and the event packs page with its refund button.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
@@ -323,6 +323,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/dom/grid-view.ts`: fetching another view of the grid, and the filter sheet's choices that match it.
 - `src/features/event-page/client/dom/reveal-fill.ts`: fills the guest grid when the reveal happens while the page is open.
 - `src/features/event-page/client/dom/scroll-restore.ts`: brings a guest back to where they were in the grid.
+- `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
+- `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
 - `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
@@ -340,10 +342,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-book/views.tsx`: the album page's markup.
 - `src/features/photo-book/styles.ts`: the album page's styles.
 - `src/features/photo-files/index.ts`: the photo files feature: uploads, photo files and the zip downloads, and `viewablePhoto` for the photo actions.
-- `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), with the files other features add.
+- `src/features/photo-files/routes.ts`: the photo file routes: serving thumbnails, display copies and originals to people allowed to see them, and the zip downloads (all, a selection, or the photos someone is in), the short-lived zip links for an iPhone's Home Screen app, with the files other features add.
 - `src/features/photo-files/upload.ts`: receiving an uploaded photo, recording it however its files reached R2, and recognising a file already uploaded.
 - `src/features/photo-files/direct-upload.ts`: photos the browser sends straight to R2: handing out the links, and recording the photo once its files are there.
 - `src/features/photo-files/presign.ts`: the `FEATURE_FLAG_PRESIGNED_URLS` flag and the signed five-minute links to read or write one file in R2.
+- `src/features/photo-files/zip-link.ts`: what a saved zip link holds: whose view of the event it is, and which photos.
+- `src/features/photo-files/zip-links/queries.ts`: saves and finds zip links.
 - `src/features/photo-files/queries.ts`: the photo rows and files in D1 and R2 that uploads, photo files and the zips read and write.
 - `src/features/photo-map/flag.ts`: whether the `FEATURE_FLAG_PHOTO_LOCATION` flag is on.
 - `src/features/photo-map/index.ts`: the photo map feature: whether an event saves where photos were taken, its row and sheet on the host event page, and the notice on the guest event page. There is no map yet.

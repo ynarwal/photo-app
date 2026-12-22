@@ -94,6 +94,32 @@ function thumbsChecked(context: BrowserContext): string[] {
   return asked;
 }
 
+test("a new guest gets the tab as soon as they give their name, without a reload, and it finds their photos", async ({ page, context }) => {
+  const event = makeEvent("At once", true);
+  await page.goto(event.path);
+  await expect(page.locator("#found-tab")).toHaveCount(0);
+  await page.evaluate(() => document.body.setAttribute("data-same-page", ""));
+  await joinAs(page, "Dee");
+  const [, mine] = await addPhotos(page, 2);
+  await standInFaceWorker(context, [mine!]);
+
+  const tab = page.getByRole("button", { name: "Photos I’m in" });
+  await expect(tab).toBeVisible();
+  await expect(page.locator('#tabs .tab[data-album="mine"] + #found-tab')).toHaveCount(1);
+  await tab.click();
+  const sheet = page.locator("#selfie-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await page.waitForFunction(() => !history.state?.sheet);
+
+  await page.locator("#found-begin").click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2");
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", mine!);
+  await expect(page.locator("body")).toHaveAttribute("data-same-page", "");
+});
+
 test("closing the page partway loses nothing: found photos show straight away, only unchecked photos are checked, and turning it off leaves nothing on the phone", async ({ page, context }) => {
   const event = makeEvent("Resume", true);
   await page.goto(event.path);
@@ -219,6 +245,20 @@ test("the host sees the Photos I'm in tab on their event page too", async ({ pag
   await page.goto(event.path);
   await page.getByRole("button", { name: "Photos I’m in" }).click();
   await expect(page.locator("#selfie-sheet").getByText(SHEET_WORDS)).toBeVisible();
+});
+
+test("the selfie sheet's close button closes it, and the tab can open it again", async ({ page }) => {
+  const event = makeEvent("Close button", true);
+  await page.goto(event.path);
+  await joinAs(page, "Ada");
+  await page.reload();
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  const sheet = page.locator("#selfie-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await page.locator("#found").getByRole("button", { name: "Take a selfie" }).click();
+  await expect(sheet).toBeVisible();
 });
 
 test("the sheet comes first, no model loads before the selfie, and a selfie with no face is turned down without leaving the phone", async ({ page, context }) => {
@@ -376,4 +416,29 @@ test("a check that finds nothing says so, and the Your name switch turns it off 
   await optinSaved(page, () => optinSwitch.uncheck());
   expect(optins(event.id)).toBe(0);
   await expect(page.locator("#found-results")).toBeHidden();
+});
+
+test("photos that didn't load are never called a non-match, and the next tap checks them", async ({ page, context }) => {
+  const event = makeEvent("Signal", true);
+  await page.goto(event.path);
+  await joinAs(page, "Ivy");
+  const [p2, p1] = await addPhotos(page, 2);
+  await standInFaceWorker(context, [p2!]);
+  let isOffline = true;
+  await context.route(/\/photos\/[0-9a-f-]+\/thumb$/, async (route) => {
+    const isLost = isOffline && route.request().resourceType() === "fetch" && route.request().url().includes(p2!);
+    await (isLost ? route.abort() : route.fallback());
+  });
+  await page.reload();
+
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await takeSelfie(page, PNG);
+  await expect(page.locator("#found-progress")).toHaveText("Couldn’t check 1 photo. Check your signal, then tap Photos I’m in to try again.");
+  await expect(page.getByText("None of the photos look like you.")).toBeHidden();
+  await expect.poll(async () => (await keptOnPhone(page, event.id))?.checked).toEqual([p1]);
+
+  isOffline = false;
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  await expect(page.locator("#found-progress")).toHaveText("Checked 2 of 2");
+  await expect(page.locator("#found-grid button.open")).toHaveAttribute("data-id", p2!);
 });

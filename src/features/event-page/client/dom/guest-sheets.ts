@@ -23,7 +23,8 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     });
   }
 
-  for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
+  function setUpSheet(sheet: HTMLDialogElement): void {
+    for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => sheet.close());
     let startY: number | null = null;
     if (!sheet.querySelector(".sheet-header")) {
       const x = document.createElement("button");
@@ -105,7 +106,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
     sheet.addEventListener("touchcancel", () => endDrag(lastTouchY, true));
     sheet.addEventListener("keydown", (e) => {
       if (e.key !== "Tab") return;
-      const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("input, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
+      const stops = [...sheet.querySelectorAll<HTMLElement & { disabled?: boolean }>("a[href], input, select, textarea, button")].filter((el) => !el.disabled && !el.closest("[hidden]") && el.offsetParent !== null);
       const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
       if (document.activeElement !== edge) return;
       e.preventDefault();
@@ -129,6 +130,10 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       });
     });
   }
+  for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
+  document.addEventListener("sheet-added", (e) => {
+    if (e.target instanceof HTMLDialogElement) setUpSheet(e.target);
+  });
   window.addEventListener("popstate", () => {
     const wasOwnStepBack = isLeavingSheetEntry;
     isLeavingSheetEntry = false;

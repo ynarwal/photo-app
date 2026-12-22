@@ -103,6 +103,13 @@ export type GiftsRow = {
   emailed_at: number | null;
 };
 
+export type GuestLikesRow = {
+  photo_id: string;
+  guest_id: string;
+  guest_name: string;
+  created_at: number;
+};
+
 export type GuestOpensRow = {
   event_id: number;
   guest_id: string;
@@ -295,4 +302,14 @@ export type SitesRow = {
 export type UploadFailuresRow = {
   event_id: number;
   created_at: number;
+};
+
+export type ZipLinksRow = {
+  token: string;
+  event_id: number;
+  guest_id: string | null;
+  sees_everyone: number;
+  is_host: number;
+  photo_ids: string | null;
+  expires_at: number;
 };

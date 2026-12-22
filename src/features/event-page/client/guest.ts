@@ -29,6 +29,7 @@ import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { linkedPhotoId } from "./_photo-link";
 import { renderDayHeadings } from "./dom/day-headings";
+import { openZipsOutsideApp } from "./dom/home-screen-zip";
 import { hideToast, showToast } from "../../../client/dom/toast";
 import { readStored, writeStored } from "./_stored";
 
@@ -88,6 +89,7 @@ if (downloadSheet) {
 }
 
 setUpCoverView();
+openZipsOutsideApp(TOKEN);
 
 const welcomeCard = document.getElementById("welcome");
 if (welcomeCard) {
@@ -767,6 +769,7 @@ nameForm.addEventListener("submit", (e) => {
   const next = afterName;
   afterName = null;
   next?.();
+  document.dispatchEvent(new Event("guest-named"));
 });
 
 const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });

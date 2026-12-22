@@ -26,6 +26,10 @@ test("the host of a free event sees the Upgrade button and every paid tier", asy
   await expect(sheet).toBeVisible();
   const tiers = sheet.locator("button.tier");
   await expect(tiers).toHaveText([/Up to 25 guests\s*\$2\.49/, /Up to 50 guests\s*\$7\.49/, /Up to 100 guests\s*\$17\.49/, /Up to 250 guests\s*\$44\.99/, /Up to 500 guests\s*\$69\.99/]);
+  await expect(tiers.locator(".photos")).toHaveText(["2,500 photos", "5,000 photos", "10,000 photos", "25,000 photos", "50,000 photos"]);
+  const [title, photos] = [await tiers.first().locator(".title").boundingBox(), await tiers.first().locator(".photos").boundingBox()];
+  expect(photos!.y).toBeGreaterThan(title!.y);
+  expect(photos!.x).toBe(title!.x);
   for (const tier of await tiers.all()) expect((await tier.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
@@ -81,5 +85,7 @@ test("the host of a 25-guest event sees only bigger tiers, priced at the differe
   const sheet = host.locator("#upgrade-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("button.tier")).toHaveText([/Up to 50 guests\s*\$5\.00/, /Up to 100 guests\s*\$15\.00/, /Up to 250 guests\s*\$42\.50/, /Up to 500 guests\s*\$67\.50/]);
+  await expect(sheet.locator("button.tier .photos")).toHaveText(["5,000 photos", "10,000 photos", "25,000 photos", "50,000 photos"]);
+  await expect(sheet.locator(".note")).toContainText("more guests and more photos");
   await context.close();
 });

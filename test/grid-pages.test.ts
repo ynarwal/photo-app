@@ -103,3 +103,15 @@ describe("grid pages", () => {
     expect(page.split('<use href="#icon-heart"').length - 1).toBeGreaterThanOrEqual(PAGE_SIZE);
   });
 });
+
+it("never sends more than 600 tiles at once, whether asked by size or by id", async () => {
+  const token = "8c".repeat(16);
+  const event = await env.DB.prepare("INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('h3@example.com', 'Huge', '2026-06-01', ?, ?) RETURNING id").bind(token, Date.now()).first<{ id: number }>();
+  const ids = Array.from({ length: 601 }, (_, i) => `h${i}`);
+  await env.DB.batch(ids.map((id, i) => env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Ann', 'image/jpeg', ?)").bind(id, event!.id, 1000 + i)));
+  const get = async (query: string) => (await exports.default.fetch(`${ORIGIN}/e/${token}?fragment=1&${query}`, { headers: { cookie: "guest_name=Zoe" } })).text();
+  const bySize = await get("limit=100000");
+  expect(tileCount(bySize)).toBe(600);
+  expect(cursorOf(bySize)).not.toBe("");
+  expect(tileCount(await get(`ids=${ids.join(",")}`))).toBe(600);
+});

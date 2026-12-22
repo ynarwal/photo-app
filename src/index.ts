@@ -25,7 +25,6 @@ import geistMonoFont from "../fonts/geist-mono-500.woff2";
 import alumniFont from "../fonts/alumni-sans-variable.woff2";
 import albertFont from "../fonts/albert-sans-variable.woff2";
 import jetbrainsMonoFont from "../fonts/jetbrains-mono-500.woff2";
-import copyIcon from "../images/copy.png";
 import icon180 from "../images/icon-180.png";
 import icon512 from "../images/icon-512.png";
 import previewImage from "../images/preview.png";
@@ -55,7 +54,8 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift"];
+const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
 const EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.eventPage ?? []);
@@ -69,7 +69,8 @@ export function servedStylesheet(): { url: string; css: string } {
   return { url: STYLESHEET_URL, css: STYLESHEET_CSS };
 }
 
-const ROBOTS_TXT = `User-agent: *\n${PUBLIC_PATHS.map((path) => `Allow: ${path}$\n`).join("")}Disallow: /\n`;
+const CRAWLABLE = [...PUBLIC_PATHS.map((path) => `${path}$`), ...CRAWLABLE_FILES];
+const ROBOTS_TXT = `User-agent: *\n${CRAWLABLE.map((path) => `Allow: ${path}\n`).join("")}Disallow: /\n`;
 
 const CLIENT_SCRIPT_ROUTE = "/assets/:file{[a-z-]+\\.[0-9a-f]+\\.js}";
 const STYLESHEET_ROUTE = "/assets/:file{styles\\.[0-9a-f]+\\.css}";
@@ -87,7 +88,6 @@ const INSTALL_FILES: Record<string, () => Response> = {
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
   "/icon-180.png": () => new Response(icon180, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/icon-512.png": () => new Response(icon512, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
-  "/copy.png": () => new Response(copyIcon, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/preview.png": () => new Response(previewImage, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
 };
 

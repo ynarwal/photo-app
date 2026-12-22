@@ -1,9 +1,9 @@
 import type { Feature } from "../../core/feature";
 import { emailHostAtLimits } from "./limits";
 import { routes } from "./routes";
-import { unusedCredits, unusedCreditsStatement } from "./queries";
-import { checkoutReturn, currencyFor, planComesFirst, planLine, upgradeOffers } from "./tiers";
-import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./views";
+import { planPageStatement, storedPhotos, unusedCredits } from "./host-page/queries";
+import { checkoutReturn, currencyFor, PHOTO_LIMITS, planComesFirst, planLine, upgradeOffers } from "./tiers";
+import { PhotosFullCard, UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./views";
 
 export { countGuest, findPackCredits, findUnusedGifts } from "./queries";
 export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
@@ -29,13 +29,19 @@ export const plans: Feature = {
     },
     // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
     sheet: (event, url, country, spots = []) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), top: spots.map((spot) => spot.topOfUpgradeSheet) }),
+    // Events made before pricing have no photo limit and nothing to upgrade to.
     load: (env, event) => {
-      if (!upgradeOffers(event.plan).length) return null;
+      const limit = PHOTO_LIMITS[event.plan];
+      if (limit === null) return null;
       return {
-        statement: unusedCreditsStatement(env, event.signed_in_email, event.plan),
+        statement: planPageStatement(env, event.id, event.signed_in_email, event.plan),
         render: (result) => {
           const credits = unusedCredits(result);
-          return credits.length ? { topOfUpgradeSheet: UsePrepaidEvents({ eventId: event.id, credits }) } : {};
+          const isFull = storedPhotos(result) >= limit;
+          return {
+            topOfUpgradeSheet: credits.length ? UsePrepaidEvents({ eventId: event.id, credits }) : undefined,
+            cardAfterHeader: isFull ? PhotosFullCard({ limit, canUpgrade: upgradeOffers(event.plan).length > 0 }) : undefined,
+          };
         },
       };
     },

@@ -38,19 +38,23 @@ export async function savePhotoAlbum(env: Env, eventId: number, photoId: string,
   await env.DB.prepare("UPDATE photos SET album_id = ? WHERE id = ? AND event_id = ?").bind(albumId, photoId, eventId).run();
 }
 
-export async function saveLike(env: Env, photo: ViewablePhoto, guestName: string, liked: boolean): Promise<number> {
+export async function saveLike(env: Env, photo: ViewablePhoto, guest: { id: string; name: string }, liked: boolean): Promise<number> {
   const change = liked
-    ? env.DB.prepare("INSERT OR IGNORE INTO likes (photo_id, guest_name, created_at) VALUES (?, ?, ?)").bind(photo.id, guestName, Date.now())
-    : env.DB.prepare("DELETE FROM likes WHERE photo_id = ? AND guest_name = ?").bind(photo.id, guestName);
+    ? env.DB.prepare("INSERT OR IGNORE INTO guest_likes (photo_id, guest_id, guest_name, created_at) VALUES (?, ?, ?, ?)").bind(photo.id, guest.id, guest.name, Date.now())
+    : env.DB.prepare("DELETE FROM guest_likes WHERE photo_id = ? AND guest_id = ?").bind(photo.id, guest.id);
   const [, count] = await env.DB.batch<{ n: number }>([
     change,
-    env.DB.prepare("SELECT COUNT(*) AS n FROM likes WHERE photo_id = ?").bind(photo.id),
+    env.DB.prepare("SELECT (SELECT COUNT(*) FROM guest_likes WHERE photo_id = ?1) + (SELECT COUNT(*) FROM likes WHERE photo_id = ?1) AS n").bind(photo.id),
   ]);
   return count!.results[0]!.n;
 }
 
 export async function loadLikers(env: Env, photo: ViewablePhoto): Promise<string[]> {
-  const rows = await env.DB.prepare("SELECT guest_name FROM likes WHERE photo_id = ? ORDER BY created_at DESC, rowid DESC")
+  const rows = await env.DB.prepare(
+    `SELECT guest_name, created_at, 1 AS is_new, rowid AS seq FROM guest_likes WHERE photo_id = ?1
+      UNION ALL SELECT guest_name, created_at, 0, rowid FROM likes WHERE photo_id = ?1
+      ORDER BY created_at DESC, is_new DESC, seq DESC`,
+  )
     .bind(photo.id)
     .all<Pick<LikesRow, "guest_name">>();
   return rows.results.map((row) => row.guest_name);

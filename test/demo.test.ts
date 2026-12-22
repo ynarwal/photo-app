@@ -152,3 +152,10 @@ describe("the landing page", () => {
     }
   });
 });
+
+it("refuses a comment on the sample that is too long or isn't one", async () => {
+  const comment = async (body: string) => (await get(`/e/demo/photos/${FIRST.id}/comments`, { method: "POST", body })).status;
+  expect(await comment(JSON.stringify({ body: "x".repeat(500) }))).toBe(200);
+  expect(await comment(JSON.stringify({ body: "x".repeat(501) }))).toBe(400);
+  for (const body of ["{not json", "null", JSON.stringify({ body: 5 })]) expect(await comment(body), body).toBe(400);
+});

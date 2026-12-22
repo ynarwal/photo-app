@@ -1,6 +1,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
+import { CHALLENGES_MAX } from "../src/features/challenges/views";
 import { askModel } from "../src/features/host-agent/model";
 import { CONVERSATION_MAX, MESSAGE_MAX, type AgentReply, type PlannedCall, type Step, type Turn } from "../src/features/host-agent/protocol";
 import { HOST_DAILY_CALLS, SITE_DAILY_CALLS, claimAgentCall } from "../src/features/host-agent/queries";
@@ -481,6 +482,13 @@ describe("a model that gets it wrong", () => {
     ["a guest with no email address", "invite_guest", { email: "raj" }, "email address"],
     ["someone to remove with no email address", "remove_guest", { email: "raj" }, "email address"],
     ["removing a guest when anyone with the link gets in", "remove_guest", { email: "sam@example.com" }, "isn't invite-only"],
+    ["a date that doesn't exist", "set_details", { date: "2027-02-30" }, "YYYY-MM-DD"],
+    ["challenges with no words in them", "add_challenges", { challenges: [" ", 3] }, "at least one challenge"],
+    ["more challenges than an event can have", "add_challenges", { challenges: Array.from({ length: CHALLENGES_MAX + 1 }, (_, i) => `Prompt ${i}`) }, `up to ${CHALLENGES_MAX} challenges`],
+    ["a reveal that isn't one of the choices", "set_reveal", { mode: "later" }, "now, at or never"],
+    ["a print kit line that is missing", "set_print_kit_line", {}, "Give the line"],
+    ["a checklist item that doesn't exist", "tick_checklist", { item: "cake", done: true }, "must be one of"],
+    ["a checklist item with no answer", "tick_checklist", { item: "kit" }, "true or false"],
     ["a colour that doesn't exist", "set_colour", { colour: "gold" }, "cobalt"],
   ])("is told about %s", async (_, name, args, expected) => {
     const { agent } = await makeEvent();

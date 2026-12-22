@@ -59,3 +59,13 @@ it("the daily job prunes attempts older than an hour", async () => {
   const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM login_attempts WHERE ip = '10.0.3.1'").first<{ n: number }>();
   expect(row!.n).toBe(0);
 });
+
+it("tells the sign-in sheet on a page to wait too, as JSON it can show", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 200 }));
+  const fromSheet = (n: number) =>
+    exports.default.fetch(`${ORIGIN}/login`, { method: "POST", headers: { accept: "application/json", "cf-connecting-ip": `10.0.5.${n}` }, body: new URLSearchParams({ email: "limit-sheet@example.com" }) });
+  for (let i = 0; i < 5; i++) expect((await fromSheet(i)).status).toBe(200);
+  const refused = await fromSheet(99);
+  expect(refused.status).toBe(429);
+  expect(await refused.json()).toEqual({ ok: false, message: "Too many sign-in emails requested. Please wait an hour and try again." });
+});

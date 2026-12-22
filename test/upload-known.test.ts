@@ -74,3 +74,30 @@ describe("claiming a photo the event already has", () => {
     expect((await claim(token, "nope")).status).toBe(400);
   });
 });
+
+it("turns away a guest with no name, and every guest when only the host adds photos", async () => {
+  const token = "7e".repeat(16);
+  const eventId = await addEvent(token);
+  await upload(token, [2, 7, 1]);
+  const hash = await sha([2, 7, 1]);
+  const uploaders = () => env.DB.prepare("SELECT COUNT(*) AS n FROM photo_uploaders JOIN photos ON photos.id = photo_id WHERE event_id = ?").bind(eventId).first("n");
+  const before = await uploaders();
+  expect((await claim(token, hash, "")).status).toBe(403);
+  await env.DB.prepare("UPDATE events SET just_me = 1 WHERE id = ?").bind(eventId).run();
+  expect((await claim(token, hash)).status).toBe(403);
+  expect(await uploaders()).toBe(before);
+});
+
+it("gives a first-time guest an id to keep, and says when the photo is still waiting for the host", async () => {
+  const token = "8e".repeat(16);
+  const eventId = await addEvent(token);
+  await upload(token, [1, 6, 1]);
+  await env.DB.prepare("UPDATE photos SET approved = 0 WHERE event_id = ?").bind(eventId).run();
+  const res = await claim(token, await sha([1, 6, 1]));
+  expect(await res.json()).toMatchObject({ known: true, pending: true });
+  const guestId = new RegExp(`guest_id_${token}=([0-9a-f-]{36})`).exec(res.headers.get("set-cookie") ?? "")?.[1];
+  expect(guestId).toBeDefined();
+  expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM event_guests WHERE event_id = ? AND guest_id = ?").bind(eventId, guestId!).first("n")).toBe(1);
+  const again = await claim(token, await sha([1, 6, 1]), `guest_name=Max; guest_id_${token}=${guestId}`);
+  expect(again.headers.get("set-cookie")).toBeNull();
+});
