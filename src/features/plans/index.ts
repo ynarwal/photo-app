@@ -8,8 +8,8 @@ import { UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./view
 export { countGuest, findPackCredits, findUnusedGifts } from "./queries";
 export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
 export type { UnusedGift } from "./tiers";
-export { countUploader, emailHostAtLimits } from "./limits";
-export { currencyFor, FREE_LIMIT, GUEST_LIMITS, PACK, packOffer, priceList, upgradeOffers, type Currency } from "./tiers";
+export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit } from "./limits";
+export { currencyFor, FREE_LIMIT, GUEST_LIMITS, PACK, packOffer, paidPhotoLimits, PHOTO_LIMITS, priceList, upgradeOffers, type Currency } from "./tiers";
 export { UPGRADE_CSS } from "./views";
 
 export const plans: Feature = {

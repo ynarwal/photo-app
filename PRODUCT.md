@@ -31,6 +31,8 @@ A free event has the core: uploads, the grid, likes and comments, albums, full-s
 
 When a free event goes past 10 guests, nobody is stopped. New guests still join and upload, and see their own photos. Their photos are held for the host, who is emailed and can upgrade from their phone in under a minute. Once paid, everyone sees everything. The same applies when a paid event outgrows its tier: the host pays the difference.
 
+An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000, 10,000, 25,000 and 50,000 for the paid tiers. The host is emailed at 80%. When it is full, new photos are turned away until the host upgrades or deletes some. Events made before pricing have no limit.
+
 Events made before pricing launched keep every feature they had, free, until they expire.
 
 Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, £139, €155 or A$275, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. The host's logo and colour can be saved once and are put on each pack event. A pack with no credits used is refunded in full within 14 days.
