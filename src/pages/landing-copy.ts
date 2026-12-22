@@ -184,6 +184,7 @@ export const PRICING_COMPARISON: { feature: string; free: string; paid: string }
   { feature: "Photos kept", free: "90 days", paid: "A year" },
   { feature: "Uploads, likes, comments, albums and photo challenges", free: "Yes", paid: "Yes" },
   { feature: "Full-size downloads", free: "Yes", paid: "Yes" },
+  { feature: "Short video clips, up to 30 seconds", free: "No", paid: "Yes" },
   { feature: "Slideshow for a big screen", free: "No", paid: "Yes" },
   { feature: "Guestbook with voice messages", free: "No", paid: "Yes" },
   { feature: "Your colour and logo", free: "No", paid: "Yes" },
