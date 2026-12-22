@@ -15,6 +15,7 @@ import {
   parseSender,
   pixelCount,
   recordPhoto,
+  refuseFullEvent,
   refuseOtherEventsAlbum,
   refuseOverLimit,
   sha256Hex,
@@ -57,7 +58,7 @@ export async function startDirectUpload(request: Request, env: Env, event: OpenE
 
   const limitGuestId = sender.isHost ? null : sender.existingGuestId;
   const checks = await uploadChecks(env, event.id, limitGuestId, Date.now() - UPLOAD_LIMIT_WINDOW_MS, details.albumId, null);
-  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event);
+  const refusal = refuseOverLimit(checks) ?? refuseOtherEventsAlbum(checks, event) ?? refuseFullEvent(checks, event);
   if (refusal) return refusal;
 
   const id = crypto.randomUUID();
