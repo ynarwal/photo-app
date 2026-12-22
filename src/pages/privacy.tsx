@@ -78,6 +78,12 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
         <h2>Email</h2>
         <p>We send sign-in links and event emails through Resend. Resend sees the address it is sending to and the message.</p>
 
+        <h2>Passkeys</h2>
+        <p>
+          A host can add a passkey to sign in with their face, fingerprint or screen lock. The check happens on their own device, so we never receive a face or fingerprint. We keep the passkey’s public
+          key, their email address, the kind of device and the date, until they remove the passkey. When someone asks to use a passkey, we also keep their IP address for up to a day to limit repeated tries.
+        </p>
+
         <h2>Notifications</h2>
         <p>
           A host can turn on notifications about new photos for each phone or computer they use. We then keep the address their browser gives us for that device until they turn it off or the event is

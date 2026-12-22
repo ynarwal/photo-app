@@ -4,6 +4,7 @@ import { emailBody, EMAIL_PATTERN, sendEmail } from "../../core/email";
 import { getCookie, randomToken } from "../../core/event";
 import { SESSION_COOKIE, SESSION_TTL_S, sessionCookie } from "../../core/host-session";
 import { createSession, deleteSession, isOverSignInLimit, recordSignInAttempt, saveLoginToken, useLoginCode, useLoginToken } from "./queries";
+import { addOptions, addPasskey, removeHostPasskey, signInOptions, signInWithPasskey } from "./passkey-routes";
 import { AFTER_SIGN_IN, checkEmailPage, signInMessage, signInPage } from "./views";
 
 const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
@@ -14,6 +15,11 @@ routes.get("/login", (c) => signInPage(returnPath(new URL(c.req.url).searchParam
 routes.post("/login", (c) => sendLoginEmail(c.req.raw, c.env));
 routes.get("/login/verify", (c) => verifyLogin(c.req.raw, c.env));
 routes.post("/login/code", (c) => verifyCode(c.req.raw, c.env));
+routes.post("/login/passkey/options", signInOptions);
+routes.post("/login/passkey", (c) => signInWithPasskey(c, returnPath));
+routes.post("/host/passkeys/options", addOptions);
+routes.post("/host/passkeys", addPasskey);
+routes.post("/host/passkeys/remove", removeHostPasskey);
 routes.post("/logout", (c) => logout(c.req.raw, c.env));
 
 // Only a host page path is allowed back, so the sign-in link can't send anyone to another site.

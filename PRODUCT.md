@@ -41,7 +41,7 @@ Payments go through Stripe's hosted Checkout page, so the app never sees a card 
 
 ## Version 1
 
-Hosts sign in with an email magic link, create an event (name and date), and get a link and a printable QR code. They can delete any photo, and revoke the link to issue a new one.
+Hosts sign in with an email magic link, or with a passkey once they have added one, create an event (name and date), and get a link and a printable QR code. They can delete any photo, and revoke the link to issue a new one.
 
 Guests open the link, type their name once, upload several photos at once from their camera roll, and browse everyone's photos in a grid, newest first. Anyone in the event can open a photo full size and download it.
 

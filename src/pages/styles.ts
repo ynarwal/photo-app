@@ -239,6 +239,7 @@ body.host.auth > main > :is(p, form) + p { margin-top: var(--space-lg); font: 40
 body.host.auth > main > form { margin: var(--space-xl) 0 0; }
 body.host.auth > main > form label { margin: 0; }
 body.host.auth > main > form button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }
+body.host.auth > main > form.passkey-sign-in { margin: 0; }
 body.host.auth > main a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 @media (hover: hover) { body.host.auth > main a:hover { text-decoration-color: currentColor; } }
 dialog.sheet button.danger { background: color-mix(in srgb, var(--danger-text) 12%, transparent); color: var(--danger-text); border-color: transparent; }

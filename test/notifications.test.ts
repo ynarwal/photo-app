@@ -3,7 +3,8 @@ import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index";
 import { notifyHosts, photosMessage } from "../src/features/notifications/notify";
-import { fromBase64Url, readPushKey, toBase64Url } from "../src/features/notifications/keys";
+import { fromBase64Url, toBase64Url } from "../src/core/bytes";
+import { readPushKey } from "../src/features/notifications/keys";
 import { encrypt } from "../src/features/notifications/push";
 import { parseEndpoint, parseSubscription } from "../src/features/notifications/subscription";
 

@@ -1,4 +1,5 @@
-import { fromBase64Url, importBrowserKey } from "./keys";
+import { fromBase64Url } from "../../core/bytes";
+import { importBrowserKey } from "./keys";
 
 // The browser names the address we send to, so only the browser makers' own push services are accepted.
 const PUSH_ORIGINS = ["https://fcm.googleapis.com", "https://updates.push.services.mozilla.com", "https://web.push.apple.com"];

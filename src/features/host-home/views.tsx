@@ -4,6 +4,7 @@ import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
 import { Layout, WRAPPERS, parseWrapper, renderPage } from "../../core/layout";
 import type { EventRow } from "../../core/event";
+import { PASSKEYS_CSS, PasskeysButton, PasskeysSheets, type HostPasskey } from "../auth";
 import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
 import { Toast } from "../../core/toast";
@@ -127,13 +128,13 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number; gifts: UnusedGift[]; sites: Company[] };
+type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number; gifts: UnusedGift[]; sites: Company[]; passkeys: HostPasskey[] };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
 }
 
-function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: HostHomeProps) {
+function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites, passkeys }: HostHomeProps) {
   const { upcoming, past } = groupEvents(events, new Date().toISOString().slice(0, 10));
   const account = (
     <form method="post" action="/logout" class="account">
@@ -143,12 +144,13 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: 
     </form>
   );
   return (
-    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS + GIFT_LINES_CSS} bodyClass="host">
+    <Layout title="Host" head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_HOME_CSS + GIFT_LINES_CSS + PASSKEYS_CSS} bodyClass="host">
       <AppBar title="Your events" right={account} />
       <HostMain>
         <p class="who" title={`Signed in as ${email}`}>
           {email}
         </p>
+        <PasskeysButton passkeys={passkeys} />
         {prepaidLeft > 0 ? (
           <a class="prepaid" href="/host/packs">
             {prepaidLeft} prepaid {prepaidLeft === 1 ? "event" : "events"} left
@@ -185,6 +187,7 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: 
         </svg>
       </a>
       <NewEventSheet sites={sites} />
+      <PasskeysSheets passkeys={passkeys} />
       <Toast />
       <script type="module" src={clientScriptUrl("host-home")} />
     </Layout>

@@ -1,5 +1,6 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { trusted } from "../core/html";
+import { PASSKEY_SIGN_IN } from "../core/passkey-sign-in";
 
 export const CREATE_SIGN_IN = "/login?next=/host/new";
 // A sign-in pop-up for pages with a link to /login. Without JavaScript the link still goes there.
@@ -13,6 +14,7 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 <p id="signin-error" class="error" role="alert" hidden></p>
 <button type="submit">Email me a sign-in link</button>
 </form>
+${PASSKEY_SIGN_IN}
 </div>
 <div id="signin-sent-view" hidden>
 <h2>Check your email</h2>

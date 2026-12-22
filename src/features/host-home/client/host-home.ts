@@ -17,6 +17,10 @@ for (const opener of document.querySelectorAll("a.fab, a.new-event")) {
   });
 }
 
+for (const button of document.querySelectorAll<HTMLElement>("[data-sheet]")) {
+  button.addEventListener("click", () => openSheet(byId(button.dataset.sheet ?? "", HTMLDialogElement)));
+}
+
 const newForm = newSheet.querySelector("form");
 if (newForm && fillEventName(newForm) === "new") openNewSheet();
 

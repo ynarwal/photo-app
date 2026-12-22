@@ -167,6 +167,26 @@ export type PackCreditsRow = {
   created_at: number;
 };
 
+export type PasskeyChallengesRow = {
+  challenge: string;
+  purpose: string;
+  email: string | null;
+  user_handle: string | null;
+  ip: string;
+  expires_at: number;
+};
+
+export type PasskeysRow = {
+  credential_id: string;
+  email: string;
+  rp_id: string;
+  user_handle: string;
+  public_key: string;
+  algorithm: string;
+  device: string;
+  created_at: number;
+};
+
 export type PasswordAttemptsRow = {
   event_id: number;
   ip: string;

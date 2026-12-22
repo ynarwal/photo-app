@@ -1,4 +1,5 @@
-import { P256, fromBase64Url, importBrowserKey, join, toBase64Url, type PushKey } from "./keys";
+import { fromBase64Url, join, toBase64Url } from "../../core/bytes";
+import { P256, importBrowserKey, type PushKey } from "./keys";
 import type { Subscription } from "./subscription";
 
 // Web Push with Web Crypto: RFC 8291 encrypts the message for one browser, and RFC 8292 signs the request as ours.

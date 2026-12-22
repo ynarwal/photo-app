@@ -32,6 +32,11 @@ const COVERED_ROUTES = [
   "POST /login",
   "GET /login/verify",
   "POST /login/code",
+  "POST /login/passkey/options",
+  "POST /login/passkey",
+  "POST /host/passkeys/options",
+  "POST /host/passkeys",
+  "POST /host/passkeys/remove",
   "GET /host",
   "GET /host/new",
   "POST /host",
@@ -810,6 +815,7 @@ describe("a visitor with no session", () => {
       ["GET", `/host/packs/logo/${PACK_LOGO}`],
       ["POST", "/host/packs/colour"],
       ["POST", "/host/packs/refund"],
+      ["POST", "/host/passkeys/remove"],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
       ["POST", `/host/events/${aId}/approval`],
@@ -851,6 +857,7 @@ describe("a visitor with no session", () => {
       expect(res.status, `${method} ${path}`).toBe(302);
       expect(res.location).toBe(`${ORIGIN}/login`);
     }
+    for (const path of ["/host/passkeys/options", "/host/passkeys"]) expect((await call("POST", path)).status, path).toBe(401);
     expect((await call("GET", `/host/events/${aId}`)).status).toBe(404);
     const packs = await call("GET", "/host/packs");
     expect(packs.status).toBe(302);

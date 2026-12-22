@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv, AssistantCards } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
+import { findPasskeys } from "../auth";
 import { findPackCredits, findUnusedGifts } from "../plans";
 import { findMemberSites, insertEvent, type MemberSite } from "./queries";
 import { EVENT_NAME_MAX, PERSONAL, newEventPage } from "./new-event";
@@ -28,8 +29,14 @@ function toLogin(request: Request): Response {
 async function hostHome(request: Request, env: Env, assistantCards: AssistantCards[]): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return toLogin(request);
-  const [events, credits, gifts, sites] = await Promise.all([findHostEvents(env, email), findPackCredits(env, email), findUnusedGifts(env, email), findMemberSites(env, email)]);
-  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: credits.left, gifts, sites });
+  const [events, credits, gifts, sites, passkeys] = await Promise.all([
+    findHostEvents(env, email),
+    findPackCredits(env, email),
+    findUnusedGifts(env, email),
+    findMemberSites(env, email),
+    findPasskeys(env, email),
+  ]);
+  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: credits.left, gifts, sites, passkeys });
 }
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {
