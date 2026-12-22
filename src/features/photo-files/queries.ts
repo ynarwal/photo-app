@@ -281,5 +281,5 @@ export async function addUploader(env: Env, photoId: string, eventId: number, gu
 
 // Shows everyone a photo that was held because the guest who added it first was past the plan's limit.
 export async function releaseHeld(env: Env, photoId: string, eventId: number): Promise<void> {
-  await env.DB.prepare("UPDATE photos SET held = 0 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
+  await env.DB.prepare("UPDATE photos SET held = 0, shared_at = unixepoch() * 1000 WHERE id = ? AND event_id = ? AND held = 1").bind(photoId, eventId).run();
 }

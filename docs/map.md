@@ -166,15 +166,15 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/invites/views.tsx`: the host's invite form and list with their styles, and the page that says the link was emailed.
 - `src/features/messages/index.ts`: the messages feature: its button, sheet and styles on the host event page. No routes of its own.
 - `src/features/messages/views.tsx`: ready-made messages the host can copy or share (invite, reminder, last call and thank-you), the button that opens them and their sheet.
-- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its five-minute job.
-- `src/features/notifications/routes.ts`: a host turning notifications on or off for one device, and whether they are on there.
+- `src/features/notifications/index.ts`: the photo notifications feature: its routes under `/host/events/:id` and the event link, its row and sheet on the host event page, its setting in the guest event page's "Your name" sheet, and its five-minute job.
+- `src/features/notifications/routes.ts`: a host or guest turning notifications on or off for one device, and whether they are on there.
 - `src/features/notifications/protocol.ts`: the type of the answer about one device, shared with the browser.
 - `src/features/notifications/subscription.ts`: reads a browser's push subscription, accepting only the browser makers' push services.
 - `src/features/notifications/keys.ts`: the site's signing key, a browser's key, and the base64url they are written in.
 - `src/features/notifications/push.ts`: encrypts, signs and sends one Web Push message with Web Crypto.
 - `src/features/notifications/notify.ts`: the five-minute job that sends each device one notification for its new photos.
-- `src/features/notifications/queries.ts`: saving and deleting devices, and finding the ones with new guest photos.
-- `src/features/notifications/views.tsx`: the "Notify me about new photos" row and sheet.
+- `src/features/notifications/queries.ts`: saving and deleting the devices of hosts and guests, and finding the ones with new photos to hear about.
+- `src/features/notifications/views.tsx`: the host's "Notify me about new photos" row and sheet, and the guest's setting with its styles.
 - `src/features/notifications/client/notifications.ts`: turns notifications on or off in the browser and shows this device's state.
 - `src/features/notifications/client/_notify-state.ts`: what a device can do about notifications, and the words for each state.
 - `src/features/photo-actions/index.ts`: the photo actions feature: its routes under the event link, and removing a photo for the host's review.
