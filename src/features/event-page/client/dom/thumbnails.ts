@@ -1,3 +1,5 @@
+import { byId } from "../../../../client/dom/find";
+
 // Fade in only thumbnails that took a while to arrive; cached ones show at once.
 function thumbLoaded(img: HTMLImageElement): void {
   const entry = performance.getEntriesByName(img.currentSrc)[0];
@@ -30,7 +32,34 @@ function onThumbEvent(e: Event): void {
   else thumbFailed(img);
 }
 
+// Left alone, browsers load a lazy thumbnail about one screen ahead, and a quick scroll outruns that.
+const LOAD_AHEAD_SCREENS = 3;
+const aheadWatcher = new IntersectionObserver(
+  (entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      aheadWatcher.unobserve(target);
+      const thumb = target.querySelector<HTMLImageElement>("img.thumb");
+      if (thumb) thumb.loading = "eager";
+    }
+  },
+  { rootMargin: `${LOAD_AHEAD_SCREENS * 100}% 0px` },
+);
+
+function loadAhead(nodes: Iterable<Node>): void {
+  for (const node of nodes) if (node instanceof HTMLElement && node.tagName === "FIGURE") aheadWatcher.observe(node);
+}
+
+function loadGridAhead(grid: HTMLElement): void {
+  loadAhead(grid.children);
+  const newTiles = new MutationObserver((changes) => {
+    for (const change of changes) loadAhead(change.addedNodes);
+  });
+  newTiles.observe(grid, { childList: true });
+}
+
 export function watchThumbnails(): void {
+  loadGridAhead(byId("grid"));
   document.addEventListener("load", onThumbEvent, true);
   document.addEventListener("error", onThumbEvent, true);
   // Thumbnails that finished before this script ran have already fired their events.

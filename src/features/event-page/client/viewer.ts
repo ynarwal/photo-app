@@ -388,6 +388,8 @@ grid.addEventListener("pointerdown", (e) => {
   if (!button || button.dataset.clip || isSelecting) return;
   preloads.touched = fetchImage(pressedFetch(button.dataset.id!));
 }, { passive: true });
+// The finger is scrolling the grid, so the photo under it won't open.
+grid.addEventListener("pointercancel", () => preloads.touched?.removeAttribute("src"));
 
 const { showCommentCount, loadComments, commentsOpen, closeComments } = setUpComments({ host, photoUrl, current: () => current, viewer, wide });
 
