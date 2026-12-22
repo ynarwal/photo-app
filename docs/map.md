@@ -99,11 +99,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
 - `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos, and the marble statue in the landing page's demo of the AI photo check.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
-- `src/features/faces/routes.ts`: the host turning faces on or off, and a guest opting in or out.
+- `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
 - `src/features/faces/views.tsx`: the host's faces row and sheet, the guest's opt-in switch and its styles, and the "Photos I'm in" tab with its selfie sheet.
 - `src/features/faces/client/faces.ts`: the guest's opt-in switch in the browser, saving each change.
 - `src/features/faces/client/photos-im-in.ts`: the "Photos I'm in" tab: the selfie sheet, adding a second selfie, the check on the phone and the photos it finds, downloading them, picking up where it stopped, and turning it off.
+- `src/features/faces/client/found-after-name.ts`: brings the "Photos I'm in" tab onto the open page once a new guest gives their name.
 - `src/features/faces/client/face-worker.ts`: a worker that loads the face models, reads a selfie and scores photos against the closest of the guest's selfies.
 - `src/features/faces/client/_face-files.ts`: where the face models and their runtime are served from.
 - `src/features/faces/client/_matcher.ts`: the maths around the face models: their inputs, reading the faces found, lining a face up and comparing two.

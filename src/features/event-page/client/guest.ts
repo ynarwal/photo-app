@@ -769,6 +769,7 @@ nameForm.addEventListener("submit", (e) => {
   const next = afterName;
   afterName = null;
   next?.();
+  document.dispatchEvent(new Event("guest-named"));
 });
 
 const markChallengeDone = setUpChallenges({ selectAlbum, startUpload: (album) => photoPicker.startUpload("gallery", album) });

@@ -92,6 +92,11 @@ export function FacesTab() {
   );
 }
 
+// The page of a guest with no name yet has this in place of the section, and its script brings the tab once they give one.
+export function FacesAfterName({ token }: { token: string }) {
+  return <script type="module" id="found-later" data-token={token} src={clientScriptUrl("found-after-name")} />;
+}
+
 const OPEN_FROM_HASH = trusted('if (location.hash === "#found") document.body.classList.add("found-open");');
 
 // Where the tab isn't shown, nothing the phone kept for this event stays. The database name matches storeName in client/_photos-im-in.ts.
@@ -155,6 +160,15 @@ export function FacesSection({ token, eventId, opted }: { token: string; eventId
         <input type="file" id="selfie-input" accept="image/*" capture="user" aria-label="Selfie" hidden />
       </dialog>
       <script type="module" src={clientScriptUrl("photos-im-in")} />
+    </>
+  );
+}
+
+export function FacesTabParts(section: { token: string; eventId: number; opted: boolean }) {
+  return (
+    <>
+      <FacesTab />
+      <FacesSection {...section} />
     </>
   );
 }
