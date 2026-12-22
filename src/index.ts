@@ -19,12 +19,12 @@ import {
   JETBRAINS_MONO_FONT_PATH,
   WRAPPER_FONT_PATH,
 } from "./fonts";
-import wrapperFont from "../fonts/wrapper-800.woff2";
-import geistFont from "../fonts/geist-variable.woff2";
-import geistMonoFont from "../fonts/geist-mono-500.woff2";
-import alumniFont from "../fonts/alumni-sans-variable.woff2";
-import albertFont from "../fonts/albert-sans-variable.woff2";
-import jetbrainsMonoFont from "../fonts/jetbrains-mono-500.woff2";
+import wrapperFont from "../public/fonts/wrapper-800.woff2";
+import geistFont from "../public/fonts/geist-variable.woff2";
+import geistMonoFont from "../public/fonts/geist-mono-500.woff2";
+import alumniFont from "../public/fonts/alumni-sans-variable.woff2";
+import albertFont from "../public/fonts/albert-sans-variable.woff2";
+import jetbrainsMonoFont from "../public/fonts/jetbrains-mono-500.woff2";
 import icon180 from "../images/icon-180.png";
 import icon512 from "../images/icon-512.png";
 import previewImage from "../images/preview.png";

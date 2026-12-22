@@ -10,6 +10,8 @@ figure[data-pending] { position: relative; }
 figure[data-pending] button.open img { opacity: 0.5; }
 small.pending { position: absolute; bottom: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--toast-material); color: var(--fg); pointer-events: none; }
 small.pending svg { width: 18px; height: 18px; }
+.clip-mark { position: absolute; bottom: 6px; left: 6px; display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 5px; border-radius: var(--radius-button); background: var(--toast-material); color: var(--fg); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
+.clip-mark svg { width: 12px; height: 12px; fill: currentColor; }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 44px; padding: 4px 14px; font-size: 14px; }
 svg.sprite { position: absolute; }
@@ -127,7 +129,6 @@ body.event #admin-bar a svg { flex: none; width: 20px; height: 20px; margin-left
 body.event #admin-bar a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--fg); font-weight: 600; text-decoration: none; }
 @media (max-width: 479px) { body.event #admin-bar span { display: none; } }
 body.event #new-photos:not([hidden]) { flex: none; width: auto; margin: var(--space-sm) 0 0; min-height: 44px; padding: 10px 18px; border: 0; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); box-shadow: var(--shadow-2); }
-body.event #top { transition-property: border-color; }
 body.event #top.compact { padding-bottom: var(--space-sm); border-bottom-color: var(--hairline); }
 body.event #top.compact h1 { -webkit-line-clamp: 1; line-clamp: 1; font-size: 15px; }
 body.event #top.compact #dateline { display: none; }

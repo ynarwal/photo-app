@@ -4,7 +4,7 @@ import type { AppEnv, EventPageParts, EventPageSpots, EventPageViewer } from "..
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
 import { guestHead, guestIcon, guestTitle, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
-import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, reactionsOf } from "../../core/event";
+import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, hasPaidFeatures, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
 import { joinScreen } from "../../core/join-screen";
@@ -59,7 +59,7 @@ async function gridFragment(env: Env, event: OpenEvent, isHost: boolean, viewer:
           <Tile event={event} photo={photo} isHost={isHost} hasLikes={event.likes_enabled === 1} index={index} />
         ))}
       </div>
-      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-cursor={nextCursor(view.sort, photos, limit)}></div>
+      <div id="grid-end" data-sort={view.sort} data-total={meta.total} data-highlights={meta.highlights === 1 ? "1" : "0"} data-clips={meta.clips} data-cursor={nextCursor(view.sort, photos, limit)}></div>
     </>,
   );
 }
@@ -116,6 +116,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     mine: view.mine,
     photos: data.photos,
     total: data.meta.total,
+    clips: data.meta.clips,
     ownCount: data.ownCount,
     hasHighlights: data.meta.highlights === 1,
     cursor: nextCursor(view.sort, data.photos, PAGE_SIZE),
@@ -138,6 +139,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     sections: [...parts.map((part) => part.section?.(event, isHost)), ...spots.flatMap((spot) => spot.section ?? [])],
     sheetsAfterYourName: parts.map((part) => part.sheetAfterYourName?.(event)),
     sendsDirect: directStorage(env) !== null,
+    takesClips: hasPaidFeatures(event.plan),
     asksForLocation: asksForLocation(env, event, isHost),
   };
   return <EventBody p={props} />;

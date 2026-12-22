@@ -1,3 +1,4 @@
+import { dueGuestNotifications } from "../src/features/notifications/queries";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -247,6 +248,16 @@ describe("the five-minute job", () => {
     expect(service.mock.calls[0]![0]).toBe("https://fcm.googleapis.com/host");
     await notifyEveryone(env);
     expect(service).toHaveBeenCalledTimes(46);
+  });
+
+  it("counts the videos among the photos others added", async () => {
+    const event = await eventWithDevice();
+    const clip = await addPhoto(event);
+    await addPhoto(event);
+    await env.DB.prepare("UPDATE photos SET duration_ms = 9000 WHERE id = ?").bind(clip).run();
+    const [due] = await dueGuestNotifications(env, Date.now(), Date.now(), Date.now(), 10);
+    expect(due).toMatchObject({ photos: 2, clips: 1 });
+    expect(guestPhotosMessage(due!).body).toBe("2 new photos and videos");
   });
 
   it("finds new photos by index, not by reading every photo in the event", async () => {

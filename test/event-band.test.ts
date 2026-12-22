@@ -49,7 +49,7 @@ describe("event band", () => {
     await addEvent(token, { justMe: true });
     const html = await page(token, GUEST);
     expect(header(html)).toContain('aria-label="Change your name, now Ann"');
-    expect(html).toContain('id="add" aria-label="Add photos" hidden');
+    expect(html).toContain('id="add" aria-label="Add photos or videos" hidden');
   });
 
   it("puts a Take a photo button beside the shutter, hidden for view-only guests and in the host's preview", async () => {

@@ -5,6 +5,7 @@
 
 import { byId, closest, find } from "../../../client/dom/find";
 import { setUpDigest, setUpFirstUploadCelebration, setUpHomeScreenOffer } from "./dom/after-upload";
+import { countedMedia } from "../../../core/clip-words";
 import { fromServer } from "../../../client/dom/server-html";
 import { answerGridRequests } from "../../../client/dom/show-view";
 import { scrollTabIntoView } from "./dom/tab-bar";
@@ -16,7 +17,7 @@ import { setUpCoverView } from "./dom/cover-view";
 import { checkDelayMs } from "./_check-delay";
 import { afterFailedView } from "./_view-answer";
 import { viewToRestore } from "./_saved-view";
-import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, type WaitingPhoto } from "./_new-photo-check";
+import { checkAfter, NO_CHECKS_YET, shouldRescheduleOnTap, takeListing, waitingLabel, type WaitingPhoto } from "./_new-photo-check";
 import { createCounter } from "./dom/counter";
 import { checkViewInputs, fetchView } from "./dom/grid-view";
 import { setUpGridKeys } from "./dom/grid-keys";
@@ -25,7 +26,7 @@ import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
-import { loadThumbnailsAhead, watchThumbnails } from "./dom/thumbnails";
+import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { linkedPhotoId } from "./_photo-link";
 import { renderDayHeadings } from "./dom/day-headings";
@@ -264,9 +265,9 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
-  loadThumbnailsAhead(newGrid.children);
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
+  gridEnd.dataset.clips = newEnd.dataset.clips;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
   const waitingIds = new Set(checks.waiting.map((p) => p.id));
   for (const b of newGrid.querySelectorAll<HTMLElement>("button.open")) {
@@ -292,18 +293,20 @@ const savedView = viewToRestore(readStored(() => localStorage, VIEW_KEY), locati
 if (savedView) void setView(savedView);
 
 let serverLoaded = gridFigures().length;
-loadThumbnailsAhead(gridFigures());
 renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
 startChecksAtNewest();
 
 const byDeleteButton = document.getElementById("by-delete") as HTMLButtonElement | null;
+function mediaInView(): string {
+  return countedMedia({ photos: serverLoaded + unloaded - Number(gridEnd.dataset.clips), clips: Number(gridEnd.dataset.clips) });
+}
 function syncByDelete(): void {
   if (!byDeleteButton) return;
   const n = serverLoaded + unloaded;
   byDeleteButton.hidden = BY === "" || n === 0 || gridAlbum !== "";
-  byDeleteButton.textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}`;
+  byDeleteButton.textContent = `Delete all ${mediaInView()} by ${BY}`;
 }
 syncByDelete();
 let loadingPage: Promise<void> | null = null;
@@ -330,7 +333,6 @@ function loadMore(limit?: number): Promise<void> {
     gridEnd.dataset.cursor = find(page, "#grid-end").dataset.cursor;
     unloaded = gridEnd.dataset.cursor === "" ? 0 : Math.max(0, unloaded - tiles.length);
     labelTiles(fresh);
-    loadThumbnailsAhead(fresh);
     grid.append(...fresh);
     renderDays();
     updateCount();
@@ -440,8 +442,7 @@ function showError(el: HTMLElement, message: string): void {
 }
 const byDeleteSheet = document.getElementById("by-delete-sheet") as HTMLDialogElement | null;
 byDeleteButton?.addEventListener("click", () => {
-  const n = serverLoaded + unloaded;
-  find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${n} ${n === 1 ? "photo" : "photos"} by ${BY}?`;
+  find(byDeleteSheet!, "#by-delete-title").textContent = `Delete all ${mediaInView()} by ${BY}?`;
   find(byDeleteSheet!, "#by-delete-error").hidden = true;
   byDeleteSheet!.showModal();
 });
@@ -581,9 +582,9 @@ async function prefetchWaitingTiles(photos: WaitingPhoto[]): Promise<void> {
   for (const [id, figure] of tiles) waitingTiles.set(id, figure);
 }
 function showWaiting(): void {
-  const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum).length;
-  const label = inTab === 1 ? "1 new photo" : inTab + " new photos";
-  newPhotosButton.hidden = inTab === 0;
+  const inTab = checks.waiting.filter((p) => activeAlbum === "" || p.album === activeAlbum);
+  const label = waitingLabel(inTab);
+  newPhotosButton.hidden = inTab.length === 0;
   const isNewsToScreenReaders = newPhotosButton.textContent !== label;
   if (isNewsToScreenReaders) newPhotosButton.textContent = label;
 }

@@ -560,6 +560,17 @@ The actions are comment and like with their counts, the host's highlight, cover,
 
 Comments open in a dark bottom sheet on phones, at most 72% of the screen tall. Each comment is a row: a 32px avatar, the name in 14px 600 with the time in Numeric 12px Ink 3 beside it, and the text in Body under it. The form at the bottom is a 52px pill-shaped field with the "Post" button at its right end as a 40px round primary button. From 900px, comments sit in a Surface 1 panel to the right of the photo instead, and round 44px previous and next buttons of the toast material show on either side of the photo whenever the bars are visible, with the arrow keys doing the same. On touch screens the previous and next buttons are hidden.
 
+### Reels view
+Tapping a video opens it full screen on Photo ground, always in the dark palette, one video to a screen. Swiping up brings the next one, and the arrow keys and mouse wheel do the same. An upright video fills an upright phone when that hides at most a fifth of it. Every other video is shown whole.
+
+Unlike the photo viewer, the words and buttons sit on the video, so it can fill the screen. A gradient from transparent to 62% black behind the lower part keeps them readable. The guest's name in 17px 600 and the time under it in Numeric 13px are at the bottom left. Like, comment, download and report or delete stand in a column at the bottom right, each at least 52px tall with a 26px icon and its count in Numeric. Close is at the top left, and play and sound are at the top right, as 44px round buttons of the toast material. A 3px line along the bottom shows how much has played.
+
+A stopped video shows a 72px play mark in the middle. A video that keeps the guest waiting shows its still, and a quiet spinner after half a second. With reduced motion nothing plays until the guest presses play.
+
+From 900px the video stands in a centred column as wide as its own shape, with the actions and the previous and next buttons to its right.
+
+In the grid, a video's tile has its length in Numeric 12px beside a small play mark, at the bottom left on the toast material.
+
 ### Sheets, name entry and sign-in
 Every guest and host sheet follows Sheets above.
 

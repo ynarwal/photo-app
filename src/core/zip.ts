@@ -1,4 +1,5 @@
 import { crc32 as nativeCrc32 } from "node:zlib";
+import { countedMedia } from "./clip-words";
 
 export type ZipEntry = { name: string; time: number; size?: number; open: () => Promise<ReadableStream<Uint8Array> | null> };
 
@@ -194,6 +195,6 @@ export function formatBytes(bytes: number): string {
   return `${(mb / 1024).toFixed(1)} GB`;
 }
 
-export function downloadSummary(count: number, bytes: number): string {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? "photo" : "photos"}, about ${formatBytes(bytes)}`;
+export function downloadSummary(count: number, bytes: number, clips = 0): string {
+  return `${countedMedia({ photos: count - clips, clips })}, about ${formatBytes(bytes)}`;
 }

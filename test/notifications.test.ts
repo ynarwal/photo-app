@@ -1,3 +1,4 @@
+import { dueNotifications } from "../src/features/notifications/queries";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -104,6 +105,19 @@ describe("a push message", () => {
     const lastsMs = exp * 1000 - Date.now();
     expect(lastsMs).toBeGreaterThan(0);
     expect(lastsMs).toBeLessThan(24 * 60 * MINUTE);
+  });
+
+  it("counts the videos among the photos that arrived", async () => {
+    const event = { eventId: 7, eventName: "Ana’s wedding", waiting: 0 };
+    expect(photosMessage({ ...event, photos: 1, clips: 1 }).body).toBe("1 new video");
+    expect(photosMessage({ ...event, photos: 5, clips: 2 }).body).toBe("5 new photos and videos");
+
+    const id = await makeEvent();
+    await addDevice(id);
+    await addPhotos(id, 2);
+    await env.DB.prepare("UPDATE photos SET duration_ms = 9000 WHERE id = (SELECT id FROM photos WHERE event_id = ? LIMIT 1)").bind(id).run();
+    const due = await dueNotifications(env, Date.now(), Date.now(), 10);
+    expect(due.find((device) => device.eventId === id)).toMatchObject({ photos: 2, clips: 1 });
   });
 
   it("says how many photos arrived and how many wait for approval", () => {

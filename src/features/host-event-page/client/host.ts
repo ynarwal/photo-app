@@ -4,6 +4,7 @@ import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
 import { showToast } from "../../../client/dom/toast";
+import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
 const EVENT_ID = coverSheet.dataset.eventId!;
@@ -100,30 +101,8 @@ if (coverChange) {
   });
 }
 
-const reviewSheet = document.getElementById("review-sheet") as HTMLDialogElement | null;
-if (reviewSheet) {
-  const photo = find(reviewSheet, "#review-photo", HTMLImageElement);
-  document.addEventListener("click", (e) => {
-    const thumb = (e.target as Element).closest<HTMLElement>(".view-pending");
-    if (!thumb) return;
-    const id = thumb.dataset.id!;
-    photo.src = `${reviewSheet.dataset.photoBase}${id}/display`;
-    photo.alt = `Photo by ${thumb.dataset.name}`;
-    find(reviewSheet, "#review-approve", HTMLFormElement).action = `${reviewSheet.dataset.reviewBase}${id}/approve`;
-    find(reviewSheet, "#review-delete", HTMLButtonElement).dataset.action = `${reviewSheet.dataset.reviewBase}${id}/delete`;
-    openSheet(reviewSheet);
-  });
-}
-
-const reviewDeleteSheet = document.getElementById("review-delete-sheet") as HTMLDialogElement | null;
-if (reviewDeleteSheet) {
-  document.addEventListener("click", (e) => {
-    const action = (e.target as Element).closest<HTMLElement>(".delete-pending")?.dataset.action;
-    if (!action) return;
-    find(reviewDeleteSheet, "#review-delete-form", HTMLFormElement).action = action;
-    openSheet(reviewDeleteSheet);
-  });
-}
+setUpReviewSheet(openSheet);
+setUpReviewDeleteSheet(openSheet);
 
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
   const hasOwnAction = submitter?.hasAttribute("formaction") ?? false;

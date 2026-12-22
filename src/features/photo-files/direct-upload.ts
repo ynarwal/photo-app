@@ -107,6 +107,7 @@ export async function finishDirectUpload(request: Request, env: Env, ctx: Pick<E
     height: pending.height,
     takenAt: pending.taken_at,
     coordinates: pending.latitude === null || pending.longitude === null ? null : { latitude: pending.latitude, longitude: pending.longitude },
+    durationMs: null,
     readThumb: () => readThumb(env, event.id, id),
   };
   return recordPhoto(env, ctx, event, sender, upload, checks, (photo) => recordPendingUpload(env, photo));

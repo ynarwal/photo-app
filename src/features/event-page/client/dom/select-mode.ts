@@ -2,6 +2,7 @@ import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { fetchOriginal } from "./fetch-original";
+import { countedMedia } from "../../../../core/clip-words";
 import { showToast } from "../../../../client/dom/toast";
 
 type SelectModeHost = {
@@ -33,6 +34,9 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   function selectedIds(): string[] {
     return [...grid.querySelectorAll<HTMLElement>("figure.selected button.open")].map((b) => b.dataset.id!);
   }
+  function selectedClips(): number {
+    return grid.querySelectorAll("figure.selected button.open[data-clip]").length;
+  }
   function visibleFigures(): HTMLElement[] {
     return [...grid.querySelectorAll<HTMLElement>("figure")].filter((f) => f.offsetParent !== null && f.querySelector("button.open"));
   }
@@ -49,7 +53,9 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     downloadButton.disabled = n === 0;
     downloadButton.textContent = downloadLabel;
     downloadButton.setAttribute("aria-label", downloadLabel);
-    shareButton.hidden = !canShareFiles || n === 0 || n > SHARE_MAX;
+    // Sharing holds every file in memory at once, which a phone has no room for with videos.
+    const canShareSelection = canShareFiles && n > 0 && n <= SHARE_MAX && selectedClips() === 0;
+    shareButton.hidden = !canShareSelection;
     const areAllMine = selectedFigures().every((f) => f.dataset.mine === "1");
     deleteButton.hidden = n === 0 || !(IS_HOST || areAllMine);
   }
@@ -95,8 +101,9 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
     a.remove();
   });
   deleteButton.addEventListener("click", () => {
-    const n = selectedIds().length;
-    byId("bulk-delete-title").textContent = `Delete ${n} ${n === 1 ? "photo" : "photos"}? This can’t be undone.`;
+    const clips = selectedClips();
+    const photos = selectedIds().length - clips;
+    byId("bulk-delete-title").textContent = `Delete ${countedMedia({ photos, clips })}? This can’t be undone.`;
     bulkDeleteSheet.showModal();
   });
   byId("bulk-delete-cancel").addEventListener("click", () => bulkDeleteSheet.close());

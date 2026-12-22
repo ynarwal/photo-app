@@ -150,7 +150,7 @@ body.event a { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
 .count-word { order: 5; color: var(--muted); font: 400 13px/16px var(--font); }
 .phone #top, body.event #top { z-index: 3; }
-.phone #top, body.event #top { transition: padding 150ms ease-out, border-color 150ms ease-out; }
+.phone #top, body.event #top { transition: border-color 150ms ease-out; }
 @media (prefers-reduced-motion: reduce) { body.event #top { transition: none; } }
 body.event #top :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 body.event > .event-cover { display: block; width: 100%; max-width: 75rem; margin: 0 auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0; background: var(--line); }

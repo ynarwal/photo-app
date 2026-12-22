@@ -4,7 +4,7 @@
 type Size = { width: number; height: number };
 export type Prepared = { original: Blob; originalName: string; thumb: Blob; display: Blob; width: number; height: number };
 type Bitmap = { width: number; height: number; close(): void };
-type Canvas = {
+export type Canvas = {
   width: number;
   height: number;
   getContext(kind: "2d", options?: { colorSpace: "display-p3" }): { imageSmoothingQuality?: string; fillStyle?: any; fillRect(x: number, y: number, width: number, height: number): void; drawImage(source: any, x: number, y: number, width: number, height: number): void } | null;
@@ -47,7 +47,7 @@ function release(canvas: Canvas): void {
 }
 
 // Draws one copy and encodes it. The canvas is released unless keepCanvas is set; then the caller releases it.
-async function drawJpeg(tools: Tools, bitmap: Bitmap | Canvas, maxSide: number, quality: number, minSide = Infinity, keepCanvas = false): Promise<{ canvas: Canvas; blob: Blob }> {
+async function drawJpeg(tools: Pick<Tools, "createCanvas">, bitmap: Bitmap | Canvas, maxSide: number, quality: number, minSide = Infinity, keepCanvas = false): Promise<{ canvas: Canvas; blob: Blob }> {
   const longSide = Math.max(bitmap.width, bitmap.height);
   const shortSide = Math.min(bitmap.width, bitmap.height);
   const scale = Math.min(1, maxSide / longSide, minSide / shortSide);
@@ -93,19 +93,23 @@ async function readImage(tools: Tools, file: File): Promise<{ bitmap: Bitmap; si
   return { bitmap: await tools.createBitmap(await tools.decodeHeic(file)), size: null };
 }
 
+// Makes the display copy and the thumbnail of one decoded picture.
+export async function drawCopies(tools: Pick<Tools, "createCanvas">, bitmap: Bitmap | Canvas): Promise<{ thumb: Blob; display: Blob }> {
+  const { canvas, blob: display } = await drawJpeg(tools, bitmap, displayLongSide(bitmap), 0.85, Infinity, true);
+  try {
+    // The thumbnail is shrunk from the display-size canvas, never from the full photo.
+    const { blob: thumb } = await drawJpeg(tools, canvas, THUMB_MAX_LONG_SIDE, 0.8, THUMB_SHORT_SIDE);
+    return { thumb, display };
+  } finally {
+    release(canvas);
+  }
+}
+
 export async function prepare(tools: Tools, file: File): Promise<Prepared> {
   const { bitmap, size } = await readImage(tools, file);
   const { width, height } = size ?? bitmap;
   try {
-    const displayCopy = await drawJpeg(tools, bitmap, displayLongSide(bitmap), 0.85, Infinity, true);
-    const display = displayCopy.blob;
-    let thumb: Blob;
-    try {
-      // The thumbnail is shrunk from the display-size canvas, never from the full photo.
-      thumb = (await drawJpeg(tools, displayCopy.canvas, THUMB_MAX_LONG_SIDE, 0.8, THUMB_SHORT_SIDE)).blob;
-    } finally {
-      release(displayCopy.canvas);
-    }
+    const { thumb, display } = await drawCopies(tools, bitmap);
     if (!isHeic(file)) return { original: file, originalName: file.name, thumb, display, width, height };
     const original = (await drawJpeg(tools, bitmap, Infinity, 0.92)).blob;
     return { original, originalName: file.name.replace(/\.[^.]*$/, "") + ".jpg", thumb, display, width, height };

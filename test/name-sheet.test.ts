@@ -15,3 +15,8 @@ it("says Choose photos when the photo picker opens next", () => {
 it("says Save when nothing else opens next", () => {
   expect(nameSubmitLabel("carry-on")).toBe("Save");
 });
+
+it("mentions videos when the picker offers them", () => {
+  expect(nameSubmitLabel("open-photo-picker", true)).toBe("Choose photos or videos");
+  expect(nameSubmitLabel("carry-on", true)).toBe("Save");
+});

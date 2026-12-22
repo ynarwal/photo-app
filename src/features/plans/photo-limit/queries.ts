@@ -16,7 +16,7 @@ export async function claimPhotoLimitEmail(env: Env, eventId: number, plan: Plan
   const row = await env.DB.prepare(
     `UPDATE events SET photo_limit_emailed_plan = plan WHERE id = ?1 AND plan = ?2
       AND photo_limit_emailed_plan IS NOT plan
-      AND (SELECT COUNT(*) FROM photos WHERE event_id = ?1) >= ?3
+      AND (SELECT COUNT(*) + 9 * COUNT(duration_ms) FROM photos WHERE event_id = ?1) >= ?3
       RETURNING id, name, wrapper, site_id,
         (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin,
         CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme`,

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <style>
-    @font-face { font-family: "Alumni Sans"; src: url("../fonts/alumni-sans-variable.woff2"); font-weight: 100 900; }
-    @font-face { font-family: "Albert Sans"; src: url("../fonts/albert-sans-variable.woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Alumni Sans"; src: url("../public/fonts/alumni-sans-variable.woff2"); font-weight: 100 900; }
+    @font-face { font-family: "Albert Sans"; src: url("../public/fonts/albert-sans-variable.woff2"); font-weight: 100 900; }
   </style>
   <rect width="1200" height="630" fill="#f8f8f8"/>
   <text x="80" y="128" fill="#1b1b1b" font-family="Albert Sans" font-weight="600" font-size="44" letter-spacing="-0.9">everyone<tspan fill="#ffba00">.</tspan>camera</text>
