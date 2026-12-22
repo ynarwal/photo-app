@@ -35,7 +35,6 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       x.addEventListener("click", () => sheet.close());
       sheet.prepend(x);
     }
-    for (const close of sheet.querySelectorAll(".sheet-close")) close.addEventListener("click", () => sheet.close());
     // A drag across the sheet also fires a click on the dialog, so check the point is really outside it.
     sheet.addEventListener("click", (e) => {
       if (e.target !== sheet) return;
