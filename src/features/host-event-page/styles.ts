@@ -129,7 +129,8 @@ body.host .settings-group .group > .setting-row { border-top-color: var(--hairli
 #qr-sheet .qr .tile { max-width: 280px; box-shadow: inset 0 0 0 1px var(--hairline); }
 button.view-pending { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; }
 button.view-pending img { display: block; width: 56px; height: 56px; border-radius: var(--radius-button); object-fit: cover; }
-#review-photo { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
+#review-photo, #review-clip { display: block; width: 100%; max-height: 60vh; object-fit: contain; margin-bottom: var(--space-sm); }
+#review-photo[hidden], #review-clip[hidden] { display: none; }
 #review-sheet form, #review-delete-sheet form { margin-top: 8px; }
 #review-sheet > button.delete-pending { margin-top: var(--space-md); }
 .sharecard .action, #qr-sheet .action, #slideshow-sheet .action { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; background: transparent; color: var(--link); font: 600 15px/1.3 var(--font); text-align: left; text-decoration: none; }

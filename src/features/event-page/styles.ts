@@ -10,6 +10,8 @@ figure[data-pending] { position: relative; }
 figure[data-pending] button.open img { opacity: 0.5; }
 small.pending { position: absolute; bottom: 6px; right: 6px; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: var(--toast-material); color: var(--fg); pointer-events: none; }
 small.pending svg { width: 18px; height: 18px; }
+.clip-mark { position: absolute; bottom: 6px; left: 6px; display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px 0 5px; border-radius: var(--radius-button); background: var(--toast-material); color: var(--fg); font: 500 12px/1 var(--mono); font-variant-numeric: tabular-nums; pointer-events: none; }
+.clip-mark svg { width: 12px; height: 12px; fill: currentColor; }
 #album-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
 #album-tools button { width: auto; margin: 0; min-height: 44px; padding: 4px 14px; font-size: 14px; }
 svg.sprite { position: absolute; }

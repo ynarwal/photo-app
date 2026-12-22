@@ -149,7 +149,7 @@
     "non-null-assertion": 7
   },
   "src/features/event-page/client/viewer.ts": {
-    "as-cast": 8,
+    "as-cast": 5,
     "non-null-assertion": 20
   },
   "src/features/event-page/page.ts": {
@@ -202,8 +202,8 @@
     "raw-request-body": 1
   },
   "src/features/host-event-page/client/host.ts": {
-    "as-cast": 18,
-    "non-null-assertion": 9,
+    "as-cast": 14,
+    "non-null-assertion": 8,
     "html-write": 6
   },
   "src/features/host-event-page/queries.ts": {

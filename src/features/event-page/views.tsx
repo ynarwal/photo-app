@@ -101,7 +101,7 @@ export function EventBody({ p }: { p: PageProps }) {
               <Tile event={event} photo={photo} isHost={isHost} hasLikes={p.reactions.likes} index={index} />
             ))}
           </div>
-          <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-cursor={p.cursor}></div>
+          <div id="grid-end" data-total={p.total} data-highlights={p.hasHighlights ? "1" : "0"} data-clips={p.clips} data-cursor={p.cursor}></div>
         </div>
         <p id="empty-mine" hidden={!p.mine || photos.length > 0}>
           Photos you add show up here

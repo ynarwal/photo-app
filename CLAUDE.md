@@ -14,7 +14,7 @@
 
 Read only what the task needs. To find where something lives, start with `docs/map.md`: one line per source file saying what it is for. Add, rename or remove its lines along with the files; a test checks it. These files are too long to read whole: `src/pages/styles.ts`, `src/features/event-page/styles.ts`, `src/features/event-page/client/guest.ts` and `src/features/event-page/client/viewer.ts`. The same goes for any file over about 500 lines. Find the spot with `grep -n`, then read at most 80 lines around it.
 
-Fonts and images are real files in `fonts/` and `images/`, imported as binary modules. Files in `public/` are served by Cloudflare without running the Worker, so they suit big files like the face models, and nothing private may go there. `test/file-length.test.ts` fails on one pasted into source.
+Fonts and images are real files in `public/fonts/` and `images/`, imported as binary modules. Files in `public/` are served by Cloudflare from near the visitor, without running the Worker, so they suit fonts, browser scripts and big files like the face models, and nothing private may go there. The build writes the browser scripts to `public/assets/`. The Worker's own routes for fonts and scripts answer only when no file matches, as in the unit tests. `test/file-length.test.ts` fails on one pasted into source.
 
 Read `DESIGN.md` one section at a time. Get the outline with `grep -n '^#' DESIGN.md`, then read the section you need with `sed -n`. The front matter above the first heading holds the colour, type and spacing tokens. `PRODUCT.md` is short enough to read whole.
 

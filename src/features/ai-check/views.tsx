@@ -26,7 +26,7 @@ export function FlagPhotosSheet({ eventId, enabled }: { eventId: number; enabled
           <span>{TITLE}</span>
           <input type="checkbox" role="switch" name="flag_photos" value="1" checked={enabled} />
         </label>
-        <p class="note">AI checks each new photo. Anything that looks inappropriate stays hidden until you approve it. It can make mistakes. For a video, it only sees the still picture shown in the grid.</p>
+        <p class="note">AI checks each new photo. Anything that looks inappropriate stays hidden until you approve it. For a video it checks one still picture, not the whole video. It can make mistakes.</p>
         <noscript>
           <button type="submit" class="secondary">
             Save
