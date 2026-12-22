@@ -227,7 +227,7 @@ test("the typed name is kept for the new event form", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(create).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Create your event" })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("event-name-draft") ?? "{}").name)).toBe("Summer fair");
 });
 

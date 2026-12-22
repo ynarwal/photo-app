@@ -66,7 +66,7 @@ export function createUploadStatus({ status, announcer, makeRetryButton, retryAl
       return;
     }
     if (!failed && !blocked) {
-      status.textContent = "All " + total + " uploaded";
+      status.textContent = total === 1 ? "Photo uploaded" : "All " + total + " uploaded";
       announce(status.textContent);
       onAllUploaded?.();
       hideTimer = setTimeout(() => {

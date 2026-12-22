@@ -63,7 +63,7 @@ it("announces a single photo at the start and the end", async () => {
   const { spoken, step } = await loadStatus();
   step(0, 1);
   step(1, 1);
-  expect(spoken).toEqual(["Uploading 1 of 1", "All 1 uploaded"]);
+  expect(spoken).toEqual(["Uploading 1 of 1", "Photo uploaded"]);
 });
 
 it("says the connection is slow while uploading and goes back to the count after", () => {

@@ -1,14 +1,14 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { eventHost } from "./host-session";
 import {
-  countPasswordAttempts,
+  claimPasswordAttempt,
   findEvent,
   findInviteOnlyEvent,
   findLockedEvent,
   hasInvite,
   isPreloadedOpen,
   preloadOpenEvent,
-  recordPasswordAttempt,
+  releasePasswordAttempt,
   type InviteGateEvent,
   type LockedEvent,
 } from "./queries";
@@ -48,17 +48,15 @@ async function submitPassword(request: Request, env: Env, token: string): Promis
     return open ? new Response(null, { status: 303, headers: { location: `/e/${token}` } }) : notFound();
   }
   const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
-  const recent = await countPasswordAttempts(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS);
-  if (recent >= ATTEMPT_LIMIT) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
   const form = await request.formData().catch(() => null);
+  const attemptId = await claimPasswordAttempt(env, event.id, ip, Date.now() - ATTEMPT_WINDOW_MS, ATTEMPT_LIMIT);
+  if (attemptId === null) return passwordPrompt(event, "Too many wrong passwords. Try again in a few minutes.", 429);
   const password = String(form?.get("password") ?? "").slice(0, PASSWORD_MAX);
   const attempt = new TextEncoder().encode(await hashPassword(password, event.password_salt));
   const stored = new TextEncoder().encode(event.password_hash);
   const isCorrect = attempt.byteLength === stored.byteLength && crypto.subtle.timingSafeEqual(attempt, stored);
-  if (!isCorrect) {
-    await recordPasswordAttempt(env, event.id, ip);
-    return passwordPrompt(event, "That password is wrong. Try again.", 401);
-  }
+  if (!isCorrect) return passwordPrompt(event, "That password is wrong. Try again.", 401);
+  await releasePasswordAttempt(env, attemptId);
   return new Response(null, {
     status: 303,
     headers: {

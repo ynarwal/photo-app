@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
+import { openSignInLink } from "./open-sign-in-link";
 
 const ORIGIN = "https://example.com";
 const DAY = 24 * 60 * 60 * 1000;
@@ -333,7 +334,7 @@ describe("login", () => {
     const row = await env.DB.prepare("SELECT expires_at FROM login_tokens WHERE token_hash = ?").bind(await hash(token)).first<{ expires_at: number }>();
     expect(Math.abs(row!.expires_at - (Date.now() + 15 * 60_000))).toBeLessThan(5000);
 
-    const first = await exports.default.fetch(link, { redirect: "manual" });
+    const first = await openSignInLink(link);
     expect(first.status).toBe(302);
     expect(first.headers.get("location")).toBe("/host");
     expect(first.headers.get("set-cookie")).toMatch(/^session=[0-9a-f]+; Path=\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax$/);
@@ -342,7 +343,7 @@ describe("login", () => {
     expect(stored!.email).toBe("once@example.com");
     expect(Math.abs(stored!.expires_at - (Date.now() + 30 * DAY))).toBeLessThan(5000);
 
-    const again = await exports.default.fetch(link, { redirect: "manual" });
+    const again = await openSignInLink(link);
     expect(again.status).toBe(400);
     const againPage = await again.text();
     expect(againPage).toContain("This link is invalid, expired or already used.");
@@ -351,7 +352,7 @@ describe("login", () => {
 
     const late = await issue("late@example.com");
     await env.DB.prepare("UPDATE login_tokens SET expires_at = ? WHERE email = 'late@example.com'").bind(Date.now() - 1).run();
-    expect((await exports.default.fetch(late, { redirect: "manual" })).status).toBe(400);
+    expect((await openSignInLink(late)).status).toBe(400);
     expect((await get("/login/verify")).status).toBe(400);
   });
 

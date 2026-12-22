@@ -25,6 +25,7 @@ import geistMonoFont from "../fonts/geist-mono-500.woff2";
 import alumniFont from "../fonts/alumni-sans-variable.woff2";
 import albertFont from "../fonts/albert-sans-variable.woff2";
 import jetbrainsMonoFont from "../fonts/jetbrains-mono-500.woff2";
+import copyIcon from "../images/copy.png";
 import icon180 from "../images/icon-180.png";
 import icon512 from "../images/icon-512.png";
 import previewImage from "../images/preview.png";
@@ -41,6 +42,7 @@ import {
   requestCountry,
   withSecurityHeaders,
 } from "./core/html";
+import { httpsAddressFor } from "./core/https";
 import { siteAddressFor } from "./core/redirect-domain";
 import { companyFor, companyLook, errorLook, siteGate } from "./core/site";
 import { passwordForm, refusedOrNotFound } from "./core/access";
@@ -85,6 +87,7 @@ const INSTALL_FILES: Record<string, () => Response> = {
   "/icon.svg": () => new Response(ICON_SVG, { headers: { "content-type": "image/svg+xml", "cache-control": ICON_CACHE } }),
   "/icon-180.png": () => new Response(icon180, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/icon-512.png": () => new Response(icon512, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
+  "/copy.png": () => new Response(copyIcon, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
   "/preview.png": () => new Response(previewImage, { headers: { "content-type": "image/png", "cache-control": ICON_CACHE } }),
 };
 
@@ -132,6 +135,12 @@ app.onError(async (error, c) => {
   return new Response(errorPage(await errorLook(c.req.raw, c.env)), { status: 500, headers: { "content-type": "text/html; charset=utf-8" } });
 });
 app.notFound(() => notFound());
+
+app.use(async (c, next) => {
+  const httpsAddress = httpsAddressFor(c.req.raw);
+  if (httpsAddress) return c.redirect(httpsAddress, 301);
+  return next();
+});
 
 app.use(async (c, next) => {
   const siteAddress = siteAddressFor(c.req.raw);

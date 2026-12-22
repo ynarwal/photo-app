@@ -86,6 +86,16 @@ describe("invite-only events", () => {
     expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ?").bind(id).first()).toEqual({ n: 1 });
   });
 
+  it("sends no invitation from a free event, which can't be invite-only", async () => {
+    const host = await signIn("invites-free@example.com");
+    const id = await makeEvent("invites-free@example.com", "9e".repeat(16), "eeeeeeee-1111-0000-0000-000000000007");
+    await env.DB.prepare("UPDATE events SET plan = 'free', invite_only = 0 WHERE id = ?").bind(id).run();
+    const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
+    expect((await post(`/host/events/${id}/invites`, host, { email: "stranger@example.com" })).status).toBe(403);
+    expect(spy).not.toHaveBeenCalled();
+    expect(await env.DB.prepare("SELECT COUNT(*) AS n FROM invites WHERE event_id = ?").bind(id).first()).toEqual({ n: 0 });
+  });
+
   it("still lets the host open their own event, and unknown personal links get 404", async () => {
     const host = await signIn("invites-a@example.com");
     expect((await get(`/e/${TOKEN_A}`, `${host}; guest_name=Host`)).status).toBe(200);

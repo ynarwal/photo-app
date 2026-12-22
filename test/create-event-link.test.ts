@@ -1,0 +1,87 @@
+import { env } from "cloudflare:test";
+import { exports } from "cloudflare:workers";
+import { beforeAll, expect, it } from "vitest";
+import { hashToken } from "../src/core/host-session";
+
+const ORIGIN = "https://example.com";
+const HOST = "link-host@example.com";
+const LINK = 'href="/host/new"';
+const PERSONAL = "c1".repeat(16);
+const EMPTY = "c2".repeat(16);
+const COMPANY = "c3".repeat(16);
+
+async function makeEvent(token: string, siteId: number | null, photos: number): Promise<number> {
+  const event = await env.DB.prepare(
+    "INSERT INTO events (host_email, name, event_date, share_token, created_at, plan, site_id) VALUES (?, 'Party', '2026-06-01', ?, ?, 'guests_50', ?) RETURNING id",
+  )
+    .bind(HOST, token, Date.now(), siteId)
+    .first<{ id: number }>();
+  for (let n = 0; n < photos; n++) {
+    await env.DB.prepare("INSERT INTO photos (id, event_id, guest_name, content_type, created_at) VALUES (?, ?, 'Ann', 'image/jpeg', ?)")
+      .bind(crypto.randomUUID(), event!.id, Date.now() + n)
+      .run();
+  }
+  return event!.id;
+}
+
+async function open(path: string, cookie = "guest_name=Ann"): Promise<string> {
+  return (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
+}
+
+let personalId = 0;
+
+beforeAll(async () => {
+  await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await hashToken("link-session"), HOST, Date.now() + 3600_000).run();
+  const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', ?) RETURNING id").bind(Date.now()).first<{ id: number }>();
+  personalId = await makeEvent(PERSONAL, null, 1);
+  await makeEvent(EMPTY, null, 0);
+  await makeEvent(COMPANY, site!.id, 1);
+});
+
+it("lets a guest create an event from under the photos and from the Your name sheet, in a new tab", async () => {
+  const page = await open(`/e/${PERSONAL}`);
+  const link = '<a class="create-event" href="/host/new" target="_blank" rel="noopener">Create an event</a>';
+  expect(page.split(link)).toHaveLength(3);
+  expect(page.indexOf('<p id="create-event" class="needs-photos">')).toBeGreaterThan(page.indexOf('id="grid-end"'));
+  const sheet = page.slice(page.indexOf('<dialog id="me-sheet"'), page.indexOf("</dialog>", page.indexOf('<dialog id="me-sheet"')));
+  expect(sheet).toContain(link);
+});
+
+it("keeps the link off an empty event's first screen", async () => {
+  expect(await open(`/e/${EMPTY}`)).toContain('<p id="create-event" class="needs-photos" hidden>');
+});
+
+it("never shows the link to the host, in the guest preview or on a company's event", async () => {
+  expect(await open(`/e/${PERSONAL}`, "session=link-session")).not.toContain(LINK);
+  expect(await open(`/e/${PERSONAL}?preview=1`, "session=link-session")).not.toContain(LINK);
+  expect(await open(`/e/${COMPANY}`)).not.toContain(LINK);
+});
+
+it("says 1 photo, not 1 photos, to guests and the host", async () => {
+  const one = '<span class="count-word" aria-hidden="true">photo</span>';
+  expect(await open(`/e/${PERSONAL}`)).toContain(one);
+  expect(await open(`/host/events/${personalId}`, "session=link-session")).toContain(one);
+});
+
+it("leads a past event that has photos with downloading them, and offers the zip link once", async () => {
+  const page = await open(`/host/events/${personalId}`, "session=link-session");
+  const download = page.indexOf(`<a id="download-photos" href="/e/${PERSONAL}/photos.zip" download>`);
+  expect(download).toBeGreaterThan(0);
+  expect(download).toBeLessThan(page.indexOf('id="share"'));
+  expect(page.split("Email me a zip link")).toHaveLength(2);
+});
+
+it("shows no download card before the day or without photos", async () => {
+  await env.DB.prepare("UPDATE events SET event_date = '2999-01-01' WHERE id = ?").bind(personalId).run();
+  const page = await open(`/host/events/${personalId}`, "session=link-session");
+  expect(page).not.toContain('id="download-photos" href');
+  expect(page.split("Email me a zip link")).toHaveLength(2);
+});
+
+it("puts the Guestbook tab before the host's own albums", async () => {
+  await env.DB.prepare("INSERT INTO albums (event_id, name, created_at) VALUES (?, 'Ceremony', ?)").bind(personalId, Date.now()).run();
+  const page = await open(`/e/${PERSONAL}`);
+  const guestbook = page.indexOf('id="guestbook-tab"');
+  expect(guestbook).toBeGreaterThan(0);
+  expect(guestbook).toBeLessThan(page.indexOf("Ceremony</button>"));
+});

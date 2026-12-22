@@ -53,6 +53,7 @@ test("the link in the limit emails signs the host in and opens the tier list, an
   runSql(`INSERT INTO login_tokens (token_hash, email, expires_at, code) VALUES ('${loginHash}', '${email}', ${Date.now() + 600_000}, '000000')`);
   const host = await browser.newPage({ viewport: VIEWPORT });
   await host.goto(`/login/verify?token=${loginToken}&next=${encodeURIComponent(upgradePath)}`);
+  await host.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(host).toHaveURL(new RegExp(`/host/events/${id}$`));
   const sheet = host.locator("#upgrade-sheet");
   await expect(sheet).toBeVisible();
