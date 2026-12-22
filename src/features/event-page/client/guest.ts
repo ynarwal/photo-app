@@ -25,7 +25,7 @@ import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
-import { watchThumbnails } from "./dom/thumbnails";
+import { loadThumbnailsAhead, watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { linkedPhotoId } from "./_photo-link";
 import { renderDayHeadings } from "./dom/day-headings";
@@ -264,6 +264,7 @@ async function setView(changes: Record<string, string>, album = "", isRemembered
   const uploading = [...grid.querySelectorAll(".uploading")];
   const newGrid = find(view, "#grid");
   serverLoaded = newGrid.children.length;
+  loadThumbnailsAhead(newGrid.children);
   unloaded = Number(newEnd.dataset.total) - serverLoaded;
   gridEnd.dataset.highlights = newEnd.dataset.highlights;
   gridEnd.dataset.cursor = newEnd.dataset.cursor;
@@ -291,6 +292,7 @@ const savedView = viewToRestore(readStored(() => localStorage, VIEW_KEY), locati
 if (savedView) void setView(savedView);
 
 let serverLoaded = gridFigures().length;
+loadThumbnailsAhead(gridFigures());
 renderDays();
 const gridEnd = byId("grid-end");
 let unloaded = Number(gridEnd.dataset.total) - serverLoaded;
@@ -328,6 +330,7 @@ function loadMore(limit?: number): Promise<void> {
     gridEnd.dataset.cursor = find(page, "#grid-end").dataset.cursor;
     unloaded = gridEnd.dataset.cursor === "" ? 0 : Math.max(0, unloaded - tiles.length);
     labelTiles(fresh);
+    loadThumbnailsAhead(fresh);
     grid.append(...fresh);
     renderDays();
     updateCount();

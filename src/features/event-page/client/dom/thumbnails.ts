@@ -40,3 +40,21 @@ export function watchThumbnails(): void {
     else thumbFailed(img);
   }
 }
+
+// Left alone, browsers load a lazy thumbnail about one screen ahead, and a quick scroll outruns that.
+const LOAD_AHEAD_SCREENS = 3;
+const aheadWatcher = new IntersectionObserver(
+  (entries) => {
+    for (const { isIntersecting, target } of entries) {
+      if (!isIntersecting) continue;
+      aheadWatcher.unobserve(target);
+      const thumb = target.querySelector<HTMLImageElement>("img.thumb");
+      if (thumb) thumb.loading = "eager";
+    }
+  },
+  { rootMargin: `${LOAD_AHEAD_SCREENS * 100}% 0px` },
+);
+
+export function loadThumbnailsAhead(tiles: Iterable<Element>): void {
+  for (const tile of tiles) aheadWatcher.observe(tile);
+}

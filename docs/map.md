@@ -301,7 +301,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/guest.ts`: the guest event page: tabs, sort and filter, albums, select mode, name sheets, new-photo checks and challenges.
 - `src/features/event-page/client/_band.ts`: when the guest page's header shrinks on scroll.
 - `src/features/event-page/client/dom/cover-view.ts`: opens the round cover photo in the header full screen, and closes it by tap or swipe.
-- `src/features/event-page/client/dom/band.ts`: shrinks and grows the guest page's header as it scrolls.
+- `src/features/event-page/client/dom/band.ts`: shrinks and grows the guest page's header as it scrolls, without moving the photos under it.
 - `src/features/event-page/client/_check-delay.ts`: how long to wait before the next check for new photos.
 - `src/features/event-page/client/_comment-list.ts`: keeps a comment posted while the list was still loading, and when to say the list did not load.
 - `src/features/event-page/client/_view-answer.ts`: whether the page stays or leaves when a tab, filter or sort doesn't load, and what it says.
@@ -326,7 +326,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_home-screen-zip.ts`: whether a tapped link or sent form is a photos zip, and which photos it asks for.
 - `src/features/event-page/client/dom/home-screen-zip.ts`: opens photo zips outside an iPhone's Home Screen app, which would get stuck on them.
 - `src/features/event-page/client/dom/select-mode.ts`: selecting several photos to download or delete.
-- `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails.
+- `src/features/event-page/client/dom/thumbnails.ts`: fading in and retrying grid thumbnails, and loading them ahead of a scroll.
 - `src/features/event-page/client/dom/tiles.ts`: labelling grid tiles and fetching new ones from the server.
 - `src/features/expiry/index.ts`: the expiry feature: event lifetimes and the nightly jobs, its routes for extending and deleting, the digest sign-up and unsubscribing, its styles for the site's stylesheet, and the days-left text, expiry sheet and zip link other features reuse.
 - `src/features/expiry/routes.ts`: extending or deleting an event, signing up for the new-photos digest and unsubscribing from it, on a page in the company's theme on its address.
