@@ -365,6 +365,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 
 - `src/client/page-fade.ts`: lets host pages fade from one to the next, but not back into the page a form was on.
 - `src/client/offline.ts`: registers the service worker that shows the offline page.
+- `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
+- `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.

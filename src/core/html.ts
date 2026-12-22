@@ -56,7 +56,7 @@ export function installHead(manifestHref: string, barColour: string | ModeColour
     typeof barColour === "string"
       ? safeHtml`<meta name="theme-color" content="${escapeHtml(barColour)}">`
       : safeHtml`<meta name="theme-color" content="${escapeHtml(light)}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="${escapeHtml(dark)}" media="(prefers-color-scheme: dark)">`;
-  return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}">`;
+  return safeHtml`${themes}<script type="module" src="${escapeHtml(clientScriptUrl("offline"))}"></script><script type="module" src="${escapeHtml(clientScriptUrl("sheet-keyboard"))}"></script><link rel="manifest" href="${escapeHtml(manifestHref)}">`;
 }
 
 export const ALBERT_FONT_PRELOAD = safeHtml`<link rel="preload" href="${escapeHtml(ALBERT_FONT_PATH)}" as="font" type="font/woff2" crossorigin>`;
