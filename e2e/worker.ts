@@ -10,9 +10,12 @@ const BUSY_TIMEOUT_MS = 5000;
 
 // Safari's engine drops the app's Secure cookies over plain http, so its specs have an https server. Chrome's stay on http: it won't load the service worker from a self-signed one.
 export const HTTPS_SERVER = 2;
+// Runs the app with a stand-in for R2 beside it, so photos really go straight to storage.
+export const STORAGE_SERVER = 3;
+const HTTPS_SERVERS = [HTTPS_SERVER, STORAGE_SERVER];
 
 function protocolOf(parallelIndex: number): "http" | "https" {
-  return parallelIndex === HTTPS_SERVER ? "https" : "http";
+  return HTTPS_SERVERS.includes(parallelIndex) ? "https" : "http";
 }
 
 export function serverUrl(parallelIndex: number): string {
@@ -22,12 +25,12 @@ export function serverUrl(parallelIndex: number): string {
 // A stand-in, so a spec can sign a Stripe webhook the way Stripe does.
 export const STRIPE_WEBHOOK_SECRET = "whsec_e2e_stub";
 
-export function serverCommand(parallelIndex: number, flags = ""): string {
+export function serverCommand(parallelIndex: number, flags = "", entry = ""): string {
   const state = stateDir(parallelIndex);
   const port = FIRST_PORT + parallelIndex;
   const inspectorPort = FIRST_INSPECTOR_PORT + parallelIndex;
   const siteOrigin = `--define SITE_ORIGIN:'"${serverUrl(parallelIndex)}"'`;
-  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
+  return `npx wrangler d1 migrations apply photo-app --local --persist-to ${state} && npx wrangler dev ${entry} --local --local-protocol ${protocolOf(parallelIndex)} --port ${port} --inspector-port ${inspectorPort} --persist-to ${state} ${siteOrigin} --var FEATURE_FLAG_PHOTO_LOCATION:on --var STRIPE_WEBHOOK_SECRET:${STRIPE_WEBHOOK_SECRET} ${flags}`;
 }
 
 function stateDir(parallelIndex: number): string {
@@ -46,6 +49,11 @@ export const ASSISTANT_FLAGS = "--var FEATURE_FLAG_AI:on";
 export type TestServer = { index: number; url: string };
 export const HTTP_SERVER: TestServer = { index: PARALLEL_INDEX, url: BASE_URL };
 export const SAFARI_SERVER: TestServer = { index: HTTPS_SERVER, url: serverUrl(HTTPS_SERVER) };
+export const DIRECT_SERVER: TestServer = { index: STORAGE_SERVER, url: serverUrl(STORAGE_SERVER) };
+
+export const STORAGE_URL = DIRECT_SERVER.url.replace("localhost", "127.0.0.1");
+export const STORAGE_ENTRY = "e2e/storage/worker.ts";
+export const STORAGE_FLAGS = `--var FEATURE_FLAG_PRESIGNED_URLS:on --var R2_BUCKET_URL:${STORAGE_URL}/photo-app-photos --var R2_ACCESS_KEY_ID:stand-in-key --var R2_SECRET_ACCESS_KEY:stand-in-secret`;
 
 // The app stores a file once per event, so tests that add several photos need files with different bytes.
 let distinctCount = 0;
