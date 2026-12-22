@@ -56,6 +56,11 @@ describe("beforeLoad", () => {
     expect(pairing.beforeLoad({ ...FRESH, isKnownLandscape: true })).toBe("load");
     expect(pairing.beforeLoad({ ...FRESH, isKnownLandscape: true, isFirst: false })).toBe("put-back");
   });
+
+  it("gives a video a slide to itself", () => {
+    expect(pairing.beforeLoad({ ...FRESH, isClip: true })).toBe("load");
+    expect(pairing.beforeLoad({ ...FRESH, isClip: true, isFirst: false })).toBe("put-back");
+  });
 });
 
 describe("afterLoad", () => {
