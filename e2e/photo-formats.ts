@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, type Page } from "./test";
 import { joinAs } from "./join";
-import { createEvent, expectAllAdded, fingerprints, savedFile, type Shot } from "./photo-journey";
+import { closeHomeScreenOffer, createEvent, expectAllAdded, fingerprints, savedFile, type Shot } from "./photo-journey";
 import { type TestServer } from "./worker";
 import { zipFiles } from "./zip-files";
 
@@ -70,6 +70,7 @@ function expectRightLook(look: Look, format: Format, what: string): void {
 
 export async function addAndDownloadFormat(page: Page, server: TestServer, format: Format): Promise<void> {
   const picked = photoFile(format.file);
+  await closeHomeScreenOffer(page);
   await page.goto(createEvent(server));
   await joinAs(page, "Cleo");
   await page.locator("#pick").setInputFiles({ name: format.pickedAs, mimeType: format.mimeType, buffer: picked });
