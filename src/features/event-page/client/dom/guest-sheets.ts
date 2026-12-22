@@ -24,6 +24,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
   }
 
   for (const sheet of document.querySelectorAll<HTMLDialogElement>("dialog.sheet")) {
+    for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => sheet.close());
     let startY: number | null = null;
     if (!sheet.querySelector(".sheet-header")) {
       const x = document.createElement("button");

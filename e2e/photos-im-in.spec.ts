@@ -221,6 +221,18 @@ test("the host sees the Photos I'm in tab on their event page too", async ({ pag
   await expect(page.locator("#selfie-sheet").getByText(SHEET_WORDS)).toBeVisible();
 });
 
+test("the selfie sheet's close button closes it, and the tab can open it again", async ({ page }) => {
+  const event = makeEvent("Close button", true);
+  await page.goto(event.path);
+  await page.getByRole("button", { name: "Photos I’m in" }).click();
+  const sheet = page.locator("#selfie-sheet");
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await page.locator("#found").getByRole("button", { name: "Take a selfie" }).click();
+  await expect(sheet).toBeVisible();
+});
+
 test("the sheet comes first, no model loads before the selfie, and a selfie with no face is turned down without leaving the phone", async ({ page, context }) => {
   const event = makeEvent("Real models", true);
   await page.goto(event.path);
