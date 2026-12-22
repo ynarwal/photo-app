@@ -39,6 +39,7 @@ Keep `REDIRECT_DOMAIN` set after that. A deploy without it detaches the old addr
 Feature flags are Wrangler secrets, so switching one doesn't need a deploy. A flag is on only when its value is `on`. These were set on the live site on 20 December 2026:
 
 - `FEATURE_FLAG_AI` is not set, so it is off. It lets hosts run their events by asking an AI assistant. `docs/host-agent.md` explains it.
+- `VAPID_PRIVATE_KEY` is not set, so photo notifications for hosts are off. It signs them. `docs/notifications.md` explains the setup.
 - `FEATURE_FLAG_PHOTO_LOCATION` is `off`. It lets hosts of paid events save where new photos were taken.
 - `FEATURE_FLAG_PRESIGNED_URLS` is `on`. Browsers send and fetch photo files straight from R2. `docs/presigned-urls.md` explains the setup.
 - `R2_BUCKET_URL`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` are set. Presigned links need all three.

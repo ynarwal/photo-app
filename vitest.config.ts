@@ -2,6 +2,9 @@ import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
 import { buildClient } from "./scripts/build-client.ts";
 
+// Made up for the tests. The real key is a Worker secret.
+const TEST_PUSH_KEY = '{"x":"S2yfZhp8sU8YpdX_gv-GXxfRd-wkUj7---tZiEPmxS4","y":"9Legx0csV1iq19Nc5owq2FZ04f2xLIvkUKMEC8nujXg","d":"uwOdcwKAIbeAN_p3dOHba-Zwu9UWLzkrEWBuPwOZfGw"}';
+
 export async function testConfig() {
   const migrations = await readD1Migrations("./migrations");
   return {
@@ -9,7 +12,7 @@ export async function testConfig() {
       cloudflareTest({
         remoteBindings: false,
         wrangler: { configPath: "./wrangler.jsonc" },
-        miniflare: { bindings: { TEST_MIGRATIONS: migrations, RESEND_API_KEY: "test-key", STRIPE_SECRET_KEY: "sk_test_stub", STRIPE_WEBHOOK_SECRET: "whsec_test_stub" } },
+        miniflare: { bindings: { TEST_MIGRATIONS: migrations, RESEND_API_KEY: "test-key", STRIPE_SECRET_KEY: "sk_test_stub", STRIPE_WEBHOOK_SECRET: "whsec_test_stub", VAPID_PRIVATE_KEY: TEST_PUSH_KEY } },
       }),
     ],
     test: {

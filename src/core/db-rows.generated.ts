@@ -233,6 +233,17 @@ export type PhotosRow = {
   awaiting_original: number;
 };
 
+export type PushSubscriptionsRow = {
+  id: number;
+  event_id: number;
+  email: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: number;
+  notified_at: number;
+};
+
 export type SessionsRow = {
   token_hash: string;
   email: string;

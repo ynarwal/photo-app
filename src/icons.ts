@@ -33,6 +33,7 @@ export const MIC_ICON = icon('<rect x="9" y="3" width="6" height="11" rx="3"/><p
 export const DELETE_ICON = icon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
 export const PIN_ICON = icon('<path d="M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>');
 export const FLAG_ICON = icon('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>');
+export const BELL_ICON = icon('<path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20.5h4"/>');
 export const UP_ICON = icon('<path d="M6 15l6-6 6 6"/>');
 export const DOWN_ICON = icon('<path d="M6 9l6 6 6-6"/>');
 export const CLOSE_ICON = icon('<path d="M6 6l12 12M18 6L6 18"/>');

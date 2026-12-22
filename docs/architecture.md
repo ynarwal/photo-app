@@ -132,7 +132,8 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `eventPage`: parts the feature adds to the guest event page.
 - `assistantCards`: the AI assistant's card for the host home page and for the host event page.
 - `on`: functions that react to announcements.
-- `scheduled`: a function the scheduled job runs.
+- `scheduled`: a function the nightly job runs.
+- `everyFiveMinutes`: a function that runs every five minutes, for work that can't wait for the night.
 
 ### HostEventPageParts
 
