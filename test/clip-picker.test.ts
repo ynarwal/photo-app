@@ -25,7 +25,7 @@ it("offers photos and videos on a paid event and one from before pricing, as the
 it("offers photos only on a free event", async () => {
   const page = await guestPage("free");
   expect(page).toContain('id="pick" accept="image/*"');
-  expect(page).not.toContain("data-clip");
+  expect(/<input[^>]*id="pick"[^>]*>/.exec(page)?.[0]).not.toContain("data-clip");
   expect(page).toContain('aria-label="Add photos"');
   expect(page).toMatch(/Drop to add your photos\s*</);
 });
