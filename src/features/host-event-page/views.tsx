@@ -226,6 +226,7 @@ function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country
       {assistants}
       {spots.map((spot) => spot.cardBeforeHeader)}
       <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
+      {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted))}
       {hasDownloadCard ? <DownloadGroup event={event} downloadSent={downloadSent} /> : null}
       <ShareGroup event={event} hasDownloadCard={hasDownloadCard} downloadSent={downloadSent} parts={parts} />

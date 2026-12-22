@@ -2,7 +2,7 @@ import { EVENT_LIFETIME_MS, EVENT_WRAPPER, newShareToken, PAID_EVENT_LIFETIME_MS
 import { isWrapper, type Wrapper } from "../../core/layout";
 import { addLogoIfNone } from "../logo";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, paidTier, upgradeOffers, type Tier, type UnusedCredits, type UnusedGift } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, paidTier, type Tier, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -217,22 +217,6 @@ export async function findPackCredits(env: Env, hostEmail: string, boughtSession
   return packCredits(await packCreditsStatement(env, hostEmail, boughtSession).all());
 }
 
-// Unused credits at the tiers above the event's plan, smallest tier first, with packs and gifts counted apart.
-export function unusedCreditsStatement(env: Env, hostEmail: string, plan: Plan): D1PreparedStatement {
-  const above = JSON.stringify(upgradeOffers(plan).map((offer) => offer.plan));
-  return env.DB.prepare(
-    `SELECT plan, COUNT(*) - COUNT(gifts.id) AS packs, COUNT(gifts.id) AS gifts
-      FROM pack_credits LEFT JOIN gifts ON gifts.stripe_session_id = pack_credits.stripe_session_id
-      WHERE buyer_email = ?1 AND used_at IS NULL AND plan IN (SELECT value FROM json_each(?2)) GROUP BY plan`,
-  ).bind(hostEmail, above);
-}
-
-export function unusedCredits(result: D1Result): UnusedCredits[] {
-  return PAID_TIERS.flatMap((tier) => {
-    const row = result.results.find((candidate) => Object(candidate).plan === tier.plan);
-    return row ? [{ tier, packs: Number(Object(row).packs), gifts: Number(Object(row).gifts) }] : [];
-  });
-}
 
 const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";
 

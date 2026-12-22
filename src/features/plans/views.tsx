@@ -24,6 +24,10 @@ export const UPGRADE_CSS = `
 .upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
 .upgrade-card .action { -webkit-tap-highlight-color: transparent; }
 .upgrade-card .action:active { background: var(--line); }
+.photos-full p { margin: 0; }
+.photos-full .lead { color: var(--fg); font: 600 15px/1.4 var(--font); }
+.photos-full .note { margin: var(--space-xs) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
+.photos-full button { margin: var(--space-md) 0 0; }
 .upgrade-card #payment-done, .upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 `;
 
@@ -64,6 +68,27 @@ export function UpgradeCard({ event, currency, checkout }: { event: OwnedEvent; 
         ) : null}
         {checkout ? <CheckoutNote checkout={checkout} /> : null}
       </div>
+    </div>
+  );
+}
+
+// Leads the page while the event has no room for another photo, since guests are turned away until the host makes room.
+export function PhotosFullCard({ limit, canUpgrade }: { limit: number; canUpgrade: boolean }) {
+  const waysToMakeRoom = canUpgrade
+    ? "Upgrade for room for more, or open your event and delete photos you don’t need."
+    : "You’re on the biggest plan, so to make room, open your event and delete photos you don’t need.";
+  return (
+    <div class="sharecard photos-full" id="photos-full">
+      <h2 class="section-label">Photos</h2>
+      <p class="lead">This event is full, so guests can’t add more photos.</p>
+      <p class="note">
+        It holds {photoCount(limit)}. {waysToMakeRoom}
+      </p>
+      {canUpgrade ? (
+        <button type="button" class="secondary" id="photos-full-upgrade" data-sheet="upgrade-sheet">
+          Upgrade
+        </button>
+      ) : null}
     </div>
   );
 }
