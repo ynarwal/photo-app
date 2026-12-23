@@ -1,8 +1,8 @@
 export type Decision = "approved" | "deleted";
-export type Check = { statue: "waiting" | Decision; onScreen: "photo" | "statue" };
+export type Check = { statue: "none" | "waiting" | Decision; onScreen: "photo" | "statue" };
 export type Step = { check: Check; news: string };
 
-export const OPENING: Check = { statue: "waiting", onScreen: "photo" };
+export const OPENING: Check = { statue: "none", onScreen: "photo" };
 
 // An ordinary photo never stops at the host.
 export function sendPhoto(check: Check, sender: string): Step {
@@ -11,7 +11,7 @@ export function sendPhoto(check: Check, sender: string): Step {
 
 // The statue always waits. If it was on the screen, the photo before it comes back.
 export function sendStatue(sender: string): Step {
-  return { check: OPENING, news: `${sender}’s photo of a statue may show nudity, so it waits for you. Approve it or delete it.` };
+  return { check: { statue: "waiting", onScreen: "photo" }, news: `${sender}’s photo of a statue may show nudity, so it waits for you. Approve it or delete it.` };
 }
 
 export function decide(check: Check, decision: Decision): Step {

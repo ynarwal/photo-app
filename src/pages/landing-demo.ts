@@ -1,10 +1,9 @@
-import { SHARE_ORIGIN, escapeHtml, formatEventDate, trusted } from "../core/html";
+import { SHARE_ORIGIN, escapeHtml, formatEventDate, qrSvg, trusted } from "../core/html";
 import { HERO_LEAD, KIND_PAGES } from "./landing-copy";
-import { SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind } from "../features/demo";
+import { LANDING_SPOTS, SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind, type SpotName } from "../features/demo";
 
 const PAID_TAG = `<span class="paid-tag">Paid</span>`;
 const GRID_PHOTO_COUNT = 12;
-const PHOTOS_TO_SEND = 4;
 
 function andList([first, second, third]: [string, string, string]): string {
   return `${first}, ${second} and ${third}`;
@@ -14,13 +13,18 @@ function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+export function counted(photos: number): string {
+  return String(photos).padStart(3, "0");
+}
+
 export function landingSample(kind: SampleKind): LandingSample {
   const { gap, photos, firstTen, lookers, guestbook } = SAMPLES[kind];
   const event = sampleEvent(kind);
   const base = `/e/${event.share_token}`;
   const date = formatEventDate(event.event_date);
   const demo = demoPath(kind);
-  const sender = photos[0].guest;
+  const { detail: closeUp, ...spots } = LANDING_SPOTS[kind];
+  const [visitor = photos[0]] = spots.library.flatMap((index) => photos[index] ?? []);
   const { ledes, questions } = KIND_PAGES[kind];
   return {
     kind,
@@ -29,14 +33,16 @@ export function landingSample(kind: SampleKind): LandingSample {
     gap: `${gap} Drop yours in.`,
     lead: kind === "wedding" ? HERO_LEAD : KIND_PAGES[kind].lead,
     photos: photos.map(({ id, guest }) => ({ src: `${base}/photos/${id}`, guest })),
-    wide: photos.flatMap((photo, index) => (photo.shape === "wide" ? [index] : [])).slice(0, PHOTOS_TO_SEND),
+    spots,
+    closeUp,
     words: {
       name: event.name,
       date,
       link: `${SHARE_ORIGIN.replace(/^https?:\/\//, "")}${demo}`,
-      sender,
-      "sender-phone": `${sender}’s phone`,
-      "grid-count": String(Math.min(photos.length, GRID_PHOTO_COUNT)).padStart(3, "0"),
+      visitor: visitor.guest,
+      "wall-count": counted(spots.wall.length),
+      "close-up-guest": photos[spots.closeUp[0] ?? 0]?.guest ?? "",
+      "grid-count": counted(Math.min(photos.length, GRID_PHOTO_COUNT)),
       lookers: `${capitalised(andList(lookers))} are just looking. They don’t count.`,
       ...Object.fromEntries(lookers.map((looker, i) => [`looker-${i}`, looker.replace("the ", "").charAt(0).toUpperCase()])),
       ...Object.fromEntries(firstTen.map((guest, i) => [`guest-${i}`, guest])),
@@ -66,6 +72,26 @@ export function samplePhoto(sample: LandingSample, spot: string): string {
   return `<img data-photo="${spot}" src="${photoAt(sample, spot)}" alt="" loading="lazy">`;
 }
 
+export function samplePhotosIn(sample: LandingSample, spot: SpotName): string {
+  return LANDING_SPOTS.wedding[spot].map((_, i) => {
+    const place = `${spot}.${i}`;
+    return `<img data-place="${place}" data-photo="${place}/thumb" src="${photoAt(sample, `${place}/thumb`)}" alt="" loading="lazy"${isInSample(sample, place) ? "" : " hidden"}>`;
+  }).join("");
+}
+
+export function scene(name: "table" | "party" | "confetti" | "guestbook"): string {
+  return `<img class="scene" src="/e/demo/scenes/${name}.svg" alt="" loading="lazy">`;
+}
+
+export function sampleCode(sample: LandingSample): string {
+  return qrSvg(`${SHARE_ORIGIN}${sample.demo}`);
+}
+
+// The sign guests scan. `name` and `code` are HTML.
+export function tableSign(name: string, code: string): string {
+  return `<div class="sign">${name}<div class="sign-code" data-code>${code}</div><p>Scan to add your photos</p></div>`;
+}
+
 type DemoHeading = { name: string; title: string; lede: string; isPaid?: boolean };
 
 export function demoHeading({ name, title, lede, isPaid = false }: DemoHeading): string {
@@ -78,7 +104,7 @@ export function planTag(isPaid: boolean): string {
 }
 
 function photoTile(sample: LandingSample, place: number, attributes: string): string {
-  return `<figure data-place="${place}"${attributes}${isInSample(sample, place) ? "" : " hidden"}>${samplePhoto(sample, `${place}/thumb`)}</figure>`;
+  return `<figure data-place="${place}"${attributes}${isInSample(sample, String(place)) ? "" : " hidden"}>${samplePhoto(sample, `${place}/thumb`)}</figure>`;
 }
 
 type EventScreen = { count: string; notice?: string; tileAttributes?: (place: number) => string };

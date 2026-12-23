@@ -1,12 +1,12 @@
 import { clientScriptUrl } from "../core/client-scripts";
 import { APP_NAME, wordmark } from "../core/html";
-import type { LandingSample } from "../features/demo";
-import { CHECK_ICON, LOCK_ICON, PLUS_ICON } from "../icons";
+import { doorScene, type LandingSample } from "../features/demo";
+import { CHECK_ICON, LINK_ICON, LOCK_ICON, MAIL_ICON, PLUS_ICON } from "../icons";
 import { ACCESS } from "./landing-copy";
 import { demoHeading, eventScreen, planTag, say } from "./landing-demo";
 import { NOT_FOUND_EXPLANATION, NOT_FOUND_LABEL } from "./not-found";
 
-type Way = { value: "link" | "password" | "invite"; label: string; isPaid: boolean; rule: string; guest: string; stranger: string };
+type Way = { value: "link" | "password" | "invite"; label: string; isPaid: boolean; rule: string; guest: string; stranger: string; guestBubble: string; strangerBubble: string };
 
 const WAYS: Way[] = [
   {
@@ -16,6 +16,8 @@ const WAYS: Way[] = [
     rule: "Anyone with the link gets in. Nobody else can.",
     guest: "has the link",
     stranger: "guesses at a link",
+    guestBubble: `${LINK_ICON}Has the link`,
+    strangerBubble: `${LINK_ICON}Guesses a link`,
   },
   {
     value: "password",
@@ -24,6 +26,8 @@ const WAYS: Way[] = [
     rule: "The link isn’t enough. Guests type the password once too.",
     guest: "has the password",
     stranger: "has only the link",
+    guestBubble: `${LOCK_ICON}Knows the password`,
+    strangerBubble: `${LINK_ICON}Only has the link`,
   },
   {
     value: "invite",
@@ -32,6 +36,8 @@ const WAYS: Way[] = [
     rule: "Each guest gets their own link by email. The event’s link isn’t enough.",
     guest: "has their own link",
     stranger: "has the event’s link",
+    guestBubble: `${MAIL_ICON}Has their own link`,
+    strangerBubble: `${LINK_ICON}Only has the event’s link`,
   },
 ];
 
@@ -68,12 +74,18 @@ function door(who: "guest" | "stranger", name: string, outcome: string, screen: 
 </figure>`;
 }
 
+function doorView(): string {
+  const bubbles = eachWay((way) => `<span class="bubble of-guest">${way.guestBubble}</span><span class="bubble of-stranger">${way.strangerBubble}</span>`);
+  return `<div class="door-view" aria-hidden="true">${doorScene()}${bubbles}</div>`;
+}
+
 export function accessSection(sample: LandingSample): string {
   const openEvent = `${eventScreen(sample, { count: say(sample, "grid-count", "span", "counter") })}
 <div class="bar"><span class="shutter">${PLUS_ICON}</span></div>`;
   return `<section class="access demo" aria-labelledby="access-title" data-nearby-script="${clientScriptUrl("access-demo")}">
 ${demoHeading({ name: "access", ...ACCESS, lede: say(sample, "lede-access") })}
 <div class="tray">
+${doorView()}
 <div class="ways" role="radiogroup" aria-label="Who can get in">${WAYS.map((way, i) => choice(way, i === 0)).join("")}</div>
 <p class="rule">${eachWay((way) => way.rule)}</p>
 ${door("guest", "A guest", `${CHECK_ICON}Gets in`, openEvent + passwordGate(sample, "••••••••"))}

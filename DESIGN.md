@@ -611,7 +611,13 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **Phones.** The demos further down show the real guest page at a small scale inside a thin dark device frame with 44px corners around a 34px screen, with Shadow 2.
 
-**The steps.** Three small phones, numbered, that start with the host: the host’s QR code and Copy link button, a guest adding photos, then everyone’s photos. The first says "You", so a visitor knows which part is theirs.
+**The steps.** Three tall pictures, numbered, that start with the host: a sign with the QR code on a table, a guest’s phone at a party, then everyone’s photos. The first says "You", so a visitor knows which part is theirs. The phone in the middle works: open the event from the code, give a name, press the gold button, pick a photo, and it flies into the third picture. Each photo can be sent once, so the count stays true.
+
+**The big screen.** The room is dark and lit by the photo on the screen, blurred behind it. A crowd stands in front, and a phone beside it sends photos. The photo flies to the screen, its guest’s name and the count change, and the crowd puts its arms up for two seconds.
+
+**Who gets in.** A door scene sits above the three ways in. Changing the way in plays it again: the guest stops at the closed doors, they open and the guest walks in, and the stranger walks up and is turned away. A small label over each says what they have. With reduced motion, and without scripts, the doors are open, the guest is inside and the stranger is outside.
+
+**The photo check.** It starts with nothing to review. The statue stops before the screen and flies to the host’s phone. Approve sends it to the screen and the crowd cheers. Without scripts the statue is already waiting.
 
 **Demos.** Every section after the hero is one thing to do, with a Headline, one sentence and the demo. Rules for all of them:
 - The control is a normal one from Components (segmented control, range slider, text field, switch or button), at least 44px tall, and works by touch, mouse and keyboard.
@@ -623,7 +629,7 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **Trays.** Each demo lies in a tray: Surface 2 with 8px corners and the Recess shadow, so it reads as prints on the table. The slideshow section is a full-bleed black band that stays dark in both themes. Paid features carry the gold "Paid" tag.
 
-**Photos.** Each kind of event has its own set of about eight photos, all ones we have the right to use. Until a set is uploaded the drawn samples stand in. Don't add generated images of people, and don't reuse one kind of event's photos for another.
+**Photos.** Each kind of event has its own set of about eight photos, all ones we have the right to use. Until a set is uploaded the drawn samples stand in: flat scenes, one for each photo, that match its guest, album and comments. The ones sent to a big screen are drawn at 16:9. The colours inside the drawings and scenes belong to the artwork and are used nowhere else. Don't add generated photographs of people, and don't reuse one kind of event's photos for another.
 
 **Pricing.** A range slider for how many guests add photos sits above the price in Numeric at 54px, and both stay level while the number changes. Under it, the full list of tiers stays visible in a panel, each a row with "Up to 25 guests" on the left and the price in Numeric on the right, with the chosen tier marked by a live dot. Past ten guests on the free event, a guest still walks in and their photos show as held for the host. Packs, gifts and what each event includes are not repeated here: a link under the list sends people to the pricing page.
 

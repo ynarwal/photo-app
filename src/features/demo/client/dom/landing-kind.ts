@@ -26,7 +26,7 @@ function dressPage(sample: LandingSample): void {
   for (const lead of all(".hero .lead")) lead.textContent = sample.lead;
   for (const words of all("[data-say]")) words.textContent = sample.words[words.dataset.say ?? ""] ?? "";
   for (const photo of all<HTMLImageElement>("img[data-photo]")) photo.src = photoAt(sample, photo.dataset.photo ?? "");
-  for (const tile of all("[data-place]")) tile.hidden = !isInSample(sample, Number(tile.dataset.place));
+  for (const tile of all("[data-place]")) tile.hidden = !isInSample(sample, tile.dataset.place ?? "");
   for (const link of all<HTMLAnchorElement>('a[href^="/demo"]')) link.href = sample.demo;
   for (const place of all("[data-code]")) {
     const code = new Image();

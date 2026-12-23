@@ -7,7 +7,7 @@ The landing page stops describing the app and lets people use it. A visitor play
 ## The page, top to bottom
 
 1. **Try it (first screen).** The headline and one sentence say what the app is: you make a page for your event, and guests add photos by scanning a code. What it costs is straight under the main button, with the free limit taken from the code. Then choose Wedding, Birthday, Race, Conference, Trip, Work or Street party, or type your own event. The photos slide into a shape for it, or spell what was typed. One photo is always missing, and the visitor drops one in. It can be a photo of their own, which never leaves their device. The shapes are in `src/features/demo/formations.ts`.
-2. **Nothing to install.** Three small phones show the steps, starting with the host: you create an event and get a link and QR code, guests scan it, type their name and add photos, and everyone sees them all unless the host holds some back.
+2. **Nothing to install.** Three pictures show the steps, starting with the host. The phone in the middle one works, so the visitor can open the event, type a name and send a photo: you create an event and get a link and QR code, guests scan it, type their name and add photos, and everyone sees them all unless the host holds some back.
 3. **On the big screen.** The same event on the venue slideshow. Send a photo from the phone and it appears there. Paid.
 4. **On the tables.** Type a name and watch the table tent change. The code on it opens the sample event.
 5. **Who gets in.** Switch between link only, password and invite-only. One phone belongs to a guest and one to a stranger, and you see which one opens. The last two are paid.

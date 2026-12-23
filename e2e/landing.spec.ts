@@ -65,35 +65,36 @@ test("the FAQ says it works for trips and birthdays, with the Just me mode", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the steps section shows three phone screens that fit a 360px screen", async ({ page }) => {
+test("the steps section shows three pictures that fit a 360px screen", async ({ page }) => {
   await page.goto("/");
-  const frames = page.locator(".steps figure");
-  await expect(frames).toHaveCount(3);
+  const pictures = page.locator(".steps .pic");
+  await expect(pictures).toHaveCount(3);
   for (let i = 0; i < 3; i++) {
-    const box = await frames.nth(i).boundingBox();
+    const box = await pictures.nth(i).boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(360);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the steps start with the host's link and QR code, and the code follows the kind of event", async ({ page }) => {
+test("the steps start with the host's sign and QR code, and the code follows the kind of event", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".steps .step-text")).toHaveText([
     "You create an event and get a link and QR code.",
     "Guests point their phone’s camera at the code, type their name and add photos.",
     "Everyone can see and download every photo, unless you hold some back.",
   ]);
-  const first = page.locator(".steps figure").first();
+  const first = page.locator(".steps .pic").first();
   await first.scrollIntoViewIfNeeded();
-  await expect(first.locator(".mini-qr svg")).toBeVisible();
-  await expect(first.getByText("Copy link")).toBeVisible();
-  const servedCode = (await first.locator(".mini-qr").boundingBox())!;
+  await expect(first.locator(".sign-code svg")).toBeVisible();
+  await expect(first.getByText("Scan to add your photos")).toBeVisible();
+  const servedCode = (await first.locator(".sign-code").boundingBox())!;
   await page.getByRole("radio", { name: "Trip" }).check();
   await first.scrollIntoViewIfNeeded();
-  await expect(first.locator(".mini-qr img")).toHaveAttribute("src", "/e/demo/trip/qr.svg");
-  await expect(first.locator(".mini-qr img")).toBeVisible();
-  const tripCode = (await first.locator(".mini-qr").boundingBox())!;
+  await expect(first.locator(".sign b")).toHaveText("Lisbon trip");
+  await expect(first.locator(".sign-code img")).toHaveAttribute("src", "/e/demo/trip/qr.svg");
+  await expect(first.locator(".sign-code img")).toBeVisible();
+  const tripCode = (await first.locator(".sign-code").boundingBox())!;
   expect(Math.abs(tripCode.height - servedCode.height)).toBeLessThan(3);
 });
 

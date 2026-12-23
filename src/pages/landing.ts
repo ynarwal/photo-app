@@ -5,10 +5,11 @@ import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, que
 import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS, landingSample, say } from "./landing-demo";
 import { heroScripts, heroSection } from "./landing-hero";
-import { guestbookSection, howSection, originalsSection } from "./landing-pictures";
+import { guestbookSection, originalsSection } from "./landing-pictures";
 import { photoCheckSection } from "./landing-photo-check";
 import { pricingSection } from "./landing-price";
 import { revealSection } from "./landing-reveal";
+import { howSection } from "./landing-steps";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 import { bigScreenSection } from "./landing-big-screen";

@@ -1,3 +1,6 @@
+import { DOOR_CSS } from "./landing-door-styles";
+import { LANDING_SCENE_CSS, LANDING_STEPS_CSS } from "./landing-steps-styles";
+
 const TRAY_CSS = `
 .landing .tray { margin-top: 48px; border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess); color: var(--fg); }
 .landing :is(.paid-tag, .free-tag) { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); }
@@ -175,4 +178,4 @@ const PRICE_CSS = `
 }
 `;
 
-export const LANDING_DEMO_CSS = TRAY_CSS + ACCESS_CSS + SLIDER_CSS + REVEAL_CSS + PRICE_CSS;
+export const LANDING_DEMO_CSS = TRAY_CSS + LANDING_SCENE_CSS + LANDING_STEPS_CSS + ACCESS_CSS + DOOR_CSS + SLIDER_CSS + REVEAL_CSS + PRICE_CSS;

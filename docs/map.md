@@ -77,7 +77,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/challenges/views.tsx`: the host's row and sheet with the prompt list and its suggestions, and the strip guests see.
 - `src/features/demo/index.ts`: the sample event a visitor can try from the landing page, where nothing is saved. Its page is `/demo`.
 - `src/features/demo/client/big-screen.ts`: makes the landing page's big screen work: a photo sent from the small phone shows on it.
-- `src/features/demo/client/_big-screen.ts`: the photo count after each photo sent to the big screen, and what screen readers are told.
+- `src/features/demo/client/_big-screen.ts`: which photo is on the big screen, the photo count after each one sent, and what screen readers are told.
 - `src/features/demo/client/photo-check-demo.ts`: makes the landing page's demo of the AI photo check work: send a photo, then approve or delete the one that waits.
 - `src/features/demo/client/_photo-check-demo.ts`: what is on the big screen and what waits for the host after each step of that demo, and what screen readers are told.
 - `src/features/demo/client/table-tent.ts`: puts the name a visitor types on the landing page's table tent, and keeps it for the new event form.
@@ -104,8 +104,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_hero-demo.ts`: how a photo slides to its place on the landing page's table, the order of the tour, and what screen readers are told.
 - `src/features/demo/client/_landing-kind.ts`: which kind of event the landing page shows, the address that keeps it, and whether the page is one kind's own.
 - `src/features/demo/client/dom/landing-kind.ts`: the kind of event chosen on the landing page: read it, change it, or run something when it changes.
+- `src/features/demo/landing-spots.ts`: which of each kind's photos go where on the landing page, and what its magnifying glass opens on.
 - `src/features/demo/landing-sample.ts`: what the landing page knows about one kind of event, the address of its own page, and which of its photos are left to send and which go on the big screen.
-- `src/features/demo/client/access-demo.ts`: tells screen readers what each phone shows in the landing page's demo of who gets in.
+- `src/features/demo/client/access-demo.ts`: walks the guest in and turns the stranger away at the landing page's door, and tells screen readers what each phone shows.
+- `src/features/demo/client/steps-demo.ts`: makes the small phone in the landing page's steps work: open the event, type a name, pick a photo and see it join everyone's.
+- `src/features/demo/client/_steps-demo.ts`: the phone's screens in those steps, and what screen readers are told.
+- `src/features/demo/client/dom/motion.ts`: flies a copy of a photo from place to place on the landing page and makes a crowd cheer, or does neither with reduced motion.
 - `src/features/demo/client/_access-demo.ts`: the ways into an event and what a guest and a stranger see with each.
 - `src/features/demo/client/reveal-demo.ts`: makes the landing page's clock hide and show the guest's photos.
 - `src/features/demo/client/_reveal-demo.ts`: what a guest sees at each time before and after the reveal.
@@ -123,6 +127,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/drawings/trip.tsx`: the pictures in the sample trip.
 - `src/features/demo/drawings/work.tsx`: the pictures in the sample office party.
 - `src/features/demo/drawings/street.tsx`: the pictures in the sample street party.
+- `src/features/demo/drawings/door.tsx`: the door in the landing page's demo of who gets in, with a guest and a stranger.
 - `src/features/demo/drawings/scenes.tsx`: the table, party, confetti and guestbook backgrounds on the landing page.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
 - `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
@@ -460,8 +465,12 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
 - `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
+- `src/pages/landing-steps.ts`: the landing page's three steps: the sign on a table, a guest's phone that works, and everyone's photos.
+- `src/pages/landing-steps-styles.ts`: the steps' styles, and those of the sign, the crowd and a photo in flight that other sections share.
+- `src/pages/landing-crowd.ts`: draws the crowd in front of the landing page's big screens.
+- `src/pages/landing-door-styles.ts`: the styles of the door in the demo of who gets in.
 - `src/pages/landing-access.ts`: the landing page's demo of who gets into an event.
-- `src/pages/landing-pictures.ts`: the landing page's sections that show without a control: the three steps, the guestbook and a whole photo.
+- `src/pages/landing-pictures.ts`: the landing page's guestbook and whole photo.
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
 - `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door, the full price list and a link to `/pricing`.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
