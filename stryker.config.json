@@ -19,6 +19,7 @@
     "src/core/zip.ts"
   ],
   "coverageAnalysis": "perTest",
+  "testRunnerNodeArgs": ["--max-old-space-size=8192"],
   "reporters": ["clear-text", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
