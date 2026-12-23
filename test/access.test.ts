@@ -42,6 +42,9 @@ const COVERED_ROUTES = [
   "POST /stripe/webhook",
   "GET /gift",
   "POST /gift",
+  "GET /feedback",
+  "POST /feedback",
+  "POST /feedback/answer",
   "GET /manifest.webmanifest",
   "GET /sw.js",
   "GET /offline",
@@ -371,6 +374,7 @@ describe("security headers", () => {
       ["GET", "/terms"],
       ["GET", "/birthdays"],
       ["GET", "/pricing"],
+      ["GET", "/feedback"],
       ["GET", "/e/demo/slideshow"],
       ["GET", "/host"],
       ["GET", "/host/new"],
@@ -750,6 +754,20 @@ describe("another host's pack", () => {
     fetchSpy.mockRestore();
     const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM pack_credits WHERE stripe_session_id = 'cs_access_pack'").first("n");
     expect(left).toBe(1);
+  });
+});
+
+describe("the feedback page", () => {
+  it("shows a note only to someone with its own link, and never an event or a host", async () => {
+    await env.DB.prepare("INSERT INTO feedback_notes (token, kind, message, email, created_at) VALUES ('access-note', 'idea', 'Secret wish', 'access-a@example.com', ?)").bind(Date.now()).run();
+    const pages = [await call("GET", "/feedback"), await call("GET", "/feedback", hostA), await call("GET", "/feedback?sent=1", hostB), await call("GET", "/feedback?sent=access-not%25", hostB)];
+    for (const page of pages) {
+      expect(page.status).toBe(200);
+      for (const text of ["Secret wish", SECRET_NAME, "access-a@example.com"]) expect(page.text).not.toContain(text);
+    }
+    const own = await call("GET", "/feedback?sent=access-note");
+    expect(own.text).toContain("Secret wish");
+    expect(own.text).not.toContain("access-a@example.com");
   });
 });
 

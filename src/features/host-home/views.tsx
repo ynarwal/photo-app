@@ -81,6 +81,8 @@ a.new-event { display: none; }
 .empty-state a.start { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 var(--space-lg); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1.2 var(--font); text-decoration: none; }
 @media (min-width: 480px) { .empty-state a.start { display: inline-flex; } }
 body.host .appbar:has(+ main > .who) { margin-bottom: 0; }
+.feedback-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-lg); color: var(--muted); font-size: 15px; text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; }
+@media (hover: hover) { .feedback-link:hover { color: var(--fg); } }
 .who { margin: 0 0 var(--space-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 400 13px/1.5 var(--font); }
 a.prepaid { display: flex; width: fit-content; align-items: center; min-height: 44px; margin: calc(-1 * var(--space-md)) 0 var(--space-sm); color: var(--fg); font: 600 14px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .appbar form.account { display: flex; align-items: center; gap: var(--space-sm); grid-column: 3; }
@@ -184,6 +186,9 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: 
             </a>
           </section>
         )}
+        <a class="feedback-link" href="/feedback">
+          Tell us what you’d change
+        </a>
       </HostMain>
       {events.length ? (
         <a class="fab" href="/host/new" aria-label="New event">
