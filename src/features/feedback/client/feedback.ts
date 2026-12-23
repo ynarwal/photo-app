@@ -7,7 +7,7 @@ import { setUpCrowd, type Crowd } from "./dom/crowd";
 const NOT_SENT = "That didn’t send. Your words are still here, so check your connection and try again.";
 const FLASH_MS = 120;
 
-const stage = find(document, "#stage");
+const stage = find(document, "#listeners");
 const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function showError(form: HTMLFormElement, message: string): void {
