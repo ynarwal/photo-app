@@ -321,8 +321,8 @@ viewer.addEventListener("cancel", (e) => {
 });
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
-byId("prev").addEventListener("click", () => stepTo(-1));
-byId("next").addEventListener("click", () => stepTo(1));
+const arrows = [byId("prev"), byId("next")];
+arrows.forEach((arrow, i) => arrow.addEventListener("click", () => pull.hasJustPulled() || stepTo(i === 0 ? -1 : 1)));
 byId("close").addEventListener("click", () => closeViewer());
 stage.addEventListener("click", (e) => {
   revealBar();
@@ -343,7 +343,7 @@ function stepTo(delta: -1 | 1) {
   revealBar();
 }
 
-setUpStrip({ stage, hasPrevious: () => !slidePrev.hidden, step: stepTo });
+setUpStrip({ stage, handles: arrows, reducedMotion, hasPrevious: () => !slidePrev.hidden, step: stepTo, onHandleDrag: () => pull.cancel() });
 
 const { zoomNow, resetZoom, loadFullSize } = setUpZoom({
   stage,
@@ -357,7 +357,7 @@ const { zoomNow, resetZoom, loadFullSize } = setUpZoom({
 });
 
 const pull = setUpPullDown({
-  stage,
+  areas: [stage, ...arrows],
   flight,
   reducedMotion,
   restingBox: restingPhoto,

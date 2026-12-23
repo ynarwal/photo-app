@@ -260,9 +260,7 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
 #viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); transition: opacity var(--dur-base) var(--ease); }
 #viewer .step[hidden] { display: none; }
-@media (pointer: coarse) {
-  #viewer .step { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; opacity: 0; }
-}
+@media (pointer: coarse) { #viewer .step { touch-action: none; } #stage.zoomed ~ .step { display: none; } }
 #prev { left: 12px; }
 #next { right: 12px; }
 #viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6)); transition: opacity var(--dur-base) var(--ease); }

@@ -28,7 +28,9 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
   #viewer #position { grid-area: 1 / 2 / span 2; align-self: center; }
   #viewer .info { height: var(--actions-height); padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
   #viewer .actions { flex: 1; max-width: 32rem; margin: 0 auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  #viewer #highlight-note { bottom: calc(var(--actions-height) + 12px); }
+  #viewer .step { top: auto; bottom: calc(var(--actions-height) + 12px); margin: 0; }
+  .video-playback { left: 0; right: 0; justify-content: center; }
+  #viewer #highlight-note { bottom: calc(var(--actions-height) + 68px); }
 }
 @media ${SHORT_SCREEN} and (max-width: 899px) {
   #viewer #stage { margin-inline: 144px; }
@@ -36,8 +38,7 @@ export const VIEWER_PHONE_CSS = `#viewer #more-btn { display: none; }
   #viewer .who-box { top: 68px; left: calc(12px + env(safe-area-inset-left)); width: 120px; }
   #viewer .info { height: 100%; padding: 0 8px; }
   #viewer .actions { flex: none; width: 128px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #viewer #next { right: 156px; }
-  #viewer #prev { left: 156px; }
+  #viewer .step { top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); margin: 0; }
 }
 @media (min-width: 900px) {
   #viewer:has(#more-btn) .pill:has(.label) { padding: 0 12px; }

@@ -59,6 +59,19 @@ test.describe("with motion allowed", () => {
     await expectPlaying(page, id!);
   });
 
+  test("a quick pull down that starts on an arrow closes the video", async ({ browser, page }) => {
+    const { path } = await joinedEvent(browser, page, "arrow");
+    const [, newer] = await addClips(page, path, 2);
+    await page.goto(path);
+    await tile(page, newer!).click();
+    await expectPlaying(page, newer!);
+    await expect(viewer(page)).not.toHaveClass(/flying/);
+    const arrow = (await page.locator("#next").boundingBox())!;
+    await drag(page, { x: arrow.x + arrow.width / 2, y: arrow.y + 10 }, { x: 0, y: 100 }, { steps: 3 });
+    await expect(viewer(page)).toBeHidden();
+    await expect(tile(page, newer!)).toBeFocused();
+  });
+
   test("a sideways swipe that drifts down still goes to the next video", async ({ browser, page }) => {
     const { path } = await joinedEvent(browser, page, "drift");
     const [older, newer] = await addClips(page, path, 2);

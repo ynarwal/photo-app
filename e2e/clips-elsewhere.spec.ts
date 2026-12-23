@@ -60,7 +60,7 @@ test("selecting a video asks to delete a video, and never offers to share it", a
   await host.goto(path);
   await host.locator("#select-toggle").click();
   await host.locator("#grid button.open").click();
-  await expect(host.locator("#reels")).toBeHidden();
+  await expect(host.locator("#viewer")).toBeHidden();
   await expect(host.locator("#selected-share")).toBeHidden();
   await host.locator("#selected-delete").click();
   await expect(host.locator("#bulk-delete-title")).toHaveText("Delete 1 video? This can’t be undone.");

@@ -152,9 +152,12 @@ test("on a phone the name and buttons make way for a zoomed photo after 3 second
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await doubleTap(page, middle.x, middle.y);
   await expect(page.locator("#stage")).toHaveClass(/zoomed/);
+  await expect(page.locator("#next")).toBeHidden();
   await expect(page.locator("#viewer-bar")).toBeVisible();
   await expect(page.locator("#viewer-bar")).toBeHidden({ timeout: 6_000 });
   await expect(page.locator("#who")).toBeHidden();
   await page.touchscreen.tap(middle.x, middle.y);
   await expect(page.locator("#viewer-bar")).toBeVisible();
+  await doubleTap(page, middle.x, middle.y);
+  await expect(page.locator("#next")).toBeVisible();
 });

@@ -27,6 +27,13 @@ describe("the photo viewer on phones", () => {
     expect(EVENT_PAGE_CSS.match(/\.label \{ display: (inline|block)/g)).toHaveLength(1);
   });
 
+  it("shows the arrows on touch screens, except over a zoomed photo, and leaves their swipes to the page", () => {
+    const touch = EVENT_PAGE_CSS.slice(EVENT_PAGE_CSS.indexOf("@media (pointer: coarse) { #viewer .step"));
+    const rule = touch.slice(0, touch.indexOf("\n"));
+    expect(rule).toBe("@media (pointer: coarse) { #viewer .step { touch-action: none; } #stage.zoomed ~ .step { display: none; } }");
+    expect(EVENT_PAGE_CSS.match(/#viewer \.step \{[^}]*(opacity: 0|width: 1px)/g)).toBeNull();
+  });
+
   it("drops the words where a small computer window has no room for them, and a host's row sooner than a guest's", () => {
     expect(EVENT_PAGE_CSS).toContain("@media (max-width: 1099px) {\n  #viewer .pill .label { display: none; }");
     expect(EVENT_PAGE_CSS).toContain("@media (max-width: 1279px) {\n  #viewer:has(#more-btn) .pill .label { display: none; }");

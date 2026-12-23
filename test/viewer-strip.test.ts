@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Moment, stripStep } from "../src/client/_strip";
+import { dragStart, dragStep, type Moment, stripStep } from "../src/client/_strip";
 
 const WIDTH = 400;
 
@@ -36,5 +36,24 @@ describe("stripStep", () => {
 
   it("does nothing before the viewer has a width", () => {
     expect(stripStep({ scrollLeft: 0, width: 0, hasPrevious: true }, "stopped")).toBe(0);
+  });
+});
+
+describe("a swipe that starts on an arrow", () => {
+  it("waits for a clear direction, then follows only a sideways one", () => {
+    expect(dragStart({ x: 6, y: -4 })).toBe("undecided");
+    expect(dragStart({ x: -20, y: 8 })).toBe("sideways");
+    expect(dragStart({ x: 8, y: 20 })).toBe("other");
+  });
+
+  it("goes the way the finger went when it went far or fast", () => {
+    expect(dragStep({ moved: -200, ms: 2_000, width: WIDTH })).toBe(1);
+    expect(dragStep({ moved: 200, ms: 2_000, width: WIDTH })).toBe(-1);
+    expect(dragStep({ moved: -60, ms: 100, width: WIDTH })).toBe(1);
+  });
+
+  it("slides back after a short, slow swipe", () => {
+    expect(dragStep({ moved: -60, ms: 1_000, width: WIDTH })).toBe(0);
+    expect(dragStep({ moved: 0, ms: 0, width: WIDTH })).toBe(0);
   });
 });

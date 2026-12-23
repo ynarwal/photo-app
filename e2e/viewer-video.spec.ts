@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "./test";
 import { addClip, addClips } from "./clips";
-import { expectPlaying, isMuted, isPlaying, joinedEvent, LEFT, RIGHT, swipe, tile, UP, video, viewer } from "./viewer-video";
+import { drag, expectPlaying, isMuted, isPlaying, joinedEvent, LEFT, RIGHT, swipe, tile, UP, video, viewer } from "./viewer-video";
 import { chooseFromMore } from "./viewer-more";
 import { catchShares, lastShared, shareCount } from "./share-sheet";
 import { distinct, runSql } from "./worker";
@@ -80,6 +80,28 @@ test.describe("with motion allowed", () => {
     await page.keyboard.press("ArrowRight");
     await expectPlaying(page, oldest!);
   });
+
+  for (const [held, size] of Object.entries({ upright: { width: 390, height: 710 }, "on its side": { width: 740, height: 360 } })) {
+    test(`on a phone held ${held} a swipe that starts on an arrow moves on`, async ({ browser, page }) => {
+      const { path } = await joinedEvent(browser, page, `arrow-${size.width}`);
+      const [oldest, middle] = await addClips(page, path, 3);
+      await page.setViewportSize(size);
+      await page.goto(path);
+      await tile(page, middle!).click();
+      await expectPlaying(page, middle!);
+      await expect(viewer(page)).not.toHaveClass(/flying/);
+      const centreOf = async (arrow: string) => {
+        const box = (await page.locator(arrow).boundingBox())!;
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      await drag(page, await centreOf("#next"), { x: -size.width * 0.6, y: -5 });
+      await expect(position(page)).toHaveText("3 of 3");
+      await expectPlaying(page, oldest!);
+      await drag(page, await centreOf("#prev"), { x: size.width * 0.6, y: -5 });
+      await expect(position(page)).toHaveText("2 of 3");
+      await expectPlaying(page, middle!);
+    });
+  }
 
   test("swiping up and the up and down keys do nothing", async ({ browser, page }) => {
     const { path } = await joinedEvent(browser, page, "up");

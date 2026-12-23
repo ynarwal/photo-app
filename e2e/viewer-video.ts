@@ -35,12 +35,11 @@ export async function expectPlaying(page: Page, id: string): Promise<void> {
 }
 
 // A real finger, moving in a straight line and lifting at the end unless told to stay.
-export async function drag(page: Page, start: Point, moved: Point, { staysDown = false } = {}): Promise<() => Promise<void>> {
+export async function drag(page: Page, start: Point, moved: Point, { staysDown = false, steps = 10 } = {}): Promise<() => Promise<void>> {
   const cdp = await page.context().newCDPSession(page);
-  const STEPS = 10;
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
-  for (let i = 1; i <= STEPS; i++) {
-    const point = { x: start.x + (moved.x * i) / STEPS, y: start.y + (moved.y * i) / STEPS };
+  for (let i = 1; i <= steps; i++) {
+    const point = { x: start.x + (moved.x * i) / steps, y: start.y + (moved.y * i) / steps };
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [point] });
   }
   const lift = async () => {
