@@ -13,7 +13,7 @@ const MAX_LINE_LENGTH = 1500;
 
 // Files already over the limit, at their current length. This list only shrinks.
 const CEILINGS: Record<string, number> = {
-  "../src/features/event-page/client/guest.ts": 781,
+  "../src/features/event-page/client/guest.ts": 771,
   "../src/features/event-page/client/viewer.ts": 635,
   "../src/features/event-page/client/upload.ts": 362,
 };

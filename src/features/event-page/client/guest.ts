@@ -26,6 +26,7 @@ import { setUpPhotoPicker } from "./dom/photo-picker";
 import { watchForReveal } from "./dom/reveal-fill";
 import { setUpScrollRestore } from "./dom/scroll-restore";
 import { setUpSelectMode } from "./dom/select-mode";
+import { showShutterHint } from "./dom/shutter-hint";
 import { watchThumbnails } from "./dom/thumbnails";
 import { fetchTiles, labelTiles, setLikeLabel } from "./dom/tiles";
 import { linkedPhotoId } from "./_photo-link";
@@ -102,24 +103,13 @@ if (welcomeCard) {
   });
 }
 
-const SHUTTER_HINT_MS = 5000;
 const shutterHintKey = "shutter-hint-seen-" + TOKEN;
 const hasPhotosOnPage = document.querySelector("#grid figure") !== null;
 const isOpeningPhoto = linkedPhotoId(location.hash) !== null;
 const isHintDue = config.canHintShutter && hasPhotosOnPage && !isOpeningPhoto && !readStored(() => localStorage, shutterHintKey);
 if (isHintDue) {
-  const hint = byId("shutter-hint");
   writeStored(() => localStorage, shutterHintKey, "1");
-  hint.textContent = "Tap to add your photos";
-  hint.classList.add("shown");
-  const hide = () => {
-    hint.classList.remove("shown");
-    hint.textContent = "";
-    clearTimeout(timer);
-    removeEventListener("pointerdown", hide, true);
-  };
-  const timer = setTimeout(hide, SHUTTER_HINT_MS);
-  addEventListener("pointerdown", hide, true);
+  showShutterHint(byId("add"));
 }
 
 const nameFormTemplate = document.createElement("template");
