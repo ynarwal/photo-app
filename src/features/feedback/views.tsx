@@ -37,10 +37,8 @@ export const FEEDBACK_CSS = `
 .feedback .opening span { display: none; }
 ${KIND_NAMES.map((kind) => `.feedback form:has([value="${kind}"]:checked) .opening .${kind}`).join(", ")} { display: inline; }
 .feedback textarea { display: block; width: 100%; max-height: 50vh; field-sizing: content; resize: none; font: 400 22px/1.32 var(--font); }
-.feedback #message { min-height: calc(3 * 1.32em + 16px); margin: 0; padding: var(--space-sm) 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
-.feedback .note-card #message:focus-visible { outline: none; }
-.feedback .note-card:has(#message:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
-.feedback .reply-to { display: block; margin: var(--space-md) 0 0; padding-top: var(--space-md); border-top: 1px solid var(--hairline); color: var(--muted); font: 600 13px/1.25 var(--font); }
+.feedback #message { min-height: calc(3 * 1.32em + 30px); margin: 12px 0 0; }
+.feedback .reply-to { display: block; margin: var(--space-lg) 0 0; color: var(--muted); font: 600 13px/1.25 var(--font); }
 .feedback .reply-to input { max-width: none; }
 .feedback .reply-to small { font-weight: 400; color: var(--faint); font-size: 13px; }
 .feedback .field-error { margin: var(--space-sm) 0 0; color: var(--danger-text); font: 400 13px/1.5 var(--font); }
