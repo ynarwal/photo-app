@@ -112,7 +112,18 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/price-demo.ts`: makes the landing page's guest slider show the price and the guests at the door.
 - `src/features/demo/client/_price-demo.ts`: the price for a number of guests, and whose photos wait for the host on a free event.
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
-- `src/features/demo/sample-photos.tsx`: draws the stand-in pictures for the sample photos, and the marble statue in the landing page's demo of the AI photo check.
+- `src/features/demo/sample-photos.tsx`: turns a sample photo's drawing into a picture of the right shape, and holds the marble statue in the landing page's demo of the AI photo check.
+- `src/features/demo/drawings/brush.tsx`: the shapes every drawing is made from: backgrounds, lights, bunting, flowers and drawn letters.
+- `src/features/demo/drawings/people.tsx`: the people, party hats and plates in the drawings.
+- `src/features/demo/drawings/wedding-day.tsx`: the sample wedding's pictures of the day: the couple, the rings, the cake and the car.
+- `src/features/demo/drawings/wedding-party.tsx`: the sample wedding's pictures of the party, and where the dog's eyes are.
+- `src/features/demo/drawings/birthday.tsx`: the pictures in the sample birthday.
+- `src/features/demo/drawings/race.tsx`: the pictures in the sample race.
+- `src/features/demo/drawings/conference.tsx`: the pictures in the sample conference.
+- `src/features/demo/drawings/trip.tsx`: the pictures in the sample trip.
+- `src/features/demo/drawings/work.tsx`: the pictures in the sample office party.
+- `src/features/demo/drawings/street.tsx`: the pictures in the sample street party.
+- `src/features/demo/drawings/scenes.tsx`: the table, party, confetti and guestbook backgrounds on the landing page.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
 - `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.

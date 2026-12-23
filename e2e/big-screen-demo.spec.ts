@@ -56,7 +56,7 @@ test("the keyboard sends a photo too, and each photo is big enough to tap", asyn
 test("the screen, its name and its phone follow the kind of event in the address", async ({ page }) => {
   const { section, photo, onScreen } = await openDemo(page, "/?for=trip");
   await expect(section.locator(".slide-corner b")).toHaveText("Lisbon trip");
-  await expect(section.locator(".sender-name")).toHaveText("Marta’s phone");
+  await expect(section.locator(".sender-name")).toHaveText("Martha’s phone");
   await expect(section.locator(".slide-frame")).toHaveAttribute("href", "/demo?kind=trip");
   await photo(1).tap();
   await expect(onScreen).toHaveAttribute("src", /^\/e\/demo\/trip\/photos\/[0-9a-f-]+\/display$/);

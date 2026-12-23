@@ -29,7 +29,7 @@ export function landingSample(kind: SampleKind): LandingSample {
     gap: `${gap} Drop yours in.`,
     lead: kind === "wedding" ? HERO_LEAD : KIND_PAGES[kind].lead,
     photos: photos.map(({ id, guest }) => ({ src: `${base}/photos/${id}`, guest })),
-    wide: photos.flatMap((photo, index) => (photo.portrait ? [] : [index])).slice(0, PHOTOS_TO_SEND),
+    wide: photos.flatMap((photo, index) => (photo.shape === "wide" ? [index] : [])).slice(0, PHOTOS_TO_SEND),
     words: {
       name: event.name,
       date,

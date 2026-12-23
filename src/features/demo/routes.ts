@@ -8,12 +8,13 @@ import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
 import { findUploadedSample, type PhotoKind } from "./queries";
 import { SAMPLES, SAMPLE_KINDS, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
-import { samplePhotoSvg } from "./sample-photos";
+import { samplePhotoSvg, sceneSvg } from "./sample-photos";
 import { REACTIONS, demoDocument, demoFragment, demoPath, sampleToken } from "./views";
 
 const DEMO_PATH_PREFIX = "/e/demo";
 const KIND_PATTERN = new RegExp(`^/(${SAMPLE_KINDS.filter((kind) => kind !== "wedding").join("|")})(?=/|$)`);
 const PHOTO_ACTION_PATTERN = /^\/photos\/([0-9a-f-]{36})\/(thumb|display|original|like|comments)$/;
+const SCENE_PATTERN = /^\/scenes\/([a-z]+)\.svg$/;
 const SAMPLE_PHOTOS_PATTERN = /^\/sample-photos\/(real|drawn)$/;
 const SAMPLE_PHOTOS_COOKIE = "sample_photos";
 const SAMPLE_PHOTOS_COOKIE_TTL_S = 90 * 24 * 60 * 60;
@@ -114,6 +115,8 @@ async function demoRoute(request: Request, env: Env): Promise<Response> {
   if (rest === "/name" && method === "POST") return new Response(null, { status: 303, headers: { location: demoPath(kind) } });
   const samplePhotos = SAMPLE_PHOTOS_PATTERN.exec(path)?.[1];
   if (samplePhotos && method === "GET") return chooseSamplePhotos(samplePhotos);
+  const scene = sceneSvg(SCENE_PATTERN.exec(path)?.[1] ?? "");
+  if (scene && method === "GET") return new Response(scene, { headers: SVG_HEADERS });
   if (rest === "/slideshow" && method === "GET") return sampleSlideshow(kind);
   if (rest === "/qr.svg" && method === "GET") return new Response(qrSvg(`${SHARE_ORIGIN}${demoPath(kind)}`), { headers: SVG_HEADERS });
   if (rest === "/photos.zip" && method === "GET") return zipResponse(kind, url.searchParams.get("ids"));

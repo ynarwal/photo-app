@@ -67,7 +67,7 @@ test("every button is big enough to tap on the narrowest phone", async ({ page }
 test("the demo sends nothing, and follows the kind of event in the address", async ({ page }) => {
   const { section, approve, sendStatue, photoOnScreen, news } = await openDemo(page, "/?for=trip");
   await expect(photoOnScreen).toHaveAttribute("src", /^\/e\/demo\/trip\/photos\/[0-9a-f-]+\/display$/);
-  await expect(section.locator(".check-guest figcaption b")).toHaveText("Marta’s phone");
+  await expect(section.locator(".check-guest figcaption b")).toHaveText("Martha’s phone");
   const methods: string[] = [];
   page.on("request", (request) => methods.push(request.method()));
   await approve.tap();

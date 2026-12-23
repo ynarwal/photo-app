@@ -52,7 +52,7 @@ describe("the kind of event the demos show", () => {
       expect(sample.words.name).toBe(SAMPLES[sample.kind].name);
       expect(sender).toBe(sample.words.sender);
       expect(toSend).toHaveLength(4);
-      for (const src of toSend) expect(SAMPLES[sample.kind].photos.find((photo) => src.endsWith(photo.id))?.portrait).toBe(false);
+      for (const src of toSend) expect(SAMPLES[sample.kind].photos.find((photo) => src.endsWith(photo.id))?.shape).toBe("wide");
       expect(photoCount + 3).toBe(SAMPLES[sample.kind].photos.length);
     }
     expect(new Set(samples.map((sample) => sample.qr)).size).toBe(SAMPLE_KINDS.length);
