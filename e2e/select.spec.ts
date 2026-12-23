@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "./test";
 import { joinAs } from "./join";
@@ -159,4 +159,37 @@ test("the host selects three photos and deletes them after one confirmation", as
   await expect(page.locator("#selectbar")).toBeHidden();
   await page.reload();
   await expect(page.locator("button.open")).toHaveCount(1);
+});
+
+test("the message that some photos couldn't be deleted goes once a later delete works", async ({ browser }) => {
+  const shareToken = randomBytes(16).toString("hex");
+  const ids = [1, 2, 3].map(() => randomUUID());
+  runSql(`INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('partdel-${RUN}@example.com', 'Part delete ${RUN}', '2027-01-15', '${shareToken}', ${Date.now()})`);
+  for (const id of ids) runSql(`INSERT INTO photos (id, event_id, guest_name, content_type, created_at) SELECT '${id}', id, 'Dan', 'image/jpeg', 1000 FROM events WHERE share_token = '${shareToken}'`);
+  const token = randomBytes(32).toString("hex");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'partdel-${RUN}@example.com', ${Date.now() + 3600_000})`);
+  const context = await browser.newContext();
+  await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+  const page = await context.newPage();
+  await page.goto(`/e/${shareToken}`);
+  const deletes = "**/photos/delete";
+  await page.route(deletes, (route) => route.fulfill({ json: { deleted: [route.request().postDataJSON().ids[0]] } }));
+  const deleteFirst = async (count: number) => {
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    for (let n = 0; n < count; n++) await page.locator("button.open").nth(n).click();
+    await page.locator("#selected-delete").click();
+    await page.locator("#bulk-delete-confirm").click();
+    await expect(page.locator("#selectbar")).toBeHidden();
+  };
+  await deleteFirst(2);
+  const toast = page.locator("#toast");
+  await expect(toast).toHaveText("Some photos couldn’t be deleted.");
+  await expect(page.locator("button.open")).toHaveCount(2);
+
+  await page.unroute(deletes);
+  await deleteFirst(1);
+  await expect(page.locator("button.open")).toHaveCount(1);
+  await expect(toast).toBeHidden();
+  await context.close();
 });

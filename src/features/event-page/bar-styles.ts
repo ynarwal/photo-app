@@ -31,7 +31,11 @@ body.event #progress > * { pointer-events: auto; }
 body.event #toast { bottom: calc(118px + env(safe-area-inset-bottom)); }
 body.event:has(:where(#status:not([hidden]))) #toast { bottom: calc(164px + env(safe-area-inset-bottom)); }
 body.event:has(:where(#status button)) #toast { bottom: calc(192px + env(safe-area-inset-bottom)); }
+@media (max-width: 599px) { body.event.selecting #toast { bottom: calc(152px + env(safe-area-inset-bottom)); } }
+@media (max-width: 359px) { body.event.selecting #toast { bottom: calc(204px + env(safe-area-inset-bottom)); } }
 #viewer > #toast { top: calc(var(--caption-height, 4px) + 8px); bottom: auto; }
+#viewer:not(:has(#comments-panel.open)) > #toast { pointer-events: none; }
+#viewer > #toast #toast-dismiss { pointer-events: auto; }
 @media ${SHORT_SCREEN} and (max-width: 899px) { #viewer > #toast { max-width: calc(100vw - 312px); } }
 @media (min-width: 900px) { #viewer:has(#comments-panel) > #toast { left: calc((100vw - 22rem) / 2); max-width: calc(100vw - 22rem - 160px); } }
 #drop-hint { position: fixed; z-index: 5; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }

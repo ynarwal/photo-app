@@ -1,40 +1,46 @@
 export const TOAST_MS = 8000;
 
-type ToastView = { show(message: string): void; hide(): void };
+// Every page script has its own copy of this module, all sharing one message area.
+// So the area numbers each message, and turn() is the number now on screen or null.
+type ToastView = { turn(): number | null; show(message: string): void; hide(): void };
 
 export type Toasts = {
   showToast(message: string, ms?: number): void;
   // Stays until it is dismissed, hidden by its own words or replaced.
   showError(message: string): void;
   hideToast(message: string): void;
-  dismiss(): void;
+  // Closes the message on screen, whichever script showed it, and says whether there was one.
+  dismiss(): boolean;
 };
 
-export function createToasts({ show, hide }: ToastView): Toasts {
-  let shown: string | null = null;
+export function createToasts({ turn, show, hide }: ToastView): Toasts {
+  let mine: { message: string; turn: number | null } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function open(message: string): void {
+  const isMineShown = () => mine !== null && mine.turn !== null && mine.turn === turn();
+
+  function showError(message: string): void {
     clearTimeout(timer);
-    shown = message;
     show(message);
+    mine = { message, turn: turn() };
   }
-  function dismiss(): void {
-    clearTimeout(timer);
-    if (shown === null) return;
-    shown = null;
-    hide();
+  function hideMine(): void {
+    if (isMineShown()) hide();
   }
   return {
     showToast(message, ms = TOAST_MS) {
-      open(message);
-      timer = setTimeout(dismiss, ms);
+      showError(message);
+      timer = setTimeout(hideMine, ms);
     },
-    showError: open,
+    showError,
     hideToast(message) {
-      if (shown === message) dismiss();
+      if (mine?.message === message) hideMine();
     },
-    dismiss,
+    dismiss() {
+      if (turn() === null) return false;
+      hide();
+      return true;
+    },
   };
 }
 

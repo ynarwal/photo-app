@@ -13,6 +13,7 @@ let speakTimer: ReturnType<typeof setTimeout> | undefined;
 let focusBefore: EventTarget | null = null;
 
 const isShown = () => toast.matches(":popover-open");
+const lastTurn = () => Number(toast.dataset.turn ?? 0);
 
 function noteDialogs(changes: MutationRecord[]): void {
   const changed = changes.map((change) => change.target).filter((target) => target instanceof HTMLDialogElement);
@@ -33,13 +34,16 @@ const dialogWatch = new MutationObserver((changes) => {
 dialogWatch.observe(document, { subtree: true, attributeFilter: ["open"] });
 
 const toasts = createToasts({
+  turn: () => (isShown() ? lastTurn() : null),
   show(message) {
+    const turn = lastTurn() + 1;
+    toast.dataset.turn = String(turn);
     noteDialogs(dialogWatch.takeRecords());
     moveToFront();
     words.textContent = "";
     clearTimeout(speakTimer);
     speakTimer = setTimeout(() => {
-      words.textContent = message;
+      if (lastTurn() === turn) words.textContent = message;
     }, SPEAK_AFTER_MS);
   },
   hide() {
@@ -56,9 +60,11 @@ dismissButton.addEventListener("focus", (e) => {
   focusBefore = e.relatedTarget;
 });
 dismissButton.addEventListener("click", toasts.dismiss);
+// Captured, so an Escape that closes a message does nothing else on the page.
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && openDialogs.length === 0) toasts.dismiss();
-});
+  const isForMessage = e.key === "Escape" && openDialogs.length === 0;
+  if (isForMessage && toasts.dismiss()) e.stopPropagation();
+}, { capture: true });
 // A drag that starts on the message must not pull the sheet it sits in.
 for (const type of ["pointerdown", "touchstart"]) toast.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
 

@@ -71,6 +71,9 @@ async function openFirstPhoto(browser: Browser, page: Page) {
     { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("button.open")).toHaveCount(2);
+  // The first upload's message would otherwise come and go over the photo while a test measures it.
+  await page.getByRole("button", { name: "Dismiss message" }).click();
+  await expect(page.locator("#toast")).toBeHidden();
   await page.locator("button.open").first().click();
   await expect(page.locator("#viewer")).toBeVisible();
   await expect(page.locator("#viewer")).not.toHaveClass(/flying/);

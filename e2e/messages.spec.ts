@@ -143,6 +143,116 @@ test("a failure goes once the same action works", async ({ browser }) => {
   await page.context().close();
 });
 
+test("a pull that starts on the message closes the photo, and a tap there does not", async ({ browser }) => {
+  const { path } = await createParty("Pull");
+  const page = await guestPage(browser, PHONE);
+  await failPosts(page);
+  await openComments(page, path);
+  await post(page, "Lovely");
+  const toast = page.locator("#toast");
+  await expect(toast).toHaveText(CANT_POST);
+  const words = (await page.locator("#toast-message").boundingBox())!;
+  const middle = { x: words.x + words.width / 2, y: words.y + words.height / 2 };
+  await page.mouse.click(middle.x, middle.y);
+  await expect(page.locator("#comments-panel")).toHaveClass(/open/);
+
+  await page.locator("#comments-close").click();
+  await expect(page.locator("#comments-panel")).not.toHaveClass(/open/);
+  await page.mouse.click(middle.x, middle.y);
+  await expect(toast).toBeVisible();
+  await expect(page.locator("#viewer")).toBeVisible();
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x, middle.y + 300, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator("#viewer")).toBeHidden();
+  await expect(toast).toBeVisible();
+  await page.context().close();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`over the cover photo a message can be read and closed in ${colorScheme} mode, and a tap on it keeps the cover open`, async ({ browser }) => {
+    const { path, id } = await createParty(`Cover ${colorScheme}`);
+    runSql(`UPDATE events SET cover_photo_id = (SELECT id FROM photos WHERE event_id = ${id}) WHERE id = ${id}`);
+    const page = await guestPage(browser, PHONE);
+    await page.emulateMedia({ colorScheme });
+    await page.route("**/*fragment=1*", (route) => route.abort());
+    await page.goto(path);
+    await page.getByRole("button", { name: "Mine" }).click();
+    const toast = page.locator("#toast");
+    await expect(toast).toHaveText(CANT_LOAD);
+    await page.locator("#cover-open").click();
+    const cover = page.locator("#cover-view");
+    await expect(cover.locator("#toast")).toBeInViewport({ ratio: 1 });
+    expect(await coveredBy(page, "#cover-view")).toEqual([]);
+
+    const words = (await page.locator("#toast-message").boundingBox())!;
+    const dismiss = page.getByRole("button", { name: "Dismiss message" });
+    expect((await dismiss.boundingBox())!.x).toBeGreaterThanOrEqual(words.x + words.width);
+    const [ink, ground] = await toast.evaluate((el) => {
+      const lightness = (color: string) => Number(/[\d.]+/.exec(color)![0]);
+      const style = getComputedStyle(el);
+      return [lightness(style.color), lightness(style.backgroundColor)];
+    });
+    expect(Math.abs(ink! - ground!)).toBeGreaterThan(150);
+
+    await toast.getByText(CANT_LOAD).click();
+    await expect(cover).toBeVisible();
+    await dismiss.click();
+    await expect(toast).toBeHidden();
+    await expect(cover).toBeVisible();
+    await cover.locator("img").click();
+    await expect(cover).toBeHidden();
+    await page.context().close();
+  });
+}
+
+test("one Escape closes the message and keeps the selected photos, and the next one stops selecting", async ({ browser }) => {
+  const { path } = await createParty("Select");
+  const page = await guestPage(browser, PHONE);
+  await page.route("**/*fragment=1*", (route) => route.abort());
+  await page.goto(path);
+  await page.getByRole("button", { name: "Mine" }).click();
+  const toast = page.locator("#toast");
+  await expect(toast).toHaveText(CANT_LOAD);
+  await page.getByRole("button", { name: "Select", exact: true }).click();
+  await page.locator("button.open").first().click();
+  await expect(page.locator("#selected-count")).toHaveText("1 selected");
+  for (const width of [320, 360, 430, 740, 1280]) {
+    await page.setViewportSize({ width, height: 640 });
+    const bar = (await page.locator("#selectbar").boundingBox())!;
+    const message = (await toast.boundingBox())!;
+    expect(message.y + message.height, `at ${width}px`).toBeLessThanOrEqual(bar.y);
+  }
+  await page.keyboard.press("Escape");
+  await expect(toast).toBeHidden();
+  await expect(page.locator("#selected-count")).toHaveText("1 selected");
+  await expect(page.locator("#selectbar")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#selectbar")).toBeHidden();
+  await page.context().close();
+});
+
+test("a message from one part of the host's page isn't cut short by an older one from another part", async ({ browser }) => {
+  const { id } = await createParty("Two parts");
+  const host = await hostPage(browser, PHONE);
+  await host.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE_URL });
+  await host.context().addCookies([{ name: "event_created", value: "1", url: BASE_URL }]);
+  await host.clock.install();
+  await host.goto(`/host/events/${id}`);
+  const toast = host.locator("#toast");
+  await expect(toast).toHaveText("Event created. Share the link or print the kit.");
+  await host.clock.runFor(5000);
+  await host.getByRole("button", { name: "Copy link" }).click();
+  await expect(toast).toHaveText("Copied");
+  await host.clock.runFor(5000);
+  await expect(toast).toHaveText("Copied");
+  await expect(toast).toBeVisible();
+  await host.clock.runFor(5000);
+  await expect(toast).toBeHidden();
+  await host.context().close();
+});
+
 test("each message is announced once, and a repeat is announced again", async ({ browser }) => {
   const { path } = await createParty("Said");
   const page = await guestPage(browser, PHONE);

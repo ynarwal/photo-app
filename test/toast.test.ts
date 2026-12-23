@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createToasts, dialogsInFront, TOAST_MS } from "../src/client/_toast";
 import { Toast } from "../src/core/toast";
+import { EVENT_PAGE_CSS } from "../src/features/event-page/styles";
 
 it("the shared toast markup is a status popover", () => {
   const html = String(Toast());
@@ -18,7 +19,9 @@ it("has a dismiss button with a name, outside the words a screen reader announce
 describe("how long a message stays", () => {
   let onScreen: string | null;
   let timesShown: number;
+  // Each call is another page script with its own timer, all on this one screen.
   const start = () => createToasts({
+    turn: () => (onScreen === null ? null : timesShown),
     show(message) {
       onScreen = message;
       timesShown++;
@@ -94,6 +97,68 @@ describe("how long a message stays", () => {
   });
 });
 
+describe("when two page scripts show messages in the same place", () => {
+  let onScreen: string | null;
+  let turns: number;
+  const start = () => createToasts({
+    turn: () => (onScreen === null ? null : turns),
+    show(message) {
+      onScreen = message;
+      turns++;
+    },
+    hide() {
+      onScreen = null;
+    },
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    onScreen = null;
+    turns = 0;
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("one script's timer never hides the other's failure", () => {
+    const [guest, notifications] = [start(), start()];
+    guest.showToast("Link copied");
+    vi.advanceTimersByTime(5000);
+    notifications.showError("Couldn’t change notifications.");
+    vi.advanceTimersByTime(60_000);
+    expect(onScreen).toBe("Couldn’t change notifications.");
+  });
+
+  it("one script's timer never hides the same words shown later by the other", () => {
+    const [host, share] = [start(), start()];
+    host.showToast("Copied");
+    vi.advanceTimersByTime(5000);
+    share.showToast("Copied");
+    vi.advanceTimersByTime(7999);
+    expect(onScreen).toBe("Copied");
+    vi.advanceTimersByTime(1);
+    expect(onScreen).toBeNull();
+  });
+
+  it("a success clears its own script's failure, and not one that has replaced it", () => {
+    const [guest, notifications] = [start(), start()];
+    guest.showError("Couldn’t save.");
+    notifications.showError("Couldn’t change notifications.");
+    guest.hideToast("Couldn’t save.");
+    expect(onScreen).toBe("Couldn’t change notifications.");
+    notifications.hideToast("Couldn’t change notifications.");
+    expect(onScreen).toBeNull();
+  });
+
+  it("closing by hand works whichever script showed it, and happens once", () => {
+    const [guest, notifications] = [start(), start()];
+    notifications.showError("Couldn’t change notifications.");
+    expect(guest.dismiss()).toBe(true);
+    expect(onScreen).toBeNull();
+    expect(notifications.dismiss()).toBe(false);
+  });
+});
+
 describe("which open sheet a message sits in", () => {
   const dialog = (name: string, open = true, isConnected = true) => ({ name, open, isConnected });
   const names = (dialogs: { name: string }[]) => dialogs.map(({ name }) => name);
@@ -136,4 +201,40 @@ it("never puts a failure in a message that goes away by itself", () => {
   const failure = /(Could|Did|Can)n?’t|CANT_|TRY_AGAIN/i;
   expect(callsWith("showToast", failure)).toEqual([]);
   expect(callsWith("showError", failure).length).toBeGreaterThan(15);
+});
+
+function wordsPassedTo(name: string, source: string): string[] {
+  return [...source.matchAll(new RegExp(`\\.?${name}\\(([^()]+)\\)`, "g"))].map((call) => call[1]!).filter((words) => !words.includes(": string"));
+}
+
+it("clears each failure once the same action works, unless its success shows a message of its own", () => {
+  const leftOnScreen = Object.entries(SOURCES)
+    .filter(([path, source]) => source.includes("showError") && !path.includes("/reels/"))
+    .flatMap(([path, source]) => {
+      const failures = [...wordsPassedTo("showErrorToast", source), ...wordsPassedTo("showError", source)].filter((words) => !words.includes(", "));
+      const cleared = wordsPassedTo("hideToast", source);
+      return failures.filter((words) => !cleared.includes(words)).map((words) => `${path.split("/").at(-1)}: ${words}`);
+    });
+  expect(leftOnScreen.sort()).toEqual([
+    'guest.ts: failure.message',
+    'host-home.ts: "Couldn’t copy the link."',
+    'host.ts: "Couldn’t save. Try again."',
+    'photo-link.ts: "Couldn’t copy the link."',
+    'viewer-album-pick.ts: "Couldn’t change the album."',
+    'viewer.ts: "Couldn’t report the photo."',
+    'viewer.ts: "Couldn’t set the cover photo."',
+  ]);
+});
+
+describe("a message over the photo viewer and the cover", () => {
+  it("lets a swipe start on its words but not on its close button, except behind the open comments", () => {
+    expect(EVENT_PAGE_CSS).toContain("#viewer:not(:has(#comments-panel.open)) > #toast { pointer-events: none; }");
+    expect(EVENT_PAGE_CSS).toContain("#viewer > #toast #toast-dismiss { pointer-events: auto; }");
+  });
+
+  it("is dark on the cover, whose own close button's place is not passed on to the message's", () => {
+    expect(EVENT_PAGE_CSS).toMatch(/#cover-view \{[^}]*--toast-material: rgba\(58, 58, 58/);
+    expect(EVENT_PAGE_CSS).toMatch(/#cover-view > button \{ position: absolute/);
+    expect(EVENT_PAGE_CSS).not.toMatch(/#cover-view button/);
+  });
 });
