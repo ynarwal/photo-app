@@ -77,7 +77,7 @@ test("after payment the present opens on what was typed, and on nothing from the
   await page.getByRole("button", { name: "Continue to payment" }).click();
   await expect(page.getByRole("heading", { name: "Your gift is on its way", level: 1 })).toBeVisible();
   await expect(page.locator("#gift-sent")).toContainText("As soon as Stripe confirms your payment, we email them");
-  await expect(present.locator(".letter")).toHaveText(/Aunt Jo gave you a photo event for up to 100 guests\s+Have the best day/);
+  await expect(present.locator(".letter")).toHaveText(/Aunt Jo gave you a photo event for up to 100 guests\s+Have the best day/, { useInnerText: true });
   await expect(present.locator(".letter")).toHaveCSS("opacity", "1");
   await expect(page.locator("main")).not.toContainText("someone@example.com");
   await page.getByRole("link", { name: "Give another event" }).click();

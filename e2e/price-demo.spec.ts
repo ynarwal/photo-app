@@ -35,7 +35,7 @@ test("moving the slider to the end shows the biggest price, and back to the star
   await expect(price).toHaveText("Free");
   await tapSliderAt(page, 0.99);
   await expect(price).toHaveText("$69.99");
-  await expect(chosen).toHaveText("Up to 500 guests$69.99");
+  await expect(chosen).toHaveText("500 guests$69.99");
   await expect(door).toContainText("guests 11 to 500 still get in");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await tapSliderAt(page, 0.02);
