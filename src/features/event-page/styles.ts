@@ -200,7 +200,6 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #likers { margin: 0; padding: 0; list-style: none; }
 #likers li { padding: 12px 0; border-top: 1px solid var(--hairline); }
 #likers li:first-child { border-top: 0; }
-#like-full .n { padding: 12px 4px; margin: -12px -4px; }
 #viewer .pill.like { width: auto; min-width: 44px; padding: 0 12px; gap: var(--space-xs); color: var(--fg); font-variant-numeric: tabular-nums; }
 #comments-panel { position: fixed; inset: auto 0 0 0; z-index: 5; display: none; flex-direction: column; max-height: 72vh; max-height: 72dvh; padding: 20px 0 env(safe-area-inset-bottom); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--body-raised); box-shadow: var(--shadow-sheet); }
 #comments-panel.open { display: flex; animation: sheet-up var(--dur-sheet) var(--ease-sheet); touch-action: none; }
@@ -236,6 +235,10 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 @media (hover: hover) { #comments button:hover { background: var(--surface-2); color: var(--fg); } }
 #viewer .who-box { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #viewer #when { color: var(--muted); font: 500 12px/16px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#viewer .when-line { display: flex; flex-wrap: wrap; column-gap: 12px; min-width: 0; }
+#viewer #liked-by { position: relative; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--fg); font: 600 13px/16px var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-underline-offset: 3px; pointer-events: auto; }
+#viewer #liked-by[hidden] { display: none; }
+#viewer #liked-by::after { content: ""; position: absolute; inset: -14px -8px; }
 #viewer #position { display: none; color: var(--muted); font: 500 12px/16px var(--mono); font-variant-numeric: tabular-nums; }
 #viewer .pill .label { display: none; font: 600 14px/1 var(--font); }
 #viewer .pill .n { order: 1; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; }

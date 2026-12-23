@@ -66,7 +66,10 @@ export function Viewer({ isHost, reactions }: { isHost: boolean; reactions: Reac
           <div class="info">
             <div class="who-box">
               <span id="who"></span>
-              <span id="when"></span>
+              <span class="when-line">
+                <span id="when"></span>
+                {reactions.likes ? <button type="button" id="liked-by" aria-label="Liked by" hidden></button> : null}
+              </span>
               <span id="position"></span>
             </div>
             <div class="actions">
