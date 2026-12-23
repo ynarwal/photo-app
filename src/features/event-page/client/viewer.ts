@@ -1,24 +1,25 @@
 // The guest page's photo viewer: opening and closing, the swipe strip, comments, likes, highlights, download and delete.
 // The inline page script talks to this module in two ways:
 //   window.viewerHost        (in)  what the page knows: who the guest is, the grid's paging state, a few callbacks
-//   "open-photo"             (in)  on document, a tile's button.open was tapped; detail is the button
-//   "open-clip"              (out) on document, the button was a video's, for the reels feature to open
+//   "open-photo"             (in)  on document, a tile's button.open was tapped or swiped to from a video; detail is the button
+//   "open-clip"              (out) on document, a video's tile was tapped or swiped to, for the reels feature to open
 //   "like-photo"/"star-photo" (in) on document, a tile's like or highlight button was tapped; detail is the figure
 
 import { byId, closest, find } from "../../../client/dom/find";
 import { recentTime } from "../../../core/comment-format";
 import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
+import { setUpStrip } from "../../../client/dom/strip";
+import { loadUntil, neighbour } from "../../../client/dom/tile-order";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
 import { ANNOUNCE_WAIT_MS, photoAnnouncement } from "./_photo-announcement";
 import { setUpPhotoLink } from "./dom/photo-link";
 import { setUpAlbumPick } from "./dom/viewer-album-pick";
 import { setUpMore } from "./dom/viewer-more";
 import { setUpBar } from "./dom/viewer-bar";
-import { loadNextPhoto, neighbour, placeInGrid } from "./dom/viewer-order";
+import { placeInGrid } from "./dom/viewer-order";
 import { setUpComments } from "./dom/viewer-comments";
 import { showPlaceholder } from "./dom/placeholder";
 import { setUpSideSlides } from "./dom/side-slides";
-import { setUpStrip } from "./dom/strip";
 import { setUpReactions } from "./dom/viewer-reactions";
 import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
@@ -170,8 +171,9 @@ function show(button: HTMLElement | null, step: -1 | 0 | 1 = 0) {
   if (!after) showSlide("next", null);
   startFetches(photosToFetch({ centre: id, before: idOf(before), after: idOf(after), beyondBefore: idOf(beyondBefore), beyondAfter: idOf(beyondAfter), isGoingBack }), { prev: before, next: after });
   if (!beyondAfter && host.unloaded() > 0) {
-    loadNextPhoto(figure, host).then((found) => {
+    loadUntil(() => current !== button || neighbour(figure, "nextElementSibling") !== null, host).then(() => {
       if (current !== button) return;
+      const found = neighbour(figure, "nextElementSibling");
       const id = idOf(found);
       showSlide("next", found && id ? { fetch: slideFetch("next", id), button: found } : null);
     });
@@ -351,15 +353,22 @@ function settleBack(release: Point) {
   });
 }
 
+function openClip(button: HTMLElement) {
+  document.dispatchEvent(new CustomEvent("open-clip", { detail: button }));
+}
+
 function openViewer(button: HTMLElement) {
   if (button.dataset.clip) {
-    document.dispatchEvent(new CustomEvent("open-clip", { detail: button }));
+    openClip(button);
     return;
   }
-  const tile = reducedMotion.matches ? null : tileOnScreen(button);
+  const isFromReels = history.state?.reels !== undefined;
+  const isFlying = !isFromReels && !reducedMotion.matches;
+  const tile = isFlying ? tileOnScreen(button) : null;
   const from = tile?.getBoundingClientRect();
   show(button);
-  history.pushState({ viewer: true }, "");
+  if (isFromReels) history.replaceState({ viewer: true }, "");
+  else history.pushState({ viewer: true }, "");
   viewer.showModal();
   centerStage();
   revealBar();
@@ -404,7 +413,9 @@ window.addEventListener("popstate", () => {
 });
 // A photo opened from the made album closes back into the album.
 let isFromAlbum = new URLSearchParams(location.search).has("from-album");
+let isHandingOver = false;
 viewer.addEventListener("close", () => {
+  if (isHandingOver) return;
   const isOnViewerEntry = history.state?.viewer === true;
   if (isFromAlbum) history.go(isOnViewerEntry ? -2 : -1);
   else if (isOnViewerEntry) history.back();
@@ -419,6 +430,10 @@ viewer.addEventListener("close", () => {
   resetZoom();
   commentsPanel?.classList.remove("open");
   if (commentsScrim) commentsScrim.hidden = true;
+  if (isHandingOver) {
+    isHandingOver = false;
+    return;
+  }
   if (focusAfterDelete) focusAfterDelete.focus({ preventScroll: true });
   else if (current) {
     bringTileIntoView(current);
@@ -438,8 +453,8 @@ viewer.addEventListener("cancel", (e) => {
 });
 
 full.addEventListener("load", () => byId("slide-full").classList.remove("loading"));
-byId("prev").addEventListener("click", () => show(neighbour(figureOf(current!), "previousElementSibling"), -1));
-byId("next").addEventListener("click", () => show(neighbour(figureOf(current!), "nextElementSibling"), 1));
+byId("prev").addEventListener("click", () => stepTo(-1));
+byId("next").addEventListener("click", () => stepTo(1));
 byId("close").addEventListener("click", () => closeViewer());
 stage.addEventListener("click", revealBar);
 
@@ -451,6 +466,12 @@ function centerStage() {
 
 function stepTo(delta: -1 | 1) {
   const target = neighbour(figureOf(current!), delta < 0 ? "previousElementSibling" : "nextElementSibling");
+  if (target?.dataset.clip) {
+    isHandingOver = true;
+    viewer.close();
+    openClip(target);
+    return;
+  }
   if (target) show(target, delta);
   else centerStage();
   revealBar();

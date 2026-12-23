@@ -150,7 +150,7 @@
   },
   "src/features/event-page/client/viewer.ts": {
     "as-cast": 5,
-    "non-null-assertion": 20
+    "non-null-assertion": 18
   },
   "src/features/event-page/page.ts": {
     "non-null-assertion": 3

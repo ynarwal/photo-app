@@ -1,5 +1,6 @@
-// The reels view: every clip the guest may see, one to a screen, swiped up and down.
-//   "open-clip" (in) on document, a clip's tile was tapped; detail is the tile's button
+// The reels view: every clip the guest may see, one to a screen, swiped up and down. A sideways swipe goes to the clip's neighbour in the grid.
+//   "open-clip"  (in)  on document, a clip's tile was tapped, or swiped to from a photo; detail is the tile's button
+//   "open-photo" (out) on document, the guest swiped to a photo, for the photo viewer to open
 import { byId } from "../../../client/dom/find";
 import { isStopped, keyMeans, startsByItself, tapMeans } from "./_playback";
 import { listOf, onlyReel, pageToLoad, parseReelPage, placeOf, reelAt, withChanges, withoutReel, withPage, type Reel, type ReelList, type ReelPage } from "./_reel-list";
@@ -8,6 +9,7 @@ import { setUpComments } from "./dom/comments";
 import { announce, showPhase, showProgress, showReel, showSound, showSteps } from "./dom/controls";
 import { createPlayers } from "./dom/players";
 import { setUpSave } from "./dom/save";
+import { createSides } from "./dom/sides";
 import { createSlides } from "./dom/slides";
 import { focusTile, reelFromTile, removeTiles, syncTiles } from "./dom/tiles";
 
@@ -54,8 +56,12 @@ const slides = createSlides({
     if (!dialog.open) return;
     slides.jumpTo(place);
     drawSlides();
+    void sides.showAround(currentId);
+    sides.centre();
   },
 });
+
+const sides = createSides({ stillUrl: (id) => `${photoUrl(id)}/display`, screen: () => slides.screen(), onStep: goTo });
 
 const { hrefFor } = setUpSave({
   originalUrl: (id) => `${photoUrl(id)}/original`,
@@ -83,6 +89,7 @@ function showCurrent(): void {
   slides.render(reels, place);
   players.place((id) => placeOf(reels, id));
   players.show(reel, { ahead: reelAt(reels, place + direction), behind: reelAt(reels, place - direction) });
+  void sides.showAround(reel.id);
   drawControls(reel);
   showSteps(place, reels.total);
   announce(reel);
@@ -90,6 +97,35 @@ function showCurrent(): void {
   sharpenTimer = setTimeout(() => {
     if (players.phase() !== "playing") slides.sharpen(reel.id);
   }, SHARPEN_AFTER_MS);
+}
+
+function goTo(tile: HTMLElement): void {
+  if (tile.dataset.clip === undefined) {
+    isHandingOver = true;
+    dialog.close();
+    document.dispatchEvent(new CustomEvent("open-photo", { detail: tile }));
+    return;
+  }
+  const loaded = placeOf(reels, tile.dataset.id ?? "");
+  if (loaded === null) {
+    startAt(tile);
+    return;
+  }
+  place = loaded;
+  slides.jumpTo(place);
+  showCurrent();
+  slides.sharpen(currentId);
+}
+
+function startAt(tile: HTMLElement): void {
+  reels = onlyReel(reelFromTile(tile));
+  place = 0;
+  direction = 1;
+  waitingChanges = [];
+  slides.jumpTo(0);
+  showCurrent();
+  slides.sharpen(currentId);
+  void loadAround(currentId);
 }
 
 function reach(id: string): void {
@@ -138,7 +174,8 @@ async function fetchPage(query: string): Promise<ReelPage | null> {
 async function loadAround(id: string): Promise<void> {
   const askedBy = opening;
   const page = await fetchPage(`at=${id}`);
-  if (askedBy !== opening || !dialog.open) return;
+  const isStillShown = askedBy === opening && dialog.open && placeOf(reels, id) !== null;
+  if (!isStillShown) return;
   if (!page) window.viewerHost.showToast("Couldn’t load the other videos.");
   else if (page.reels.length > 0) changeList(() => listOf(page));
 }
@@ -150,7 +187,8 @@ async function loadMore(): Promise<void> {
   isLoading = true;
   const page = await fetchPage(`${wanted.kind}=${wanted.than}`);
   isLoading = false;
-  if (page && askedBy === opening && dialog.open) changeList((loaded) => withPage(loaded, page, wanted.kind));
+  const isStillShown = askedBy === opening && dialog.open && reels.reels.some((reel) => reel.point === wanted.than);
+  if (page && isStillShown) changeList((loaded) => withPage(loaded, page, wanted.kind));
 }
 
 function change(id: string, changes: Parameters<typeof withChanges>[2]): void {
@@ -170,19 +208,14 @@ function remove(id: string): void {
 
 function open(tile: HTMLElement): void {
   if (dialog.open) return;
-  const reel = reelFromTile(tile);
-  reels = onlyReel(reel);
-  place = 0;
-  direction = 1;
-  waitingChanges = [];
+  sides.follow(tile);
   opening = Date.now();
-  history.pushState({ reels: opening }, "");
+  if (history.state?.viewer) history.replaceState({ reels: opening }, "");
+  else history.pushState({ reels: opening }, "");
   dialog.showModal();
   playButton.focus();
-  slides.jumpTo(0);
   players.unlock();
-  showCurrent();
-  void loadAround(reel.id);
+  startAt(tile);
 }
 
 function step(delta: 1 | -1): void {
@@ -224,12 +257,14 @@ byId("reels-close").addEventListener("click", () => dialog.close());
 document.addEventListener("keydown", (event) => {
   const isBehindSheet = document.querySelector("dialog.sheet[open]") !== null;
   const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
-  if (!dialog.open || isBehindSheet || hasModifier) return;
+  if (!dialog.open || isBehindSheet || hasModifier || event.defaultPrevented) return;
   const action = keyMeans(event.key, document.activeElement?.tagName ?? "");
   if (!action) return;
   event.preventDefault();
   if (action === "next") step(1);
   else if (action === "previous") step(-1);
+  else if (action === "step-right") sides.step(1);
+  else if (action === "step-left") sides.step(-1);
   else if (event.repeat) return;
   else if (action === "toggle-sound") toggleSound();
   else togglePlay();
@@ -244,13 +279,19 @@ window.addEventListener("popstate", () => {
 
 // A clip opened from the made album closes back into the album.
 let isFromAlbum = new URLSearchParams(location.search).has("from-album");
+let isHandingOver = false;
 dialog.addEventListener("close", () => {
-  if (isFromAlbum) history.go(isOnOwnEntry() ? -2 : -1);
-  else if (isOnOwnEntry()) history.back();
-  isFromAlbum = false;
   clearTimeout(sharpenTimer);
   players.stop();
   slides.clear();
+  sides.clear();
   announce(null);
+  if (isHandingOver) {
+    isHandingOver = false;
+    return;
+  }
+  if (isFromAlbum) history.go(isOnOwnEntry() ? -2 : -1);
+  else if (isOnOwnEntry()) history.back();
+  isFromAlbum = false;
   focusTile(currentId);
 });

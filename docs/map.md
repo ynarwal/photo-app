@@ -219,6 +219,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/reels/client/_save-way.ts`: whether saving a video opens the share sheet, downloads the file or downloads a zip.
 - `src/features/reels/client/_answers.ts`: reading the server's answers about likes and comments.
 - `src/features/reels/client/dom/players.ts`: the three video elements: loading, playing, sound and letting go.
+- `src/features/reels/client/dom/sides.ts`: the photo or video on each side of the one on screen, and swiping sideways to it.
 - `src/features/reels/client/dom/slides.ts`: the slides around the video on screen, and noticing when a swipe reaches one and comes to rest.
 - `src/features/reels/client/dom/controls.ts`: filling in the view's buttons, caption, progress line and announcement.
 - `src/features/reels/client/dom/actions.ts`: liking, reporting and deleting the video on screen.
@@ -281,18 +282,16 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
 - `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls stay on screen.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
-- `src/features/event-page/client/_strip.ts`: whether the viewer's strip has moved on to the next or previous photo.
 - `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
 - `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
 - `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it, showing it again, and the arrow keys.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
-- `src/features/event-page/client/dom/viewer-order.ts`: the photo before or after the open one in the grid, skipping videos, and its place among them.
+- `src/features/event-page/client/dom/viewer-order.ts`: the open photo's place among the grid's photos, not counting videos.
 - `src/features/event-page/client/dom/viewer-more.ts`: the host's More sheet on phones, whose choices press the viewer's own buttons.
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
 - `src/features/event-page/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
 - `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
-- `src/features/event-page/client/dom/strip.ts`: moves the viewer to the next photo once a swipe has carried the strip there and the finger is up.
 - `src/features/event-page/client/dom/placeholder.ts`: the blurred thumbnail that stands in for a photo in the viewer until the sharp one has loaded.
 - `src/features/event-page/client/dom/side-slides.ts`: the photos waiting on either side of the open one, and whether one has already loaded.
 - `src/features/event-page/client/dom/motion.ts`: turns a spring or a glide into animation timing, with a plain curve for browsers that can't follow one.
@@ -449,6 +448,9 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
+- `src/client/_strip.ts`: whether a strip swiped sideways has moved on to the next or previous photo or video.
+- `src/client/dom/strip.ts`: moves on to the next photo or video once a swipe has carried the strip there and the finger is up.
+- `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.

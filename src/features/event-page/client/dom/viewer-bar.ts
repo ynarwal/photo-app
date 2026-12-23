@@ -54,7 +54,7 @@ export function setUpBar({ viewer, bar, commentsPanel, commentsBox, commentsOpen
   bar.addEventListener("click", revealBar);
   // On document, because focus falls back to the body when the focused button hides or is disabled.
   document.addEventListener("keydown", (e) => {
-    if (!viewer.open) return;
+    if (!viewer.open || e.defaultPrevented) return;
     const isTyping = e.target instanceof HTMLInputElement;
     const result = keyResult({ key: e.key, isTyping, isSheetOpen: isSheetOpen() });
     if (stopsScroll(result, e.altKey || e.ctrlKey || e.metaKey)) e.preventDefault();

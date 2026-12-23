@@ -1,7 +1,7 @@
 import { clientScriptUrl } from "../../core/client-scripts";
 import type { Reactions } from "../../core/event";
 import { raw, safeHtml } from "../../core/html";
-import { CLOSE_ICON, COMMENT_ICON, DELETE_ICON, DOWN_ICON, DOWNLOAD_ICON, FLAG_ICON, MUTED_ICON, PAUSE_ICON, PLAY_ICON, SOUND_ICON, UP_ICON } from "../../icons";
+import { BACK_ICON, CHEVRON_ICON, CLOSE_ICON, COMMENT_ICON, DELETE_ICON, DOWN_ICON, DOWNLOAD_ICON, FLAG_ICON, MUTED_ICON, PAUSE_ICON, PLAY_ICON, SOUND_ICON, UP_ICON } from "../../icons";
 import { COMMENT_MAX } from "../photo-actions";
 
 const HEART = safeHtml`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><use href="#icon-heart"/></svg>`;
@@ -74,8 +74,16 @@ export function Reels({ isHost, reactions }: { isHost: boolean; reactions: React
   return (
     <>
       <dialog id="reels" aria-label="Videos">
-        <div id="reels-list">
-          <div id="reels-room"></div>
+        <div id="reels-strip">
+          <div id="reels-before" class="reels-side" hidden>
+            <img class="reel-still" alt="" fetchpriority="low" decoding="async" draggable="false" />
+          </div>
+          <div id="reels-list">
+            <div id="reels-room"></div>
+          </div>
+          <div id="reels-after" class="reels-side" hidden>
+            <img class="reel-still" alt="" fetchpriority="low" decoding="async" draggable="false" />
+          </div>
         </div>
         <div id="reels-over">
           <button type="button" id="reels-close" class="round" aria-label="Close">
@@ -122,6 +130,12 @@ export function Reels({ isHost, reactions }: { isHost: boolean; reactions: React
           </div>
           <p id="reels-announce" role="status"></p>
         </div>
+        <button type="button" id="reels-left" class="round" aria-label="Previous photo or video" hidden>
+          {raw(BACK_ICON)}
+        </button>
+        <button type="button" id="reels-right" class="round" aria-label="Next photo or video" hidden>
+          {raw(CHEVRON_ICON)}
+        </button>
         {reactions.comments ? <CommentsSheet /> : null}
         <DeleteSheet />
       </dialog>
