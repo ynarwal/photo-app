@@ -219,9 +219,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
 - `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the upgrade sheet.
 - `src/features/plans/photo-limit/queries.ts`: claiming the email to a host whose event is nearly full of photos, and releasing the claim when it fails to send.
-- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan and the plan line on the host event page.
+- `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan, and the plan line and the plan card's row of marks on the host event page.
 - `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
-- `src/features/plans/views.tsx`: the upgrade card and sheet on the host event page, the card that leads it while the event is full of photos, and the event packs page with its refund button.
+- `src/features/plans/views.tsx`: the plan card and upgrade sheet on the host event page, the card that leads it while the event is full of photos, and the event packs page with its refund button.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.

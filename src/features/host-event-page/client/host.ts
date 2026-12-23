@@ -141,6 +141,8 @@ document.addEventListener("page-saved", (e) => {
   const page: Document = e.detail;
   refreshAfterSave(page);
   for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
+  const keptUntil = document.querySelector(".upgrade-card .kept");
+  if (keptUntil) keptUntil.textContent = find(page, ".upgrade-card .kept").textContent;
   const shareButton = document.querySelector<HTMLElement>(".share");
   if (shareButton) shareButton.dataset.name = find(page, ".share").dataset.name;
   document.title = page.title;

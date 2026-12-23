@@ -104,3 +104,21 @@ test("a change that needs the host's yes waits for it, and is not made on a no",
   await goToHostPage(host, "Settings");
   await expect(settingValue(host, "just-me-sheet")).toHaveText("On");
 });
+
+test("a new date from the assistant moves the date photos are kept until, on the plan card in front of the host", async ({ browser }) => {
+  const host = await signedInHost(browser, "agent-date");
+  const name = `Date party ${RUN}`;
+  await answerWith(host, [(event) => says("", [save("Change the date", `${event}/details`, { name, date: "2028-05-20" })]), () => says("Moved to May.")]);
+  await host.goto("/host/new");
+  await host.getByLabel("Event name").fill(name);
+  await host.getByLabel("Date").fill("2027-01-15");
+  await host.getByRole("button", { name: "Create event" }).click();
+  await expect(host).toHaveURL(/\/host\/events\/\d+$/);
+  const kept = host.locator(".upgrade-card .kept");
+  await expect(kept).toHaveText(/^Photos are kept until /);
+  await expect(kept).not.toContainText("Jun 2028");
+
+  await askFor(host, "Move it to 20 May 2028");
+  await expect(host.getByText("Moved to May.")).toBeVisible();
+  await expect(kept).toHaveText("Photos are kept until Mon 19 Jun 2028.");
+});

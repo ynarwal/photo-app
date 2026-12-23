@@ -154,6 +154,17 @@ export function planLine(plan: Plan, counted: number, plainCount: string): strin
   return `${label} · ${formatCount(counted)} of ${formatCount(limit)} guests`;
 }
 
+const MOST_TICKS = 50;
+
+// The plan card's row of marks, true for a filled one. Bigger plans share 50 marks, so the row fits a phone.
+// One guest always fills a mark, and the last mark fills only with the last guest.
+export function guestTicks(counted: number, limit: number): boolean[] {
+  const total = Math.min(limit, MOST_TICKS);
+  const share = Math.floor((counted * total) / limit);
+  const filled = counted > 0 ? Math.max(1, share) : 0;
+  return Array.from({ length: total }, (_, index) => index < filled);
+}
+
 // A full event's next guests wait for an upgrade, and a host back from Checkout looks for their payment.
 export function planComesFirst(plan: Plan, counted: number, checkout: CheckoutReturn | null): boolean {
   const limit = GUEST_LIMITS[plan];
