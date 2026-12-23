@@ -97,7 +97,7 @@ test("an empty slideshow shows a waiting screen and switches to photos when one 
   await expect(waiting.locator(".qr svg")).toBeVisible();
   await expect(waiting).toContainText("Be the first to add a photo");
   await expect(waiting).toHaveCSS("background-color", "rgb(0, 0, 0)");
-  await expect(waiting).toHaveCSS("border-top-color", "rgb(31, 79, 216)");
+  await expect(waiting).toHaveCSS("border-top-width", "0px");
 
   await addPhoto(page, path, "Alma");
   await host.clock.fastForward(POLL_MS);

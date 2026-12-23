@@ -182,6 +182,7 @@ describe("every page a guest of a paid company event sees", () => {
     const logo = `<img class="logo" src="/e/${PAID}/theme/acme-logo.png" alt="">`;
     const between = (start: string, end: string) => page.slice(page.indexOf(start), page.indexOf(end));
     expect(page.split(logo)).toHaveLength(4);
+    expect(page).toContain("#empty, #join { border-top: 6px solid var(--wrapper-fill); }");
     expect(between('<div id="empty"', 'id="highlights-fallback"')).toContain(logo);
     expect(between('<div id="join"', 'id="card"')).toContain(logo);
     expect(between('<div id="card"', 'id="controls"')).toContain(logo);
@@ -202,7 +203,8 @@ describe("every page a guest of a paid company event sees", () => {
     expect(waiting).toContain("html, body, #empty, #card { background: #101820; color: #f2f2f2;");
     expect(waiting).toContain(`#exit { color: #f2f2f2; background: ${pill};`);
     const personal = await (await get(`${MAIN}/e/${PERSONAL}/slideshow`)).text();
-    expect(personal).toContain("#join { border-top: 6px solid");
+    expect(personal).toContain("#join { display: flex;");
+    expect(personal).not.toContain("border-top: 6px solid");
     expect(personal).not.toContain("#empty, #card {");
   });
 

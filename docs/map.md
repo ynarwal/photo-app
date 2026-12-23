@@ -26,7 +26,7 @@ What every feature shares. Core never imports a feature: `docs/architecture.md` 
 - `src/core/host-layout.tsx`: the app bar shared by host pages.
 - `src/core/host-pages.ts`: the host event's four pages (Share, Look, Settings, Stats), their addresses, and sending a save back to the page it came from.
 - `src/core/setting.ts`: what one event setting is: its words, value, sheet and switches, and where Edit event offers it. The Look and Settings pages and Edit event all draw from it.
-- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, the colour of an event's line and the head tags of guest pages.
+- `src/core/layout.tsx`: the page layout, sheet header, rendering and streaming pages, and the head tags of guest pages.
 - `src/core/safe-html.ts`: the `SafeHtml` type, HTML escaping and the site wordmark, kept apart from `html.ts` so the not-found page can use them without an import cycle.
 - `src/core/site.ts`: which site a request is for, from its hostname. `siteGate` keeps a company's address to guest paths and each event on its own site, and gives a not-found page there the company's name and theme. `originFor` is the web address an event's guest links are built on: its company site's primary hostname, or the main site. Used by pages and by emails sent without a request.
 - `src/core/theme.ts`: a company's theme: the `Theme` type, the one parser that turns saved JSON into it and refuses text under 4.5:1 contrast, and the addresses of its files.

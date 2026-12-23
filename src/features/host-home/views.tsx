@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { EVENT_COLOUR, Layout, renderPage } from "../../core/layout";
+import { Layout, renderPage } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
@@ -23,9 +23,9 @@ function EventRow({ event }: { event: EventCard }) {
     <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>
     <a class="row" href={`/host/events/${event.id}`}>
       {event.cover_id ? (
-        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} style={`border-left: 4px solid ${EVENT_COLOUR}`} alt="" loading="lazy" />
+        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} alt="" loading="lazy" />
       ) : (
-        <span class="cover letter" style={`background: ${EVENT_COLOUR}`} aria-hidden="true">
+        <span class="cover letter" aria-hidden="true">
           {Array.from(event.name)[0]?.toUpperCase() ?? ""}
         </span>
       )}
@@ -54,6 +54,8 @@ function EventRow({ event }: { event: EventCard }) {
 export const HOST_HOME_STYLESHEET_CSS = `
 a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); color: var(--fg); text-decoration: none; }
 a.row .cover { flex: none; width: 48px; height: 48px; border-radius: var(--radius-button); object-fit: cover; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 600 20px/1 var(--font); color: var(--print-white); }
+a.row .cover.letter { background: var(--ink); }
+@media (prefers-color-scheme: dark) { a.row .cover.letter { background: var(--surface-3); } }
 a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 a.row strong { color: var(--fg); font: 600 15px/1.3 var(--font); text-wrap: pretty; }
 a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; text-wrap: pretty; }

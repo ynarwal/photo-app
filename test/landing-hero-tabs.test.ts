@@ -47,12 +47,11 @@ describe("landing hero tabs", () => {
     expect(await open("/?for=funeral")).toContain('<body class="landing" data-kind="wedding">');
   });
 
-  it("draws every kind's demos with the default line, the only one a host can have", async () => {
-    expect(LANDING_CSS).toContain("var(--wrapper-cobalt)");
-    expect(LANDING_CSS).not.toMatch(/--wrapper-cobalt(-deep)?:/);
+  it("draws every kind's demos with no coloured line, like the events hosts make", async () => {
+    expect(LANDING_CSS).not.toContain("--wrapper-cobalt");
     for (const kind of SAMPLE_KINDS) {
       const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
-      expect(page, kind).not.toMatch(/--wrapper-cobalt(-deep)?:/);
+      expect(page, kind).not.toContain("--wrapper-cobalt");
     }
   });
 

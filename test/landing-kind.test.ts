@@ -34,8 +34,8 @@ describe("the chosen kind of event all the way down the landing page", () => {
     }
   });
 
-  it("leaves the band colour to the page, so one attribute changes every section", async () => {
-    expect(await open("trip")).not.toContain("--wrapper-cobalt:");
+  it("gives no kind of event a colour of its own", async () => {
+    expect(await open("trip")).not.toContain("--wrapper-cobalt");
   });
 
   it("has ten different guests at the door for each kind, none of them just looking", () => {

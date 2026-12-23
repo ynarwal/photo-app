@@ -31,7 +31,6 @@ const ACCESS_CSS = `
 .landing .door .photos { margin-top: 12px; }
 .landing .gate { position: absolute; inset: 0; background: var(--bg); color: var(--fg); }
 .landing .gate-top { display: flex; align-items: center; height: 60px; padding: 0 16px; border-bottom: 1px solid var(--hairline); font: 600 18px/1.25 var(--font); white-space: nowrap; overflow: hidden; }
-.landing .gate[data-way="password"] .gate-top { border-top: 6px solid var(--wrapper-cobalt); }
 .landing .gate p { margin: 0 16px; }
 .landing .gate .gate-lead { margin-top: 28px; font: 400 22px/1.32 var(--font); text-wrap: balance; }
 .landing .gate .gate-label { margin-top: 20px; color: var(--muted); font: 600 14px/1.25 var(--font); }

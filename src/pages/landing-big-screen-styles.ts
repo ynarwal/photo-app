@@ -10,7 +10,7 @@ export const BIG_SCREEN_CSS = `
 @media (prefers-reduced-motion: reduce) { .landing .slides .arriving { animation: slide-arrive var(--dur-fast) ease-out both; } }
 .landing .slide-foot { position: absolute; left: calc(4.4 * var(--vh)); bottom: calc(4.4 * var(--vh)); display: grid; justify-items: start; gap: calc(1.2 * var(--vh)); max-width: 62%; }
 .landing .slide-credit { padding: max(3px, 0.9 * var(--vh)) max(8px, 1.8 * var(--vh)); border-radius: var(--radius-pill); background: rgba(58, 58, 58, 0.92); font: 600 max(11px, 2.04 * var(--vh))/1.3 var(--font); }
-.landing .slide-corner { display: flex; align-items: center; gap: max(8px, 2.2 * var(--vh)); max-width: 100%; padding: max(6px, 2.2 * var(--vh)); border-top: 3px solid var(--wrapper-cobalt); border-radius: 8px; background: #1f1f1f; color: #e8e8e8; font: 600 13px/1.25 var(--font); }
+.landing .slide-corner { display: flex; align-items: center; gap: max(8px, 2.2 * var(--vh)); max-width: 100%; padding: max(6px, 2.2 * var(--vh)); border-radius: 8px; background: #1f1f1f; color: #e8e8e8; font: 600 13px/1.25 var(--font); }
 .landing .slide-corner > :last-child { min-width: 0; }
 .landing .slide-title { display: flex; align-items: baseline; gap: max(6px, 1.2 * var(--vh)); }
 .landing .slide-title b { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }

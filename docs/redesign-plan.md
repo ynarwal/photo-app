@@ -2,7 +2,7 @@
 
 The app is moving from the Studio look to one modelled on the design language of https://impeccable.style: thin condensed headings on near-white paper, black square-cornered buttons, one gold accent, and small teal dots for things that are live. We borrow the type, colour, spacing and control shapes. We don't copy its logo, wording, artwork or code.
 
-`PRODUCT.md` is unchanged and still wins. So do the host's paid band colours, the access rules and every existing test of behaviour.
+`PRODUCT.md` is unchanged and still wins. So do the access rules and every existing test of behaviour.
 
 ## The look
 

@@ -32,8 +32,6 @@ colors:
   paper: "#ffffff"
   paper-ink-3: "#666666"
   paper-rule: "#e4e5e8"
-  band-cobalt: "#1f4fd8"
-  band-cobalt-deep: "#163a9e"
   email-ink: "#1b1b1b"
   email-muted: "#585858"
 typography:
@@ -226,9 +224,6 @@ components:
     backgroundColor: "{colors.live}"
     rounded: "{rounded.pill}"
     size: "6px"
-  band-rule:
-    backgroundColor: "{colors.band-cobalt}"
-    height: "4px"
   button-primary:
     backgroundColor: "{colors.ink-light}"
     textColor: "{colors.ground-light}"
@@ -330,7 +325,7 @@ It is calm and precise rather than decorated. Hierarchy comes from scale and spa
 - Alumni Sans, thin, for text of 28px and up. Albert Sans for everything else. JetBrains Mono for counts, times and links typed out.
 - Gold is for adding photos and for small tags that need notice. Teal is for what is live or on.
 - Buttons and tags have 3px corners, panels and inputs 8px, and tracks are round.
-- The band colour shows as a thin rule, never as a large fill.
+- Events have no colour of their own; the photos are the colour.
 - Photos sit edge to edge with 2px gaps and nothing drawn over them.
 - Motion confirms things: sheets glide, new photos develop in, numbers roll.
 
@@ -362,8 +357,8 @@ Every colour token has a dark and a light value, picked by `prefers-color-scheme
 - **Live** (live): the live dot, the dot before the selected tab's label, and the current hour in the busy-hours chart.
 - **Live Ink** (live-ink): live as text or as a fill that must stand out from the ground, such as a switch that is on in light mode. Bright Live is never text on a light ground.
 
-### Band colour
-Every event has the same band colour, Cobalt, with a deeper shade kept with it. Hosts can't change it; only a company's theme puts its own colour in its place. The band colour is a rule: 4px across the top of the guest page header, 6px across the top of the slideshow card, and stripes on the printed pieces. It is never a large fill behind text. Emails don't have it.
+### No event colour
+Events have no colour of their own: no coloured line, stripe or tile on any page, screen, print or email. Only a paid company event with a theme has a line, in the theme's brand colour: 4px across the top of the guest page header and the photo book, 6px across the top of the slideshow and its join card, and stripes on the printed pieces. It is never a large fill behind text, unless the theme asks for a filled header.
 
 ### Danger
 - **Danger** (danger): delete, revoke, expired and upload errors. It appears only when it means something. As a button it is Danger text on a 12% Danger tint, never a solid red block.
@@ -378,7 +373,7 @@ The print kit prints on white Paper with Ink Light text, Ink 2 Light for seconda
 
 **The Photos Are the Colour Rule.** No gradients, tints, overlays or decorative colour shapes in the app. Inside the grid and the viewer nothing is drawn over a photo.
 
-**The Band Is a Rule Rule.** The band colour is a thin rule. It never fills a header, a button or a card.
+**The No Event Colour Rule.** Nothing on an event that isn't a company's is coloured to stand for that event.
 
 ## Typography
 
@@ -515,7 +510,7 @@ A crowd seen from above, standing in the shape of a camera: 29 near-white dots o
 These sections say how each part of a surface looks. They are not a list of things to build: where one describes a part a page doesn't have yet, it says how that part should look when PRODUCT.md asks for it, and a restyle leaves it out.
 
 ### Guest event page
-**Header.** A sticky header of the bar material spans the full width, padded for the safe area at the top and 16px at the sides. Along its top edge runs a 4px rule in the band colour, from the left edge of the screen to the right. Inside, the event's name in Event name type, up to two lines and never broken mid-word; on a paid company event with a logo in its theme, the logo sits before the name, at most 28px tall with 3px corners. When the host has set a cover photo, it shows as a 40px circle to the left of the name and meta line, on every tab and in the compact header too. Tapping it opens the whole photo full screen on Photo ground with a close button at the top left; a tap anywhere, a swipe down or Escape closes it. The cover is never a banner above the photos, so the tabs stay in one place. Under the name is the meta line in Small Ink 2: the date, a 2px separator dot, then the live dot and the photo count. In the last 14 days before the event expires, the meta line adds the days left in a gold tag, as a button that opens the expiry sheet; earlier, guests don't see days left. When the page scrolls, the header compacts: the name drops to one line at 15px, the date hides while the live dot and count stay, the header stays under 72px tall and a hairline appears along its bottom edge. It compacts at once, and the photos under it stay where they are.
+**Header.** A sticky header of the bar material spans the full width, padded for the safe area at the top and 16px at the sides. Nothing is drawn along its top edge, except on a paid company event, which has a 4px line in its theme's brand colour from the left edge of the screen to the right. Inside, the event's name in Event name type, up to two lines and never broken mid-word; on a paid company event with a logo in its theme, the logo sits before the name, at most 28px tall with 3px corners. When the host has set a cover photo, it shows as a 40px circle to the left of the name and meta line, on every tab and in the compact header too. Tapping it opens the whole photo full screen on Photo ground with a close button at the top left; a tap anywhere, a swipe down or Escape closes it. The cover is never a banner above the photos, so the tabs stay in one place. Under the name is the meta line in Small Ink 2: the date, a 2px separator dot, then the live dot and the photo count. In the last 14 days before the event expires, the meta line adds the days left in a gold tag, as a button that opens the expiry sheet; earlier, guests don't see days left. When the page scrolls, the header compacts: the name drops to one line at 15px, the date hides while the live dot and count stay, the header stays under 72px tall and a hairline appears along its bottom edge. It compacts at once, and the photos under it stay where they are.
 
 **Tabs and filters** sit directly under the header, as described under Tabs, with the filter chips in a wrapping row under them. A chip is a 36px pill of Surface 1 with a hairline border and a small close icon.
 
@@ -567,14 +562,14 @@ In the grid, a video's tile has its length in Numeric 12px beside a small play m
 ### Sheets, name entry and sign-in
 Every guest and host sheet follows Sheets above.
 
-**Name, password and invite screens.** When a guest first opens an event, the join screen shows the same header as the event page (the band rule, the event's name, the date and the count), then the cover photo if the host set one, edge to edge, and the host's note in Body Ink 2. Below, one column on the Ground at most 28rem wide: the lead line in Note type ("Your name shows next to the photos you add."), the input and a large primary button, with the privacy line in Caption Ink 3 under it. The password and invite-only screens use the same layout with their own lead line and no count.
+**Name, password and invite screens.** When a guest first opens an event, the join screen shows the same header as the event page (the event's name, the date and the count), then the cover photo if the host set one, edge to edge, and the host's note in Body Ink 2. Below, one column on the Ground at most 28rem wide: the lead line in Note type ("Your name shows next to the photos you add."), the input and a large primary button, with the privacy line in Caption Ink 3 under it. The password and invite-only screens use the same layout with their own lead line and no count.
 
 **Sign-in.** One column at most 380px wide, vertically centred, with the wordmark at the top left of the screen. The heading in Page title type, a Lead line in Ink 2, then the email field and a large primary button, 32px below. Fine print in Small Ink 3 with underlined links. After sending, the same column shows a 28px mail icon in Ink 3, "Check your email" in Page title type and the address in Numeric in a Surface 2 tray, followed by the code form and a secondary "Use a different email" button, which goes back to the email field with the address still in it. On wide screens it stays one column, with no picture beside it: there are no real photos to show on this page.
 
 ### Host home and host event page
 **Top bar.** Host pages share a top bar of the bar material, 56px tall plus the safe area: the wordmark on the left, linking to the home page, and the page's actions on the right. A page inside another one has a back link there instead: the back arrow and the name of the page it goes to, in 14px 600, cut off with an ellipsis. The print kit goes back to its event, not to the event list. A hairline appears along its bottom edge once the page scrolls.
 
-**Host home.** The page title "Your events" in Page title type, with the signed-in line under it in Small Ink 3. Events are grouped under small headings ("Upcoming", "Past") in Label type, Ink 2. On phones each event is a row card at least 64px tall with 8px corners, Surface 1 fill and Shadow 1: a 48px cover with 3px corners (the newest photo when there's no cover, else the event's initial in white on the band colour), the name in 15px 600 and the date and days left in Small Ink 3 under it, a small secondary "Copy link" button, 36px tall in a 44px tap area, and a chevron in Ink 3. An expired event has no such button, and below 400px a row with one drops its chevron so the text keeps its room. New event is a 56px round Ink button floating at the bottom right, above the safe area. From 900px the events sit in a grid of cards, each with its cover across the top at 16:9 and the name and meta under it, and New event is a primary button above the list. An expired event uses Ink 3 text and the Expired tag. With no events, the empty state lists the three steps: create an event, print the QR code, watch photos arrive, and its Create an event button is the only one on the page.
+**Host home.** The page title "Your events" in Page title type, with the signed-in line under it in Small Ink 3. Events are grouped under small headings ("Upcoming", "Past") in Label type, Ink 2. On phones each event is a row card at least 64px tall with 8px corners, Surface 1 fill and Shadow 1: a 48px cover with 3px corners (the newest photo when there's no cover, else the event's initial in white on a tile that stays dark in both modes: Ink Light in light mode, Surface 3 in dark), the name in 15px 600 and the date and days left in Small Ink 3 under it, a small secondary "Copy link" button, 36px tall in a 44px tap area, and a chevron in Ink 3. An expired event has no such button, and below 400px a row with one drops its chevron so the text keeps its room. New event is a 56px round Ink button floating at the bottom right, above the safe area. From 900px the events sit in a grid of cards, each with its cover across the top at 16:9 and the name and meta under it, and New event is a primary button above the list. An expired event uses Ink 3 text and the Expired tag. With no events, the empty state lists the three steps: create an event, print the QR code, watch photos arrive, and its Create an event button is the only one on the page.
 
 **Host event page.** The top bar carries the back link, and under it the event's name in Page title type with a meta line in Small Ink 2: the photo count in Numeric, the date, days left and when the last photo came in. Then a row on all four of the event's pages, which stays at the top of the screen as the page scrolls: a track of links to Share, Look, Settings and Stats, which marks the page open, and "Open" (read out as "Open event") at the right as the one primary button. All four links fit beside it on a 360px phone. Share, at the event's own address, holds the assistant, the page header, the share card, the checklist and the plan card, in that order; after the event's date, once it has photos, a "Download all photos" card comes before the share card. The plan card moves to the top for a host back from Checkout and once the event reaches its guest limit. Look holds the guest page rows; Settings holds the settings and danger rows; Stats holds the stats card. A saved setting comes back to the page it was saved on. Share starts with the page header: the cover photo across the column with 8px corners, with its "Change cover" button of the toast material in the corner, and under it the guest count in Small Ink 2. Before there is a cover, a small "Add a cover photo" link with a camera icon sits on the guest count's row instead. Then the cards, each a panel with 8px corners, Surface 1 fill, Shadow 1 and 20px padding. Their section headings use the same style as the event list's group headings, Label type in Ink 2:
 
@@ -587,14 +582,14 @@ Every guest and host sheet follows Sheets above.
 ### Slideshow
 The slideshow is for a TV or projector at the venue. It is always dark, on Photo ground, and sizes everything to the screen height so it reads from across a room. Values below are for a 1080px-tall screen; scale them with `vh`.
 
-Photos fill the screen and slowly zoom while they show, crossfading to the next. In the bottom left corner, 48px from the edges, sits the join card: opaque dark Surface 1 with 16px corners and a 6px rule of the band colour across its top. It holds the QR code on a white tile with 8px corners and, beside it, the company's logo on a company event that has one, the event's name in Alumni Sans 300 at 64px on one line, the photo count in Numeric 23px Ink 2, and the hint ("Scan to add your photos", or "Scan to see the photos" for a just-me event) in 27px Albert Sans 600. The uploader of the photo on screen shows just above the card, in a pill of the toast material with their name in 22px 600. Nothing else sits over the photos.
+Photos fill the screen and slowly zoom while they show, crossfading to the next. In the bottom left corner, 48px from the edges, sits the join card: opaque dark Surface 1 with 16px corners. It holds the QR code on a white tile with 8px corners and, beside it, the company's logo on a company event that has one, the event's name in Alumni Sans 300 at 64px on one line, the photo count in Numeric 23px Ink 2, and the hint ("Scan to add your photos", or "Scan to see the photos" for a just-me event) in 27px Albert Sans 600. The uploader of the photo on screen shows just above the card, in a pill of the toast material with their name in 22px 600. Nothing else sits over the photos.
 
-Before the first photo, and on the reveal's waiting screen, the same content sits in the centre of a black screen at a larger size, with a 6px stripe of the band colour across the top of the screen and "Be the first to add a photo" or the reveal time under the name. With reduced motion photos don't zoom and change with a plain fade.
+Before the first photo, and on the reveal's waiting screen, the same content sits in the centre of a black screen at a larger size, with "Be the first to add a photo" or the reveal time under the name. With reduced motion photos don't zoom and change with a plain fade.
 
 ### Print kit
 The print kit is a page of printable pieces: QR cards, a table tent and a welcome sign. On screen, a sticky top bar holds a back link, the "Print kit" title, a track for the paper size and a primary Print button. The pieces sit below on the Ground as white sheets at a reduced scale with Shadow 1, each with a short caption in Small Ink 2.
 
-On paper everything is Ink Light on white. The event's name is set large and thin in Alumni Sans, weight 300 on the tent and the sign, at the largest size that fits (about 30pt on the tent and 72pt on the sign). On a card it is Albert Sans 600 at about 13pt, because thin strokes don't print well that small. A small line above it holds the date in Paper Ink 3. A company's kit adds its logo, or its app's name without one. The one-line instruction is Albert Sans 600 in Ink Light, and the link is typed out in JetBrains Mono 500 with the host part in Paper Ink 3. The band colour appears only as stripes: a short stripe at the top of each card, one above each tent panel and a full-width band across the top of the sign. QR codes are plain black on white with their quiet zone, and nothing is drawn over them. Rules are thin, in Paper Rule. Printing shows only the pieces, one per page, without shadows or screen chrome.
+On paper everything is Ink Light on white. The event's name is set large and thin in Alumni Sans, weight 300 on the tent and the sign, at the largest size that fits (about 30pt on the tent and 72pt on the sign). On a card it is Albert Sans 600 at about 13pt, because thin strokes don't print well that small. A small line above it holds the date in Paper Ink 3. A company's kit adds its logo, or its app's name without one. The one-line instruction is Albert Sans 600 in Ink Light, and the link is typed out in JetBrains Mono 500 with the host part in Paper Ink 3. There are no coloured stripes. A company's kit has them in its theme's brand colour: a short stripe at the top of each card, one above each tent panel and a full-width band across the top of the sign. QR codes are plain black on white with their quiet zone, and nothing is drawn over them. Rules are thin, in Paper Rule. Printing shows only the pieces, one per page, without shadows or screen chrome.
 
 ### Landing page
 The landing page is the first thing a host judges the app by. Visitors use the product on the page instead of reading about it, and everything it says is true. `docs/landing-plan.md` has the order of the page and its limits.
@@ -655,7 +650,7 @@ The redesign is a restyle. Every behaviour the tests check stays; only the look 
 - `vh` before `dvh` on full-height screens; inputs at 16px; tap targets at least 44px.
 - Sheets from 600px are centred, at most 28rem wide, with 20px corners; phone sheets reach the bottom and show the grabber.
 - The tab row's end fades out; forced-colours mode keeps the Add photos button and the selected tab visible with system colours.
-- The band colour is the `--wrapper-cobalt` custom property, the same for every event. Only a company's theme sets it to something else.
+- A company's line is the `--brand-line` custom property, in the theme's `--wrapper-cobalt`. Only a theme's stylesheet sets either, so without one there is no line.
 - `/fonts/wrapper-800.woff2`, `/fonts/geist-variable.woff2` and `/fonts/geist-mono-500.woff2` stay served (the route list in the tests includes them) even when no page uses them.
 - The accent custom properties are `--gold`, `--gold-lit`, `--on-gold`, `--live` and `--live-ink`. The ones they replace go away in the same change.
 - The stylesheet's semantic variables `--bg`, `--fg`, `--muted`, `--line`, `--raised`, `--accent`, `--accent-fg`, `--link` and `--danger-text` stay and point at the tokens in this file; the contrast tests read them. The list of allowed colours in `test/styles.test.ts` is the `colors` list at the top of this file.
@@ -672,7 +667,7 @@ The redesign is a restyle. Every behaviour the tests check stays; only the look 
 
 ### Don't:
 - **Don't** put a large gold fill on anything but the Add photos button, and don't set gold or bright teal text on a light ground.
-- **Don't** fill a header, card or button with the band colour. It is a rule.
+- **Don't** give an event a colour: no line, stripe, tile or fill. A company's theme is the one exception.
 - **Don't** put overlays, captions, gradients or frames on photos in the grid or the viewer.
 - **Don't** set anything in uppercase, put a small label above a heading, or number sections.
 - **Don't** use Alumni Sans under 28px.

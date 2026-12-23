@@ -295,7 +295,7 @@ async function expectKind(page: Page, { kind, label, name, says, count }: (typeo
   await expect(table).toHaveAttribute("data-shape", kind);
   await expect(page.locator(`.sketch-${kind}`)).toHaveCSS("opacity", "1");
   for (const image of await table.locator(".snap img").all()) await expect(image).toHaveAttribute("src", new RegExp(`^/e/demo/${kind}/photos/`));
-  expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--wrapper-cobalt").trim())).toBe("#1f4fd8");
+  expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--wrapper-cobalt").trim())).toBe("");
   await expect(page.locator(".hero-try").getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", `/demo?kind=${kind}`);
   if (await page.getByRole("radiogroup", { name: "Kind of event" }).isVisible()) {
     await expect(page.getByRole("radio", { name: label })).toBeChecked();

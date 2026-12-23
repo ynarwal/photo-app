@@ -4,7 +4,7 @@ import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
 import { notFound } from "../../core/html";
 import { originFor } from "../../core/site";
-import { EVENT_COLOUR, guestIcon, guestTitle } from "../../core/layout";
+import { guestIcon, guestTitle } from "../../core/layout";
 import { themeFileUrl } from "../../core/theme";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
@@ -43,7 +43,7 @@ function screenLook(event: OpenEvent): ScreenLook {
     const { siteId, theme } = siteTheme;
     return { title: guestTitle(event, siteTheme), fill: theme.colours.dark.brand, icon: guestIcon(siteTheme), css: screenThemeCss(theme, siteId) };
   }
-  return { title: event.name, fill: EVENT_COLOUR, icon: null, css: "" };
+  return { title: event.name, fill: null, icon: null, css: "" };
 }
 
 function companyLogoUrl(event: OpenEvent): string | null {

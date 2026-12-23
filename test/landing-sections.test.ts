@@ -59,15 +59,15 @@ describe("landing sections on the light table", () => {
   });
 
   it("draws the small pictures like the product", () => {
-    expect(LANDING_CSS).toMatch(/\.mini-band \{[^}]*background: var\(--material\); border-top: 4px solid var\(--wrapper-cobalt\);/);
+    expect(LANDING_CSS).toMatch(/\.mini-band \{[^}]*background: var\(--material\); color: var\(--fg\);/);
     expect(LANDING_CSS).toMatch(/\.mini-shutter \{[^}]*background: var\(--gold\);/);
     expect(LANDING_CSS).toMatch(/\.mini-shutter::before, \.mini-shutter::after \{[^}]*background: var\(--on-gold\);/);
     expect(LANDING_CSS).toMatch(/\.mini-btn \{[^}]*background: var\(--accent\); color: var\(--accent-fg\);/);
     expect(LANDING_CSS).toMatch(/\.mini-sheet \{[^}]*border-radius: var\(--radius-sheet\) var\(--radius-sheet\) 0 0; background: var\(--raised\);/);
     expect(LANDING_CSS).toMatch(/\.landing \.entry \{[^}]*border-radius: var\(--radius-control\); background: var\(--raised\); box-shadow: var\(--shadow-1\);/);
-    expect(LANDING_CSS).toMatch(/\.landing \.slide-corner \{[^}]*border-top: 3px solid var\(--wrapper-cobalt\); border-radius: 8px; background: #1f1f1f;/);
+    expect(LANDING_CSS).toMatch(/\.landing \.slide-corner \{[^}]*border-radius: 8px; background: #1f1f1f;/);
     expect(LANDING_CSS).toMatch(/\.landing \.tent \{[^}]*background: #ffffff; color: #1b1b1b;/);
-    expect(LANDING_CSS).toMatch(/\.landing \.tent::before \{[^}]*left: 33%; width: 34%;[^}]*background: var\(--wrapper-cobalt\);/);
+    expect(LANDING_CSS).not.toContain(".tent::before");
   });
 
   it("makes the Paid mark a gold tag in mono", () => {

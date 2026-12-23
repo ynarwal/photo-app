@@ -52,7 +52,7 @@ async function companyEvent(browser: Browser, wanted: { name: string; viewport?:
 
 const naturalWidth = (logo: Locator) => logo.evaluate((img) => (img as HTMLImageElement).naturalWidth);
 
-test("beside a cover, a company's logo has 3px corners and sits closer to the name than to the cover", async ({ browser }) => {
+test("under the company's line and beside a cover, its logo has 3px corners and sits closer to the name than to the cover", async ({ browser }) => {
   const { host, id, path, logoSrc } = await companyEvent(browser, { name: "Hooli launch", viewport: { width: 390, height: 800 } });
   const photo = addPhoto(id, "Cleo");
   runSql(`UPDATE events SET cover_photo_id = '${photo}' WHERE id = ${id}`);
@@ -62,6 +62,7 @@ test("beside a cover, a company's logo has 3px corners and sits closer to the na
   const logo = host.locator("#top .band-logo");
   const name = host.locator("#top h1");
   await expect(cover).toBeVisible();
+  await expect(host.locator("#top")).toHaveCSS("border-top", "4px solid rgb(11, 61, 145)");
   await expect(logo).toHaveAttribute("src", logoSrc);
   await expect.poll(() => naturalWidth(logo)).toBe(600);
   await expect(logo).toHaveCSS("border-radius", "3px");

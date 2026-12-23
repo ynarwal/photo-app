@@ -5,7 +5,7 @@ import { runExpiry } from "../src/index";
 import { emailHostAtLimits } from "../src/features/plans/limits";
 import { claimPhotoLimitEmail } from "../src/features/plans/photo-limit/queries";
 import { SAMPLE_KINDS } from "../src/features/demo";
-import { EVENT_COLOUR } from "../src/core/layout";
+import { LANDING_CSS } from "../src/pages/landing-styles";
 import { SHARED_CSS } from "../src/pages/styles";
 import { notFoundPage } from "../src/pages/not-found";
 
@@ -13,6 +13,7 @@ const ORIGIN = "https://example.com";
 const HOST_EMAIL = "default-look@example.com";
 const HOST = "session=s-default-look";
 const COBALT = "#1f4fd8";
+const BAND = /#1f4fd8|#163a9e|--wrapper|border-top: (4cqw|[346]px) solid/;
 const ROSE = /#c2335f|#8f2347|rose/i;
 const OLD_LOGO = "c0".repeat(16);
 const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -54,6 +55,7 @@ async function pageText(path: string, cookie?: string) {
 function expectNeither(html: string, about: string) {
   expect(html, about).not.toMatch(ROSE);
   expect(html, about).not.toContain(OLD_LOGO);
+  expect(html, about).not.toMatch(BAND);
 }
 
 const storedBranding = (id: number) => env.DB.prepare("SELECT wrapper, logo FROM events WHERE id = ?").bind(id).first();
@@ -61,12 +63,11 @@ const storedBranding = (id: number) => env.DB.prepare("SELECT wrapper, logo FROM
 afterEach(() => vi.restoreAllMocks());
 
 describe("an event with a colour and logo from before", () => {
-  it("has the default line and no logo on the event page, name form and password screen", async () => {
+  it("has no coloured line and no logo on the event page, name form, photo book and password screen", async () => {
     const { id, token } = await makeBrandedEvent();
     const page = await pageText(`/e/${token}`);
     expect(page).toContain("Garden party");
     expect(page).toContain('<header id="top"><h1');
-    expect(page).not.toMatch(/--wrapper-cobalt(-deep)?:/);
     expect(page).toContain('<meta name="theme-color" content="#0f0f0f" media="(prefers-color-scheme: dark)">');
     expectNeither(page, "event page");
     expectNeither(await pageText(`/e/${token}`, ""), "name form");
@@ -82,25 +83,23 @@ describe("an event with a colour and logo from before", () => {
     expect(await (await get(`/e/${token}/manifest.webmanifest`)).json()).toMatchObject({ theme_color: "#0f0f0f" });
   });
 
-  it("has the default line and no logo on the slideshow and on its waiting screen before the reveal", async () => {
+  it("has no coloured line and no logo on the slideshow and on its waiting screen before the reveal", async () => {
     const { id, token } = await makeBrandedEvent();
     const slideshow = await pageText(`/e/${token}/slideshow`);
-    expect(slideshow).toContain(`#join { border-top: 6px solid ${COBALT}; }`);
     expect(slideshow).toContain('<div id="join">');
     expect(slideshow).not.toContain('class="logo"');
     expectNeither(slideshow, "slideshow");
     await env.DB.prepare("UPDATE events SET reveal_mode = 'never' WHERE id = ?").bind(id).run();
     const waiting = await pageText(`/e/${token}/slideshow`);
     expect(waiting).toContain("The hosts are collecting everyone’s photos");
-    expect(waiting).toContain(`--wrapper: ${COBALT};`);
     expectNeither(waiting, "waiting screen");
   });
 
-  it("has the default line and no logo on every sheet of the print kit", async () => {
+  it("has no stripe and no logo on every sheet of the print kit", async () => {
     const { id } = await makeBrandedEvent();
     for (const layout of ["a6", "tent", "a4"]) {
       const page = await pageText(`/host/events/${id}/cards?layout=${layout}`, HOST);
-      expect(page, layout).toContain(`background: ${COBALT}; }`);
+      expect(page, layout).not.toContain(".face::before");
       const sheet = page.slice(page.indexOf('<section class="sheet'), page.indexOf("</section>"));
       expect(sheet, layout).toContain("<h2>Garden party</h2>");
       expect(sheet, layout).not.toContain("logo");
@@ -109,10 +108,10 @@ describe("an event with a colour and logo from before", () => {
     }
   });
 
-  it("has the default colour in the host's list", async () => {
+  it("has a neutral tile in the host's list", async () => {
     await makeBrandedEvent();
     const list = await pageText("/host", HOST);
-    expect(list).toContain(`<span class="cover letter" style="background: ${COBALT}"`);
+    expect(list).toContain('<span class="cover letter" aria-hidden="true">G</span>');
     expectNeither(list, "host's list");
   });
 
@@ -236,16 +235,21 @@ describe("what we promise", () => {
     expect((await pageText("/privacy")).replace(/\s+/g, " ")).toContain("If they saved a logo and colour while the app offered that, we still have them but no longer use them.");
   });
 
-  it("shows every sample event's slideshow with the default line", async () => {
+  it("shows every sample event's slideshow with no coloured line", async () => {
     for (const kind of SAMPLE_KINDS) {
       const path = kind === "wedding" ? "/e/demo/slideshow" : `/e/demo/${kind}/slideshow`;
-      expect(await pageText(path), kind).toContain(`#join { border-top: 6px solid ${COBALT}; }`);
+      const page = await pageText(path);
+      expect(page, kind).toContain('<div id="join">');
+      expect(page, kind).not.toMatch(BAND);
     }
   });
 });
 
-it("uses one default colour in the stylesheet and on the pages that don't load it", () => {
-  expect(SHARED_CSS).toContain(`--wrapper-cobalt: ${EVENT_COLOUR};`);
+it("has no coloured line in the shared stylesheet or the landing page's pictures of the app", () => {
+  expect(SHARED_CSS).toContain("body.event #top {");
+  expect(SHARED_CSS).not.toMatch(BAND);
+  expect(LANDING_CSS).toContain(".mini-band {");
+  expect(LANDING_CSS).not.toMatch(BAND);
 });
 
 it("sets the browser's top bar to the app's own ground on the host's pages", async () => {

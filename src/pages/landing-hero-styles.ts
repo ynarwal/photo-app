@@ -79,7 +79,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .device { width: fit-content; padding: 10px; border-radius: 44px; background: #1f1f1f; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-2); color: var(--fg); }
 .landing .screen { position: relative; overflow: hidden; border-radius: 34px; background: var(--bg); }
 .landing .frame { position: relative; width: 360px; height: 640px; overflow: hidden; zoom: var(--zoom); user-select: none; -webkit-user-select: none; }
-.landing .device :is(#top, .top) { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 14px 20px 10px; border: 0; border-top: 6px solid var(--wrapper-cobalt); background: none; }
+.landing .device :is(#top, .top) { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 14px 20px 10px; border: 0; background: none; }
 .landing .device :is(#top, .top)::before { content: ""; order: 1; flex-basis: 100%; }
 .landing .device :is(#top, .top)::after { content: none; }
 .landing .device :is(#top, .top) > :is(h1, b) { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; color: var(--fg); font: 600 19px/1.25 var(--font); letter-spacing: -0.01em; white-space: nowrap; text-overflow: ellipsis; }

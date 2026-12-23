@@ -9,8 +9,6 @@ import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
 
-// The line across the top of an event's screens and paper. The shared stylesheet has it as `--wrapper-cobalt`.
-export const EVENT_COLOUR = "#1f4fd8";
 
 export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
 
