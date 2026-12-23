@@ -16,8 +16,8 @@ function demo(page: Page) {
 async function openDemo(page: Page, path = "/") {
   await page.goto(path);
   const parts = demo(page);
-  await parts.section.locator(".hand").first().scrollIntoViewIfNeeded();
-  await expect(parts.section.locator(".hand").first()).not.toHaveAttribute("inert");
+  await parts.section.locator(".steps-phone").first().scrollIntoViewIfNeeded();
+  await expect(parts.section.locator(".steps-phone").first()).not.toHaveAttribute("inert");
   return parts;
 }
 
@@ -114,7 +114,7 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     const { section, everyone } = demo(page);
     await expect(section.getByText("Open the event")).toBeVisible();
-    await expect(section.locator(".hand").first()).toHaveAttribute("inert");
+    await expect(section.locator(".steps-phone").first()).toHaveAttribute("inert");
     await expect(everyone).toHaveCount(9);
   });
 });

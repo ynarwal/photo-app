@@ -196,6 +196,29 @@ for (const [width, height] of [[360, 740], [1000, 780], [1280, 800]] as const) {
   });
 }
 
+for (const width of [320, 375, 600, 900, 1000, 1199, 1200, 1757]) {
+  test(`what it costs takes no room from either button at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const create = (await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).boundingBox())!;
+    const sample = (await page.locator(".hero-try").getByRole("link", { name: "Try the sample" }).boundingBox())!;
+    const isPhone = width < 600;
+    const across = isPhone ? width - 40 : 160;
+    expect(create.width).toBeGreaterThanOrEqual(isPhone ? across : 195);
+    expect(sample.width).toBeGreaterThanOrEqual(across - 1);
+    expect([create.height, sample.height]).toEqual([52, 52]);
+    const price = page.locator(".hero-price span");
+    for (const sentence of await price.all()) {
+      const words = (await sentence.boundingBox())!;
+      for (const button of [create, sample]) {
+        const isBeside = words.x + words.width <= button.x || button.x + button.width <= words.x;
+        const isAboveOrBelow = words.y + words.height <= button.y || button.y + button.height <= words.y;
+        expect(isBeside || isAboveOrBelow).toBe(true);
+      }
+    }
+  });
+}
+
 test("the originals section says downloads are full size, with iPhone photos as JPEGs", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("section.originals")).toContainText("the file they added, or a full-size JPEG for iPhone photos");

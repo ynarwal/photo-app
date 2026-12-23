@@ -22,8 +22,16 @@ describe("the landing page's steps", () => {
 
   it("shows the camera on the code before any script runs, with nothing to tap", () => {
     expect(howSection()).toContain('data-at="scan"');
-    expect(howSection()).toContain('<div class="hand" inert>');
+    expect(howSection()).toContain('<div class="steps-phone" inert>');
     expect(howSection()).toMatch(/data-nearby-script="\/assets\/steps-demo\.[0-9a-f]{16}\.js"/);
+  });
+
+  it("shares no class with the hero, whose layout it would change", () => {
+    const page = landingPage(false);
+    const classesIn = (html: string) => new Set([...html.matchAll(/ class="([^"]+)"/g)].flatMap((match) => match[1]!.split(" ")));
+    const hero = classesIn(page.slice(page.indexOf('<header class="band"'), page.indexOf("<main")));
+    expect(hero).toContain("hand");
+    expect([...classesIn(howSection())].filter((name) => hero.has(name))).toEqual([]);
   });
 
   it("offers photos that aren't on the wall yet, so the count stays true", () => {

@@ -4,8 +4,8 @@ import { questions } from "../src/pages/landing-copy";
 import { landingPage, type LandingShown } from "../src/pages/landing";
 
 const QUESTIONS = questions("usd");
-const NOT_SHOWN_AT_FIRST = "head, script, template, noscript, dialog, .sticky-bar, .picker, .tap-hint, [data-way=password], [data-way=invite], details > p";
-const PICTURES_OF_THE_APP = ".frame, .sign, .hand, .door-view, .desk, .pile, .viewer, .slide-frame, .tent, .doorway";
+const NOT_SHOWN_AT_FIRST = "head, script, template, noscript, dialog, .sticky-bar, .picker, .tap-hint, [data-way=password], [data-way=invite], .check-done, details > p";
+const PICTURES_OF_THE_APP = ".frame, .sign, .steps-phone, .door-view, .desk, .pile, .viewer, .slide-frame, .tent, .doorway";
 const WORD = /[\p{L}\p{N}]/u;
 const MOST_WORDS = 600;
 

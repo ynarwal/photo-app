@@ -8,7 +8,7 @@ import { boxOf, fly, isOnScreen } from "./dom/motion";
 const FLIGHT_MS = 760;
 
 const section = find<HTMLElement>(document, "section.how");
-const phone = find<HTMLElement>(section, ".hand[inert]");
+const phone = find<HTMLElement>(section, ".steps-phone[inert]");
 const everyone = find<HTMLElement>(section, ".wall");
 const counter = find<HTMLElement>(section, ".wall-number");
 const news = find<HTMLElement>(section, ".demo-news");

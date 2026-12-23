@@ -11,7 +11,7 @@ function stage(name: Stage, body: string): string {
 }
 
 function phone(screen: string, attributes: string): string {
-  return `<div class="hand"${attributes}><div class="device"><div class="screen">${screen}</div></div></div>`;
+  return `<div class="steps-phone"${attributes}><div class="device"><div class="screen">${screen}</div></div></div>`;
 }
 
 function guestPhone(sample: LandingSample, sign: string): string {

@@ -23,16 +23,16 @@ export const LANDING_STEPS_CSS = `
 .landing .pic { position: relative; height: 480px; border-radius: var(--radius-control); overflow: hidden; }
 .landing .step-text { display: grid; grid-template-columns: auto 1fr; gap: 12px; max-width: 24em; margin: var(--space-md) 0 0; color: var(--fg); font: 600 18px/1.4 var(--font); text-wrap: pretty; }
 .landing .step-text::before { content: counter(step); color: var(--muted); font: 500 18px/1.4 var(--mono); }
-.landing .hand { position: absolute; inset: 0; display: grid; place-items: center; }
-.landing .hand .device { box-sizing: border-box; width: 212px; height: 418px; padding: 8px; border-radius: 38px; }
-.landing .hand .screen { height: 100%; border-radius: 30px; color: var(--fg); }
-.landing .hand [data-stage] { position: absolute; inset: 0; box-sizing: border-box; display: none; padding: 22px 14px 14px; outline: none; }
+.landing .steps-phone { position: absolute; inset: 0; display: grid; place-items: center; }
+.landing .steps-phone .device { box-sizing: border-box; width: 212px; height: 418px; padding: 8px; border-radius: 38px; }
+.landing .steps-phone .screen { height: 100%; border-radius: 30px; color: var(--fg); }
+.landing .steps-phone [data-stage] { position: absolute; inset: 0; box-sizing: border-box; display: none; padding: 22px 14px 14px; outline: none; }
 .landing :is([data-at="scan"] [data-stage="scan"], [data-at="name"] [data-stage="name"], [data-at="page"] [data-stage="page"], [data-at="pick"] [data-stage="pick"], [data-at="sent"] [data-stage="sent"]) { display: block; }
 .landing [data-stage] > button { width: 100%; min-height: 48px; margin: 0; padding: 0 12px; border: 0; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 16px/1.2 var(--font); }
 .landing [data-stage] button[hidden] { display: none; }
 .landing [data-stage] button:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
-.landing .hand p { margin: 0; }
-.landing .hand [data-stage="scan"] { padding: 0; background: #000; }
+.landing .steps-phone p { margin: 0; }
+.landing .steps-phone [data-stage="scan"] { padding: 0; background: #000; }
 .landing .seen { position: absolute; inset: 0; overflow: hidden; }
 .landing .seen .scene { left: -45%; width: 190%; max-width: none; }
 .landing .seen .sign { bottom: 88px; width: 138px; padding: 16px 12px 12px; }
@@ -50,7 +50,7 @@ export const LANDING_STEPS_CSS = `
 .landing .how .stage-page { padding-inline: 0; }
 .landing .stage-page :is(.evt, .wall-count) { padding-inline: 14px; }
 .landing .wall-count { display: flex; align-items: center; gap: 6px; color: var(--muted); font: 400 13px/1.5 var(--font); }
-.landing .hand .wall-count { margin-top: 4px; }
+.landing .steps-phone .wall-count { margin-top: 4px; }
 .landing .wall-count i { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
 .landing .wall-number { color: var(--fg); font: 500 13px/1 var(--mono); }
 .landing .cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 12px; }
@@ -81,7 +81,7 @@ export const LANDING_STEPS_CSS = `
 @media (min-width: 900px) {
   .landing .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .landing .pic { height: clamp(500px, 42vw, 600px); }
-  .landing .hand .device { width: 236px; height: 466px; }
+  .landing .steps-phone .device { width: 236px; height: 466px; }
   .landing .sign { bottom: 100px; width: 212px; }
   .landing .sign-code { width: 128px; }
   .landing .seen .sign { bottom: 100px; width: 150px; }
