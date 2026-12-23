@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Page } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -137,4 +137,68 @@ test("the full page shows the address that was typed, and gives it back to corre
   await expect(page.getByLabel("Email")).toHaveValue(typed);
   await expect(page.getByLabel("Email")).toBeFocused();
   expect(page.url()).not.toContain("margaret");
+});
+
+test.describe("the wall of photos on the sign-in page", () => {
+  const inColour = (page: Page) =>
+    page.locator(".wall img").evaluateAll((photos) => photos.filter((photo) => getComputedStyle(photo).opacity === "1").length);
+
+  async function openCheckEmail(page: Page, email: string): Promise<void> {
+    await page.goto("/login");
+    // The e2e server sends no email, so this arrives the way a mistyped code does.
+    await page.locator("form").evaluate((form: HTMLFormElement) => {
+      form.action = "/login/code";
+    });
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  }
+
+  test("develops as the email is typed, and fades back when it is cleared", async ({ page }) => {
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Sign in to your photos" })).toBeVisible();
+    await expect.poll(() => inColour(page)).toBe(8);
+    await page.getByLabel("Email").pressSequentially("margaret");
+    await expect.poll(() => inColour(page)).toBe(16);
+    await page.getByLabel("Email").fill("margaret@example.com");
+    await expect.poll(() => inColour(page)).toBe(32);
+    await page.getByLabel("Email").fill("");
+    await expect.poll(() => inColour(page)).toBe(8);
+  });
+
+  test("finishes with the code, and leaves the address and the code form in view on a phone", async ({ page }) => {
+    const typed = `wall-${RUN}@example.com`;
+    await openCheckEmail(page, typed);
+    await expect(page.getByText(typed, { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Sign in with code" })).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => inColour(page)).toBe(32);
+    await page.getByLabel("Or type the 6-digit code").fill("123456");
+    await expect.poll(() => inColour(page)).toBe(40);
+  });
+
+  test("counts an address that is given back to correct as typed", async ({ page }) => {
+    await openCheckEmail(page, `wall-${RUN}@gmial.com`);
+    await page.getByRole("button", { name: "Use a different email" }).click();
+    await expect(page.getByLabel("Email")).toHaveValue(`wall-${RUN}@gmial.com`);
+    await expect.poll(() => inColour(page)).toBe(32);
+  });
+
+  test("makes way for the form on a phone on its side, and never makes the page scroll sideways", async ({ page }) => {
+    for (const size of [{ width: 932, height: 430 }, { width: 320, height: 568 }, { width: 820, height: 1180 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(size);
+      await page.goto("/login");
+      const isOnItsSide = size.height < 500;
+      await expect(page.locator(".wall")).toBeVisible({ visible: !isOnItsSide });
+      await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${size.width}px`).toBe(size.width);
+    }
+  });
+
+  test("shows every photo in colour without scripts", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: VIEWPORT });
+    const page = await context.newPage();
+    await page.goto(`${BASE_URL}/login`);
+    await expect(page.locator(".wall span").first()).toBeVisible();
+    expect(await inColour(page)).toBe(40);
+  });
 });

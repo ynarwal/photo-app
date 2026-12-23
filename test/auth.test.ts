@@ -201,7 +201,7 @@ describe("login", () => {
     expect(await visit("/login?next=/host/new")).toEqual([302, `${ORIGIN}/host/new`]);
     expect(await visit("/login?next=https://evil.example/")).toEqual([302, `${ORIGIN}/host`]);
     const signedOut = await exports.default.fetch(`${ORIGIN}/login`, { headers: { cookie: "session=gone" } });
-    expect(await signedOut.text()).toContain("<h1>Sign in</h1>");
+    expect(await signedOut.text()).toContain("<h1>Sign in to your photos</h1>");
   });
 
   it("opens the sign-in pop-up from Create links with the new event form as the return page", async () => {
