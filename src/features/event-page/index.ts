@@ -3,7 +3,8 @@ import { routes } from "./routes";
 import { EVENT_PAGE_CSS } from "./styles";
 
 export { EventDocument } from "./views";
-export { SORTS, partsCss, type PageProps, type PartsCss, type PhotoRow } from "./page";
+export { GridFragment } from "./grid-fragment";
+export { parseSort, parseTab, partsCss, type GridView, type PageMeta, type PageProps, type PartsCss, type PhotoRow } from "./page";
 
 export const eventPage: Feature = {
   name: "event-page",

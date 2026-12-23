@@ -71,7 +71,9 @@ describe("the sample event", () => {
     expect([...byLeo.matchAll(/class="open" data-id/g)]).toHaveLength(leo.length);
     const mine = await (await get("/demo?mine=1")).text();
     expect(mine).not.toContain('class="open" data-id');
-    expect((await get("/demo?fragment=1")).status).toBe(404);
+    const fragment = await get("/demo?fragment=1");
+    expect(fragment.status).toBe(200);
+    expect(await fragment.text()).not.toContain("<html");
   });
 
   it("serves generated SVG photos with no outside references", async () => {

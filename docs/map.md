@@ -82,6 +82,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_table-tent.ts`: which name the tent shows, when it is set smaller, and what screen readers are told.
 - `src/features/demo/routes.ts`: the `/demo` page and everything under `/e/demo`: sample photos, likes, comments, slideshow, zip and the trial link for real photos.
 - `src/features/demo/queries.ts`: looks for a real uploaded sample photo in the bucket before the drawn one is used.
+- `src/features/demo/sample-grid.ts`: which sample photos a tab, a filter and a sort show, in order, with their counts.
 - `src/features/demo/views.tsx`: the sample event page, built from the guest event page with the demo bar and fake upload script added.
 - `src/features/demo/sample-kinds.ts`: what the sample event shows for a wedding, a birthday, a trip and an office party: names, notes, challenges, guests and photos.
 - `src/features/demo/client/hero-demo.ts`: the controls of the landing page's first screen: the kinds of event, the typed name, the photos to drop in and the tour of every kind.
@@ -273,6 +274,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/viewer-video-styles.ts`: the video in the viewer, with its play and sound buttons, played line and messages.
 - `src/features/event-page/short-screen.ts`: which screens count as short, such as a phone on its side, and which get the bottom bar or the floating buttons.
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
+- `src/features/event-page/grid-fragment.tsx`: the chips and tiles for one view, which the page swaps in without a reload; the sample event uses it too.
 - `src/features/event-page/tile.tsx`: one photo or video tile in the grid.
 - `src/features/event-page/viewer.tsx`: the markup of the full-size viewer for photos and videos, with its sheets.
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.

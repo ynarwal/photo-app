@@ -36,6 +36,24 @@ test("a visitor can open the sample as a trip, and its photos load", async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+const PHOTOS_IN_TAB = { Highlights: "003", Ceremony: "004", Mine: "000", Party: "005", "All photos": "015" };
+
+test("every tab of the sample opens with its own photos, without a message or a reload", async ({ page }) => {
+  await page.goto("/demo");
+  await page.evaluate(() => { document.body.dataset.isSamePage = "1"; });
+  const tabs = page.locator("#tabs");
+  await expect(tabs.getByRole("button")).toHaveText(["All photos", "Mine", "Highlights", "Ceremony", "Party"]);
+  for (const [name, count] of Object.entries(PHOTOS_IN_TAB)) {
+    const tab = tabs.getByRole("button", { name, exact: true });
+    await tab.click();
+    await expect(page.locator("#counter")).toHaveText(count);
+    await expect(tab).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#grid figure:visible")).toHaveCount(Number(count));
+    await expect(page.locator("#toast")).toBeHidden();
+  }
+  await expect(page.locator("body")).toHaveAttribute("data-is-same-page", "1");
+});
+
 test("the sample's shutter opens the picker and shows a pretend upload without sending anything", async ({ page }) => {
   await page.goto("/demo");
   const posts: string[] = [];

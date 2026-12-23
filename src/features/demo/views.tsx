@@ -3,12 +3,14 @@ import { trusted } from "../../core/html";
 import { BACK_ICON } from "../../icons";
 import { KIND_PATHS } from "./landing-sample";
 import { renderPage } from "../../core/layout";
-import { EventDocument, type PageProps, type PartsCss, type PhotoRow } from "../event-page";
+import { EventDocument, GridFragment, type GridView, type PageProps, type PartsCss } from "../event-page";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "../../pages/signin-sheet";
 import { UNKNOWN_PHOTO_BYTES } from "../../core/zip";
-import { SAMPLES, type SampleKind, type SamplePhotos } from "./sample-kinds";
+import { sampleGrid } from "./sample-grid";
+import { SAMPLES, type SampleKind } from "./sample-kinds";
 
 export const DEMO_GUEST = "You";
+export const REACTIONS = { likes: true, comments: true };
 const DEMO_TOKEN = "demo";
 const DEMO_DAYS_LEFT = 88;
 const SAMPLE_NOTE = "This is a sample event with made-up guests. Tap a photo, like it, read the comments. Nothing you do here is saved.";
@@ -35,25 +37,6 @@ export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): Eve
     site_id: null,
     site_origin: null,
   };
-}
-
-function photoRows(photos: SamplePhotos, sort: PageProps["sort"], by: string, mine: boolean): PhotoRow[] {
-  if (mine) return [];
-  const rows = photos.filter((p) => by === "" || p.guest === by).map((p) => ({
-    pending: 0,
-    id: p.id,
-    guest_name: p.guest,
-    created_at: Date.now() - 3 * 3600_000,
-    album_id: p.album,
-    likes: p.likes,
-    comments: p.comments.length,
-    liked: 0,
-    mine: 0,
-    starred: p.starred ? 1 : 0,
-  }));
-  if (sort === "oldest") return rows.reverse();
-  if (sort === "liked") return rows.sort((x, y) => y.likes - x.likes);
-  return rows;
 }
 
 const DEMO_PICKER = `<input type="file" id="demo-pick" accept="image/*" multiple hidden>`;
@@ -136,33 +119,38 @@ function demoEndBar(makeHref: string): string {
 
 const DEMO_CSS = `<style>#grid .uploading[data-demo] img { opacity: 0.5; } #grid .uploading[data-demo] .local { display: block; background: var(--line); } #demo-end { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--space-md); width: 100%; padding: var(--space-lg) var(--space-md); text-align: center; } #demo-end p { margin: 0; color: var(--muted); } #demo-end a.button { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 24rem; min-height: 52px; padding: 0 18px; border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); text-decoration: none; font: 600 17px/1 var(--font); } #demo-end a.button:is(:hover, :active) { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); } #demo-end a.button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; } #top .demo-home { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px 0 -10px -12px; border-radius: 50%; color: var(--fg); } #top .demo-home svg { width: 24px; height: 24px; } #top .demo-home:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }</style>`;
 
-export type DemoView = { kind: SampleKind; sort: PageProps["sort"]; by: string; mine: boolean; isSignedIn: boolean; css: PartsCss };
+export function demoFragment(kind: SampleKind, view: GridView): Promise<Response> {
+  const { photos, meta } = sampleGrid(SAMPLES[kind].photos, view);
+  return renderPage(<GridFragment event={sampleEvent(kind)} view={view} photos={photos} meta={meta} cursor="" isHost={false} hasLikes={REACTIONS.likes} />);
+}
 
-export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: DemoView): Promise<Response> {
+export type DemoPage = { kind: SampleKind; view: GridView; isSignedIn: boolean; css: PartsCss };
+
+export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): Promise<Response> {
   const { photos, albums, note } = SAMPLES[kind];
   const event = sampleEvent(kind);
-  const photoRowsList = photoRows(photos, sort, by, mine);
+  const grid = sampleGrid(photos, view);
   const props: PageProps = {
     event,
     name: DEMO_GUEST,
     isHost: false,
     isPreview: false,
-    sort,
-    by,
-    mine,
-    photos: photoRowsList,
+    sort: view.sort,
+    by: view.by,
+    mine: view.mine,
+    photos: grid.photos,
     albums,
     uploaders: [...new Set(photos.map((p) => p.guest))].sort().map((name) => ({ name, count: photos.filter((p) => p.guest === name).length })),
     eventDate: "Sample event",
     welcome: { note: kind === "wedding" ? SAMPLE_NOTE : `${note} ${SAMPLE_LINE}`, signature: null, cover: null },
-    reactions: { likes: true, comments: true },
+    reactions: REACTIONS,
     viewOnly: false,
     asksForLocation: false,
     shareable: false,
     offersNewEvent: false,
     hasHiddenPhotos: false,
     hasPendingOthers: false,
-    download: { n: photoRowsList.length, bytes: photoRowsList.length * UNKNOWN_PHOTO_BYTES, clips: 0 },
+    download: { n: photos.length, bytes: photos.length * UNKNOWN_PHOTO_BYTES, clips: 0 },
     logos: [],
     tabsAfterMine: [],
     tabs: [],
@@ -172,10 +160,10 @@ export async function demoDocument({ kind, sort, by, mine, isSignedIn, css }: De
     sheetsAfterYourName: [],
     sendsDirect: false,
     takesClips: false,
-    total: photoRowsList.length,
+    total: grid.meta.total,
     clips: 0,
     ownCount: 0,
-    hasHighlights: photoRowsList.some((p) => p.starred === 1),
+    hasHighlights: grid.meta.highlights === 1,
     cursor: "",
   };
   const page = await (await renderPage(<EventDocument p={props} css={css} />)).text();

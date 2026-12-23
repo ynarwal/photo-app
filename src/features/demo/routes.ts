@@ -3,7 +3,7 @@ import { getCookie } from "../../core/event";
 import type { AppEnv, EventPageParts } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { SHARE_ORIGIN, notFound, qrSvg } from "../../core/html";
-import { SORTS, partsCss } from "../event-page";
+import { parseSort, parseTab, partsCss } from "../event-page";
 import { COMMENT_MAX } from "../photo-actions";
 import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
@@ -11,7 +11,7 @@ import { WRAPPERS } from "../../core/layout";
 import { findUploadedSample, type PhotoKind } from "./queries";
 import { SAMPLES, SAMPLE_KINDS, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
 import { samplePhotoSvg } from "./sample-photos";
-import { DEMO_GUEST, demoDocument, demoPath, sampleToken } from "./views";
+import { DEMO_GUEST, REACTIONS, demoDocument, demoFragment, demoPath, sampleToken } from "./views";
 
 const DEMO_PATH_PREFIX = "/e/demo";
 const KIND_PATTERN = new RegExp(`^/(${SAMPLE_KINDS.filter((kind) => kind !== "wedding").join("|")})(?=/)`);
@@ -33,13 +33,15 @@ routes.all(`${DEMO_PATH_PREFIX}/*`, (c) => demoRoute(c.req.raw, c.env));
 
 async function demoPage(request: Request, env: Env, parts: EventPageParts[]): Promise<Response> {
   const params = new URL(request.url).searchParams;
-  if (params.get("fragment") === "1") return notFound();
-  const sort = SORTS.find((s) => s === params.get("sort")) ?? "newest";
   const kind = parseSampleKind(params.get("kind"));
+  const sort = parseSort(params.get("sort"), REACTIONS);
   const by = SAMPLES[kind].photos.find((p) => p.guest === params.get("by"))?.guest ?? "";
   const mine = params.get("mine") === "1";
+  const isFragment = params.get("fragment") === "1";
+  if (isFragment) return demoFragment(kind, { sort, by, mine, tab: parseTab(params) });
   const isSignedIn = (await sessionEmail(request, env)) !== null;
-  return demoDocument({ kind, sort, by, mine, isSignedIn, css: partsCss(parts) });
+  // Like a real event, the whole page opens on every album; its script asks for a tab's photos.
+  return demoDocument({ kind, view: { sort, by, mine, tab: null }, isSignedIn, css: partsCss(parts) });
 }
 
 // Uploaded sample photos are on trial: only a browser that opened /e/demo/sample-photos/real sees them.
