@@ -1,4 +1,5 @@
 import { clientScriptUrl } from "../core/client-scripts";
+import { escapeHtml, safeHtml, type SafeHtml } from "../core/html";
 import { photoAt, type SampleKind } from "../features/demo";
 import { START_PACK } from "../features/plans";
 import { landingSample } from "./landing-demo";
@@ -19,12 +20,20 @@ const EVENTS: FanEvent[] = [
 ];
 
 // A pack as cards in a fan, the first one used. Tapping a card uses it or puts it back, once the script is here.
-export function eventFan(): string {
+export function eventFan(): SafeHtml {
   const bought = START_PACK.events;
-  const cards = EVENTS.map(({ name, kind, photo }, i) => {
-    const isUsed = i === 0;
-    const picture = photoAt(landingSample(kind), `${photo}/thumb`);
-    return `<button type="button" class="event-card" style="--i:${i}" aria-pressed="${isUsed}" disabled${i < bought ? "" : " hidden"}><img src="${picture}" alt="" loading="lazy"><span>${name} <small>${isUsed ? "In use" : "Ready"}</small></span></button>`;
-  }).join("");
-  return `<div class="pack-fan" style="--n:${bought}" data-nearby-script="${clientScriptUrl("event-fan")}">${cards}<p class="left-count" role="status"><b>${bought - 1}</b> of ${bought} left to use</p></div>`;
+  const left = safeHtml`<p class="left-count" role="status"><b>${text(bought - 1)}</b> of ${text(bought)} left to use</p>`;
+  const cards = EVENTS.map(eventCard).reduce((all, card) => safeHtml`${all}${card}`);
+  return safeHtml`<div class="pack-fan" style="--n:${text(bought)}" data-nearby-script="${text(clientScriptUrl("event-fan"))}">${cards}${left}</div>`;
+}
+
+function eventCard({ name, kind, photo }: FanEvent, i: number): SafeHtml {
+  const isUsed = i === 0;
+  const isDealt = i < START_PACK.events;
+  const picture = photoAt(landingSample(kind), `${photo}/thumb`);
+  return safeHtml`<button type="button" class="event-card" style="--i:${text(i)}" aria-pressed="${text(isUsed)}" disabled${isDealt ? safeHtml`` : safeHtml` hidden`}><img src="${text(picture)}" alt="" loading="lazy"><span>${text(name)} <small>${text(isUsed ? "In use" : "Ready")}</small></span></button>`;
+}
+
+function text(value: string | number | boolean): SafeHtml {
+  return escapeHtml(String(value));
 }

@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { landingPage, type LandingShown } from "./pages/landing";
+import { organisersPage } from "./pages/organisers";
 import { pricingPage } from "./pages/pricing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
@@ -54,7 +55,7 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift", "/feedback"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift", "/organisers", "/feedback"];
 const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
@@ -211,6 +212,7 @@ app.get("/pricing", async (c) => {
   const isHost = await isSignedIn(c.req.raw, c.env);
   return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
 });
+app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env) }));
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }

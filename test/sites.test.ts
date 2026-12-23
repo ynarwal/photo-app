@@ -112,6 +112,7 @@ const MAIN_SITE_ONLY_PATHS: [string, string][] = [
   ["GET", "/demo"],
   ["GET", "/e/demo"],
   ["GET", "/gift"],
+  ["GET", "/organisers"],
   ["GET", "/feedback"],
   ["POST", "/feedback"],
   ["POST", "/feedback/answer"],

@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { hashToken } from "../src/core/host-session";
 import { KIND_PATHS, SAMPLE_KINDS } from "../src/features/demo";
 
-const MARKETING_PAGES = ["/", ...SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]), "/pricing", "/gift", "/feedback", "/privacy", "/terms"];
+const MARKETING_PAGES = ["/", ...SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]), "/pricing", "/gift", "/organisers", "/feedback", "/privacy", "/terms"];
 const PAGES = [["Pricing", "/pricing"], ["Gift an event", "/gift"], ["For organisers", "/organisers"]];
 const HOST = "session=menu-session";
 

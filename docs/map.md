@@ -512,6 +512,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/offer-styles.ts`: the styles of a section with words on one side and something to play with on the other.
 - `src/pages/present.ts`: a wrapped present that opens on photos and a letter, on the landing page and the gift page.
 - `src/pages/present-styles.ts`: the present's styles, wrapped and open, moving and still.
+- `src/pages/organisers.tsx`: the `/organisers` page: event packs, the company version and what an event day looks like.
+- `src/pages/organisers-copy.ts`: that page's words, title and description.
+- `src/pages/organisers-styles.ts`: that page's styles.
+- `src/pages/company-demo.tsx`: three made-up companies' looks to try, and the phone that wears the chosen one.
 - `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
 - `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.

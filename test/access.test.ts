@@ -69,6 +69,7 @@ const COVERED_ROUTES = [
   "GET /work-events",
   "GET /street-parties",
   "GET /pricing",
+  "GET /organisers",
   "GET /host/events/:id{[0-9]+}",
   "GET /host/events/:id{[0-9]+}/:page{guest-page|settings|stats}",
   "POST /host/events/:id{[0-9]+}/agent",
@@ -374,6 +375,7 @@ describe("security headers", () => {
       ["GET", "/terms"],
       ["GET", "/birthdays"],
       ["GET", "/pricing"],
+      ["GET", "/organisers"],
       ["GET", "/feedback"],
       ["GET", "/e/demo/slideshow"],
       ["GET", "/host"],
@@ -768,6 +770,17 @@ describe("the feedback page", () => {
     const own = await call("GET", "/feedback?sent=access-note");
     expect(own.text).toContain("Secret wish");
     expect(own.text).not.toContain("access-a@example.com");
+  });
+});
+
+describe("the organisers page", () => {
+  it("is open to anyone, and shows no event, host or pack", async () => {
+    await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_access_organiser', 1, 'access-a@example.com', 'guests_100', 0)").run();
+    for (const page of [await call("GET", "/organisers"), await call("GET", "/organisers", hostA), await call("GET", "/organisers", hostB)]) {
+      expect(page.status).toBe(200);
+      for (const text of [SECRET_NAME, "access-a@example.com", "access-b@example.com", "cs_access_organiser", "prepaid event"]) expect(page.text).not.toContain(text);
+    }
+    await env.DB.prepare("DELETE FROM pack_credits WHERE stripe_session_id = 'cs_access_organiser'").run();
   });
 });
 
