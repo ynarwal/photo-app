@@ -23,7 +23,8 @@ import {
   saveDetails,
   saveCommentsEnabled, saveJustMe, saveLikesEnabled,
   savePassword,
-  saveWelcome,
+  saveCover,
+  saveNote,
 } from "./queries";
 
 const COVER_PAGE_SIZE = 30;
@@ -167,6 +168,7 @@ async function setChecklist(request: Request, env: Env, event: OwnedEvent): Prom
   return backToHostPage(request, event.id);
 }
 
+// Edit event saves the note and the cover from two sheets, so a form changes only what it sends.
 async function setWelcome(request: Request, env: Env, event: OwnedEvent): Promise<Response> {
   const form = await request.formData().catch(() => null);
   if (!form) return badRequest("Invalid form.");
@@ -174,7 +176,8 @@ async function setWelcome(request: Request, env: Env, event: OwnedEvent): Promis
   if ([...note].length > WELCOME_NOTE_MAX) return badRequest(`The welcome note must be ${WELCOME_NOTE_MAX} characters or fewer.`);
   const signature = String(form.get("signature") ?? "").trim();
   if ([...signature].length > WELCOME_SIGNATURE_MAX) return badRequest(`The signature must be ${WELCOME_SIGNATURE_MAX} characters or fewer.`);
-  await saveWelcome(env, event.id, note || null, signature || null, String(form.get("cover") ?? ""));
+  if (form.has("note")) await saveNote(env, event.id, note || null, signature || null);
+  if (form.has("cover")) await saveCover(env, event.id, String(form.get("cover")));
   return backToHostPage(request, event.id);
 }
 

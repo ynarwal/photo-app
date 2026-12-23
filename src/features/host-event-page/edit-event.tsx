@@ -124,12 +124,9 @@ function MoreSheet({ eventId, settings }: { eventId: number; settings: Setting[]
   );
 }
 
-// The cover is saved together with the note, so this sends the saved note back with it, not a draft from the note's own sheet.
 function CoverForm({ event }: { event: OwnedEvent }) {
   return (
     <form method="post" action={`/host/events/${event.id}/welcome`} class="cover-form" hidden>
-      <input type="hidden" name="note" value={event.welcome_note ?? ""} />
-      <input type="hidden" name="signature" value={event.welcome_signature ?? ""} />
       <input type="hidden" name="cover" value={event.cover_photo_id ?? ""} />
     </form>
   );
@@ -183,7 +180,7 @@ export function EditEvent({ event, hasPhotos, url, country, parts, spots }: Edit
       </div>
       <MoreSheet eventId={event.id} settings={all} />
       <DetailsSheet event={event} />
-      <WelcomeSheet event={event} cover="on-page" />
+      <WelcomeSheet event={event} cover="own-sheet" />
       {hasPhotos ? (
         <CoverSheet event={event}>
           <CoverForm event={event} />

@@ -61,13 +61,12 @@ export async function saveChecklist(env: Env, eventId: number, done: string): Pr
   await env.DB.prepare("UPDATE events SET checklist_done = ? WHERE id = ?").bind(done, eventId).run();
 }
 
-export async function saveWelcome(env: Env, eventId: number, note: string | null, signature: string | null, cover: string): Promise<void> {
-  await env.DB.prepare(
-    `UPDATE events SET welcome_note = ?, welcome_signature = ?, cover_photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = events.id)
-    WHERE id = ?`,
-  )
-    .bind(note, signature, cover, eventId)
-    .run();
+export async function saveNote(env: Env, eventId: number, note: string | null, signature: string | null): Promise<void> {
+  await env.DB.prepare("UPDATE events SET welcome_note = ?, welcome_signature = ? WHERE id = ?").bind(note, signature, eventId).run();
+}
+
+export async function saveCover(env: Env, eventId: number, cover: string): Promise<void> {
+  await env.DB.prepare("UPDATE events SET cover_photo_id = (SELECT id FROM photos WHERE id = ? AND event_id = events.id) WHERE id = ?").bind(cover, eventId).run();
 }
 
 export async function clearPassword(env: Env, eventId: number): Promise<void> {

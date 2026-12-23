@@ -154,6 +154,17 @@ describe("what Edit event can change", () => {
     expect(idsIn(await text(`/e/${event.token}`))).toEqual(expect.arrayContaining(covered));
   });
 
+  it("keeps the cover when only the note is saved, and neither form sends the other's old value", async () => {
+    const event = await makeEvent("welcome_note = 'Old note'");
+    const photo = await env.DB.prepare("SELECT id FROM photos WHERE event_id = ?").bind(event.id).first<string>("id");
+    await env.DB.prepare("UPDATE events SET cover_photo_id = ? WHERE id = ?").bind(photo, event.id).run();
+    const forms = [...(await editParts(event)).matchAll(/<form[^>]*action="[^"]*\/welcome"[\s\S]*?<\/form>/g)].map(([form]) => all(form, /\sname="([^"]+)"/g));
+    expect(forms).toEqual([["note", "signature"], ["cover"]]);
+    expect((await post(`/host/events/${event.id}/welcome?from=edit`, { note: "New note", signature: "" })).status).toBe(303);
+    const saved = await env.DB.prepare("SELECT welcome_note, cover_photo_id FROM events WHERE id = ?").bind(event.id).first();
+    expect(saved).toEqual({ welcome_note: "New note", cover_photo_id: photo });
+  });
+
   it("keeps the saved note and its signature when only the cover is saved", async () => {
     const event = await makeEvent();
     await post(`/host/events/${event.id}/welcome`, { note: SAVED_NOTE, signature: "Maya", cover: "" });

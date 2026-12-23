@@ -8,15 +8,14 @@ export const WELCOME_SIGNATURE_MAX = 40;
 const WELCOME_NOTE_NEAR = 250;
 
 // What the note's form shows for the cover, which is saved with the note. Edit event picks the cover on the page itself.
-export type CoverRow = "picker" | "no-photos" | "on-page";
+export type CoverRow = "picker" | "no-photos" | "own-sheet";
 
 function CoverField({ event, row }: { event: OwnedEvent; row: CoverRow }) {
+  if (row === "own-sheet") return null;
   if (row === "no-photos") return <p class="note">Upload photos to pick a cover.</p>;
-  const field = <input type="hidden" name="cover" value={event.cover_photo_id ?? ""} />;
-  if (row === "on-page") return field;
   return (
     <>
-      {field}
+      <input type="hidden" name="cover" value={event.cover_photo_id ?? ""} />
       <div class="cover-row">
         {event.cover_photo_id ? (
           <img class="cover-preview" src={`/e/${event.share_token}/photos/${event.cover_photo_id}/thumb`} alt="" />
