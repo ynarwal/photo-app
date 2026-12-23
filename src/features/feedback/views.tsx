@@ -14,7 +14,7 @@ export const FEEDBACK_CSS = `
 .feedback .intro { padding-top: clamp(24px, 5vw, 64px); }
 .feedback h1 { margin: 0; font: 300 clamp(44px, 5vw, 72px)/1 var(--font-display); letter-spacing: normal; text-wrap: balance; }
 .feedback .intro p { margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
-.feedback #stage { position: relative; padding-block: 132px 128px; }
+.feedback #listeners { position: relative; padding-block: 132px 128px; }
 .feedback #crowd { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .feedback .shoulders { fill: none; stroke: var(--dim); stroke-width: 8; stroke-linecap: round; }
 .feedback .look-1 .shoulders { stroke: var(--fg); }
@@ -44,7 +44,7 @@ ${KIND_NAMES.map((kind) => `.feedback form:has([value="${kind}"]:checked) .openi
 .feedback .reply-to small { font-weight: 400; color: var(--faint); font-size: 13px; }
 .feedback .field-error { margin: var(--space-sm) 0 0; color: var(--danger-text); font: 400 13px/1.5 var(--font); }
 .feedback button { width: 100%; min-height: 52px; margin: var(--space-md) 0 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
-.feedback #stage:has(#sent) { padding-block: 48px clamp(72px, 8vw, 120px); }
+.feedback #listeners:has(#sent) { padding-block: 48px clamp(72px, 8vw, 120px); }
 .feedback .camera { display: block; width: 240px; margin: 0 0 var(--space-xl); color: var(--fg); fill: currentColor; }
 .feedback .camera .lens { fill: var(--gold); transform-box: fill-box; transform-origin: center; }
 .feedback .camera.gathering circle { opacity: 0; }
@@ -78,7 +78,7 @@ export function feedbackPage(view: FeedbackView, isHost: boolean, status = 200):
           <h1>Everyone’s listening</h1>
           <p>Tell us what’s missing, what broke or what you loved. The person who makes this reads every note.</p>
         </div>
-        <div id="stage">
+        <div id="listeners">
           <svg id="crowd" aria-hidden="true"></svg>
           {view.kind === "sent" ? <Sent note={view.note} /> : <NoteForm values={view.values} refusal={view.refusal} />}
         </div>

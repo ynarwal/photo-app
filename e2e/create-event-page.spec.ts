@@ -50,6 +50,21 @@ test("the email is required, and the name is not", async ({ page }) => {
   expect(await page.getByLabel("What’s it called?").evaluate((field: HTMLInputElement) => field.checkValidity())).toBe(true);
 });
 
+test("both fields stay clear of an iPhone's keyboard without scrolling, and the sign is below the form", async ({ page }) => {
+  // Measured on an iPhone: Safari left the page unscrolled, with its address pill 363px down and the keyboard under that.
+  const CLEAR_OF_KEYBOARD = 363;
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 694 });
+    await page.goto(CREATE);
+    for (const label of ["What’s it called?", "Email"]) {
+      const field = (await page.getByLabel(label).boundingBox())!;
+      expect(field.y + field.height, `${label} at ${width}px`).toBeLessThanOrEqual(CLEAR_OF_KEYBOARD);
+    }
+    const button = (await page.getByRole("button", { name: "Email me a sign-in link" }).boundingBox())!;
+    expect((await page.locator(".table").boundingBox())!.y).toBeGreaterThan(button.y + button.height);
+  }
+});
+
 for (const [width, height] of [[320, 740], [375, 740], [740, 360], [1280, 800]] as const) {
   test(`the sign, with a long name on it, stays whole at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -70,7 +85,7 @@ test.describe("without JavaScript", () => {
     await page.goto(CREATE);
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("What’s it called?")).toBeHidden();
-    await expect(page.getByText("See your name on the sign")).toBeHidden();
+    await expect(page.getByText("We’ll email you a link to carry on.")).toBeVisible();
     await expect(page.locator(".sign b")).toHaveText("Your event");
   });
 });

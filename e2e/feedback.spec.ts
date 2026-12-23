@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { drag } from "./viewer-video";
 import { runSql } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
@@ -31,6 +32,13 @@ test("the crowd gathers while someone writes, and their note becomes the camera'
   await page.getByRole("button", { name: "Add this to my note" }).click();
   await expect(page.getByRole("heading", { name: "That helps. Thank you." })).toBeVisible();
   expect(runSql(`SELECT answer FROM feedback_notes WHERE message LIKE '%${RUN}%'`)).toContain("An old Samsung");
+});
+
+test("a swipe up that starts on the card scrolls the page", async ({ page }) => {
+  await page.goto("/feedback");
+  const card = (await page.locator("#note").boundingBox())!;
+  await drag(page, { x: card.x + card.width / 2, y: card.y + 100 }, { x: 0, y: -240 });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
 });
 
 test("keeps someone's words when the connection drops", async ({ page }) => {

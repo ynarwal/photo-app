@@ -36,8 +36,7 @@ describe("the Create your event page", () => {
   it("asks only for the email until its script runs", async () => {
     const page = await open();
     expect(page).toMatch(/<label data-needs-script[^>]*? hidden[^>]*>\s*What’s it called\?/);
-    expect(page).toMatch(/<span data-needs-script[^>]*? hidden[^>]*>\s*See your name on the sign/);
-    expect(page).toContain("<noscript>Type your email. </noscript>");
+    expect(page).toContain('<p class="lead">We’ll email you a link to carry on.</p>');
     expect(page).toMatch(/data-nearby-script="\/assets\/create-event\.[0-9a-f]{16}\.js"/);
   });
 

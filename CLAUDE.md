@@ -76,13 +76,19 @@ This is for sessions on the owner's laptop. The builder and fixer on GitHub Acti
 2. If the change touches anything that makes a pull request run the whole end-to-end suite (see "Storage and tests"), run `node scripts/e2e-in-docker.ts` in the background. It runs the suite in the container CI uses, never directly on the Mac, as many parts at a time as Docker's memory allows. While you work, name only the specs you need: `node scripts/e2e-in-docker.ts e2e/viewer.spec.ts`.
 3. If a test fails, fix the cause and run its spec again. Before opening the pull request, the whole suite must have passed on the code you are about to push.
 
+### Open the pull request without asking
+
+This is for sessions on the owner's laptop, and it wins over a general rule to ask before pushing. When the owner has asked for a change and every test passes, push the branch and open the pull request. Don't ask "shall I push?". Tell the owner what is going live, and again when it is live.
+
+Still ask first when the change does something the owner didn't ask for, needs a product decision, adds a cost, deletes stored data or changes `PRODUCT.md`, or when a test fails and you want to go ahead anyway. If the owner asked to see it first, or said to wait, do that.
+
 ### Stay with your pull request until it merges
 
 This is for sessions on the owner's laptop. The builder and fixer on GitHub Actions skip it. Opening a pull request is not the end of the task: merged is. Don't wait for the owner to ask about failing checks or conflicts.
 
 1. Right after opening a pull request, run `node scripts/watch-pr.ts <number>` in the background (`run_in_background`), without asking. It exits when the pull request merges, closes, fails a check or conflicts with `main`, and that wakes you up.
 2. When it reports a failure or a conflict, pull the branch first, because the merge gate also pushes to it. Fix the cause, or merge `origin/main` and resolve the conflict keeping both sides' intent. Run the checks, push, and start the watcher again.
-3. Once the owner has agreed to a pull request, you may push these fixes to its branch without asking again. Never force-push, and never touch another session's pull request.
+3. Push these fixes to your pull request's branch without asking. Never force-push, and never touch another session's pull request.
 4. Being behind `main` is not a problem to fix. Merge `main` into the branch only to resolve a conflict or to get something the change needs, because every push reruns all the checks and takes runners from other pull requests. The merge gate updates passing branches itself, one at a time and oldest first.
 5. Stop and tell the owner after three failed fixes for the same problem, or when a conflict needs a product decision.
 
