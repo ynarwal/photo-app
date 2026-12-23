@@ -1,3 +1,4 @@
+import { mayClose } from "../../../../client/dom/may-close";
 import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { dragOffset, shouldCloseSheet } from "../_sheet-swipe";
 
@@ -25,7 +26,15 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
   }
 
   function setUpSheet(sheet: HTMLDialogElement): void {
-    for (const cancel of sheet.querySelectorAll(".cancel")) cancel.addEventListener("click", () => sheet.close());
+    const close = (): void => {
+      if (mayClose(sheet)) sheet.close();
+    };
+    sheet.addEventListener("click", (e) => {
+      if (targetOf(e).closest(".cancel")) close();
+    });
+    sheet.addEventListener("cancel", (e) => {
+      if (e.target === sheet && !mayClose(sheet)) e.preventDefault();
+    });
     let startY: number | null = null;
     if (!sheet.querySelector(".sheet-header")) {
       const x = document.createElement("button");
@@ -33,10 +42,10 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       x.className = "sheet-x";
       x.setAttribute("aria-label", "Close");
       x.innerHTML = CLOSE_SVG;
-      x.addEventListener("click", () => sheet.close());
+      x.addEventListener("click", close);
       sheet.prepend(x);
     }
-    onTapOutside(sheet, () => sheet.close());
+    onTapOutside(sheet, close);
     const isScrolledInside = (target: Element): boolean => {
       for (let el: Element | null = target; el && el !== sheet.parentNode; el = el.parentElement) {
         if (el.scrollTop > 0) return true;
@@ -59,7 +68,7 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       startY = null;
       if (shouldCloseSheet(dy, isCancelled)) {
         sheet.style.transform = "";
-        sheet.close();
+        close();
         return;
       }
       sheet.classList.add("springing");
@@ -140,7 +149,11 @@ export function setUpGuestSheets(openerOf: (sheet: HTMLDialogElement) => HTMLEle
       history.pushState({ sheet: true }, "");
       return;
     }
-    for (const sheet of openSheets) sheet.close();
+    for (const sheet of openSheets) {
+      if (mayClose(sheet)) sheet.close();
+    }
+    // Going back already used up the entry of a sheet that stays.
+    if (document.querySelector("dialog.sheet[open]")) history.pushState({ sheet: true }, "");
   });
   return afterSheetStepBack;
 }

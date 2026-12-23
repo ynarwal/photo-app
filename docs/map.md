@@ -159,10 +159,13 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/host-event-page/styles.ts`: styles for the host's event page: a few rules for the site's stylesheet, such as the spinner on a saving switch, and the rest inline on the page.
 - `src/features/host-event-page/client/host.ts`: every page of the host's event: sheets, saving settings in place and back to the same page, the cover photo picker.
 - `src/features/host-event-page/client/edit-event.ts`: Edit event: turns it on and off, saves each sheet and shows the change behind it.
-- `src/features/host-event-page/client/_edit-event.ts`: which saves close their sheet or leave the page, and where the header's outlines go.
+- `src/features/host-event-page/client/_edit-event.ts`: which saves close their sheet or leave the page, what happens after a save or Done, and where outlines go.
+- `src/features/host-event-page/client/_drafts.ts`: what in a form is unsaved, and whether a save that got no answer reached the server.
+- `src/features/host-event-page/client/_save-queue.ts`: runs Edit event's saves one at a time, and goes on when one breaks.
 - `src/features/host-event-page/client/_cover-page.ts`: reads one page of photos for the cover sheet.
 - `src/features/host-event-page/client/_save-answer.ts`: whether a save worked, and what to tell the host when it didn't.
-- `src/features/host-event-page/client/dom/send-form.ts`: sends a setting's form and hands back the page it saved to.
+- `src/features/host-event-page/client/dom/send-form.ts`: sends a setting's form, keeps it busy, and hands back the page it saved to.
+- `src/features/host-event-page/client/dom/drafts.ts`: finds unsaved text and switches in a sheet, asks before discarding them, and keeps them through a redraw.
 - `src/features/host-event-page/client/dom/setting-forms.ts`: switches that save themselves, the note's letter count and the tapped colour.
 - `src/features/host-event-page/client/dom/cover-picker.ts`: fills the cover sheet with photos as the host scrolls.
 - `src/features/host-event-page/client/dom/edit-controls.ts`: puts Edit event's outlines and buttons on the page, switches the rest off, and takes them away.
@@ -472,6 +475,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/strip.ts`: moves on to the next photo or video once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
 - `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/dom/may-close.ts`: asks a sheet's listeners whether it may close.
 - `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.

@@ -1,23 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { expect, test, type Page } from "./test";
+import { expect, test } from "./test";
+import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
 import { addPhoto, hostEvent, signedInPage } from "./host-event";
-
-const editButton = (page: Page) => page.getByRole("button", { name: "Edit event" });
-const doneButton = (page: Page) => page.getByRole("button", { name: "Done" });
-const toast = (page: Page) => page.locator("#toast");
-
-async function startEditing(page: Page) {
-  await editButton(page).click();
-  await expect(page.getByText("Tap anything outlined")).toBeVisible();
-  await expect(doneButton(page)).toBeFocused();
-}
-
-async function openMore(page: Page) {
-  await page.getByRole("button", { name: /^More settings/ }).click();
-  const more = page.getByRole("dialog", { name: "More settings" });
-  await expect(more).toBeVisible();
-  return more;
-}
 
 test("a host edits the name, the note and a switch on the event page, and a guest sees the changes", async ({ browser }) => {
   const { host, path } = await hostEvent(browser, { name: "Old name", photos: 2 });

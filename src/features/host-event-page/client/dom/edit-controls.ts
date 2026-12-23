@@ -1,19 +1,35 @@
 import { byId, find } from "../../../../client/dom/find";
-import { outlineBox, type Box } from "../_edit-event";
+import { outlineBox, spotOnPage, type Box } from "../_edit-event";
 
 const GAP_PX = 4;
+const ON_PAGE = "body > .edit-only, main .edit-only, #top .edit-only";
 
 const switchedOff = new Set<HTMLElement>();
 const headerSize = new ResizeObserver(outlineHeader);
 
+function showAsRow(control: HTMLElement): void {
+  control.classList.replace("edit-part", "edit-gap");
+  delete control.dataset.outlines;
+  delete control.dataset.round;
+  const words = document.createElement("span");
+  words.className = "edit-words";
+  const title = document.createElement("b");
+  title.textContent = control.getAttribute("aria-label");
+  words.append(title);
+  control.replaceChildren(find(control, "svg", SVGElement), words);
+}
+
 function place(control: HTMLElement): void {
-  const main = find(document, "main");
-  const { place: spot, covers } = control.dataset;
+  const { place: wanted = "", covers, outlines } = control.dataset;
+  const covered = covers ? document.querySelector(covers) : null;
+  const isCoveredPartHere = covered !== null && (outlines === undefined || covered.querySelector(outlines) !== null);
+  const spot = spotOnPage(wanted, isCoveredPartHere);
+  if (spot === "part") return covered?.append(control);
   if (spot === "bar") return byId("admin-bar").append(control);
-  if (spot === "under-header") return main.prepend(control);
-  if (spot === "gap") return byId("grid").before(control);
-  if (spot === "part") return document.querySelector(covers ?? "")?.append(control);
-  document.body.append(control);
+  if (spot === "under-header") return find(document, "main").prepend(control);
+  if (spot !== "gap") return document.body.append(control);
+  if (wanted === "part") showAsRow(control);
+  byId("grid").before(control);
 }
 
 function fitOutline(control: HTMLElement): void {
@@ -32,6 +48,11 @@ function outlineHeader(): void {
   for (const control of document.querySelectorAll<HTMLElement>("#top [data-outlines]")) fitOutline(control);
 }
 
+function switchOn(): void {
+  for (const element of switchedOff) element.inert = false;
+  switchedOff.clear();
+}
+
 function switchOffTheRest(): void {
   const main = find(document, "main");
   const covered = [...document.querySelectorAll(".edit-part")].flatMap((control) => control.parentElement ?? []);
@@ -46,8 +67,14 @@ function switchOffTheRest(): void {
   }
 }
 
+// Placed as copies, so the same ones can go back on the page after it changes. Those in the bar stay, because Done may be busy.
 export function showControls(served: ParentNode): void {
-  for (const control of served.querySelectorAll<HTMLElement>(".edit-only")) place(control);
+  const isBarSet = document.querySelector("#admin-bar .edit-only") !== null;
+  for (const old of document.querySelectorAll(ON_PAGE)) old.remove();
+  for (const control of served.querySelectorAll<HTMLElement>(".edit-only")) {
+    if (!isBarSet || control.dataset.place !== "bar") place(document.importNode(control, true));
+  }
+  switchOn();
   switchOffTheRest();
   outlineHeader();
   headerSize.observe(byId("top"));
@@ -55,7 +82,6 @@ export function showControls(served: ParentNode): void {
 
 export function removeControls(): void {
   headerSize.disconnect();
-  for (const control of document.querySelectorAll("body > .edit-only, #admin-bar .edit-only, main .edit-only, #top .edit-only")) control.remove();
-  for (const element of switchedOff) element.inert = false;
-  switchedOff.clear();
+  for (const control of document.querySelectorAll(`${ON_PAGE}, #admin-bar .edit-only`)) control.remove();
+  switchOn();
 }

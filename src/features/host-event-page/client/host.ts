@@ -5,9 +5,10 @@ import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
 import { showToast } from "../../../client/dom/toast";
 import { setUpCoverPicker } from "./dom/cover-picker";
+import { askBeforeDiscarding } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { sendForm } from "./dom/send-form";
-import { fillPickedColour, setUpSettingForms, updateNoteCount } from "./dom/setting-forms";
+import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
@@ -132,14 +133,7 @@ document.getElementById("checklist")?.addEventListener("submit", (e) => {
 });
 setUpSettingForms(settingsSheets);
 
-settingsSheets.addEventListener("beforeclose", (e) => {
-  const note = (e.target as HTMLElement).querySelector<HTMLTextAreaElement>(".welcome-form textarea");
-  const hasUnsavedNote = note !== null && note.value !== note.defaultValue;
-  if (!hasUnsavedNote) return;
-  if (!confirm("Discard changes?")) return e.preventDefault();
-  note.value = note.defaultValue;
-  updateNoteCount(note);
-});
+askBeforeDiscarding(settingsSheets);
 
 const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement | null;
 const wrapperForm = wrapperSheet?.querySelector("form");

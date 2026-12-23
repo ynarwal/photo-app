@@ -1,35 +1,46 @@
-import { whileBusy } from "../../../client/dom/busy";
+import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { byId, closest, find } from "../../../client/dom/find";
 import { fromServer } from "../../../client/dom/server-html";
 import { showToast } from "../../../client/dom/toast";
 import { readStored, writeStored } from "../../../client/_stored";
-import { isSeenAtOnce, leavesEvent, staysOpen } from "./_edit-event";
+import { hasReachedServer, type Field } from "./_drafts";
+import { afterDone, afterSave, isSeenAtOnce, leavesEvent, staysOpen } from "./_edit-event";
 import { actionFrom } from "./_host-page";
+import { saveQueue } from "./_save-queue";
 import { setUpCoverPicker } from "./dom/cover-picker";
+import { askBeforeDiscarding, fieldsOf, hasDrafts, mayDiscard } from "./dom/drafts";
 import { removeControls, showControls } from "./dom/edit-controls";
-import { clearError, focusAgain, focusOpener, openSheets, sameControl, showError, showSheets } from "./dom/edit-sheets";
+import { clearError, focusAgain, focusOpener, formLike, openSheets, sameControl, servedFields, showError, showSheets } from "./dom/edit-sheets";
 import { showSavedPage } from "./dom/saved-page";
-import { sendForm } from "./dom/send-form";
+import { giveUpAfter, holdForm, type HeldForm, type SentForm } from "./dom/send-form";
 import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
 
 const openButton = byId("edit-open", HTMLButtonElement);
 const EVENT_PAGE = `/e/${openButton.dataset.token}`;
 const EDIT_PARTS = `/host/events/${openButton.dataset.eventId}/edit`;
 const STEP_BACK_WAIT_MS = 1000;
+const SAVE_TIMEOUT_MS = 30_000;
+const PAGE_TIMEOUT_MS = 10_000;
+const LIST = "edit-more-sheet";
 const SAVED_KEY = `event-edited-${openButton.dataset.token}`;
 
 let container: HTMLElement | null = null;
 let scrollBefore = 0;
 let hasSaved = false;
-let savesWaiting = 0;
-let lastSave: Promise<void> = Promise.resolve();
-let savedParts: Document | null = null;
+let isLeaving = false;
+let failedSaves = 0;
+let pageRefreshes = 0;
+let finished: { save: Save; answer: SentForm }[] = [];
+let savedParts: ParentNode | null = null;
+let shownParts: ParentNode | null = null;
 let loadCovers = async (): Promise<void> => {};
+
+const saves = saveQueue(onBroken);
 
 const isEditing = () => document.body.classList.contains("editing");
 
 async function fetchText(url: string): Promise<string | null> {
-  const res = await fetch(url, { cache: "no-store" }).catch(() => null);
+  const res = await fetch(url, { cache: "no-store", signal: giveUpAfter(PAGE_TIMEOUT_MS) }).catch(() => null);
   if (!res?.ok || new URL(res.url).pathname !== url) return null;
   return res.text().catch(() => null);
 }
@@ -54,21 +65,19 @@ function makeContainer(served: ParentNode): HTMLElement {
   document.body.append(made);
   setUpSettingForms(made);
   made.addEventListener("submit", onSubmit);
-  made.addEventListener("click", (e) => {
-    if (e.target instanceof Element) e.target.closest(".cancel")?.closest("dialog")?.close();
-  });
+  askBeforeDiscarding(made);
   // After the page's own handler, which gives focus to the hidden + button.
   made.addEventListener("close", (e) => { if (e.target instanceof HTMLDialogElement) setTimeout(focusOpener, 0, e.target.id); }, { capture: true });
   return made;
 }
 
-function showParts(served: ParentNode): void {
+function showParts(served: ParentNode, justSaved = new Set<string>()): void {
   // Parsed without scripts running, the buttons for a browser without them would become real ones.
   for (const fallback of served.querySelectorAll("noscript")) fallback.remove();
   container ??= makeContainer(served);
-  removeControls();
+  shownParts = served;
   showControls(served);
-  showSheets(container, served, setUpNewSheet);
+  showSheets(container, served, justSaved, setUpNewSheet);
 }
 
 async function edit(): Promise<void> {
@@ -98,14 +107,7 @@ function sheetStepBack(): Promise<void> {
   });
 }
 
-// The page's own script set up the header, note and likes as they were, so after a change the page starts again.
-async function leave(): Promise<void> {
-  await lastSave;
-  if (hasSaved && !isUploading()) {
-    await sheetStepBack();
-    writeStored(() => sessionStorage, SAVED_KEY, String(scrollBefore));
-    return location.reload();
-  }
+function closeEditor(): void {
   removeControls();
   document.body.classList.remove("editing");
   scrollTo(0, scrollBefore);
@@ -113,39 +115,97 @@ async function leave(): Promise<void> {
   if (hasSaved) showToast("Saved. Reload the page once your photos are added, to see every change.");
 }
 
-async function showSaved(parts: Document): Promise<void> {
-  const html = await fetchText(EVENT_PAGE);
-  if (html !== null) showSavedPage(new DOMParser().parseFromString(html, "text/html"));
-  showParts(parts);
+// The page's own script set up the header, note and likes as they were, so after a change the page starts again.
+async function leave(): Promise<void> {
+  if (isLeaving) return;
+  isLeaving = true;
+  const done = byId("edit-done", HTMLButtonElement);
+  const failedBefore = failedSaves;
+  await whileBusy(done, saves.whenEmpty);
+  const next = afterDone({ hasFailed: failedSaves > failedBefore, hasOpenSheet: openSheets().length > 0, hasSaved, isUploading: isUploading() });
+  const canLeave = next !== "stay" && mayDiscard(byId("edit-event"));
+  if (canLeave && next === "reload") {
+    await sheetStepBack();
+    writeStored(() => sessionStorage, SAVED_KEY, String(scrollBefore));
+    return location.reload();
+  }
+  isLeaving = false;
+  if (canLeave) return closeEditor();
+  if (openSheets().length === 0) refocusAfterBusy(done);
 }
 
-type Save = { form: HTMLFormElement; submitter: HTMLButtonElement | null; action: string; sheet: HTMLDialogElement };
+// The header, strips and note are drawn by the event page, so they follow once it has loaded again.
+async function refreshPage(): Promise<void> {
+  pageRefreshes += 1;
+  const refresh = pageRefreshes;
+  const html = await fetchText(EVENT_PAGE);
+  if (html === null || refresh !== pageRefreshes) return;
+  showSavedPage(new DOMParser().parseFromString(html, "text/html"));
+  if (!isEditing() || !shownParts) return;
+  const focused = document.activeElement?.closest<HTMLElement>(".edit-only[data-sheet], .edit-only [data-sheet]")?.dataset.sheet;
+  showControls(shownParts);
+  if (focused) focusOpener(focused);
+}
 
-async function save({ form, submitter, action, sheet }: Save): Promise<void> {
-  const control = sameControl(document.activeElement);
-  const isInList = sheet.id === "edit-more-sheet";
-  clearError(form);
-  const sent = await sendForm(form, submitter);
-  if (sent.isSaved) {
-    hasSaved = true;
-    savedParts = sent.page;
-  }
-  savesWaiting -= 1;
-  // Each answer is the event as it was at that save, so only the last one of several is shown.
-  if (savesWaiting === 0 && savedParts) {
-    await showSaved(savedParts);
-    savedParts = null;
-  }
-  if (!sent.isSaved) {
-    if (isInList) showToast(sent.message);
-    else showError(form, sent.message);
-    return submitter ? submitter.focus({ preventScroll: true }) : focusAgain(sheet, control);
-  }
-  if (isInList || staysOpen(action)) focusAgain(sheet, control);
-  else sheet.close();
+type Save = { form: HTMLFormElement; submitter: HTMLButtonElement | null; action: string; sheet: HTMLDialogElement; control: string | null; fields: Field[]; held: HeldForm };
+
+function isInServer({ form, sheet, fields }: Save, fresh: ParentNode): boolean {
+  const freshSheet = fresh.querySelector(`#${sheet.id}`);
+  const now = freshSheet && formLike(form, freshSheet);
+  return hasReachedServer({ sent: fields, before: servedFields(sheet.id, form), now: now && fieldsOf(now) });
+}
+
+function onSaved({ action, sheet, control }: Save): void {
+  const next = afterSave({ isSaved: true, isSheetOpen: sheet.open, isInList: sheet.id === LIST, staysOpen: staysOpen(action), hasDrafts: hasDrafts(sheet) });
+  if (next === "close-sheet") sheet.close();
+  else if (sheet.open) focusAgain(sheet, control);
   // Extending an event takes its sheet away, and no close event reaches here from a sheet that is gone.
   if (!sheet.isConnected) focusOpener(sheet.id);
   showToast(isSeenAtOnce(action) ? "Saved. Guests see it now." : "Saved");
+}
+
+function onFailed({ form, submitter, action, sheet, control }: Save, message: string): void {
+  failedSaves += 1;
+  const next = afterSave({ isSaved: false, isSheetOpen: sheet.open, isInList: sheet.id === LIST, staysOpen: staysOpen(action), hasDrafts: true });
+  const shown = form.isConnected ? form : formLike(form, sheet);
+  if (next === "say-in-sheet" && shown) showError(shown, message);
+  else showToast(message);
+  if (sheet.open) focusAgain(sheet, control, submitter?.isConnected ? submitter : null);
+}
+
+function showResults(fresh: ParentNode | null): void {
+  const results = finished.map(({ save, answer }) => ({ save, message: answer.isSaved || (fresh && !answer.hasAnswer && isInServer(save, fresh)) ? null : answer.message }));
+  const parts = fresh ?? savedParts;
+  finished = [];
+  savedParts = null;
+  for (const { save, message } of results) save.held.release(message === null);
+  const saved = results.filter(({ message }) => message === null);
+  if (saved.length > 0) hasSaved = true;
+  if (parts) showParts(parts, new Set(saved.map(({ save }) => save.sheet.id)));
+  for (const { save, message } of results) {
+    if (message === null) onSaved(save);
+    else onFailed(save, message);
+  }
+  if (saved.length > 0) void refreshPage();
+}
+
+async function send(save: Save): Promise<void> {
+  const answer = await save.held.send();
+  if (answer.isSaved) savedParts = answer.page;
+  finished.push({ save, answer });
+  // Each answer is the event as it was at that save, so only the last one of several is shown.
+  if (saves.waiting() > 0) return;
+  const mayHaveSaved = finished.some((one) => !one.answer.isSaved && !one.answer.hasAnswer);
+  const html = mayHaveSaved ? await fetchText(EDIT_PARTS) : null;
+  if (saves.waiting() === 0) showResults(html === null ? null : fromServer(html));
+}
+
+function onBroken(error: unknown): void {
+  for (const { save } of finished) save.held.release(false);
+  finished = [];
+  failedSaves += 1;
+  reportError(error);
+  showToast("Couldn’t show the change. Reload the page.");
 }
 
 function onSubmit(e: SubmitEvent): void {
@@ -159,9 +219,10 @@ function onSubmit(e: SubmitEvent): void {
   if (target) target.formAction = actionFrom(action, "edit");
   else form.action = actionFrom(action, "edit");
   fillPickedColour(form, submitter);
-  savesWaiting += 1;
-  const sheet = closest(form, "dialog", HTMLDialogElement);
-  lastSave = lastSave.then(() => save({ form, submitter, action, sheet }));
+  clearError(form);
+  const control = sameControl(document.activeElement);
+  const save = { form, submitter, action, sheet: closest(form, "dialog", HTMLDialogElement), control, fields: fieldsOf(form), held: holdForm(form, submitter, giveUpAfter(SAVE_TIMEOUT_MS)) };
+  saves.add(() => send(save));
 }
 
 openButton.addEventListener("click", () => void whileBusy(openButton, edit));
@@ -171,7 +232,9 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#edit-done")) return void leave();
   const sheetId = e.target.closest<HTMLElement>("[data-sheet]")?.dataset.sheet;
   if (sheetId === undefined) return;
-  byId(sheetId, HTMLDialogElement).showModal();
+  const sheet = byId(sheetId, HTMLDialogElement);
+  for (const form of sheet.querySelectorAll("form")) clearError(form);
+  sheet.showModal();
   if (sheetId === "cover-sheet") void loadCovers();
 });
 

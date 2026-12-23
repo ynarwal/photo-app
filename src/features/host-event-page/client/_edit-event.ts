@@ -1,5 +1,7 @@
 export type Box = { left: number; top: number; right: number; bottom: number };
 
+type SaveEnd = { isSaved: boolean; isSheetOpen: boolean; isInList: boolean; staysOpen: boolean; hasDrafts: boolean };
+
 export function staysOpen(action: string): boolean {
   return /\/(challenges|invites|invite-only|password)(\/|$)/.test(new URL(action).pathname);
 }
@@ -10,6 +12,24 @@ export function leavesEvent(action: string): boolean {
 
 export function isSeenAtOnce(action: string): boolean {
   return /\/(details|welcome|wrapper|logo|challenges)(\/|$)/.test(new URL(action).pathname);
+}
+
+// A closed sheet, or a switch in the list, has no room for the words, so they go in a toast.
+export function afterSave({ isSaved, isSheetOpen, isInList, staysOpen, hasDrafts }: SaveEnd): "say-in-sheet" | "say-in-toast" | "stay-open" | "close-sheet" {
+  if (!isSaved) return isSheetOpen && !isInList ? "say-in-sheet" : "say-in-toast";
+  return isInList || staysOpen || hasDrafts ? "stay-open" : "close-sheet";
+}
+
+type Leaving = { hasFailed: boolean; hasOpenSheet: boolean; hasSaved: boolean; isUploading: boolean };
+
+export function afterDone({ hasFailed, hasOpenSheet, hasSaved, isUploading }: Leaving): "stay" | "reload" | "close" {
+  if (hasFailed || hasOpenSheet) return "stay";
+  return hasSaved && !isUploading ? "reload" : "close";
+}
+
+// A note or challenge added elsewhere is not on a page that was opened before, so its pencil becomes a row above the photos.
+export function spotOnPage(wanted: string, isCoveredPartHere: boolean): string {
+  return wanted === "part" && !isCoveredPartHere ? "gap" : wanted;
 }
 
 export function outlineBox(pieces: Box[], header: Box, { gap, rowEnd }: { gap: number; rowEnd: number | null }): Box | null {

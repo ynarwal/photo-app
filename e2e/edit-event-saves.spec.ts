@@ -1,0 +1,197 @@
+import { expect, test, type Page, type Route } from "./test";
+import { doneButton, editButton, openMore, startEditing, toast } from "./edit-event";
+import { hostEvent } from "./host-event";
+import { runSql } from "./worker";
+
+const NO_SIGNAL = "Couldn’t save. Check your signal and try again.";
+
+// Holds every save to an address until the test lets it go.
+async function holdSaves(page: Page, address: string) {
+  const held: Route[] = [];
+  await page.route(address, (route) => void held.push(route));
+  return held;
+}
+
+function answerQuestions(page: Page) {
+  const questions = { asked: [] as string[], accept: false };
+  page.on("dialog", (dialog) => {
+    questions.asked.push(dialog.message());
+    return questions.accept ? dialog.accept() : dialog.dismiss();
+  });
+  return questions;
+}
+
+test("tapping Send invitation twice sends one, and an address typed meanwhile stays", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Invites", photos: 1, settings: "invite_only = 1" });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  await more.getByRole("button", { name: /^Who can join/ }).click();
+  const sheet = host.getByRole("dialog", { name: "Who can join" });
+  const email = sheet.getByLabel("Invite a guest");
+  const send = sheet.getByRole("button", { name: "Send invitation" });
+  const held = await holdSaves(host, "**/invites?**");
+
+  await email.fill("ann@example.com");
+  await send.dblclick();
+  await expect(send).toBeDisabled();
+  await email.fill("bruno@example.com");
+  await expect.poll(() => held.length).toBe(1);
+  // Stands in for the server, which would send a real email.
+  runSql(`INSERT INTO invites (event_id, email, token, created_at) VALUES (${id}, 'ann@example.com', 'invite-${id}', ${Date.now()})`);
+  const parts = await host.request.get(`/host/events/${id}/edit`);
+  await held[0]!.fulfill({ contentType: "text/html", body: await parts.text() });
+
+  await expect(sheet.getByRole("listitem").filter({ hasText: "ann@example.com" })).toBeVisible();
+  await expect(send).toBeEnabled();
+  await expect(email).toHaveValue("bruno@example.com");
+  await expect(email).toBeFocused();
+  expect(held).toHaveLength(1);
+});
+
+test("a save that fails after its sheet was closed says so, keeps the host in Edit event and keeps the text", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Closed early", photos: 1 });
+  await host.goto(path);
+  const questions = answerQuestions(host);
+  await startEditing(host);
+  const held = await holdSaves(host, "**/details**");
+  const sheet = host.getByRole("dialog", { name: "Name and date" });
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await sheet.getByLabel("Event name").fill("Lost on the way");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  expect(questions.asked).toEqual([]);
+
+  await doneButton(host).click();
+  await expect(doneButton(host)).toHaveAttribute("aria-busy", "true");
+  await expect.poll(() => held.length).toBe(1);
+  await held[0]!.abort();
+  await expect(toast(host)).toHaveText(NO_SIGNAL);
+  await expect(doneButton(host)).toBeEnabled();
+  await expect(host.getByText("Tap anything outlined")).toBeVisible();
+
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await expect(sheet.getByLabel("Event name")).toHaveValue("Lost on the way");
+  await host.unroute("**/details**");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+  await doneButton(host).click();
+  await expect(toast(host)).toHaveText("Done. Guests see your changes now.");
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Lost on the way");
+  expect(questions.asked).toEqual([]);
+});
+
+test("a save that never gets an answer gives up, and the next one still goes through", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Stalled", photos: 1 });
+  await host.clock.install();
+  await host.goto(path);
+  await startEditing(host);
+  const held = await holdSaves(host, "**/details**");
+  const sheet = host.getByRole("dialog", { name: "Name and date" });
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await sheet.getByLabel("Event name").fill("Never answered");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect.poll(() => held.length).toBe(1);
+  await expect(sheet.getByRole("button", { name: "Save" })).toBeDisabled();
+  await host.clock.fastForward(31_000);
+  await expect(sheet.getByRole("alert")).toHaveText(NO_SIGNAL);
+  await expect(sheet.getByLabel("Event name")).toHaveValue("Never answered");
+
+  await host.unroute("**/details**");
+  await sheet.getByRole("button", { name: "Save" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Never answered");
+});
+
+test("a switch whose answer got lost shows what the server saved", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Lost answer", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  const likes = more.getByRole("switch", { name: "Likes" });
+  await expect(likes).toBeChecked();
+  await host.route("**/likes**", async (route) => {
+    await route.fetch({ maxRedirects: 0 });
+    await route.abort();
+  });
+  await likes.click();
+  await expect(toast(host)).toHaveText("Saved");
+  await expect(likes).not.toBeChecked();
+  await expect(likes).toBeEnabled();
+});
+
+test("unsaved text is asked about before a sheet closes or Done is tapped, and a cover saved elsewhere leaves it alone", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Drafts", photos: 2 });
+  await host.goto(path);
+  const questions = answerQuestions(host);
+  await startEditing(host);
+  const sheet = host.getByRole("dialog", { name: "Welcome note" });
+  const note = sheet.getByRole("textbox", { name: "Welcome note" });
+  await host.getByRole("button", { name: "Add a welcome note" }).click();
+  await note.fill("Half a thought");
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(sheet).toBeVisible();
+  await host.goBack();
+  await expect(sheet).toBeVisible();
+  await expect(note).toHaveValue("Half a thought");
+  expect(questions.asked).toEqual(["Discard changes?", "Discard changes?", "Discard changes?"]);
+
+  // A failed save is what leaves text behind in a closed sheet.
+  const held = await holdSaves(host, "**/welcome**");
+  await sheet.getByRole("button", { name: "Save note" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect.poll(() => held.length).toBe(1);
+  await held[0]!.abort();
+  await expect(toast(host)).toHaveText(NO_SIGNAL);
+  await host.unroute("**/welcome**");
+  await host.getByRole("button", { name: "Add a cover" }).click();
+  await host.getByRole("button", { name: "Use this photo" }).first().click();
+  await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
+  await expect(note).toHaveValue("Half a thought");
+
+  await doneButton(host).click();
+  await expect.poll(() => questions.asked.length).toBe(4);
+  await expect(host.getByText("Tap anything outlined")).toBeVisible();
+  questions.accept = true;
+  await doneButton(host).click();
+  await expect(editButton(host)).toBeVisible();
+  await expect(host.locator("#welcome")).toHaveCount(0);
+});
+
+test("a password that was never saved doesn't leave its switch on", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "No password", photos: 1 });
+  await host.goto(path);
+  const questions = answerQuestions(host);
+  questions.accept = true;
+  await startEditing(host);
+  const more = await openMore(host);
+  const sheet = host.getByRole("dialog", { name: "Who can join" });
+  const protect = sheet.getByRole("switch", { name: "Password protect this event" });
+  await more.getByRole("button", { name: /^Who can join/ }).click();
+  await protect.click();
+  await expect(sheet.getByLabel("Password", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  expect(questions.asked).toEqual(["Discard changes?"]);
+  await more.getByRole("button", { name: /^Who can join/ }).click();
+  await expect(protect).not.toBeChecked();
+  await expect(sheet.getByLabel("Password", { exact: true })).toBeHidden();
+});
+
+test("a note and a challenge added on another phone can be edited on a page that was already open", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Two phones", photos: 1 });
+  await host.goto(path);
+  runSql(`UPDATE events SET welcome_note = 'From my laptop' WHERE id = ${id}`);
+  runSql(`INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (${id}, 'The cake', 1, 1)`);
+  await startEditing(host);
+  await expect(host.getByRole("button", { name: "Edit photo challenges" })).toBeVisible();
+  await host.getByRole("button", { name: "Edit the welcome note" }).click();
+  const sheet = host.getByRole("dialog", { name: "Welcome note" });
+  await expect(sheet.getByRole("textbox", { name: "Welcome note" })).toHaveValue("From my laptop");
+  await sheet.getByRole("textbox", { name: "Welcome note" }).fill("From my phone");
+  await sheet.getByRole("button", { name: "Save note" }).click();
+  await expect(host.locator("#welcome")).toContainText("From my phone");
+  await expect(host.locator("#welcome").getByRole("button", { name: "Edit the welcome note" })).toBeVisible();
+});
