@@ -24,7 +24,7 @@ export function NameForm({ event, value, error, button, autofocus, showPrivacy }
 }
 
 // In a new tab, so photos still uploading here carry on.
-export function CreateEventLink() {
+function CreateEventLink() {
   return (
     <a class="create-event" href="/host/new" target="_blank" rel="noopener">
       Create an event

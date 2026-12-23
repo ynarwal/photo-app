@@ -8,6 +8,9 @@ export const PHOTO_CHECK_CSS = `
 .landing .check-venue { grid-column: 1 / -1; grid-row: 1; }
 .landing .check-slide { position: relative; aspect-ratio: 16 / 9; border-radius: 8px; background: var(--photo-ground); box-shadow: var(--shadow-2); overflow: hidden; }
 .landing .check-slide > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.landing .check-venue { overflow: hidden; }
+.landing .check-venue .crowd { position: relative; z-index: 1; height: 74px; margin-top: -74px; fill: #1b1b1b; }
+.landing .check-venue .crowd .arms { stroke: #1b1b1b; }
 .landing .check-slide .statue { opacity: 0; transform: scale(0.94); }
 .landing [data-on-screen="statue"] .check-slide .statue { opacity: 1; transform: none; transition: opacity var(--dur-develop) var(--ease), transform var(--dur-develop) var(--ease); }
 .landing [data-on-screen="statue"] .check-slide img { opacity: 0; }
@@ -30,8 +33,9 @@ export const PHOTO_CHECK_CSS = `
 .landing .check-row small { display: block; color: var(--muted); font: 400 13px/20px var(--font); }
 .landing .check-host button { width: 100%; margin: 0 0 8px; padding: 0; }
 .landing .check-done:focus { outline: none; }
-.landing .check-done p + p { margin-top: 8px; color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; }
+.landing .check-done p:not(.check-title) { margin-top: 8px; color: var(--muted); font: 400 15px/1.5 var(--font); text-wrap: pretty; }
 .landing [data-statue="waiting"] .check-done, .landing .photo-check:not([data-statue="waiting"]) .check-waiting { visibility: hidden; }
+.landing [data-statue="none"] .check-decided, .landing .photo-check:not([data-statue="none"]) .check-none { display: none; }
 .landing .photo-check:not([data-statue="approved"]) .check-approved, .landing .photo-check:not([data-statue="deleted"]) .check-deleted { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .landing .check-waiting { transition: opacity var(--dur-base) var(--ease), transform var(--dur-base) var(--ease); }

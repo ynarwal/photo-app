@@ -26,7 +26,7 @@ function shot(page: Page, name: string, scheme: string, masked = DYNAMIC) {
 const LANDING_SECTIONS = { hero: ".landing .hero", how: "section.how", pricing: "section.pricing", footer: "body > footer" };
 // A shot of a section taller than the screen briefly shrinks the page's layout, which moves the
 // scroll and lands the masks off their photos. A screen this tall fits every section whole.
-const LANDING_VIEWPORT = { width: VIEWPORT.width, height: 1400 };
+const LANDING_VIEWPORT = { width: VIEWPORT.width, height: 2200 };
 
 async function shotLandingSections(page: Page, scheme: string) {
   // The sticky bar appears once the hero scrolls away and would cover the lower sections.

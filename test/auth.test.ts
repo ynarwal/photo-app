@@ -177,7 +177,8 @@ describe("login", () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/login?next=%2Fhost%2Fnew`)).text();
     expect(page).toContain('<input type="hidden" name="next" value="/host/new">');
     expect(page).toContain("<h1>Create your event</h1>");
-    expect(page).toContain("Type your email and we’ll send you a link to carry on. There’s no password to make up.");
+    expect(page).toContain("We’ll send you a link to carry on.");
+    expect(page).toContain("There’s no password to make up.");
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 200 }));
     await exports.default.fetch(`${ORIGIN}/login`, {
       method: "POST",

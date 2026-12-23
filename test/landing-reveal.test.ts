@@ -78,7 +78,8 @@ describe("landing demo of the surprise reveal", () => {
     const section = revealSection();
     expect(section.indexOf('class="clock"')).toBeGreaterThan(0);
     expect(section.indexOf('class="clock"')).toBeLessThan(section.indexOf('class="guest-phone"'));
-    expect(LANDING_DEMO_CSS).toContain(".landing .reveal .clock { grid-area: 1 / 2; }");
+    expect(LANDING_DEMO_CSS).toMatch(/\.landing \.guest-phone \{ [^}]*grid-area: 1 \/ 1 \/ 5 \/ 2; \}/);
+    expect(LANDING_DEMO_CSS).toContain(".landing .reveal .clock { grid-area: 2 / 2;");
   });
 
   it("gives the clock a name and a spoken time, and hides it where scripts are off", () => {

@@ -2,8 +2,10 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { beforeAll, expect, it } from "vitest";
 import { hashToken } from "../src/core/host-session";
+import { FREE_LIMIT } from "../src/features/plans";
 
 const ORIGIN = "https://example.com";
+const COMPANY_ORIGIN = "https://photos.acme.test";
 const HOST = "link-host@example.com";
 const LINK = 'href="/host/new"';
 const PERSONAL = "c1".repeat(16);
@@ -24,8 +26,8 @@ async function makeEvent(token: string, siteId: number | null, photos: number): 
   return event!.id;
 }
 
-async function open(path: string, cookie = "guest_name=Ann"): Promise<string> {
-  return (await exports.default.fetch(`${ORIGIN}${path}`, { headers: { cookie } })).text();
+async function open(path: string, cookie = "guest_name=Ann", origin = ORIGIN): Promise<string> {
+  return (await exports.default.fetch(`${origin}${path}`, { headers: { cookie } })).text();
 }
 
 let personalId = 0;
@@ -33,6 +35,7 @@ let personalId = 0;
 beforeAll(async () => {
   await env.DB.prepare("INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)").bind(await hashToken("link-session"), HOST, Date.now() + 3600_000).run();
   const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', ?) RETURNING id").bind(Date.now()).first<{ id: number }>();
+  await env.DB.prepare("INSERT INTO site_hostnames (hostname, site_id, is_primary) VALUES (?, ?, 1)").bind(new URL(COMPANY_ORIGIN).hostname, site!.id).run();
   personalId = await makeEvent(PERSONAL, null, 1);
   await makeEvent(EMPTY, null, 0);
   await makeEvent(COMPANY, site!.id, 1);
@@ -41,20 +44,47 @@ beforeAll(async () => {
 it("lets a guest create an event from under the photos and from the Your name sheet, in a new tab", async () => {
   const page = await open(`/e/${PERSONAL}`);
   const link = '<a class="create-event" href="/host/new" target="_blank" rel="noopener">Create an event</a>';
-  expect(page.split(link)).toHaveLength(3);
-  expect(page.indexOf('<p id="create-event" class="needs-photos">')).toBeGreaterThan(page.indexOf('id="grid-end"'));
+  expect(page.split(LINK)).toHaveLength(3);
+  const invitation = page.slice(page.indexOf('<section id="create-event" class="needs-photos"'), page.indexOf("</main>"));
+  expect(page.indexOf(invitation)).toBeGreaterThan(page.indexOf('id="grid-end"'));
+  expect(invitation).toMatch(/^<section id="create-event" class="needs-photos" aria-labelledby="create-event-title">/);
+  expect(invitation).toContain('<a class="start" href="/host/new" target="_blank" rel="noopener">Create an event</a>');
   const sheet = page.slice(page.indexOf('<dialog id="me-sheet"'), page.indexOf("</dialog>", page.indexOf('<dialog id="me-sheet"')));
   expect(sheet).toContain(link);
 });
 
 it("keeps the link off an empty event's first screen", async () => {
-  expect(await open(`/e/${EMPTY}`)).toContain('<p id="create-event" class="needs-photos" hidden>');
+  expect(await open(`/e/${EMPTY}`)).toContain('<section id="create-event" class="needs-photos" hidden');
+});
+
+it("says what a new event costs, from the free limit itself, and links to how it works in a new tab", async () => {
+  const page = await open(`/e/${PERSONAL}`);
+  expect(page).toContain(`<p>Make a page like this for your own event. It’s free for up to ${FREE_LIMIT} guests.</p>`);
+  expect(page).toContain('<a class="how" href="/" target="_blank" rel="noopener">See how it works</a>');
+});
+
+it("shows drawn photos from the sample in the invitation, never the event's own", async () => {
+  const page = await open(`/e/${PERSONAL}`);
+  const fan = page.slice(page.indexOf('<div class="fan"'), page.indexOf('<h2 id="create-event-title"'));
+  const photos = [...fan.matchAll(/<img src="([^"]+)" alt="" width="72" height="72" loading="lazy"/g)].map((match) => match[1] ?? "");
+  expect(photos).toHaveLength(3);
+  for (const photo of photos) {
+    expect(photo).toMatch(/^\/e\/demo\/photos\//);
+    const response = await exports.default.fetch(`${ORIGIN}${photo}`);
+    expect(response.status, photo).toBe(200);
+    expect(response.headers.get("content-type"), photo).toBe("image/svg+xml");
+    await response.body?.cancel();
+  }
 });
 
 it("never shows the link to the host, in the guest preview or on a company's event", async () => {
   expect(await open(`/e/${PERSONAL}`, "session=link-session")).not.toContain(LINK);
   expect(await open(`/e/${PERSONAL}?preview=1`, "session=link-session")).not.toContain(LINK);
-  expect(await open(`/e/${COMPANY}`)).not.toContain(LINK);
+  const company = await open(`/e/${COMPANY}`, "guest_name=Ann", COMPANY_ORIGIN);
+  expect(company).toContain('id="grid-end"');
+  expect(company).not.toContain(LINK);
+  expect(await open(`/e/${PERSONAL}`, "session=link-session")).not.toContain("Planning something too?");
+  expect(company).not.toContain("Planning something too?");
 });
 
 it("says 1 photo, not 1 photos, to guests and the host", async () => {

@@ -76,6 +76,14 @@ describe("landing demo of who gets in", () => {
     expect(accessSection()).toContain('<p class="demo-news" role="status"></p>');
   });
 
+  it("draws the door open with the guest inside before any script runs, and labels both people for each way in", () => {
+    const view = accessSection().split('<div class="door-view" aria-hidden="true">')[1]?.split('<div class="ways"')[0] ?? "";
+    const labels = [...view.matchAll(/<span class="bubble of-(guest|stranger)"><svg.*?<\/svg>([^<]+)</g)].map(([, who, label]) => `${who}: ${label}`);
+    expect(labels).toEqual(["guest: Has the link", "stranger: Guesses a link", "guest: Knows the password", "stranger: Only has the link", "guest: Has their own link", "stranger: Only has the event’s link"]);
+    for (const part of ["door-guest", "door-stranger", "door-left", "door-right"]) expect(view.split(`class="${part}"`), part).toHaveLength(2);
+    expect(LANDING_DEMO_CSS).toContain(".landing :is(.door-left, .door-right) { transform-box: fill-box; transform: scaleX(0.12); }");
+  });
+
   it("loads its script only near the screen, and switches screens without it", () => {
     expect(accessSection()).toMatch(/data-nearby-script="\/assets\/access-demo\.[0-9a-f]+\.js"/);
     expect(landingPage(false)).not.toMatch(/<script[^>]*src="\/assets\/access-demo/);

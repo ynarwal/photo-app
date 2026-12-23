@@ -65,35 +65,36 @@ test("the FAQ says it works for trips and birthdays, with the Just me mode", asy
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the steps section shows three phone screens that fit a 360px screen", async ({ page }) => {
+test("the steps section shows three pictures that fit a 360px screen", async ({ page }) => {
   await page.goto("/");
-  const frames = page.locator(".steps figure");
-  await expect(frames).toHaveCount(3);
+  const pictures = page.locator(".steps .pic");
+  await expect(pictures).toHaveCount(3);
   for (let i = 0; i < 3; i++) {
-    const box = await frames.nth(i).boundingBox();
+    const box = await pictures.nth(i).boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(360);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("the steps start with the host's link and QR code, and the code follows the kind of event", async ({ page }) => {
+test("the steps start with the host's sign and QR code, and the code follows the kind of event", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".steps .step-text")).toHaveText([
     "You create an event and get a link and QR code.",
     "Guests point their phone’s camera at the code, type their name and add photos.",
     "Everyone can see and download every photo, unless you hold some back.",
   ]);
-  const first = page.locator(".steps figure").first();
+  const first = page.locator(".steps .pic").first();
   await first.scrollIntoViewIfNeeded();
-  await expect(first.locator(".mini-qr svg")).toBeVisible();
-  await expect(first.getByText("Copy link")).toBeVisible();
-  const servedCode = (await first.locator(".mini-qr").boundingBox())!;
+  await expect(first.locator(".sign-code svg")).toBeVisible();
+  await expect(first.getByText("Scan to add your photos")).toBeVisible();
+  const servedCode = (await first.locator(".sign-code").boundingBox())!;
   await page.getByRole("radio", { name: "Trip" }).check();
   await first.scrollIntoViewIfNeeded();
-  await expect(first.locator(".mini-qr img")).toHaveAttribute("src", "/e/demo/trip/qr.svg");
-  await expect(first.locator(".mini-qr img")).toBeVisible();
-  const tripCode = (await first.locator(".mini-qr").boundingBox())!;
+  await expect(first.locator(".sign b")).toHaveText("Lisbon trip");
+  await expect(first.locator(".sign-code img")).toHaveAttribute("src", "/e/demo/trip/qr.svg");
+  await expect(first.locator(".sign-code img")).toBeVisible();
+  const tripCode = (await first.locator(".sign-code").boundingBox())!;
   expect(Math.abs(tripCode.height - servedCode.height)).toBeLessThan(3);
 });
 
@@ -192,6 +193,29 @@ for (const [width, height] of [[360, 740], [1000, 780], [1280, 800]] as const) {
     expect(first.y - (button.y + button.height)).toBeLessThan(32);
     expect(Math.abs(first.x - button.x)).toBeLessThan(1);
     expect(last.y + last.height).toBeLessThanOrEqual(height);
+  });
+}
+
+for (const width of [320, 375, 600, 900, 1000, 1199, 1200, 1757]) {
+  test(`what it costs takes no room from either button at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const create = (await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).boundingBox())!;
+    const sample = (await page.locator(".hero-try").getByRole("link", { name: "Try the sample" }).boundingBox())!;
+    const isPhone = width < 600;
+    const across = isPhone ? width - 40 : 160;
+    expect(create.width).toBeGreaterThanOrEqual(isPhone ? across : 195);
+    expect(sample.width).toBeGreaterThanOrEqual(across - 1);
+    expect([create.height, sample.height]).toEqual([52, 52]);
+    const price = page.locator(".hero-price span");
+    for (const sentence of await price.all()) {
+      const words = (await sentence.boundingBox())!;
+      for (const button of [create, sample]) {
+        const isBeside = words.x + words.width <= button.x || button.x + button.width <= words.x;
+        const isAboveOrBelow = words.y + words.height <= button.y || button.y + button.height <= words.y;
+        expect(isBeside || isAboveOrBelow).toBe(true);
+      }
+    }
   });
 }
 

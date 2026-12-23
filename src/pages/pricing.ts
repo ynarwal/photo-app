@@ -4,7 +4,8 @@ import { demoPath, photoAt } from "../features/demo";
 import type { Currency } from "../features/plans";
 import { siteFooter } from "./landing";
 import { CLOSING_TITLE, FAQ_TITLE, PRICING_GIFT_LINK, PRICING_TITLE, questions } from "./landing-copy";
-import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
+import { landingSample } from "./landing-demo";
+import { NearbyScripts } from "./nearby-scripts";
 import { packsHref } from "./landing-price";
 import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, pricingPack, type PriceSize } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
@@ -95,7 +96,7 @@ ${offersSection(isHost, currency)}
 </section>
 </main>
 ${siteFooter(demo)}
-${NEARBY_SCRIPTS}
+${NearbyScripts()}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;

@@ -14,7 +14,7 @@ describe("the chosen kind of event all the way down the landing page", () => {
     for (const kind of SAMPLE_KINDS) {
       const page = await open(kind);
       const base = kind === "wedding" ? "/e/demo/photos/" : `/e/demo/${kind}/photos/`;
-      const photos = [...page.matchAll(/src="(\/e\/[^"]+)"/g)].map((match) => match[1]!);
+      const photos = [...page.matchAll(/src="(\/e\/[^"]+)"/g)].map((match) => match[1]!).filter((address) => !address.startsWith("/e/demo/scenes/"));
       expect(photos.length).toBeGreaterThan(50);
       for (const photo of photos) expect(photo.startsWith(base), photo).toBe(true);
       for (const other of SAMPLE_KINDS.filter((name) => name !== kind)) expect(page, kind).not.toContain(escapeHtml(SAMPLES[other].name));
@@ -49,12 +49,18 @@ describe("the chosen kind of event all the way down the landing page", () => {
 });
 
 describe("a place in a sample", () => {
-  const two = { photos: [{ src: "/a", guest: "A" }, { src: "/b", guest: "B" }] };
+  const two = { photos: [{ src: "/a", guest: "A" }, { src: "/b", guest: "B" }], spots: { library: [1], wall: [1, 5], screen: [], closeUp: [] } };
 
   it("starts again from the first photo when a kind has fewer, and says so", () => {
     expect(photoAt(two, "1/thumb")).toBe("/b/thumb");
     expect(photoAt(two, "2/display")).toBe("/a/display");
-    expect(isInSample(two, 1)).toBe(true);
-    expect(isInSample(two, 2)).toBe(false);
+    expect(isInSample(two, "1")).toBe(true);
+    expect(isInSample(two, "2")).toBe(false);
+  });
+
+  it("follows a named spot to the photo this kind keeps there", () => {
+    expect(photoAt(two, "library.0/thumb")).toBe("/b/thumb");
+    expect(isInSample(two, "wall.0")).toBe(true);
+    for (const missing of ["wall.1", "wall.2", "screen.0", "shelf.0"]) expect(isInSample(two, missing), missing).toBe(false);
   });
 });

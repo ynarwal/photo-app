@@ -144,6 +144,7 @@ describe("content security policy", () => {
       ["visitor", "/"],
       ["host", "/"],
       ["visitor", "/login"],
+      ["visitor", "/login?next=/host/new"],
       ["visitor", "/login/verify?token=expired"],
       ["visitor", "/demo"],
       ["host", "/demo"],

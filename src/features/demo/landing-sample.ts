@@ -1,7 +1,8 @@
+import type { CloseUp, SpotName, Spots } from "./landing-spots";
 import type { SampleKind } from "./sample-kinds";
 
 // What the landing page knows about one kind of event. `src` is a photo's address without its size: add "/thumb" or "/display".
-// `words` fill the elements marked data-say, and `wide` says which photos suit a wide screen.
+// `words` fill the elements marked data-say, and `spots` say which photos go where on the page.
 export type LandingSample = {
   kind: SampleKind;
   name: string;
@@ -9,7 +10,8 @@ export type LandingSample = {
   gap: string;
   lead: string;
   photos: { src: string; guest: string }[];
-  wide: number[];
+  spots: Spots;
+  closeUp: CloseUp;
   words: Record<string, string>;
   demo: string;
   qr: string;
@@ -33,25 +35,39 @@ export function dealPhotos<Photo>(photos: Photo[]): { toSend: Photo[]; shown: Ph
   return { toSend: photos.slice(0, TO_SEND_COUNT), shown: photos.slice(TO_SEND_COUNT) };
 }
 
-// The last photo to send is already on the screen, so every other one changes something.
-export function dealToScreen({ photos, wide }: Pick<LandingSample, "photos" | "wide">): { toSend: string[]; photoCount: number; sender: string } {
-  const toSend = wide.flatMap((index) => photos[index]?.src ?? []);
-  return { toSend, photoCount: photos.length - toSend.length + 1, sender: photos[0]?.guest ?? "" };
+type Photo = LandingSample["photos"][number];
+
+export function photosIn({ photos, spots }: Pick<LandingSample, "photos" | "spots">, name: SpotName): Photo[] {
+  return spots[name].flatMap((index) => photos[index] ?? []);
 }
 
-// The ordinary photo in the demo of the AI check: one that fills the venue's screen.
-export function photoToCheck({ photos, wide }: Pick<LandingSample, "photos" | "wide">): { src: string; guest: string } {
-  const photo = photos[wide[0] ?? 0];
+// The first photo to send is already on the screen, so every other one changes something.
+export function dealToScreen(sample: Pick<LandingSample, "photos" | "spots">): { toSend: Photo[]; photoCount: number } {
+  const toSend = photosIn(sample, "screen");
+  return { toSend, photoCount: sample.photos.length - toSend.length + 1 };
+}
+
+// The ordinary photo in the demo of the AI check: the newest one, which fills the venue's screen.
+export function photoToCheck({ photos }: Pick<LandingSample, "photos">): Photo {
+  const [photo] = photos;
   if (!photo) throw new Error("The landing sample has no photos");
   return photo;
 }
 
-// `spot` is a place in the sample and a size, such as "3/thumb". Kinds with fewer photos start again from the first.
-export function photoAt({ photos }: Pick<LandingSample, "photos">, spot: string): string {
-  const [place, size] = spot.split("/");
-  return `${photos[Number(place) % photos.length]?.src}/${size}`;
+// A place is a number in the kind's list, such as "3", or a numbered spot, such as "library.2".
+function indexOf(spots: Spots, place: string): number | undefined {
+  const [name = "", number] = place.split(".");
+  if (number === undefined) return Number(name);
+  return Object.entries(spots).find(([spot]) => spot === name)?.[1][Number(number)];
 }
 
-export function isInSample({ photos }: Pick<LandingSample, "photos">, place: number): boolean {
-  return place < photos.length;
+// `spot` is a place and a size, such as "3/thumb". Kinds with fewer photos start again from the first.
+export function photoAt({ photos, spots }: Pick<LandingSample, "photos" | "spots">, spot: string): string {
+  const [place = "", size] = spot.split("/");
+  return `${photos[(indexOf(spots, place) ?? 0) % photos.length]?.src}/${size}`;
+}
+
+export function isInSample({ photos, spots }: Pick<LandingSample, "photos" | "spots">, place: string): boolean {
+  const index = indexOf(spots, place);
+  return index !== undefined && index < photos.length;
 }

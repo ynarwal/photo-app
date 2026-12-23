@@ -55,9 +55,9 @@ describe("the seven kinds of sample event", () => {
   });
 
   it("keeps the kind through the guest filter, the slideshow, the name form and the zip", async () => {
-    const byMarta = await (await get("/demo?kind=trip&by=Marta")).text();
-    const marta = SAMPLES.trip.photos.filter((photo) => photo.guest === "Marta");
-    expect([...byMarta.matchAll(/class="open" data-id/g)]).toHaveLength(marta.length);
+    const byMartha = await (await get("/demo?kind=trip&by=Martha")).text();
+    const martha = SAMPLES.trip.photos.filter((photo) => photo.guest === "Martha");
+    expect([...byMartha.matchAll(/class="open" data-id/g)]).toHaveLength(martha.length);
     expect(await (await get("/e/demo/trip/slideshow")).text()).toContain("Lisbon trip");
     expect((await get("/e/demo/trip/name", { method: "POST" })).headers.get("location")).toBe("/demo?kind=trip");
     const zip = new TextDecoder().decode(await (await get("/e/demo/trip/photos.zip")).arrayBuffer());

@@ -5,6 +5,7 @@ import { runExpiry } from "../src/index";
 import { emailHostAtLimits } from "../src/features/plans/limits";
 import { claimPhotoLimitEmail } from "../src/features/plans/photo-limit/queries";
 import { SAMPLE_KINDS } from "../src/features/demo";
+import { LANDING_DEMO_CSS } from "../src/pages/landing-demo-styles";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 import { SHARED_CSS } from "../src/pages/styles";
 import { notFoundPage } from "../src/pages/not-found";
@@ -248,8 +249,9 @@ describe("what we promise", () => {
 it("has no coloured line in the shared stylesheet or the landing page's pictures of the app", () => {
   expect(SHARED_CSS).toContain("body.event #top {");
   expect(SHARED_CSS).not.toMatch(BAND);
-  expect(LANDING_CSS).toContain(".mini-band {");
+  expect(LANDING_DEMO_CSS).toContain(".landing .evt {");
   expect(LANDING_CSS).not.toMatch(BAND);
+  expect(LANDING_DEMO_CSS).not.toMatch(BAND);
 });
 
 it("sets the browser's top bar to the app's own ground on the host's pages", async () => {

@@ -522,7 +522,7 @@ These sections say how each part of a surface looks. They are not a list of thin
 
 **The made album.** The app composes one album for each event from photos the viewer can see, at `/e/<token>/album`. The Albums view opens with it: the cover photo at 4:3, "The album" in Alumni Sans 300 at 40px, and a line saying how many photos and chapters it has. The page itself is a long, quiet scroll. The event's name is set in Alumni Sans 200 at up to 112px, with the facts in Numeric and the cover photo below. Each chapter starts with its name in Alumni Sans 300 at up to 72px and its facts. Pages vary: one photo alone, a staggered pair, one large with two small, the same minute seen by several guests as tilted prints with their names, and a burst as a photo-booth strip on Print White. Captions are the guests' names under the photos, never over them. Pages rise 32px into place as they scroll in, where the browser can tie that to scrolling and motion isn't reduced. Chapters are never named by clock time, because cameras don't all record their time zone.
 
-**Creating an event.** Under the last photo, and at the foot of the "Your name" sheet, a quiet underlined "Create an event" link opens event creation in a new tab. It never shows on an empty event's first screen, to the host, in the guest preview or on a company's event.
+**Creating an event.** Under the last photo, an invitation asks "Planning something too?" in the display face, with three small drawn photos fanned above it, one line that says it is free for up to 10 guests, a full-width secondary "Create an event" button and an underlined "See how it works" link to the home page. At the foot of the "Your name" sheet there is only a quiet underlined "Create an event" link. All of them open in a new tab, so photos still uploading carry on. None of them ever shows on an empty event's first screen, to the host, in the guest preview or on a company's event.
 
 **Uploading tiles.** Photos the guest is still uploading appear first. While queued, the image is grey, at 32% opacity, scaled to 82% with 8px corners. While uploading, it fills with colour and opacity as it progresses, and a 2px progress ring in Ink on a hairline track shows the share sent. When the upload finishes it settles to full size and colour.
 
@@ -570,6 +570,8 @@ Every guest and host sheet follows Sheets above.
 
 **Sign-in.** One column at most 380px wide, vertically centred, with the wordmark at the top left of the screen. The heading in Page title type, a Lead line in Ink 2, then the email field and a large primary button, 32px below. Fine print in Small Ink 3 with underlined links. After sending, the same column shows a 28px mail icon in Ink 3, "Check your email" in Page title type and the address in Numeric in a Surface 2 tray, followed by the code form and a secondary "Use a different email" button, which goes back to the email field with the address still in it. On wide screens it stays one column, with no picture beside it: there are no real photos to show on this page.
 
+**Create your event.** Someone who isn't signed in and wants a new event gets their own page. On a phone the sign from the landing page's first step fills the top, and from 900px it takes the left half. The heading "Create your event" is 40px on phones and 60px from 900px. The first field asks what the event is called and writes the name on the sign as it is typed, in smaller type when it is long. The second asks for the email. The name is optional, stays in the browser and is filled in on the new event form. Without scripts there is only the email field. The "Create an event" buttons on the landing pages still open the sign-in sheet.
+
 ### Host home and host event page
 **Top bar.** Host pages share a top bar of the bar material, 56px tall plus the safe area: the wordmark on the left, linking to the home page, and the page's actions on the right. A page inside another one has a back link there instead: the back arrow and the name of the page it goes to, in 14px 600, cut off with an ellipsis. The print kit goes back to its event, not to the event list. A hairline appears along its bottom edge once the page scrolls.
 
@@ -611,7 +613,19 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **Phones.** The demos further down show the real guest page at a small scale inside a thin dark device frame with 44px corners around a 34px screen, with Shadow 2.
 
-**The steps.** Three small phones, numbered, that start with the host: the host’s QR code and Copy link button, a guest adding photos, then everyone’s photos. The first says "You", so a visitor knows which part is theirs.
+**The steps.** Three tall pictures, numbered, that start with the host: a sign with the QR code on a table, a guest’s phone at a party, then everyone’s photos. The first says "You", so a visitor knows which part is theirs. The phone in the middle works: open the event from the code, give a name, press the gold button, pick a photo, and it flies into the third picture. Each photo can be sent once, so the count stays true.
+
+**The big screen.** The room is dark and lit by the photo on the screen, blurred behind it. A crowd stands in front, and a phone beside it sends photos. The photo flies to the screen, its guest’s name and the count change, and the crowd puts its arms up for two seconds.
+
+**Who gets in.** A door scene sits above the three ways in. Changing the way in plays it again: the guest stops at the closed doors, they open and the guest walks in, and the stranger walks up and is turned away. A small label over each says what they have. With reduced motion, and without scripts, the doors are open, the guest is inside and the stranger is outside.
+
+**The photo check.** It starts with nothing to review. The statue stops before the screen and flies to the host’s phone. Approve sends it to the screen and the crowd cheers. Without scripts the statue is already waiting.
+
+**The guestbook.** Two notes and a voice message lie on a table as white paper cards with dark ink in both themes, each turned a few degrees. Drag a card and it lifts, and it can’t leave the table. Drag along the wave to move through the voice message. There is no play button, because there is no sound. A visitor can write one note of their own: it drops onto the table, signed "You", and stays in the page.
+
+**The magnifying glass.** The photo fills its frame under a round glass, 168px wide (140px on a phone), that shows it five times bigger. The glass opens on a small detail and follows the pointer, a finger or the arrow keys. Without scripts there is only the photo.
+
+**The reveal.** The sky behind the clock and the guest’s phone goes from afternoon to gold to night and round to the next morning as the clock moves, and the string lights come on at dusk. Other guests’ photos pile up face down beside the phone, never in it, with a label that says how many. At the hour they fly into the guest’s grid. The clock, the pile and the whole phone fit on a phone screen above the bar.
 
 **Demos.** Every section after the hero is one thing to do, with a Headline, one sentence and the demo. Rules for all of them:
 - The control is a normal one from Components (segmented control, range slider, text field, switch or button), at least 44px tall, and works by touch, mouse and keyboard.
@@ -623,7 +637,7 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **Trays.** Each demo lies in a tray: Surface 2 with 8px corners and the Recess shadow, so it reads as prints on the table. The slideshow section is a full-bleed black band that stays dark in both themes. Paid features carry the gold "Paid" tag.
 
-**Photos.** Each kind of event has its own set of about eight photos, all ones we have the right to use. Until a set is uploaded the drawn samples stand in. Don't add generated images of people, and don't reuse one kind of event's photos for another.
+**Photos.** Each kind of event has its own set of about eight photos, all ones we have the right to use. Until a set is uploaded the drawn samples stand in: flat scenes, one for each photo, that match its guest, album and comments. The ones sent to a big screen are drawn at 16:9. The colours inside the drawings and scenes belong to the artwork and are used nowhere else. Don't add generated photographs of people, and don't reuse one kind of event's photos for another.
 
 **Pricing.** A range slider for how many guests add photos sits above the price in Numeric at 54px, and both stay level while the number changes. Under it, the full list of tiers stays visible in a panel, each a row with "Up to 25 guests" on the left and the price in Numeric on the right, with the chosen tier marked by a live dot. Past ten guests on the free event, a guest still walks in and their photos show as held for the host. Packs, gifts and what each event includes are not repeated here: a link under the list sends people to the pricing page.
 
