@@ -349,7 +349,7 @@ describe("login", () => {
     const againPage = await again.text();
     expect(againPage).toContain("This link is invalid, expired or already used.");
     expect(againPage).toContain('<meta name="viewport"');
-    expect(againPage).toContain('<body class="host auth">');
+    expect(againPage).toContain('<body class="host signin">');
 
     const late = await issue("late@example.com");
     await env.DB.prepare("UPDATE login_tokens SET expires_at = ? WHERE email = 'late@example.com'").bind(Date.now() - 1).run();

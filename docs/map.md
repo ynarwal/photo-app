@@ -71,8 +71,11 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
 - `src/features/auth/create-event-page.tsx`: the page a new host lands on to name their event on a sign and ask for a sign-in link.
+- `src/features/auth/sign-in-page.tsx`: the sign-in page, its message pages and its wall of sample photos, which develop as the visitor types.
 - `src/features/auth/client/create-event.ts`: writes the typed name on that sign and keeps it for the new event form.
 - `src/features/auth/client/_create-event.ts`: what the sign says for a typed name, and when it needs smaller type.
+- `src/features/auth/client/sign-in-wall.ts`: develops the photos on the sign-in page while the email or the code is typed.
+- `src/features/auth/client/_sign-in-wall.ts`: how much of an email or a code is typed, and how many photos that develops.
 - `src/features/auth/views.tsx`: the sign-in page and its message pages.
 - `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its strip on the guest event page.
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
