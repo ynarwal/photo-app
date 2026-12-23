@@ -1,4 +1,4 @@
-import { find } from "../../../../client/dom/find";
+import { closest, find } from "../../../../client/dom/find";
 
 function onSwitch(e: Event): void {
   const input = e.target;
@@ -14,7 +14,7 @@ function onSwitch(e: Event): void {
 }
 
 export function updateNoteCount(note: HTMLTextAreaElement): void {
-  const count = find(note.form!, ".char-count");
+  const count = find(closest(note, "form"), ".char-count");
   count.textContent = `${note.value.length} / ${count.dataset.max}`;
   count.classList.toggle("near-limit", note.value.length >= Number(count.dataset.near));
 }

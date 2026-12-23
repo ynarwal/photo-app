@@ -15,7 +15,7 @@ body.event.editing #toolbar { position: static; }
 body.editing main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
 body.event.editing #roll { display: grid; }
 body.event.editing #grid { display: contents; }
-body.event.editing #welcome { display: grid; position: relative; }
+body.event.editing #welcome { display: grid !important; position: relative; }
 body.editing #welcome-dismiss { visibility: hidden; }
 body.editing #challenges { position: relative; margin-top: 6px; }
 button.edit-part { position: absolute; z-index: 2; inset: 0 8px; width: auto; min-height: 44px; margin: 0; padding: 0; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; }

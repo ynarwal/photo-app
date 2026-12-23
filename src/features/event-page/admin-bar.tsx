@@ -20,6 +20,7 @@ export function AdminBar({ event }: { event: EventRow }) {
           {raw(BACK_ICON)}
           Your events
         </a>
+        <span>Viewing as guest</span>
         <button type="button" id="edit-open" class="bar-button" data-event-id={event.id} data-token={event.share_token}>
           {raw(PEN_ICON)}
           Edit event

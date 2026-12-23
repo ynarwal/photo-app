@@ -121,15 +121,23 @@ beforeAll(async () => {
   }
 });
 
+// Edit event's script adds these to the page before it looks anything up in them.
+async function editPartsFor(path: string, cookie: string): Promise<string> {
+  const token = /^\/e\/(\w+)$/.exec(path)?.[1];
+  if (!token || cookie !== HOST) return "";
+  const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
+  return (await exports.default.fetch(`https://example.com/host/events/${event!.id}/edit`, { headers: { cookie } })).text();
+}
+
 it("every element a page's scripts require is on that page, with the right tag", async () => {
   const problems: string[] = [];
   const scripts = new Set<string>();
   for (const { page, path, cookie } of pages) {
     const response = await exports.default.fetch(`https://example.com${path}`, { headers: { cookie }, redirect: "manual" });
-    const html = await response.text();
+    const html = (await response.text()) + (await editPartsFor(path, cookie));
     for (const script of await scriptsOn(html)) scripts.add(script);
     problems.push(...(await missingOn(page, html)));
   }
-  expect([...scripts].sort()).toEqual(expect.arrayContaining(["faces", "guest", "guestbook", "host", "host-home", "new-event", "print", "reveal", "slideshow", "upload", "viewer"]));
+  expect([...scripts].sort()).toEqual(expect.arrayContaining(["edit-event", "faces", "guest", "guestbook", "host", "host-home", "new-event", "print", "reveal", "slideshow", "upload", "viewer"]));
   expect(problems).toEqual([]);
 });

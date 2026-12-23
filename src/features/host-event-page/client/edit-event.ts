@@ -15,6 +15,7 @@ import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
 const openButton = byId("edit-open", HTMLButtonElement);
 const EVENT_PAGE = `/e/${openButton.dataset.token}`;
 const EDIT_PARTS = `/host/events/${openButton.dataset.eventId}/edit`;
+const STEP_BACK_WAIT_MS = 1000;
 const SAVED_KEY = `event-edited-${openButton.dataset.token}`;
 
 let container: HTMLElement | null = null;
@@ -88,10 +89,20 @@ function isUploading(): boolean {
   return window.onbeforeunload !== null;
 }
 
+// Closing a sheet steps back off its history entry, and a reload before that lands would be cancelled.
+function sheetStepBack(): Promise<void> {
+  if (!history.state?.sheet) return Promise.resolve();
+  return new Promise((resolve) => {
+    addEventListener("popstate", () => resolve(), { once: true });
+    setTimeout(resolve, STEP_BACK_WAIT_MS);
+  });
+}
+
 // The page's own script set up the header, note and likes as they were, so after a change the page starts again.
 async function leave(): Promise<void> {
   await lastSave;
   if (hasSaved && !isUploading()) {
+    await sheetStepBack();
     writeStored(() => sessionStorage, SAVED_KEY, String(scrollBefore));
     return location.reload();
   }

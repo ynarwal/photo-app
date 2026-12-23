@@ -1,7 +1,6 @@
 import { find } from "../../../../client/dom/find";
 import { showToast } from "../../../../client/dom/toast";
-
-type CoverPage = { more: boolean; ids: string[] };
+import { readCoverPage } from "../_cover-page";
 
 const NEAR_END_PX = 200;
 
@@ -34,16 +33,16 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choos
     if (isLoading || !hasMore) return;
     isLoading = true;
     const res = await fetch(`/host/events/${sheet.dataset.eventId}/cover-photos?offset=${loaded}`).catch(() => null);
+    const page = res?.ok ? readCoverPage(await res.json().catch(() => null)) : null;
     isLoading = false;
-    if (!res?.ok) return showToast("Couldn’t load the photos. Close this and try again.");
-    const page = (await res.json()) as CoverPage;
+    if (!page) return showToast("Couldn’t load the photos. Close this and try again.");
     hasMore = page.more;
     grid().append(...page.ids.map(tileFor));
     if (hasMore && grid().scrollHeight <= grid().clientHeight) await loadCovers();
   }
 
   sheet.addEventListener("click", (e) => {
-    const button = (e.target as Element).closest<HTMLElement>("#cover-none, [data-cover]");
+    const button = e.target instanceof Element && e.target.closest<HTMLElement>("#cover-none, [data-cover]");
     if (button) choose(button.dataset.cover ?? "");
   });
   sheet.addEventListener(

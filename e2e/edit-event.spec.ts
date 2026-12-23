@@ -1,0 +1,190 @@
+import { randomBytes } from "node:crypto";
+import { expect, test, type Page } from "./test";
+import { addPhoto, hostEvent, signedInPage } from "./host-event";
+
+const editButton = (page: Page) => page.getByRole("button", { name: "Edit event" });
+const doneButton = (page: Page) => page.getByRole("button", { name: "Done" });
+const toast = (page: Page) => page.locator("#toast");
+
+async function startEditing(page: Page) {
+  await editButton(page).click();
+  await expect(page.getByText("Tap anything outlined")).toBeVisible();
+  await expect(doneButton(page)).toBeFocused();
+}
+
+async function openMore(page: Page) {
+  await page.getByRole("button", { name: /^More settings/ }).click();
+  const more = page.getByRole("dialog", { name: "More settings" });
+  await expect(more).toBeVisible();
+  return more;
+}
+
+test("a host edits the name, the note and a switch on the event page, and a guest sees the changes", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Old name", photos: 2 });
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto(path);
+  await expect(guest.locator("#grid .like")).toHaveCount(2);
+
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await host.getByLabel("Event name").fill("New name");
+  await host.getByRole("dialog", { name: "Name and date" }).getByRole("button", { name: "Save" }).click();
+  await expect(toast(host)).toHaveText("Saved. Guests see it now.");
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("New name");
+  await expect(host.getByRole("button", { name: "Edit name and date" })).toBeFocused();
+
+  await host.getByRole("button", { name: "Add a welcome note" }).click();
+  await host.getByRole("textbox", { name: "Welcome note" }).fill("So happy you are here");
+  await host.getByRole("button", { name: "Save note" }).click();
+  await expect(host.locator("#welcome")).toContainText("So happy you are here");
+  await expect(host.getByRole("button", { name: "Edit the welcome note" })).toBeVisible();
+
+  const more = await openMore(host);
+  await more.getByRole("switch", { name: "Likes" }).click();
+  await expect(toast(host)).toHaveText("Saved");
+  await expect(more.getByRole("switch", { name: "Likes" })).not.toBeChecked();
+  await expect(more.getByRole("switch", { name: "Comments" })).toBeChecked();
+  await more.getByRole("button", { name: "Close" }).click();
+  await expect(more).toBeHidden();
+  await expect(doneButton(host)).toBeVisible();
+
+  await doneButton(host).click();
+  await expect(toast(host)).toHaveText("Done. Guests see your changes now.");
+  await expect(editButton(host)).toBeVisible();
+
+  await guest.reload();
+  await expect(guest.getByRole("heading", { level: 1 })).toHaveText("New name");
+  await expect(guest.locator("#welcome")).toContainText("So happy you are here");
+  await expect(guest.locator("#grid figure")).toHaveCount(2);
+  await expect(guest.locator("#grid .like")).toHaveCount(0);
+});
+
+test("a guest, another host and the guest preview never see Edit event", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Private", photos: 1 });
+  const guest = await (await browser.newContext()).newPage();
+  const otherHost = await signedInPage(browser, `other-${randomBytes(4).toString("hex")}@example.com`);
+  for (const [page, address] of [[guest, path], [otherHost, path], [host, `${path}?preview=1`]] as const) {
+    await page.goto(address);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Private");
+    await expect(editButton(page)).toHaveCount(0);
+    expect(await page.content()).not.toContain("edit-event");
+  }
+  await host.goto(path);
+  await expect(editButton(host)).toBeVisible();
+});
+
+test("a save that fails keeps the sheet open, says why and keeps what was typed", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Keeps", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  const sheet = host.getByRole("dialog", { name: "Name and date" });
+  const name = sheet.getByLabel("Event name");
+  const save = sheet.getByRole("button", { name: "Save" });
+
+  await host.route("**/details**", (route) => route.abort());
+  await name.fill("Typed without signal");
+  await save.click();
+  await expect(sheet.getByRole("alert")).toHaveText("Couldn’t save. Check your signal and try again.");
+  await expect(name).toHaveValue("Typed without signal");
+  await host.unroute("**/details**");
+
+  await name.evaluate((input: HTMLInputElement) => input.removeAttribute("maxlength"));
+  await name.fill("x".repeat(300));
+  await save.click();
+  await expect(sheet.getByRole("alert")).toContainText("200 characters or fewer");
+  await expect(name).toHaveValue("x".repeat(300));
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Keeps");
+
+  await name.fill("Second try");
+  await save.click();
+  await expect(sheet).toBeHidden();
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Second try");
+});
+
+test("a switch that can't be saved goes back to what it was", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Switch", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  const more = await openMore(host);
+  await host.route("**/just-me**", (route) => route.abort());
+  await more.getByRole("switch", { name: "Just me" }).click();
+  await expect(toast(host)).toContainText("Couldn’t save");
+  await expect(more.getByRole("switch", { name: "Just me" })).not.toBeChecked();
+});
+
+test("a host picks a cover and it keeps the note", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Cover", photos: 2, settings: "welcome_note = 'Hello', welcome_signature = 'Maya'" });
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: "Add a cover" }).click();
+  await host.getByRole("button", { name: "Use this photo" }).first().click();
+  await expect(host.getByRole("button", { name: "Edit the cover photo" })).toBeVisible();
+  await doneButton(host).click();
+  await expect(toast(host)).toHaveText("Done. Guests see your changes now.");
+  await expect(host.locator("#top #cover-open")).toBeVisible();
+  await expect(host.locator("#welcome")).toContainText("Hello");
+  await expect(host.locator("#welcome")).toContainText("From Maya");
+});
+
+test("a paid setting on a free event leads to the plans", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Free", photos: 1, settings: "plan = 'free'" });
+  await host.goto(path);
+  await startEditing(host);
+  await host.getByRole("button", { name: /^Colour/ }).click();
+  await expect(host.locator("#upgrade-sheet")).toBeVisible();
+});
+
+test("Escape closes the sheet, then leaves the page as it was, and photos can't be opened until then", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "As it was", photos: 60, settings: "welcome_note = 'Hello'" });
+  await host.goto(path);
+  await host.getByRole("button", { name: "Got it" }).click();
+  await expect(host.locator("#welcome")).toBeHidden();
+  await host.evaluate(() => scrollTo(0, 500));
+  await expect.poll(() => host.evaluate(() => scrollY)).toBe(500);
+  // A real click would first scroll up to the bar.
+  await editButton(host).dispatchEvent("click");
+  await expect(doneButton(host)).toBeFocused();
+  await expect(host.locator("#welcome")).toBeVisible();
+  await expect(host.locator("#bar")).toBeHidden();
+
+  const tile = host.locator("#grid button.open").first();
+  await tile.scrollIntoViewIfNeeded();
+  const box = await tile.boundingBox();
+  await host.mouse.click(box!.x + 10, box!.y + 10);
+  await expect(host.locator("dialog[open]")).toHaveCount(0);
+
+  await host.getByRole("button", { name: "Edit the welcome note" }).click();
+  await expect(host.getByRole("dialog", { name: "Welcome note" })).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(host.getByRole("dialog", { name: "Welcome note" })).toBeHidden();
+  await expect(doneButton(host)).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(doneButton(host)).toBeHidden();
+  await expect(host.locator("#bar")).toBeVisible();
+  await expect(host.locator("#welcome")).toBeHidden();
+  expect(await host.evaluate(() => scrollY)).toBe(500);
+  await expect(editButton(host)).toBeFocused();
+  await expect(host.locator("[inert]")).toHaveCount(0);
+  await tile.click();
+  await expect(host.locator("dialog[open]")).toHaveCount(1);
+});
+
+test("a photo that arrives while the host is editing waits, and is there afterwards", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Arrivals", photos: 1 });
+  await host.goto(path);
+  await startEditing(host);
+  addPhoto(id, "Bruno");
+  const checked = host.waitForResponse(/\/slideshow\/photos/);
+  await host.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await checked;
+  await expect(host.locator("#new-photos")).toBeHidden();
+  await host.getByRole("button", { name: "Edit name and date" }).click();
+  await host.getByLabel("Event name").fill("Still editing");
+  await host.getByRole("dialog", { name: "Name and date" }).getByRole("button", { name: "Save" }).click();
+  await expect(host.getByRole("heading", { level: 1 })).toHaveText("Still editing");
+  await doneButton(host).click();
+  await expect(toast(host)).toHaveText("Done. Guests see your changes now.");
+  await expect(host.locator("#grid figure")).toHaveCount(2);
+});

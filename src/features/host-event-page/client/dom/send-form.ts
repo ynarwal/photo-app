@@ -15,8 +15,7 @@ async function post(action: string, body: FormData): Promise<SentForm> {
 
 // Sends a setting's form and waits for the page it saves back to. A refused switch or choice goes back to what is saved, and typed text stays.
 export async function sendForm(form: HTMLFormElement, submitter: HTMLButtonElement | null): Promise<SentForm> {
-  const hasOwnAction = submitter?.hasAttribute("formaction") ?? false;
-  const action = hasOwnAction ? submitter!.formAction : form.action;
+  const action = submitter?.hasAttribute("formaction") ? submitter.formAction : form.action;
   const body = new FormData(form, submitter);
   const buttons = [...form.querySelectorAll("button")].filter((button) => !button.disabled);
   for (const b of buttons) b.disabled = true;
