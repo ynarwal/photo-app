@@ -56,5 +56,6 @@ picker.addEventListener("change", announceSoon);
 // The browser puts the last choice back when someone returns from Stripe with the back button.
 addEventListener("pageshow", show);
 
+for (const control of picker.querySelectorAll<HTMLButtonElement | HTMLInputElement>(".count-slider :disabled")) control.disabled = false;
 picker.classList.add("scripted");
 show();

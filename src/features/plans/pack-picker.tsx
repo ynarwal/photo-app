@@ -33,6 +33,7 @@ export function PackPicker({ currency, start, isSignedIn }: PackPickerProps) {
 }
 
 // Every count is a radio button, so the form works without a script. With one, these controls move between them.
+// They show as soon as scripts are on, so they stay disabled until the script has wired them up.
 function CountSlider({ start }: { start: PackCount }) {
   const place = PACK_COUNTS.indexOf(start);
   const last = PACK_COUNTS.length - 1;
@@ -40,18 +41,18 @@ function CountSlider({ start }: { start: PackCount }) {
     <div class="count-slider">
       <label for="pack-count">How many events?</label>
       <div class="stepper">
-        <button type="button" class="less" aria-label="Fewer events">
+        <button type="button" class="less" aria-label="Fewer events" disabled>
           −
         </button>
         <output for="pack-count">{start}</output>
-        <button type="button" class="more" aria-label="More events">
+        <button type="button" class="more" aria-label="More events" disabled>
           +
         </button>
       </div>
-      <input type="range" id="pack-count" min="0" max={last} value={place} autocomplete="off" style={`--done: ${(place / last) * 100}%`} />
+      <input type="range" id="pack-count" min="0" max={last} value={place} autocomplete="off" disabled style={`--done: ${(place / last) * 100}%`} />
       <div class="ladder" role="group" aria-label="Discounts">
         {PACK_DISCOUNTS.map(({ from, percent }) => (
-          <button type="button" data-from={from} data-percent={percent} aria-pressed={percent === percentOff(start) ? "true" : "false"}>
+          <button type="button" data-from={from} data-percent={percent} aria-pressed={percent === percentOff(start) ? "true" : "false"} disabled>
             <b>{percent}% off</b> from {from}
           </button>
         ))}

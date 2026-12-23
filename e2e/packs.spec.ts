@@ -163,6 +163,30 @@ test("a host picks how many events and guests, sees the price follow, and sends 
   await context.close();
 });
 
+test("the slider's controls stay disabled until the picker's script has wired them up", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } });
+  await context.addCookies([addSession(`picker-wait-${RUN}@example.com`)]);
+  const host = await context.newPage();
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await host.route(/pack-picker[^/]*\.js/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await host.goto("/host/packs", { waitUntil: "commit" });
+  const more = host.getByRole("button", { name: "More events" });
+  await expect(more).toBeDisabled();
+  await expect(host.getByRole("slider", { name: "How many events?" })).toBeDisabled();
+  await expect(host.getByRole("button", { name: "30% off from 20" })).toBeDisabled();
+
+  release();
+  await expect(more).toBeEnabled();
+  await expect(host.getByRole("slider", { name: "How many events?" })).toBeEnabled();
+  await more.click();
+  await expect(host.getByRole("slider", { name: "How many events?" })).toHaveAttribute("aria-valuetext", "6 events, 20% off");
+  await context.close();
+});
+
 test("the price still follows the choice without scripts", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, javaScriptEnabled: false });
   await context.addCookies([addSession(`picker-plain-${RUN}@example.com`)]);
