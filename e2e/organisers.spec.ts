@@ -34,7 +34,7 @@ test("trying a look changes the company's name, address, colour and button", asy
   await expect(phone).not.toContainText("Harbour Hall", { useInnerText: true });
   await expect(header).not.toHaveCSS("background-color", before);
   await expect(phone.locator(".add")).toHaveCSS("border-radius", "22px");
-  await expect(company.getByRole("link", { name: "Ask us to set it up" })).toHaveAttribute("href", /^mailto:[^?]+\?subject=/);
+  await expect(company.getByRole("link", { name: "Email us about white label" })).toHaveAttribute("href", /^mailto:[^?]+\?subject=/);
 });
 
 test("the page fits every screen width", async ({ page }) => {
