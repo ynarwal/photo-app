@@ -24,7 +24,7 @@ describe("a photo the visitor adds", () => {
     expect(event.inView(view({ album: "2" }))).toEqual([second]);
     expect(event.inView(view({ album: "1" }))).toEqual([]);
     expect(event.inView(view({ starred: "1" }))).toEqual([]);
-    expect(event.inView(view({ by: "Priya" }))).toEqual([]);
+    expect(event.inView(view({ by: "John" }))).toEqual([]);
     expect(event.inView(view({ by: "You" }))).toEqual([second, first]);
   });
 
@@ -63,9 +63,9 @@ describe("likes and comments", () => {
     expect(event.setLiked("sample", true)).toBe(13);
     expect(event.setLiked("sample", true)).toBe(13);
     expect(event.isLiked("sample")).toBe(true);
-    expect(event.likers("sample", ["Priya"])).toEqual(["Priya", "You"]);
+    expect(event.likers("sample", ["John"])).toEqual(["John", "You"]);
     expect(event.setLiked("sample", false)).toBe(12);
-    expect(event.likers("sample", ["Priya"])).toEqual(["Priya"]);
+    expect(event.likers("sample", ["John"])).toEqual(["John"]);
     expect(event.setLiked("nowhere", true)).toBeNull();
   });
 

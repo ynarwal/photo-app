@@ -48,7 +48,7 @@ describe("photo grid", () => {
     const page = await textWithCss(await exports.default.fetch(`${ORIGIN}/e/${token}`, { headers: { cookie: "guest_name=Zoe" } }));
     expect(page).toContain('aria-label="0 photos">000</span>');
     expect(page).toContain('<div id="empty"><h2>No photos yet</h2><p>Tap the + button below to add the first one.</p></div>');
-    expect(page).toContain("--wrapper-cobalt: #1f4fd8");
+    expect(page).not.toContain("#1f4fd8");
   });
 
   it("stacks the first-upload message above the upload progress instead of over it", async () => {

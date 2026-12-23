@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-
 #stage .slide.zoom { animation: slide-zoom var(--slide-s, 6s) linear forwards; }
 @keyframes slide-zoom { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) { #stage :is(img, video) { transition: none; } #stage .slide.zoom { animation: none; } }
-#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; border-top: 6px solid var(--wrapper-fill); color: #e8e8e8; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
+#empty { position: fixed; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; background: #000000; color: #e8e8e8; text-align: center; padding: calc(4vh + env(safe-area-inset-top)) calc(4vw + env(safe-area-inset-right)) calc(4vh + env(safe-area-inset-bottom)) calc(4vw + env(safe-area-inset-left)); box-sizing: border-box; }
 #empty[hidden] { display: none; }
 #empty .name { margin: 0; max-width: 100%; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #empty .qr { width: min(48vh, 80vw); height: min(48vh, 80vw); background: #ffffff; border-radius: 0.74vh; padding: 2vh; box-sizing: border-box; line-height: 0; }
@@ -63,7 +63,7 @@ export type SlideshowDocumentProps = {
   hint: string;
   // The tab's title, when it isn't just the event's name.
   title?: string;
-  fill: string;
+  fill: string | null;
   samplePhotoIds: string[] | null;
   albums?: { id: number; name: string }[];
   logoSrc?: string | null;
@@ -94,7 +94,8 @@ ${pills} { color: ${text}; background: ${pill}; -webkit-backdrop-filter: none; b
 // With `samplePhotoIds` the page plays those photos and never polls: it is the sample event, which saves nothing.
 export function slideshowDocument(p: SlideshowDocumentProps): Promise<Response> {
   const themeCss = p.css ? `\n${p.css}` : "";
-  const styles = `${SLIDESHOW_STYLES}\n:root { --wrapper-fill: ${p.fill}; }\n#join { border-top: 6px solid ${p.fill}; }${themeCss}`;
+  const brandLine = p.fill ? `\n:root { --wrapper-fill: ${p.fill}; }\n#empty, #join { border-top: 6px solid var(--wrapper-fill); }` : "";
+  const styles = `${SLIDESHOW_STYLES}${brandLine}${themeCss}`;
   const isSample = p.samplePhotoIds !== null;
   const albums = p.albums ?? [];
   const logo = p.logoSrc ? <img class="logo" src={p.logoSrc} alt="" /> : null;

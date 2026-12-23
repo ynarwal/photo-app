@@ -3,7 +3,7 @@ export const SEED_LOGIN_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PHOTO_BASE_TIME = Date.UTC(2026, 11, 5, 14, 0);
-const GUESTS = ["Ana", "Ben", "Chloe Martin", "Dev", "Maximiliana Wolfeschlegelsteinhausen-Bergerdorff", "Zoë"];
+const GUESTS = ["Ana", "Ben", "Chloe Martin", "Jack", "Maximiliana Wolfeschlegelsteinhausen-Bergerdorff", "Zoë"];
 // Four stretches of one day, so the made album has chapters: the photo each starts at, the minutes after two o'clock and the seconds between photos.
 const STRETCHES = [
   { from: 37, minute: 510, every: 240 },

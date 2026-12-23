@@ -312,16 +312,13 @@ describe("the email to the recipient", () => {
 });
 
 describe("a gift on the recipient's account", () => {
-  it("doesn't count as a prepaid event, and doesn't open the pack's logo and colour", async () => {
+  it("doesn't count as a prepaid event", async () => {
     const email = "gift-only@example.com";
     const host = await signIn(email);
     await giveGift(email, "guests_250", "cs_gift_only");
     const packs = await pageText("/host/packs", host);
     expect(packs).not.toContain('id="pack-left"');
-    expect(packs).not.toContain("Your logo and colour");
     expect(await pageText("/host", host)).not.toMatch(/prepaid events? left/);
-    const colour = await exports.default.fetch(`${ORIGIN}/host/packs/colour`, { method: "POST", headers: { cookie: host }, body: new URLSearchParams({ colour: "rose" }) });
-    expect(colour.status).toBe(404);
   });
 
   it("counts only a pack's credits when the host has both", async () => {

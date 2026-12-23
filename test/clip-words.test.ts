@@ -21,8 +21,8 @@ describe("a clip's length", () => {
 
   it("comes last in a video's description", () => {
     const at = new Date(2026, 5, 10, 21, 41).getTime();
-    expect(clipAlt("Priya", at, 12_000)).toMatch(/^Video by Priya, 9:41\s?pm, 12 seconds$/);
-    expect(clipAlt("Priya", 0, 12_000)).toBe("Video by Priya, 12 seconds");
+    expect(clipAlt("John", at, 12_000)).toMatch(/^Video by John, 9:41\s?pm, 12 seconds$/);
+    expect(clipAlt("John", 0, 12_000)).toBe("Video by John, 12 seconds");
   });
 });
 

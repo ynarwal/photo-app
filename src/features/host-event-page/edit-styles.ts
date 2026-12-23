@@ -5,8 +5,6 @@ export const EDIT_EVENT_CSS = `${SETTING_SHEET_CSS}
 body.editing { --outline: 1.5px dashed color-mix(in srgb, var(--fg) 55%, transparent); }
 body.event.editing #admin-bar { position: sticky; top: 0; z-index: 4; flex-wrap: nowrap; }
 body.editing #admin-bar > :not(.edit-only) { display: none; }
-#edit-event input[type="file"] { height: 52px; padding: 5px; background: var(--raised); color: var(--muted); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); font-size: 14px; }
-#edit-event input[type="file"]::file-selector-button { height: 40px; margin: 0 12px 0 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); cursor: pointer; }
 #edit-hint { color: var(--fg); font: 600 15px/1.3 var(--font); }
 body.editing #admin-bar #edit-done { padding: 0 16px; border-color: transparent; background: var(--accent); color: var(--accent-fg); }
 body.event.editing :is(#top .actions, #bar, #selectbar, #found, #albums, #digest, #new-photos-spot, #chips, #empty, #empty-mine, #skip-link) { display: none; }
@@ -33,9 +31,8 @@ button.edit-part[data-round] { border-radius: 50%; }
 #edit-look:empty { display: none; }
 #edit-look button { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-sm); flex: 1 1 140px; width: auto; min-height: 44px; margin: 0; padding: 0 12px; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--fg); font: 600 14px/1.2 var(--font); }
 #edit-look svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
-#edit-look .swatch { width: 18px; height: 18px; }
 #edit-look p { flex: 1 0 100%; margin: 0; color: var(--muted); font: 400 14px/1.4 var(--font); }
-#edit-look .plan-stamp, .edit-row .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); }
+.edit-row .plan-stamp { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: var(--radius-button); background: var(--gold); color: var(--on-gold); font: 500 12px/1 var(--mono); }
 button.edit-gap { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; width: calc(100% - 16px); min-height: 60px; margin: 4px 8px 8px; padding: 10px 14px; border: var(--outline); border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--fg); text-align: left; }
 button.edit-gap svg { flex: none; width: 22px; height: 22px; color: var(--muted); }
 .edit-words { display: grid; gap: 2px; min-width: 0; }

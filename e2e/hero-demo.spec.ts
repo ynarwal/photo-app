@@ -279,15 +279,15 @@ test.describe("without JavaScript", () => {
 });
 
 const KINDS = [
-  { kind: "birthday", path: "/birthdays", label: "Birthday", name: "Sam turns 30", says: "One candle to go. Drop yours in.", count: "023", band: "#6d2f7a" },
-  { kind: "race", path: "/races", label: "Race", name: "Harbour 10K", says: "One short at the finish line. Drop yours in.", count: "023", band: "#c2335f" },
-  { kind: "conference", path: "/conferences", label: "Conference", name: "Spring conference", says: "One seat left, front row. Drop yours in.", count: "023", band: "#2b2f38" },
-  { kind: "trip", path: "/trips", label: "Trip", name: "Lisbon trip", says: "The last stop is yours. Drop yours in.", count: "020", band: "#b4532a" },
-  { kind: "work", path: "/work-events", label: "Work", name: "Office party", says: "The mirror ball is one short. Drop yours in.", count: "032", band: "#1f6b4a" },
-  { kind: "street", path: "/street-parties", label: "Street party", name: "Mill Lane street party", says: "One flag short. Drop yours in.", count: "023", band: "#1f4fd8" },
+  { kind: "birthday", path: "/birthdays", label: "Birthday", name: "Sam turns 30", says: "One candle to go. Drop yours in.", count: "023" },
+  { kind: "race", path: "/races", label: "Race", name: "Harbour 10K", says: "One short at the finish line. Drop yours in.", count: "023" },
+  { kind: "conference", path: "/conferences", label: "Conference", name: "Spring conference", says: "One seat left, front row. Drop yours in.", count: "023" },
+  { kind: "trip", path: "/trips", label: "Trip", name: "Lisbon trip", says: "The last stop is yours. Drop yours in.", count: "020" },
+  { kind: "work", path: "/work-events", label: "Work", name: "Office party", says: "The mirror ball is one short. Drop yours in.", count: "032" },
+  { kind: "street", path: "/street-parties", label: "Street party", name: "Mill Lane street party", says: "One flag short. Drop yours in.", count: "023" },
 ];
 
-async function expectKind(page: Page, { kind, label, name, says, count, band }: (typeof KINDS)[number]) {
+async function expectKind(page: Page, { kind, label, name, says, count }: (typeof KINDS)[number]) {
   const { table, counter, loose } = hero(page);
   await expect(page.locator(".table-name")).toHaveText(name);
   await expect(page.locator(".table-says")).toHaveText(says);
@@ -295,7 +295,7 @@ async function expectKind(page: Page, { kind, label, name, says, count, band }: 
   await expect(table).toHaveAttribute("data-shape", kind);
   await expect(page.locator(`.sketch-${kind}`)).toHaveCSS("opacity", "1");
   for (const image of await table.locator(".snap img").all()) await expect(image).toHaveAttribute("src", new RegExp(`^/e/demo/${kind}/photos/`));
-  expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--wrapper-cobalt").trim())).toBe(band);
+  expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue("--wrapper-cobalt").trim())).toBe("");
   await expect(page.locator(".hero-try").getByRole("link", { name: "Try the sample" })).toHaveAttribute("href", `/demo?kind=${kind}`);
   if (await page.getByRole("radiogroup", { name: "Kind of event" }).isVisible()) {
     await expect(page.getByRole("radio", { name: label })).toBeChecked();

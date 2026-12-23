@@ -4,13 +4,12 @@ import { eventGate, paidOnly } from "../../core/access";
 import { guestId } from "../../core/event";
 import { notFound } from "../../core/html";
 import { originFor } from "../../core/site";
-import { WRAPPERS, guestIcon, guestTitle, parseWrapper } from "../../core/layout";
+import { guestIcon, guestTitle } from "../../core/layout";
 import { themeFileUrl } from "../../core/theme";
 import type { OpenEvent } from "../../core/queries";
 import { isRevealed, parseReveal, seesEveryone } from "../../core/reveal";
 import { revealWaitingPage, type ScreenLook } from "../reveal";
-import { logoUrl } from "../logo";
-import { findAnchor, loadAlbums, loadFeed, loadLogo } from "./queries";
+import { findAnchor, loadAlbums, loadFeed } from "./queries";
 import { screenThemeCss, slideshowDocument } from "./views";
 
 export const routes = new Hono<AppEnv>();
@@ -37,25 +36,19 @@ async function slideshowPhotos(request: Request, env: Env, event: OpenEvent): Pr
   return new Response(text, { headers: { ...headers, "content-type": "application/json" } });
 }
 
-// The screen is dark, so a company event takes its theme's dark brand colour. A company event never shows the host's colour.
+// The screen is dark, so a company event takes its theme's dark brand colour.
 function screenLook(event: OpenEvent): ScreenLook {
   const siteTheme = event.site_theme;
   if (siteTheme) {
     const { siteId, theme } = siteTheme;
     return { title: guestTitle(event, siteTheme), fill: theme.colours.dark.brand, icon: guestIcon(siteTheme), css: screenThemeCss(theme, siteId) };
   }
-  const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
-  return { title: event.name, fill: WRAPPERS[wrapper].fill, icon: null, css: "" };
+  return { title: event.name, fill: null, icon: null, css: "" };
 }
 
-// A company event shows its company's logo, never the host's.
-async function screenLogo(env: Env, event: OpenEvent): Promise<string | null> {
-  if (event.site_id !== null) {
-    const logo = event.site_theme?.theme.logo;
-    return logo ? themeFileUrl(event.share_token, logo) : null;
-  }
-  const logo = await loadLogo(env, event.id);
-  return logo ? logoUrl(event.share_token, logo) : null;
+function companyLogoUrl(event: OpenEvent): string | null {
+  const logo = event.site_theme?.theme.logo;
+  return logo ? themeFileUrl(event.share_token, logo) : null;
 }
 
 async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
@@ -64,6 +57,6 @@ async function slideshowPage(env: Env, event: OpenEvent): Promise<Response> {
   const reveal = parseReveal(event);
   const look = screenLook(event);
   if (!isRevealed(reveal)) return revealWaitingPage(event, reveal, hint, look);
-  const [albums, logoSrc] = await Promise.all([loadAlbums(env, event.id), screenLogo(env, event)]);
-  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums, logoSrc });
+  const albums = await loadAlbums(env, event.id);
+  return slideshowDocument({ name: event.name, ...look, base, joinUrl: `${originFor(event)}/e/${event.share_token}`, hint, samplePhotoIds: null, albums, logoSrc: companyLogoUrl(event) });
 }

@@ -41,6 +41,17 @@ function Choice({ name, value, checked, label, count }: { name: string; value: s
   );
 }
 
+function EmailZipForm({ eventId }: { eventId: number }) {
+  return (
+    <form method="post" action={`/host/events/${eventId}/download-link`} id="email-zip">
+      <button type="submit" class="secondary">
+        Email me a zip link
+      </button>
+      <p class="hint" id="email-zip-status" role="status"></p>
+    </form>
+  );
+}
+
 export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
   const { event, name, isHost, albums } = p;
   const showUploaders = hasPhotos && p.uploaders.length > 0;
@@ -75,6 +86,7 @@ export function Sheets({ p, hasPhotos }: { p: PageProps; hasPhotos: boolean }) {
         <a id="download-start" class="button" href={`/e/${event.share_token}/photos.zip`} download>
           Download
         </a>
+        {isHost ? <EmailZipForm eventId={event.id} /> : null}
         <button type="button" id="download-close" class="secondary">
           Not now
         </button>

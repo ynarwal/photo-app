@@ -89,17 +89,17 @@ describe("host settings rows", () => {
     after("Printed QR codes and shared links will stop working", "revoke-sheet");
   });
 
-  it("puts colour, welcome note and challenges under Look, Extend under Settings and Revoke under Danger", async () => {
+  it("puts only the welcome note and challenges under Look, Extend under Settings and Revoke under Danger", async () => {
     const id = await makeEvent("a5".repeat(16));
     let guestPage = await page(id, "/guest-page");
     let settings = await page(id, "/settings");
     const stats = await page(id, "/stats");
-    expect(rowText(guestPage, "wrapper-sheet")).toBe("Colour Cobalt");
+    expect(guestPage.match(/<button [^>]*class="[^"]*setting-row/g)).toHaveLength(2);
     expect(rowText(guestPage, "welcome-sheet")).toBe("Welcome note None");
     expect(rowText(guestPage, "challenges-sheet")).toBe("Photo challenges None");
     expect(rowText(settings, "extend-sheet")).toBe("Extend by 90 days Once");
     expect(rowText(settings, "revoke-sheet")).toBe("Revoke link");
-    const guestPageItems = [">Look</h2>", 'data-sheet="wrapper-sheet"', 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'];
+    const guestPageItems = [">Look</h2>", 'data-sheet="welcome-sheet"', 'data-sheet="challenges-sheet"'];
     const settingsItems = [">Settings</h2>", 'data-sheet="extend-sheet"', 'data-sheet="join-sheet"', "<h2 class=\"section-label\">Danger</h2>", 'data-sheet="revoke-sheet"'];
     const statsLabel = "<h2 class=\"section-label\">Stats</h2>";
     for (const [html, items] of [[guestPage, guestPageItems], [settings, settingsItems]] as const) {
@@ -112,11 +112,10 @@ describe("host settings rows", () => {
     expect(stats).toContain(statsLabel);
     for (const html of [guestPage, settings]) expect(html).not.toContain(statsLabel);
 
-    await env.DB.prepare("UPDATE events SET wrapper = 'rose', welcome_note = 'Hi', extended = 1 WHERE id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE events SET welcome_note = 'Hi', extended = 1 WHERE id = ?").bind(id).run();
     await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, 'The cake', ?, 1), (?, 'A toast', ?, 2)").bind(id, Date.now(), id, Date.now()).run();
     guestPage = await page(id, "/guest-page");
     settings = await page(id, "/settings");
-    expect(rowText(guestPage, "wrapper-sheet")).toBe("Colour Rose");
     expect(rowText(guestPage, "welcome-sheet")).toBe("Welcome note Added");
     expect(rowText(guestPage, "challenges-sheet")).toBe("Photo challenges 2");
     expect(rowText(settings, "extend-sheet")).toBeNull();

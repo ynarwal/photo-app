@@ -113,6 +113,14 @@ describe("a paid company event's guest page", () => {
     expect(page).not.toContain(HOST_LOGO);
   });
 
+  it("keeps the company's logo small in the band, and hides it once the header shrinks on scroll", async () => {
+    const page = await (await get(`${ACME}/e/${PAID_TOKEN}`)).text();
+    const rules = head(page).slice(head(page).indexOf('<link rel="stylesheet" href="/assets/'));
+    expect(rules).toMatch(/body\.event #top \.band-logo \{[^}]*max-width: min\(160px, 40%\); max-height: 28px;[^}]*object-fit: contain;/);
+    expect(rules).toContain("body.event #top.has-cover .band-logo { margin-left: var(--space-sm); }");
+    expect(rules).toContain("body.event #top.compact .band-logo { display: none; }");
+  });
+
   it("shows the theme on the name form too", async () => {
     const response = await exports.default.fetch(`${ACME}/e/${PAID_TOKEN}/name`, { method: "POST", body: new URLSearchParams({ name: " " }) });
     expect(response.status).toBe(400);
@@ -121,12 +129,13 @@ describe("a paid company event's guest page", () => {
     expect(head(page)).toContain("<title>Launch party · Acme Photos</title>");
   });
 
-  it("never shows the host's band colour on the event's other guest pages, which take the theme in later steps", async () => {
+  it("never shows a colour the event was once given on its other guest pages, company or personal", async () => {
     const album = await get(`${ACME}/e/${PAID_TOKEN}/album`);
     expect(album.status).toBe(200);
     expect(await album.text()).not.toContain(ROSE_FILL);
     const personalAlbum = await (await get(`${MAIN}/e/${PERSONAL_TOKEN}/album`)).text();
-    expect(personalAlbum).toContain(`--wrapper-cobalt: ${ROSE_FILL}`);
+    expect(personalAlbum).toContain("Launch party");
+    expect(personalAlbum).not.toContain(ROSE_FILL);
   });
 
   it("shows no company logo when the theme has none", async () => {
@@ -177,12 +186,13 @@ describe("events without a live theme", () => {
     expect(band(page)).not.toContain("band-logo");
   });
 
-  it("a personal event keeps its own band colour and logo", async () => {
+  it("a personal event shows our own look, not the colour or logo it was once given", async () => {
     const page = await (await get(`${MAIN}/e/${PERSONAL_TOKEN}`)).text();
     expect(head(page)).not.toContain("/theme/");
     expect(head(page)).toContain("<title>Launch party</title>");
-    expect(head(page)).toContain(`--wrapper-cobalt: ${ROSE_FILL}`);
-    expect(band(page)).toContain(`<img class="band-logo" src="/e/${PERSONAL_TOKEN}/logo/${HOST_LOGO}" alt="">`);
+    expect(page).not.toContain(ROSE_FILL);
+    expect(page).not.toContain(HOST_LOGO);
+    expect(band(page)).not.toContain("logo");
   });
 
   it("a paid company event whose saved theme no longer parses shows the app's own look, never the host's, and says why in the log", async () => {
@@ -216,20 +226,20 @@ describe("a company event's host page", () => {
     expect(sheet).not.toContain("your colour and a logo");
   });
 
-  it("refuses a new colour or logo on a paid company event, and keeps what it has", async () => {
+  it("has no way to send a new colour or logo to a paid company event, and keeps what it has", async () => {
     const post = (path: string, body: FormData) => exports.default.fetch(`${MAIN}/host/events/${ids.paid}/${path}`, { method: "POST", headers: { cookie: HOST }, body, redirect: "manual" });
     const colour = new FormData();
     colour.append("wrapper", "plum");
-    expect((await post("wrapper", colour)).status).toBe(400);
+    expect((await post("wrapper", colour)).status).toBe(404);
     const logo = new FormData();
     logo.append("logo", new File([PNG_BYTES], "logo.png", { type: "image/png" }));
-    expect((await post("logo", logo)).status).toBe(400);
+    expect((await post("logo", logo)).status).toBe(404);
     expect(await env.DB.prepare("SELECT wrapper, logo FROM events WHERE id = ?").bind(ids.paid).first()).toEqual({ wrapper: "rose", logo: HOST_LOGO });
   });
 
-  it("keeps the controls on a personal event", async () => {
+  it("has no colour or logo controls on a personal event either", async () => {
     const page = await (await get(`${MAIN}/host/events/${ids.personal}/guest-page`, HOST)).text();
     expect(page).not.toContain('<p class="theme-note">');
-    for (const control of ['id="wrapper-change"', 'id="wrapper-sheet"', 'id="logo-change"', 'id="logo-sheet"']) expect(page).toContain(control);
+    for (const control of ['id="wrapper-change"', 'id="wrapper-sheet"', 'id="logo-change"', 'id="logo-sheet"']) expect(page).not.toContain(control);
   });
 });

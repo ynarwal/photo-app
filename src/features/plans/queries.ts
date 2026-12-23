@@ -1,6 +1,4 @@
-import { EVENT_LIFETIME_MS, EVENT_WRAPPER, newShareToken, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
-import { isWrapper, type Wrapper } from "../../core/layout";
-import { addLogoIfNone } from "../logo";
+import { EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
 import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, paidTier, type Tier, type UnusedGift } from "./tiers";
 
@@ -25,14 +23,14 @@ export async function countAndRankGuest(env: Env, eventId: number, guestId: stri
   return { ...row, isNew: (counted?.meta.changes ?? 0) > 0 };
 }
 
-export type LimitEvent = { id: number; name: string; wrapper: string };
+export type LimitEvent = { id: number; name: string };
 
 // Claims the email in the same write that checks the count, so two guests arriving together can't both send it.
 function claimLimitEmail(env: Env, eventId: number, column: "near_limit_emailed_at" | "past_limit_emailed_at", minGuests: number) {
   return env.DB.prepare(
     `UPDATE events SET ${column} = ?3 WHERE id = ?1 AND plan = 'free' AND ${column} IS NULL
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1) >= ?2
-      RETURNING id, name, ${EVENT_WRAPPER}`,
+      RETURNING id, name`,
   ).bind(eventId, minGuests, Date.now());
 }
 
@@ -45,7 +43,7 @@ function claimTierLimitEmail(env: Env, eventId: number) {
       AND tier_limit_emailed_plan IS NOT plan
       AND (SELECT COUNT(*) FROM event_guests WHERE event_id = ?1)
         > CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END
-      RETURNING id, name, wrapper, plan, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme,
+      RETURNING id, name, plan, site_id, (SELECT 'https://' || hostname FROM site_hostnames WHERE site_hostnames.site_id = events.site_id AND is_primary = 1) AS site_origin, CASE WHEN plan = 'free' OR site_id IS NULL THEN NULL ELSE (SELECT theme FROM site_themes WHERE site_themes.site_id = events.site_id ORDER BY version DESC LIMIT 1) END AS site_theme,
         CASE plan WHEN 'guests_25' THEN ?2 WHEN 'guests_50' THEN ?3 WHEN 'guests_100' THEN ?4 WHEN 'guests_250' THEN ?5 WHEN 'guests_500' THEN ?6 END AS guests`,
   ).bind(eventId, GUEST_LIMITS.guests_25, GUEST_LIMITS.guests_50, GUEST_LIMITS.guests_100, GUEST_LIMITS.guests_250, GUEST_LIMITS.guests_500);
 }
@@ -239,46 +237,4 @@ export async function spendPackCredit(env: Env, eventId: number, hostEmail: stri
   const row = results.at(-1)?.results[0];
   if (row?.plan !== tier.plan) return "none-left";
   return row.gifted ? "used-gift" : "used-pack";
-}
-
-export type Brand = { logo: string | null; wrapper: Wrapper | null };
-
-export async function findBrand(env: Env, email: string): Promise<Brand> {
-  const row = await env.DB.prepare("SELECT logo, wrapper FROM host_brands WHERE email = ?").bind(email).first();
-  return { logo: typeof row?.logo === "string" ? row.logo : null, wrapper: isWrapper(row?.wrapper) ? row.wrapper : null };
-}
-
-function brandLogoKey(logo: string): string {
-  return `brands/${logo}`;
-}
-
-export function readBrandLogo(env: Env, logo: string): Promise<R2ObjectBody | null> {
-  return env.PHOTOS.get(brandLogoKey(logo));
-}
-
-// Stores the new logo before pointing the host at it, then drops the old file. Events keep their own copies.
-export async function saveBrandLogo(env: Env, email: string, previous: string | null, file: File): Promise<void> {
-  const logo = newShareToken();
-  await env.PHOTOS.put(brandLogoKey(logo), file.stream(), { httpMetadata: { contentType: file.type } });
-  await env.DB.prepare("INSERT INTO host_brands (email, logo) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET logo = excluded.logo").bind(email, logo).run();
-  if (previous) await env.PHOTOS.delete(brandLogoKey(previous));
-}
-
-export async function removeBrandLogo(env: Env, email: string, previous: string | null): Promise<void> {
-  await env.DB.prepare("UPDATE host_brands SET logo = NULL WHERE email = ?").bind(email).run();
-  if (previous) await env.PHOTOS.delete(brandLogoKey(previous));
-}
-
-export async function saveBrandColour(env: Env, email: string, wrapper: Wrapper): Promise<void> {
-  await env.DB.prepare("INSERT INTO host_brands (email, wrapper) VALUES (?, ?) ON CONFLICT (email) DO UPDATE SET wrapper = excluded.wrapper").bind(email, wrapper).run();
-}
-
-// Puts the host's saved logo and colour on an event. Whatever the host already chose for that event stays.
-export async function brandEvent(env: Env, eventId: number, email: string): Promise<void> {
-  const brand = await findBrand(env, email);
-  if (brand.wrapper) {
-    await env.DB.prepare("UPDATE events SET wrapper = ? WHERE id = ? AND wrapper = 'cobalt'").bind(brand.wrapper, eventId).run();
-  }
-  const saved = brand.logo ? await readBrandLogo(env, brand.logo) : null;
-  if (saved) await addLogoIfNone(env, eventId, newShareToken(), saved);
 }

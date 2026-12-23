@@ -13,7 +13,6 @@ export type HostEventPageParts = {
   cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageNote?: (event: OwnedEvent) => Child;
-  guestPageSetting?: (event: OwnedEvent) => Setting | null;
   settingAfterJoin?: (event: OwnedEvent) => Setting | null;
   sheetAfterJoin?: (event: OwnedEvent) => Child;
   settingBeforeJustMe?: (event: OwnedEvent) => Setting | null;
@@ -37,7 +36,6 @@ export type HostEventPageSpots = {
 export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 
 export type EventPageSpots = {
-  logo?: Child;
   tabAfterMine?: Child;
   tab?: Child;
   section?: Child;

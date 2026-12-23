@@ -13,7 +13,7 @@ import { removeControls, showControls } from "./dom/edit-controls";
 import { clearError, focusAgain, focusOpener, formLike, openSheets, sameControl, servedFields, showError, showSheets } from "./dom/edit-sheets";
 import { showSavedPage } from "./dom/saved-page";
 import { giveUpAfter, holdForm, type HeldForm, type SentForm } from "./dom/send-form";
-import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
+import { setUpSettingForms } from "./dom/setting-forms";
 
 const openButton = byId("edit-open", HTMLButtonElement);
 const EVENT_PAGE = `/e/${openButton.dataset.token}`;
@@ -49,13 +49,9 @@ async function fetchText(url: string): Promise<string | null> {
 function setUpNewSheet(sheet: HTMLDialogElement): void {
   if (sheet.id !== "cover-sheet") return;
   const form = () => find(sheet, ".cover-form", HTMLFormElement);
-  const cover = () => find(form(), 'input[name="cover"]', HTMLInputElement);
   loadCovers = setUpCoverPicker(sheet, {
-    currentCover: () => cover().value,
-    choose: (id) => {
-      cover().value = id;
-      form().requestSubmit();
-    },
+    coverField: () => find(form(), 'input[name="cover"]', HTMLInputElement),
+    save: () => form().requestSubmit(),
   });
 }
 
@@ -220,7 +216,6 @@ function onSubmit(e: SubmitEvent): void {
   e.preventDefault();
   if (target) target.formAction = actionFrom(action, "edit");
   else form.action = actionFrom(action, "edit");
-  fillPickedColour(form, submitter);
   clearError(form);
   const control = sameControl(document.activeElement);
   const save = { form, submitter, action, sheet: closest(form, "dialog", HTMLDialogElement), control, fields: fieldsOf(form), held: holdForm(form, submitter, giveUpAfter(SAVE_TIMEOUT_MS)) };

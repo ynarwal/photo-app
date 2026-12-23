@@ -5,7 +5,6 @@ import { BASE_URL, distinct, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
 const VIEWPORT = { width: 360, height: 740 };
-const COBALT = "rgb(31, 79, 216)";
 const GOLD = "rgb(255, 186, 0)";
 const LIVE = "rgb(15, 182, 172)";
 const LIGHT_FG = "rgb(27, 27, 27)";
@@ -39,8 +38,7 @@ test("an empty event shows the band, a 000 counter and a line pointing at the sh
   await joinAs(page, "Cleo");
 
   const band = page.locator("#top");
-  await expect(band).toHaveCSS("border-top-color", COBALT);
-  await expect(band).toHaveCSS("border-top-width", "4px");
+  await expect(band).toHaveCSS("border-top-width", "0px");
   const box = await band.boundingBox();
   expect(box!.x).toBe(0);
   expect(box!.width).toBe(VIEWPORT.width);
@@ -164,7 +162,7 @@ test.describe("light mode", () => {
     const link = await newEventLink(browser, "light");
     await page.goto(link);
     await joinAs(page, "Cleo");
-    await expect(page.locator("#top")).toHaveCSS("border-top-color", COBALT);
+    await expect(page.locator("#top")).toHaveCSS("border-top-width", "0px");
     await expect(page.locator("#counter")).toHaveCSS("color", LIGHT_FG);
     await expect(page.locator("#counter")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(page.getByRole("button", { name: "Add photos" })).toHaveCSS("background-color", GOLD);

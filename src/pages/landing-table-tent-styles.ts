@@ -4,8 +4,7 @@ export const TABLE_TENT_CSS = `
 .landing [data-scripted] .tent-field[hidden] { display: block !important; visibility: hidden; }
 .landing .tent-field input { max-width: none; margin: 8px 0 0; font-size: 18px; }
 .landing .tent-stand { container-type: inline-size; perspective: 1400px; padding: 12px 0; }
-.landing .tent { position: relative; display: flex; align-items: center; gap: 16px; min-height: 35.35cqw; padding: 22px 16px 16px; background: #ffffff; color: #1b1b1b; box-shadow: var(--shadow-2); font-family: var(--font); transform: rotateX(9deg); transform-origin: bottom; }
-.landing .tent::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; min-height: 5px; background: var(--wrapper-cobalt); }
+.landing .tent { position: relative; display: flex; align-items: center; gap: 16px; min-height: 35.35cqw; padding: 16px; background: #ffffff; color: #1b1b1b; box-shadow: var(--shadow-2); font-family: var(--font); transform: rotateX(9deg); transform-origin: bottom; }
 .landing .tent-qr { flex: none; width: 104px; line-height: 0; }
 .landing .tent-qr :is(svg, img) { width: 100%; height: auto; shape-rendering: crispEdges; }
 .landing .tent-text { flex: 1; min-width: 0; }

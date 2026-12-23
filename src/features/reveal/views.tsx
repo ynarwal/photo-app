@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { NOINDEX_TAG, SheetHeader, WRAPPERS, parseWrapper } from "../../core/layout";
+import { NOINDEX_TAG, SheetHeader } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { isRevealed, parseReveal, type Reveal, type RevealColumns } from "../../core/reveal";
 import { clientScriptUrl } from "../../core/client-scripts";
@@ -149,7 +149,7 @@ const WAITING_STYLES = `${ALBERT_FONT_FACE}
 ${ALUMNI_FONT_FACE}
 ${JETBRAINS_MONO_FONT_FACE}
 html, body { margin: 0; height: 100%; background: #000000; color: #e8e8e8; font-family: ${ALBERT_FONT_STACK}; }
-body { border-top: 6px solid var(--wrapper); box-sizing: border-box; }
+body { box-sizing: border-box; }
 main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 48px 24px; text-align: center; }
 .name { margin: 0; font-family: ${ALUMNI_FONT_STACK}; font-weight: 300; font-size: max(34px, min(9vh, 13vw)); line-height: 1.04; text-wrap: balance; overflow-wrap: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .when { margin: 0; max-width: 40ch; font-size: max(22px, min(4vh, 5.6vw)); font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; text-wrap: balance; }
@@ -162,18 +162,18 @@ main { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: 
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }`;
 
 // The slideshow runs on a screen everyone can see, so it keeps the surprise even for a signed-in host.
-// The venue screen's tab title and the colour of its top edge.
-export type ScreenLook = { title: string; fill: string; icon: string | null; css: string };
+// The venue screen's tab title, and the colour of a company's line across its top.
+export type ScreenLook = { title: string; fill: string | null; icon: string | null; css: string };
 
-export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: WRAPPERS[parseWrapper(event.wrapper)].fill, icon: null, css: "" }): Response {
+export function revealWaitingPage(event: EventRow, reveal: Reveal, hint: string, look: ScreenLook = { title: event.name, fill: null, icon: null, css: "" }): Response {
   const base = `/e/${event.share_token}`;
   const when = reveal.mode === "at" ? `Everyone’s photos appear ${revealTimeHtml(reveal.at)}` : "The hosts are collecting everyone’s photos";
+  const brandLine = look.fill ? `:root { --wrapper: ${look.fill}; }\nbody { border-top: 6px solid var(--wrapper); }\n` : "";
   const revealAt = reveal.mode === "at" ? ` data-reveal-at="${reveal.at}"` : "";
   return html(`<!DOCTYPE html>
 <html lang="en"${revealAt} data-reveal-mode="${reveal.mode}" data-feed="${base}/slideshow/photos">
 <head><meta charset="utf-8">${VIEWPORT_META}<meta name="referrer" content="no-referrer">${NOINDEX_TAG}<title>${escapeHtml(look.title)}</title>${iconLinks(look.icon)}${ALBERT_FONT_PRELOAD}
-<style>:root { --wrapper: ${look.fill}; }
-${WAITING_STYLES}${look.css ? `\n${look.css}` : ""}</style></head>
+<style>${brandLine}${WAITING_STYLES}${look.css ? `\n${look.css}` : ""}</style></head>
 <body>
 <main>
 <h1 class="name">${escapeHtml(event.name)}</h1>

@@ -8,9 +8,11 @@ body.event #admin-bar .bar-button { position: relative; display: inline-flex; al
 body.event #admin-bar .bar-button::after { content: ""; position: absolute; inset: -5px; }
 body.event #admin-bar .bar-button:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
 body.event #admin-bar .bar-button svg { width: 18px; height: 18px; }
+#download-sheet #email-zip { margin: 0; }
+#email-zip-status:not(:empty) { margin: var(--space-sm) 0; }
 `;
 
-// Only a host gets this bar, its styles and the script behind Edit event, so a guest's page stays as small as it was.
+// Only a host gets this bar, its styles and the scripts behind Edit event and the emailed zip link, so a guest's page stays as small as it was.
 export function AdminBar({ event }: { event: EventRow }) {
   return (
     <>
@@ -27,6 +29,7 @@ export function AdminBar({ event }: { event: EventRow }) {
         </button>
       </nav>
       <script type="module" src={clientScriptUrl("edit-event")} />
+      <script type="module" src={clientScriptUrl("email-zip")} />
     </>
   );
 }

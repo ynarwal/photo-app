@@ -25,8 +25,8 @@ export function privacyPage(company: CompanySite | null = null): Promise<Respons
           <li>Likes, comments, and guestbook notes (written or voice).</li>
           <li>For each payment: the amount, what it was for and Stripe’s reference for it. Never a card number.</li>
           <li>
-            For each pack of events a host buys: their email address, and which events they used it on. We keep this after those events are deleted, so we know how many are left. Also the logo and
-            colour they save for their events, until they remove them.
+            For each pack of events a host buys: their email address, and which events they used it on. We keep this after those events are deleted, so we know how many are left. If they saved a logo and
+            colour while the app offered that, we still have them but no longer use them.
           </li>
           <li>
             For each event given as a gift: the email address of the person it’s for, the giver’s name and note, and which event it was used on. We keep this after that event is deleted. Stripe holds

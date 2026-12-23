@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { expect, test } from "./test";
+import { hostEvent } from "./host-event";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -22,6 +23,8 @@ test("the host of a free event sees the Upgrade button and every paid tier", asy
 
   const sheet = host.locator("#upgrade-sheet");
   await expect(sheet).toBeHidden();
+  await expect(host.getByRole("heading", { name: "Free plan" })).toBeVisible();
+  await expect(host.locator(".upgrade-card .count")).toHaveText("0 of 10 guests");
   await host.getByRole("button", { name: /^Upgrade/ }).click();
   await expect(sheet).toBeVisible();
   const tiers = sheet.locator("button.tier");
@@ -81,11 +84,36 @@ test("the host of a 25-guest event sees only bigger tiers, priced at the differe
   runSql(`UPDATE events SET plan = 'guests_25' WHERE id = ${new URL(host.url()).pathname.split("/").pop()}`);
   await host.reload();
 
-  await host.getByRole("button", { name: /^Upgrade/ }).click();
+  await expect(host.getByRole("heading", { name: "Paid plan" })).toBeVisible();
+  await expect(host.getByRole("button", { name: /^Upgrade/ })).toHaveCount(0);
+  await host.getByRole("button", { name: /^Add more guests/ }).click();
   const sheet = host.locator("#upgrade-sheet");
   await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("heading", { name: "Add more guests" })).toBeVisible();
   await expect(sheet.locator("button.tier")).toHaveText([/Up to 50 guests\s*\$5\.00/, /Up to 100 guests\s*\$15\.00/, /Up to 250 guests\s*\$42\.50/, /Up to 500 guests\s*\$67\.50/]);
   await expect(sheet.locator("button.tier .photos")).toHaveText(["5,000 photos", "10,000 photos", "25,000 photos", "50,000 photos"]);
   await expect(sheet.locator(".note")).toContainText("more guests and more photos");
   await context.close();
+});
+
+test("the plan card's row of guest marks fits a small phone and a wide screen, on every plan", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Marks", viewport: { width: 320, height: 640 } });
+  runSql(`WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 250) INSERT INTO event_guests (event_id, guest_id, counted_at) SELECT ${id}, 'guest-' || n, n FROM seq`);
+  for (const [plan, marks] of [["free", 10], ["guests_25", 25], ["guests_250", 50], ["guests_500", 50]] as const) {
+    runSql(`UPDATE events SET plan = '${plan}' WHERE id = ${id}`);
+    for (const width of [320, 1280]) {
+      await host.setViewportSize({ width, height: 640 });
+      await host.goto(`/host/events/${id}`);
+      const card = host.locator(".upgrade-card");
+      const ticks = card.locator(".ticks i");
+      await expect(ticks).toHaveCount(marks);
+      const label = `${plan} at ${width}px`;
+      const cardBox = (await card.boundingBox())!;
+      const last = (await ticks.last().boundingBox())!;
+      expect(last.width, label).toBeGreaterThanOrEqual(1.5);
+      expect(last.x + last.width, label).toBeLessThanOrEqual(cardBox.x + cardBox.width - 20);
+      expect(await host.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label).toBe(true);
+    }
+  }
+  await expect(host.locator(".upgrade-card").getByRole("button")).toHaveCount(0);
 });

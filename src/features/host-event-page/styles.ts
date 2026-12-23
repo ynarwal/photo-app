@@ -74,22 +74,22 @@ body.host .sharecard > .section-label, body.host .card > .section-label { margin
 .hours .bar:hover, .hours .bar:focus { fill: var(--line); outline: none; }
 .linkrow button[hidden] { display: none; }
 .linkrow svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.event-header { margin: 0 0 24px; }
-.cover-hero { position: relative; border-radius: var(--radius-control); }
-.cover-hero:has(img) { aspect-ratio: 16 / 9; background: var(--surface-2); overflow: hidden; }
-.cover-hero:empty { display: none; }
-.cover-hero img { display: block; width: 100%; height: 100%; border-radius: var(--radius-control); object-fit: cover; }
-.cover-hero .change-cover { position: absolute; right: 12px; bottom: 12px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: var(--radius-button); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow-1); color: var(--fg); font: 600 14px/1 var(--font); }
-.event-header:not(:has(.cover-hero img)) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: var(--space-md); }
-.event-header:not(:has(.cover-hero img)) .cover-hero { order: 1; }
-.event-header:not(:has(.cover-hero img)) .event-row { padding: 0; }
-.cover-hero .cover-empty { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; padding: 0; border: 0; background: transparent; color: var(--fg); font: 400 13px/1.5 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-@media (hover: hover) { .cover-hero .cover-empty:hover { text-decoration-color: currentColor; } }
-.cover-hero .cover-empty svg { width: 16px; height: 16px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.event-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0 0; color: var(--muted); }
-.event-row .extend-soon { order: 1; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); }
-.event-row .guest-count { flex: 1; white-space: nowrap; color: var(--muted); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; }
-.event-row .extend-soon:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
+.event-header { margin: 0 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.event-header .extend-soon { order: 1; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1 var(--font); }
+.event-header .extend-soon:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
+.event-header .guest-count { flex: 1; white-space: nowrap; color: var(--muted); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; }
+#cover-slot { grid-row: 2; grid-column: 1 / -1; justify-self: start; margin: var(--space-lg) 0 var(--space-sm); }
+body.host .appbar:has(#cover-change-hero) h1 { padding-left: 52px; }
+#cover-change-hero { position: relative; display: grid; grid-template: 100% / 100%; place-items: center; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; background: var(--surface-2); color: var(--fg); }
+#cover-change-hero::after { content: ""; position: absolute; inset: -4px; }
+#cover-change-hero img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+#cover-change-hero svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#cover-change-hero.no-cover { border: 1.5px dashed var(--faint); background: transparent; }
+#cover-change-hero.no-cover:active, #cover-change-hero:active .badge { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); color: var(--fg); }
+#cover-change-hero:active img { opacity: 0.8; }
+@media (hover: hover) { #cover-change-hero.no-cover:hover { background: var(--surface-2); } }
+#cover-change-hero .badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--fg); color: var(--bg); }
+#cover-change-hero .badge svg { width: 11px; height: 11px; }
 .appbar .counter { grid-row: 3; grid-column: 1; margin-right: 6px; color: var(--muted); font: 500 13px/1.45 var(--mono); font-variant-numeric: tabular-nums; }
 .appbar .counter .count-word { margin-left: var(--space-sm); }
 .appbar .dateline { grid-row: 3; grid-column: 2 / -1; margin: 0; color: var(--muted); font: 400 13px/1.45 var(--font); }
@@ -114,9 +114,6 @@ body.host .sharecard .linkrow button.share { background: var(--raised); color: v
 .sharecard .linkrow button.icon:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .sharecard .group > .note, .sharecard .note { margin: 0; padding: 4px 0 8px; color: var(--faint); font: 400 13px/1.5 var(--font); }
 .sharecard form { margin: 0; }
-#download-photos { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); min-height: 52px; margin: 0 0 var(--space-md); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1.2 var(--font); text-decoration: none; }
-#download-photos:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-#download-photos svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .slideshow-device { display: flex; align-items: center; gap: 16px; padding: 20px 0 0; border-top: 1px solid var(--hairline); }
 .slideshow-device .slideshow-qr { flex: none; width: 96px; height: 96px; background: #fff; border-radius: var(--radius-control); padding: 4px; box-sizing: border-box; line-height: 0; }
 .slideshow-device .slideshow-qr svg { width: 100%; height: 100%; }

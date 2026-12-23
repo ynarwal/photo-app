@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio, mixColours, parseTheme, parseThemeJson, themeIconUrl, type Theme } from "../src/core/theme";
 import { themeBarColours, themeCss, themeCssFile } from "../src/core/theme-css";
+import { BOOK_CSS } from "../src/features/photo-book/styles";
+import { SHARED_CSS } from "../src/pages/styles";
 
 const LIGHT = { background: "#FFFFFF", text: "#1b1b1b", mutedText: "#555555", brand: "#0b3d91", onBrand: "#ffffff" };
 const DARK = { background: "#101820", text: "#f2f2f2", mutedText: "#b8b8b8", brand: "#ffcc00", onBrand: "#101820" };
@@ -233,6 +235,12 @@ describe("themeCss", () => {
     expect(css).toContain("html #viewer { --bg: #101820;");
     expect(css).toContain("--accent: #0b3d91; --accent-fg: #ffffff; --wrapper-cobalt: #0b3d91;");
     expect(css).toContain(`--raised: ${mixColours("#ffffff", "#1b1b1b", 0.06)};`);
+  });
+
+  it("draws the line across the top of the event page and the photo book in the brand colour", () => {
+    expect(themeCss(theme, SITE)).toContain("--brand-line: 4px solid var(--wrapper-cobalt); }");
+    expect(SHARED_CSS).toMatch(/body\.event #top \{[^}]*border-top: var\(--brand-line, 0\);/);
+    expect(BOOK_CSS).toMatch(/\.book nav \{[^}]*border-top: var\(--brand-line, 0\);/);
   });
 
   it("rounds corners as the theme asks", () => {

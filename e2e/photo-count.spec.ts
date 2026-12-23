@@ -22,7 +22,7 @@ test("the counter is right after uploads, a tab switch and a delete", async ({ p
   );
 
   await page.goto(`/e/${token}`);
-  await joinAs(page, "Priya");
+  await joinAs(page, "John");
   const counter = page.locator("#counter");
   await expect(counter).toHaveAccessibleName("1 photo");
 

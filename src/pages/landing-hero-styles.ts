@@ -18,12 +18,6 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .hero-price span { white-space: nowrap; }
 .landing .hero-try { padding: var(--space-lg) var(--pad) 0; }
 .scan { display: none; }
-.landing[data-kind="birthday"] { --wrapper-cobalt: #6d2f7a; --wrapper-cobalt-deep: #4f1f59; }
-.landing[data-kind="trip"] { --wrapper-cobalt: #b4532a; --wrapper-cobalt-deep: #8a3d1d; }
-.landing[data-kind="race"] { --wrapper-cobalt: #c2335f; --wrapper-cobalt-deep: #8f2347; }
-.landing[data-kind="conference"] { --wrapper-cobalt: #2b2f38; --wrapper-cobalt-deep: #14161b; }
-.landing[data-kind="street"] { --wrapper-cobalt: #1f4fd8; --wrapper-cobalt-deep: #163a9e; }
-.landing[data-kind="work"] { --wrapper-cobalt: #1f6b4a; --wrapper-cobalt-deep: #14503a; }
 .landing .hero-play { --tall: 100vh; --wide: 35rem; min-width: 0; padding: var(--space-md) var(--pad) 0; }
 @supports (height: 1svh) { .landing .hero-play { --tall: 100svh; } }
 .hero-kinds { display: flex; gap: 20px; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
@@ -85,7 +79,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .device { width: fit-content; padding: 10px; border-radius: 44px; background: #1f1f1f; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), var(--shadow-2); color: var(--fg); }
 .landing .screen { position: relative; overflow: hidden; border-radius: 34px; background: var(--bg); }
 .landing .frame { position: relative; width: 360px; height: 640px; overflow: hidden; zoom: var(--zoom); user-select: none; -webkit-user-select: none; }
-.landing .device :is(#top, .top) { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 14px 20px 10px; border: 0; border-top: 6px solid var(--wrapper-cobalt); background: none; }
+.landing .device :is(#top, .top) { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; padding: 14px 20px 10px; border: 0; background: none; }
 .landing .device :is(#top, .top)::before { content: ""; order: 1; flex-basis: 100%; }
 .landing .device :is(#top, .top)::after { content: none; }
 .landing .device :is(#top, .top) > :is(h1, b) { flex: 1 1 0; min-width: 0; margin: 0; overflow: hidden; color: var(--fg); font: 600 19px/1.25 var(--font); letter-spacing: -0.01em; white-space: nowrap; text-overflow: ellipsis; }

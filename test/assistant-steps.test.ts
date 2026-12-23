@@ -51,18 +51,18 @@ describe("resultText", () => {
   it("tells the model what happened to each step, one line each", () => {
     const text = resultText([
       { state: "done", label: "Turn off comments" },
-      { state: "failed", label: "Set the colour", reason: "The colour comes with a paid plan." },
+      { state: "failed", label: "Turn on approval", reason: "Approval comes with a paid plan." },
       { state: "declined", label: "Turn on Just me" },
       { state: "offered", label: "Set a password" },
-      { state: "not-here", label: "Add a logo" },
+      { state: "not-here", label: "Open the slideshow" },
       { state: "not-run", label: "Add The first dance" },
     ]);
     expect(text.split("\n")).toEqual([
       "Done: Turn off comments.",
-      "Failed: Set the colour. The colour comes with a paid plan.",
+      "Failed: Turn on approval. Approval comes with a paid plan.",
       'Failed: the host refused "Turn on Just me". It was not changed. Tell them it is still as it was.',
       "Shown to the host as a button, for them to finish: Set a password.",
-      "Not available for this event: Add a logo.",
+      "Not available for this event: Open the slideshow.",
       "Not done yet: Add The first dance.",
     ]);
   });

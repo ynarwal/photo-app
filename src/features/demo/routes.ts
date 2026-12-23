@@ -6,7 +6,6 @@ import { SHARE_ORIGIN, notFound, qrSvg } from "../../core/html";
 import { parseSort, parseTab, partsCss } from "../event-page";
 import { slideshowDocument } from "../slideshow";
 import { zipStream } from "../../core/zip";
-import { WRAPPERS } from "../../core/layout";
 import { findUploadedSample, type PhotoKind } from "./queries";
 import { SAMPLES, SAMPLE_KINDS, parseSampleKind, type SampleKind, type SamplePhoto } from "./sample-kinds";
 import { samplePhotoSvg } from "./sample-photos";
@@ -98,7 +97,7 @@ function sampleSlideshow(kind: SampleKind): Promise<Response> {
     base: `/e/${sampleToken(kind)}`,
     joinUrl: `${SHARE_ORIGIN}${demoPath(kind)}`,
     hint: "Scan to add your photos",
-    fill: WRAPPERS[SAMPLES[kind].wrapper].fill,
+    fill: null,
     samplePhotoIds: SAMPLES[kind].photos.map((p) => p.id),
   });
 }

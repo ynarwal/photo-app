@@ -149,7 +149,7 @@ test.describe("without the offline copy, which would answer before the stand-in 
     const { host, path } = await hostEvent(browser, { name: "Free", photos: 1, settings: "plan = 'free'" });
     await host.goto(path);
     await startEditing(host);
-    await host.getByRole("button", { name: /^Colour/ }).click();
+    await (await openMore(host)).getByRole("button", { name: /^Approval, password, invite-only and reveal/ }).click();
     const plans = host.locator("#upgrade-sheet");
     await expect(plans).toBeVisible();
 
@@ -213,17 +213,10 @@ test("a photo that arrives while the host is editing waits, and is there afterwa
   await expect(host.locator("#grid figure")).toHaveCount(2);
 });
 
-test("a colour and photo challenges show on the page as they are saved", async ({ browser }) => {
-  const { host, path } = await hostEvent(browser, { name: "Colours", photos: 1 });
+test("photo challenges show on the page as they are saved", async ({ browser }) => {
+  const { host, path } = await hostEvent(browser, { name: "Challenges", photos: 1 });
   await host.goto(path);
-  const bandColour = () => host.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--wrapper-cobalt"));
-  const before = await bandColour();
   await startEditing(host);
-  await host.getByRole("button", { name: "Colour" }).click();
-  await host.getByRole("button", { name: "Forest" }).click();
-  await expect(host.locator("#wrapper-sheet")).toBeHidden();
-  await expect.poll(bandColour).not.toBe(before);
-
   await host.getByRole("button", { name: /^Add photo challenges/ }).click();
   const sheet = host.getByRole("dialog", { name: "Photo challenges" });
   for (const challenge of ["First kiss", "The cake"]) {

@@ -59,7 +59,7 @@ const EVERY_KIND: Record<string, string> = {
   "with a password": "password_hash = 'h', password_salt = 's'",
   "with approval": "approval_required = 1",
   "revealed later": "reveal_mode = 'at', reveal_at = 4102444800000",
-  "with a note and colour": "welcome_note = 'Hi', wrapper = 'forest'",
+  "with a note": "welcome_note = 'Hi'",
   "extended already": `extended = 1, expires_at = ${Date.now() + 9e9}`,
   "about to expire": `expires_at = ${Date.now() + 2 * 86_400_000}`,
 };
@@ -126,9 +126,21 @@ describe("what Edit event can change", () => {
     const edit = await editParts(await makeEvent("plan = 'free'"));
     const buttons = edit.match(/<button[^>]*>[\s\S]*?<\/button>/g) ?? [];
     const paid = buttons.filter((button) => button.includes("plan-stamp"));
-    expect(paid.length).toBeGreaterThan(1);
+    expect(paid).toHaveLength(1);
+    expect(paid[0]).toContain("Approval, password, invite-only and reveal");
     expect(new Set(paid.flatMap((button) => [...openedIn(button)]))).toEqual(new Set(["upgrade-sheet"]));
-    expect(savesIn(edit).filter((save) => /\/(approval|password|invite-only|reveal|wrapper|logo)\b/.test(save))).toEqual([]);
+    expect(savesIn(edit).filter((save) => /\/(approval|password|invite-only|reveal)\b/.test(save))).toEqual([]);
+  });
+
+  it("has nothing under the header but the cover button, and hides that row when there is no cover to add", async () => {
+    const underHeader = (html: string) => /<div class="edit-only" id="edit-look" data-place="under-header">([\s\S]*?)<\/div>/.exec(html)?.[1];
+    for (const plan of ["free", "guests_25"]) {
+      const event = await makeEvent(`plan = '${plan}'`);
+      const row = underHeader(await editParts(event)) ?? "";
+      expect(row.match(/<button/g), plan).toHaveLength(1);
+      expect(row, plan).toContain("Add a cover");
+      expect(underHeader(await editParts(await makeEvent(`plan = '${plan}'`, { photos: 0 }))), plan).toBe("");
+    }
   });
 
   it("offers a cover only when there is a photo to pick", async () => {
@@ -178,7 +190,7 @@ describe("what Edit event can change", () => {
   });
 });
 
-it("lets anyone in the company edit its event, with the company's theme in place of a colour and logo", async () => {
+it("lets anyone in the company edit its event, and says it uses the company's theme", async () => {
   const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Edit Co', 1) RETURNING id").first<number>("id");
   const event = await makeEvent();
   await env.DB.batch([
@@ -190,7 +202,6 @@ it("lets anyone in the company edit its event, with the company's theme in place
   const edit = await editParts(event);
   expect(edit).toContain("This event uses your company's theme.");
   expect([...openedIn(edit)]).toContain("details-sheet");
-  expect([...openedIn(edit)].filter((id) => id === "wrapper-sheet" || id === "logo-sheet")).toEqual([]);
 });
 
 describe("where Edit event lives", () => {
@@ -264,14 +275,5 @@ describe("the styles for Edit event", () => {
     const needed = (selector: string) => selector.replace(/\([^)]*\)/g, "").match(/[#.][a-z][\w-]*/g) ?? [];
     const couldMatch = selectors.filter((selector) => !waitsForEditEvent(selector) && needed(selector).every((name) => onPage.has(name)));
     expect(couldMatch).toEqual([":is(button.edit-part, button.edit-gap, #edit-look button):active", ":is(button.edit-part, button.edit-gap, #edit-look button, #edit-bar button, #edit-done):focus-visible"]);
-  });
-
-  it("give the logo's file field the look it has on the host's pages", async () => {
-    const event = await makeEvent();
-    const rules = (css: string, scope: string) => css.split("\n").filter((line) => line.startsWith(`${scope} input[type="file"]`)).map((line) => line.replace(scope, ""));
-    const stylesheet = all(await text(`/e/${event.token}`), /href="(\/assets\/styles\.[^"]+)"/g)[0] ?? "";
-    const onHostPages = rules(await text(stylesheet), "body.host");
-    expect(onHostPages.length).toBe(2);
-    expect(rules(await stylesOf(event), "#edit-event")).toEqual(onHostPages);
   });
 });

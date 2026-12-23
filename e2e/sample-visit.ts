@@ -76,7 +76,7 @@ export async function addLookAroundAndDelete(page: Page, move: (page: Page) => P
 
   await move(page);
   await expect(page.locator("#position")).toHaveText("2 of 16");
-  await expect(page.locator("#who")).toHaveText("Priya");
+  await expect(page.locator("#who")).toHaveText("John");
   await expect(page.locator("#copy-link")).toBeVisible();
   await page.locator("#like-full").click();
   await expect(page.locator("#like-full .n")).toHaveText("13");

@@ -24,7 +24,7 @@ test("host page puts sharing above stats, with revoke then delete last and butto
   const open = await host.getByRole("link", { name: "Open event" }).boundingBox();
   const share = await host.getByRole("heading", { name: "Share with guests" }).boundingBox();
   expect(open!.y).toBeLessThan(share!.y);
-  await expect(host.locator(".cover-hero")).toBeHidden();
+  await expect(host.getByRole("button", { name: /cover photo$/ })).toHaveCount(0);
   await expect(host.locator(".qr svg")).toBeHidden();
   const tabs = host.getByRole("navigation", { name: "Event pages" });
   const shareTab = await tabs.getByRole("link", { name: "Share", exact: true }).boundingBox();

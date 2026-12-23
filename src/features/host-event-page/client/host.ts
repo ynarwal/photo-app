@@ -8,7 +8,7 @@ import { setUpCoverPicker } from "./dom/cover-picker";
 import { askBeforeDiscarding } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
 import { sendForm } from "./dom/send-form";
-import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
+import { setUpSettingForms } from "./dom/setting-forms";
 import { TRY_AGAIN } from "./_save-answer";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
@@ -51,9 +51,8 @@ const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputE
 
 if (document.getElementById("cover-change")) {
   const loadCovers = setUpCoverPicker(coverSheet, {
-    currentCover: () => coverField().value,
-    choose: (id) => {
-      coverField().value = id;
+    coverField,
+    save: () => {
       coverSheet.close();
       welcomeForm().requestSubmit();
     },
@@ -93,8 +92,13 @@ function refreshSettings(page: Document) {
   const savedChecklist = page.getElementById("checklist");
   if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
   if (checklist && !savedChecklist) showChecklistDone(checklist);
-  const coverHero = document.querySelector(".cover-hero");
-  if (coverHero) coverHero.innerHTML = find(page, ".cover-hero").innerHTML;
+  const coverSlot = document.getElementById("cover-slot");
+  const savedCoverSlot = page.getElementById("cover-slot");
+  if (coverSlot && savedCoverSlot) {
+    const hadFocus = coverSlot.contains(document.activeElement);
+    coverSlot.innerHTML = savedCoverSlot.innerHTML;
+    if (hadFocus) coverSlot.querySelector("button")?.focus();
+  }
   settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;
   for (const sheet of settingsSheets.querySelectorAll<HTMLDialogElement>("dialog.sheet")) setUpSheet(sheet);
   const reopened = openId ? (document.getElementById(openId) as HTMLDialogElement | null) : null;
@@ -135,28 +139,15 @@ setUpSettingForms(settingsSheets);
 
 askBeforeDiscarding(settingsSheets);
 
-const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement | null;
-const wrapperForm = wrapperSheet?.querySelector("form");
-function refreshWrapper(page: Document) {
-  if (wrapperForm) wrapperForm.innerHTML = find(page, "#wrapper-sheet form").innerHTML;
-}
-wrapperForm?.addEventListener("submit", (e) => {
-  e.preventDefault();
-  fillPickedColour(wrapperForm, e.submitter);
-  void saveInPlace(wrapperForm, null, (page) => {
-    refreshSettings(page);
-    refreshWrapper(page);
-    wrapperSheet!.close();
-  });
-});
-
 // The assistant can change anything on the page, so its saves refresh every part a save can change.
 document.addEventListener("page-saved", (e) => {
   if (!(e instanceof CustomEvent)) return;
   const page: Document = e.detail;
   refreshAfterSave(page);
-  refreshWrapper(page);
   for (const part of [".appbar h1", ".appbar .dateline"]) find(document, part).textContent = find(page, part).textContent;
+  const keptUntil = document.querySelector(".upgrade-card .kept");
+  const savedKeptUntil = page.querySelector(".upgrade-card .kept");
+  if (keptUntil && savedKeptUntil) keptUntil.textContent = savedKeptUntil.textContent;
   const shareButton = document.querySelector<HTMLElement>(".share");
   if (shareButton) shareButton.dataset.name = find(page, ".share").dataset.name;
   document.title = page.title;

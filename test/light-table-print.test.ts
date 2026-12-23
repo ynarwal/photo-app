@@ -36,8 +36,9 @@ it("puts the date above the name and the link's host part in the small print gre
   expect(page).toContain(`<span class="origin">localhost:8787</span>/e/${TOKEN.slice(0, 6)}…`);
 });
 
-it("shows the band colour on the sign as a stripe above ink on white, never behind text", async () => {
+it("prints the sign's heading in ink on white with no coloured stripe, whatever colour the event was once given", async () => {
   const page = await kit("a4");
-  expect(page).toMatch(/\.sheet\.a4 \.band \{[^}]*background: #fff; border-top: 4cqw solid #6d2f7a; color: #1b1b1b;/);
-  expect(page).not.toMatch(/\.sheet\.a4 \.band \{[^}]*background: #6d2f7a/);
+  expect(page).toMatch(/\.sheet\.a4 \.band \{[^}]*background: #fff; color: #1b1b1b;/);
+  expect(page).not.toContain("#1f4fd8");
+  expect(page).not.toContain("#6d2f7a");
 });

@@ -5,7 +5,7 @@ import { homeLink, photoCount, raw, THEME_DARK } from "./html";
 export const HOST_THEME_COLOUR = THEME_DARK;
 
 type BackLink = { href: string; label: string };
-type AppBarProps = { title: string; back?: BackLink; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null };
+type AppBarProps = { title: string; back?: BackLink; beforeTitle?: Child; right?: Child; count?: number; dateline?: string; lastPhoto?: string | null };
 
 export const BACK_TO_EVENTS: BackLink = { href: "/host", label: "Your events" };
 
@@ -17,7 +17,7 @@ export function HostMain({ children }: { children: Child }) {
   );
 }
 
-export function AppBar({ title, back, right, count, dateline, lastPhoto }: AppBarProps) {
+export function AppBar({ title, back, beforeTitle, right, count, dateline, lastPhoto }: AppBarProps) {
   return (
     <>
       <a class="skip-link" href="#main">
@@ -30,6 +30,7 @@ export function AppBar({ title, back, right, count, dateline, lastPhoto }: AppBa
             <span>{back.label}</span>
           </a>
         ) : null}
+        {beforeTitle}
         <h1>{title}</h1>
         {back ? null : raw(homeLink())}
         {count === undefined ? null : (

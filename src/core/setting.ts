@@ -9,7 +9,6 @@ export type OnPart = { in: "part"; covers: string; outlines?: string; label: str
 export type EditPlace =
   | OnPart
   | { in: "gap"; title: string; hint: string }
-  | { in: "under-header"; label: string; swatch?: Child }
   | { in: "more"; group: "join" | "guests" | "event"; switches?: SettingSwitch[] };
 
 export type Setting = {

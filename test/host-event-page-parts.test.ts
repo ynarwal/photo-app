@@ -9,16 +9,14 @@ import { faces } from "../src/features/faces";
 import { renderHostEventPage } from "../src/features/host-event-page/routes";
 import { SettingRow } from "../src/features/host-event-page/setting-row";
 import { invites } from "../src/features/invites";
-import { logo } from "../src/features/logo";
 import { messages } from "../src/features/messages";
 import { photoReview } from "../src/features/photo-review";
 import { PHOTO_LIMITS, UPGRADE_CSS, plans } from "../src/features/plans";
 import { reveal } from "../src/features/reveal";
-import { wrapper } from "../src/features/wrapper";
 
 const HOST = "host-parts@example.com";
 const LATER = Date.now() + 86_400_000;
-const PARTS = [invites, wrapper, logo, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
+const PARTS = [invites, messages, challenges, reveal].flatMap((feature) => feature.hostEventPage ?? []);
 const MAX_ROUND_TRIPS = 2;
 const STATS_STATEMENTS = 5;
 
@@ -184,14 +182,17 @@ describe("host event page parts", () => {
     const fromCheckout = new URL(`https://example.com/host/events/${free.id}?checkout=done`);
 
     expect(part.css).toBe(UPGRADE_CSS);
-    expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).toContain('<button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">');
+    expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).toContain('<button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">');
     expect(String(part.cardAfterChecklist!(free, page, undefined, 0))).not.toContain('id="payment-confirming"');
     expect(String(part.cardAfterHeader!(free, fromCheckout, undefined, 0))).toContain('id="payment-confirming"');
     expect(String(part.sheet!(free, page, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title">');
     expect(String(part.sheet!(free, upgradeLink, undefined))).toContain('<dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load="">');
     expect(part.cardAfterChecklist!(free, fromCheckout, undefined, 0)).toBeNull();
     expect(part.cardAfterHeader!(free, page, undefined, 0)).toBeNull();
-    expect(part.cardAfterChecklist!(top, page, undefined, 0)).toBeNull();
+    const topCard = String(part.cardAfterChecklist!(top, page, undefined, 0));
+    expect(topCard).toContain("this is the biggest plan");
+    expect(topCard).not.toContain("<button");
+    expect(part.cardAfterChecklist!(await makeEvent("before_pricing"), page, undefined, 0)).toBeNull();
     expect(part.cardAfterHeader!(top, page, undefined, 0)).toBeNull();
     expect(part.cardAfterHeader!(free, page, undefined, 9)).toBeNull();
     expect(String(part.cardAfterHeader!(free, page, undefined, 10)), "a full event leads with the upgrade").toContain('id="upgrade"');

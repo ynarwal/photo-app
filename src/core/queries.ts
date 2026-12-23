@@ -223,7 +223,6 @@ export type OwnedEvent = EventRow & {
   reveal_mode: string;
   reveal_at: number | null;
   plan: Plan;
-  logo: string | null;
   signed_in_email: string;
   site_theme: SiteTheme | null;
 };
@@ -233,7 +232,7 @@ const MEMBER_SITES = "SELECT site_id FROM site_members WHERE email = ?";
 // A personal event belongs to its creator. A company event belongs to the company, so only its current members match.
 export async function findOwnedEvent(env: Env, id: string, email: string): Promise<OwnedEvent | null> {
   const row = await env.DB.prepare(
-    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, logo, ? AS signed_in_email, ${EVENT_SITE_THEME} FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}))`,
+    `SELECT ${EVENT_COLUMNS}, extended, kit_line, faces_enabled, password_hash IS NOT NULL AS protected, cover_photo_id, welcome_note, welcome_signature, checklist_done, approval_required, flag_photos, photo_map, invite_only, just_me, likes_enabled, comments_enabled, reveal_mode, reveal_at, plan, ? AS signed_in_email, ${EVENT_SITE_THEME} FROM events WHERE id = ? AND (site_id IS NULL AND host_email = ? OR site_id IN (${MEMBER_SITES}))`,
   )
     .bind(email, id, email, email)
     .first<Omit<OwnedEvent, "site_theme"> & { site_theme: string | null }>();

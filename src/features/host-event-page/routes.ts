@@ -1,6 +1,7 @@
 import { Hono, type Context, type Next } from "hono";
 import type { AppEnv, AssistantCards, HostEventPageParts, HostEventPageSpots } from "../../core/feature";
 import { emailBody, emailCompany, sendEmail } from "../../core/email";
+import { findEmailCover } from "../../core/email-cover/queries";
 import { badRequest, requestCountry } from "../../core/html";
 import { renderPage } from "../../core/layout";
 import { ownedEventGate, sessionEmail, type OwnedEvent } from "../../core/host-session";
@@ -85,7 +86,6 @@ export async function renderHostEventPage(
       stats,
       hasPhotos: lastPhotoAt !== null,
       lastPhotoAt,
-      downloadSent: url.searchParams.get("download") === "sent",
       url,
       country: requestCountry(request),
       parts,
@@ -200,14 +200,15 @@ async function setPassword(request: Request, env: Env, event: OwnedEvent): Promi
 
 async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response> {
   const link = await downloadLink(env, event);
+  const cover = await findEmailCover(env, event.id);
   const sent = await sendEmail(env, "download-link", {
     to: event.signed_in_email,
     subject: `Download all photos from ${event.name}`,
     ...emailBody({
       preheader: `Download all photos from ${event.name}`,
       eventName: event.name,
-      wrapper: event.wrapper,
       company: emailCompany(event),
+      cover,
       paragraphs: [
         `Download every photo from "${event.name}" as a zip:`,
         "The link works until the event expires and its photos are deleted. Anyone with the link can download the photos, so keep it to yourself.",
@@ -216,7 +217,7 @@ async function emailDownloadLink(env: Env, event: OwnedEvent): Promise<Response>
     }),
   });
   if (!sent) return badRequest("We couldn’t send the email. Please try again.", 502);
-  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}?download=sent` } });
+  return new Response(null, { status: 303, headers: { location: `/host/events/${event.id}` } });
 }
 
 async function revokeLink(request: Request, env: Env, event: OwnedEvent): Promise<Response> {

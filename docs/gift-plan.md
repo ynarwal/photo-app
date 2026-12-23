@@ -33,7 +33,7 @@ Spending works like this:
 
 ## What changes in the code
 
-The spend in `src/features/plans/queries.ts` takes the tier to spend, not the pack's tier. The upgrade sheet lists the tiers the host holds. The packs page, the "prepaid events left" link on the host home and the pack's logo and colour count only credits bought as packs, so a gift never shows as "6 of 5" and doesn't open the pack's branding.
+The spend in `src/features/plans/queries.ts` takes the tier to spend, not the pack's tier. The upgrade sheet lists the tiers the host holds. The packs page and the "prepaid events left" link on the host home count only credits bought as packs, so a gift never shows as "6 of 5".
 
 One new migration adds a `gifts` table: `stripe_session_id` (unique), `recipient_email`, `from_name`, `note` and `created_at`. The credit itself lives in `pack_credits`, with `buyer_email` holding the recipient's email. The column name is wrong for gifts, but migrations only add.
 

@@ -26,8 +26,8 @@ it("draws the checklist as 48px rows with a 20px round tick that fills with ink 
 });
 
 it("shows the upgrade price in mono and the welcome note as a Studio input with a mono count", () => {
-  expect(UPGRADE_CSS).toContain(".upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono);");
-  expect(UPGRADE_CSS).toContain(".upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }");
+  expect(UPGRADE_CSS).toContain(".upgrade-card #upgrade .value { color: var(--muted); font: 500 13px/1.3 var(--mono);");
+  expect(UPGRADE_CSS).toContain(".upgrade-card .plan-note { margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }");
   expect(HOST_EVENT_CSS).toContain("background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); }");
   expect(HOST_EVENT_CSS).toContain(".welcome-form .note.char-count { margin: 4px 0 0; text-align: right; color: var(--faint); font: 500 13px/1.5 var(--mono);");
 });

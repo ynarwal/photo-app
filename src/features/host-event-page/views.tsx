@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
+import { CAMERA_ICON, CARDS_ICON, COPY_ICON, EYE_ICON, PEN_ICON, PRINT_ICON, QR_ICON, SHARE_ICON, SLIDESHOW_ICON } from "../../icons";
 import { slug } from "../../core/photos";
 import { HOST_MANIFEST_PATH, formatCount, formatEventDate, installHead, lastPhotoLine, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
@@ -12,7 +12,6 @@ import { Toast } from "../../core/toast";
 import { StatsCard, type EventStats } from "../stats";
 import { hasPaidFeatures } from "../../core/event";
 import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/host-layout";
-import { DownloadGroup, ZipLink } from "./download";
 import { HOST_EVENT_CSS } from "./styles";
 import { hostPagePath, type HostPage } from "../../core/host-pages";
 import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
@@ -33,7 +32,6 @@ type HostEventProps = {
   stats: EventStats;
   hasPhotos: boolean;
   lastPhotoAt: number | null;
-  downloadSent: boolean;
   url: URL;
   country: string | undefined;
   parts: HostEventPageParts[];
@@ -41,47 +39,41 @@ type HostEventProps = {
   assistants: Child[];
 };
 
-function EventHeader({ event, stats, hasPhotos, parts }: { event: OwnedEvent; stats: EventStats; hasPhotos: boolean; parts: HostEventPageParts[] }) {
+function CoverButton({ event }: { event: OwnedEvent }) {
+  const coverId = event.cover_photo_id;
+  const label = coverId ? "Change the cover photo" : "Add a cover photo";
+  return (
+    <button type="button" id="cover-change-hero" class={coverId ? undefined : "no-cover"} aria-haspopup="dialog" aria-label={label}>
+      {coverId ? <img src={`/e/${event.share_token}/photos/${coverId}/thumb`} alt="" /> : raw(CAMERA_ICON)}
+      {coverId ? <span class="badge">{raw(PEN_ICON)}</span> : null}
+    </button>
+  );
+}
+
+function CoverSlot({ event, hasPhotos }: { event: OwnedEvent; hasPhotos: boolean }) {
+  return <div id="cover-slot">{event.cover_photo_id || hasPhotos ? <CoverButton event={event} /> : null}</div>;
+}
+
+function EventHeader({ event, stats, parts }: { event: OwnedEvent; stats: EventStats; parts: HostEventPageParts[] }) {
   const unit = event.just_me === 1 ? "visitor" : "guest";
   const guests = stats.guests === 1 ? `1 ${unit}` : `${formatCount(stats.guests)} ${unit}s`;
   const countLines = parts.flatMap((part) => part.guestCountInHeader?.(event, stats.counted, guests) ?? []);
   const guestCount = countLines[0] ?? guests;
-  const coverId = event.cover_photo_id;
   const isClose = daysLeft(event.expires_at).soon;
   const canExtendSoon = isClose && !event.extended;
-  const placeholder = (
-    <>
-      {raw(CAMERA_ICON)}
-      Add a cover photo
-    </>
-  );
   return (
     <div class="event-header">
-      <div class="cover-hero">
-        {coverId ? <img src={`/e/${event.share_token}/photos/${coverId}/display`} alt="Cover photo" /> : null}
-        {coverId ? (
-          <button type="button" class="change-cover" id="cover-change-hero">
-            Change cover
-          </button>
-        ) : hasPhotos ? (
-          <button type="button" class="cover-empty" id="cover-change-hero">
-            {placeholder}
-          </button>
-        ) : null}
-      </div>
-      <div class="event-row">
-        {canExtendSoon ? (
-          <button type="button" class="extend-soon" data-sheet="extend-sheet">
-            Extend by 90 days
-          </button>
-        ) : null}
-        <span class="guest-count">{guestCount}</span>
-      </div>
+      {canExtendSoon ? (
+        <button type="button" class="extend-soon" data-sheet="extend-sheet">
+          Extend by 90 days
+        </button>
+      ) : null}
+      <span class="guest-count">{guestCount}</span>
     </div>
   );
 }
 
-function ShareGroup({ event, hasDownloadCard, downloadSent, parts }: { event: OwnedEvent; hasDownloadCard: boolean; downloadSent: boolean; parts: HostEventPageParts[] }) {
+function ShareGroup({ event, parts }: { event: OwnedEvent; parts: HostEventPageParts[] }) {
   const link = `${originFor(event)}/e/${event.share_token}`;
   const short = shortLink(link);
   const pathAt = short.indexOf("/e/");
@@ -136,7 +128,6 @@ function ShareGroup({ event, hasDownloadCard, downloadSent, parts }: { event: Ow
           {raw(EYE_ICON)}
           See it as a guest
         </a>
-        {hasDownloadCard ? null : <ZipLink event={event} downloadSent={downloadSent} />}
       </div>
     </div>
   );
@@ -211,7 +202,7 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
   );
 }
 
-function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country, parts, spots, assistants }: HostEventProps) {
+function PageContent({ event, page, stats, hasPhotos, url, country, parts, spots, assistants }: HostEventProps) {
   if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts, spots).look} notes={parts.map((part) => part.guestPageNote?.(event))} />;
   if (page === "stats") return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
@@ -223,17 +214,14 @@ function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country
       </>
     );
   }
-  const isPast = event.event_date < new Date().toISOString().slice(0, 10);
-  const hasDownloadCard = isPast && hasPhotos;
   return (
     <>
       {assistants}
       {spots.map((spot) => spot.cardBeforeHeader)}
-      <EventHeader event={event} stats={stats} hasPhotos={hasPhotos} parts={parts} />
+      <EventHeader event={event} stats={stats} parts={parts} />
       {spots.map((spot) => spot.cardAfterHeader)}
       {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted))}
-      {hasDownloadCard ? <DownloadGroup event={event} downloadSent={downloadSent} /> : null}
-      <ShareGroup event={event} hasDownloadCard={hasDownloadCard} downloadSent={downloadSent} parts={parts} />
+      <ShareGroup event={event} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
       <Checklist event={event} hasPhotos={hasPhotos} />
       {parts.map((part) => part.cardAfterChecklist?.(event, url, country, stats.counted))}
@@ -246,7 +234,7 @@ export function HostEventPage(props: HostEventProps) {
   const partsCss = parts.map((part) => part.css ?? "").join("");
   return (
     <Layout title={event.name} head={raw(installHead(HOST_MANIFEST_PATH, HOST_THEME_COLOUR))} css={HOST_EVENT_CSS + partsCss} bodyClass="host">
-      <AppBar title={event.name} back={BACK_TO_EVENTS} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
+      <AppBar title={event.name} back={BACK_TO_EVENTS} beforeTitle={page === "share" ? <CoverSlot event={event} hasPhotos={hasPhotos} /> : null} count={stats.photos} dateline={`${formatEventDate(event.event_date)} · ${daysLeft(event.expires_at).text}`} lastPhoto={lastPhotoAt === null ? null : lastPhotoLine(lastPhotoAt)} />
       <HostMain>
         <PageNav eventId={event.id} shareToken={event.share_token} current={page} />
         <section class="event">

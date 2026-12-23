@@ -21,7 +21,7 @@ function paletteCss({ background, text, mutedText, brand, onBrand }: Palette): s
     `${surfaces} --line: ${mixColours(background, text, 0.16)};`,
     `--hairline: color-mix(in srgb, ${text} 12%, transparent); --hairline-strong: color-mix(in srgb, ${text} 20%, transparent); --track: color-mix(in srgb, ${text} 12%, transparent);`,
     `--material: color-mix(in srgb, ${background} 92%, transparent); --toast-material: color-mix(in srgb, var(--surface-3) 92%, transparent);`,
-    `--accent: ${brand}; --accent-fg: ${onBrand}; --wrapper-cobalt: ${brand}; --wrapper-cobalt-deep: ${brand};`,
+    `--accent: ${brand}; --accent-fg: ${onBrand}; --wrapper-cobalt: ${brand};`,
     `--theme-brand: ${brand}; --theme-on-brand: ${onBrand}; --theme-text: ${text}; --theme-muted: ${mutedText};`,
   ].join(" ");
 }
@@ -64,7 +64,7 @@ export function themeCss(theme: Theme, siteId: number): string {
   const radii = RADII[theme.corners];
   const header = theme.header === "rule" ? "" : FILLED_HEADER_CSS;
   const headerImage = theme.headerImage ? headerImageCss(theme.headerImage, siteId) : "";
-  return `html:root { color-scheme: dark; ${paletteCss(dark)} --radius-button: ${radii.button}; --radius-control: ${radii.control}; --radius-sheet: ${radii.sheet}; }
+  return `html:root { color-scheme: dark; ${paletteCss(dark)} --radius-button: ${radii.button}; --radius-control: ${radii.control}; --radius-sheet: ${radii.sheet}; --brand-line: 4px solid var(--wrapper-cobalt); }
 @media (prefers-color-scheme: light) { html:root { color-scheme: light; ${paletteCss(light)} } }
 html #viewer { ${paletteCss(dark)} }
 ${header}${headerImage}${fontCss(theme, siteId)}`;

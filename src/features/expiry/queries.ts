@@ -1,5 +1,5 @@
 import type { EventsRow, PhotosRow } from "../../core/db-rows.generated";
-import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_WRAPPER,EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, KEPT_FOR_DATE_SQL, type EventRow } from "../../core/event";
+import { newShareToken, randomToken, ATTEMPT_WINDOW_MS, DAY_MS, EVENT_COLUMNS, EVENT_LIFETIME_MS, EVENT_SITE_THEME, eventSiteOrigin, eventSiteTheme, KEPT_FOR_DATE_SQL, type EventRow } from "../../core/event";
 import { originFor } from "../../core/site";
 import { PHOTO_TABLES } from "../../core/photos";
 import { REVEALED_SQL, SHARED_SQL } from "../../core/reveal";
@@ -18,8 +18,8 @@ const RECAP_THUMBS = 8;
 type SiteThemeJson = { site_id: number | null; site_theme: string | null };
 type Themed = { site_id: number | null; site_theme: SiteTheme | null };
 
-export type Subscriber = Themed & { wrapper: string; site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
-export type RecapSubscriber = Themed & { wrapper: string; site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
+export type Subscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; last_sent_at: number; event_id: number; name: string; share_token: string; protected: number };
+export type RecapSubscriber = Themed & { site_origin: string | null; id: number; email: string; token: string; event_id: number; name: string; share_token: string; protected: number };
 export type ExpiringEvent = EventRow & Pick<EventsRow, "extended"> & Themed;
 export type SummaryEvent = EventRow & Themed & { photos: number; guests: number; waiting: number };
 
@@ -70,7 +70,7 @@ export async function removeSubscriber(env: Env, token: string): Promise<void> {
 
 export async function dueDigests(env: Env, now: number): Promise<Subscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
+    `SELECT s.id, s.email, s.token, s.last_sent_at, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id WHERE s.last_sent_at <= ? AND ${REVEALED_SQL}`,
   )
     .bind(now - DIGEST_MIN_GAP_MS, now)
@@ -96,7 +96,7 @@ export async function markDigestSent(env: Env, id: number, now: number): Promise
 
 export async function dueRecaps(env: Env, now: number): Promise<RecapSubscriber[]> {
   const subs = await env.DB.prepare(
-    `SELECT s.id, s.email, s.token, s.event_id, e.name, ${EVENT_WRAPPER}, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
+    `SELECT s.id, s.email, s.token, s.event_id, e.name, e.share_token, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")}, (e.password_hash IS NOT NULL OR e.invite_only = 1) AS protected
     FROM digest_subscribers s JOIN events e ON e.id = s.event_id
     WHERE s.recap_sent_at IS NULL AND strftime('%s', e.event_date) * 1000 + ? <= ?
       AND COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) > ? AND ${REVEALED_SQL}`,
@@ -124,7 +124,7 @@ export async function markRecapSent(env: Env, id: number, now: number): Promise<
 // pricing may have guests who were never counted, so everyone who added a photo counts there.
 export async function dueSummaries(env: Env, now: number): Promise<SummaryEvent[]> {
   const due = await env.DB.prepare(
-    `SELECT e.id, e.host_email, e.name, ${EVENT_WRAPPER}, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
+    `SELECT e.id, e.host_email, e.name, e.event_date, e.share_token, COALESCE(e.expires_at, e.created_at + ${EVENT_LIFETIME_MS}) AS expires_at, ${eventSiteOrigin("e")}, e.site_id, ${eventSiteTheme("e")},
       COUNT(p.id) AS photos,
       COUNT(DISTINCT CASE WHEN e.plan = 'before_pricing' OR EXISTS (SELECT 1 FROM event_guests g WHERE g.event_id = e.id AND g.guest_id = p.guest_id)
         THEN COALESCE(p.guest_id, p.guest_name) END) AS guests,

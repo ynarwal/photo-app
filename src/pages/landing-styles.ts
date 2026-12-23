@@ -33,7 +33,7 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing .steps .mini { grid-area: 1 / 1 / 3 / 2; }
 .landing .step-text { grid-area: 2 / 2; max-width: 17em; margin: var(--space-sm) 0 0; color: var(--fg); font: 600 17px/1.35 var(--font); text-wrap: balance; }
 .mini { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; margin: 0; aspect-ratio: 9 / 16; border: 5px solid #1f1f1f; border-radius: 20px; background: var(--bg); box-shadow: var(--shadow-2); overflow: hidden; color: var(--fg); font: 400 12px/1.2 var(--font); }
-.mini-band { position: absolute; inset: 0 0 auto; z-index: 1; padding: 7px var(--space-sm) var(--space-sm); background: var(--material); border-top: 4px solid var(--wrapper-cobalt); color: var(--fg); font: 600 12px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-band { position: absolute; inset: 0 0 auto; z-index: 1; padding: 7px var(--space-sm) var(--space-sm); background: var(--material); color: var(--fg); font: 600 12px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mini-grid { position: absolute; top: 2.25rem; left: 0; right: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
 .mini-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .mini-dim { position: absolute; inset: 0; z-index: 1; background: var(--scrim); }

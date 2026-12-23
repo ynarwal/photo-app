@@ -21,11 +21,11 @@ export const plans: Feature = {
     guestCountInHeader: (event, counted, plainCount) => planLine(event.plan, counted, plainCount),
     cardAfterHeader: (event, url, country, counted) => {
       const checkout = checkoutReturn(event.plan, url.searchParams);
-      return planComesFirst(event.plan, counted, checkout) ? UpgradeCard({ event, currency: currencyFor(country), checkout }) : null;
+      return planComesFirst(event.plan, counted, checkout) ? UpgradeCard({ event, counted, currency: currencyFor(country), checkout }) : null;
     },
     cardAfterChecklist: (event, url, country, counted) => {
       const checkout = checkoutReturn(event.plan, url.searchParams);
-      return planComesFirst(event.plan, counted, checkout) ? null : UpgradeCard({ event, currency: currencyFor(country), checkout });
+      return planComesFirst(event.plan, counted, checkout) ? null : UpgradeCard({ event, counted, currency: currencyFor(country), checkout });
     },
     // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
     sheet: (event, url, country, spots = []) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), top: spots.map((spot) => spot.topOfUpgradeSheet) }),

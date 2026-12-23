@@ -177,6 +177,17 @@ describe("every page a guest of a paid company event sees", () => {
     expect(waiting).not.toContain(ROSE_FILL);
   });
 
+  it("shows the company's logo on the slideshow's waiting screen, join card and QR card", async () => {
+    const page = await (await get(`${ACME}/e/${PAID}/slideshow`)).text();
+    const logo = `<img class="logo" src="/e/${PAID}/theme/acme-logo.png" alt="">`;
+    const between = (start: string, end: string) => page.slice(page.indexOf(start), page.indexOf(end));
+    expect(page.split(logo)).toHaveLength(4);
+    expect(page).toContain("#empty, #join { border-top: 6px solid var(--wrapper-fill); }");
+    expect(between('<div id="empty"', 'id="highlights-fallback"')).toContain(logo);
+    expect(between('<div id="join"', 'id="card"')).toContain(logo);
+    expect(between('<div id="card"', 'id="controls"')).toContain(logo);
+  });
+
   it("gives the slideshow and its waiting screen the theme's dark colours, corners and fonts, with text only on the surfaces it was checked on", async () => {
     const card = mixColours("#101820", "#f2f2f2", 0.1);
     const pill = mixColours("#101820", "#f2f2f2", 0.16);
@@ -192,7 +203,8 @@ describe("every page a guest of a paid company event sees", () => {
     expect(waiting).toContain("html, body, #empty, #card { background: #101820; color: #f2f2f2;");
     expect(waiting).toContain(`#exit { color: #f2f2f2; background: ${pill};`);
     const personal = await (await get(`${MAIN}/e/${PERSONAL}/slideshow`)).text();
-    expect(personal).toContain("#join { border-top: 6px solid");
+    expect(personal).toContain("#join { display: flex;");
+    expect(personal).not.toContain("border-top: 6px solid");
     expect(personal).not.toContain("#empty, #card {");
   });
 

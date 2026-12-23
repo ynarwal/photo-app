@@ -242,26 +242,6 @@ describe("using a prepaid event", () => {
   });
 });
 
-function saveLogo(cookie: string, bytes: number[], type = "image/png") {
-  const body = new FormData();
-  body.append("logo", new File([new Uint8Array(bytes)], "logo.png", { type }));
-  return exports.default.fetch(`${ORIGIN}/host/packs/logo`, { method: "POST", redirect: "manual", headers: { cookie }, body });
-}
-
-function pickColour(cookie: string, colour: string) {
-  return exports.default.fetch(`${ORIGIN}/host/packs/colour`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams({ colour }) });
-}
-
-async function savedLogo(email: string) {
-  return (await env.DB.prepare("SELECT logo FROM host_brands WHERE email = ?").bind(email).first<{ logo: string | null }>())?.logo ?? null;
-}
-
-async function brandingOf(id: number) {
-  const row = (await env.DB.prepare("SELECT logo, wrapper FROM events WHERE id = ?").bind(id).first<{ logo: string | null; wrapper: string }>())!;
-  const file = row.logo ? await env.PHOTOS.get(`events/${id}/logo/${row.logo}`) : null;
-  return { wrapper: row.wrapper, type: file?.httpMetadata?.contentType, bytes: file ? [...new Uint8Array(await file.arrayBuffer())] : null };
-}
-
 describe("using a credit at its own tier", () => {
   it("offers a 100-guest credit on the sheet and moves a free event to 100 guests with it", async () => {
     const email = "tier-hundred@example.com";
@@ -328,72 +308,5 @@ describe("using a credit at its own tier", () => {
     expect(after).not.toContain(useForm(id, "guests_100"));
     expect((await usePrepaid(id, host)).status).toBe(303);
     expect((await eventRow(id)).plan).toBe("guests_250");
-  });
-});
-
-describe("a pack host's logo and colour", () => {
-  it("is saved once, then copied onto each event a prepaid event is used on", async () => {
-    const { email, host, id } = await hostWithPack("brand-copy");
-    expect((await saveLogo(host, [1, 2, 3])).status).toBe(303);
-    expect((await pickColour(host, "plum")).status).toBe(303);
-    const page = await pageText("/host/packs", host);
-    expect(page).toContain(`/host/packs/logo/${await savedLogo(email)}`);
-    expect(page).toContain('value="plum" aria-pressed="true"');
-    const other = await createEvent(email, host);
-    await usePrepaid(id, host);
-    await usePrepaid(other, host);
-    for (const event of [id, other]) expect(await brandingOf(event)).toEqual({ wrapper: "plum", type: "image/png", bytes: [1, 2, 3] });
-
-    await saveLogo(host, [9]);
-    expect((await brandingOf(id)).bytes).toEqual([1, 2, 3]);
-  });
-
-  it("serves the saved logo to its host, and drops the old file when it is replaced or removed", async () => {
-    const { email, host } = await hostWithPack("brand-replace");
-    await saveLogo(host, [1]);
-    const first = (await savedLogo(email))!;
-    expect((await exports.default.fetch(`${ORIGIN}/host/packs/logo/${first}`, { headers: { cookie: host } })).headers.get("content-type")).toBe("image/png");
-    await saveLogo(host, [2]);
-    const second = (await savedLogo(email))!;
-    expect(await env.PHOTOS.head(`brands/${first}`)).toBeNull();
-    expect((await exports.default.fetch(`${ORIGIN}/host/packs/logo/${first}`, { headers: { cookie: host } })).status).toBe(404);
-    await exports.default.fetch(`${ORIGIN}/host/packs/logo/remove`, { method: "POST", redirect: "manual", headers: { cookie: host } });
-    expect(await savedLogo(email)).toBeNull();
-    expect(await env.PHOTOS.head(`brands/${second}`)).toBeNull();
-  });
-
-  it("leaves the logo and colour the host already chose for an event", async () => {
-    const { host, id } = await hostWithPack("brand-own");
-    await saveLogo(host, [1]);
-    await pickColour(host, "plum");
-    const own = "e1".repeat(16);
-    await env.PHOTOS.put(`events/${id}/logo/${own}`, new Uint8Array([7]), { httpMetadata: { contentType: "image/gif" } });
-    await env.DB.prepare("UPDATE events SET plan = 'guests_25', logo = ?, wrapper = 'forest' WHERE id = ?").bind(own, id).run();
-    await usePrepaid(id, host);
-    expect(await brandingOf(id)).toEqual({ wrapper: "forest", type: "image/gif", bytes: [7] });
-    expect((await env.PHOTOS.list({ prefix: `events/${id}/logo/` })).objects).toHaveLength(1);
-  });
-
-  it("changes nothing on the event when nothing is saved", async () => {
-    const { host, id } = await hostWithPack("brand-none");
-    await usePrepaid(id, host);
-    expect(await brandingOf(id)).toEqual({ wrapper: "cobalt", type: undefined, bytes: null });
-  });
-
-  it("still upgrades the event when the logo can't be copied, and logs why", async () => {
-    const { host, id } = await hostWithPack("brand-broken");
-    await saveLogo(host, [1]);
-    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(env.PHOTOS, "put").mockRejectedValue(new Error("storage is down"));
-    expect((await usePrepaid(id, host)).status).toBe(303);
-    expect((await eventRow(id)).plan).toBe("guests_250");
-    expect(logged.mock.calls).toEqual([[`branding event ${id} failed: storage is down`]]);
-  });
-
-  it("refuses a file that isn't an image, and an unknown colour", async () => {
-    const { email, host } = await hostWithPack("brand-bad");
-    expect((await saveLogo(host, [1], "image/svg+xml")).status).toBe(415);
-    expect((await pickColour(host, "neon")).status).toBe(400);
-    expect(await savedLogo(email)).toBeNull();
   });
 });

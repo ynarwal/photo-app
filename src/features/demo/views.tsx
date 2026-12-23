@@ -27,14 +27,13 @@ export function demoPath(kind: SampleKind): string {
 }
 
 export function sampleEvent(kind: SampleKind = "wedding", now = Date.now()): EventRow {
-  const { name, daysAgo, wrapper } = SAMPLES[kind];
+  const { name, daysAgo } = SAMPLES[kind];
   return {
     id: 0,
     host_email: "",
     name,
     event_date: new Date(now - daysAgo * DAY_MS).toISOString().slice(0, 10),
     share_token: sampleToken(kind),
-    wrapper,
     expires_at: now + DEMO_DAYS_LEFT * DAY_MS,
     site_id: null,
     site_origin: null,
@@ -95,7 +94,7 @@ export async function demoDocument({ kind, view, isSignedIn, css }: DemoPage): P
     hasHiddenPhotos: false,
     hasPendingOthers: false,
     download: { n: photos.length, bytes: photos.length * UNKNOWN_PHOTO_BYTES, clips: 0 },
-    logos: [],
+    logo: null,
     tabsAfterMine: [],
     tabs: [],
     strips: [],

@@ -51,6 +51,7 @@ describe("emailing the download link", () => {
     const spy = mockEmail();
     const pressed = await pressButton(id, cookie);
     expect(pressed.status).toBe(303);
+    expect(pressed.headers.get("location")).toBe(`/host/events/${id}`);
     const mail = sentMail(spy);
     expect(mail.to).toBe(HOST);
     expect(spy).toHaveBeenCalledTimes(1);
@@ -63,14 +64,15 @@ describe("emailing the download link", () => {
     expect(text).not.toContain("bytes-bravo");
   });
 
-  it("is laid out like the other emails: event band, a Download a zip button and the link in the plain text", async () => {
+  it("is laid out like the other emails: the event's name with no line above it, a Download a zip button and the link in the plain text", async () => {
     const cookie = await signIn("dl-layout@example.com");
     const id = await makeEvent("dl-layout@example.com", "d6".repeat(16), "d6d6d6d6-0000-0000-0000-000000000006", "foxtrot");
     const spy = mockEmail();
     await pressButton(id, cookie);
     const body = JSON.parse(String(spy.mock.calls[0]![1]!.body));
     const link = sentMail(spy).link;
-    expect(body.html).toContain('bgcolor="#1f4fd8"');
+    expect(body.html).not.toContain("#1f4fd8");
+    expect(body.html).toContain('border-radius:3px;"><tr><td style="padding:24px 24px 0 24px;');
     expect(body.html).toContain("Party foxtrot");
     expect(body.html).toMatch(new RegExp(`<a href="${link}"[^>]*>Download a zip</a>`));
     expect(body.text).toContain(link);
@@ -88,10 +90,10 @@ describe("emailing the download link", () => {
     expect(JSON.parse(String(spy.mock.calls[1]![1]!.body)).text).toContain(sentMail(spy).link);
   });
 
-  it("is shown on the host page", async () => {
+  it("is shown on the event page", async () => {
     const cookie = await signIn("dl-page@example.com");
     const id = await makeEvent("dl-page@example.com", "d4".repeat(16), "d4d4d4d4-0000-0000-0000-000000000004", "delta");
-    const page = await exports.default.fetch(`${ORIGIN}/host/events/${id}`, { headers: { cookie } });
+    const page = await exports.default.fetch(`${ORIGIN}/e/${"d4".repeat(16)}`, { headers: { cookie } });
     expect(await page.text()).toContain(`action="/host/events/${id}/download-link"`);
   });
 

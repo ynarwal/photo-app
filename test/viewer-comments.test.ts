@@ -91,8 +91,8 @@ describe("viewer actions", () => {
 describe("photoAlt", () => {
   it("names the guest and adds the time taken when known", () => {
     const at = new Date(2026, 5, 10, 21, 41).getTime();
-    expect(photoAlt("Priya", at)).toMatch(/^Photo by Priya, 9:41\s?pm$/);
-    expect(photoAlt("Priya", 0)).toBe("Photo by Priya");
+    expect(photoAlt("John", at)).toMatch(/^Photo by John, 9:41\s?pm$/);
+    expect(photoAlt("John", 0)).toBe("Photo by John");
   });
 
   it("is set from each tile's data-at by the shipped guest script", async () => {

@@ -13,7 +13,6 @@ import { hostAgent } from "./host-agent";
 import { hostEventPage } from "./host-event-page";
 import { hostHome } from "./host-home";
 import { invites } from "./invites";
-import { logo } from "./logo";
 import { messages } from "./messages";
 import { notifications } from "./notifications";
 import { photoActions } from "./photo-actions";
@@ -27,7 +26,6 @@ import { reveal } from "./reveal";
 import { siteTheme } from "./site-theme";
 import { slideshow } from "./slideshow";
 import { stats } from "./stats";
-import { wrapper } from "./wrapper";
 
 export const FEATURES: Feature[] = [
   aiCheck,
@@ -43,8 +41,6 @@ export const FEATURES: Feature[] = [
   hostEventPage,
   hostHome,
   invites,
-  wrapper,
-  logo,
   siteTheme,
   messages,
   challenges,

@@ -15,7 +15,6 @@ export const SLIDESHOW_ICON = icon('<rect x="2" y="4" width="20" height="14" rx=
 export const CAMERA_ICON = icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>');
 export const CAMERA_PLUS_ICON = icon('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v6M9 13.5h6"/>');
 export const QR_ICON = icon('<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h3v3h-3zM20 14v6h-3"/>');
-export const ZIP_ICON = icon('<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>');
 export const CHEVRON_ICON = icon('<path d="M9 5l7 7-7 7"/>', 2, "chevron");
 export const LOCK_ICON = icon('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 export const CLOCK_ICON = icon('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>');
@@ -23,7 +22,6 @@ export const CHECK_ICON = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 2.5);
 export const CHECK_CIRCLE_ICON = icon('<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>');
 export const FACE_ICON = icon('<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 15c1 1 2.2 1.5 3.5 1.5s2.5-.5 3.5-1.5"/>');
 export const PERSON_ICON = icon('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>');
-export const PALETTE_ICON = icon('<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-.9-.7-1.3-.7-2.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>');
 export const NOTE_ICON = icon('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>');
 export const TARGET_ICON = icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>');
 export const UNLINK_ICON = icon('<path d="M9 7H7a5 5 0 0 0 0 10h2M15 7h2a5 5 0 0 1 3.5 8.5M4 4l16 16"/>');

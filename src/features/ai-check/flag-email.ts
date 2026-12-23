@@ -1,4 +1,5 @@
 import { emailBody, emailCompany } from "../../core/email";
+import { findEmailCover } from "../../core/email-cover/queries";
 import { sendHostEmail } from "../../core/host-email";
 import { SHARE_ORIGIN } from "../../core/html";
 import type { Flag } from "./check";
@@ -16,13 +17,14 @@ const REASONS: Record<Flag, string> = {
 export async function emailHostAboutFlag(env: Env, eventId: number, flag: Flag, now = Date.now()): Promise<void> {
   const event = await claimFlagEmail(env, eventId, now);
   if (!event) return;
+  const cover = await findEmailCover(env, eventId, now);
   const isSent = await sendHostEmail(env, "flagged-photo", eventId, {
     subject: `A photo is waiting for you: ${event.name}`,
     ...emailBody({
       preheader: REASONS[flag],
       eventName: event.name,
-      wrapper: event.wrapper,
       company: emailCompany(event),
+      cover,
       paragraphs: [
         `A new photo at "${event.name}" is hidden until you approve it. ${REASONS[flag]}`,
         "It can make mistakes, so have a look and approve or delete the photo. Other guests can’t see it until you do.",

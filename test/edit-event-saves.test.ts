@@ -24,10 +24,8 @@ describe("what counts as unsaved", () => {
     expect(isDraft(field("email", "ann@example.com", "", "email", "/host/events/7/other"), sent)).toBe(true);
   });
 
-  it("is never a hidden field or an empty file field, which nobody typed in", () => {
+  it("is never a hidden field, which nobody typed in", () => {
     expect(isDraft(field("cover", "b", "a", "hidden"), [])).toBe(false);
-    expect(isDraft(field("logo", "", "", "file"), [field("logo", "logo.png", "", "file")])).toBe(false);
-    expect(isDraft(field("logo", "logo.png", "", "file"), [])).toBe(true);
   });
 });
 

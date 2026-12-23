@@ -42,6 +42,18 @@ function rowFor(html: string, name: string) {
   return html.split('<a class="row"').find((chunk) => chunk.includes(`<strong>${name}</strong>`)) ?? "";
 }
 
+function luminance(hex: string) {
+  const [red, green, blue] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+}
+
+function contrast(light: string, dark: string) {
+  return (luminance(light) + 0.05) / (luminance(dark) + 0.05);
+}
+
 describe("host event list", () => {
   it("styles the New event button as a pill", async () => {
     const html = await page(await hostCookie("pill@example.com"));
@@ -85,7 +97,7 @@ describe("host event list", () => {
     expect(html).toContain('form.card button[type="submit"] { width: 100%; min-height: 52px; margin: var(--space-lg) 0 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }');
   });
 
-  it("shows the cover, else the newest photo, else a letter on the wrapper colour", async () => {
+  it("shows the cover, else the newest photo, else a letter on a neutral tile, whatever colour the event was once given", async () => {
     const email = "covers@example.com";
     const cookie = await hostCookie(email);
     const covered = await addEvent(email, "Covered", "2026-01-01", "a".repeat(32));
@@ -102,8 +114,28 @@ describe("host event list", () => {
     expect(rowFor(html, "Uncovered")).toContain(`/e/${"b".repeat(32)}/photos/44444444-4444-4444-4444-444444444444/thumb`);
     const empty = rowFor(html, "Empty");
     expect(empty).not.toContain("<img");
-    expect(empty).toContain("background: #6d2f7a");
+    expect(html).not.toMatch(/#6d2f7a|#1f4fd8/);
     expect(empty).toContain(">E<");
+  });
+
+  it("puts the white letter on a tile that stays dark in both modes", async () => {
+    const css = await stylesheetFor(await page(await hostCookie("letters@example.com")));
+    const value = (name: string, source: string) => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(source)?.[1];
+    const dark = css.split("\n").find((line) => line.startsWith(":root { color-scheme: dark;")) ?? "";
+    expect(css).toContain("color: var(--print-white); }");
+    expect(css).toContain("a.row .cover.letter { background: var(--ink); }");
+    expect(css).toContain("@media (prefers-color-scheme: dark) { a.row .cover.letter { background: var(--surface-3); } }");
+    const letter = value("print-white", css) ?? "";
+    for (const tile of [value("ink", css) ?? "", value("surface-3", dark) ?? ""]) expect(contrast(letter, tile), tile).toBeGreaterThanOrEqual(7);
+  });
+
+  it("says that the button on each event copies its link", async () => {
+    const cookie = await hostCookie("copies@example.com");
+    await addEvent("copies@example.com", "Party", "2026-01-01", "12".repeat(16));
+
+    const row = rowFor(await page(cookie), "Party");
+    const button = /<button [^>]*class="copy-row"[^>]*aria-label="Copy link for Party"[^>]*>([^<]*)<\/button>/.exec(row);
+    expect(button?.[1]?.trim()).toBe("Copy link");
   });
 
   it("never uses another host's photos as a thumbnail", async () => {

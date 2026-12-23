@@ -67,7 +67,7 @@ export type PageProps = {
   hasHiddenPhotos: boolean;
   hasPendingOthers: boolean;
   download: { n: number; bytes: number; clips: number };
-  logos: Child[];
+  logo: Child;
   tabsAfterMine: Child[];
   tabs: Child[];
   strips: Child[];

@@ -1,12 +1,11 @@
 import type { Child } from "hono/jsx";
-import { CHEVRON_ICON, LOCK_ICON } from "../../icons";
-import { photoCount, raw } from "../../core/html";
+import { CHEVRON_ICON } from "../../icons";
+import { formatCount, formatEventDate, photoCount, raw } from "../../core/html";
 import { AppBar, BACK_TO_EVENTS, HostMain } from "../../core/host-layout";
-import { Layout, parseWrapper, renderPage, SheetHeader, WRAPPERS, type Wrapper } from "../../core/layout";
-import { LOGO_MAX_BYTES, LOGO_TYPES } from "../logo";
-import { Swatch, WRAPPER_CSS } from "../wrapper";
+import { Layout, renderPage, SheetHeader } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
-import { PACK, packPrice, PHOTO_LIMITS, price, upgradeOffers, type CheckoutReturn, type Currency, type RefundablePack, type UnusedCredits } from "./tiers";
+import { expiryDate } from "../expiry";
+import { GUEST_LIMITS, guestTicks, PACK, packPrice, PHOTO_LIMITS, price, upgradeOffers, type CheckoutReturn, type Currency, type RefundablePack, type UnusedCredits } from "./tiers";
 
 export const UPGRADE_CSS = `
 #upgrade-sheet form { margin: 0; }
@@ -20,21 +19,25 @@ export const UPGRADE_CSS = `
 #upgrade-sheet .tier .price { grid-area: price; font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
 #upgrade-sheet .tier svg { grid-area: icon; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--faint); }
 #upgrade-sheet .tier:focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-.upgrade-card .action { min-height: 44px; }
-.upgrade-card .action .value { margin-left: auto; color: var(--fg); font: 500 15px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
-.upgrade-card .action { -webkit-tap-highlight-color: transparent; }
-.upgrade-card .action:active { background: var(--line); }
+.upgrade-card .count { margin: 0; color: var(--faint); font: 400 14px/1.3 var(--font); }
+.upgrade-card .count b { color: var(--fg); font: 500 24px/1 var(--mono); font-variant-numeric: tabular-nums; }
+.upgrade-card .ticks { display: flex; gap: 3px; margin: var(--space-md) 0; }
+.upgrade-card .ticks i { flex: 1; max-width: 6px; height: 16px; border-radius: 1px; background: var(--track); }
+.upgrade-card .ticks i.on { background: var(--fg); }
+.upgrade-card .plan-note { margin: 0; color: var(--muted); font: 400 13px/1.5 var(--font); text-wrap: pretty; }
+.upgrade-card #upgrade { display: flex; align-items: center; gap: 12px; width: auto; min-height: 44px; margin: var(--space-md) 0 0 auto; }
+.upgrade-card #upgrade .value { color: var(--muted); font: 500 13px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+@media (min-width: 600px) { .upgrade-card .count b { font-size: 30px; } }
 .photos-full p { margin: 0; }
 .photos-full .lead { color: var(--fg); font: 600 15px/1.4 var(--font); }
 .photos-full .note { margin: var(--space-xs) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 .photos-full button { margin: var(--space-md) 0 0; }
-.upgrade-card #payment-done, .upgrade-card #payment-confirming { margin: 0; padding: var(--space-sm) 0 0; color: var(--muted); font: 400 13px/1.5 var(--font); }
 `;
 
 function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
   if (checkout.kind === "confirming") {
     return (
-      <p class="note" role="status" id="payment-confirming">
+      <p class="plan-note" role="status" id="payment-confirming">
         Thanks. Stripe is confirming your payment, and your event upgrades as soon as it does.
       </p>
     );
@@ -46,28 +49,50 @@ function CheckoutNote({ checkout }: { checkout: CheckoutReturn }) {
   };
   const thanks = THANKS[checkout.kind];
   return (
-    <p class="note" role="status" id="payment-done">
+    <p class="plan-note" role="status" id="payment-done">
       {thanks} Your event now has room for {checkout.guests} guests.
     </p>
   );
 }
 
-export function UpgradeCard({ event, currency, checkout }: { event: OwnedEvent; currency: Currency; checkout: CheckoutReturn | null }) {
-  const offers = upgradeOffers(event.plan);
-  if (!offers.length && !checkout) return null;
+type PlanState = { plan: OwnedEvent["plan"]; counted: number; limit: number; canUpgrade: boolean };
+
+function planNote({ plan, counted, limit, canUpgrade }: PlanState): string {
+  const isFree = plan === "free";
+  const heldGuests = `Photos from guests past the ${limit}th are held for you`;
+  if (counted > limit && !canUpgrade) return `${heldGuests}, so only you see them.`;
+  if (counted > limit) return `${heldGuests}. ${isFree ? "Upgrade" : "Add more guests"} and everyone sees them.`;
+  if (isFree) return "Upgrade for more guests, every feature and a year before it expires.";
+  if (!canUpgrade) return "Every paid feature is included, and this is the biggest plan.";
+  return "Every paid feature is included. There’s nothing more to pay unless you want room for more guests.";
+}
+
+type UpgradeCardProps = { event: OwnedEvent; counted: number; currency: Currency; checkout: CheckoutReturn | null };
+
+export function UpgradeCard({ event, counted, currency, checkout }: UpgradeCardProps) {
+  const limit = GUEST_LIMITS[event.plan];
+  if (limit === null) return null;
+  const isFree = event.plan === "free";
+  const nextOffer = upgradeOffers(event.plan)[0];
   return (
     <div class="sharecard upgrade-card">
-      <h2 class="section-label">Plan</h2>
-      <div class="group">
-        {offers[0] ? (
-          <button type="button" class="action" id="upgrade" data-sheet="upgrade-sheet">
-            {raw(LOCK_ICON)}
-            <span>Upgrade</span>
-            <span class="value">From {price(offers[0].due[currency], currency)}</span>
-          </button>
-        ) : null}
-        {checkout ? <CheckoutNote checkout={checkout} /> : null}
+      <h2 class="section-label">{isFree ? "Free plan" : "Paid plan"}</h2>
+      <p class="count">
+        <b>{formatCount(counted)}</b> of {formatCount(limit)} guests
+      </p>
+      <div class="ticks" aria-hidden="true">
+        {guestTicks(counted, limit).map((isOn) => (
+          <i class={isOn ? "on" : undefined} />
+        ))}
       </div>
+      {checkout ? <CheckoutNote checkout={checkout} /> : <p class="plan-note">{planNote({ plan: event.plan, counted, limit, canUpgrade: nextOffer !== undefined })}</p>}
+      <p class="plan-note kept">Photos are kept until {formatEventDate(expiryDate(event))}.</p>
+      {nextOffer ? (
+        <button type="button" class="secondary" id="upgrade" data-sheet="upgrade-sheet">
+          <span>{isFree ? "Upgrade" : "Add more guests"}</span>
+          <span class="value">From {price(nextOffer.due[currency], currency)}</span>
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -120,15 +145,15 @@ export function UsePrepaidEvents({ eventId, credits }: { eventId: number; credit
 export function UpgradeSheet({ event, currency, openOnLoad, top }: { event: OwnedEvent; currency: Currency; openOnLoad: boolean; top: Child[] }) {
   const offers = upgradeOffers(event.plan);
   if (!offers.length) return null;
-  const branding = event.site_id === null ? "branding (your colour and a logo)" : "your company’s theme on every page guests see";
+  const theme = event.site_id === null ? "" : "your company’s theme on every page guests see, ";
   const note =
     event.plan === "free"
-      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${branding}, and a year before it expires. You pay on Stripe.`
+      ? `Pay once for this event. You also get videos of up to 30 seconds, the slideshow, the guestbook, host controls, ${theme}and a year before it expires. You pay on Stripe.`
       : "Make room for more guests and more photos. You pay only the difference from your current plan, on Stripe.";
   return (
     <dialog id="upgrade-sheet" class="sheet" aria-labelledby="upgrade-title" data-open-on-load={openOnLoad ? "" : undefined}>
       <SheetHeader>
-        <h2 id="upgrade-title">Upgrade</h2>
+        <h2 id="upgrade-title">{event.plan === "free" ? "Upgrade" : "Add more guests"}</h2>
       </SheetHeader>
       {top}
       <p class="note">{note}</p>
@@ -157,27 +182,15 @@ const PACKS_CSS = `
 .packs .left b { color: var(--fg); font: 500 30px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
 .packs .small { margin: var(--space-md) 0 0; color: var(--faint); font-size: 13px; }
 .packs form { margin: 0; }
-.packs h3 { margin: var(--space-lg) 0 var(--space-sm); color: var(--fg); font: 600 15px/1.3 var(--font); }
-.packs .logo-preview { display: flex; justify-content: center; margin: 0 0 var(--space-md); padding: var(--space-md); border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess); }
-.packs .logo-preview img { display: block; max-width: 160px; max-height: 40px; object-fit: contain; }
-.packs input[type="file"] { display: block; width: 100%; margin: 0 0 var(--space-sm); }
-.packs form + form { margin-top: var(--space-sm); }
-.packs .brand button[type="submit"] { min-height: 44px; font: 600 14px/1.2 var(--font); }
-.packs .colours { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
-.packs .colours button { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm) 0; border: 0; box-shadow: none; background: transparent; color: var(--fg); }
-.packs .colours .swatch { width: 48px; height: 48px; }
-.packs .colours button[aria-pressed="true"] .swatch { outline: 2px solid var(--fg); outline-offset: 2px; }
 .packs .refund { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--hairline); }
 .packs .refund .small { margin: 0 0 var(--space-sm); }
 .packs button[type="submit"] { width: 100%; min-height: 52px; margin: 0; border-radius: var(--radius-button); font: 600 17px/1.2 var(--font); }
 `;
 
-type Brand = { logo: string | null; wrapper: Wrapper | null };
 type PacksPageProps = {
   email: string;
   currency: Currency;
   credits: { total: number; left: number; hasArrived: boolean };
-  brand: Brand;
   refundable: RefundablePack[];
   isReturning: boolean;
   isRefunded: boolean;
@@ -185,44 +198,6 @@ type PacksPageProps = {
 
 export function packsPage(props: PacksPageProps): Promise<Response> {
   return renderPage(<PacksPage {...props} />);
-}
-
-function BrandCard({ logo, wrapper }: Brand) {
-  return (
-    <section class="card brand" aria-labelledby="brand-title">
-      <h2 id="brand-title">Your logo and colour</h2>
-      <p>Save them once. They go on each event you use a prepaid event on, and you can still change them there.</p>
-      <h3>Logo</h3>
-      {logo ? (
-        <div class="logo-preview">
-          <img src={`/host/packs/logo/${logo}`} alt="Your logo" />
-        </div>
-      ) : null}
-      <form method="post" action="/host/packs/logo" enctype="multipart/form-data">
-        <input type="file" name="logo" accept={LOGO_TYPES.join(",")} required aria-label="Logo image" />
-        <button type="submit" class="secondary">
-          {logo ? "Replace logo" : "Add logo"}
-        </button>
-      </form>
-      {logo ? (
-        <form method="post" action="/host/packs/logo/remove">
-          <button type="submit" class="secondary">
-            Remove logo
-          </button>
-        </form>
-      ) : null}
-      <p class="small">PNG, JPEG, WebP or GIF, up to {LOGO_MAX_BYTES / 1024 / 1024} MB.</p>
-      <h3>Colour</h3>
-      <form method="post" action="/host/packs/colour" class="colours">
-        {Object.entries(WRAPPERS).map(([key, { label }]) => (
-          <button type="submit" name="colour" value={key} aria-pressed={key === wrapper ? "true" : "false"}>
-            <Swatch wrapper={parseWrapper(key)} />
-            {label}
-          </button>
-        ))}
-      </form>
-    </section>
-  );
 }
 
 function RefundPack({ pack, isOnly }: { pack: RefundablePack; isOnly: boolean }) {
@@ -241,10 +216,10 @@ function RefundPack({ pack, isOnly }: { pack: RefundablePack; isOnly: boolean })
   );
 }
 
-function PacksPage({ email, currency, credits, brand, refundable, isReturning, isRefunded }: PacksPageProps) {
+function PacksPage({ email, currency, credits, refundable, isReturning, isRefunded }: PacksPageProps) {
   const isConfirming = isReturning && !credits.hasArrived;
   return (
-    <Layout title="Event packs" css={WRAPPER_CSS + PACKS_CSS} bodyClass="host">
+    <Layout title="Event packs" css={PACKS_CSS} bodyClass="host">
       <AppBar title="Event packs" back={BACK_TO_EVENTS} />
       <HostMain>
         <div class="packs">
@@ -274,7 +249,6 @@ function PacksPage({ email, currency, credits, brand, refundable, isReturning, i
               ))}
             </section>
           ) : null}
-          {credits.total > 0 ? <BrandCard {...brand} /> : null}
           <section class="card" aria-labelledby="pack-title">
             <h2 id="pack-title">
               {PACK.events} events for {packPrice(currency)}

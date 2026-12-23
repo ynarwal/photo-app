@@ -97,7 +97,7 @@ describe("host events", () => {
     const cookie = await signIn("theme@example.com");
     await create(cookie, { name: "row party", date: "2026-06-01" });
     const page = await list(cookie);
-    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><span class="cover letter" style="background: #1f4fd8" aria-hidden="true">R<\/span>/);
+    expect(page).toMatch(/<a class="row" href="\/host\/events\/\d+"><span class="cover letter" aria-hidden="true">R<\/span>/);
     expect(page).toContain("<strong>row party</strong>");
     expect(page).toContain("· 0 photos</small>");
     expect(page).not.toContain("<img");
@@ -132,7 +132,7 @@ describe("host events", () => {
     await addPhoto("Cover party", newer, 2000);
     const page = await list(cookie);
     expect(page).toContain(`<img class="cover" src="/e/${event!.share_token}/photos/${newer}/thumb"`);
-    expect(page).toContain('style="border-left: 4px solid #1f4fd8"');
+    expect(page).not.toContain("border-left");
     expect(page).not.toContain(older);
     expect(page).toContain("· 2 photos</small>");
     expect(page).not.toContain('class="cover" aria-hidden');

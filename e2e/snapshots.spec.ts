@@ -9,7 +9,7 @@ const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
 );
-const DYNAMIC = ["time", ".when", ".link", ".qr", ".share-qr", ".slideshow-qr", ".slideshow-url", "img", ".who"];
+const DYNAMIC = ["time", ".when", ".link", ".qr", ".share-qr", ".slideshow-qr", ".slideshow-url", "img", ".who", ".kept"];
 
 test.use({ viewport: VIEWPORT });
 

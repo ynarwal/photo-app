@@ -2,7 +2,7 @@ import type { Child } from "hono/jsx";
 import { HOST_MANIFEST_PATH, formatEventDate, installHead, photoCount, raw, untilEvent } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { Layout, WRAPPERS, parseWrapper, renderPage } from "../../core/layout";
+import { Layout, renderPage } from "../../core/layout";
 import type { EventRow } from "../../core/event";
 import { keptDaysLeft } from "../expiry";
 import { GIFT_LINES_CSS, GiftLines, type UnusedGift } from "../plans";
@@ -23,9 +23,9 @@ function EventRow({ event }: { event: EventCard }) {
     <div class={isExpired ? "row-wrap" : "row-wrap has-copy"}>
     <a class="row" href={`/host/events/${event.id}`}>
       {event.cover_id ? (
-        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} style={`border-left: 4px solid ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} alt="" loading="lazy" />
+        <img class="cover" src={`/e/${event.share_token}/photos/${event.cover_id}/thumb`} alt="" loading="lazy" />
       ) : (
-        <span class="cover letter" style={`background: ${WRAPPERS[parseWrapper(event.wrapper)].fill}`} aria-hidden="true">
+        <span class="cover letter" aria-hidden="true">
           {Array.from(event.name)[0]?.toUpperCase() ?? ""}
         </span>
       )}
@@ -44,7 +44,7 @@ function EventRow({ event }: { event: EventCard }) {
     </a>
       {isExpired ? null : (
         <button type="button" class="copy-row" data-link={link} aria-label={`Copy link for ${event.name}`}>
-          Copy
+          Copy link
         </button>
       )}
     </div>
@@ -54,6 +54,8 @@ function EventRow({ event }: { event: EventCard }) {
 export const HOST_HOME_STYLESHEET_CSS = `
 a.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; background: var(--raised); border-radius: var(--radius-control); box-shadow: var(--shadow-1); color: var(--fg); text-decoration: none; }
 a.row .cover { flex: none; width: 48px; height: 48px; border-radius: var(--radius-button); object-fit: cover; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font: 600 20px/1 var(--font); color: var(--print-white); }
+a.row .cover.letter { background: var(--ink); }
+@media (prefers-color-scheme: dark) { a.row .cover.letter { background: var(--surface-3); } }
 a.row .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 a.row strong { color: var(--fg); font: 600 15px/1.3 var(--font); text-wrap: pretty; }
 a.row small { color: var(--faint); font: 400 13px/1.45 var(--font); font-variant-numeric: tabular-nums; text-wrap: pretty; }
@@ -87,10 +89,14 @@ a.prepaid { display: flex; width: fit-content; align-items: center; min-height: 
 #new-sheet .new-sheet-hint { margin: 0 0 var(--space-md); color: var(--muted); font: 400 13px/1.5 var(--font); }
 .event-group { margin: 0 0 var(--space-xl); }
 body.host .row-wrap { position: relative; }
-body.host .has-copy a.row .text { padding-right: 68px; }
-body.host .copy-row { position: absolute; right: 40px; top: 50%; translate: 0 -50%; width: 60px; min-height: 36px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1.2 var(--font); }
+body.host .has-copy a.row .text { padding-right: 92px; }
+body.host .copy-row { position: absolute; right: 40px; top: 50%; translate: 0 -50%; width: 84px; min-height: 36px; margin: 0; padding: 0; border: 1px solid var(--hairline); border-radius: var(--radius-button); background: var(--raised); box-shadow: var(--shadow-key); color: var(--fg); font: 600 14px/1.2 var(--font); }
 body.host .copy-row::after { content: ""; position: absolute; inset: -5px -1px; }
 body.host .copy-row:active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none; }
+@media (max-width: 399px) {
+  body.host .has-copy a.row .chev { display: none; }
+  body.host .copy-row { right: 12px; }
+}
 @media (min-width: 900px) {
   body.host { --pad: max(var(--space-md), calc((100% - 75rem) / 2)); }
   body.host .events { display: grid; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); gap: var(--space-lg) var(--space-md); }
@@ -99,7 +105,7 @@ body.host .copy-row:active { background: color-mix(in srgb, var(--fg) 10%, var(-
   body.host a.row .cover { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 0; font: 300 54px/1 var(--font-display); }
   body.host a.row .text { padding: var(--space-md); }
   body.host a.row .chev { display: none; }
-  body.host .has-copy a.row .text { padding-right: 88px; }
+  body.host .has-copy a.row .text { padding-right: 112px; }
   body.host .copy-row { right: var(--space-md); top: auto; bottom: var(--space-md); translate: none; }
   body.host a.fab { display: none; }
   body.host a.new-event { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; margin-bottom: var(--space-lg); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 15px/1.2 var(--font); text-decoration: none; }

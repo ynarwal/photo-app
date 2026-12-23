@@ -86,7 +86,7 @@ export function NewEventAssistant() {
       endpoint="/host/agent"
       title="Describe your event"
       placeholder="What is it, when is it, and who is coming?"
-      examples={["Garden wedding for Priya and Tom on 14 March, about 80 people", "Maya’s 30th next Saturday, drinks at our place"]}
+      examples={["Garden wedding for Emma and Tom on 14 March, about 80 people", "Maya’s 30th next Saturday, drinks at our place"]}
       note="AI sets it up and can make mistakes. It sees what you type here, not your other events."
     />
   );

@@ -115,12 +115,15 @@ describe("a paid company event's print kit", () => {
 });
 
 describe("other events' print kits", () => {
-  it("print as before on white paper with the host's logo, in cobalt while unpaid and the host's band colour once paid", async () => {
-    for (const [token, fill] of [[UNPAID, COBALT_FILL], [PERSONAL, ROSE_FILL]] as const) {
+  it("print on white paper in our own look, never the colour or logo the event was once given", async () => {
+    for (const token of [UNPAID, PERSONAL]) {
       const { html, sheet } = await kit(token, "a4");
       expect(html).toContain("background: #fff; color: #1b1b1b; font-family: var(--font);");
-      expect(html).toContain(`border-top: 4cqw solid ${fill}; color: #1b1b1b;`);
-      expect(sheet).toContain(`<img class="logo" src="/e/${token}/logo/${HOST_LOGO}" alt="">`);
+      expect(html).toMatch(/\.sheet\.a4 \.band \{[^}]*background: #fff; color: #1b1b1b;/);
+      expect(html).not.toContain(COBALT_FILL);
+      expect(html).not.toContain(ROSE_FILL);
+      expect(html).not.toContain(HOST_LOGO);
+      expect(sheet).not.toContain("logo");
       expect(html).not.toContain("#0b3d91");
     }
   });

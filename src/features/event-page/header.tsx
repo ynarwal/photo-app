@@ -24,16 +24,16 @@ export function PreviewBar({ event }: { event: EventRow }) {
 
 const LONG_NAME_LENGTH = 60;
 
-// Styled as the host's logo in the band, by the logo feature's BAND_LOGO_CSS.
+// Styled by the site-theme feature's COMPANY_LOGO_CSS.
 export function CompanyLogo({ shareToken, logo }: { shareToken: string; logo: string }) {
   return <img class="band-logo" src={themeFileUrl(shareToken, logo)} alt="" />;
 }
 
-type BandProps = { event: EventRow; coverId: string | null; logos: Child[]; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean };
+type BandProps = { event: EventRow; coverId: string | null; logo: Child; eventDate: string; count: number; ownCount: number; isHost: boolean; name: string; hasPhotos: boolean };
 
-export function Band({ event, coverId, logos, eventDate, count, ownCount, isHost, name, hasPhotos }: BandProps) {
+export function Band({ event, coverId, logo, eventDate, count, ownCount, isHost, name, hasPhotos }: BandProps) {
   const left = daysLeft(event.expires_at);
-  const classes = [coverId ? "has-cover" : "", logos.length > 0 ? "has-logo" : ""].filter(Boolean).join(" ");
+  const classes = [coverId ? "has-cover" : "", logo ? "has-logo" : ""].filter(Boolean).join(" ");
   return (
     <header id="top" class={classes || undefined}>
       {coverId ? (
@@ -41,7 +41,7 @@ export function Band({ event, coverId, logos, eventDate, count, ownCount, isHost
           <img src={`/e/${event.share_token}/photos/${coverId}/thumb`} alt="" />
         </button>
       ) : null}
-      {logos}
+      {logo}
       <h1 class={event.name.length > LONG_NAME_LENGTH ? "long" : undefined}>{event.name}</h1>
       <span class="live-dot" aria-hidden="true"></span>
       <span id="counter" role="img" aria-label={photoCount(count)}>

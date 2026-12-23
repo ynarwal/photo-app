@@ -1,7 +1,6 @@
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { qrSvg } from "../src/core/html";
-import { WRAPPERS } from "../src/core/layout";
 import { SAMPLES, SAMPLE_KINDS, dealToScreen, parseSampleKind } from "../src/features/demo";
 import { openingShow, sendToScreen } from "../src/features/demo/client/_big-screen";
 import { landingPage } from "../src/pages/landing";
@@ -23,17 +22,17 @@ describe("sending a photo to the big screen", () => {
   });
 
   it("puts a new photo up, counts it and says whose it is", () => {
-    const { show, news } = sendToScreen(opening, "a", "Priya");
+    const { show, news } = sendToScreen(opening, "a", "John");
     expect(show).toEqual({ onScreen: "a", sent: ["c", "a"], photoCount: 13 });
-    expect(news).toBe("Priya’s photo is on the big screen. The event has 13 photos.");
+    expect(news).toBe("John’s photo is on the big screen. The event has 13 photos.");
   });
 
   it("shows a photo again without counting it twice", () => {
-    const first = sendToScreen(opening, "a", "Priya").show;
-    const { show, news } = sendToScreen(first, "c", "Priya");
+    const first = sendToScreen(opening, "a", "John").show;
+    const { show, news } = sendToScreen(first, "c", "John");
     expect(show.onScreen).toBe("c");
     expect(show.photoCount).toBe(13);
-    expect(news).toBe("Priya’s photo is back on the big screen.");
+    expect(news).toBe("John’s photo is back on the big screen.");
   });
 });
 
@@ -45,7 +44,7 @@ describe("the kind of event the demos show", () => {
     expect(parseSampleKind("<b>")).toBe("wedding");
   });
 
-  it("has its own name and code, shares out every band colour, and has four photos that fill a wide screen", () => {
+  it("has its own name and code, and four photos that fill a wide screen", () => {
     const samples = SAMPLE_KINDS.map(landingSample);
     expect(samples.map((sample) => sample.kind)).toEqual([...SAMPLE_KINDS]);
     for (const sample of samples) {
@@ -57,7 +56,6 @@ describe("the kind of event the demos show", () => {
       expect(photoCount + 3).toBe(SAMPLES[sample.kind].photos.length);
     }
     expect(new Set(samples.map((sample) => sample.qr)).size).toBe(SAMPLE_KINDS.length);
-    expect(new Set(SAMPLE_KINDS.map((kind) => WRAPPERS[SAMPLES[kind].wrapper].fill)).size).toBe(Object.keys(WRAPPERS).length);
   });
 
   it("changes to a code that opens the same sample as the one on the page", async () => {
@@ -76,7 +74,7 @@ describe("the big screen before any script runs", () => {
     const screen = section("screen-show");
     const { toSend } = dealToScreen(landingSample("wedding"));
     expect(screen).toContain(`<div class="slides"><img src="${toSend[3]}/display"`);
-    expect(screen).toContain('<span class="slide-credit" data-say="sender">Priya</span>');
+    expect(screen).toContain('<span class="slide-credit" data-say="sender">John</span>');
     expect(screen).toContain('<div class="sender" inert>');
     expect(screen.match(/aria-label="Send photo \d of 4"/g)).toHaveLength(4);
     expect(screen.match(/aria-current="true"/g)).toHaveLength(1);

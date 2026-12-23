@@ -47,7 +47,6 @@ describe("host ownership", () => {
       event_date: "2026-06-01",
       share_token: "a".repeat(32),
       expires_at: 0,
-      wrapper: "cobalt",
       site_id: null,
       site_origin: null,
       extended: 0,
@@ -68,7 +67,6 @@ describe("host ownership", () => {
       invite_only: 0,
       reveal_mode: "now",
       reveal_at: null,
-      logo: null,
       signed_in_email: "host@example.com",
       site_theme: null,
     };

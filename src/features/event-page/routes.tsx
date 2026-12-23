@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import type { AppEnv, EventPageParts, EventPageSpots, EventPageViewer } from "../../core/feature";
+import type { AppEnv, EventPageParts, EventPageViewer } from "../../core/feature";
 import { eventGate } from "../../core/access";
 import { findEvent, type OpenEvent } from "../../core/queries";
-import { guestHead, guestIcon, guestTitle, parseWrapper, renderPage, streamPage, themeColor } from "../../core/layout";
+import { guestHead, guestIcon, guestTitle, renderPage, streamPage } from "../../core/layout";
 import { GUEST_COOKIE, GUEST_COOKIE_TTL_S, GUEST_NAME_MAX, eventGuestId, eventGuestIdSetCookie, guestId, guestIdSetCookie, hasPaidFeatures, reactionsOf } from "../../core/event";
 import { eventHost, actingName } from "../../core/host-session";
 import { componentHtml, formatEventDate, manifestResponse, notFound } from "../../core/html";
@@ -78,11 +78,9 @@ function eventPage(env: Env, request: PageRequest): Promise<Response> {
   return streamPage((children) => <EventShell event={event} siteTheme={event.site_theme} css={css}>{children}</EventShell>, eventBody(env, request), directStorage(env)?.origin);
 }
 
-// A company event shows its company's logo, never the host's.
-function bandLogos(event: OpenEvent, spots: EventPageSpots[]): Child[] {
-  if (event.site_id === null) return spots.flatMap((spot) => spot.logo ?? []);
+function companyLogo(event: OpenEvent): Child {
   const logo = event.site_theme?.theme.logo;
-  return logo ? [<CompanyLogo shareToken={event.share_token} logo={logo} />] : [];
+  return logo ? <CompanyLogo shareToken={event.share_token} logo={logo} /> : null;
 }
 
 async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, viewer, view }: PageRequest): Promise<Child> {
@@ -123,7 +121,7 @@ async function eventBody(env: Env, { event, parts, isHost, isPreview, revealed, 
     hasHiddenPhotos: !revealed && data.othersCount > 0,
     hasPendingOthers: data.hasPendingOthers,
     download: data.download,
-    logos: bandLogos(event, spots),
+    logo: companyLogo(event),
     tabsAfterMine: [...spots.flatMap((spot) => spot.tabAfterMine ?? []), ...parts.map((part) => part.tabAfterMine?.(event))],
     tabs: spots.flatMap((spot) => spot.tab ?? []),
     strips: [...parts.map((part) => part.noticeBeforeStrips?.(env, event, isHost)), ...spots.flatMap((spot) => spot.strip ?? [])],
@@ -186,8 +184,7 @@ function eventManifest(event: OpenEvent): Response {
     const colours = { themeColour: themeBarColours(theme).dark, backgroundColour: theme.colours.dark.background };
     return manifestResponse({ ...page, ...colours, name: guestTitle(event, event.site_theme), companyIcon: guestIcon(event.site_theme) });
   }
-  const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
-  return manifestResponse({ ...page, themeColour: themeColor(wrapper) });
+  return manifestResponse(page);
 }
 
 async function reportUploadFailure(env: Env, event: OpenEvent): Promise<Response> {

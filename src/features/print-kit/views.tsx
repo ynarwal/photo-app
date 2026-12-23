@@ -2,11 +2,10 @@ import type { Child } from "hono/jsx";
 import { formatEventDate, qrSvg, raw } from "../../core/html";
 import { originFor } from "../../core/site";
 import { clientScriptUrl } from "../../core/client-scripts";
-import { Layout, WRAPPERS, parseWrapper } from "../../core/layout";
+import { Layout } from "../../core/layout";
 import type { OwnedEvent } from "../../core/host-session";
 import { AppBar, HostMain } from "../../core/host-layout";
 import { themeFileUrl, type SiteTheme } from "../../core/theme";
-import { logoUrl } from "../logo";
 
 export const CARD_LAYOUTS = { a6: "Cards", tent: "Table tent", a4: "Welcome sign" } as const;
 export type CardLayout = keyof typeof CARD_LAYOUTS;
@@ -24,15 +23,12 @@ const SHORT_LINK_TOKEN_CHARS = 6;
 export const LONG_NAME_CHARS = 32;
 export const KIT_LINE_MAX = 60;
 
-// The sheet's colours and the mark beside the event's name: the host's band colour and logo, or a company's theme.
-type SheetLook = { paper: string; ink: string; muted: string; fill: string; mark: Child };
+// The sheet's colours, stripe and the mark beside the event's name: ours, with no stripe or mark, or a company's theme.
+type SheetLook = { paper: string; ink: string; muted: string; fill: string | null; mark: Child };
 
 // Paper is white, so a company event prints in its theme's light colours, which the theme's parser checked together.
 function sheetLook(event: OwnedEvent, siteTheme: SiteTheme | null): SheetLook {
-  if (!siteTheme) {
-    const logo = event.logo ? <img class="logo" src={logoUrl(event.share_token, event.logo)} alt="" /> : null;
-    return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: WRAPPERS[parseWrapper(event.wrapper)].fill, mark: logo };
-  }
+  if (!siteTheme) return { paper: "#fff", ink: "#1b1b1b", muted: "#666666", fill: null, mark: null };
   const { theme } = siteTheme;
   const { background, text, mutedText, brand } = theme.colours.light;
   const mark = theme.logo ? <img class="logo" src={themeFileUrl(event.share_token, theme.logo)} alt={theme.appName} /> : <span class="logo app-name">{theme.appName}</span>;
@@ -40,6 +36,10 @@ function sheetLook(event: OwnedEvent, siteTheme: SiteTheme | null): SheetLook {
 }
 
 function cardsCss(layout: CardLayout, paper: Paper, look: SheetLook): string {
+  const faceStripe = look.fill
+    ? `.sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${look.fill}; }\n`
+    : "";
+  const signStripe = look.fill ? ` border-top: 4cqw solid ${look.fill};` : "";
   return `
 .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 var(--space-sm); }
 .tabs a { flex: none; display: inline-flex; align-items: center; text-decoration: none; }
@@ -72,8 +72,7 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .face .url.full .or { display: block; font: 400 2.6cqw/1.4 var(--font); color: ${look.muted}; }
 .face .url .origin { color: ${look.muted}; }
 .sheet.tent .face + .face { border-top: 1px dashed #e4e5e8; }
-.sheet.a6 .face::before, .sheet.tent .face::before { content: ""; position: absolute; top: 0; left: 33%; width: 34%; height: 1.2cqw; background: ${look.fill}; }
-.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }
+${faceStripe}.sheet.tent .face { flex-direction: row; gap: 4cqw; padding: 3.5cqw 6cqw; text-align: left; }
 .sheet.tent .face .qr { flex: none; width: 26cqw; margin: 0; }
 .sheet.tent .face .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sheet.tent .face h2 { -webkit-line-clamp: 2; font: 300 4.4cqw/1.04 var(--font-display); letter-spacing: 0; }
@@ -83,7 +82,7 @@ body.host main > .sheet { width: 100%; margin: var(--space-md) auto; }
 .sheet.tent .face .pw { font-size: 1.8cqw; }
 .sheet.tent .face .url.full { font-size: 1.8cqw; margin: 0.8cqw 0 0; }
 .sheet.tent .face .url.full .or { font-size: 1.5cqw; }
-.sheet.a4 .band { flex: none; padding: 4cqw 6cqw 0; background: ${look.paper}; border-top: 4cqw solid ${look.fill}; color: ${look.ink}; font: 600 3.6cqw/1.2 var(--font); letter-spacing: normal; text-align: center; }
+.sheet.a4 .band { flex: none; padding: 4cqw 6cqw 0; background: ${look.paper};${signStripe} color: ${look.ink}; font: 600 3.6cqw/1.2 var(--font); letter-spacing: normal; text-align: center; }
 .sheet .logo { flex: none; display: block; width: auto; height: auto; object-fit: contain; }
 .sheet.a6 .logo { max-width: 40cqw; max-height: 7cqw; margin: 0 auto 1.5cqw; }
 .sheet.a6 .face.has-logo { padding-block: 3.5cqw; }

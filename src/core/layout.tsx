@@ -9,48 +9,6 @@ import { escapeHtml } from "./safe-html";
 import { stylesheetUrl } from "../pages/stylesheet";
 import { CLOSE_ICON } from "../icons";
 
-export type Wrapper = "cobalt" | "forest" | "plum" | "rose" | "terracotta" | "ink";
-
-// `fill` is the band and primary buttons; `deep` is the band's bottom edge.
-export const WRAPPERS: Record<Wrapper, { label: string; fill: string; deep: string }> = {
-  cobalt: { label: "Cobalt", fill: "#1f4fd8", deep: "#163a9e" },
-  forest: { label: "Forest", fill: "#1f6b4a", deep: "#14503a" },
-  plum: { label: "Plum", fill: "#6d2f7a", deep: "#4f1f59" },
-  rose: { label: "Rose", fill: "#c2335f", deep: "#8f2347" },
-  terracotta: { label: "Terracotta", fill: "#b4532a", deep: "#8a3d1d" },
-  ink: { label: "Ink", fill: "#2b2f38", deep: "#14161b" },
-};
-
-export function isWrapper(value: unknown): value is Wrapper {
-  return typeof value === "string" && Object.hasOwn(WRAPPERS, value);
-}
-
-export function parseWrapper(value: unknown): Wrapper {
-  return isWrapper(value) ? value : "cobalt";
-}
-
-// Cobalt is what the stylesheet already says, so it adds nothing. The `html` prefix wins over the base styles that come later.
-// On the dark body only regions with white on them take the colour; rings, focus borders and outlines stay Print White.
-function wrapperCss(wrapper: Wrapper): string {
-  if (wrapper === "cobalt") return "";
-  const { fill, deep } = WRAPPERS[wrapper];
-  return `html:root { --wrapper-cobalt: ${fill}; --wrapper-cobalt-deep: ${deep}; }
-@media (prefers-color-scheme: dark) {
-html input:focus, html dialog.sheet input:focus, html #gb-sheet textarea:focus, html textarea:focus { border-color: var(--print-white); }
-html input[role="switch"]:focus-visible { outline-color: var(--print-white); }
-html button.secondary, html button.copy, html button.share { border-color: var(--print-white); }
-html dialog.sheet input[type="radio"] { accent-color: var(--print-white); }
-}`;
-}
-
-function wrapperStyle(wrapper: Wrapper): SafeHtml {
-  const css = wrapperCss(wrapper);
-  return css ? safeHtml`<style id="wrapper-colour">${styleText(css)}</style>` : safeHtml``;
-}
-
-export function themeColor(wrapper: Wrapper): string | null {
-  return wrapper === "cobalt" ? null : WRAPPERS[wrapper].fill;
-}
 
 export const NOINDEX_TAG = safeHtml`<meta name="robots" content="noindex, nofollow">`;
 
@@ -68,8 +26,7 @@ function themeLook(event: EventRow, siteTheme: SiteTheme, delivery: ThemeDeliver
   return safeHtml`<link rel="stylesheet" href="${escapeHtml(themeFileUrl(event.share_token, themeCssFile(theme, siteId)))}">`;
 }
 
-// Everything a guest-facing page needs in <head> for this event: install links, theme colour and the wrapper styles,
-// or the company's theme in their place. A company event never shows its own band colour, and its theme never our name.
+// Everything a guest-facing page needs in <head> for this event: install links, and a company's theme, which never shows our name.
 export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, delivery: ThemeDelivery = "linked"): SafeHtml {
   const manifest = `/e/${event.share_token}/manifest.webmanifest`;
   const description = `Add your photos to ${event.name}`;
@@ -78,9 +35,7 @@ export function guestHead(event: EventRow, siteTheme: SiteTheme | null = null, d
     const preview = previewTags(event.name, description, companyPreview(event, siteTheme));
     return safeHtml`${NOINDEX_TAG}${installHead(manifest, themeBarColours(theme))}${preview}${ALBERT_FONT_PRELOAD}${themeLook(event, siteTheme, delivery)}`;
   }
-  const wrapper = event.site_id === null ? parseWrapper(event.wrapper) : "cobalt";
-  const install = installHead(manifest, themeColor(wrapper));
-  return safeHtml`${NOINDEX_TAG}${install}${previewTags(event.name, description)}${ALBERT_FONT_PRELOAD}${wrapperStyle(wrapper)}`;
+  return safeHtml`${NOINDEX_TAG}${installHead(manifest)}${previewTags(event.name, description)}${ALBERT_FONT_PRELOAD}`;
 }
 
 export function guestTitle(event: EventRow, siteTheme: SiteTheme | null): string {

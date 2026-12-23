@@ -179,14 +179,14 @@ describe("reading the conversation", () => {
     const { aiEnv, model } = withModel(says("Done."));
     const turns: Turn[] = [
       ...ASK,
-      { role: "assistant", text: "", calls: [{ id: "c1", name: "set_colour", arguments: '{"colour":"plum"}' }] },
+      { role: "assistant", text: "", calls: [{ id: "c1", name: "set_print_kit_line", arguments: '{"line":"Scan me"}' }] },
       { role: "result", callId: "c1", text: "Saved." },
     ];
     await ask(agent, aiEnv, { turns });
     const input = model.mock.calls[0]![1] as { messages: unknown[] };
     expect(input.messages.slice(1)).toEqual([
       { role: "user", content: "Set it up" },
-      { role: "assistant", content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "set_colour", arguments: '{"colour":"plum"}' } }] },
+      { role: "assistant", content: "", tool_calls: [{ id: "c1", type: "function", function: { name: "set_print_kit_line", arguments: '{"line":"Scan me"}' } }] },
       { role: "tool", tool_call_id: "c1", content: "Saved." },
     ]);
   });
@@ -220,11 +220,11 @@ describe("what the model is told", () => {
 
 describe("what each tool does", () => {
   it("creates an event", async () => {
-    const [step] = await stepsFor("/host/agent", "create_event", { name: "Priya & Tom", date: "2027-03-14", who_adds_photos: "just-me" });
+    const [step] = await stepsFor("/host/agent", "create_event", { name: "Emma & Tom", date: "2027-03-14", who_adds_photos: "just-me" });
     const response = await run(step!);
     const id = Number(/\/host\/events\/(\d+)$/.exec(response.headers.get("location") ?? "")?.[1]);
     expect(await env.DB.prepare("SELECT name, event_date, just_me, host_email FROM events WHERE id = ?").bind(id).first()).toEqual({
-      name: "Priya & Tom",
+      name: "Emma & Tom",
       event_date: "2027-03-14",
       just_me: 1,
       host_email: HOST_EMAIL,
@@ -360,12 +360,11 @@ describe("what each tool does", () => {
     for (const time of [undefined, "tomorrow", "2027-02-31T09:00", "2027-03-15T24:00"]) expect(await problemFor(agent, "set_reveal", { mode: "at", time })).toContain("YYYY-MM-DDTHH:MM");
   });
 
-  it("sets the colour, the print kit line and the checklist", async () => {
+  it("sets the print kit line and the checklist", async () => {
     const { id, agent } = await makeEvent();
-    await runAll(agent, "set_colour", { colour: "plum" });
     await runAll(agent, "set_print_kit_line", { line: "Scan me" });
     await runAll(agent, "tick_checklist", { item: "kit", done: true });
-    expect([await column(id, "wrapper"), await column(id, "kit_line"), await column(id, "checklist_done")]).toEqual(["plum", "Scan me", "kit"]);
+    expect([await column(id, "kit_line"), await column(id, "checklist_done")]).toEqual(["Scan me", "kit"]);
     await runAll(agent, "tick_checklist", { item: "kit", done: false });
     expect(await column(id, "checklist_done")).toBe("");
   });
@@ -385,7 +384,7 @@ describe("what each tool does", () => {
   it("shows screens that are really on the host's page", async () => {
     const { id, token, agent } = await makeEvent();
     const page = await (await call(`/host/events/${id}`, { headers: { cookie: HOST } })).text();
-    for (const screen of ["password", "cover_photo", "logo", "upgrade", "extend", "new_link", "qr_code", "slideshow", "invite_messages"]) {
+    for (const screen of ["password", "cover_photo", "upgrade", "extend", "new_link", "qr_code", "slideshow", "invite_messages"]) {
       const [step] = await stepsFor(agent, "show_screen", { screen });
       if (step?.kind !== "sheet") throw new Error(`${screen} isn't a sheet`);
       expect(page, screen).toContain(`<dialog id="${step.sheetId}"`);
@@ -396,7 +395,7 @@ describe("what each tool does", () => {
 
   it("doesn't offer a screen the event's plan or state leaves out", async () => {
     const free = await makeEvent({ plan: "free" });
-    for (const screen of ["password", "logo", "slideshow"]) expect(await problemFor(free.agent, "show_screen", { screen })).toContain("paid plan");
+    for (const screen of ["password", "slideshow"]) expect(await problemFor(free.agent, "show_screen", { screen })).toContain("paid plan");
     const biggest = await makeEvent({ plan: "guests_500", extended: 1 });
     expect(await problemFor(biggest.agent, "show_screen", { screen: "upgrade" })).toContain("no bigger plan");
     expect(await problemFor(biggest.agent, "show_screen", { screen: "extend" })).toContain("already been extended");
@@ -408,7 +407,6 @@ describe("what each tool does", () => {
     ["set_switch", { setting: "invite_only", on: true }, "invite-only", { invite_only: "1" }],
     ["set_reveal", { mode: "never" }, "reveal", { reveal: "never" }],
     ["set_reveal", { mode: "at", time: "2027-03-15T09:00" }, "reveal", { reveal: "at", reveal_at: String(Date.UTC(2027, 2, 15, 9)) }],
-    ["set_colour", { colour: "plum" }, "wrapper", { wrapper: "plum" }],
   ])("doesn't offer %s %j on a free event, which the real route refuses too", async (name, args, route, fields) => {
     const { id, agent } = await makeEvent({ plan: "free" });
     expect(await problemFor(agent, name, args)).toContain("paid plan");
@@ -416,22 +414,25 @@ describe("what each tool does", () => {
     expect(response.status).toBe(403);
   });
 
-  it("won't set the colour or open the logo sheet on a paid company event, and says it uses the company's theme", async () => {
+  it("can't set a colour or open a logo sheet, and tells a paid company event's host it uses the company's theme", async () => {
     const site = await env.DB.prepare("INSERT INTO sites (name, created_at) VALUES ('Acme', 0) RETURNING id").first<{ id: number }>();
     await env.DB.prepare("INSERT INTO site_members (site_id, email, created_at) VALUES (?, ?, 0)").bind(site!.id, HOST_EMAIL).run();
     const company = await makeEvent({ site_id: site!.id, logo: "logo.png" });
-    const personal = await makeEvent();
+    const personal = await makeEvent({ wrapper: "rose", logo: "logo.png" });
+    const sentFor = async (agent: string) => {
+      const { aiEnv, model } = withModel(says("Hi"));
+      await ask(agent, aiEnv);
+      return JSON.stringify(model.mock.calls[0]);
+    };
 
-    const companyCalls = await plan(company.agent, ["set_colour", { colour: "plum" }], ["show_screen", { screen: "logo" }]);
-    for (const planned of companyCalls) expect(planned).toMatchObject({ problem: expect.stringContaining("company's theme") });
-    const { aiEnv, model } = withModel(says("Hi"));
-    await ask(company.agent, aiEnv);
-    const sent = JSON.stringify(model.mock.calls[0]);
-    expect(sent).toContain("uses its company's theme");
-    expect(sent).not.toContain("has_logo");
-
-    expect(await stepsFor(personal.agent, "set_colour", { colour: "plum" })).toMatchObject([{ kind: "save", path: `/host/events/${personal.id}/wrapper` }]);
-    expect(await stepsFor(personal.agent, "show_screen", { screen: "logo" })).toMatchObject([{ kind: "sheet", sheetId: "logo-sheet" }]);
+    for (const { agent } of [company, personal]) {
+      expect(await problemFor(agent, "set_colour", { colour: "plum" })).toContain("no tool called set_colour");
+      expect(await problemFor(agent, "show_screen", { screen: "logo" })).toContain("must be one of");
+    }
+    expect(await sentFor(company.agent)).toContain("uses its company's theme");
+    const sentForPersonal = await sentFor(personal.agent);
+    expect(sentForPersonal).not.toMatch(/logo|colour|rose/);
+    expect(sentForPersonal).not.toContain("company's theme");
   });
 
   it("still changes what a free event has", async () => {
@@ -474,8 +475,8 @@ describe("a model that gets it wrong", () => {
 
   it.each<[string, string, unknown, string]>([
     ["a tool that doesn't exist", "delete_event", {}, "no tool called delete_event"],
-    ["arguments that aren't JSON", "set_colour", "{colour", "JSON object"],
-    ["arguments that aren't an object", "set_colour", "[]", "JSON object"],
+    ["arguments that aren't JSON", "set_print_kit_line", "{line", "JSON object"],
+    ["arguments that aren't an object", "set_print_kit_line", "[]", "JSON object"],
     ["a setting that doesn't exist", "set_switch", { setting: "host_email", on: true }, "must be one of"],
     ["a switch with no value", "set_switch", { setting: "likes" }, "true or false"],
     ["a welcome note with nothing in it", "set_welcome_note", {}, "Give the note"],
@@ -489,7 +490,6 @@ describe("a model that gets it wrong", () => {
     ["a print kit line that is missing", "set_print_kit_line", {}, "Give the line"],
     ["a checklist item that doesn't exist", "tick_checklist", { item: "cake", done: true }, "must be one of"],
     ["a checklist item with no answer", "tick_checklist", { item: "kit" }, "true or false"],
-    ["a colour that doesn't exist", "set_colour", { colour: "gold" }, "cobalt"],
   ])("is told about %s", async (_, name, args, expected) => {
     const { agent } = await makeEvent();
     expect(await problemFor(agent, name, args)).toContain(expected);
@@ -501,7 +501,7 @@ describe("a model that gets it wrong", () => {
     expect(planned).toMatchObject([{ steps: [{ fields: { name: "Beach party" } }] }, { problem: expect.stringContaining("already ran") }]);
   });
 
-  it.each<[string, unknown]>([["nothing", null], ["no choices", { choices: [] }], ["an empty message", says("  ")], ["a tool call with no name", { choices: [{ message: { content: null, tool_calls: [{ id: "a", function: {} }] } }] }], ["words beside a tool call it can’t read", { choices: [{ message: { content: "Doing it now.", tool_calls: [{ name: "set_colour" }] } }] }]])(
+  it.each<[string, unknown]>([["nothing", null], ["no choices", { choices: [] }], ["an empty message", says("  ")], ["a tool call with no name", { choices: [{ message: { content: null, tool_calls: [{ id: "a", function: {} }] } }] }], ["words beside a tool call it can’t read", { choices: [{ message: { content: "Doing it now.", tool_calls: [{ name: "set_print_kit_line" }] } }] }]])(
     "that answers with %s gives the host an error, not a crash",
     async (_, output) => {
       const logged = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -515,19 +515,19 @@ describe("a model that gets it wrong", () => {
 
   it("can send a tool's arguments as an object instead of text", async () => {
     const { agent } = await makeEvent();
-    const toolCall = { id: "a", type: "function", function: { name: "set_colour", arguments: { colour: "plum" } } };
+    const toolCall = { id: "a", type: "function", function: { name: "set_print_kit_line", arguments: { line: "Scan me" } } };
     const response = await ask(agent, withModel({ choices: [{ message: { content: null, tool_calls: [toolCall] } }] }).aiEnv, { turns: ASK });
-    expect(await response.json()).toMatchObject({ planned: [{ callId: "a", steps: [{ fields: { wrapper: "plum" } }] }] });
+    expect(await response.json()).toMatchObject({ planned: [{ callId: "a", steps: [{ fields: { line: "Scan me" } }] }] });
   });
 
   it("is asked once more, without reasoning, when it runs out of room, and that counts as a call", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { aiEnv, model } = withModel(callsTools(["set_colour", { colour: "plum" }]));
+    const { aiEnv, model } = withModel(callsTools(["set_print_kit_line", { line: "Scan me" }]));
     model.mockResolvedValueOnce({ choices: [{ finish_reason: "length", message: { content: null } }] });
     const { agent } = await makeEvent();
     const response = await ask(agent, aiEnv);
     expect(response.status).toBe(200);
-    expect(((await response.json()) as AgentReply).planned).toMatchObject([{ steps: [{ fields: { wrapper: "plum" } }] }]);
+    expect(((await response.json()) as AgentReply).planned).toMatchObject([{ steps: [{ fields: { line: "Scan me" } }] }]);
     const reasoning = model.mock.calls.map(([, input]) => (input as { chat_template_kwargs: unknown }).chat_template_kwargs);
     expect(reasoning).toEqual([{ enable_thinking: true }, { enable_thinking: false }]);
     expect(await env.DB.prepare("SELECT SUM(calls) AS n FROM agent_calls").first("n")).toBe(2);

@@ -267,7 +267,10 @@ test("the emailed zip link downloads only its own event's photos", async ({ brow
   }
 
   // The local Worker can't reach the email service, so the link is read from the database.
+  await ana.goto(anaPath);
+  await ana.locator("#download-all").click();
   await ana.getByRole("button", { name: "Email me a zip link" }).click();
+  await expect(ana.locator("#email-zip-status")).not.toBeEmpty();
   const link = `/download/${downloadToken(anaEventId)}.zip`;
   const zip = Buffer.from(await (await request.get(link)).body());
   expect(zip.includes("alma-")).toBe(true);
@@ -304,10 +307,11 @@ test("a slideshow shows only its own event's photos", async ({ browser, page, re
   await ana.goto(`${anaPath}/slideshow`);
   await expect(ana.getByText("Waiting for photos")).toBeVisible();
   await expect(ana.locator("#stage img.on")).toHaveCount(0);
-  await expect(ana.locator("#empty .logo")).toHaveAttribute("src", `${anaPath}/logo/${anaLogo}`);
+  await expect(ana.locator("#empty .logo")).toHaveCount(0);
+  expect(await ana.content()).not.toContain(anaLogo);
   expect(await ana.content()).not.toContain(benPhoto);
   expect(await ana.content()).not.toContain(benLogo);
-  expect((await request.get(`${anaPath}/logo/${benLogo}`)).status()).toBe(404);
+  for (const logo of [anaLogo, benLogo]) expect((await request.get(`${anaPath}/logo/${logo}`)).status()).toBe(404);
   expect((await request.get(`/e/${randomBytes(16).toString("hex")}/slideshow/photos`)).status()).toBe(404);
 });
 

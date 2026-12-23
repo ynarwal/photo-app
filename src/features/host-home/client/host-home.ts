@@ -27,7 +27,7 @@ if (newForm && fillEventName(newForm) === "new") openNewSheet();
 for (const button of document.querySelectorAll<HTMLElement>(".copy-row")) {
   button.addEventListener("click", async () => {
     const isCopied = await navigator.clipboard.writeText(button.dataset.link!).then(() => true, () => false);
-    if (isCopied) showToast("Copied");
+    if (isCopied) showToast("Link copied");
     else showError("Couldn’t copy the link.");
   });
 }

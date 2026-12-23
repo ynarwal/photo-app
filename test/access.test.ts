@@ -18,8 +18,6 @@ const C_TOKEN = "c3".repeat(16);
 const C_PHOTO = "cccccccc-0000-0000-0000-000000000003";
 const SECRET_NAME = "Secret party of host A";
 const A_MESSAGE = "aaaaaaaa-1111-0000-0000-000000000001";
-const A_LOGO = "a0".repeat(16);
-const PACK_LOGO = "b7".repeat(16);
 
 const COVERED_ROUTES = [
   "GET /health",
@@ -40,10 +38,6 @@ const COVERED_ROUTES = [
   "POST /logout",
   "GET /host/packs",
   "POST /host/packs",
-  "POST /host/packs/logo",
-  "POST /host/packs/logo/remove",
-  "GET /host/packs/logo/:logo{[0-9a-f]{32}}",
-  "POST /host/packs/colour",
   "POST /host/packs/refund",
   "POST /stripe/webhook",
   "GET /gift",
@@ -168,10 +162,6 @@ const COVERED_ROUTES = [
   "DELETE /e/:token{[0-9a-f]{32}}/photos/:id{[0-9a-f-]{36}}/like",
   "ALL /e/demo/*",
   "POST /host/events/:id{[0-9]+}/reveal",
-  "POST /host/events/:id{[0-9]+}/wrapper",
-  "POST /host/events/:id{[0-9]+}/logo",
-  "POST /host/events/:id{[0-9]+}/logo/remove",
-  "GET /e/:token{[0-9a-f]{32}}/logo/:logo{[0-9a-f]{32}}",
   "GET /e/:token{[0-9a-f]{32}}/theme/:file{[a-z0-9_.-]+}",
   // A company's app icon, which every page of its paid events links to. It holds no event's data.
   "GET /site-icons/:site{[0-9]+}/:file{[a-z0-9_.-]+}",
@@ -238,8 +228,6 @@ beforeAll(async () => {
     .bind(A_MESSAGE, aId, "Ann", "audio/webm", 5, Date.now())
     .run();
   await env.PHOTOS.put(`events/${aId}/guestbook/${A_MESSAGE}`, "voice-bytes");
-  await env.DB.prepare("UPDATE events SET logo = ? WHERE id = ?").bind(A_LOGO, aId).run();
-  await env.PHOTOS.put(`events/${aId}/logo/${A_LOGO}`, "logo-bytes", { httpMetadata: { contentType: "image/png" } });
   const challenge = await env.DB.prepare("INSERT INTO albums (event_id, name, created_at, challenge_position) VALUES (?, ?, ?, 1) RETURNING id")
     .bind(aId, "The cake", Date.now())
     .first<{ id: number }>();
@@ -279,8 +267,6 @@ async function eventAUnchanged() {
   expect(await env.PHOTOS.head(`events/${aId}/guestbook/${A_MESSAGE}`)).not.toBeNull();
   const albums = await env.DB.prepare("SELECT name, challenge_position AS position FROM albums WHERE event_id = ? ORDER BY id").bind(aId).all();
   expect(albums.results).toEqual([{ name: "Ceremony", position: null }, { name: "The cake", position: 1 }]);
-  expect(await env.DB.prepare("SELECT logo FROM events WHERE id = ?").bind(aId).first()).toEqual({ logo: A_LOGO });
-  expect(await env.PHOTOS.head(`events/${aId}/logo/${A_LOGO}`)).not.toBeNull();
 }
 
 type RegisteredRoute = { method: string; path: string; isMiddleware: boolean };
@@ -371,7 +357,6 @@ function eventPaths(token: string, photo: string): [string, string][] {
     ["POST", `/e/${token}/notifications/off`],
     ["POST", `/e/${token}/guestbook/voice?duration=5`],
     ["GET", `/e/${token}/guestbook/${A_MESSAGE}/audio`],
-    ["GET", `/e/${token}/logo/${A_LOGO}`],
     ["GET", `/e/${token}/theme/logo.png`],
     ["POST", `/e/${token}/guestbook/${A_MESSAGE}/delete`],
   ];
@@ -457,7 +442,6 @@ describe("a guest of event B", () => {
     ["POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/like`],
     ["POST", `/e/${B_TOKEN}/photos/${A_PHOTO}/report`],
     ["GET", `/e/${B_TOKEN}/guestbook/${A_MESSAGE}/audio`],
-    ["GET", `/e/${B_TOKEN}/logo/${A_LOGO}`],
     ["POST", `/e/${B_TOKEN}/guestbook/${A_MESSAGE}/delete`],
   ];
 
@@ -541,9 +525,6 @@ function hostEventRoutes(id: number): [string, string][] {
     ["POST", `/host/events/${id}/challenges/${aChallenge}/down`],
     ["POST", `/host/events/${id}/challenges/${aChallenge}/remove`],
     ["POST", `/host/events/${id}/reveal`],
-    ["POST", `/host/events/${id}/wrapper`],
-    ["POST", `/host/events/${id}/logo`],
-    ["POST", `/host/events/${id}/logo/remove`],
     ["POST", `/host/events/${id}/details`],
     ["POST", `/host/events/${id}/checklist`],
     ["POST", `/host/events/${id}/kit-line`],
@@ -690,7 +671,6 @@ describe("host A", () => {
     expect(list.text).toContain(A_MESSAGE);
     const audio = await call("GET", `/e/${A_TOKEN}/guestbook/${A_MESSAGE}/audio`, "guest_name=Bob");
     expect(audio).toMatchObject({ status: 200, text: "voice-bytes" });
-    expect(await call("GET", `/e/${A_TOKEN}/logo/${A_LOGO}`, "")).toMatchObject({ status: 200, text: "logo-bytes" });
   });
 });
 
@@ -824,33 +804,12 @@ describe("the gift page", () => {
   });
 });
 
-describe("another host's saved logo", () => {
-  it("is refused to a host with no pack and to a host with their own", async () => {
-    await env.PHOTOS.put(`brands/${PACK_LOGO}`, new Uint8Array([1]));
-    await env.DB.prepare("INSERT INTO host_brands (email, logo, wrapper) VALUES ('access-pack@example.com', ?, 'rose')").bind(PACK_LOGO).run();
-    const savedBrand = () => env.DB.prepare("SELECT logo, wrapper FROM host_brands WHERE email = 'access-pack@example.com'").first();
-    const changes = ["/host/packs/logo", "/host/packs/logo/remove", "/host/packs/colour"];
-    for (const path of changes) expect((await call("POST", path, hostB)).status, path).toBe(404);
-    expect((await call("GET", `/host/packs/logo/${PACK_LOGO}`, hostB)).status).toBe(404);
-    const buyer = await signIn("access-pack-buyer@example.com", "access-pack-buyer-token");
-    await env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_access_buyer', 1, 'access-pack-buyer@example.com', 'guests_250', 0)").run();
-    expect((await call("GET", `/host/packs/logo/${PACK_LOGO}`, buyer)).status).toBe(404);
-    expect((await call("POST", "/host/packs/logo/remove", buyer)).status).toBe(303);
-    expect(await savedBrand()).toEqual({ logo: PACK_LOGO, wrapper: "rose" });
-    expect(await env.PHOTOS.head(`brands/${PACK_LOGO}`)).not.toBeNull();
-  });
-});
-
 describe("a visitor with no session", () => {
   it("is sent to sign in, or gets 404, on every host route", async () => {
     const toLogin = [
       ["GET", "/host"],
       ["POST", "/host"],
       ["POST", "/host/packs"],
-      ["POST", "/host/packs/logo"],
-      ["POST", "/host/packs/logo/remove"],
-      ["GET", `/host/packs/logo/${PACK_LOGO}`],
-      ["POST", "/host/packs/colour"],
       ["POST", "/host/packs/refund"],
       ["POST", `/host/events/${aId}/revoke`],
       ["POST", `/host/events/${aId}/faces`],
@@ -880,9 +839,6 @@ describe("a visitor with no session", () => {
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/down`],
       ["POST", `/host/events/${aId}/challenges/${aChallenge}/remove`],
       ["POST", `/host/events/${aId}/reveal`],
-      ["POST", `/host/events/${aId}/wrapper`],
-      ["POST", `/host/events/${aId}/logo`],
-      ["POST", `/host/events/${aId}/logo/remove`],
       ["POST", `/host/events/${aId}/details`],
       ["POST", `/host/events/${aId}/checklist`],
       ["POST", `/host/events/${aId}/kit-line`],

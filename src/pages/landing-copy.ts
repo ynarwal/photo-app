@@ -98,7 +98,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       reveal: "Show them all after the closing talk.",
     },
     questions: [
-      ["Can our logo go on it?", "Yes, on a paid event: your logo and colour show on the event page, the slideshow and the print kit."],
+      ["Can we word the signs ourselves?", "Yes: the cards, table tents and welcome sign in the print kit all carry a line you write."],
       ["Will it cope with a few hundred people?", `Yes: one paid event takes up to ${LARGEST_EVENT} people who add photos, and people who only look never count.`],
     ],
   },
@@ -191,7 +191,6 @@ export const PRICING_COMPARISON: { feature: string; free: string; paid: string }
   { feature: "Short video clips, up to 30 seconds", free: "No", paid: "Yes" },
   { feature: "Slideshow for a big screen", free: "No", paid: "Yes" },
   { feature: "Guestbook with voice messages", free: "No", paid: "Yes" },
-  { feature: "Your colour and logo", free: "No", paid: "Yes" },
   { feature: "Password or invite-only", free: "No", paid: "Yes" },
   { feature: "Approve photos first, or have AI check them", free: "No", paid: "Yes" },
   { feature: "Surprise reveal", free: "No", paid: "Yes" },

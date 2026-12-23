@@ -63,19 +63,24 @@ it("says 1 photo, not 1 photos, to guests and the host", async () => {
   expect(await open(`/host/events/${personalId}`, "session=link-session")).toContain(one);
 });
 
-it("leads a past event that has photos with downloading them, and offers the zip link once", async () => {
-  const page = await open(`/host/events/${personalId}`, "session=link-session");
-  const download = page.indexOf(`<a id="download-photos" href="/e/${PERSONAL}/photos.zip" download>`);
-  expect(download).toBeGreaterThan(0);
-  expect(download).toBeLessThan(page.indexOf('id="share"'));
+it("lets the host of a past event download its photos and offers the zip link once, in the event page's download panel", async () => {
+  const page = await open(`/e/${PERSONAL}`, "session=link-session");
+  const panel = page.indexOf('<dialog id="download-sheet"');
+  const download = page.indexOf(`<a id="download-start" class="button" href="/e/${PERSONAL}/photos.zip" download>`);
+  expect(download).toBeGreaterThan(panel);
+  expect(page.indexOf("Email me a zip link")).toBeGreaterThan(download);
   expect(page.split("Email me a zip link")).toHaveLength(2);
 });
 
-it("shows no download card before the day or without photos", async () => {
-  await env.DB.prepare("UPDATE events SET event_date = '2999-01-01' WHERE id = ?").bind(personalId).run();
-  const page = await open(`/host/events/${personalId}`, "session=link-session");
-  expect(page).not.toContain('id="download-photos" href');
-  expect(page.split("Email me a zip link")).toHaveLength(2);
+it("shows no download card on the Share page, before the day or after it, and offers the zip link before the day too", async () => {
+  for (const date of ["2026-06-01", "2999-01-01"]) {
+    await env.DB.prepare("UPDATE events SET event_date = ? WHERE id = ?").bind(date, personalId).run();
+    const share = await open(`/host/events/${personalId}`, "session=link-session");
+    expect(share).toContain('id="share"');
+    expect(share, date).not.toContain("photos.zip");
+    expect(share, date).not.toContain("Email me a zip link");
+    expect((await open(`/e/${PERSONAL}`, "session=link-session")).split("Email me a zip link"), date).toHaveLength(2);
+  }
 });
 
 it("puts the Guestbook tab before the host's own albums", async () => {

@@ -29,7 +29,7 @@ function post(id: number, path: string, body: BodyInit, headers: Record<string, 
 afterEach(() => vi.restoreAllMocks());
 
 describe("a host setting sent as something other than a form", () => {
-  it.each(["just-me", "likes", "comments", "approval", "flag-photos", "faces", "photo-map", "invite-only", "details", "checklist", "welcome", "password", "kit-line", "wrapper", "reveal", "challenges"])(
+  it.each(["just-me", "likes", "comments", "approval", "flag-photos", "faces", "photo-map", "invite-only", "details", "checklist", "welcome", "password", "kit-line", "reveal", "challenges"])(
     "is refused and leaves the event as it was: %s",
     async (path) => {
       const id = await addEvent();

@@ -18,7 +18,7 @@ test("the name pill counts the guest's own photos as uploads finish", async ({ p
   );
 
   await page.goto(`/e/${token}`);
-  await joinAs(page, "Priya");
+  await joinAs(page, "John");
   await expect(page.locator("#me-count")).toBeHidden();
 
   await page.locator("#pick").setInputFiles([
@@ -26,7 +26,7 @@ test("the name pill counts the guest's own photos as uploads finish", async ({ p
     { name: "b.png", mimeType: "image/png", buffer: distinct(PNG) },
   ]);
   await expect(page.locator("#me-count")).toHaveText("2");
-  await expect(page.locator("#me")).toHaveAccessibleName("Change your name, now Priya, 2 photos added");
+  await expect(page.locator("#me")).toHaveAccessibleName("Change your name, now John, 2 photos added");
 
   await page.reload();
   await expect(page.locator("#me-count")).toHaveText("2");
