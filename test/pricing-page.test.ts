@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../src/core/event";
 import { CLIP_MAX_SECONDS } from "../src/features/photo-files/clips/upload";
 import { PHOTO_LIMITS } from "../src/features/plans";
-import { CURRENCIES, FREE_LIMIT, PAID_TIERS, PACK, packPrice, price } from "../src/features/plans/tiers";
+import { CURRENCIES, FREE_LIMIT, PAID_TIERS, price } from "../src/features/plans/tiers";
 import { questions } from "../src/pages/landing-copy";
 import { pricingPage } from "../src/pages/pricing";
 import { PRICING_EVERY_EVENT, PRICING_NOTES, PRICING_PAID_EVENTS, PRICING_QUESTIONS } from "../src/pages/pricing-copy";
@@ -115,7 +115,7 @@ describe("the pricing page", () => {
     for (const photo of photos) expect((await visit(photo)).headers.get("content-type"), photo).toBe("image/svg+xml");
   });
 
-  it("shows every price and the pack's saving in the visitor's currency", async () => {
+  it("shows every price in the visitor's currency", async () => {
     const page = await (await visit("/pricing", "GB")).text();
     expect(cards(page).map(({ label }) => label)).toEqual(["Free", "£1.99", "£5.99", "£13.99", "£34.99", "£54.99"]);
     expect(page).toContain("from £1.99");
@@ -124,7 +124,7 @@ describe("the pricing page", () => {
       const expected = ["Free", ...PAID_TIERS.map((tier) => price(tier.prices[currency], currency))];
       expect(cards(priced).map(({ label }) => label), currency).toEqual(expected);
       expect([...priced.matchAll(READOUT)].map(([, , label]) => label), currency).toEqual(expected);
-      expect(priced).toContain(`<p class="offer-price">${packPrice(currency)} <span>for ${PACK.events} events</span></p><p>Each one is for up to ${PACK.tier.guests} guests. Paid once, and you save ${price(PACK.saved[currency], currency)}.</p>`);
+      expect(priced, currency).toContain('<h2>Running several events?</h2><p class="offer-price">10% to 30% off <span>from 3 events</span></p><p>Pick any size and how many events. The more you buy, the less each one costs. Pay once, and they never expire.</p>');
     }
   });
 

@@ -140,7 +140,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `css`: rules for the host event page.
 - `guestCountInHeader`: the guest count in the event header, given the guests who count toward the plan and the plain "12 guests" line. The first part that sets it wins; without one the plain line shows.
 - `cardAfterChecklist`: a card under the checklist, given the same things as `cardAfterHeader`.
-- `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL, the visitor's country and the number of guests counted too.
+- `cardAfterHeader`: a card after the event header, above the share card. It gets the page's URL, the visitor's country and the number of guests counted too. Every filled spot comes last, for a card that shows loaded data.
 - `shareAction`: an action shown with the share link.
 - `guestPageNote`: a line at the top of the Look group that isn't a setting, such as the company theme's.
 - `settingAfterJoin`: a setting in the Settings group, after "Who can join".
@@ -160,7 +160,7 @@ The fields a feature can set, one line each. `test/hooks-docs.test.ts` fails whe
 - `settingAfterWelcome`: a setting in the Look group, after the welcome note.
 - `sheetAfterWelcome`: a sheet after the welcome note's sheet.
 - `joinSheetSection`: a section of the "Who can join" sheet, after the invite-only switch.
-- `topOfUpgradeSheet`: a choice above the prices in the upgrade sheet. Plans fills it when the host has prepaid events left.
+- `prepaidEvents`: the host's unused packs and gifts that would make this event bigger, one entry per size. Plans fills it, and reads it back in its own plan card and upgrade sheet.
 
 ### EventPageParts
 

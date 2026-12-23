@@ -2,7 +2,8 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runExpiry } from "../src/index";
-import { PACK, PAID_TIERS } from "../src/features/plans/tiers";
+import { PACK_COUNTS, packCost, parsePack } from "../src/features/plans/packs";
+import { PAID_TIERS, price } from "../src/features/plans/tiers";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_pack";
@@ -39,16 +40,25 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("buying a pack of events", () => {
   it("costs less than buying the events one at a time", () => {
-    const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
-    expect(PACK.saved.usd).toBe(PACK.events * single.prices.usd - PACK.prices.usd);
-    expect(PACK.saved.usd).toBeGreaterThan(0);
+    const single = PAID_TIERS.find((tier) => tier.plan === "guests_250")!;
+    const { total, saved } = packCost(parsePack("5", "guests_250")!, "usd");
+    expect(saved).toBe(5 * single.prices.usd - total);
+    expect(saved).toBeGreaterThan(0);
   });
 
-  it("shows what is in the pack and what it saves", async () => {
+  it("offers every count and size, each with the price Checkout charges and what it saves", async () => {
     const page = await pageText("/host/packs", await signIn("pack-page@example.com"));
-    expect(page).toMatch(/5 events for \$\s*179/);
-    expect(page).toContain("room for 250 guests");
-    expect(page).toContain("$45.95");
+    const radios = (name: string) => [...page.matchAll(new RegExp(`<input type="radio" name="${name}" value="([^"]+)"( checked)?`, "g"))].map(([, value, checked]) => ({ value, isChecked: checked !== undefined }));
+    expect(radios("events")).toEqual(PACK_COUNTS.map((count) => ({ value: String(count), isChecked: count === 5 })));
+    expect(radios("tier")).toEqual(PAID_TIERS.map(({ plan }) => ({ value: plan, isChecked: plan === "guests_100" })));
+    for (const events of PACK_COUNTS) {
+      const quotes = PAID_TIERS.map((tier) => {
+        const { each, total, saved } = packCost({ events, tier }, "usd");
+        return `<p class="quote of-${tier.plan}"><b>${price(total, "usd")}</b> <span>once. That’s ${price(each, "usd")} an event, and you save ${price(saved, "usd")}.</span></p>`;
+      });
+      expect(page).toContain(`<div class="count of-${events}">${quotes.join("")}</div>`);
+      expect(page).toContain(`<span class="count of-${events}">${events}</span>`);
+    }
     expect(page).toContain("pack-page@example.com");
     expect(page).not.toContain('id="pack-left"');
   });
@@ -61,14 +71,17 @@ describe("buying a pack of events", () => {
 
   it("sends the host to Stripe Checkout for the pack's price, tied to their email", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ url: CHECKOUT_URL }));
-    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", redirect: "manual", headers: { cookie: await signIn("pack-buy@example.com") } });
+    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", redirect: "manual", headers: { cookie: await signIn("pack-buy@example.com") }, body: new URLSearchParams({ events: "10", tier: "guests_100", amount: "1", total: "1" }) });
     expect(res.status).toBe(303);
     expect(res.headers.get("location")).toBe(CHECKOUT_URL);
     const sent = new URLSearchParams(String(spy.mock.calls[0]![1]!.body));
     expect(sent.get("mode")).toBe("payment");
-    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("17900");
+    expect(sent.get("line_items[0][price_data][unit_amount]")).toBe("13110");
+    expect(sent.get("line_items[0][price_data][product_data][name]")).toBe("Pack of 10 photo events for up to 100 guests each");
     expect(sent.get("customer_email")).toBe("pack-buy@example.com");
-    expect(sent.get("metadata[kind]")).toBe("pack");
+    expect(sent.get("metadata[kind]"), "a Worker from before sizes adds nothing for a kind it doesn't know").toBe("sized_pack");
+    expect(sent.get("metadata[events]")).toBe("10");
+    expect(sent.get("metadata[plan]")).toBe("guests_100");
     expect(sent.get("managed_payments[enabled]")).toBe("false");
     expect(sent.get("metadata[host_email]")).toBe("pack-buy@example.com");
     expect(sent.get("success_url")).toBe(`${ORIGIN}/host/packs?bought={CHECKOUT_SESSION_ID}`);
@@ -78,8 +91,22 @@ describe("buying a pack of events", () => {
   it("tells the host when Stripe can't open the payment page", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 500 }));
-    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", headers: { cookie: await signIn("pack-down@example.com") } });
+    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", headers: { cookie: await signIn("pack-down@example.com") }, body: new URLSearchParams({ events: "5", tier: "guests_250" }) });
     expect(res.status).toBe(502);
+  });
+
+  it.each([
+    ["neither, as from a page opened before sizes were sold", {}],
+    ["no size", { events: "5" }],
+    ["no count", { tier: "guests_100" }],
+    ["a count that isn't sold", { events: "11", tier: "guests_100" }],
+    ["the free size", { events: "5", tier: "free" }],
+  ])("refuses a form with %s, without calling Stripe", async (_, fields) => {
+    const spy = vi.spyOn(globalThis, "fetch");
+    const res = await exports.default.fetch(`${ORIGIN}/host/packs`, { method: "POST", redirect: "manual", headers: { cookie: await signIn("pack-refused@example.com") }, body: new URLSearchParams(fields) });
+    expect(res.status).toBe(400);
+    expect(await res.text()).toBe("Please reload the page, then pick how many events you want and how many guests each one is for.");
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it("brings a signed-out visitor back to the page after they sign in", async () => {
@@ -137,12 +164,16 @@ async function createEvent(email: string, cookie: string) {
   return (await env.DB.prepare("SELECT id FROM events WHERE host_email = ? ORDER BY id DESC").bind(email).first<{ id: number }>())!.id;
 }
 
-function usePrepaid(id: number, cookie: string, tier: string = PACK.tier.plan) {
+function usePrepaid(id: number, cookie: string, tier = "guests_250") {
   return exports.default.fetch(`${ORIGIN}/host/events/${id}/use-prepaid`, { method: "POST", redirect: "manual", headers: { cookie }, body: new URLSearchParams({ tier }) });
 }
 
 function useForm(id: number, plan: string) {
   return `<form method="post" action="/host/events/${id}/use-prepaid" class="prepaid"><input type="hidden" name="tier" value="${plan}">`;
+}
+
+function spendRow(id: number, plan: string, cost: string) {
+  return new RegExp(`action="/host/events/${id}/use-prepaid"><input type="hidden" name="tier" value="${plan}"><button type="submit" class="tier"><span class="title">[^<]*</span><span class="price">${cost}<`);
 }
 
 function giveCredit(email: string, plan: string, sessionId: string) {
@@ -294,10 +325,10 @@ describe("using a credit at its own tier", () => {
     const { email, host, id } = await hostWithPack("tier-both");
     await giveCredit(email, "guests_100", "cs_tier_both_gift");
     const sheet = await pageText(`/host/events/${id}/upgrade`, host);
-    expect(sheet).toContain("Use your last prepaid event for 100 guests");
-    expect(sheet).toContain("Use 1 of your 5 prepaid events for 250 guests");
-    expect(sheet.indexOf(useForm(id, "guests_100"))).toBeGreaterThan(-1);
-    expect(sheet.indexOf(useForm(id, "guests_100"))).toBeLessThan(sheet.indexOf(useForm(id, "guests_250")));
+    expect(sheet).toContain("You’ve already paid for some of these sizes. Pick one marked prepaid or gift to use it on this event.");
+    expect(sheet).toMatch(spendRow(id, "guests_100", "1 prepaid"));
+    expect(sheet).toMatch(spendRow(id, "guests_250", "5 prepaid"));
+    expect(sheet.search(spendRow(id, "guests_100", "1 prepaid"))).toBeLessThan(sheet.search(spendRow(id, "guests_250", "5 prepaid")));
 
     expect((await usePrepaid(id, host, "guests_100")).status).toBe(303);
     const used = (await creditsOf(email)).filter((credit) => credit.used_at !== null).map((credit) => credit.plan);
@@ -308,5 +339,85 @@ describe("using a credit at its own tier", () => {
     expect(after).not.toContain(useForm(id, "guests_100"));
     expect((await usePrepaid(id, host)).status).toBe(303);
     expect((await eventRow(id)).plan).toBe("guests_250");
+  });
+});
+
+async function givePack(email: string, sessionId: string, plan: string, { events, used = 0, boughtAt = Date.now() }: { events: number; used?: number; boughtAt?: number }) {
+  const add = env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at, used_at) VALUES (?, ?, ?, ?, ?, ?)");
+  await env.DB.batch(Array.from({ length: events }, (_, i) => add.bind(sessionId, i + 1, email, plan, boughtAt, i < used ? 1 : null)));
+}
+
+const planNotes = (page: string) => [...page.matchAll(/<p class="plan-note prepaid-left">([^<]*)<\/p>/g)].map(([, note]) => note);
+
+describe("a host with prepaid events of several sizes", () => {
+  it("reads how many are left of each size on the packs page, their events and the plan card", async () => {
+    const email = "sizes-many@example.com";
+    const host = await signIn(email);
+    const id = await createEvent(email, host);
+    await givePack(email, "cs_sizes_big", "guests_250", { events: 3 });
+    await givePack(email, "cs_sizes_small_a", "guests_50", { events: 4, used: 1 });
+    await givePack(email, "cs_sizes_small_b", "guests_50", { events: 3 });
+    await givePack(email, "cs_sizes_gone", "guests_100", { events: 3, used: 3 });
+
+    const packs = await pageText("/host/packs", host);
+    const lines = [...packs.matchAll(/<li><b>(\d+)<\/b> of (\d+) prepaid events left <span>for up to (\d+) guests<\/span><\/li>/g)].map(([, left, total, guests]) => `${left}/${total} at ${guests}`);
+    expect(lines).toEqual(["6/7 at 50", "0/3 at 100", "3/3 at 250"]);
+    const line = "9 prepaid events left: 6 for up to 50 guests, 3 for up to 250 guests";
+    expect(await pageText("/host", host)).toContain(`<a class="prepaid" href="/host/packs">${line}</a>`);
+    expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual([`You have ${line}.`]);
+  });
+
+  it("names the size when only one is held, and counts only sizes that would make the event bigger", async () => {
+    const email = "sizes-one@example.com";
+    const host = await signIn(email);
+    const id = await createEvent(email, host);
+    await givePack(email, "cs_sizes_one", "guests_100", { events: 3, used: 2 });
+    expect(await pageText("/host", host)).toContain(">1 prepaid event left, for up to 100 guests</a>");
+    expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual(["You have 1 prepaid event left, for up to 100 guests."]);
+    await env.DB.prepare("UPDATE events SET plan = 'guests_100' WHERE id = ?").bind(id).run();
+    expect(planNotes(await pageText(`/host/events/${id}`, host))).toEqual([]);
+  });
+
+  it("spends a held size from its own row on the upgrade sheet, and charges only for the others", async () => {
+    const email = "sizes-rows@example.com";
+    const host = await signIn(email);
+    const id = await createEvent(email, host);
+    await givePack(email, "cs_rows", "guests_100", { events: 3 });
+    const sheet = await pageText(`/host/events/${id}/upgrade`, host);
+    const rows = [...sheet.matchAll(/<form method="post" action="\/host\/events\/\d+\/([a-z-]+)"><input type="hidden" name="tier" value="([^"]+)">(?:<input[^>]*>)?<button type="submit" class="tier"><span class="title">[^<]*<\/span><span class="price">([^<]*)</g)];
+    expect(rows.map(([, action, plan, cost]) => `${plan} ${action} ${cost}`)).toEqual([
+      "guests_25 upgrade $2.49",
+      "guests_50 upgrade $7.49",
+      "guests_100 use-prepaid 3 prepaid",
+      "guests_250 upgrade $44.99",
+      "guests_500 upgrade $69.99",
+    ]);
+    expect((await usePrepaid(id, host, "guests_100")).status).toBe(303);
+    expect((await eventRow(id)).plan).toBe("guests_100");
+    expect(await pageText(`/host/events/${id}`, host), "the next size up costs the usual difference").toContain('<span class="title">Up to 250 guests</span><span class="price">$27.50</span>');
+  });
+
+  it("names each pack's own events in the offer to refund it", async () => {
+    const email = "sizes-refund@example.com";
+    const host = await signIn(email);
+    await givePack(email, "cs_refund_ten", "guests_100", { events: 10 });
+    expect(await pageText("/host/packs", host)).toMatch(/Its 10 events for up to 100 guests go away\.\s*<\/p><button type="submit" class="secondary">Refund your pack</);
+    await givePack(email, "cs_refund_three", "guests_25", { events: 3 });
+    const page = await pageText("/host/packs", host);
+    const offers = [...page.matchAll(/name="pack" value="([^"]+)"><span>[^<]*<small>14 more days<\/small><\/span><button type="submit" class="secondary" aria-label="Refund ([^"]+)"/g)].map(([, session, contents]) => `${session}: ${contents}`);
+    expect(offers.sort()).toEqual(["cs_refund_ten: 10 events for up to 100 guests", "cs_refund_three: 3 events for up to 25 guests"]);
+  });
+
+  it("thanks a host back from Stripe with the number they just bought, not all they hold", async () => {
+    const email = "sizes-thanks@example.com";
+    const host = await signIn(email);
+    await givePack(email, "cs_thanks_before", "guests_250", { events: 5 });
+    expect(await pageText("/host/packs?bought=cs_thanks_new", host)).toContain('id="pack-confirming"');
+    await givePack(email, "cs_thanks_new", "guests_25", { events: 20 });
+    const page = await pageText("/host/packs?bought=cs_thanks_new", host);
+    expect(page).toContain("Your 20 events are ready to use.");
+    expect(page).not.toContain('id="pack-confirming"');
+    const other = await signIn("sizes-thanks-other@example.com");
+    expect(await pageText("/host/packs?bought=cs_thanks_new", other)).not.toContain("events are ready");
   });
 });

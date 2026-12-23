@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { AppEnv, AssistantCards } from "../../core/feature";
 import { sessionEmail } from "../../core/host-session";
 import { findHostEvents } from "../../core/queries";
-import { findPackCredits, findUnusedGifts } from "../plans";
+import { findPackCredits, findUnusedGifts, prepaidLine } from "../plans";
 import { findMemberSites, insertEvent, type MemberSite } from "./queries";
 import { EVENT_NAME_MAX, PERSONAL, newEventPage } from "./new-event";
 import { hostHomePage } from "./views";
@@ -29,7 +29,7 @@ async function hostHome(request: Request, env: Env, assistantCards: AssistantCar
   const email = await sessionEmail(request, env);
   if (!email) return toLogin(request);
   const [events, credits, gifts, sites] = await Promise.all([findHostEvents(env, email), findPackCredits(env, email), findUnusedGifts(env, email), findMemberSites(env, email)]);
-  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: credits.left, gifts, sites });
+  return hostHomePage({ email, events, assistants: assistantCards.map((card) => card.forNewEvent(env)), prepaidLeft: prepaidLine(credits.sizes.map(({ tier, left }) => ({ guests: tier.guests, left }))), gifts, sites });
 }
 
 async function newEventForm(request: Request, env: Env): Promise<Response> {

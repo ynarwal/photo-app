@@ -1,4 +1,4 @@
-import { PACK_REFUND_DAYS, type RefundablePack } from "../tiers";
+import { PACK_REFUND_DAYS, paidTier, type RefundablePack } from "../tiers";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -10,7 +10,7 @@ function refundCutoff(now: number): number {
 export async function findRefundablePacks(env: Env, email: string, now: number): Promise<RefundablePack[]> {
   const cutoff = refundCutoff(now);
   const { results } = await env.DB.prepare(
-    `SELECT stripe_session_id, MIN(created_at) AS bought FROM pack_credits
+    `SELECT stripe_session_id, plan, COUNT(*) AS events, MIN(created_at) AS bought FROM pack_credits
       WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
       GROUP BY stripe_session_id HAVING COUNT(used_at) = 0 AND MIN(created_at) > ?2 ORDER BY bought`,
   )
@@ -19,8 +19,10 @@ export async function findRefundablePacks(env: Env, email: string, now: number):
   return results.flatMap((row) => {
     const sessionId: unknown = Object(row).stripe_session_id;
     const bought = Number(Object(row).bought);
+    const tier = paidTier(Object(row).plan);
+    const events = Number(Object(row).events);
     const daysLeft = Math.max(1, Math.ceil((bought - cutoff) / DAY_MS));
-    return typeof sessionId === "string" ? [{ sessionId, daysLeft }] : [];
+    return typeof sessionId === "string" && tier ? [{ sessionId, tier, events, daysLeft }] : [];
   });
 }
 

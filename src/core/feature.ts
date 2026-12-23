@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import type { Child } from "hono/jsx";
-import type { EventRow } from "./event";
+import type { EventRow, Plan } from "./event";
 import type { OpenEvent, OwnedEvent } from "./queries";
 import type { Setting } from "./setting";
 import type { ZipEntry } from "./zip";
@@ -9,8 +9,8 @@ import type { ZipEntry } from "./zip";
 export type HostEventPageParts = {
   css?: string;
   guestCountInHeader?: (event: OwnedEvent, counted: number, plainCount: string) => string;
-  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
-  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number) => Child;
+  cardAfterHeader?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number, spots?: HostEventPageSpots[]) => Child;
+  cardAfterChecklist?: (event: OwnedEvent, url: URL, country: string | undefined, counted: number, spots?: HostEventPageSpots[]) => Child;
   shareAction?: (event: OwnedEvent) => Child;
   guestPageNote?: (event: OwnedEvent) => Child;
   settingAfterJoin?: (event: OwnedEvent) => Setting | null;
@@ -30,8 +30,11 @@ export type HostEventPageSpots = {
   settingAfterWelcome?: Setting;
   sheetAfterWelcome?: Child;
   joinSheetSection?: Child;
-  topOfUpgradeSheet?: Child;
+  prepaidEvents?: PrepaidEvents[];
 };
+
+// The host's unused events of one size, bought in packs or given as gifts, that would upgrade this event.
+export type PrepaidEvents = { plan: Plan; guests: number; packs: number; gifts: number };
 
 export type EventPageViewer = { event: OpenEvent; isHost: boolean; guestId: string; seesEveryone: boolean; revealed: boolean; hasName: boolean };
 

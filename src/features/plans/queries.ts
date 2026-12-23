@@ -1,6 +1,6 @@
 import { EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, type Tier, type UnusedGift } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, type PackCredit, type Tier, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -196,25 +196,30 @@ export async function findUnusedGifts(env: Env, email: string): Promise<UnusedGi
   });
 }
 
-// hasArrived says whether the purchase the host is coming back from has been added yet.
-export type PackCredits = { total: number; left: number; hasArrived: boolean };
+// arrived counts the events added by the purchase the host is coming back from, 0 until its webhook comes.
+export type PackCredits = { sizes: PackCredit[]; arrived: number };
 
 export function packCreditsStatement(env: Env, hostEmail: string, boughtSession: string | null = null): D1PreparedStatement {
   return env.DB.prepare(
-    `SELECT COUNT(*) AS total, COUNT(*) - COUNT(used_at) AS unused, COUNT(CASE WHEN stripe_session_id = ?2 THEN 1 END) AS arrived
-      FROM pack_credits WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)`,
+    `SELECT plan, COUNT(*) AS total, COUNT(*) - COUNT(used_at) AS unused, COUNT(CASE WHEN stripe_session_id = ?2 THEN 1 END) AS arrived
+      FROM pack_credits WHERE buyer_email = ?1 AND NOT EXISTS (SELECT 1 FROM gifts WHERE gifts.stripe_session_id = pack_credits.stripe_session_id)
+      GROUP BY plan`,
   ).bind(hostEmail, boughtSession);
 }
 
+// Smallest tier first.
 export function packCredits(result: D1Result): PackCredits {
-  const row: Record<string, unknown> = Object(result.results[0]);
-  return { total: Number(row.total), left: Number(row.unused), hasArrived: Number(row.arrived) > 0 };
+  const rows: Record<string, unknown>[] = result.results.map(Object);
+  const sizes = PAID_TIERS.flatMap((tier) => {
+    const row = rows.find(({ plan }) => plan === tier.plan);
+    return row ? [{ tier, total: Number(row.total), left: Number(row.unused) }] : [];
+  });
+  return { sizes, arrived: rows.reduce((sum, row) => sum + Number(row.arrived), 0) };
 }
 
 export async function findPackCredits(env: Env, hostEmail: string, boughtSession: string | null = null): Promise<PackCredits> {
   return packCredits(await packCreditsStatement(env, hostEmail, boughtSession).all());
 }
-
 
 const HAS_CREDIT = "EXISTS (SELECT 1 FROM pack_credits WHERE event_id = ?1 AND plan = ?2)";
 

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
-import { PACK, PAID_TIERS } from "../src/features/plans/tiers";
+import { PACK_COUNTS, percentOff } from "../src/features/plans/packs";
 import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
@@ -53,13 +53,12 @@ describe("landing price list", () => {
     expect(section).toContain('<a class="price-all" href="/pricing">See packs, gifts and what’s included</a>');
   });
 
-  it("offers a pack at the price Checkout charges, and links to the page that sells it", async () => {
+  it("offers packs at the discounts Checkout gives, and links to the page that sells it", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
     const pricing = await (await exports.default.fetch(`${ORIGIN}/pricing`)).text();
-    const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
-    const saved = ((PACK.events * single.prices.usd - PACK.prices.usd) / 100).toFixed(2);
-    expect(pricing).toContain(`$${PACK.prices.usd / 100} <span>for ${PACK.events} events</span></p><p>Each one is for up to ${single.guests} guests. Paid once, and you save $${saved}.</p>`);
+    const discounts = PACK_COUNTS.map(percentOff);
+    expect(pricing).toContain(`${Math.min(...discounts)}% to ${Math.max(...discounts)}% off <span>from ${Math.min(...PACK_COUNTS)} events</span></p><p>Pick any size and how many events.`);
     expect(section).not.toContain("/host/packs");
     expect(landingPage(true)).not.toContain("/host/packs");
     expect(pricing).toContain('<a href="/login?next=/host/packs">See event packs</a>');

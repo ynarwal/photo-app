@@ -7,7 +7,7 @@ import { CLOSING_TITLE, FAQ_TITLE, PRICING_GIFT_LINK, PRICING_TITLE, questions }
 import { landingSample } from "./landing-demo";
 import { NearbyScripts } from "./nearby-scripts";
 import { packsHref } from "./landing-price";
-import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, pricingPack, type PriceSize } from "./pricing-copy";
+import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, type PriceSize } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 
@@ -54,10 +54,10 @@ function includesSection(): string {
 </section>`;
 }
 
-function offersSection(isHost: boolean, currency: Currency): string {
-  const pack = pricingPack(currency);
+function offersSection(isHost: boolean): string {
+  const pack = PRICING_PACK;
   return `<section class="price-offers" aria-label="Packs and gifts">
-<div class="offer"><h2>${pack.title}</h2><p class="offer-price">${pack.price} <span>${pack.forWhat}</span></p><p>${pack.text}</p><a href="${packsHref(isHost)}">${pack.link}</a></div>
+<div class="offer"><h2>${pack.title}</h2><p class="offer-price">${pack.discount} <span>${pack.from}</span></p><p>${pack.text}</p><a href="${packsHref(isHost)}">${pack.link}</a></div>
 <div class="offer"><h2>${PRICING_GIFT_TITLE}</h2><p>${PRICING_PAGE_GIFT_TEXT}</p><a href="/gift">${PRICING_GIFT_LINK}</a></div>
 </section>`;
 }
@@ -85,7 +85,7 @@ ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 <main>
 ${sizesSection(currency, createHref)}
 ${includesSection()}
-${offersSection(isHost, currency)}
+${offersSection(isHost)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 <div class="questions">${faq}</div>

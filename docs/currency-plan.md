@@ -6,7 +6,7 @@ Visitors in the UK, the eurozone and Australia see prices in pounds, euros and A
 
 ## The idea in short
 
-Each tier and the pack get one price per currency, written out by hand rather than converted, so the numbers stay round. The visitor's country, from Cloudflare's `request.cf.country`, picks the currency. That is free, needs no new binding and calls no outside host. The page that shows a price also puts the currency in the form it posts, so Checkout charges exactly what the visitor saw.
+Each tier gets one price per currency, written out by hand rather than converted, so the numbers stay round. A pack's price is worked out from its tier's price in that currency, in `src/features/plans/packs.ts`. The visitor's country, from Cloudflare's `request.cf.country`, picks the currency. That is free, needs no new binding and calls no outside host. The page that shows a price also puts the currency in the form it posts, so Checkout charges exactly what the visitor saw.
 
 ```mermaid
 flowchart LR
