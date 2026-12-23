@@ -10,16 +10,17 @@ const KEYBOARD = 300;
 async function fakeVisualViewport(page: Page) {
   await page.addInitScript(() => {
     const visible = new EventTarget();
-    const screenHeight = window.innerHeight;
-    let height = screenHeight;
+    const innerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight")!;
+    const screenHeight = (): number => innerHeight.get!.call(window);
+    let keyboardHeight = 0;
     let slid = 0;
     Object.defineProperties(visible, {
-      height: { get: () => height },
+      height: { get: () => screenHeight() - keyboardHeight },
       offsetTop: { get: () => slid },
       scale: { value: 1 },
       keyboard: {
         set: (keyboard: number) => {
-          height = screenHeight - keyboard;
+          keyboardHeight = keyboard;
           visible.dispatchEvent(new Event("resize"));
         },
       },
@@ -30,7 +31,7 @@ async function fakeVisualViewport(page: Page) {
         },
       },
     });
-    Object.defineProperty(window, "innerHeight", { get: () => screenHeight - slid });
+    Object.defineProperty(window, "innerHeight", { get: () => screenHeight() - slid });
     Object.defineProperty(window, "visualViewport", { value: visible });
   });
 }
