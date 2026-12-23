@@ -122,11 +122,14 @@ test("guests open photos full size, step through them and download", async ({ br
   await expect(page.locator("button.open").first()).toBeFocused();
   await page.locator("button.open").first().click();
 
+  // Only computers hide the bar.
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.locator("#download").focus();
   await page.locator("#download").blur();
   await expect(page.locator("#viewer-bar")).toBeHidden({ timeout: 6000 });
   await page.locator("#stage").click();
   await expect(page.locator("#viewer-bar")).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 640 });
 
   await expect(page.locator("#who")).toHaveText("Cleo");
   await expect(page.locator("#download")).toHaveAttribute("href", /\/original$/);

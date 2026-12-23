@@ -106,7 +106,7 @@ test("a like shows before the server answers, ignores repeat taps and reverts on
   await expect(like.locator(".n")).toHaveText("1");
 });
 
-test("tapping the like count lists who liked, newest first", async ({ browser, page }) => {
+test("the number beside the heart likes the photo too, and Liked by lists who liked it, newest first", async ({ browser, page }) => {
   const token = randomBytes(32).toString("hex");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${tokenHash}', 'likers-${RUN}@example.com', ${Date.now() + 3600_000})`);
@@ -128,9 +128,14 @@ test("tapping the like count lists who liked, newest first", async ({ browser, p
 
   await page.reload();
   await page.locator("button.open").click();
-  await page.locator("#like-full").click();
-  await expect(page.locator("#like-full .n")).toHaveText("2");
+  const likedBy = page.locator("#liked-by");
+  await expect(likedBy).toHaveText("Liked by 1");
   await page.locator("#like-full .n").click();
+  await expect(page.locator("#like-full")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#like-full .n")).toHaveText("2");
+  await expect(page.locator("#like-full")).not.toHaveAttribute("data-saving");
+  await expect(likedBy).toHaveText("Liked by 2");
+  await likedBy.click();
   const sheet = page.locator("#likers-sheet");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator("li")).toHaveText(["Cleo", "Aunt"]);

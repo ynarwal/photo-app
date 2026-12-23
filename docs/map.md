@@ -361,7 +361,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
-- `src/features/event-page/client/dom/tab-bar.ts`: scrolls the pressed tab into view.
+- `src/features/event-page/client/dom/shutter-hint.ts`: the "Tap to add your photos" hint a guest sees once, which starts the upload when tapped.
+- `src/features/event-page/client/_tabs.ts`: which tab the grid belongs to, and what tapping a tab means while another loads.
+- `src/features/event-page/client/dom/tab-bar.ts`: marks a tab as pressed, scrolls it into view and makes the Highlights tab.
 - `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
 - `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
 - `src/features/event-page/client/dom/day-headings.ts`: the day headings between the grid's photos.
@@ -451,6 +453,8 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/_strip.ts`: whether a strip swiped sideways has moved on to the next or previous photo or video.
 - `src/client/dom/strip.ts`: moves on to the next photo or video once a swipe has carried the strip there and the finger is up.
 - `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
+- `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
+- `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.
 - `src/client/dom/event-name-draft.ts`: keeps that name until the host has signed in, then fills the new event form with it.

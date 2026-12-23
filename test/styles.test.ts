@@ -163,6 +163,11 @@ it("serves each feature's rules in the same stylesheet, after the shared rules",
   expect(featureCss).toContain("body.event #add:active {");
 });
 
+it("fills tabs, chips and quiet buttons while a finger is on them", () => {
+  const rule = SHARED_CSS.match(/^:is\((.*)\):not\(\[aria-pressed="true"\], \[aria-current\]\):active \{ background: color-mix\(in srgb, var\(--fg\) 10%, transparent\); \}$/m);
+  for (const control of [".tab", ".chip", "button.sheet-close", "#select-toggle", "#filter-btn"]) expect(rule?.[1]?.split(", ")).toContain(control);
+});
+
 it("serves the shared stylesheet on the login page",async () => {
   const page = await textWithCss(await exports.default.fetch("https://example.com/login"));
   expect(page).toContain("<style>");

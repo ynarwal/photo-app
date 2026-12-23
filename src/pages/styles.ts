@@ -52,6 +52,7 @@ button:disabled:not([aria-busy="true"]) { opacity: 0.38; cursor: default; }
 button { -webkit-tap-highlight-color: transparent; }
 :where(button):active { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); border-color: color-mix(in srgb, var(--accent) 88%, var(--bg)) }
 button:is(.secondary, .copy, .share):active { background: color-mix(in srgb, var(--fg) 10%, var(--raised)); box-shadow: none }
+:is(.tab, .tabs a, .chip, .welcome button, button.sheet-close, button.sheet-x, #select-toggle, #filter-btn):not([aria-pressed="true"], [aria-current]):active { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 button.danger:active { background: color-mix(in srgb, var(--danger-text) 20%, transparent) }
 @media (prefers-reduced-motion: no-preference) { button { transition: transform 0.1s, background-color 0.1s; } :where(button):active { transform: scale(0.97); } }
 button:focus-visible, a.cta:focus-visible, a.pill:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }

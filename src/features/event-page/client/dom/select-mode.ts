@@ -1,5 +1,6 @@
 import { byId, find } from "../../../../client/dom/find";
 import { whileBusy } from "../../../../client/dom/busy";
+import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { mapFewAtATime } from "../_few-at-a-time";
 import { fetchOriginal } from "./fetch-original";
 import { countedMedia } from "../../../../core/clip-words";
@@ -108,9 +109,7 @@ export function setUpSelectMode({ grid, TOKEN, IS_HOST, SELECTION_MAX, unloaded,
   });
   byId("bulk-delete-cancel").addEventListener("click", () => bulkDeleteSheet.close());
   byId("bulk-delete-x").addEventListener("click", () => bulkDeleteSheet.close());
-  bulkDeleteSheet.addEventListener("click", (e) => {
-    if (e.target === bulkDeleteSheet) bulkDeleteSheet.close();
-  });
+  onTapOutside(bulkDeleteSheet, () => bulkDeleteSheet.close());
   byId("bulk-delete-confirm", HTMLButtonElement).addEventListener("click", async (e) => {
     const ids = selectedIds();
     const res = await whileBusy(e.currentTarget as HTMLButtonElement, () => fetch(`/e/${TOKEN}/photos/delete`, {
