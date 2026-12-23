@@ -26,9 +26,9 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Weddings",
     title: "Wedding photo sharing with a QR code: everyone.camera",
     description: "One link for every guest’s wedding photos. Guests scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Guests scan the QR code on the table and add their photos. Nothing to install, and small events are free.",
+    lead: "Make a page for your wedding. Guests scan the QR code on the table and add photos, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Photos appear on any TV or projector as guests add them.",
       print: "Table tents, QR cards and a welcome sign.",
       access: "Try each way in.",
@@ -46,9 +46,9 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Birthdays",
     title: "Birthday party photo sharing with a QR code: everyone.camera",
     description: "One link for everyone’s birthday party photos. Friends scan a QR code and add photos from their phone, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Friends scan a QR code and add their party photos. Nothing to install, and small parties are free.",
+    lead: "Make a page for the party. Friends scan a QR code and add photos, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Put the party on the TV. Photos appear as friends add them.",
       print: "A QR card by the cake, a welcome sign at the door.",
       access: "Only friends with the link get in.",
@@ -66,13 +66,13 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Races",
     title: "Race day photo sharing with a QR code: everyone.camera",
     description: "One link for everyone’s race day photos. Runners and supporters scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Runners and supporters scan a QR code and add their photos. Nothing to install, and small events are free.",
+    lead: "Make a page for your race. Runners and supporters scan a QR code and add photos, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Put a screen at the finish. Course photos appear as they arrive.",
       print: "QR cards in race packs, a welcome sign at the finish.",
       access: "Open to every runner with the link.",
-      "photo-check": "Crowds everywhere. Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
+      "photo-check": "Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Cheers from the sidelines, and voice messages up to a minute.",
       originals: "Every download is full size, finish line and all.",
       reveal: "Show them once the last runner finishes.",
@@ -86,9 +86,9 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Conferences",
     title: "Conference photo sharing with a QR code: everyone.camera",
     description: "One link for every attendee’s conference photos. Attendees scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Attendees scan the QR code on their table and add their photos. No app, no account, and small events are free.",
+    lead: "Make a page for your conference. Attendees scan the QR code on their table and add photos, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Put photos on the screen between talks, as attendees add them.",
       print: "Table tents for every table, a welcome sign at registration.",
       access: "Keep it to attendees.",
@@ -106,9 +106,9 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Trips",
     title: "Group trip photo sharing in one link: everyone.camera",
     description: "One link for the whole group’s trip photos, full size. Everyone adds photos from their own phone, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Everyone on the trip adds their photos to one link, full size. Nothing to install, and small groups are free.",
+    lead: "Make a page for your trip and share one link. Everyone adds their photos at full size, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Back home, put the whole trip on the TV.",
       print: "Most trips share the link. A QR card suits a shared house.",
       access: "Only people with the link get in.",
@@ -126,13 +126,13 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Work events",
     title: "Work event photo sharing with a QR code: everyone.camera",
     description: "One link for everyone’s photos from the office party. Colleagues scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Colleagues scan a QR code and add their photos. Nothing to install, and small events are free.",
+    lead: "Make a page for your work event. Colleagues scan a QR code and add photos, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Put the party on the office screens as colleagues add photos.",
       print: "Table tents by the food and a welcome sign at the door.",
       access: "Keep it inside the team. Try each way in.",
-      "photo-check": "It’s a work party. Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
+      "photo-check": "Turn on AI to hold photos that look inappropriate. It can make mistakes: this one’s a statue.",
       guestbook: "Thank-yous in their own words, and voice messages up to a minute.",
       originals: "The team photo downloads full size, ready for the newsletter.",
       reveal: "Show them all on Monday morning.",
@@ -146,9 +146,9 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     link: "Street parties",
     title: "Street party photo sharing with a QR code: everyone.camera",
     description: "One link for the whole street’s party photos. Neighbours scan a QR code and add photos, with no app to install. Free for small events, pay once for bigger ones.",
-    lead: "Neighbours scan the QR code on the welcome sign and add their photos. Nothing to install, and small events are free.",
+    lead: "Make a page for your street party. Neighbours scan the code on the welcome sign and add photos, with no app to install.",
     ledes: {
-      how: "They don’t make an account, either.",
+      how: "Guests need no account.",
       "screen-show": "Point a projector at a garage door. Photos appear as they arrive.",
       print: "A welcome sign on the lamppost, QR cards on tables.",
       access: "Only neighbours with the link get in.",
@@ -221,7 +221,7 @@ export const STEP_TEXTS = [
 ];
 
 export const HOW = {
-  title: "Guests don’t\ninstall anything",
+  title: "Share one code,\nguests add photos",
 };
 
 export const SLIDESHOW = {

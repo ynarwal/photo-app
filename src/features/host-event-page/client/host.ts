@@ -4,13 +4,16 @@ import "../../../client/dom/reveal";
 import { actionFrom, leavesPage, pageAt, pageForOldHash } from "./_host-page";
 import { hostPagePath } from "../../../core/host-pages";
 import { showToast } from "../../../client/dom/toast";
+import { setUpCoverPicker } from "./dom/cover-picker";
+import { askBeforeDiscarding } from "./dom/drafts";
 import { setUpReviewDeleteSheet, setUpReviewSheet } from "./dom/review-sheet";
+import { sendForm } from "./dom/send-form";
+import { fillPickedColour, setUpSettingForms } from "./dom/setting-forms";
+import { TRY_AGAIN } from "./_save-answer";
 
 const coverSheet = byId("cover-sheet", HTMLDialogElement);
 const EVENT_ID = coverSheet.dataset.eventId!;
-const SHARE_TOKEN = coverSheet.dataset.shareToken!;
 const PAGE = pageAt(location.pathname);
-const NEAR_END_PX = 200;
 
 const movedPage = PAGE === "share" ? pageForOldHash(location.hash) : null;
 if (movedPage) location.replace(hostPagePath(EVENT_ID, movedPage));
@@ -46,58 +49,19 @@ if (upgradeOnLoad) {
 const welcomeForm = () => find(document, ".welcome-form", HTMLFormElement);
 const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputElement;
 
-const coverChange = document.getElementById("cover-change");
-if (coverChange) {
-  const coverGrid = byId("cover-grid");
-  const photoBase = `/e/${SHARE_TOKEN}/photos/`;
-  let loaded = 0;
-  let more = true;
-  let loading = false;
-
-  const chooseCover = (id: string) => {
-    coverField().value = id;
-    coverSheet.close();
-    welcomeForm().requestSubmit();
-  };
-
-  const loadCovers = async (): Promise<void> => {
-    if (loading || !more) return;
-    loading = true;
-    const res = await fetch(`/host/events/${EVENT_ID}/cover-photos?offset=${loaded}`).catch(() => null);
-    loading = false;
-    if (!res?.ok) {
-      showToast("Couldn’t load the photos. Close this and try again.");
-      return;
-    }
-    const page = (await res.json()) as { more: boolean; ids: string[] };
-    more = page.more;
-    loaded += page.ids.length;
-    for (const id of page.ids) {
-      const tile = document.createElement("button");
-      tile.type = "button";
-      tile.className = "tile";
-      tile.setAttribute("aria-label", "Use this photo");
-      if (id === coverField().value) tile.setAttribute("aria-current", "true");
-      const img = document.createElement("img");
-      img.src = photoBase + id + "/thumb";
-      img.alt = "";
-      img.loading = "lazy";
-      img.decoding = "async";
-      tile.append(img);
-      tile.addEventListener("click", () => chooseCover(id));
-      coverGrid.append(tile);
-    }
-    if (more && coverGrid.scrollHeight <= coverGrid.clientHeight) await loadCovers();
-  };
-
+if (document.getElementById("cover-change")) {
+  const loadCovers = setUpCoverPicker(coverSheet, {
+    currentCover: () => coverField().value,
+    choose: (id) => {
+      coverField().value = id;
+      coverSheet.close();
+      welcomeForm().requestSubmit();
+    },
+  });
   document.addEventListener("click", (e) => {
     if (!(e.target as Element).closest("#cover-change, #cover-change-hero")) return;
     openSheet(coverSheet);
     void loadCovers();
-  });
-  byId("cover-none").addEventListener("click", () => chooseCover(""));
-  coverGrid.addEventListener("scroll", () => {
-    if (coverGrid.scrollTop + coverGrid.clientHeight >= coverGrid.scrollHeight - NEAR_END_PX) void loadCovers();
   });
 }
 
@@ -105,43 +69,10 @@ setUpReviewSheet(openSheet);
 setUpReviewDeleteSheet(openSheet);
 
 async function saveInPlace(form: HTMLFormElement, submitter: HTMLButtonElement | null, refresh: (page: Document) => void) {
-  const hasOwnAction = submitter?.hasAttribute("formaction") ?? false;
-  const action = hasOwnAction ? submitter!.formAction : form.action;
-  const body = new FormData(form, submitter);
-  const buttons = form.querySelectorAll("button");
-  for (const b of buttons) b.disabled = true;
-  if (submitter) {
-    submitter.style.minWidth = `${submitter.offsetWidth}px`;
-    submitter.setAttribute("aria-busy", "true");
-  }
-  const switches = [...form.querySelectorAll<HTMLInputElement>('input[role="switch"]')];
-  for (const s of switches) {
-    s.disabled = true;
-    s.closest(".switch-row")?.classList.add("saving");
-  }
-  let failed = false;
-  try {
-    const res = await fetch(action, { method: "POST", body, redirect: "follow" });
-    if (!res.ok || !res.url.includes("/host/events/")) throw new Error("save failed");
-    const page = new DOMParser().parseFromString(await res.text(), "text/html");
-    refresh(page);
-    showToast("Saved");
-  } catch {
-    failed = true;
-    showToast("Couldn’t save. Try again.");
-  }
-  for (const b of buttons) b.disabled = false;
-  if (submitter) {
-    submitter.style.minWidth = "";
-    submitter.removeAttribute("aria-busy");
-  }
-  for (const s of switches) {
-    s.disabled = false;
-    s.closest(".switch-row")?.classList.remove("saving");
-    if (failed && submitter === null) s.checked = !s.checked;
-  }
-  const savesOnChoice = form.querySelector('input[type="radio"]') !== null && submitter === null;
-  if (failed && savesOnChoice) form.reset();
+  const sent = await sendForm(form, submitter);
+  if (!sent.isSaved) return showToast(TRY_AGAIN);
+  refresh(sent.page);
+  showToast("Saved");
 }
 
 const ROW_GROUPS = ["guest-card", "settings-card", "danger-card"];
@@ -200,39 +131,9 @@ document.getElementById("checklist")?.addEventListener("submit", (e) => {
   e.preventDefault();
   void saveInPlace(e.target, e.submitter instanceof HTMLButtonElement ? e.submitter : null, refreshSettings);
 });
-settingsSheets.addEventListener("change", (e) => {
-  const input = e.target as HTMLInputElement;
-  const form = input.form!;
-  if (input.getAttribute("role") !== "switch") return;
-  if (!form.classList.contains("protect")) return form.requestSubmit();
-  if (!input.checked) return form.requestSubmit();
-  const pw = find(form, ".pw");
-  const field = find(pw, "input", HTMLInputElement);
-  pw.hidden = false;
-  field.disabled = false;
-  field.required = true;
-  field.focus();
-});
+setUpSettingForms(settingsSheets);
 
-function updateNoteCount(note: HTMLTextAreaElement) {
-  const count = find(note.form!, ".char-count");
-  count.textContent = `${note.value.length} / ${count.dataset.max}`;
-  count.classList.toggle("near-limit", note.value.length >= Number(count.dataset.near));
-}
-settingsSheets.addEventListener("input", (e) => {
-  const note = e.target as HTMLTextAreaElement;
-  if (!note.matches(".welcome-form textarea")) return;
-  updateNoteCount(note);
-});
-
-settingsSheets.addEventListener("beforeclose", (e) => {
-  const note = (e.target as HTMLElement).querySelector<HTMLTextAreaElement>(".welcome-form textarea");
-  const hasUnsavedNote = note !== null && note.value !== note.defaultValue;
-  if (!hasUnsavedNote) return;
-  if (!confirm("Discard changes?")) return e.preventDefault();
-  note.value = note.defaultValue;
-  updateNoteCount(note);
-});
+askBeforeDiscarding(settingsSheets);
 
 const wrapperSheet = document.getElementById("wrapper-sheet") as HTMLDialogElement | null;
 const wrapperForm = wrapperSheet?.querySelector("form");
@@ -241,8 +142,7 @@ function refreshWrapper(page: Document) {
 }
 wrapperForm?.addEventListener("submit", (e) => {
   e.preventDefault();
-  const picked = (e.submitter as HTMLButtonElement).dataset.wrapper!;
-  (wrapperForm.elements.namedItem("wrapper") as HTMLInputElement).value = picked;
+  fillPickedColour(wrapperForm, e.submitter);
   void saveInPlace(wrapperForm, null, (page) => {
     refreshSettings(page);
     refreshWrapper(page);

@@ -15,7 +15,10 @@ import { AppBar, BACK_TO_EVENTS, HOST_THEME_COLOUR, HostMain } from "../../core/
 import { DownloadGroup, ZipLink } from "./download";
 import { HOST_EVENT_CSS } from "./styles";
 import { hostPagePath, type HostPage } from "../../core/host-pages";
-import { Checklist, DangerGroup, GuestPageGroup, SettingsGroup, SettingsSheets } from "./settings";
+import { Checklist, DangerGroup, LookGroup, SettingsGroup } from "./settings";
+import { eventSettings } from "./settings-list";
+import { SettingsSheets } from "./settings-sheets";
+import { CoverSheet } from "./cover-sheet";
 
 // Keeps the host and the first 4 token characters, then the last 3: photos.example.com/e/0e02…57e
 function shortLink(link: string): string {
@@ -209,13 +212,14 @@ function PageNav({ eventId, shareToken, current }: { eventId: number; shareToken
 }
 
 function PageContent({ event, page, stats, hasPhotos, downloadSent, url, country, parts, spots, assistants }: HostEventProps) {
-  if (page === "guest-page") return <GuestPageGroup event={event} parts={parts} spots={spots} />;
+  if (page === "guest-page") return <LookGroup settings={eventSettings(event, parts, spots).look} notes={parts.map((part) => part.guestPageNote?.(event))} />;
   if (page === "stats") return <StatsCard stats={stats} justMe={event.just_me === 1} hasLikes={event.likes_enabled === 1} hasComments={event.comments_enabled === 1} />;
   if (page === "settings") {
+    const { settings, danger } = eventSettings(event, parts, spots);
     return (
       <>
-        <SettingsGroup event={event} parts={parts} />
-        <DangerGroup />
+        <SettingsGroup settings={settings} />
+        <DangerGroup settings={danger} />
       </>
     );
   }
@@ -251,19 +255,11 @@ export function HostEventPage(props: HostEventProps) {
         </section>
         <Toast />
       </HostMain>
-      <dialog id="cover-sheet" class="sheet" aria-labelledby="cover-title" data-event-id={event.id} data-share-token={event.share_token}>
-        <SheetHeader>
-          <h2 id="cover-title">Cover photo</h2>
-        </SheetHeader>
-        <button type="button" class="secondary" id="cover-none">
-          No cover
-        </button>
-        <div class="cover-grid" id="cover-grid"></div>
-      </dialog>
+      <CoverSheet event={event} />
       <QrSheet event={event} />
       {hasPaidFeatures(event.plan) ? <SlideshowSheet event={event} /> : null}
       {spots.map((spot) => spot.sheetAtEnd)}
-      {parts.map((part) => part.sheet?.(event, url, country, spots))}
+      {parts.map((part) => [part.sheet?.(event, url, country, spots), part.shareSheet?.(event)])}
       <script type="module" src={clientScriptUrl("host")} />
       {page === "share" ? <script type="module" src={clientScriptUrl("host-share")} /> : null}
       {page === "stats" ? <script type="module" src={clientScriptUrl("host-stats")} /> : null}

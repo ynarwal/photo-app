@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readStored, writeStored } from "../src/features/event-page/client/_stored";
+import { readStored, writeStored } from "../src/client/_stored";
 
 const PAGE_CLIENT_FILES = import.meta.glob<string>("../src/features/event-page/client/**/*.ts", { query: "?raw", import: "default", eager: true });
 

@@ -3,7 +3,7 @@ import { hasPaidFeatures } from "../../core/event";
 import { parseReveal } from "../../core/reveal";
 import { routes } from "./routes";
 import { othersCount, othersCountStatement } from "./queries";
-import { REVEAL_CSS, REVEAL_STYLESHEET_CSS, RevealBand, RevealRow, RevealSheet } from "./views";
+import { REVEAL_CSS, REVEAL_STYLESHEET_CSS, RevealBand, RevealSheet, revealSetting } from "./views";
 
 export { RevealForm, revealWaitingPage, type ScreenLook } from "./views";
 
@@ -14,7 +14,7 @@ export const reveal: Feature = {
   css: REVEAL_STYLESHEET_CSS,
   hostEventPage: {
     css: REVEAL_CSS,
-    settingAfterJoin: (event) => (hasPaidFeatures(event.plan) ? RevealRow({ columns: event }) : null),
+    settingAfterJoin: (event) => (hasPaidFeatures(event.plan) ? revealSetting(event) : null),
     sheetAfterJoin: (event) => (hasPaidFeatures(event.plan) ? RevealSheet({ eventId: event.id, columns: event }) : null),
   },
   eventPage: {

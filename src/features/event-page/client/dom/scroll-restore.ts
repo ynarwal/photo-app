@@ -1,5 +1,5 @@
 import { byId } from "../../../../client/dom/find";
-import { readStored, writeStored } from "../_stored";
+import { readStored, writeStored } from "../../../../client/_stored";
 
 type ScrollRestoreHost = {
   TOKEN: string;

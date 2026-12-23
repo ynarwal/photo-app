@@ -1,7 +1,7 @@
 import { HOST_EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import { routes } from "./routes";
 import { challengesStatement, guestChallenges, hostChallenges, hostChallengesStatement } from "./queries";
-import { CHALLENGE_SECTION_CSS, CHALLENGE_STRIP_CSS, ChallengeStrip, ChallengesRow, ChallengesSheet } from "./views";
+import { CHALLENGE_SECTION_CSS, CHALLENGE_STRIP_CSS, ChallengeStrip, ChallengesSheet, challengesSetting } from "./views";
 
 export { eventChallenges } from "./queries";
 export { CHALLENGES_MAX, CHALLENGE_NAME_MAX, type HostChallenge } from "./views";
@@ -18,7 +18,7 @@ export const challenges: Feature = {
         statement: hostChallengesStatement(env, event.id),
         render: (result) => {
           const list = hostChallenges(result);
-          return { settingAfterWelcome: ChallengesRow({ count: list.length }), sheetAfterWelcome: ChallengesSheet({ eventId: event.id, challenges: list }) };
+          return { settingAfterWelcome: challengesSetting(list.length), sheetAfterWelcome: ChallengesSheet({ eventId: event.id, challenges: list }) };
         },
       };
     },

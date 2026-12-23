@@ -2,7 +2,7 @@ import type { Feature } from "../../core/feature";
 import { parseReveal } from "../../core/reveal";
 import { notifyEveryone } from "./notify";
 import { routes } from "./routes";
-import { GUEST_NOTIFICATIONS_CSS, GuestNotifications, NotificationsRow, NotificationsSheet } from "./views";
+import { GUEST_NOTIFICATIONS_CSS, GuestNotifications, NotificationsSheet, notificationsSetting } from "./views";
 
 export const notifications: Feature = {
   name: "notifications",
@@ -10,7 +10,7 @@ export const notifications: Feature = {
   routes,
   css: GUEST_NOTIFICATIONS_CSS,
   hostEventPage: {
-    settingBeforeJustMe: (event) => (event.just_me === 1 ? null : NotificationsRow()),
+    settingBeforeJustMe: (event) => (event.just_me === 1 ? null : notificationsSetting()),
     sheet: (event) => NotificationsSheet({ eventId: event.id }),
   },
   eventPage: {

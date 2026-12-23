@@ -1,18 +1,19 @@
-import { raw } from "../../core/html";
 import { SheetHeader } from "../../core/layout";
-import { CHEVRON_ICON, FLAG_ICON } from "../../icons";
+import type { Setting } from "../../core/setting";
+import { FLAG_ICON } from "../../icons";
 
 const TITLE = "Flag inappropriate photos";
+const HINT = "Have AI hide them until you approve them.";
 
-export function FlagPhotosRow({ enabled }: { enabled: boolean }) {
-  return (
-    <button type="button" class="secondary setting-row" data-sheet="flag-photos-sheet">
-      {raw(FLAG_ICON)}
-      <span class="title">{TITLE}</span>
-      <span class="value">{enabled ? "On" : "Off"}</span>
-      {raw(CHEVRON_ICON)}
-    </button>
-  );
+export function flagPhotosSetting(isOn: boolean): Setting {
+  return {
+    sheet: "flag-photos-sheet",
+    icon: FLAG_ICON,
+    title: TITLE,
+    hint: HINT,
+    value: isOn ? "On" : "Off",
+    edit: { in: "more", group: "guests", switches: [{ path: "flag-photos", field: "flag_photos", title: TITLE, hint: HINT, isOn }] },
+  };
 }
 
 export function FlagPhotosSheet({ eventId, enabled }: { eventId: number; enabled: boolean }) {

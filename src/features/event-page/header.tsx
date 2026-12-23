@@ -22,19 +22,6 @@ export function PreviewBar({ event }: { event: EventRow }) {
   );
 }
 
-export function AdminBar({ event }: { event: EventRow }) {
-  return (
-    <nav id="admin-bar" aria-label="Host">
-      <a href="/host">
-        {raw(BACK_ICON)}
-        Your events
-      </a>
-      <span>Viewing as guest</span>
-      <a href={`/host/events/${event.id}`}>Event settings</a>
-    </nav>
-  );
-}
-
 const LONG_NAME_LENGTH = 60;
 
 // Styled as the host's logo in the band, by the logo feature's BAND_LOGO_CSS.

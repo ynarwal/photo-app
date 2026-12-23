@@ -6,7 +6,7 @@ const ALLOWED: Record<string, string> = {
   "button.open": "a grid tile: the square photo is the target, far bigger than 44px",
   ".uploading button.local": "an uploading tile: the square photo is the target, far bigger than 44px",
   "button.view-pending": "wraps a 56px photo thumbnail, which sets its size",
-  "dialog.sheet button.tile": "a square photo tile in a sheet, sized by its grid column",
+  ":where(body.host, #edit-event) dialog.sheet button.tile": "a square photo tile in a sheet, sized by its grid column",
   ".landing .sender-photos button": "a square photo in the landing demo's picker, sized by its grid column",
 };
 
@@ -19,7 +19,7 @@ function rulesOf(css: string): Rule[] {
   const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const rules: Rule[] = [];
   for (const [, selectors = "", declarations = ""] of withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    for (const selector of selectors.split(",")) rules.push({ selector: selector.trim(), declarations });
+    for (const selector of selectors.split(/,(?![^(]*\))/)) rules.push({ selector: selector.trim(), declarations });
   }
   return rules;
 }

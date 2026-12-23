@@ -2,7 +2,7 @@ import { hasPaidFeatures } from "../../core/event";
 import { HOST_EVENT_BASE_PATH, type Feature } from "../../core/feature";
 import type { OwnedEvent } from "../../core/queries";
 import { routes } from "./routes";
-import { FlagPhotosRow, FlagPhotosSheet } from "./views";
+import { FlagPhotosSheet, flagPhotosSetting } from "./views";
 
 export { checkPhoto, FLAG_LABELS, isFlag, type Flag } from "./check";
 export { emailHostAboutFlag } from "./flag-email";
@@ -16,7 +16,7 @@ export const aiCheck: Feature = {
   basePath: HOST_EVENT_BASE_PATH,
   routes,
   hostEventPage: {
-    settingBeforeJustMe: (event) => (canFlagPhotos(event) ? FlagPhotosRow({ enabled: event.flag_photos === 1 }) : null),
+    settingBeforeJustMe: (event) => (canFlagPhotos(event) ? flagPhotosSetting(event.flag_photos === 1) : null),
     sheetBeforeJustMe: (event) => (canFlagPhotos(event) ? FlagPhotosSheet({ eventId: event.id, enabled: event.flag_photos === 1 }) : null),
   },
 };
