@@ -37,6 +37,15 @@ describe("landing claims match pricing", () => {
     expect(page).toContain("no guest is stopped");
   });
 
+  it("never says photos are unlimited on any public page, its search description or its link preview", async () => {
+    const kindPages = SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]);
+    for (const path of ["/", ...kindPages, "/pricing", "/gift", "/privacy", "/terms", "/demo", "/login"]) {
+      const response = await exports.default.fetch(`https://example.com${path}`);
+      expect(response.status, path).toBe(200);
+      expect(await response.text(), path).not.toMatch(/\bno (cap|limit|maximum|(photo|shot|upload) limits?)\b|unlimited|limitless|without (a )?limits?|as many (photos|pictures)/i);
+    }
+  });
+
   it("mentions the 90-day keep for free events and the one-year keep for paid ones", async () => {
     const page = await landing();
     expect(await pricingPage()).toContain('<th scope="row">Photos kept</th><td>90 days</td><td>A year</td>');
@@ -65,7 +74,7 @@ describe("landing claims match pricing", () => {
       const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
       const how = section(page, "how");
       expect(how, kind).not.toMatch(/no password/i);
-      expect(how, kind).toContain("There’s no account to make, either.");
+      expect(how, kind).toContain("They don’t make an account, either.");
     }
   });
 

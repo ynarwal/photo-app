@@ -1,3 +1,4 @@
+import { SHARE_ORIGIN, qrSvg } from "../core/html";
 import type { LandingSample } from "../features/demo";
 import { DOWNLOAD_ICON } from "../icons";
 import { GUESTBOOK, HOW, ORIGINALS, STEP_TEXTS } from "./landing-copy";
@@ -15,10 +16,9 @@ function wave(): string {
 export function howSection(sample: LandingSample): string {
   const band = say(sample, "name", "div", "mini-band");
   const grid = (places: number[]) => `<div class="mini-grid">${places.map((place) => samplePhoto(sample, `${place}/thumb`)).join("")}</div>`;
-  const before = `${band}${grid([1, 2, 3, 4, 5, 6])}<div class="mini-dim"></div>`;
   const screens = [
-    `${before}<div class="mini-sheet">${say(sample, "guest-0", "div", "mini-field")}<div class="mini-btn">Join</div></div>`,
-    `${before}<div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
+    `${band}<div class="mini-share"><div class="mini-qr" data-code>${qrSvg(`${SHARE_ORIGIN}${sample.demo}`)}</div><div class="mini-btn">Copy link</div></div>`,
+    `${band}${grid([1, 2, 3, 4, 5, 6])}<div class="mini-dim"></div><div class="mini-sheet"><div class="mini-option">Photo library</div><div class="mini-option">Take photo</div></div>
 <div class="mini-shutter"></div>`,
     `${band}${grid([0, 1, 2, 3, 4, 5, 6])}`,
   ];

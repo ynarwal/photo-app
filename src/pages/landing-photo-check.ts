@@ -18,7 +18,7 @@ ${STATUE_SYMBOL}
 <button type="button" class="send-photo" aria-label="Send a photo from the party"><img src="${src}/thumb" alt="" loading="lazy"></button>
 <button type="button" class="send-statue" aria-label="Send a photo of a marble statue">${statue("cropped")}<small class="check-clock">${CLOCK_ICON}</small></button>
 </div></div></figure>
-<figure class="check-venue"><figcaption><b>The big screen</b><span>What the room sees</span></figcaption>
+<figure class="check-venue"><figcaption><b>The big screen</b></figcaption>
 <div class="check-slide"><img src="${src}/display" alt="" loading="lazy">${statue("whole")}</div></figure>
 <figure class="check-host"><figcaption><b>Your phone</b><span>Only you see this</span></figcaption>
 <div class="device"><div class="check-phone" inert>

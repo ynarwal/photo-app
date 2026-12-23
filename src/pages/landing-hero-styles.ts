@@ -3,6 +3,7 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 @media (max-width: 719px) { .landing .hero { --pad: 20px; } }
 .landing .band { padding: env(safe-area-inset-top) var(--pad) 0; background: var(--bg); color: var(--fg); border-bottom: 0; }
 .landing .band h1 { margin: 12px 0 var(--space-md); color: var(--fg); font: 200 clamp(52px, 6.2vw, 90px)/1 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; overflow-wrap: normal; word-break: normal; hyphens: none; }
+@media (max-width: 719px) { .landing .band h1 { margin-right: calc(-1 * var(--pad)); } }
 .landing .lead { margin: 0; max-width: 27rem; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .landing .hero .ctas { flex-direction: column; }
 .landing .hero .ctas a.cta { gap: 10px; min-height: 52px; padding: 0 22px; border: 1px solid var(--accent); border-radius: var(--radius-button); background: var(--accent); color: var(--accent-fg); font: 600 17px/1 var(--font); transition: none; }
@@ -13,6 +14,8 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 .landing .hero .ctas a.cta.ghost:hover { background: color-mix(in srgb, var(--fg) 6%, var(--raised)); border-color: var(--hairline); }
 .landing .hero .ctas a.cta:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .landing .hero-create { padding: 20px var(--pad) 0; }
+.landing .hero-price { margin: 0; padding: var(--space-sm) var(--pad) 0; color: var(--muted); font: 400 15px/1.5 var(--font); }
+.landing .hero-price span { white-space: nowrap; }
 .landing .hero-try { padding: var(--space-lg) var(--pad) 0; }
 .scan { display: none; }
 .landing[data-kind="birthday"] { --wrapper-cobalt: #6d2f7a; --wrapper-cobalt-deep: #4f1f59; }
@@ -110,18 +113,19 @@ export const LANDING_HERO_CSS = `.landing .hero { --pad: max(80px, calc((100vw -
 }
 @media (min-width: 600px) { .landing .hero .ctas { flex-direction: row; } }
 @media (min-width: 900px) {
-  .landing .hero { grid-template-columns: var(--pad) max-content minmax(0, 1fr) calc((100% - 2 * var(--pad)) * 7 / 12) var(--pad); grid-template-rows: 70fr auto auto 30fr; }
+  .landing .hero { grid-template-columns: var(--pad) max-content minmax(0, 1fr) calc((100% - 2 * var(--pad)) * 7 / 12) var(--pad); grid-template-rows: 70fr auto auto auto 30fr; }
   .landing .band { display: flex; flex-direction: column; grid-area: 1 / 1 / 2 / -1; }
   .landing .hero-text { width: calc((100% - 24px) * 5 / 12); margin-top: auto; }
   .landing .hero-create { grid-area: 2 / 2; padding: var(--space-xl) 0 0; }
-  .landing .hero-try { grid-area: 3 / 2 / 4 / 4; padding: var(--space-sm) 0 0; }
-  .landing .hero-play { --wide: clamp(24rem, (var(--tall) - 280px) * 1.1, 46rem); grid-area: 1 / 4 / 5 / 5; align-self: center; margin: calc(60px + var(--space-sm)) 0 0 24px; padding: 0; }
+  .landing .hero-price { grid-area: 3 / 2 / 4 / 4; padding: var(--space-md) 24px 0 0; }
+  .landing .hero-try { grid-area: 4 / 2 / 5 / 4; padding: var(--space-md) 0 0; }
+  .landing .hero-play { --wide: clamp(24rem, (var(--tall) - 280px) * 1.1, 46rem); grid-area: 1 / 4 / 6 / 5; align-self: center; margin: calc(60px + var(--space-sm)) 0 0 24px; padding: 0; }
   .hero-kinds, .hero-tabs { flex-wrap: wrap; gap: 0 22px; }
   .hero-kinds { margin: 0; padding: 0; overflow: visible; -webkit-mask-image: none; mask-image: none; }
   .landing .hero-typed { margin-right: 0; }
   .landing .table-foot { grid-template-columns: minmax(0, 1fr) auto; }
   .landing .hand { grid-area: 1 / 2 / 3 / 3; margin-top: 0; }
-  .scan { display: flex; grid-area: 4 / 2 / 5 / 4; align-self: start; align-items: center; gap: var(--space-md); width: fit-content; margin-top: var(--space-xl); color: var(--muted); font: 400 13px/1.5 var(--font); text-decoration: none; }
+  .scan { display: flex; grid-area: 5 / 2 / 6 / 4; align-self: start; align-items: center; gap: var(--space-md); width: fit-content; margin-top: var(--space-xl); color: var(--muted); font: 400 13px/1.5 var(--font); text-decoration: none; }
   .scan:hover { color: var(--fg); }
   .scan:focus-visible { outline: 2px solid var(--fg); outline-offset: 4px; }
   .scan-qr { flex: none; width: 5rem; line-height: 0; background: #fff; padding: 6px; border-radius: var(--radius-control); box-shadow: var(--shadow-1); }

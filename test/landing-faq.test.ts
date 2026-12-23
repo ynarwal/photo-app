@@ -12,6 +12,6 @@ describe("landing FAQ and headline", () => {
   it("breaks the headline by hand into two lines", () => {
     const page = landingPage(false);
     const headline = /<h1>([^<]*)<\/h1>/.exec(page)![1]!;
-    expect(headline.split("\n")).toEqual(["Everyone’s photos.", "One link."]);
+    expect(headline.split("\n")).toEqual(["Everyone’s photos,", "all in one place."]);
   });
 });
