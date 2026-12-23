@@ -1,4 +1,6 @@
-import { expect, test } from "./test";
+import { createHash, randomBytes } from "node:crypto";
+import { expect, test, type Page } from "./test";
+import { BASE_URL, runSql } from "./worker";
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -443,7 +445,7 @@ test("the price list shows every tier with its price and fits the phone", async 
   await expect(section.getByRole("link", { name: "See event packs" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/pricing");
-  await expect(page.locator("section.pricing-page")).toContainText("Just looking never counts.");
+  await expect(page.locator("section.price-includes")).toContainText("Just looking never counts.");
 });
 
 test("every section follows the kind of event chosen at the top", async ({ page }) => {
@@ -477,3 +479,42 @@ test("the top bar's link takes clicks on a wide screen, where the photo table si
   await page.locator(".landing .brand").getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
 });
+
+type HeaderLink = { name: string; left: number; right: number; height: number; wordsEnd: number; lines: number };
+
+function headerLinks(page: Page): Promise<HeaderLink[]> {
+  return page.locator(".landing .brand a").evaluateAll((links) =>
+    links.map((link) => {
+      const range = document.createRange();
+      range.selectNodeContents(link);
+      const words = range.getBoundingClientRect();
+      const { left, right, height } = link.getBoundingClientRect();
+      const lines = Math.round(words.height / parseFloat(getComputedStyle(link).fontSize));
+      return { name: link.textContent ?? "", left, right, height, wordsEnd: words.right, lines };
+    }),
+  );
+}
+
+for (const width of [320, 360, 375, 1280]) {
+  test(`a signed-in host's header links stay apart, on one line and level with the page edge at ${width}px`, async ({ page, context }) => {
+    const token = randomBytes(32).toString("hex");
+    runSql(`INSERT INTO sessions (token_hash, email, expires_at) VALUES ('${createHash("sha256").update(token).digest("hex")}', 'header-${width}@example.com', ${Date.now() + 3600_000})`);
+    await context.addCookies([{ name: "session", value: token, url: BASE_URL }]);
+    await page.setViewportSize({ width, height: 740 });
+    for (const { path, names } of [{ path: "/", names: ["everyone.camera", "Pricing", "Your events"] }, { path: "/pricing", names: ["everyone.camera", "Your events"] }]) {
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const links = await headerLinks(page);
+      expect(links.map((link) => link.name)).toEqual(names);
+      links.forEach((link, i) => {
+        expect(link.lines, `${link.name} on ${path}`).toBe(1);
+        expect(link.height, `${link.name} on ${path}`).toBeGreaterThanOrEqual(44);
+        const next = links[i + 1];
+        if (next) expect(next.left - link.right, `space after ${link.name} on ${path}`).toBeGreaterThanOrEqual(8);
+      });
+      const pageEdge = await page.locator(".landing .band").evaluate((band) => band.getBoundingClientRect().right - parseFloat(getComputedStyle(band).paddingRight));
+      expect(Math.abs((links.at(-1)?.wordsEnd ?? 0) - pageEdge), `where the last link's words end on ${path}`).toBeLessThan(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  });
+}

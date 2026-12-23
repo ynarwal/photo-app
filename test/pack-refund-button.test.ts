@@ -142,6 +142,21 @@ describe("refunding a pack from the packs page", () => {
     expect(await packsPage(cookie)).toContain('value="cs_failed"');
   });
 
+  it("puts back all 50 events of a big pack, at their size and age, when Stripe refuses the refund", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const email = "refund-fifty@example.com";
+    const cookie = await signIn(email);
+    const boughtAt = Date.now() - 3 * DAY_MS;
+    const add = env.DB.prepare("INSERT INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at) VALUES ('cs_fifty', ?, ?, 'guests_25', ?)");
+    await env.DB.batch(Array.from({ length: 50 }, (_, i) => add.bind(i + 1, email, boughtAt)));
+    const credits = () => env.DB.prepare("SELECT number, buyer_email, plan, event_id, used_at, created_at FROM pack_credits WHERE stripe_session_id = 'cs_fifty' ORDER BY number").all();
+    const before = (await credits()).results;
+    stripeFake(500);
+    expect((await postRefund(cookie, "cs_fifty")).status).toBe(502);
+    expect((await credits()).results).toEqual(before);
+    expect(before).toHaveLength(50);
+  });
+
   it("keeps the credits out when Stripe refunded the pack but its answer was lost", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const email = "refund-lost-answer@example.com";

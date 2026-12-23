@@ -10,6 +10,18 @@ async function pricingPage(): Promise<string> {
   return (await exports.default.fetch("https://example.com/pricing")).text();
 }
 
+function listUnder(page: string, heading: string): string[] {
+  const start = page.indexOf(`<h3>${heading}</h3>`);
+  expect(start, heading).toBeGreaterThan(0);
+  const list = page.slice(start, page.indexOf("</ul>", start));
+  return [...list.matchAll(/<li>(.*?)<\/li>/g)].map(([, item = ""]) => item.replace("</b> ", ": ").replace(/<[^>]*>/g, ""));
+}
+
+async function pricingLists(): Promise<{ free: string[]; paid: string[] }> {
+  const page = await pricingPage();
+  return { free: listUnder(page, "Every event, free or paid"), paid: listUnder(page, "Paid events also get") };
+}
+
 function section(page: string, name: string): string {
   const start = page.search(new RegExp(`<section class="${name}[ "]`));
   expect(start, name).toBeGreaterThan(0);
@@ -48,7 +60,10 @@ describe("landing claims match pricing", () => {
 
   it("mentions the 90-day keep for free events and the one-year keep for paid ones", async () => {
     const page = await landing();
-    expect(await pricingPage()).toContain('<th scope="row">Photos kept</th><td>90 days</td><td>A year</td>');
+    expect(await pricingPage()).toMatch(/Room for 2,000 photos, kept for 90 days\..*Room for 50,000 photos, kept for a year\./s);
+    const { free, paid } = await pricingLists();
+    expect(free).toContain("Kept for at least 90 days");
+    expect(paid).toContain("Kept for a year: Four times as long as a free event.");
     expect(page).toContain("a paid event after a year");
     expect(page).not.toContain("Events and their photos are deleted after 90 days");
     expect(page).not.toContain("An event is kept for 90 days");
@@ -63,10 +78,17 @@ describe("landing claims match pricing", () => {
     expect(answer(page, "Can I approve photos first?")).toContain("Yes, on a paid event: turn on approval and nothing appears until you’ve seen it.");
     for (const label of ["Password", "Invite-only"]) expect(choice(page, label)).toContain(mark);
     expect(answer(page, "Do I get the original files?")).not.toMatch(/paid/i);
-    const pricing = await pricingPage();
-    for (const feature of ["Slideshow for a big screen", "Guestbook with voice messages", "Password or invite-only", "Approve photos first, or have AI check them", "Surprise reveal"]) {
-      expect(pricing).toContain(`<th scope="row">${feature}</th><td class="no">No</td><td>Yes</td>`);
-    }
+    const { free, paid } = await pricingLists();
+    const paidFeatures = [
+      "Slideshow: Put new photos on a big screen as they arrive.",
+      "Short videos: Guests add clips of up to 30 seconds.",
+      "Guestbook: Guests leave a note or a voice message.",
+      "Private: Add a password, or let in only the people you invite.",
+      "You see it first: Approve photos yourself, or have AI check them.",
+      "Surprise reveal: Pick when guests see each other’s photos.",
+    ];
+    for (const feature of paidFeatures) expect(paid).toContain(feature);
+    expect(free.join(" ")).not.toMatch(/slideshow|video|clip|guestbook|password|invite|approve|AI|reveal/i);
   });
 
   it("never says guests need no password, since a paid event can have one", async () => {

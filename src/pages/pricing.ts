@@ -1,19 +1,71 @@
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, photoCount, previewTags } from "../core/html";
-import { demoPath } from "../features/demo";
-import { packOffer, priceList, type Currency } from "../features/plans";
+import { clientScriptUrl } from "../core/client-scripts";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags } from "../core/html";
+import { demoPath, photoAt } from "../features/demo";
+import type { Currency } from "../features/plans";
 import { siteFooter } from "./landing";
-import { CLOSING_TITLE, FAQ_TITLE, PRICING_COMPARISON, PRICING_GIFT_LINK, PRICING_PAGE_GIFT_TEXT, PRICING_GIFT_TITLE, PRICING_MORE, PRICING_NOTE, PRICING_KEPT, PRICING_OVER, PRICING_PACK_LINK, PRICING_PACK_TITLE, PRICING_PAGE_TITLE, PRICING_QUESTIONS, PRICING_PAGE_TEXT, PRICING_TITLE, pricingDescription, questions } from "./landing-copy";
+import { CLOSING_TITLE, FAQ_TITLE, PRICING_GIFT_LINK, PRICING_TITLE, questions } from "./landing-copy";
+import { NEARBY_SCRIPTS, landingSample } from "./landing-demo";
 import { packsHref } from "./landing-price";
+import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, pricingPack, type PriceSize } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
 import { stylesheetLink } from "./stylesheet";
 
+function samplePhotos(): string {
+  const sample = landingSample("wedding");
+  return sample.photos.map((_, i) => photoAt(sample, `${i}/thumb`)).join(" ");
+}
+
+function readout({ guests, label, isFree, facts: [who, room] }: PriceSize): string {
+  return `<div class="read" data-size="${guests}"><p class="size-price">${label}${isFree ? "" : " <span>once</span>"}</p><p class="size-facts"><span>${who}</span> <span>${room}</span></p></div>`;
+}
+
+function sizeCard({ guests, label, isFree }: PriceSize, place: number): string {
+  return `<label class="size" style="--place:${place}"><input type="radio" name="size" value="${guests}"${isFree ? " checked" : ""}><span class="size-card"><span class="who"><b>${guests}</b> guests</span> <span class="cost">${label}</span></span></label>`;
+}
+
+function sizesSection(currency: Currency, createHref: string): string {
+  const sizes = priceSizes(currency);
+  return `<section class="price-sizes" aria-labelledby="pricing-title" data-nearby-script="${clientScriptUrl("price-sizes")}">
+<div class="say"><h1 id="pricing-title">${PRICING_TITLE}</h1>
+<p class="lede">${PRICING_PAGE_TEXT}</p></div>
+<div class="photo-sheet" data-needs-script hidden><canvas aria-hidden="true" data-photos="${samplePhotos()}"></canvas></div>
+<div class="answer">
+<div class="readout">${sizes.map(readout).join("")}</div>
+<p class="settled-size" role="status"></p>
+<div class="start"><a class="cta" href="${createHref}">Create an event</a><p>${PRICING_START.map((sentence) => `<span>${sentence}</span>`).join(" ")}</p></div>
+</div>
+<fieldset class="sizes"><legend>${PRICING_QUESTION}</legend>
+<div class="size-row" style="--last:${sizes.length - 1}">${sizes.map(sizeCard).join("")}</div></fieldset>
+</section>`;
+}
+
+function includesSection(): string {
+  const every = PRICING_EVERY_EVENT.features.map((feature) => `<li>${feature}</li>`).join("");
+  const paid = PRICING_PAID_EVENTS.features.map(({ name, text }) => `<li><b>${name}</b> <span>${text}</span></li>`).join("");
+  const notes = PRICING_NOTES.map(({ question, answer }) => `<p><b>${question}</b> ${answer}</p>`).join("");
+  return `<section class="price-includes" aria-labelledby="includes-title">
+<h2 id="includes-title">${PRICING_INCLUDES_TITLE}</h2>
+<div class="panels">
+<div class="every-event"><h3>${PRICING_EVERY_EVENT.title}</h3><ul>${every}</ul></div>
+<div class="paid-events"><h3>${PRICING_PAID_EVENTS.title}</h3><ul>${paid}</ul></div>
+</div>
+<div class="notes">${notes}</div>
+</section>`;
+}
+
+function offersSection(isHost: boolean, currency: Currency): string {
+  const pack = pricingPack(currency);
+  return `<section class="price-offers" aria-label="Packs and gifts">
+<div class="offer"><h2>${pack.title}</h2><p class="offer-price">${pack.price} <span>${pack.forWhat}</span></p><p>${pack.text}</p><a href="${packsHref(isHost)}">${pack.link}</a></div>
+<div class="offer"><h2>${PRICING_GIFT_TITLE}</h2><p>${PRICING_PAGE_GIFT_TEXT}</p><a href="/gift">${PRICING_GIFT_LINK}</a></div>
+</section>`;
+}
+
 export function pricingPage(isHost: boolean, origin = SHARE_ORIGIN, currency: Currency = "usd"): string {
   const demo = demoPath("wedding");
+  const createHref = isHost ? "/host/new" : CREATE_SIGN_IN;
   const description = pricingDescription(currency);
-  const prices = priceList(currency).map((tier) => `<li><span class="title">Up to ${tier.guests} guests</span><span class="price">${tier.label}</span><span class="photos">${photoCount(tier.photos)}</span></li>`).join("");
   const faq = questions(currency).filter(([q = ""]) => PRICING_QUESTIONS.includes(q)).map(([q, a]) => `<details open><summary>${q}</summary><p>${a}</p></details>`).join("");
-  const cell = (value: string) => `<td${value === "No" ? ' class="no"' : ""}>${value}</td>`;
-  const comparison = PRICING_COMPARISON.map(({ feature, free, paid }) => `<tr><th scope="row">${feature}</th>${cell(free)}${cell(paid)}</tr>`).join("");
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -30,27 +82,20 @@ ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 <body class="landing">
 <header class="band"><div class="brand">${homeLink()}<a href="${isHost ? "/host" : "/login"}">${isHost ? "Your events" : "Sign in"}</a></div></header>
 <main>
-<section class="pricing-page" aria-labelledby="pricing-title">
-<h1 id="pricing-title">${PRICING_TITLE}</h1>
-<p class="lede">${PRICING_PAGE_TEXT}</p>
-<div class="price-column">
-<ul class="price-list">${prices}</ul>
-<div class="price-pack"><p class="price-over">${PRICING_OVER}</p><p class="price-note">${PRICING_NOTE}</p></div>
-<div class="price-pack"><h2>${PRICING_MORE}</h2><table class="price-compare"><thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Paid</th></tr></thead><tbody>${comparison}</tbody></table><p class="price-note">${PRICING_KEPT}</p></div>
-<div class="price-pack"><h2>${PRICING_PACK_TITLE}</h2><p>${packOffer(currency)}</p><a href="${packsHref(isHost)}">${PRICING_PACK_LINK}</a></div>
-<div class="price-pack"><h2>${PRICING_GIFT_TITLE}</h2><p>${PRICING_PAGE_GIFT_TEXT}</p><a href="/gift">${PRICING_GIFT_LINK}</a></div>
-</div>
-</section>
+${sizesSection(currency, createHref)}
+${includesSection()}
+${offersSection(isHost, currency)}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 <div class="questions">${faq}</div>
 </section>
 <section class="closing">
 <h2>${CLOSING_TITLE}</h2>
-<div class="ctas"><a class="cta" href="${isHost ? "/host/new" : CREATE_SIGN_IN}">Create an event</a><a class="cta ghost" href="${demo}">Try the sample</a></div>
+<div class="ctas"><a class="cta" href="${createHref}">Create an event</a><a class="cta ghost" href="${demo}">Try the sample</a></div>
 </section>
 </main>
 ${siteFooter(demo)}
+${NEARBY_SCRIPTS}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}
 </body>
 </html>`;

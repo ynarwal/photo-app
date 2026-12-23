@@ -23,19 +23,21 @@ test("a kind's own page opens on that kind, and a tab moves the address to anoth
 test("the pricing page lists every price and offers a gift", async ({ page }) => {
   await page.goto(`${BASE_URL}/pricing`);
   await expect(page.getByRole("heading", { level: 1, name: "Small events are free. Bigger ones pay once." })).toBeVisible();
-  await expect(page.locator(".price-list li")).toHaveText([
-    "Up to 10 guestsFree2,000 photos",
-    "Up to 25 guests$2.492,500 photos",
-    "Up to 50 guests$7.495,000 photos",
-    "Up to 100 guests$17.4910,000 photos",
-    "Up to 250 guests$44.9925,000 photos",
-    "Up to 500 guests$69.9950,000 photos",
+  const sizes = page.locator(".size");
+  await expect(sizes).toHaveText(["10 guests Free", "25 guests $2.49", "50 guests $7.49", "100 guests $17.49", "250 guests $44.99", "500 guests $69.99"]);
+  await expect(page.locator(".read")).toHaveText([
+    /^Free ?Up to 10 guests add photos, and just looking is free\. Room for 2,000 photos, kept for 90 days\.$/,
+    /^\$2\.49 once ?Up to 25 guests add photos, and just looking is free\. Room for 2,500 photos, kept for a year\.$/,
+    /^\$7\.49 once ?Up to 50 guests add photos, and just looking is free\. Room for 5,000 photos, kept for a year\.$/,
+    /^\$17\.49 once ?Up to 100 guests add photos, and just looking is free\. Room for 10,000 photos, kept for a year\.$/,
+    /^\$44\.99 once ?Up to 250 guests add photos, and just looking is free\. Room for 25,000 photos, kept for a year\.$/,
+    /^\$69\.99 once ?Up to 500 guests add photos, and just looking is free\. Room for 50,000 photos, kept for a year\.$/,
   ]);
-  const free = page.locator(".price-list li").first();
-  const [title, photos, price] = await Promise.all([".title", ".photos", ".price"].map((part) => free.locator(part).boundingBox()));
-  expect(photos!.y).toBeGreaterThan(title!.y);
-  expect(Math.abs(photos!.x - title!.x)).toBeLessThan(1);
-  expect(price!.x).toBeGreaterThan(photos!.x + photos!.width);
+  const free = sizes.first();
+  const [guests, cost] = await Promise.all([".who", ".cost"].map((part) => free.locator(part).boundingBox()));
+  expect(cost!.y).toBeGreaterThan(guests!.y);
+  expect(Math.abs(cost!.x - guests!.x)).toBeLessThan(1);
+  expect((await free.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const gift = page.locator("main").getByRole("link", { name: "Give an event" });
   await expect(gift).toHaveAttribute("href", "/gift");
   expect((await gift.boundingBox())!.height).toBeGreaterThanOrEqual(44);

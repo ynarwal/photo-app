@@ -59,7 +59,7 @@ describe("landing price list", () => {
     const pricing = await (await exports.default.fetch(`${ORIGIN}/pricing`)).text();
     const single = PAID_TIERS.find((tier) => tier.plan === PACK.tier.plan)!;
     const saved = ((PACK.events * single.prices.usd - PACK.prices.usd) / 100).toFixed(2);
-    expect(pricing).toContain(`${PACK.events} events for up to ${single.guests} guests each cost $${PACK.prices.usd / 100}, paid once. You save $${saved}.`);
+    expect(pricing).toContain(`$${PACK.prices.usd / 100} <span>for ${PACK.events} events</span></p><p>Each one is for up to ${single.guests} guests. Paid once, and you save $${saved}.</p>`);
     expect(section).not.toContain("/host/packs");
     expect(landingPage(true)).not.toContain("/host/packs");
     expect(pricing).toContain('<a href="/login?next=/host/packs">See event packs</a>');
@@ -73,7 +73,7 @@ describe("landing price list", () => {
     const pricing = await (await exports.default.fetch(`${ORIGIN}/pricing`)).text();
     expect(section).not.toContain("Paying for someone else’s event?");
     expect(pricing).toContain('<a href="/gift">Give an event</a>');
-    expect(LANDING_CSS).toContain(".landing .price-pack + .price-pack { margin-top: var(--space-sm); }");
+    expect(LANDING_CSS).toContain(".landing main > .price-offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }");
     const gift = await exports.default.fetch(`${ORIGIN}/gift`, { redirect: "manual" });
     expect(gift.status).toBe(200);
   });

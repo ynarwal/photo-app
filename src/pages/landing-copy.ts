@@ -168,50 +168,9 @@ export const PRICING_TITLE = "Small events are free.\nBigger ones pay once.";
 
 export const PRICING_TEXT = "Pay by how many guests add photos. No subscription.";
 
-export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
-
-export const PRICING_PACK_TITLE = "Running several events?";
-
-export const PRICING_PACK_LINK = "See event packs";
-
-export const PRICING_GIFT_TITLE = "Paying for someone else’s event?";
-
 export const PRICING_GIFT_LINK = "Give an event";
 
-export const PRICING_PAGE_GIFT_TEXT = "Pick how many guests, type their email and a short note, and pay, with no sign-in. They get it by email, and it never expires.";
-
-export const PRICING_MORE = "What’s included";
-
-// What each plan includes, as `/pricing` compares them.
-export const PRICING_COMPARISON: { feature: string; free: string; paid: string }[] = [
-  { feature: "Guests who add photos, up to", free: "10", paid: "500" },
-  { feature: "Photos kept", free: "90 days", paid: "A year" },
-  { feature: "Uploads, likes, comments, albums and photo challenges", free: "Yes", paid: "Yes" },
-  { feature: "Full-size downloads", free: "Yes", paid: "Yes" },
-  { feature: "Short video clips, up to 30 seconds", free: "No", paid: "Yes" },
-  { feature: "Slideshow for a big screen", free: "No", paid: "Yes" },
-  { feature: "Guestbook with voice messages", free: "No", paid: "Yes" },
-  { feature: "Password or invite-only", free: "No", paid: "Yes" },
-  { feature: "Approve photos first, or have AI check them", free: "No", paid: "Yes" },
-  { feature: "Surprise reveal", free: "No", paid: "Yes" },
-];
-
-export const PRICING_KEPT = "Planning ahead? An event dated up to two years ahead is kept until at least 30 days after its date, on either plan.";
-
-export const PRICING_OVER = "Go past your plan’s limit and nobody is stopped. New guests still get in, and their photos wait for you until you upgrade.";
-
-export const PRICING_NOTE = "A guest counts once they add a photo or a guestbook note. Just looking never counts.";
-
 export const PRICING_ALL_LINK = "See packs, gifts and what’s included";
-
-export const PRICING_PAGE_TITLE = "Pricing: everyone.camera";
-
-export function pricingDescription(currency: Currency): string {
-  const [freeTier, cheapestTier] = priceList(currency);
-  return `Events of up to ${freeTier?.guests} guests are free. Bigger ones pay once, from ${cheapestTier?.label}, by how many guests add photos. No subscription, and guests never pay or install anything.`;
-}
-
-export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", "Is there a limit on uploads?"];
 
 export const STEP_TEXTS = [
   "You create an event and get a link and QR code.",

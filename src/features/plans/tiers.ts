@@ -42,13 +42,13 @@ export type Currency = "usd" | "gbp" | "eur" | "aud";
 export type Prices = Record<Currency, number>;
 export type Tier = { plan: PaidPlan; guests: number; prices: Prices };
 
-const PACK_TIER: Tier = { plan: "guests_250", guests: 250, prices: { usd: 4499, gbp: 3499, eur: 3899, aud: 6999 } };
+export const TIER_250: Tier = { plan: "guests_250", guests: 250, prices: { usd: 4499, gbp: 3499, eur: 3899, aud: 6999 } };
 
 export const PAID_TIERS: Tier[] = [
   { plan: "guests_25", guests: 25, prices: { usd: 249, gbp: 199, eur: 229, aud: 399 } },
   { plan: "guests_50", guests: 50, prices: { usd: 749, gbp: 599, eur: 649, aud: 1149 } },
   { plan: "guests_100", guests: 100, prices: { usd: 1749, gbp: 1399, eur: 1499, aud: 2699 } },
-  PACK_TIER,
+  TIER_250,
   { plan: "guests_500", guests: 500, prices: { usd: 6999, gbp: 5499, eur: 5999, aud: 10799 } },
 ];
 
@@ -86,19 +86,14 @@ const PACK_EVENTS = 5;
 const PACK_PRICES: Prices = { usd: 17900, gbp: 13900, eur: 15500, aud: 27500 };
 export const PACK = {
   events: PACK_EVENTS,
-  tier: PACK_TIER,
+  tier: TIER_250,
   prices: PACK_PRICES,
-  saved: eachCurrency((currency) => PACK_EVENTS * PACK_TIER.prices[currency] - PACK_PRICES[currency]),
+  saved: eachCurrency((currency) => PACK_EVENTS * TIER_250.prices[currency] - PACK_PRICES[currency]),
 };
 
 // The pack's price is whole, so it's written without pence: "$179".
 export function packPrice(currency: Currency): string {
   return `${SYMBOLS[currency]}${PACK.prices[currency] / 100}`;
-}
-
-// The pack in words, for the landing page, so it can't disagree with what Checkout charges.
-export function packOffer(currency: Currency): string {
-  return `${PACK.events} events for up to ${PACK.tier.guests} guests each cost ${packPrice(currency)}, paid once. You save ${price(PACK.saved[currency], currency)}.`;
 }
 
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
