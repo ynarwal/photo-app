@@ -13,7 +13,7 @@ import {
   upgradeEvent,
 } from "./queries";
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
-import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, type GiftPurchase, type Payment } from "./stripe";
+import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
 import { currencyFor, PACK, PACK_REFUND_DAYS, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
 import { EMPTY_GIFT, giftPage } from "./gift-page";
@@ -177,7 +177,8 @@ async function stripeWebhook(request: Request, env: Env): Promise<Response> {
   if (refund) return applyRefund(env, refund.paymentIntent);
   const purchase = parsePurchase(body);
   if (purchase?.kind === "gift") return applyGift(env, purchase);
-  if (purchase?.kind === "pack") await addPackCredits(env, purchase);
+  if (purchase?.kind === "unread-pack") return refuseUnreadPack(purchase.sessionId);
+  if (purchase?.kind === "pack") await applyPack(env, purchase);
   if (purchase?.kind === "event") await applyPayment(env, purchase);
   return new Response(null, { status: 204 });
 }
@@ -191,6 +192,23 @@ async function applyRefund(env: Env, paymentIntent: string): Promise<Response> {
     console.log(`refund of ${sessionId} removed ${removed} unused credits`);
   }
   return new Response(null, { status: 204 });
+}
+
+// Answers 500 so Stripe sends it again for three days, by when a version that can read it may be live.
+function refuseUnreadPack(sessionId: string): Response {
+  console.error(`pack ${sessionId} was paid, but its size, count, amount or currency isn't one we sell, so no events were added`);
+  return new Response("Unknown pack", { status: 500, headers: { "content-type": "text/plain" } });
+}
+
+async function applyPack(env: Env, purchase: PackPurchase): Promise<void> {
+  const { sessionId, pack, due, amount, currency } = purchase;
+  const paid = `pack ${sessionId} of ${pack.events} for ${pack.tier.plan} paid ${price(amount, currency)}`;
+  if (amount < due) {
+    console.warn(`${paid}, less than its ${price(due, currency)}, so no events were added`);
+    return;
+  }
+  if (amount > due) console.warn(`${paid}, more than its ${price(due, currency)}`);
+  await addPackCredits(env, purchase);
 }
 
 async function applyPayment(env: Env, payment: Payment): Promise<void> {

@@ -1,6 +1,6 @@
 import { EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS, type Plan } from "../../core/event";
 import type { GiftPurchase, PackPurchase, Payment } from "./stripe";
-import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PACK, PAID_TIERS, paidTier, type Tier, type UnusedGift } from "./tiers";
+import { FREE_LIMIT, GUEST_LIMITS, NEAR_FREE_LIMIT, PAID_TIERS, paidTier, type Tier, type UnusedGift } from "./tiers";
 
 // A guest counts once, the first time they add a photo or a guestbook note. The host never counts.
 export function countGuest(env: Env, eventId: number, guestId: string): D1PreparedStatement {
@@ -127,14 +127,14 @@ function recordCreditPayment(env: Env, sessionId: string, paymentIntent: string 
 }
 
 // Adds a pack's credits to the host who paid. Stripe can send the same purchase twice, and the second adds nothing.
-export async function addPackCredits(env: Env, { sessionId, paymentIntent, hostEmail }: PackPurchase): Promise<void> {
-  const numbers = Array.from({ length: PACK.events }, (_, i) => i + 1);
+export async function addPackCredits(env: Env, { sessionId, paymentIntent, hostEmail, pack }: PackPurchase): Promise<void> {
+  const numbers = Array.from({ length: pack.events }, (_, i) => i + 1);
   await env.DB.batch([
     recordCreditPayment(env, sessionId, paymentIntent),
     env.DB.prepare(
       `INSERT OR IGNORE INTO pack_credits (stripe_session_id, number, buyer_email, plan, created_at)
         SELECT ?1, value, ?2, ?3, ?4 FROM json_each(?5) WHERE NOT EXISTS (SELECT 1 FROM credit_payments WHERE stripe_session_id = ?1 AND refunded_at IS NOT NULL)`,
-    ).bind(sessionId, hostEmail, PACK.tier.plan, Date.now(), JSON.stringify(numbers)),
+    ).bind(sessionId, hostEmail, pack.tier.plan, Date.now(), JSON.stringify(numbers)),
   ]);
 }
 
