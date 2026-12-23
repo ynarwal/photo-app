@@ -187,7 +187,7 @@ test("comments, Highlights, likers and albums say when the request never reaches
   await expect(toast).toHaveText("Couldn’t add the photo to Highlights.");
   await expect(host.locator("#star-full")).toHaveAttribute("aria-pressed", "false");
 
-  await host.locator("#like-full .n").click();
+  await host.locator("#liked-by").click();
   await expect(toast).toHaveText("Couldn’t show who liked the photo.");
   await expect(host.locator("#likers-sheet")).toBeHidden();
 

@@ -139,7 +139,7 @@
     "non-null-assertion": 10
   },
   "src/features/event-page/client/dom/viewer-reactions.ts": {
-    "as-cast": 5,
+    "as-cast": 4,
     "non-null-assertion": 11
   },
   "src/features/event-page/client/dom/viewer-save.ts": {

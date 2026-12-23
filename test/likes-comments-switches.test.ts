@@ -85,7 +85,7 @@ describe("turning likes and comments off for an event", () => {
   ])("leaves the buttons, panel and most liked sort out of the page for $name", async ({ name, cookie }) => {
     const token = (name === "a guest" ? "9d" : "9e").repeat(16);
     const { eventId } = await eventWithReactions(token);
-    const parts = { likes: ['id="like-full"', 'class="like"', 'id="likers-sheet"', 'value="liked"'], comments: ['id="comments-btn"', 'id="comments-panel"'] };
+    const parts = { likes: ['id="like-full"', 'class="like"', 'id="liked-by"', 'id="likers-sheet"', 'value="liked"'], comments: ['id="comments-btn"', 'id="comments-panel"'] };
     const shown = async (marks: string[]) => {
       const page = await text(`/e/${token}`, cookie);
       return marks.filter((mark) => page.includes(mark));
