@@ -6,7 +6,7 @@ import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
 const ORIGIN = "https://example.com";
-const TIER_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const TIER_ROW = /<span class="title">(?:Up to )?(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
 
 function tiers(html: string): string[][] {
   return [...html.matchAll(TIER_ROW)].map((m) => [m[1]!, m[2]!]);
@@ -50,7 +50,7 @@ describe("landing price list", () => {
     expect(section).toContain("No subscription");
     expect(section).not.toContain("Just looking never counts.");
     expect(page).not.toContain("free to start");
-    expect(section).toContain('<a class="price-all" href="/pricing">See packs, gifts and what’s included</a>');
+    expect(section).toContain('<a class="price-all" href="/pricing">See what’s included</a>');
   });
 
   it("offers packs at the discounts Checkout gives, and links to the page that sells it", async () => {

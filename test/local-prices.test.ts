@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const ORIGIN = "https://example.com";
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_local";
-const TIER_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
-const GIFT_TIER_ROW = /Up to (\d+) guests\s*<span class="note">([^<]+)<\/span>/g;
+const TIER_ROW = /<span class="title">(?:Up to )?(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const GIFT_TIER_ROW = /name="tier" value="guests_\d+"[^>]* aria-label="Up to (\d+) guests, ([^"]+)"/g;
 
 type Country = "GB" | "DE" | "AU" | "JP";
 

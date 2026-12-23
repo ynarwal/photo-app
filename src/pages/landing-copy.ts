@@ -18,6 +18,7 @@ type KindPage = {
   description: string;
   lead: string;
   ledes: Record<LedeName, string>;
+  gift: { from: string; note: string };
   questions: [[string, string], [string, string]];
 };
 
@@ -37,6 +38,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "Every download is the file they added, or a full-size JPEG for iPhone photos.",
       reveal: "Until then, they see only their own.",
     },
+    gift: { from: "Mum and Dad", note: "So you can see the day through everyone’s eyes. We love you both." },
     questions: [
       ["Can grandparents use it?", "Yes: they point their phone’s camera at the code on the table and type their name. There’s nothing to download or remember."],
       ["Does it work for trips or birthdays?", "Yes, anything with a group of people and a lot of phones. Turn on Just me to share only your own photos: only you can add them, and everyone with the link can view, download, like and comment."],
@@ -57,6 +59,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "Every download is full size, ready to print.",
       reveal: "Show them all when the cake comes out.",
     },
+    gift: { from: "Aunt Jo", note: "So you can see your party through everyone’s eyes. Happy birthday!" },
     questions: [
       ["Can friends who can’t come add photos?", "Yes: anyone with the link can add photos from wherever they are, even old ones. Each person who adds a photo counts as one guest."],
       ["Can I give it as a present?", "Yes: pick how many guests, type their email and a short note, and pay, with no sign-in. The gift never expires."],
@@ -77,6 +80,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "Every download is full size, finish line and all.",
       reveal: "Show them once the last runner finishes.",
     },
+    gift: { from: "The running club", note: "So you can see the whole course, not just the finish. Good luck!" },
     questions: [
       ["Can supporters along the course add photos?", "Yes: anyone with the link adds photos from wherever they stand, and they all land in one grid."],
       ["Can I split course and finish photos?", "Yes: sort photos into albums like “The course” and “The finish”. A photo added from a challenge lands in that challenge’s album."],
@@ -97,6 +101,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "Stage photos download full size, ready for the write-up.",
       reveal: "Show them all after the closing talk.",
     },
+    gift: { from: "The speakers", note: "So you can see the day you made for everyone. Thank you." },
     questions: [
       ["Can we word the signs ourselves?", "Yes: the cards, table tents and welcome sign in the print kit all carry a line you write."],
       ["Will it cope with a few hundred people?", `Yes: one paid event takes up to ${LARGEST_EVENT} people who add photos, and people who only look never count.`],
@@ -117,6 +122,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "Every download is full size, not a shrunk copy.",
       reveal: "Show them once you’re all home.",
     },
+    gift: { from: "Grandma", note: "So you all bring home the same photos. Have a lovely time." },
     questions: [
       ["Our trip lasts a week. Is that one event?", "Yes: one link holds the whole trip, and everyone keeps adding photos day after day."],
       ["Does each of us have to pay?", `No. Only the host pays, once, and only for more than ${FREE_LIMIT} people adding photos.`],
@@ -137,6 +143,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "The team photo downloads full size, ready for the newsletter.",
       reveal: "Show them all on Monday morning.",
     },
+    gift: { from: "The Leeds team", note: "So nobody has to be the photographer. Have a great party." },
     questions: [
       ["Does IT need to approve an app?", "No. It opens in the phone’s browser, with no app and no account."],
       ["Can I buy for several events?", `Yes: buy a pack of ${PACK_RANGE.fewest} to ${PACK_RANGE.most} events, at any size, and each one costs ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% less. You pay once, and unused events never expire.`],
@@ -157,6 +164,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
       originals: "Every download is full size, so neighbours can print their own.",
       reveal: "Show them once the tables are packed away.",
     },
+    gift: { from: "Number 12", note: "So the whole street can keep the day. See you at the long table." },
     questions: [
       ["Do neighbours have to swap numbers?", "No. Everyone uses the same link, so nobody shares a phone number or joins a group chat."],
       ["What if more neighbours come?", "Nobody is turned away. New neighbours still join and add photos, which wait for you until you upgrade."],
@@ -170,11 +178,11 @@ export const PRICING_TEXT = "Pay by how many guests add photos. No subscription.
 
 export const PRICING_GIFT_LINK = "Give an event";
 
-export const PRICING_ALL_LINK = "See packs, gifts and what’s included";
+export const PRICING_ALL_LINK = "See what’s included";
 
 export const STEP_TEXTS = [
-  "You create an event and get a link and QR code.",
-  "Guests point their phone’s camera at the code, type their name and add photos.",
+  "Create an event and get a link and QR code.",
+  "Guests scan it, type their name and add photos.",
   "Everyone can see and download every photo, unless you hold some back.",
 ];
 
@@ -215,7 +223,22 @@ export const REVEAL = {
   text: "Pick when guests see each other’s photos.",
 };
 
+export const GIFTING = {
+  title: "Give them every photo\nfrom their day",
+  text: "They get it by email, with your note.",
+  link: "Gift an event",
+};
+
+export const SEVERAL = {
+  title: "Running several events?\nThe more, the less each costs",
+  text: `Buy any size, from ${PACK_RANGE.fewest} events, and save ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}%.`,
+  link: "For organisers",
+};
+
 export const FAQ_TITLE = "Answers before\nyou ask";
+
+// Asked on the pricing page, which has room for the numbers.
+export const UPLOADS_QUESTION = "Is there a limit on uploads?";
 
 export function questions(currency: Currency): string[][] {
   const [freeTier, cheapestTier] = priceList(currency);
@@ -229,12 +252,12 @@ export function questions(currency: Currency): string[][] {
     ["Can I approve photos first?", "Yes, on a paid event: turn on approval and nothing appears until you’ve seen it. You can also choose when guests see each other’s photos: right away, from a time you pick, or never."],
     ["Do I get the original files?", "Yes: downloads are the file the guest added, and iPhone HEIC photos are saved as full-size JPEGs so they open everywhere. Take every photo in one zip, or just the ones you like."],
     ["Can guests find photos they’re in?", "Yes, when the host turns it on. Each guest takes a selfie, and their own phone finds the photos they’re in."],
-    ["Can I set it up before the day?", "Yes, up to two years ahead: an event is always kept until at least 30 days after its date, and you can extend it once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
+    ["Can I set it up early?", "Yes, up to two years ahead: an event is always kept until at least 30 days after its date, and you can extend it once by another 90 days. Copy a ready-made invite, a day-of reminder and a last call for the MC, and add challenges like “the first dance”, whose photos land in their own album."],
     ["How long are photos kept?", "A free event and its photos are deleted after 90 days, and a paid event after a year. The host gets a warning email first, with a link to download every photo as a zip, and can extend once."],
-    ["What if the venue’s wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
-    ["Do I still need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
+    ["What if the wifi is bad?", "Photos wait on the guest’s phone and try again when the signal comes back, so nothing is lost. Guests can keep taking photos meanwhile."],
+    ["Do I need a photographer?", "This doesn’t replace one. It gathers the photos guests take from their seats, the moments a photographer can’t be at."],
     ["Does it take videos?", "Yes, on a paid event: guests can add clips of up to 30 seconds from their camera roll, next to their photos. A free event takes photos only."],
-    ["Is there a limit on uploads?", `Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.`],
+    [UPLOADS_QUESTION, `Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds. An event holds up to ${formatCount(PHOTO_LIMITS.free)} photos if it’s free or ${formatCount(fewest)} to ${formatCount(most)} if it’s paid, depending on its plan, and one guest can add up to 500 photos an hour, with a video counting as 10.`],
     ["Can guests delete their photos?", "Yes. Guests can delete their own photos, and the host can delete any photo."],
   ];
 }

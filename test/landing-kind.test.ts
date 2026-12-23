@@ -6,7 +6,8 @@ import { landingSample } from "../src/pages/landing-demo";
 
 async function open(kind: SampleKind): Promise<string> {
   const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
-  return page.replace(/<template id="landing-samples">.*?<\/template>/s, "");
+  // The fan shows a pack of different events, so its cards are of several kinds.
+  return page.replace(/<template id="landing-samples">.*?<\/template>/s, "").replace(/<div class="pack-fan".*?<\/div>/s, "");
 }
 
 describe("the chosen kind of event all the way down the landing page", () => {
@@ -49,7 +50,7 @@ describe("the chosen kind of event all the way down the landing page", () => {
 });
 
 describe("a place in a sample", () => {
-  const two = { photos: [{ src: "/a", guest: "A" }, { src: "/b", guest: "B" }], spots: { library: [1], wall: [1, 5], screen: [], closeUp: [] } };
+  const two = { photos: [{ src: "/a", guest: "A" }, { src: "/b", guest: "B" }], spots: { library: [1], wall: [1, 5], screen: [], closeUp: [], present: [] } };
 
   it("starts again from the first photo when a kind has fewer, and says so", () => {
     expect(photoAt(two, "1/thumb")).toBe("/b/thumb");

@@ -31,13 +31,14 @@ test("the landing page opens a sign-in pop-up", async ({ page }) => {
 
 test("the FAQ answers venue wifi, upload limits and photo deletion", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("What if the venue’s wifi is bad?").click();
+  await page.getByText("What if the wifi is bad?").click();
   await expect(page.getByText("try again when the signal comes back")).toBeVisible();
-  await page.getByText("Is there a limit on uploads?").click();
-  await expect(page.getByText("500 photos an hour")).toBeVisible();
-  await expect(page.getByText("An event holds up to 2,000 photos if it’s free")).toBeVisible();
   await page.getByText("Can guests delete their photos?").click();
   await expect(page.getByText("the host can delete any photo")).toBeVisible();
+  await page.goto("/pricing");
+  await expect(page.getByText("Is there a limit on uploads?")).toBeVisible();
+  await expect(page.getByText("500 photos an hour")).toBeVisible();
+  await expect(page.getByText("An event holds up to 2,000 photos if it’s free")).toBeVisible();
 });
 
 test("a question compares the app with a group chat in three plain claims", async ({ page }) => {
@@ -80,8 +81,8 @@ test("the steps section shows three pictures that fit a 360px screen", async ({ 
 test("the steps start with the host's sign and QR code, and the code follows the kind of event", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".steps .step-text")).toHaveText([
-    "You create an event and get a link and QR code.",
-    "Guests point their phone’s camera at the code, type their name and add photos.",
+    "Create an event and get a link and QR code.",
+    "Guests scan it, type their name and add photos.",
     "Everyone can see and download every photo, unless you hold some back.",
   ]);
   const first = page.locator(".steps .pic").first();
@@ -102,13 +103,13 @@ test("the questions open on what the small-things tiles used to say, and the til
   await page.goto("/");
   const questions = page.locator("section.faq details");
   const facts = [
-    ["What if the venue’s wifi is bad?", "try again when the signal comes back"],
+    ["What if the wifi is bad?", "try again when the signal comes back"],
     ["Can guests find photos they’re in?", "their own phone finds the photos they’re in"],
     ["Can I approve photos first?", "nothing appears until you’ve seen it"],
     ["Do I get the original files?", "every photo in one zip"],
     ["Who can see the photos?", "make it invite-only"],
-    ["Can I set it up before the day?", "a last call for the MC"],
-    ["Can I set it up before the day?", "photos land in their own album"],
+    ["Can I set it up early?", "a last call for the MC"],
+    ["Can I set it up early?", "photos land in their own album"],
     ["Do guests need an app?", "nothing you do is saved"],
   ] as const;
   for (const [question, fact] of facts) {
@@ -469,8 +470,8 @@ test("the price list shows every tier with its price and fits the phone", async 
   const section = page.locator("section.pricing");
   await expect(section.getByRole("heading", { name: "Small events are free. Bigger ones pay once." })).toBeVisible();
   const rows = section.locator(".price-list li");
-  await expect(rows).toHaveText(["Up to 10 guestsFree", "Up to 25 guests$2.49", "Up to 50 guests$7.49", "Up to 100 guests$17.49", "Up to 250 guests$44.99", "Up to 500 guests$69.99"]);
-  await expect(section.getByRole("link", { name: "See packs, gifts and what’s included" })).toHaveAttribute("href", "/pricing");
+  await expect(rows).toHaveText(["10 guestsFree", "25 guests$2.49", "50 guests$7.49", "100 guests$17.49", "250 guests$44.99", "500 guests$69.99"]);
+  await expect(section.getByRole("link", { name: "See what’s included" })).toHaveAttribute("href", "/pricing");
   await expect(section.getByRole("link", { name: "See event packs" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/pricing");

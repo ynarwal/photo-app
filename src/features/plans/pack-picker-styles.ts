@@ -4,15 +4,20 @@ import { PAID_TIERS } from "./tiers";
 const pickedCount = PACK_COUNTS.map((events) => `.picker:has(input[name="events"][value="${events}"]:checked) .count.of-${events}`).join(", ");
 const pickedSize = PAID_TIERS.map(({ plan }) => `.picker:has(input[name="tier"][value="${plan}"]:checked) .quote.of-${plan}`).join(", ");
 
-export const PACK_PICKER_CSS = `
+// Choosing one size, and the price of the size chosen.
+export const SIZE_PICKER_CSS = `
 .picker fieldset { min-width: 0; margin: var(--space-lg) 0 0; padding: 0; border: 0; }
 .picker legend, .count-slider label { margin: 0; padding: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
 .picker .choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-sm); margin-top: var(--space-sm); }
-.picker .counts .choices { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .picker .choices label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; margin: 0; border: 1px solid var(--hairline-strong); border-radius: var(--radius-control); color: var(--fg); font: 300 28px/1 var(--font-display); cursor: pointer; }
 .picker .choices input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
 .picker .choices label:has(:checked) { border-color: transparent; background: var(--fg); color: var(--bg); }
 .picker .choices label:has(:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
+.picker .count, .picker .quote { display: none; }
+${pickedSize} { display: block; }
+`;
+
+export const PACK_PICKER_CSS = `${SIZE_PICKER_CSS}.picker .counts .choices { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .count-slider { display: none; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-xs) var(--space-md); margin: var(--space-lg) 0 0; }
 @media (max-width: 379px) { .count-slider label, .stepper { grid-column: 1 / -1; } .stepper { justify-content: space-between; } }
 .picker.scripted .count-slider { display: grid; }
@@ -31,9 +36,7 @@ export const PACK_PICKER_CSS = `
 .ladder b { font: 600 15px/1.3 var(--font); }
 .ladder button[aria-pressed="true"] { border-top-color: var(--fg); color: var(--fg); }
 .ladder button:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
-.picker .count, .picker .quote { display: none; }
 ${pickedCount} { display: contents; }
-${pickedSize} { display: block; }
 .picker .quotes { min-height: 92px; margin: var(--space-lg) 0 var(--space-md); }
 .picker .quote { margin: 0; }
 .picker .quote b { display: block; margin: 0 0 var(--space-xs); color: var(--fg); font: 500 40px/1.1 var(--mono); font-variant-numeric: tabular-nums; }

@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
-import { expect, test } from "./test";
+import { expect, test, type Page } from "./test";
 import { BASE_URL, runSql, STRIPE_WEBHOOK_SECRET } from "./worker";
 
 const RUN = randomBytes(4).toString("hex");
@@ -11,10 +11,14 @@ test("anyone can fill in a gift on a phone, and bad input is refused with the fo
   const context = await browser.newContext({ viewport: VIEWPORT });
   const page = await context.newPage();
   await page.goto("/gift");
-  await expect(page.getByRole("heading", { name: "Give an event", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Give them every photo from their day", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Give someone a photo event" })).toHaveCount(0);
   await expect(page.getByRole("radio")).toHaveCount(5);
-  await expect(page.locator("fieldset.mode label")).toHaveText([/Up to 25 guests\s*\$2\.49/, /Up to 50 guests\s*\$7\.49/, /Up to 100 guests\s*\$17\.49/, /Up to 250 guests\s*\$44\.99/, /Up to 500 guests\s*\$69\.99/]);
+  await expect(page.getByRole("radio", { name: "Up to 100 guests, $17.49" })).toBeChecked();
+  for (const [guests, price] of [[25, "$2.49"], [50, "$7.49"], [100, "$17.49"], [250, "$44.99"], [500, "$69.99"]]) {
+    await page.getByRole("radio", { name: `Up to ${guests} guests, ${price}` }).check();
+    await expect(page.locator(".quote:visible")).toHaveText(`${price} once`);
+  }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
   await page.getByRole("radio", { name: /Up to 100 guests/ }).check();
@@ -32,6 +36,75 @@ test("anyone can fill in a gift on a phone, and bad input is refused with the fo
   await expect(page.getByRole("radio", { name: /Up to 100 guests/ })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await context.close();
+});
+
+async function openGift(page: Page) {
+  await page.goto("/gift");
+  await expect(page.getByRole("button", { name: "Open the present" })).toBeVisible();
+  return page.locator(".present");
+}
+
+test("the present shows the name, size and note as they are typed, and opens for the note", async ({ page }) => {
+  const present = await openGift(page);
+  const letter = present.locator(".letter");
+  await expect(letter).toHaveText(/^A photo event for up to 100 guests\s*$/, { useInnerText: true });
+  await expect(letter).toHaveCSS("opacity", "0");
+  await page.getByLabel("Your name").fill("Mum <b>and</b> Dad");
+  await expect(present.locator(".tag")).toHaveText("From Mum <b>and</b> Dad");
+  await page.getByRole("radio", { name: /Up to 250 guests/ }).check();
+  await page.getByLabel("A note for them (optional)").fill("Have the best day");
+  await expect(page.getByRole("button", { name: "Wrap the present again" })).toBeVisible();
+  await expect(letter).toHaveCSS("opacity", "1");
+  await expect(letter).toHaveText(/^Mum <b>and<\/b> Dad gave you a photo event for up to 250 guests\s+Have the best day$/, { useInnerText: true });
+  await page.getByRole("button", { name: "Wrap the present again" }).click();
+  await expect(letter).toHaveCSS("opacity", "0");
+});
+
+test("after payment the present opens on what was typed, and on nothing from the link", async ({ page }) => {
+  const present = await openGift(page);
+  await page.getByLabel("Their email").fill("someone@example.com");
+  await page.getByLabel("Your name").fill("Aunt Jo");
+  await page.getByLabel("A note for them (optional)").fill("Have the best day");
+  // Stands in for Stripe, which sends the giver back to this address once they have paid.
+  await page.route("**/gift", (route) => (route.request().method() === "POST" ? route.fulfill({ status: 303, headers: { location: "/gift?sent=1" } }) : route.continue()));
+  await page.getByRole("button", { name: "Continue to payment" }).click();
+  await expect(page.getByRole("heading", { name: "Your gift is on its way", level: 1 })).toBeVisible();
+  await expect(page.locator("#gift-sent")).toContainText("As soon as Stripe confirms your payment, we email them");
+  await expect(present.locator(".letter")).toHaveText(/Aunt Jo gave you a photo event for up to 100 guests\s+Have the best day/);
+  await expect(present.locator(".letter")).toHaveCSS("opacity", "1");
+  await expect(page.locator("main")).not.toContainText("someone@example.com");
+  await page.getByRole("link", { name: "Give another event" }).click();
+  await expect(page.getByLabel("Your name")).toHaveValue("");
+
+  const stranger = await page.context().browser()!.newPage();
+  await stranger.goto(`${BASE_URL}/gift?sent=Someone+else`);
+  await expect(stranger.locator(".letter")).toHaveText(/^\s*A photo event, from you\s*$/);
+  await expect(stranger.locator("main")).not.toContainText("Someone else");
+  await stranger.close();
+});
+
+test("the gift page fits a small phone, a phone on its side and a computer", async ({ page }) => {
+  for (const [width, height] of [[320, 640], [740, 360], [1280, 800]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const path of ["/gift", "/gift?sent"]) {
+      await page.goto(path);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} at ${width}px`).toBe(true);
+      expect((await page.locator(".present").boundingBox())!.height, `${path} at ${width}px`).toBeLessThanOrEqual(height);
+    }
+  }
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the present stands open, and the size and price still follow the box picked", async ({ page }) => {
+    await page.goto("/gift");
+    await expect(page.locator(".letter")).toHaveCSS("opacity", "1");
+    await expect(page.getByRole("button", { name: "Open the present" })).toBeHidden();
+    await page.getByRole("radio", { name: /Up to 50 guests/ }).check();
+    await expect(page.locator(".letter")).toHaveText(/A photo event for up to 50 guests/, { useInnerText: true });
+    await expect(page.locator(".quote:visible")).toHaveText("$7.49 once");
+  });
 });
 
 test("a signed gift webhook gives the recipient an event they use from the upgrade sheet", async ({ browser }) => {

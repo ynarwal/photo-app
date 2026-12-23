@@ -1,14 +1,18 @@
 import { KIND_PATHS, SAMPLE_KINDS, type SampleKind } from "../features/demo";
 import { FREE_LIMIT, PHOTO_LIMITS, type Currency } from "../features/plans";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, formatCount, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
-import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions } from "./landing-copy";
+import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions, UPLOADS_QUESTION } from "./landing-copy";
 import { accessSection } from "./landing-access";
 import { landingSample, say } from "./landing-demo";
 import { NearbyScripts } from "./nearby-scripts";
 import { heroScripts, heroSection } from "./landing-hero";
 import { guestbookSection, originalsSection } from "./landing-pictures";
 import { photoCheckSection } from "./landing-photo-check";
+import { giftSection, severalEventsSection } from "./landing-offers";
 import { pricingSection } from "./landing-price";
+import { FAN_CSS } from "./event-fan-styles";
+import { OFFER_CSS } from "./offer-styles";
+import { PRESENT_CSS } from "./present-styles";
 import { revealSection } from "./landing-reveal";
 import { howSection } from "./landing-steps";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
@@ -76,7 +80,7 @@ export function landingPage(isHost: boolean, origin = SHARE_ORIGIN, shown: Landi
   const ctaHref = isHost ? "/host" : CREATE_SIGN_IN;
   const ctaLabel = isHost ? "Your events" : "Create an event";
   const sample = landingSample(kind);
-  const [first = "", ...rest] = questions(currency).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`);
+  const [first = "", ...rest] = questions(currency).filter(([q]) => q !== UPLOADS_QUESTION).map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`);
   const kindQuestions = KIND_PAGES[kind].questions.map((_, i) => `<details><summary>${say(sample, `question-${i}`)}</summary>${say(sample, `answer-${i}`, "p")}</details>`);
   const faq = [first, ...kindQuestions, ...rest].join("");
   return `<!DOCTYPE html>
@@ -90,6 +94,7 @@ ${ICON_LINKS}
 <link rel="canonical" href="${escapeHtml(origin)}${head.path}">
 ${previewTags(head.title, head.preview)}
 ${stylesheetLink()}
+<style>${OFFER_CSS}${PRESENT_CSS}${FAN_CSS}</style>
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing" data-kind="${kind}">
@@ -106,6 +111,8 @@ ${originalsSection(sample)}
 </div>
 ${revealSection(sample)}
 ${pricingSection(sample, currency)}
+${giftSection(sample)}
+${severalEventsSection()}
 <section class="faq" aria-labelledby="faq-title">
 <h2 id="faq-title">${FAQ_TITLE}</h2>
 <div class="questions">${faq}</div>

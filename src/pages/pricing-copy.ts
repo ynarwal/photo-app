@@ -1,7 +1,7 @@
 import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { photoCount } from "../core/html";
 import { FREE_LIMIT, PACK_RANGE, priceList, type Currency } from "../features/plans";
-import { PRICING_TEXT } from "./landing-copy";
+import { PRICING_TEXT, UPLOADS_QUESTION } from "./landing-copy";
 
 export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
 
@@ -68,4 +68,4 @@ export function pricingDescription(currency: Currency): string {
   return `Events of up to ${freeTier?.guests} guests are free. Bigger ones pay once, from ${cheapestTier?.label}, by how many guests add photos. No subscription, and guests never pay or install anything.`;
 }
 
-export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", "Is there a limit on uploads?"];
+export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", UPLOADS_QUESTION];

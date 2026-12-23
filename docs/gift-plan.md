@@ -20,8 +20,8 @@ flowchart LR
 
 Giving works like this:
 
-1. The gifter opens `/gift` on the main site, picks a tier ("an event for up to 100 guests, $17.49"), and types the recipient's email, their own name and a short note.
-2. They pay on Stripe's hosted Checkout page and type their own email there. The app never pre-fills it.
+1. The gifter opens `/gift` on the main site, picks a tier ("an event for up to 100 guests, $17.49"), and types the recipient's email, their own name and a short note. A present beside the form shows the name, size and note as they type.
+2. They pay on Stripe's hosted Checkout page and type their own email there. The app never pre-fills it. They come back to "Your gift is on its way", where the present opens on what they typed. The browser tab keeps those words for that page, without the email address, and nothing is read from the link.
 3. Stripe's signed webhook arrives with `metadata[kind] = "gift"`. The app adds one `pack_credits` row for the recipient's email at the gift's tier, and one `gifts` row with the name and note. A repeated delivery adds nothing, because `(stripe_session_id, number)` is unique.
 4. The recipient gets one email: who it's from, the note, the tier, and a sign-in link. If it fails to send, the webhook answers 500, so Stripe delivers it again later and that delivery retries the email. The credit is kept either way, and `gifts.emailed_at` makes sure the email goes out only once.
 
