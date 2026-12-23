@@ -25,6 +25,8 @@ body.event #progress > * { pointer-events: auto; }
 #flash.on { opacity: 0.4; }
 body.event #progress > #shutter-hint { display: none; width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }
 body.event #progress > #shutter-hint.shown { display: block; }
+body.event #shutter-hint button { width: auto; min-height: 44px; margin: -12px -18px; padding: 12px 18px; border: 0; border-radius: inherit; background: transparent; box-shadow: none; color: inherit; font: inherit; pointer-events: auto; }
+body.event #shutter-hint button:active { background: color-mix(in srgb, var(--fg) 10%, transparent); }
 #drop-hint { position: fixed; z-index: 5; left: 50%; bottom: calc(112px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 12px 18px; border-radius: var(--radius-pill); background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); font: 600 14px/20px var(--font); text-align: center; pointer-events: none; box-shadow: var(--shadow-2); }
 body.event:has(#drop-hint:not([hidden])) #add { outline: 2px solid var(--fg); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { body.event #add { transition: none; } body.event #add:active { transform: none; } }

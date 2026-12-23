@@ -361,6 +361,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.
 - `src/features/event-page/client/dom/album-sheets.ts`: the album tabs and the sheets to add, rename and delete albums.
+- `src/features/event-page/client/dom/shutter-hint.ts`: the "Tap to add your photos" hint a guest sees once, which starts the upload when tapped.
 - `src/features/event-page/client/dom/tab-bar.ts`: scrolls the pressed tab into view.
 - `src/features/event-page/client/dom/challenges.ts`: starting an upload from a challenge into its album.
 - `src/features/event-page/client/dom/counter.ts`: the rolling photo counter in the band.
