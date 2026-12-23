@@ -14,7 +14,8 @@ describe("landing sections on the light table", () => {
   it("sets section headings in Headline type", () => {
     expect(LANDING_CSS).toContain(".landing main h2 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }");
     const headings = [...`${LANDING_CSS}${LANDING_DEMO_CSS}`.matchAll(/^.*h2 \{[^}]*font/gm)].map(([rule]) => rule.slice(0, rule.indexOf(" {")));
-    expect(headings).toEqual([".landing main h2", ".landing main .closing h2"]);
+    expect(headings).toEqual([".landing main h2", ".landing main .closing h2", ".landing .price-offers h2"]);
+    expect(LANDING_CSS).toContain(".landing .price-offers h2 { max-width: none; font: 300 34px/1.04 var(--font-display); }");
   });
 
   it("spaces sections between 72px and 120px apart", () => {

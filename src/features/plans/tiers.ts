@@ -96,11 +96,6 @@ export function packPrice(currency: Currency): string {
   return `${SYMBOLS[currency]}${PACK.prices[currency] / 100}`;
 }
 
-// The pack in words, for the landing page, so it can't disagree with what Checkout charges.
-export function packOffer(currency: Currency): string {
-  return `${PACK.events} events for up to ${PACK.tier.guests} guests each cost ${packPrice(currency)}, paid once. You save ${price(PACK.saved[currency], currency)}.`;
-}
-
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
 export function priceList(currency: Currency): { guests: number; label: string; photos: number }[] {
   const free = { guests: FREE_LIMIT, label: "Free", photos: PHOTO_LIMITS.free };

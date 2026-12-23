@@ -62,17 +62,17 @@ const LANDING = [
   {
     country: "GB",
     tiers: ["£1.99", "£5.99", "£13.99", "£34.99", "£54.99"],
-    pack: "5 events for up to 250 guests each cost £139, paid once. You save £35.95.",
+    pack: '£139 <span>for 5 events</span></p><p>Each one is for up to 250 guests. Paid once, and you save £35.95.</p>',
   },
   {
     country: "DE",
     tiers: ["€2.29", "€6.49", "€14.99", "€38.99", "€59.99"],
-    pack: "5 events for up to 250 guests each cost €155, paid once. You save €39.95.",
+    pack: '€155 <span>for 5 events</span></p><p>Each one is for up to 250 guests. Paid once, and you save €39.95.</p>',
   },
   {
     country: "AU",
     tiers: ["A$3.99", "A$11.49", "A$26.99", "A$69.99", "A$107.99"],
-    pack: "5 events for up to 250 guests each cost A$275, paid once. You save A$74.95.",
+    pack: 'A$275 <span>for 5 events</span></p><p>Each one is for up to 250 guests. Paid once, and you save A$74.95.</p>',
   },
 ] as const;
 
@@ -90,7 +90,7 @@ describe("the landing page in the visitor's currency", () => {
   it("keeps US dollars for a country with no local currency", async () => {
     const page = await (await visit("/", "JP")).text();
     expect(rows(page, TIER_ROW)[1]).toEqual(["25", "$2.49"]);
-    expect(await (await visit("/pricing", "JP")).text()).toContain("cost $179, paid once. You save $45.95.");
+    expect(await (await visit("/pricing", "JP")).text()).toContain('$179 <span>for 5 events</span></p><p>Each one is for up to 250 guests. Paid once, and you save $45.95.</p>');
   });
 });
 

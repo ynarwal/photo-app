@@ -445,7 +445,7 @@ test("the price list shows every tier with its price and fits the phone", async 
   await expect(section.getByRole("link", { name: "See event packs" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.goto("/pricing");
-  await expect(page.locator("section.pricing-page")).toContainText("Just looking never counts.");
+  await expect(page.locator("section.price-includes")).toContainText("Just looking never counts.");
 });
 
 test("every section follows the kind of event chosen at the top", async ({ page }) => {

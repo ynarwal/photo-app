@@ -9,7 +9,7 @@ export { countGuest, findPackCredits, findUnusedGifts } from "./queries";
 export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
 export type { UnusedGift } from "./tiers";
 export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, noRoomForClipMessage } from "./limits";
-export { currencyFor, FREE_LIMIT, GUEST_LIMITS, PACK, packOffer, paidPhotoLimits, PHOTO_LIMITS, priceList, upgradeOffers, type Currency } from "./tiers";
+export { currencyFor, FREE_LIMIT, GUEST_LIMITS, PACK, packPrice, paidPhotoLimits, PHOTO_LIMITS, price, priceList, upgradeOffers, type Currency } from "./tiers";
 export { UPGRADE_CSS } from "./views";
 
 export const plans: Feature = {

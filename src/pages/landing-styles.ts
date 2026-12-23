@@ -2,6 +2,7 @@ import { LANDING_HERO_CSS } from "./landing-hero-styles";
 import { BIG_SCREEN_CSS } from "./landing-big-screen-styles";
 import { PHOTO_CHECK_CSS } from "./landing-photo-check-styles";
 import { TABLE_TENT_CSS } from "./landing-table-tent-styles";
+import { PRICING_CSS } from "./pricing-styles";
 
 export const LANDING_CSS = `
 body.landing { --pad: max(80px, calc((100vw - 1280px) / 2)); --section-gap: clamp(72px, 8vw, 120px); --house-curve: cubic-bezier(0.165, 0.84, 0.44, 1); max-width: none; padding: 0; }
@@ -24,7 +25,6 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing main > * { margin-block: var(--section-gap); }
 .landing main section { padding-inline: var(--pad); }
 .landing main h2 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }
-.landing .pricing-page h1 { max-width: 13em; margin: 0; color: var(--fg); font: 300 clamp(38px, 3.6vw, 54px)/1.04 var(--font-display); letter-spacing: normal; text-transform: none; white-space: pre-line; text-wrap: balance; }
 .landing .lede { max-width: 60ch; margin: var(--space-md) 0 0; color: var(--muted); font: 400 18px/1.5 var(--font); text-wrap: pretty; }
 .landing section.fade { opacity: 0; }
 .landing section.fade :is(h2, .stage, .tray, .questions) { opacity: 0; transform: translateY(16px); }
@@ -70,27 +70,10 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 .landing .price-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: 16px 20px; color: var(--fg); font: 400 15px/1.2 var(--font); }
 .landing .price-list li + li { border-top: 1px solid var(--hairline); }
 .landing .price-list .price { color: var(--fg); font: 500 15px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
-.landing .price-pack { margin-top: var(--space-lg); padding: 0 20px; }
-.landing .price-pack + .price-pack { margin-top: var(--space-sm); }
-.landing .price-pack :is(h2, h3) { max-width: none; margin: 0 0 var(--space-xs); color: var(--fg); font: 600 17px/1.3 var(--font); text-wrap: balance; }
-.landing .price-pack p { max-width: 40rem; margin: 0; color: var(--muted); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
-.landing :is(.price-pack a, .price-all) { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.landing :is(.price-pack a, .price-all):hover { text-decoration-color: currentColor; }
-.landing :is(.price-pack a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.landing :is(.offer a, .price-all) { display: inline-flex; align-items: center; min-height: 44px; color: var(--fg); font: 600 15px/1.3 var(--font); text-decoration: underline; text-decoration-color: var(--hairline-strong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.landing :is(.offer a, .price-all):hover { text-decoration-color: currentColor; }
+.landing :is(.offer a, .price-all):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 .landing a.price-all { margin: 0 20px; color: var(--muted); }
-.landing main > .pricing-page { margin-top: var(--space-lg); }
-.landing .pricing-page .price-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title price" "photos price"; align-content: center; column-gap: var(--space-md); row-gap: 2px; min-height: 64px; padding-block: 12px; }
-.landing .pricing-page .price-list .title { grid-area: title; }
-.landing .pricing-page .price-list .price { grid-area: price; align-self: center; }
-.landing .pricing-page .price-list .photos { grid-area: photos; color: var(--muted); font: 400 14px/1.3 var(--font); font-variant-numeric: tabular-nums; }
-.landing .price-compare { width: 100%; border-collapse: collapse; color: var(--fg); font: 400 15px/1.4 var(--font); }
-.landing .price-compare :is(th, td) { padding: 12px 8px; border-top: 1px solid var(--hairline); text-align: center; vertical-align: top; white-space: nowrap; }
-.landing .price-compare thead th { border-top: 0; font-weight: 600; }
-.landing .price-compare :is(th, td):first-child { padding-left: 0; font-weight: 400; text-align: left; white-space: normal; overflow-wrap: normal; text-wrap: pretty; }
-.landing .price-compare .no { color: var(--muted); }
-.landing .price-column { max-width: 40rem; margin-top: 48px; }
-.landing .price-pack p + p { margin-top: var(--space-sm); }
-.landing .price-column .price-pack { margin-top: var(--space-lg); }
 .landing .questions { margin-top: 40px; }
 .landing .faq details + details { border-top: 1px solid var(--hairline); }
 .landing .faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 56px; padding: var(--space-sm) 0; color: var(--fg); font: 600 17px/1.3 var(--font); cursor: pointer; list-style: none; }
@@ -138,4 +121,5 @@ a.cta { display: inline-flex; justify-content: center; align-items: center; text
 ${BIG_SCREEN_CSS}
 ${PHOTO_CHECK_CSS}
 ${TABLE_TENT_CSS}
+${PRICING_CSS}
 `;

@@ -244,6 +244,10 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan, and the plan line and the plan card's row of marks on the host event page.
 - `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
 - `src/features/plans/views.tsx`: the plan card and upgrade sheet on the host event page, the card that leads it while the event is full of photos, and the event packs page with its refund button.
+- `src/features/plans/client/price-sizes.ts`: picks a size on the `/pricing` page by tapping, swiping, dragging or the arrow keys, and keeps the photos, the cards and the price at one position.
+- `src/features/plans/client/_price-sizes.ts`: that position: where a scroll or a drag puts it, which size it settles on, how it glides there and how much of each price shows.
+- `src/features/plans/client/_photo-sheet.ts`: where each guest's photo goes on the `/pricing` page's sheet, at a size and between two.
+- `src/features/plans/client/dom/photo-sheet.ts`: draws that sheet of photos on its canvas.
 - `src/features/print-kit/index.ts`: the print kit feature: its routes under `/host/events/:id`.
 - `src/features/print-kit/routes.ts`: the printable cards page, the QR file and saving the kit's one-line instruction.
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
@@ -449,7 +453,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
 - `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door, the full price list and a link to `/pricing`.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
-- `src/pages/pricing.ts`: the `/pricing` page: every price in the visitor's currency, what's included, packs, gifts and the pricing questions.
+- `src/pages/pricing.ts`: the `/pricing` page: the six sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
+- `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
+- `src/pages/pricing-styles.ts`: the `/pricing` page's styles.
 - `src/pages/landing-hero-styles.ts`: the styles of the landing page's first screen.
 - `src/pages/landing-big-screen.ts`: the landing page's slideshow section: a venue screen and a small phone that sends photos to it.
 - `src/pages/landing-big-screen-styles.ts`: the slideshow section's styles.
