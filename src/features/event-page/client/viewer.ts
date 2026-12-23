@@ -31,7 +31,7 @@ import { setUpSave } from "./dom/viewer-save";
 import { DISPLAY_RETRIES, needsFullSize, photosToFetch, pressedFetch, retryAfterFailure, slideFetch, type PhotoFetch } from "./_viewer-loading";
 import { setUpZoom } from "./dom/viewer-zoom";
 
-type ViewerHost = Toasts & {
+type ViewerHost = Omit<Toasts, "dismiss"> & {
   isHost: boolean;
   token: string;
   guest(): string;
