@@ -82,8 +82,8 @@ async function firstTags(html: string, selectors: string[]): Promise<Map<string,
   return tags;
 }
 
-async function missingOn(page: string, html: string): Promise<string[]> {
-  const wanted = (await scriptsOn(html)).flatMap((script) => wantedBy(script).map((want) => ({ ...want, script })));
+async function missingOn(page: string, html: string, scripts: string[]): Promise<string[]> {
+  const wanted = scripts.flatMap((script) => wantedBy(script).map((want) => ({ ...want, script })));
   const tags = await firstTags(html, wanted.map((want) => want.selector));
   return wanted.flatMap(({ selector, type, file, script }) => {
     const tag = tags.get(selector);
@@ -92,6 +92,8 @@ async function missingOn(page: string, html: string): Promise<string[]> {
     return expected === tag ? [] : [`${file}: ${selector} is a ${tag}, not a ${type} | ${page}`];
   });
 }
+
+const EDIT_EVENT = "edit-event";
 
 const pages: { page: string; path: string; cookie: string }[] = SITE_PAGES.flatMap((path) => [
   { page: `${path} signed out`, path, cookie: "" },
@@ -121,22 +123,33 @@ beforeAll(async () => {
   }
 });
 
-// Edit event's script adds these to the page before it looks anything up in them.
-async function editPartsFor(path: string, cookie: string): Promise<string> {
+// Edit event's script adds these to the page before it looks anything up in them. No other script may count on them.
+async function editPartsFor(path: string): Promise<string> {
   const token = /^\/e\/(\w+)$/.exec(path)?.[1];
-  if (!token || cookie !== HOST) return "";
   const event = await env.DB.prepare("SELECT id FROM events WHERE share_token = ?").bind(token).first<{ id: number }>();
-  return (await exports.default.fetch(`https://example.com/host/events/${event!.id}/edit`, { headers: { cookie } })).text();
+  return (await exports.default.fetch(`https://example.com/host/events/${event!.id}/edit`, { headers: { cookie: HOST } })).text();
 }
+
+it("reports an element that only Edit event's parts hold when the page is checked without them", async () => {
+  const host = pages.find(({ path, cookie }) => /^\/e\/\w+$/.test(path) && cookie === HOST)!;
+  const html = await (await exports.default.fetch(`https://example.com${host.path}`, { headers: { cookie: HOST } })).text();
+  const missing = await missingOn(host.page, html, [EDIT_EVENT]);
+  expect(missing.join("\n")).toContain("#edit-done is missing");
+  expect(await missingOn(host.page, html + (await editPartsFor(host.path)), [EDIT_EVENT])).toEqual([]);
+});
 
 it("every element a page's scripts require is on that page, with the right tag", async () => {
   const problems: string[] = [];
   const scripts = new Set<string>();
   for (const { page, path, cookie } of pages) {
     const response = await exports.default.fetch(`https://example.com${path}`, { headers: { cookie }, redirect: "manual" });
-    const html = (await response.text()) + (await editPartsFor(path, cookie));
-    for (const script of await scriptsOn(html)) scripts.add(script);
-    problems.push(...(await missingOn(page, html)));
+    const html = await response.text();
+    const own = await scriptsOn(html);
+    for (const script of own) scripts.add(script);
+    problems.push(...(await missingOn(page, html, own.filter((script) => script !== EDIT_EVENT))));
+    if (!own.includes(EDIT_EVENT)) continue;
+    const parts = await editPartsFor(path);
+    problems.push(...(await missingOn(`${page}, editing`, html + parts, [EDIT_EVENT, ...(await scriptsOn(parts))])));
   }
   expect([...scripts].sort()).toEqual(expect.arrayContaining(["edit-event", "faces", "guest", "guestbook", "host", "host-home", "new-event", "print", "reveal", "slideshow", "upload", "viewer"]));
   expect(problems).toEqual([]);
