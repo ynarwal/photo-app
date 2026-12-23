@@ -1,5 +1,6 @@
 import type { Plan } from "../../../core/event";
-import { PAID_TIERS, upgradeOffers, type UnusedCredits } from "../tiers";
+import type { PrepaidEvents } from "../../../core/feature";
+import { PAID_TIERS, upgradeOffers } from "../tiers";
 
 // The event's photo count, and the host's unused credits at the tiers above the event's plan, with packs and gifts counted apart.
 // One row per tier with credits, or a single row with no plan when there are none. Every row carries the photo count.
@@ -19,9 +20,9 @@ export function storedPhotos(result: D1Result): number {
 }
 
 // Smallest tier first.
-export function unusedCredits(result: D1Result): UnusedCredits[] {
-  return PAID_TIERS.flatMap((tier) => {
-    const row = result.results.find((candidate) => Object(candidate).plan === tier.plan);
-    return row ? [{ tier, packs: Number(Object(row).packs), gifts: Number(Object(row).gifts) }] : [];
+export function unusedCredits(result: D1Result): PrepaidEvents[] {
+  return PAID_TIERS.flatMap(({ plan, guests }) => {
+    const row = result.results.find((candidate) => Object(candidate).plan === plan);
+    return row ? [{ plan, guests, packs: Number(Object(row).packs), gifts: Number(Object(row).gifts) }] : [];
   });
 }

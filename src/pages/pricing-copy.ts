@@ -1,6 +1,6 @@
 import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { photoCount } from "../core/html";
-import { FREE_LIMIT, PACK, packPrice, price, priceList, type Currency } from "../features/plans";
+import { FREE_LIMIT, PACK_RANGE, priceList, type Currency } from "../features/plans";
 import { PRICING_TEXT } from "./landing-copy";
 
 export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
@@ -49,15 +49,13 @@ export const PRICING_NOTES = [
   { question: "Planning ahead?", answer: "An event dated up to two years ahead is kept until at least 30 days after its date, on either plan." },
 ];
 
-export function pricingPack(currency: Currency): { title: string; price: string; forWhat: string; text: string; link: string } {
-  return {
-    title: "Running several events?",
-    price: packPrice(currency),
-    forWhat: `for ${PACK.events} events`,
-    text: `Each one is for up to ${PACK.tier.guests} guests. Paid once, and you save ${price(PACK.saved[currency], currency)}.`,
-    link: "See event packs",
-  };
-}
+export const PRICING_PACK = {
+  title: "Running several events?",
+  discount: `${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% off`,
+  from: `from ${PACK_RANGE.fewest} events`,
+  text: "Pick any size and how many events. The more you buy, the less each one costs. Pay once, and they never expire.",
+  link: "See event packs",
+};
 
 export const PRICING_GIFT_TITLE = "Paying for someone else’s event?";
 

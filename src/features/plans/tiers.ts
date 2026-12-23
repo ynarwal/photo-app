@@ -81,34 +81,31 @@ function eachCurrency(amount: (currency: Currency) => number): Prices {
   return { usd: amount("usd"), gbp: amount("gbp"), eur: amount("eur"), aud: amount("aud") };
 }
 
-// Events paid for in advance, each upgraded to the pack's tier when the host uses it.
-const PACK_EVENTS = 5;
-const PACK_PRICES: Prices = { usd: 17900, gbp: 13900, eur: 15500, aud: 27500 };
-export const PACK = {
-  events: PACK_EVENTS,
-  tier: TIER_250,
-  prices: PACK_PRICES,
-  saved: eachCurrency((currency) => PACK_EVENTS * TIER_250.prices[currency] - PACK_PRICES[currency]),
-};
-
-// The pack's price is whole, so it's written without pence: "$179".
-export function packPrice(currency: Currency): string {
-  return `${SYMBOLS[currency]}${PACK.prices[currency] / 100}`;
-}
-
 // Every tier from free up, with what it costs. The landing page lists these, so it can't disagree with the upgrade sheet.
 export function priceList(currency: Currency): { guests: number; label: string; photos: number }[] {
   const free = { guests: FREE_LIMIT, label: "Free", photos: PHOTO_LIMITS.free };
   return [free, ...PAID_TIERS.map((tier) => ({ guests: tier.guests, label: price(tier.prices[currency], currency), photos: PHOTO_LIMITS[tier.plan] }))];
 }
 
-export type UnusedCredits = { tier: Tier; packs: number; gifts: number };
+// "5 prepaid events left, for up to 100 guests", or how many of each size when there are several.
+export function prepaidLine(sizes: { guests: number; left: number }[]): string | null {
+  const held = sizes.filter(({ left }) => left > 0);
+  const [first] = held;
+  if (!first) return null;
+  const total = held.reduce((sum, { left }) => sum + left, 0);
+  const events = `${total} prepaid ${total === 1 ? "event" : "events"} left`;
+  if (held.length === 1) return `${events}, for up to ${first.guests} guests`;
+  return `${events}: ${held.map(({ guests, left }) => `${left} for up to ${guests} guests`).join(", ")}`;
+}
+
 export type UnusedGift = { fromName: string; tier: Tier };
 
 // A pack is refunded in full within this many days if none of its events were used.
 export const PACK_REFUND_DAYS = 14;
 // A pack the host can still refund, and how many days are left to do it.
-export type RefundablePack = { sessionId: string; daysLeft: number };
+export type RefundablePack = { sessionId: string; tier: Tier; events: number; daysLeft: number };
+// A host's pack events of one size, bought and still unused.
+export type PackCredit = { tier: Tier; total: number; left: number };
 
 export function paidTier(plan: unknown): Tier | null {
   return PAID_TIERS.find((tier) => tier.plan === plan) ?? null;

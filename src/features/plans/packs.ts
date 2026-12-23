@@ -8,6 +8,8 @@ export const PACK_DISCOUNTS = [
   { from: 20, percent: 30 },
 ] as const;
 
+export const PACK_RANGE = { fewest: PACK_COUNTS[0], most: PACK_COUNTS[11], leastOff: PACK_DISCOUNTS[0].percent, mostOff: PACK_DISCOUNTS[3].percent };
+
 export type PackCount = (typeof PACK_COUNTS)[number];
 // Events paid for in advance, each upgraded to the pack's tier when the host uses it.
 export type Pack = { events: PackCount; tier: Tier };

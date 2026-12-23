@@ -1,6 +1,6 @@
 import { formatCount } from "../core/html";
 import type { SampleKind } from "../features/demo";
-import { FREE_LIMIT, PACK, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
+import { FREE_LIMIT, PACK_RANGE, paidPhotoLimits, PHOTO_LIMITS, priceList, type Currency } from "../features/plans";
 
 export const LARGEST_EVENT = Math.max(...priceList("usd").map((tier) => tier.guests));
 
@@ -139,7 +139,7 @@ export const KIND_PAGES: Record<SampleKind, KindPage> = {
     },
     questions: [
       ["Does IT need to approve an app?", "No. It opens in the phone’s browser, with no app and no account."],
-      ["Can I buy for several events?", `Yes: an event pack gives you ${PACK.events} events of up to ${PACK.tier.guests} guests each, paid once. Its credits never expire.`],
+      ["Can I buy for several events?", `Yes: buy a pack of ${PACK_RANGE.fewest} to ${PACK_RANGE.most} events, at any size, and each one costs ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% less. You pay once, and unused events never expire.`],
     ],
   },
   street: {

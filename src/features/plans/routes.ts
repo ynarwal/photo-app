@@ -13,11 +13,12 @@ import {
   upgradeEvent,
 } from "./queries";
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
-import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
+import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
-import { currencyFor, PACK, PACK_REFUND_DAYS, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
+import { packCost, parsePack } from "./packs";
+import { currencyFor, PACK_REFUND_DAYS, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
 import { EMPTY_GIFT, giftPage } from "./gift-page";
-import { packsPage } from "./views";
+import { packsPage } from "./packs-page";
 import type { Plan } from "../../core/event";
 
 const PACKS_PATH = "/host/packs";
@@ -95,9 +96,10 @@ async function showPacks(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent(PACKS_PATH)}`, url).href, 302);
   const boughtSession = url.searchParams.get("bought");
-  const [credits, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findRefundablePacks(env, email, Date.now())]);
+  const [{ sizes: credits, arrived }, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findRefundablePacks(env, email, Date.now())]);
   const isRefunded = url.searchParams.get("refunded") !== null;
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, refundable, isReturning: boughtSession !== null, isRefunded });
+  const returning = boughtSession === null ? null : { arrived };
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, refundable, returning, isRefunded });
 }
 
 // The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.
@@ -119,18 +121,21 @@ async function refundPack(request: Request, env: Env): Promise<Response> {
 async function buyPack(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   if (!email) return Response.redirect(new URL("/login", request.url).href, 302);
-  const currency = checkoutCurrency(await readForm(request), request);
+  const form = await readForm(request);
+  const pack = parsePack(form?.get("events"), form?.get("tier"));
+  if (!pack) return badRequest("Please reload the page, then pick how many events you want and how many guests each one is for.");
+  const currency = checkoutCurrency(form, request);
   if (!currency) return unknownCurrency();
   const packsUrl = `${new URL(request.url).origin}${PACKS_PATH}`;
   const checkoutUrl = await openCheckout(env, {
     email,
-    cents: PACK.prices[currency],
+    cents: packCost(pack, currency).total,
     currency,
-    name: `Pack of ${PACK.events} photo events for up to ${PACK.tier.guests} guests each`,
+    name: `Pack of ${pack.events} photo events for up to ${pack.tier.guests} guests each`,
     // Stripe fills in the session id, which is how the page knows whether this pack has arrived.
     successUrl: `${packsUrl}?bought={CHECKOUT_SESSION_ID}`,
     cancelUrl: packsUrl,
-    metadata: { kind: "pack", host_email: email },
+    metadata: packMetadata(pack, email),
   });
   return toCheckout(checkoutUrl);
 }

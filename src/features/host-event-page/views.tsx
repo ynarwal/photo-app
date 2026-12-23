@@ -220,11 +220,11 @@ function PageContent({ event, page, stats, hasPhotos, url, country, parts, spots
       {spots.map((spot) => spot.cardBeforeHeader)}
       <EventHeader event={event} stats={stats} parts={parts} />
       {spots.map((spot) => spot.cardAfterHeader)}
-      {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted))}
+      {parts.map((part) => part.cardAfterHeader?.(event, url, country, stats.counted, spots))}
       <ShareGroup event={event} parts={parts} />
       {spots.map((spot) => spot.cardAfterShare)}
       <Checklist event={event} hasPhotos={hasPhotos} />
-      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, stats.counted))}
+      {parts.map((part) => part.cardAfterChecklist?.(event, url, country, stats.counted, spots))}
     </>
   );
 }

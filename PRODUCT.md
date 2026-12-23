@@ -35,7 +35,7 @@ An event holds a limited number of photos: 2,000 if free, then 2,500, 5,000, 10,
 
 Events made before pricing launched keep every feature they had, free, until they expire.
 
-Hosts who run several events can buy a pack: 5 events of up to 250 guests each for $179, £139, €155 or A$275, paid once. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
+Hosts who run several events can buy a pack: 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30 or 50 events of one guest size, paid once. Each event costs that tier's price less a discount, rounded down to the cent: 10% off from 3 events, 20% off from 5, 25% off from 10 and 30% off from 20. A host can hold credits of several sizes. Using a credit upgrades one event, as if the host had paid for that tier. Credits belong to the host's sign-in email and never expire. A pack with no credits used is refunded in full within 14 days.
 
 Anyone can give someone an event as a gift, such as a parent for a couple's wedding. The gifter picks a tier, types the person's email and a short note, and pays on Stripe's hosted Checkout, with no sign-in. The person is emailed, and once signed in with that address has a credit for one event of that tier, used like a pack credit. If the event outgrows it, the host pays the difference. Gift credits never expire, and an unused one is refunded on request. Guests never see gifting.
 

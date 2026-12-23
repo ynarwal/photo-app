@@ -135,7 +135,7 @@ export function groupEvents(events: EventCard[], today: string): { upcoming: Eve
   };
 }
 
-type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: number; gifts: UnusedGift[]; sites: Company[] };
+type HostHomeProps = { email: string; events: EventCard[]; assistants: Child[]; prepaidLeft: string | null; gifts: UnusedGift[]; sites: Company[] };
 
 export function hostHomePage(props: HostHomeProps): Promise<Response> {
   return renderPage(<HostHomePage {...props} />);
@@ -157,9 +157,9 @@ function HostHomePage({ email, events, assistants, prepaidLeft, gifts, sites }: 
         <p class="who" title={`Signed in as ${email}`}>
           {email}
         </p>
-        {prepaidLeft > 0 ? (
+        {prepaidLeft ? (
           <a class="prepaid" href="/host/packs">
-            {prepaidLeft} prepaid {prepaidLeft === 1 ? "event" : "events"} left
+            {prepaidLeft}
           </a>
         ) : null}
         <GiftLines gifts={gifts} />

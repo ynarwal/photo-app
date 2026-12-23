@@ -83,10 +83,11 @@ const INCLUDES_CSS = `
 .price-offers .offer { display: flex; flex-direction: column; align-items: flex-start; padding: 28px; border-radius: var(--radius-control); background: var(--raised); box-shadow: var(--shadow-1); }
 .landing .price-offers h2 { max-width: none; font: 300 34px/1.04 var(--font-display); }
 .price-offers p { margin: 12px 0 0; color: var(--muted); font: 400 15px/1.6 var(--font); text-wrap: pretty; }
-.price-offers .offer-price { display: flex; align-items: baseline; gap: 10px; color: var(--fg); font: 500 40px/1 var(--mono); letter-spacing: -0.03em; }
+.price-offers .offer-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: var(--fg); font: 500 40px/1 var(--mono); letter-spacing: -0.03em; }
 .price-offers .offer-price span { color: var(--muted); font: 400 17px/1 var(--font); letter-spacing: 0; }
 .price-offers a { margin-top: auto; padding-top: 8px; }
 @media (max-width: 899px) {
+  .price-offers .offer-price { font-size: 30px; }
   .price-includes .panels, .price-includes .notes, .landing main > .price-offers { grid-template-columns: minmax(0, 1fr); }
   .paid-events li { grid-template-columns: minmax(0, 1fr); }
   .price-includes .panels { margin-top: 32px; }

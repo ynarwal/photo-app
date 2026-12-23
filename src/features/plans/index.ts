@@ -1,16 +1,21 @@
-import type { Feature } from "../../core/feature";
+import type { Feature, HostEventPageSpots } from "../../core/feature";
 import { emailHostAtLimits } from "./limits";
 import { routes } from "./routes";
 import { planPageStatement, storedPhotos, unusedCredits } from "./host-page/queries";
 import { checkoutReturn, currencyFor, PHOTO_LIMITS, planComesFirst, planLine, upgradeOffers } from "./tiers";
-import { PhotosFullCard, UPGRADE_CSS, UpgradeCard, UpgradeSheet, UsePrepaidEvents } from "./views";
+import { PhotosFullCard, UPGRADE_CSS, UpgradeCard, UpgradeSheet } from "./views";
 
 export { countGuest, findPackCredits, findUnusedGifts } from "./queries";
 export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
 export type { UnusedGift } from "./tiers";
 export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, noRoomForClipMessage } from "./limits";
-export { currencyFor, FREE_LIMIT, GUEST_LIMITS, PACK, packPrice, paidPhotoLimits, PHOTO_LIMITS, price, priceList, upgradeOffers, type Currency } from "./tiers";
+export { currencyFor, FREE_LIMIT, GUEST_LIMITS, paidPhotoLimits, PHOTO_LIMITS, prepaidLine, price, priceList, upgradeOffers, type Currency } from "./tiers";
+export { PACK_RANGE } from "./packs";
 export { UPGRADE_CSS } from "./views";
+
+function prepaidIn(spots: HostEventPageSpots[]) {
+  return spots.flatMap((spot) => spot.prepaidEvents ?? []);
+}
 
 export const plans: Feature = {
   name: "plans",
@@ -19,16 +24,16 @@ export const plans: Feature = {
   hostEventPage: {
     css: UPGRADE_CSS,
     guestCountInHeader: (event, counted, plainCount) => planLine(event.plan, counted, plainCount),
-    cardAfterHeader: (event, url, country, counted) => {
+    cardAfterHeader: (event, url, country, counted, spots = []) => {
       const checkout = checkoutReturn(event.plan, url.searchParams);
-      return planComesFirst(event.plan, counted, checkout) ? UpgradeCard({ event, counted, currency: currencyFor(country), checkout }) : null;
+      return planComesFirst(event.plan, counted, checkout) ? UpgradeCard({ event, counted, currency: currencyFor(country), checkout, prepaid: prepaidIn(spots) }) : null;
     },
-    cardAfterChecklist: (event, url, country, counted) => {
+    cardAfterChecklist: (event, url, country, counted, spots = []) => {
       const checkout = checkoutReturn(event.plan, url.searchParams);
-      return planComesFirst(event.plan, counted, checkout) ? null : UpgradeCard({ event, counted, currency: currencyFor(country), checkout });
+      return planComesFirst(event.plan, counted, checkout) ? null : UpgradeCard({ event, counted, currency: currencyFor(country), checkout, prepaid: prepaidIn(spots) });
     },
     // The limit emails link to /host/events/:id/upgrade, which shows the page with this sheet open.
-    sheet: (event, url, country, spots = []) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), top: spots.map((spot) => spot.topOfUpgradeSheet) }),
+    sheet: (event, url, country, spots = []) => UpgradeSheet({ event, currency: currencyFor(country), openOnLoad: url.pathname.endsWith("/upgrade"), prepaid: prepaidIn(spots) }),
     // Events made before pricing have no photo limit and nothing to upgrade to.
     load: (env, event) => {
       const limit = PHOTO_LIMITS[event.plan];
@@ -39,7 +44,7 @@ export const plans: Feature = {
           const credits = unusedCredits(result);
           const isFull = storedPhotos(result) >= limit;
           return {
-            topOfUpgradeSheet: credits.length ? UsePrepaidEvents({ eventId: event.id, credits }) : undefined,
+            ...(credits.length ? { prepaidEvents: credits } : {}),
             cardAfterHeader: isFull ? PhotosFullCard({ limit, canUpgrade: upgradeOffers(event.plan).length > 0 }) : undefined,
           };
         },

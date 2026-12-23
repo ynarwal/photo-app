@@ -2,7 +2,7 @@ import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { escapeHtml } from "../src/core/html";
 import { KIND_PATHS, SAMPLE_KINDS, type LandingSamples, type SampleKind } from "../src/features/demo";
-import { FREE_LIMIT, GUEST_LIMITS, PACK } from "../src/features/plans";
+import { FREE_LIMIT, GUEST_LIMITS, PACK_RANGE } from "../src/features/plans";
 import { KIND_PAGES, questions } from "../src/pages/landing-copy";
 
 const OTHER_KINDS = SAMPLE_KINDS.filter((kind) => kind !== "wedding");
@@ -82,7 +82,7 @@ describe("words on each kind's page that follow the kind", () => {
     const largest = Math.max(...Object.values(GUEST_LIMITS).filter((limit) => limit !== null));
     expect(answerTo("trip", "Does each of us have to pay?")).toContain(`only for more than ${FREE_LIMIT} people adding photos`);
     expect(answerTo("conference", "Will it cope with a few hundred people?")).toContain(`takes up to ${largest} people who add photos`);
-    expect(answerTo("work", "Can I buy for several events?")).toContain(`gives you ${PACK.events} events of up to ${PACK.tier.guests} guests each`);
+    expect(answerTo("work", "Can I buy for several events?")).toContain(`a pack of ${PACK_RANGE.fewest} to ${PACK_RANGE.most} events, at any size, and each one costs ${PACK_RANGE.leastOff}% to ${PACK_RANGE.mostOff}% less`);
   });
 
   it("answers each kind's questions in one or two sentences", () => {
