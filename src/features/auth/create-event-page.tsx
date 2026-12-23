@@ -25,7 +25,7 @@ export function createEventPage(emailToCorrect: string): Promise<Response> {
           </label>
           <label>
             Email
-            <input type="email" name="email" value={emailToCorrect || undefined} autofocus={emailToCorrect !== ""} autocapitalize="off" autocomplete="off" required />
+            <input type="email" name="email" value={emailToCorrect || undefined} autofocus={emailToCorrect !== ""} autocapitalize="off" autocomplete="email" required />
           </label>
           <button type="submit">Email me a sign-in link</button>
           <p class="small">Free for up to {FREE_LIMIT} guests. There’s no password to make up.</p>
@@ -61,7 +61,7 @@ ${TABLE_SIGN_CSS}
 .create .lead { margin: 0 0 18px; color: var(--muted); font: 400 17px/1.5 var(--font); text-wrap: pretty; }
 .create form label:has(> input) { margin: 0 0 20px; color: var(--fg); font: 600 15px/1.3 var(--font); }
 .create form label[hidden] { display: none; }
-.create form input { max-width: none; }
+.create form input { max-width: none; font-size: 18px; }
 .create form button { width: 100%; min-height: 52px; margin: 0; }
 .create .small { margin: 14px 0 0; color: var(--muted); font: 400 14px/1.5 var(--font); }
 @media (min-width: 900px) {

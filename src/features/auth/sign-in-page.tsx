@@ -72,7 +72,7 @@ body.host.signin > main { grid-area: ask; box-sizing: border-box; width: 100%; m
 .signin form { margin: 28px 0 0; }
 .signin form + form { margin: 12px 0 0; }
 .signin form label { margin: 0; color: var(--fg); font: 600 15px/1.4 var(--font); }
-.signin form input { max-width: none; min-height: 52px; margin: 8px 0 0; }
+.signin form input { max-width: none; min-height: 52px; margin: 8px 0 0; font-size: 18px; }
 .signin form input[name="code"] { font: 500 28px/1 var(--mono); letter-spacing: 0.24em; }
 .signin form button { width: 100%; min-height: 52px; margin: 16px 0 0; border-radius: var(--radius-button); font: 600 17px/1 var(--font); }
 .signin form + form button { margin: 0; }

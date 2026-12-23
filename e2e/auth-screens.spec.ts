@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { expect, test, type Page } from "./test";
+import { expect, test, type Locator, type Page } from "./test";
 import { BASE_URL, runSql } from "./worker";
 
 const RUN = randomBytes(3).toString("hex");
@@ -56,6 +56,23 @@ test("the sign-in pop-up offers Send again after a 30 second countdown", async (
   await resend.click();
   await expect.poll(() => sent).toBe(2);
   await expect(resend).toBeDisabled();
+});
+
+test("every form a host signs in with has larger text and lets the phone fill in the email", async ({ page }) => {
+  const expectEasyEmail = async (form: Page | Locator) => {
+    const email = form.getByLabel("Email", { exact: true });
+    await expect(email).toHaveCSS("font-size", "18px");
+    await expect(email).toHaveAttribute("autocomplete", "email");
+    expect((await email.boundingBox())!.height).toBe(52);
+  };
+  await page.goto("/login");
+  await expectEasyEmail(page);
+  await page.goto("/login?next=/host/new");
+  await expectEasyEmail(page);
+  await expect(page.getByLabel("What’s it called?")).toHaveCSS("font-size", "18px");
+  await page.goto("/");
+  await page.locator(".hero-create").getByRole("link", { name: "Create an event" }).click();
+  await expectEasyEmail(page.getByRole("dialog", { name: "Create your event" }));
 });
 
 test("the sign-in pop-up signs in with the code from the email", async ({ page }) => {

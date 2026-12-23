@@ -8,7 +8,7 @@ export const SIGNIN_SHEET = `<dialog id="signin-sheet" class="sheet" aria-labell
 <div id="signin-form-view">
 <p class="hint">We’ll email you a link to sign in. No password, no newsletter.</p>
 <form id="signin-form" method="post" action="/login">
-<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="off"></label>
+<label>Email <input type="email" name="email" autocapitalize="off" required autocomplete="email"></label>
 <input type="hidden" name="next">
 <p id="signin-error" class="error" role="alert" hidden></p>
 <button type="submit">Email me a sign-in link</button>
