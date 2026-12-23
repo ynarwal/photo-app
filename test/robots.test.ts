@@ -22,6 +22,7 @@ describe("robots.txt", () => {
       "Allow: /street-parties$",
       "Allow: /pricing$",
       "Allow: /gift$",
+      "Allow: /feedback$",
       "Allow: /assets/",
       "Allow: /fonts/",
       "Allow: /icon.svg$",

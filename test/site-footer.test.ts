@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { KIND_PATHS, SAMPLE_KINDS } from "../src/features/demo";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
-const PAGES = ["/", ...SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]), "/pricing", "/privacy", "/terms"];
+const PAGES = ["/", ...SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]), "/pricing", "/feedback", "/privacy", "/terms"];
 
 function footerLinks(page: string): string[] {
   const footer = page.slice(page.lastIndexOf("<footer>"), page.lastIndexOf("</footer>"));
@@ -14,7 +14,7 @@ describe("the marketing pages' footer", () => {
   it("links every kind of event's page, pricing, gifts, privacy and terms from every marketing page", async () => {
     for (const path of PAGES) {
       const links = footerLinks(await (await exports.default.fetch(`https://example.com${path}`)).text());
-      expect(links, path).toEqual(expect.arrayContaining([...Object.values(KIND_PATHS), "/pricing", "/gift", "/privacy", "/terms"]));
+      expect(links, path).toEqual(expect.arrayContaining([...Object.values(KIND_PATHS), "/pricing", "/gift", "/feedback", "/privacy", "/terms"]));
     }
   });
 
