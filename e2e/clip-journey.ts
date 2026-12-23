@@ -102,7 +102,7 @@ export async function addPhotoWhileClipWaits(page: Page, server: TestServer): Pr
   await expectAllAdded(page, 2, ADDED_TIMEOUT_MS);
 }
 
-// Browsers on Linux play WebM only when the system has its decoder, so a browser without one must offer the download instead.
+// WebKit on Linux plays WebM only when the system has its decoder. Without one it must offer the download instead.
 export async function playThenMoveOnAndClose(page: Page, server: TestServer): Promise<void> {
   const path = await openAsGuest(page, server);
   const older = await sendClip(page, path);
@@ -110,6 +110,8 @@ export async function playThenMoveOnAndClose(page: Page, server: TestServer): Pr
   await page.goto(path);
   await page.locator(`#grid button.open[data-id="${newer}"]`).click();
   const canPlay = await page.evaluate(() => document.createElement("video").canPlayType('video/webm; codecs="vp9"') !== "");
+  const browser = page.context().browser()!.browserType().name();
+  if (browser !== "webkit") expect(canPlay).toBe(true);
   test.info().annotations.push({ type: "video", description: canPlay ? "played" : "offered as a download" });
 
   const expectShown = async (id: string, place: string) => {

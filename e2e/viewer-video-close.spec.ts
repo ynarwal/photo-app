@@ -147,6 +147,9 @@ test.describe("with motion allowed", () => {
     await page.waitForFunction((since) => performance.now() - since > 200, heldFrom);
     await lift();
     await expect(viewer(page)).toBeHidden();
+    // Longer than the spring back takes, since that is when the video would have started again.
+    const closedAt = await page.evaluate(() => performance.now());
+    await page.waitForFunction((since) => performance.now() - since > 1_000, closedAt);
     await expect(page.locator("body")).not.toHaveAttribute("data-played");
   });
 
