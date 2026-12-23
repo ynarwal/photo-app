@@ -3,7 +3,8 @@ import { FREE_LIMIT, PHOTO_LIMITS, type Currency } from "../features/plans";
 import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, formatCount, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
 import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
-import { NEARBY_SCRIPTS, landingSample, say } from "./landing-demo";
+import { landingSample, say } from "./landing-demo";
+import { NearbyScripts } from "./nearby-scripts";
 import { heroScripts, heroSection } from "./landing-hero";
 import { guestbookSection, originalsSection } from "./landing-pictures";
 import { photoCheckSection } from "./landing-photo-check";
@@ -119,7 +120,7 @@ ${pricingSection(sample, currency)}
 <div class="sticky-bar" hidden><a class="cta" href="${ctaHref}">${ctaLabel}</a><a class="cta ghost" href="${sample.demo}">Try the sample</a></div>
 ${siteFooter(sample.demo)}
 ${heroScripts()}
-${NEARBY_SCRIPTS}
+${NearbyScripts()}
 ${FADE_SCRIPT}
 ${STICKY_BAR_SCRIPT}
 ${isHost ? "" : SIGNIN_SHEET + SIGNIN_SCRIPT}

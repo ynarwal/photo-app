@@ -1,14 +1,12 @@
+import { TABLE_SIGN_CSS } from "./table-sign";
+
 // Pictures of places and things: the sign on a table, the backgrounds, the crowd in front of a screen and a photo in flight.
 export const LANDING_SCENE_CSS = `
 .landing-flyer { position: fixed; left: 0; top: 0; z-index: 50; transform-origin: 0 0; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); pointer-events: none; }
 .landing-flyer > * { display: block; width: 100%; height: 100%; object-fit: cover; }
 .landing-flyer.held { outline: 4px solid var(--danger-text); }
+${TABLE_SIGN_CSS}
 .landing .scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
-.landing .sign { position: absolute; left: 50%; bottom: 84px; box-sizing: border-box; width: 190px; padding: 22px 16px 16px; border-radius: var(--radius-button); background: var(--print-white); box-shadow: 0 22px 26px -12px rgba(60, 30, 15, 0.5); color: #1b1b1b; text-align: center; transform: translateX(-50%); }
-.landing .sign b { display: block; font: 300 28px/1.04 var(--font-display); overflow-wrap: anywhere; text-wrap: balance; }
-.landing .sign-code { width: 112px; margin: 14px auto 12px; line-height: 0; }
-.landing .sign-code :is(svg, img) { width: 100%; height: auto; shape-rendering: crispEdges; }
-.landing .sign p { margin: 0; font: 600 13px/1.3 var(--font); }
 .landing .crowd { display: block; width: 100%; height: auto; overflow: visible; fill: #0f0f0f; pointer-events: none; }
 .landing .crowd .arms { fill: none; stroke: #0f0f0f; stroke-width: 17; stroke-linecap: round; opacity: 0; transform: translateY(40px); transition: transform var(--dur-base) var(--ease), opacity var(--dur-fast) var(--ease); }
 .landing .cheer .crowd .arms { opacity: 1; transform: none; }

@@ -1,4 +1,4 @@
-import { SHARE_ORIGIN, escapeHtml, formatEventDate, qrSvg, trusted } from "../core/html";
+import { SHARE_ORIGIN, escapeHtml, formatEventDate, qrSvg } from "../core/html";
 import { HERO_LEAD, KIND_PAGES } from "./landing-copy";
 import { LANDING_SPOTS, SAMPLES, demoPath, isInSample, photoAt, sampleEvent, type LandingSample, type LandingSamples, type SampleKind, type SpotName } from "../features/demo";
 
@@ -87,11 +87,6 @@ export function sampleCode(sample: LandingSample): string {
   return qrSvg(`${SHARE_ORIGIN}${sample.demo}`);
 }
 
-// The sign guests scan. `name` and `code` are HTML.
-export function tableSign(name: string, code: string): string {
-  return `<div class="sign">${name}<div class="sign-code" data-code>${code}</div><p>Scan to add your photos</p></div>`;
-}
-
 type DemoHeading = { name: string; title: string; lede: string; isPaid?: boolean };
 
 export function demoHeading({ name, title, lede, isPaid = false }: DemoHeading): string {
@@ -117,27 +112,3 @@ export function eventScreen(sample: LandingSample, { count, notice = "", tileAtt
 ${notice}<div class="photos">${photos.join("")}</div>
 </div>`;
 }
-
-// Each demo's script loads when its section comes near the screen. If it can't load, the controls it needs stay hidden.
-export const NEARBY_SCRIPTS = `<script>${trusted(`
-(() => {
-const sections = document.querySelectorAll("[data-nearby-script]");
-const setScripted = (section, isScripted) => {
-  section.toggleAttribute("data-scripted", isScripted);
-  for (const control of section.querySelectorAll("[data-needs-script]")) control.hidden = !isScripted;
-};
-const load = (section) => import(section.dataset.nearbyScript).catch(() => setScripted(section, false));
-const observer = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
-  for (const entry of entries) {
-    if (!entry.isIntersecting) continue;
-    observer.unobserve(entry.target);
-    load(entry.target);
-  }
-}, { rootMargin: "800px 0px" });
-for (const section of sections) {
-  setScripted(section, true);
-  if (observer) observer.observe(section);
-  else load(section);
-}
-})();
-`)}</script>`;

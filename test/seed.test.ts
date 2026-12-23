@@ -22,7 +22,7 @@ it("seeds events whose guest pages show their photos, and runs twice without cla
   const seed = await applySeed();
   const wedding = seed.events[0]!;
   const html = await (await exports.default.fetch(`https://example.com${wedding.guestPath}`)).text();
-  const thumbs = new Set(html.match(/\/photos\/[0-9a-f-]{36}\/thumb/g));
+  const thumbs = new Set(html.match(/\/e\/(?!demo\/)[^/"]+\/photos\/[0-9a-f-]{36}\/thumb/g));
   expect(thumbs.size).toBe(seed.photos.filter((p) => p.key.startsWith("events/9001/")).length);
   for (const event of seed.events) {
     const res = await exports.default.fetch(`https://example.com${event.guestPath}`);

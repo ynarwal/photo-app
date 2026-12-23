@@ -22,6 +22,10 @@ export function keepEventName(field: HTMLInputElement): void {
   store(name === null ? null : { name, savedAt: Date.now(), wasOffered: false });
 }
 
+export function keptEventName(maxLength: number): string {
+  return parseDraft(stored(), maxLength, Date.now())?.name ?? "";
+}
+
 export function fillEventName(form: HTMLFormElement): "new" | "offered" | "none" {
   const field = form.querySelector<HTMLInputElement>('input[name="name"]');
   const draft = field && parseDraft(stored(), field.maxLength, Date.now());

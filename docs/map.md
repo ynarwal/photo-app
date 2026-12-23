@@ -70,6 +70,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/auth/index.ts`: the sign-in feature: its routes at the site root.
 - `src/features/auth/routes.ts`: host sign-in by emailed link or code, and sign-out.
 - `src/features/auth/queries.ts`: the D1 rows for login tokens, sign-in limits and sessions.
+- `src/features/auth/create-event-page.tsx`: the page a new host lands on to name their event on a sign and ask for a sign-in link.
+- `src/features/auth/client/create-event.ts`: writes the typed name on that sign and keeps it for the new event form.
+- `src/features/auth/client/_create-event.ts`: what the sign says for a typed name, and when it needs smaller type.
 - `src/features/auth/views.tsx`: the sign-in page and its message pages.
 - `src/features/challenges/index.ts`: the photo challenges feature: its routes under `/host/events/:id`, its row and sheet on the host event page, and its strip on the guest event page.
 - `src/features/challenges/routes.ts`: adding a prompt, and moving or removing one.
@@ -472,6 +475,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
 - `src/pages/landing-demo-styles.ts`: the styles of the landing page's demos below the hero.
+- `src/pages/nearby-scripts.tsx`: the script that loads a section's own script when it comes near the screen, and hides its controls when it can't.
+- `src/pages/table-sign.ts`: the sign with an event's name and QR code, and its styles.
 - `src/pages/landing-steps.ts`: the landing page's three steps: the sign on a table, a guest's phone that works, and everyone's photos.
 - `src/pages/landing-steps-styles.ts`: the steps' styles, and those of the sign, the crowd and a photo in flight that other sections share.
 - `src/pages/landing-crowd.ts`: draws the crowd in front of the landing page's big screens.

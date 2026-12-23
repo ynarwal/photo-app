@@ -2,7 +2,8 @@ import { clientScriptUrl } from "../core/client-scripts";
 import { LANDING_SPOTS, isInSample, type LandingSample } from "../features/demo";
 import { CHECK_ICON, PLUS_ICON } from "../icons";
 import { HOW, STEP_TEXTS } from "./landing-copy";
-import { demoHeading, sampleCode, samplePhoto, samplePhotosIn, say, scene, tableSign } from "./landing-demo";
+import { demoHeading, sampleCode, samplePhoto, samplePhotosIn, say, scene } from "./landing-demo";
+import { tableSign } from "./table-sign";
 
 type Stage = "scan" | "name" | "page" | "pick" | "sent";
 

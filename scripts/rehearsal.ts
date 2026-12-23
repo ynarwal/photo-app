@@ -14,7 +14,7 @@ const TINY_JPEG = Uint8Array.from(
 
 const VIEWERS = 20;
 const GRID_THUMBS = 60;
-const THUMB_URL_PATTERN = /\/e\/[^/"]+\/photos\/[0-9a-f-]{36}\/thumb/g;
+const THUMB_URL_PATTERN = /\/e\/(?!demo\/)[^/"]+\/photos\/[0-9a-f-]{36}\/thumb/g;
 
 export type RehearsalConfig = {
   site: string;
