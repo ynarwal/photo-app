@@ -74,7 +74,7 @@ describe("landing claims match pricing", () => {
       const page = await (await exports.default.fetch(`https://example.com${KIND_PATHS[kind]}`)).text();
       const how = section(page, "how");
       expect(how, kind).not.toMatch(/no password/i);
-      expect(how, kind).toContain("Guests need no app or account.");
+      expect(how, kind).toContain("Guests need no account.");
     }
   });
 

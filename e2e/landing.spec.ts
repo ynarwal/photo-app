@@ -204,7 +204,7 @@ test("the cobalt band is at the top and the photos come before the steps", async
   expect(band!.y).toBe(0);
   expect(band!.y + band!.height).toBeLessThanOrEqual(740);
   const table = await page.locator(".table").boundingBox();
-  const how = await page.getByRole("heading", { name: "How it works" }).boundingBox();
+  const how = await page.getByRole("heading", { name: "Share one code, guests add photos" }).boundingBox();
   expect(table!.y).toBeLessThan(how!.y);
 });
 
