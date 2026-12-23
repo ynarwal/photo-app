@@ -51,9 +51,8 @@ const coverField = () => welcomeForm().elements.namedItem("cover") as HTMLInputE
 
 if (document.getElementById("cover-change")) {
   const loadCovers = setUpCoverPicker(coverSheet, {
-    currentCover: () => coverField().value,
-    choose: (id) => {
-      coverField().value = id;
+    coverField,
+    save: () => {
       coverSheet.close();
       welcomeForm().requestSubmit();
     },
@@ -94,9 +93,10 @@ function refreshSettings(page: Document) {
   if (checklist && savedChecklist) checklist.innerHTML = savedChecklist.innerHTML;
   if (checklist && !savedChecklist) showChecklistDone(checklist);
   const coverSlot = document.getElementById("cover-slot");
-  if (coverSlot) {
+  const savedCoverSlot = page.getElementById("cover-slot");
+  if (coverSlot && savedCoverSlot) {
     const hadFocus = coverSlot.contains(document.activeElement);
-    coverSlot.innerHTML = find(page, "#cover-slot").innerHTML;
+    coverSlot.innerHTML = savedCoverSlot.innerHTML;
     if (hadFocus) coverSlot.querySelector("button")?.focus();
   }
   settingsSheets.innerHTML = find(page, "#settings-sheets").innerHTML;

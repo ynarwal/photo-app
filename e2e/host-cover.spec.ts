@@ -26,6 +26,50 @@ test("a host adds, changes and removes the cover from the round button beside th
   await expect(changeButton(host)).toHaveCount(0);
 });
 
+test("a cover that couldn't be saved leaves the old one marked, on the Share page and in Edit event", async ({ browser }) => {
+  const { host, id, path } = await hostEvent(browser, { name: "Old cover", photos: 2 });
+  await host.goto(`/host/events/${id}`);
+  await addButton(host).click();
+  const sheet = host.getByRole("dialog", { name: "Cover photo" });
+  await sheet.locator(".tile").first().click();
+  await expect(changeButton(host)).toBeVisible();
+
+  const saves = /\/host\/events\/\d+\/(welcome|cover)/;
+  const isOldCoverMarked = async () => {
+    await expect(sheet.locator(".tile").first()).toHaveAttribute("aria-current", "true");
+    await expect(sheet.locator('.tile[aria-current="true"]')).toHaveCount(1);
+  };
+  await host.route(saves, (route) => route.fulfill({ status: 500, body: "" }));
+  await changeButton(host).click();
+  await sheet.locator(".tile").nth(1).click();
+  await expect(host.locator("#toast")).toContainText("again");
+  await changeButton(host).click();
+  await isOldCoverMarked();
+  await sheet.getByRole("button", { name: "No cover" }).click();
+  await changeButton(host).click();
+  await isOldCoverMarked();
+
+  await host.goto(path);
+  await host.getByRole("button", { name: "Edit event" }).click();
+  await host.getByRole("button", { name: "Edit the cover photo" }).click();
+  await sheet.locator(".tile").nth(1).click();
+  await expect(sheet.getByRole("alert")).toBeVisible();
+  await isOldCoverMarked();
+});
+
+test("a save still works when the answer comes from the version before the round cover button", async ({ browser }) => {
+  const { host, id } = await hostEvent(browser, { name: "Deploy", photos: 1 });
+  await host.goto(`/host/events/${id}`);
+  await host.route(`**/host/events/${id}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace('id="cover-slot"', 'class="cover-hero"') });
+  });
+  await addButton(host).click();
+  await host.getByRole("dialog", { name: "Cover photo" }).locator(".tile").first().click();
+  await expect(host.locator("#toast")).toContainText("Saved");
+  await expect(addButton(host)).toBeVisible();
+});
+
 test("the cover button is 40px, takes taps in 44px and never sits on a long name", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Long", photos: 1, viewport: { width: 320, height: 640 } });
   runSql(`UPDATE events SET name = '${LONG_NAME}', cover_photo_id = (SELECT id FROM photos WHERE event_id = ${id}) WHERE id = ${id}`);

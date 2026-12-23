@@ -49,13 +49,9 @@ async function fetchText(url: string): Promise<string | null> {
 function setUpNewSheet(sheet: HTMLDialogElement): void {
   if (sheet.id !== "cover-sheet") return;
   const form = () => find(sheet, ".cover-form", HTMLFormElement);
-  const cover = () => find(form(), 'input[name="cover"]', HTMLInputElement);
   loadCovers = setUpCoverPicker(sheet, {
-    currentCover: () => cover().value,
-    choose: (id) => {
-      cover().value = id;
-      form().requestSubmit();
-    },
+    coverField: () => find(form(), 'input[name="cover"]', HTMLInputElement),
+    save: () => form().requestSubmit(),
   });
 }
 

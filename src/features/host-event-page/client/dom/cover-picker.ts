@@ -5,7 +5,7 @@ import { readCoverPage } from "../_cover-page";
 const NEAR_END_PX = 200;
 const CANT_LOAD = "Couldn’t load the photos. Close this and try again.";
 
-export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choose }: { currentCover(): string; choose(id: string): void }): () => Promise<void> {
+export function setUpCoverPicker(sheet: HTMLDialogElement, { coverField, save }: { coverField(): HTMLInputElement; save(): void }): () => Promise<void> {
   const grid = () => find(sheet, "#cover-grid");
   const photoBase = `/e/${sheet.dataset.shareToken}/photos/`;
   let hasMore = true;
@@ -17,7 +17,7 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choos
     tile.className = "tile";
     tile.dataset.cover = id;
     tile.setAttribute("aria-label", "Use this photo");
-    if (id === currentCover()) tile.setAttribute("aria-current", "true");
+    if (id === coverField().value) tile.setAttribute("aria-current", "true");
     const img = document.createElement("img");
     img.src = `${photoBase}${id}/thumb`;
     img.alt = "";
@@ -42,12 +42,25 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choos
     if (hasMore && grid().scrollHeight <= grid().clientHeight) await loadCovers();
   }
 
+  function markSavedCover(): void {
+    for (const tile of grid().querySelectorAll<HTMLElement>(".tile")) {
+      if (tile.dataset.cover === coverField().value) tile.setAttribute("aria-current", "true");
+      else tile.removeAttribute("aria-current");
+    }
+  }
+
+  // The form is read as it is sent, so the field can go straight back to the saved cover until the save has worked.
+  function saveCover(id: string): void {
+    const field = coverField();
+    const saved = field.value;
+    field.value = id;
+    save();
+    field.value = saved;
+  }
+
   sheet.addEventListener("click", (e) => {
     const button = e.target instanceof Element && e.target.closest<HTMLElement>("#cover-none, [data-cover]");
-    if (!button) return;
-    grid().querySelector("[aria-current]")?.removeAttribute("aria-current");
-    if (button.dataset.cover) button.setAttribute("aria-current", "true");
-    choose(button.dataset.cover ?? "");
+    if (button) saveCover(button.dataset.cover ?? "");
   });
   sheet.addEventListener(
     "scroll",
@@ -56,5 +69,8 @@ export function setUpCoverPicker(sheet: HTMLDialogElement, { currentCover, choos
     },
     { capture: true },
   );
-  return loadCovers;
+  return () => {
+    markSavedCover();
+    return loadCovers();
+  };
 }
