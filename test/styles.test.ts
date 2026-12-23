@@ -502,3 +502,9 @@ it("puts viewer comments in a dark 20px sheet with round avatars, mono times and
   expect(EVENT_PAGE_CSS).toContain("height: 52px; margin: 0; padding: 0 76px 0 18px; border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); border: 1px solid var(--hairline-strong); font: 400 16px/1.25 var(--font); }");
   expect(EVENT_PAGE_CSS).toContain("color: var(--body-black); min-width: 44px; padding: 0 14px; border-radius: var(--radius-pill); font: 600 14px/1 var(--font); position: absolute; right: calc(var(--space-md) + 4px); }");
 });
+
+it("leaves room under the page for a selection bar whose buttons take two rows", () => {
+  const TWO_ROW_BAR_PX = 139;
+  const room = /body\.event\.selecting \{ padding-bottom: calc\((\d+)px \+ env\(safe-area-inset-bottom\)\); \}/.exec(EVENT_PAGE_CSS);
+  expect(Number(room?.[1])).toBeGreaterThan(TWO_ROW_BAR_PX);
+});

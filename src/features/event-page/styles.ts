@@ -1,8 +1,9 @@
 import { BAR_CSS } from "./bar-styles";
 import { SCREEN_FIT_CSS } from "./screen-fit-styles";
-import { FLOATING_BAR_SCREEN } from "./short-screen";
+import { COMPUTER_SCREEN, FLOATING_BAR_SCREEN } from "./short-screen";
 import { VIEWER_PHONE_CSS } from "./viewer-phone-styles";
 import { VIEWER_STAGE_CSS } from "./viewer-stage-styles";
+import { VIEWER_VIDEO_CSS } from "./viewer-video-styles";
 
 export const EVENT_PAGE_CSS = `
 button.open { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--raised); margin: 0; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -134,7 +135,7 @@ body.event #filter-btn[hidden], .needs-photos[hidden] { display: none; }
 #chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 #chips:has(.chip) { padding-bottom: var(--space-sm); }
 body.event .chip { position: relative; width: auto; min-height: 36px; margin: 0; padding: 0 14px; border: 1px solid var(--hairline); border-radius: var(--radius-pill); background: var(--raised); color: var(--fg); font: 600 13px/1.25 var(--font); }
-body.event .chip::after { content: ""; position: absolute; inset: -4px 0; }
+body.event .chip::after { content: ""; position: absolute; inset: -5px 0; }
 dialog.sheet label.choice { display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; margin: 0; }
 dialog.sheet .choice-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 dialog.sheet #album-tools button { width: 100%; min-height: 48px; margin: var(--space-sm) 0 0; font-size: inherit; }
@@ -242,8 +243,7 @@ button.star[aria-pressed="true"] svg { fill: currentColor; }
 #viewer #position { display: none; color: var(--muted); font: 500 12px/16px var(--mono); font-variant-numeric: tabular-nums; }
 #viewer .pill .label { display: none; font: 600 14px/1 var(--font); }
 #viewer .pill .n { order: 1; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; }
-@media (min-width: 900px) {
-  #viewer #position { display: block; }
+@media ${COMPUTER_SCREEN} {
   #viewer .pill:has(.label) { width: auto; padding: 0 16px; gap: var(--space-sm); }
   #viewer .pill .label { display: inline; order: 2; }
 }
@@ -259,15 +259,15 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 #viewer { color-scheme: dark; --bg: #0f0f0f; --fg: #e8e8e8; --raised: #1f1f1f; --surface-2: #282828; --surface-3: #3a3a3a; --muted: #b4b4b4; --faint: #989898; --dim: #5c5c5c; --line: #303030; --accent: var(--fg); --accent-fg: var(--bg); --danger-text: #f37e61; --hairline: rgba(255, 255, 255, 0.12); --hairline-strong: rgba(255, 255, 255, 0.2); --toast-material: rgba(58, 58, 58, 0.92); --scrim: rgba(0, 0, 0, 0.62); --shadow-key: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 0 rgba(0, 0, 0, 0.56), 0 2px 3px rgba(0, 0, 0, 0.32); --shadow-2: 0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 5px rgba(0, 0, 0, 0.2), 0 12px 20px rgba(0, 0, 0, 0.24), 0 32px 48px rgba(0, 0, 0, 0.28); --shadow-3: var(--shadow-2); --shadow-sheet: 0 -1px 0 rgba(255, 255, 255, 0.12), 0 -20px 60px -20px rgba(0, 0, 0, 0.8); }
 #viewer .col { position: relative; display: flex; flex-direction: column; height: 100%; }
 #viewer .step { display: flex; align-items: center; justify-content: center; position: absolute; top: 50%; z-index: 1; width: 44px; height: 44px; margin: -22px 0 0; padding: 0; border: 0; border-radius: 50%; background: var(--toast-material); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: var(--fg); transition: opacity var(--dur-base) var(--ease); }
-#viewer .step[hidden], #viewer.bar-away .step { display: none; }
-@media (pointer: coarse) {
-  #viewer .step { width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); border: 0; opacity: 0; }
-}
+#viewer .step[hidden] { display: none; }
+@media (pointer: coarse) { #viewer .step { touch-action: none; } #stage.zoomed ~ .step { display: none; } }
 #prev { left: 12px; }
 #next { right: 12px; }
 #viewer-bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.6)); transition: opacity var(--dur-base) var(--ease); }
-#viewer-bar.away { opacity: 0; visibility: hidden; transition: opacity var(--dur-base) var(--ease), visibility 0s var(--dur-base); }
 @media (min-width: 900px) {
+  #viewer { --bar-height: calc(68px + env(safe-area-inset-bottom)); }
+  #viewer #position { display: block; }
+  #viewer #stage { padding-block: var(--bar-height); }
   #viewer:has(#comments-panel) #viewer-bar { right: 22rem; }
   #viewer:has(#comments-panel) #next { right: calc(22rem + 12px); }
 }
@@ -288,9 +288,10 @@ body.selecting figure button.like, body.selecting figure button.star { display: 
 @media (prefers-reduced-motion: reduce) { #cover-view, #cover-view img { transition: none; } }
 #viewer { background: color-mix(in srgb, var(--photo-ground) calc(var(--fade, 1) * 100%), transparent); }
 #viewer::backdrop { background: transparent; }
-#flyer { position: fixed; margin: 0; padding: 0; max-width: none; object-fit: cover; transform-origin: center; pointer-events: none; }
+#flyer { position: fixed; transform-origin: center; pointer-events: none; }
+#flyer > * { display: block; width: 100%; height: 100%; object-fit: cover; }
 #viewer.flying #slide-full { opacity: 0; }
 @media (min-width: 600px) and (max-width: 899px) {
   #comments-panel { inset: 0; margin: auto; height: fit-content; width: calc(100% - 2 * var(--space-md)); max-width: 28rem; padding-bottom: var(--space-md); border-radius: var(--radius-sheet); animation: none; }
 }
-${VIEWER_PHONE_CSS}${SCREEN_FIT_CSS}`;
+${VIEWER_VIDEO_CSS}${VIEWER_PHONE_CSS}${SCREEN_FIT_CSS}`;

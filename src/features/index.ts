@@ -22,7 +22,6 @@ import { photoMap } from "./photo-map";
 import { photoReview } from "./photo-review";
 import { plans } from "./plans";
 import { printKit } from "./print-kit";
-import { reels } from "./reels";
 import { reveal } from "./reveal";
 import { siteTheme } from "./site-theme";
 import { slideshow } from "./slideshow";
@@ -54,7 +53,6 @@ export const FEATURES: Feature[] = [
   photoMap,
   photoReview,
   printKit,
-  reels,
   reveal,
   // After every other host event page part, so the upgrade styles still come last.
   plans,

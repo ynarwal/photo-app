@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { type Browser, expect, type Page, test } from "./test";
+import { joinAs } from "./join";
 import { BASE_URL, runSql } from "./worker";
 import { chooseFromMore } from "./viewer-more";
 
@@ -41,19 +42,18 @@ async function openFirstPhoto(page: Page, path: string) {
   await expect(page.locator("#viewer")).toBeVisible();
 }
 
-test("on a computer a key press brings the viewer's controls back, and they stay while one has focus", async ({ browser, page }) => {
+test("on a computer the viewer's controls stay, with or without a key press or focus", async ({ browser, page }) => {
   const { path } = await createParty(browser, "keys", 3);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install();
   await openFirstPhoto(page, path);
   await page.clock.runFor(PAST_BAR_HIDE_MS);
-  await expect(page.locator("#viewer-bar")).toBeHidden();
+  await expect(page.locator("#viewer-bar")).toBeVisible();
+  await expect(page.locator("#next")).toBeVisible();
 
   await page.keyboard.press("Shift");
-  await expect(page.locator("#viewer-bar")).toBeVisible();
-
   await page.clock.runFor(PAST_BAR_HIDE_MS);
-  await expect(page.locator("#viewer-bar")).toBeHidden();
+  await expect(page.locator("#viewer-bar")).toBeVisible();
   const like = page.locator("#like-full");
   await expect(async () => {
     await page.keyboard.press("Tab");
@@ -107,11 +107,15 @@ test("cover, delete and report say when the request never reaches the server, an
   await expect(host.locator("#delete-confirm")).toBeEnabled();
   await expect(host.locator("#grid figure")).toHaveCount(2);
 
+  await page.goto(path);
+  await joinAs(page, "Eve");
   await openFirstPhoto(page, path);
   const report = page.getByRole("button", { name: "Report to host" });
   await report.click();
-  await expect(page.locator("#toast")).toHaveText("Couldn’t report the photo.");
-  await expect(report).toBeEnabled();
+  const ask = page.getByRole("dialog", { name: "Report this photo?" });
+  await ask.getByRole("button", { name: "Report", exact: true }).click();
+  await expect(ask.getByRole("alert")).toHaveText("Couldn’t report the photo. Try again.");
+  await expect(ask.getByRole("button", { name: "Report", exact: true })).toBeEnabled();
 });
 
 test("a link to the oldest of 1,200 photos asks for big pages and says the photo is being opened", async ({ browser, page }) => {

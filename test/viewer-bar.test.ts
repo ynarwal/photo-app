@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBarInUse, keyResult, stopsScroll } from "../src/features/event-page/client/_viewer-bar";
+import { keyResult, mayHideBar, stopsScroll } from "../src/features/event-page/client/_viewer-bar";
 
 function press(key: string, overrides: { isTyping?: boolean; isSheetOpen?: boolean } = {}) {
   return keyResult({ key, isTyping: false, isSheetOpen: false, ...overrides });
@@ -27,18 +27,27 @@ describe("keyResult", () => {
   });
 });
 
-describe("isBarInUse", () => {
-  const idle = { isHovered: false, hasFocus: false, isSheetOpen: false, isCommentsOpen: false };
+describe("mayHideBar", () => {
+  const zoomedOnPhone = { isZoomed: true, isWide: false, isHovered: false, hasFocus: false, isSheetOpen: false, isCommentsOpen: false };
 
-  it("lets the bar hide when nobody is using it", () => {
-    expect(isBarInUse(idle)).toBe(false);
+  it("lets the bar hide over a zoomed photo on a phone when nobody is using it", () => {
+    expect(mayHideBar(zoomedOnPhone)).toBe(true);
+  });
+
+  it("keeps the bar while the photo is whole, however long it waits", () => {
+    expect(mayHideBar({ ...zoomedOnPhone, isZoomed: false })).toBe(false);
+  });
+
+  it("always keeps the bar on a computer", () => {
+    expect(mayHideBar({ ...zoomedOnPhone, isWide: true })).toBe(false);
+    expect(mayHideBar({ ...zoomedOnPhone, isWide: true, isZoomed: false })).toBe(false);
   });
 
   it("keeps the bar for a pointer, focus, a sheet or the comments", () => {
-    expect(isBarInUse({ ...idle, isHovered: true })).toBe(true);
-    expect(isBarInUse({ ...idle, hasFocus: true })).toBe(true);
-    expect(isBarInUse({ ...idle, isSheetOpen: true })).toBe(true);
-    expect(isBarInUse({ ...idle, isCommentsOpen: true })).toBe(true);
+    expect(mayHideBar({ ...zoomedOnPhone, isHovered: true })).toBe(false);
+    expect(mayHideBar({ ...zoomedOnPhone, hasFocus: true })).toBe(false);
+    expect(mayHideBar({ ...zoomedOnPhone, isSheetOpen: true })).toBe(false);
+    expect(mayHideBar({ ...zoomedOnPhone, isCommentsOpen: true })).toBe(false);
   });
 });
 

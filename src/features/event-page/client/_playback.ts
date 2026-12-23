@@ -23,15 +23,12 @@ export function tapMeans(phase: Phase, { isMuted, hadSound }: { isMuted: boolean
   return isMuted && !hadSound ? "turn-sound-on" : "pause";
 }
 
-export type KeyAction = "next" | "previous" | "step-right" | "step-left" | "toggle-play" | "toggle-sound";
+export type KeyAction = "toggle-play" | "toggle-sound";
 
-// Space and Enter belong to a focused button or link.
+// Space and Enter belong to a focused button or link, and every key to a comment being typed.
 export function keyMeans(key: string, focusedTag: string): KeyAction | null {
   const isOnControl = focusedTag === "BUTTON" || focusedTag === "A";
-  if (key === "ArrowDown" || key === "PageDown") return "next";
-  if (key === "ArrowUp" || key === "PageUp") return "previous";
-  if (key === "ArrowRight") return "step-right";
-  if (key === "ArrowLeft") return "step-left";
+  if (focusedTag === "INPUT") return null;
   if (key === "m" || key === "M") return "toggle-sound";
   if (key === " " && !isOnControl) return "toggle-play";
   return null;
@@ -51,18 +48,4 @@ export type Broken = "gone" | "unplayable" | "offline";
 export function whyBroken(status: number | null): Broken {
   if (status === null || status >= 500) return "offline";
   return status === 200 || status === 206 ? "unplayable" : "gone";
-}
-
-const MOST_CROPPED = 0.2;
-
-type Size = { width: number; height: number };
-
-// An upright clip fills an upright phone when that hides little of it. Anything else is shown whole.
-export function clipFit(clip: { width: number | null; height: number | null }, screen: Size): "cover" | "contain" {
-  if (!clip.width || !clip.height || screen.width <= 0 || screen.height <= 0) return "contain";
-  const shape = clip.width / clip.height;
-  const screenShape = screen.width / screen.height;
-  const cropped = 1 - Math.min(shape / screenShape, screenShape / shape);
-  const isUpright = shape < 1;
-  return isUpright && cropped <= MOST_CROPPED ? "cover" : "contain";
 }

@@ -226,26 +226,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/print-kit/queries.ts`: saving the kit's one-line instruction, and loading a company's live theme for its paid events' kits.
 - `src/features/print-kit/views.tsx`: the printable QR cards, table tent and welcome sign, in the host's band colour and logo or a paid company event's theme, and the line's length limit.
 - `src/features/print-kit/client/print.ts`: the print button on the print kit.
-- `src/features/reels/index.ts`: the reels feature: its feed route, its styles, and the view it adds to the guest page of events that can have videos.
-- `src/features/reels/routes.ts`: the feed of an event's videos, in pages around one video or past the end of another page.
-- `src/features/reels/queries.ts`: the page of videos a visitor may see, and whether the event has any.
-- `src/features/reels/views.tsx`: the full-screen reels view, with its comments and delete sheets.
-- `src/features/reels/styles.ts`: styles for the reels view.
-- `src/features/reels/client/reels.ts`: the reels view: opening from a tile, swiping, keys, sound, paging and closing.
-- `src/features/reels/client/_reel-list.ts`: the videos loaded so far and their place among all of them, which page to load next and which slides to keep.
-- `src/features/reels/client/_player-pool.ts`: which of the three video elements plays a video, and whether to fetch the next one early.
-- `src/features/reels/client/_playback.ts`: what a tap or key does, what a refused or broken video means, and when a video fills the screen.
-- `src/features/reels/client/_reel-words.ts`: the view's counts, labels and questions.
-- `src/features/reels/client/_save-way.ts`: whether saving a video opens the share sheet, downloads the file or downloads a zip.
-- `src/features/reels/client/_answers.ts`: reading the server's answers about likes and comments.
-- `src/features/reels/client/dom/players.ts`: the three video elements: loading, playing, sound and letting go.
-- `src/features/reels/client/dom/sides.ts`: the photo or video on each side of the one on screen, and swiping sideways to it.
-- `src/features/reels/client/dom/slides.ts`: the slides around the video on screen, and noticing when a swipe reaches one and comes to rest.
-- `src/features/reels/client/dom/controls.ts`: filling in the view's buttons, caption, progress line and announcement.
-- `src/features/reels/client/dom/actions.ts`: liking, reporting and deleting the video on screen.
-- `src/features/reels/client/dom/comments.ts`: the video's comments sheet.
-- `src/features/reels/client/dom/save.ts`: the view's download button.
-- `src/features/reels/client/dom/tiles.ts`: reading a video's tile in the grid and keeping it in step.
 - `src/features/reveal/index.ts`: the surprise reveal feature: its route under `/host/events/:id`, its styles for the site's stylesheet, its row, sheet and styles on the host event page, its band on the guest event page, and the waiting page the slideshow shows.
 - `src/features/reveal/routes.ts`: saving when guests see each other's photos, which only a paid plan may hold back.
 - `src/features/reveal/queries.ts`: saving the event's reveal setting, and counting other guests' photos for the band.
@@ -289,29 +269,42 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/bar-styles.ts`: the guest event page's bottom bar: its material and progress line, the shutter's pressed state, the camera button, the upload status, flash and hint, and where they float from 900px and on short screens, and the selection bar that replaces it in select mode.
 - `src/features/event-page/screen-fit-styles.ts`: the guest event page's rules for phones on their side (a portrait phone with its keyboard open is this short but never this wide) and for notches, and the new photos button that stays under the header.
 - `src/features/event-page/viewer-stage-styles.ts`: the photo in the viewer, its blurred stand-in and the photos on either side.
-- `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the labelled actions below it, and both at the sides when the phone is on its side.
+- `src/features/event-page/viewer-phone-styles.ts`: the photo viewer on phones: the name above the photo, the icon buttons below it, both at the sides when the phone is on its side, and when a computer window is too small for words.
+- `src/features/event-page/viewer-video-styles.ts`: the video in the viewer, with its play and sound buttons, played line and messages.
 - `src/features/event-page/short-screen.ts`: which screens count as short, such as a phone on its side, and which get the bottom bar or the floating buttons.
 - `src/features/event-page/sheets.tsx`: the guest page's sheets and the name form.
 - `src/features/event-page/tile.tsx`: one photo or video tile in the grid.
-- `src/features/event-page/viewer.tsx`: the markup of the full-size photo viewer, and the comment length limit.
+- `src/features/event-page/viewer.tsx`: the markup of the full-size viewer for photos and videos, with its sheets.
 - `src/features/event-page/styles.ts`: the guest event page's own rules for the site's stylesheet: the top band and its actions, the toolbar's filter button and chips, the page's sheets and how a dragged one springs back, the photo roll with its welcome card, day dividers, photo and upload tiles, selection mode, the empty state, the email digest form, the like and highlight buttons, and the photo viewer with its comments panel.
-- `src/features/event-page/client/viewer.ts`: the guest page's full-size photo viewer: swiping, comments, likes, highlights, download and delete.
+- `src/features/event-page/client/viewer.ts`: the guest page's full-size viewer for photos and videos: opening, closing and moving between them.
 - `src/features/event-page/client/_grid-keys.ts`: which grid tile an arrow, Home or End key moves to.
 - `src/features/event-page/client/_flight.ts`: the maths of the viewer's open, close and drag animations.
 - `src/features/event-page/client/_name-sheet.ts`: what the name sheet's button says, by what happens after the guest gives a name.
-- `src/features/event-page/client/_photo-announcement.ts`: what a screen reader hears about the open photo, and how long to wait before saying it.
 - `src/features/event-page/client/_photo-link.ts`: links to one photo, and how many photos a page holds while looking for it.
-- `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls stay on screen.
+- `src/features/event-page/client/_viewer-bar.ts`: what a key does in the viewer, and when its controls may leave the screen.
 - `src/features/event-page/client/_viewer-loading.ts`: which photos the viewer fetches, at what priority, and when to retry.
 - `src/features/event-page/client/_zoom.ts`: the viewer's zoom limits, how far a photo gives past them, where it comes to rest and what a double-tap does.
 - `src/features/event-page/client/dom/photo-link.ts`: copying the link to the open photo, and opening the photo a link points to.
 - `src/features/event-page/client/dom/viewer-album-pick.ts`: moving the open photo to another album from the viewer.
-- `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it, showing it again, and the arrow keys.
+- `src/features/event-page/client/dom/viewer-bar.ts`: the viewer's bar of controls: hiding it over a zoomed photo, showing it again, and the arrow keys.
 - `src/features/event-page/client/dom/viewer-comments.ts`: the viewer's comments.
-- `src/features/event-page/client/dom/viewer-order.ts`: the open photo's place among the grid's photos, not counting videos.
+- `src/features/event-page/client/_media-words.ts`: whether a tile is a photo or a video, and what the viewer says about it.
+- `src/features/event-page/client/_pull-down.ts`: when a pull closes the viewer, and how far it shrinks and fades the picture.
+- `src/features/event-page/client/_playback.ts`: what a tap or key does to a video, and what a refused or broken one means.
+- `src/features/event-page/client/_player-pool.ts`: which of the three video elements plays a video, and whether to fetch the next one early.
+- `src/features/event-page/client/_save-way.ts`: whether saving a video opens the share sheet, downloads the file or downloads a zip.
+- `src/features/event-page/client/dom/players.ts`: the three video elements: loading, playing, sound and letting go.
+- `src/features/event-page/client/dom/viewer-video.ts`: playing the open video: its buttons, keys, played line and messages.
+- `src/features/event-page/client/dom/viewer-flight.ts`: the open photo or video flying between its tile and the screen, and following a pull.
+- `src/features/event-page/client/dom/viewer-pull.ts`: pulling the open photo or video down to close it.
+- `src/features/event-page/client/dom/viewer-report.ts`: reporting the open photo or video, once the guest has confirmed.
+- `src/features/event-page/client/dom/viewer-delete.ts`: deleting the open photo or video, and taking its tiles off the page.
+- `src/features/event-page/client/dom/viewer-gone.ts`: leaving a photo or video that someone else deleted while it was open.
+- `src/features/event-page/client/dom/viewer-cover.ts`: the host making the open photo the cover.
+- `src/features/event-page/client/dom/viewer-order.ts`: the open photo or video's place in the grid.
 - `src/features/event-page/client/dom/viewer-more.ts`: the host's More sheet on phones, whose choices press the viewer's own buttons.
 - `src/features/event-page/client/dom/viewer-reactions.ts`: likes and highlights in the viewer.
-- `src/features/event-page/client/dom/viewer-save.ts`: saving the open photo to the phone, through the share sheet where it can.
+- `src/features/event-page/client/dom/viewer-save.ts`: the viewer's download button: the share sheet where it can, or a file or zip.
 - `src/features/event-page/client/dom/viewer-zoom.ts`: pinch and double-tap zoom in the viewer.
 - `src/features/event-page/client/dom/placeholder.ts`: the blurred thumbnail that stands in for a photo in the viewer until the sharp one has loaded.
 - `src/features/event-page/client/dom/side-slides.ts`: the photos waiting on either side of the open one, and whether one has already loaded.
@@ -376,7 +369,6 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/event-page/client/_drop-photos.ts`: which drags and pastes over the guest page add photos.
 - `src/features/event-page/client/_few-at-a-time.ts`: runs async work over a list with a limit on how many run at once.
 - `src/features/event-page/client/_new-photo-check.ts`: deciding what the check for new photos asks for and which photos are new.
-- `src/features/event-page/client/_photo-count.ts`: how many photos the viewer steps through, leaving videos out.
 - `src/features/event-page/client/_after-upload.ts`: which offers show after an upload: the digest, the home screen sheet and the first-upload message.
 - `src/features/event-page/client/_sheet-swipe.ts`: how far a sheet follows a downward drag and whether the swipe closes it.
 - `src/features/event-page/client/dom/after-upload.ts`: what happens after a guest's uploads: the digest offer, the home screen offer and the first-upload celebration.

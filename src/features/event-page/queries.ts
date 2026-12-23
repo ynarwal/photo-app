@@ -49,7 +49,7 @@ const PHOTO_COLUMNS = `id, rowid AS seq, guest_name, created_at, album_id, starr
       ${LIKE_COUNT_SQL} AS likes,
       (SELECT COUNT(*) FROM comments WHERE photo_id = photos.id) AS comments,
       EXISTS (SELECT 1 FROM guest_likes WHERE photo_id = photos.id AND guest_id = ?1) AS liked,
-      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type, duration_ms`;
+      COALESCE(${IS_OWN}, 0) AS mine, approved = 0 AS pending, width, height, taken_at, content_type, duration_ms, original_bytes`;
 
 export function photosStatement(env: Env, event: EventRow, viewer: Viewer, view: GridView, after: Cursor | null, limit = PAGE_SIZE): D1PreparedStatement {
   const { sort, tab } = view;

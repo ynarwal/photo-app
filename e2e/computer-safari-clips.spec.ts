@@ -1,4 +1,4 @@
-import { addClip, addPhotoWhileClipWaits, CLIP_TIMEOUT_MS, CLIPS, refuseLongClip } from "./clip-journey";
+import { addClip, addPhotoWhileClipWaits, CLIP_TIMEOUT_MS, CLIPS, playThenMoveOnAndClose, refuseLongClip } from "./clip-journey";
 import { devices, test } from "./test";
 import { SAFARI_SERVER } from "./worker";
 
@@ -17,4 +17,8 @@ test("a video over 30 seconds is refused in Safari, and says to trim it", async 
 
 test("photos keep uploading in Safari while a video is being got ready", async ({ page }) => {
   await addPhotoWhileClipWaits(page, SAFARI_SERVER);
+});
+
+test("a video opens, plays and gives way to the next one in Safari", async ({ page }) => {
+  await playThenMoveOnAndClose(page, SAFARI_SERVER);
 });
