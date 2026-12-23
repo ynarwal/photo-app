@@ -621,7 +621,7 @@ The landing page is the first thing a host judges the app by. Visitors use the p
 
 **The guestbook.** Two notes and a voice message lie on a table as white paper cards with dark ink in both themes, each turned a few degrees. Drag a card and it lifts, and it can’t leave the table. Drag along the wave to move through the voice message. There is no play button, because there is no sound. A visitor can write one note of their own: it drops onto the table, signed "You", and stays in the page.
 
-**The magnifying glass.** The photo fills its frame under a round glass, 168px wide, that shows it five times bigger. The glass opens on a small detail and follows the pointer, a finger or the arrow keys. Without scripts there is only the photo.
+**The magnifying glass.** The photo fills its frame under a round glass, 168px wide (140px on a phone), that shows it five times bigger. The glass opens on a small detail and follows the pointer, a finger or the arrow keys. Without scripts there is only the photo.
 
 **The reveal.** The sky behind the clock and the guest’s phone goes from afternoon to gold to night and round to the next morning as the clock moves, and the string lights come on at dusk. Other guests’ photos pile up face down beside the phone, never in it, with a label that says how many. At the hour they fly into the guest’s grid. The clock, the pile and the whole phone fit on a phone screen above the bar.
 

@@ -59,10 +59,10 @@ describe("the pile beside the guest's phone", () => {
   it("starts with the photos added by the clock's first hour, and is never inside the phone", () => {
     const html = revealSection();
     const pile = html.slice(html.indexOf('<div class="pile"'), html.indexOf('<figure class="guest-phone"'));
-    expect(pile.match(/class="print in"/g)).toHaveLength(4);
-    expect(pile.match(/class="print"/g)).toHaveLength(5);
+    expect(pile.match(/class="photo-back in"/g)).toHaveLength(4);
+    expect(pile.match(/class="photo-back"/g)).toHaveLength(5);
     expect(pile).toContain("<p>4 face down until 9:00 pm</p>");
-    expect(html.slice(html.indexOf('<figure class="guest-phone"'))).not.toContain("print");
+    expect(html.slice(html.indexOf('<figure class="guest-phone"'))).not.toContain("photo-back");
   });
 
   it("holds no more photos than the kind of event has from other guests", () => {

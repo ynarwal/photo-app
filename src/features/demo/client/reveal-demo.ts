@@ -12,7 +12,7 @@ const section = find<HTMLElement>(document, "section.reveal");
 const clock = find<HTMLInputElement>(section, "input[type=range]");
 const others = [...section.querySelectorAll<HTMLElement>("[data-added-at]")];
 const pile = find<HTMLElement>(section, ".pile");
-const prints = [...pile.querySelectorAll<HTMLElement>(".print")];
+const prints = [...pile.querySelectorAll<HTMLElement>(".photo-back")];
 
 const revealAt = Number(clock.dataset.revealAt);
 const ownPhotos = section.querySelectorAll(".photos figure").length - others.length;

@@ -27,7 +27,7 @@ export const LANDING_PICTURES_CSS = `
 .landing [data-scripted] .glass { cursor: crosshair; }
 .landing .glass:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 .landing .glass-photo { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
-.landing .lens { position: absolute; left: 0; top: 0; width: 168px; height: 168px; overflow: hidden; border-radius: 50%; background: var(--photo-ground); box-shadow: 0 0 0 5px var(--print-white), 0 14px 34px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.landing .lens { position: absolute; left: 0; top: 0; width: 140px; height: 140px; overflow: hidden; border-radius: 50%; background: var(--photo-ground); box-shadow: 0 0 0 5px var(--print-white), 0 14px 34px rgba(0, 0, 0, 0.45); pointer-events: none; }
 .landing .lens img { display: block; max-width: none; transform-origin: 0 0; }
 .landing .viewer-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 52px; padding: 0 var(--space-md); font: 600 15px/1.2 var(--font); }
 .landing .viewer-bar b { flex: none; font-weight: 600; }
@@ -46,6 +46,7 @@ export const LANDING_PICTURES_CSS = `
 @media (min-width: 900px) {
   .landing .desk { min-height: 580px; }
   .landing .originals .tray { padding: var(--space-lg); }
+  .landing .lens { width: 168px; height: 168px; }
   .landing .glass { flex: 1; min-height: 300px; aspect-ratio: auto; }
 }
 `;

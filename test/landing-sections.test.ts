@@ -23,6 +23,12 @@ describe("landing sections on the light table", () => {
     expect(LANDING_CSS).toContain(".landing main > * { margin-block: var(--section-gap); }");
   });
 
+  it("never styles something small with a class that names a whole section", () => {
+    const names = [...landingPage(false).matchAll(/<section class="([^"]+)"/g)].flatMap((match) => match[1]!.split(" ")).filter((name) => name !== "demo");
+    expect(names).toContain("print");
+    for (const name of names) expect(LANDING_CSS + LANDING_DEMO_CSS, name).not.toMatch(new RegExp(`\\.landing \\.${name} \\{[^}]*position: absolute`));
+  });
+
   it("lays pictures in sunken trays, and the slideshow on a black band", () => {
     expect(LANDING_DEMO_CSS).toContain(".landing .tray { margin-top: 48px; border-radius: var(--radius-control); background: var(--surface-2); box-shadow: var(--shadow-recess); color: var(--fg); }");
     for (const tray of ['<div class="tray desk">', '<div class="tray"><div class="viewer">']) expect(landingPage(false)).toContain(tray);

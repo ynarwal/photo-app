@@ -13,7 +13,7 @@ const CLOCK = { from: 15 * HOUR, to: 33 * HOUR, start: 18 * HOUR, step: 15 };
 function pile(sample: LandingSample): string {
   const others = OTHERS_ADDED_AT.slice(0, sample.photos.length - OWN_PHOTO_COUNT);
   const faceDown = others.filter((minutes) => minutes <= CLOCK.start).length;
-  const prints = OTHERS_ADDED_AT.map((_, i) => `<span class="print${i < faceDown ? " in" : ""}" style="--i: ${i}">${photoBack()}</span>`);
+  const prints = OTHERS_ADDED_AT.map((_, i) => `<span class="photo-back${i < faceDown ? " in" : ""}" style="--i: ${i}">${photoBack()}</span>`);
   return `<div class="pile" aria-hidden="true" style="--prints: ${others.length}">${prints.join("")}<p>${faceDown} face down until 9:00 pm</p></div>`;
 }
 

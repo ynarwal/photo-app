@@ -14,7 +14,7 @@ function reveal(page: Page) {
     count: section.locator(".counter"),
     news: section.getByRole("status"),
     pile: section.locator(".pile p"),
-    faceDown: section.locator(".print.in"),
+    faceDown: section.locator(".photo-back.in"),
     night: section.locator(".sky-dark"),
   };
 }
