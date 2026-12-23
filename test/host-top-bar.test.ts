@@ -23,7 +23,7 @@ function appbarRules(css: string): string[] {
 
 it("puts the wordmark in the sign-in page's top bar", async () => {
   const html = await (await exports.default.fetch(`${ORIGIN}/login`)).text();
-  expect(appbarOf(html)).toBe(`<h1>Sign in</h1>${homeLink()}`);
+  expect(html).toContain(`<header>${homeLink()}</header>`);
 });
 
 it("puts the wordmark in the event list's top bar, beside the sign-out form", async () => {

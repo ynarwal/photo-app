@@ -49,12 +49,13 @@ describe("the Create your event page", () => {
   });
 
   it("leaves every other sign-in page as it was", async () => {
-    for (const path of ["/login", "/login?next=/host/events/1", "/login?next=/host/new/else"]) {
+    const headings = [["/login", "Sign in to your photos"], ["/login?next=/host/events/1", "Sign in"], ["/login?next=/host/new/else", "Sign in to your photos"]];
+    for (const [path = "", heading] of headings) {
       const page = await open(path);
-      expect(page, path).toContain("<h1>Sign in</h1>");
+      expect(page, path).toContain(`<h1>${heading}</h1>`);
       expect(page, path).not.toContain('class="sign"');
     }
-    expect(await correct("a@example.com", "/host")).toContain("<h1>Sign in</h1>");
+    expect(await correct("a@example.com", "/host")).toContain("<h1>Sign in to your photos</h1>");
   });
 
   it("writes the typed name on the sign, smaller when it is long, and goes back to Your event when it is cleared", () => {

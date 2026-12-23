@@ -1,5 +1,5 @@
 import type { Child } from "hono/jsx";
-import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, homeLink, type CompanyPreview, type SafeHtml } from "./html";
+import { DOCTYPE, ALBERT_FONT_PRELOAD, HOST_PAGE_TRANSITION, iconLinks, VIEWPORT_META, contentSecurityPolicy, installHead, previewTags, raw, safeHtml, styleText, type CompanyPreview, type SafeHtml } from "./html";
 import type { EventRow } from "./event";
 import type { CompanySite } from "./queries";
 import { themeFileUrl, themeIconUrl, type SiteTheme } from "./theme";
@@ -145,22 +145,6 @@ export function renderAuthPage(title: string, heading: string, lead: string, con
       <h1>{heading}</h1>
       <p>{lead}</p>
       {raw(content)}
-    </Layout>,
-    status,
-  );
-}
-
-export function renderHostAuthPage(title: string, lead: string, content: SafeHtml, status = 200): Promise<Response> {
-  return renderPage(
-    <Layout title={title} bodyClass="host auth">
-      <header class="appbar">
-        <h1>{title}</h1>
-        {raw(homeLink())}
-      </header>
-      <main>
-        <p>{lead}</p>
-        {raw(content)}
-      </main>
     </Layout>,
     status,
   );
