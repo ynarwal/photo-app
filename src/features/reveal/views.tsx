@@ -94,7 +94,10 @@ export function RevealRow({ columns }: { columns: RevealColumns }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="reveal-sheet">
       {raw(CLOCK_ICON)}
-      <span class="title">When guests see photos</span>
+      <span class="about">
+        <span class="title">When guests see photos</span>
+        <span class="hint">Show everyone’s photos right away, later or never.</span>
+      </span>
       <span class="value">{revealValue(parseReveal(columns))}</span>
       {raw(CHEVRON_ICON)}
     </button>

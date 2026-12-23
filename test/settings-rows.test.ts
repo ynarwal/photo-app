@@ -26,10 +26,10 @@ async function page(id: number, path = ""): Promise<string> {
   return (await exports.default.fetch(`${ORIGIN}/host/events/${id}${path}`, { headers: { cookie: COOKIE } })).text();
 }
 
-// The text of the row button that opens the given sheet, with markup removed.
+// The title and value of the row button that opens the given sheet, with markup and the description removed.
 function rowText(body: string, sheet: string): string | null {
   const match = body.match(new RegExp(`<button [^>]*data-sheet="${sheet}"[^>]*>(.*?)</button>`, "s"));
-  return match ? match[1]!.replace(/<svg.*?<\/svg>/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : null;
+  return match ? match[1]!.replace(/<svg.*?<\/svg>/gs, "").replace(/<span class="hint">.*?<\/span>/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : null;
 }
 
 describe("host settings rows", () => {

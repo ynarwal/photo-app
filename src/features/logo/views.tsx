@@ -35,7 +35,10 @@ export function LogoRow({ logo }: { logo: string | null }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="logo-sheet" id="logo-change">
       {raw(COVER_ICON)}
-      <span class="title">Logo</span>
+      <span class="about">
+        <span class="title">Logo</span>
+        <span class="hint">Shown small at the top of the guest page.</span>
+      </span>
       <span class="value">{logo ? "Added" : "None"}</span>
       {raw(CHEVRON_ICON)}
     </button>

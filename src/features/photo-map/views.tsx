@@ -18,7 +18,10 @@ export function PhotoMapRow({ enabled }: { enabled: boolean }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="photo-map-sheet">
       {raw(PIN_ICON)}
-      <span class="title">{TITLE}</span>
+      <span class="about">
+        <span class="title">{TITLE}</span>
+        <span class="hint">Keep the place each new photo was taken. Guests can’t see a map yet.</span>
+      </span>
       <span class="value">{enabled ? "On" : "Off"}</span>
       {raw(CHEVRON_ICON)}
     </button>

@@ -163,7 +163,10 @@ export function ChallengesRow({ count }: { count: number }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="challenges-sheet">
       {raw(TARGET_ICON)}
-      <span class="title">Photo challenges</span>
+      <span class="about">
+        <span class="title">Photo challenges</span>
+        <span class="hint">Give guests ideas for photos to take, like “the first dance”.</span>
+      </span>
       <span class="value">{count ? String(count) : "None"}</span>
       {raw(CHEVRON_ICON)}
     </button>

@@ -10,7 +10,10 @@ export function NotificationsRow() {
   return (
     <button type="button" class="secondary setting-row" data-sheet="notifications-sheet" id="notifications-row" hidden>
       {raw(BELL_ICON)}
-      <span class="title">{TITLE}</span>
+      <span class="about">
+        <span class="title">{TITLE}</span>
+        <span class="hint">Get a message on this device when guests add photos.</span>
+      </span>
       <span class="value">Off</span>
       {raw(CHEVRON_ICON)}
     </button>

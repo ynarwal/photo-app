@@ -16,7 +16,10 @@ export function FacesRow({ enabled }: { enabled: boolean }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="faces-sheet">
       {raw(FACE_ICON)}
-      <span class="title">{TITLE}</span>
+      <span class="about">
+        <span class="title">{TITLE}</span>
+        <span class="hint">Guests take a selfie to see the photos they’re in.</span>
+      </span>
       <span class="value">{enabled ? "On" : "Off"}</span>
       {raw(CHEVRON_ICON)}
     </button>

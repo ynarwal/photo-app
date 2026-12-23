@@ -20,7 +20,10 @@ export function WrapperRow({ wrapper }: { wrapper: Wrapper }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="wrapper-sheet" id="wrapper-change">
       {raw(PALETTE_ICON)}
-      <span class="title">Colour</span>
+      <span class="about">
+        <span class="title">Colour</span>
+        <span class="hint">The colour across the top of the guest page.</span>
+      </span>
       <span class="value">
         <span id="wrapper-name">{WRAPPERS[wrapper].label}</span>
       </span>
@@ -34,7 +37,10 @@ export function PaidWrapperRow() {
   return (
     <button type="button" class="secondary setting-row paid-only" data-sheet="upgrade-sheet" id="wrapper-change">
       {raw(PALETTE_ICON)}
-      <span class="title">Colour</span>
+      <span class="about">
+        <span class="title">Colour</span>
+        <span class="hint">The colour across the top of the guest page.</span>
+      </span>
       <span class="plan-stamp">Paid plan</span>
       {raw(CHEVRON_ICON)}
     </button>

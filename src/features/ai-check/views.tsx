@@ -8,7 +8,10 @@ export function FlagPhotosRow({ enabled }: { enabled: boolean }) {
   return (
     <button type="button" class="secondary setting-row" data-sheet="flag-photos-sheet">
       {raw(FLAG_ICON)}
-      <span class="title">{TITLE}</span>
+      <span class="about">
+        <span class="title">{TITLE}</span>
+        <span class="hint">Have AI hide them until you approve them.</span>
+      </span>
       <span class="value">{enabled ? "On" : "Off"}</span>
       {raw(CHEVRON_ICON)}
     </button>

@@ -117,6 +117,8 @@ section.event > .settings-group:first-child { margin-top: 0; }
 .settings-group .setting-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 12px 16px; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; box-shadow: none; box-sizing: border-box; background: transparent; color: var(--fg); font: 600 15px/1.3 var(--font); text-align: left; }
 .settings-group .setting-row:first-child { border-top: 0; }
 .settings-group .setting-row svg { flex: none; width: 22px; height: 22px; color: var(--muted); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.settings-group .setting-row .about { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.settings-group .setting-row .hint { color: var(--faint); font: 400 13px/1.5 var(--font); }
 .settings-group .setting-row .title { flex: 1; min-width: 0; color: var(--fg); font: 600 15px/1.3 var(--font); }
 .settings-group .setting-row .value, .settings-group .setting-row small { flex: 0 1 auto; color: var(--faint); font: 400 13px/1.5 var(--font); font-variant-numeric: tabular-nums; text-align: right; }
 .settings-group .setting-row .chevron { width: 18px; height: 18px; color: var(--faint); }
