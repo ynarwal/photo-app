@@ -48,6 +48,7 @@ const toasts = createToasts({
     toast.hidePopover();
     words.textContent = "";
     if (hadFocus && focusBefore instanceof HTMLElement) focusBefore.focus();
+    document.body.append(toast);
   },
 });
 

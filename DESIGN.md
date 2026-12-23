@@ -312,7 +312,7 @@ components:
     textColor: "{colors.ink-light}"
     rounded: "{rounded.pill}"
     height: "44px"
-    padding: "6px 16px 6px 6px"
+    padding: "0 0 0 18px"
   panel:
     backgroundColor: "{colors.surface-1-light}"
     textColor: "{colors.ink-light}"

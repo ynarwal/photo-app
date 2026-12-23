@@ -185,6 +185,7 @@ test("a choice that couldn't be saved goes back to the one guests really have", 
   await host.unroute(saves);
   await host.getByRole("radio", { name: "Only me" }).click();
   await expect(host.locator("#toast")).toHaveText("Saved");
+  await expect(host.locator("dialog[open] #toast")).toBeInViewport({ ratio: 1 });
   await expect(host.getByRole("radio", { name: "Only me" })).toBeChecked();
 });
 

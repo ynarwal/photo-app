@@ -103,6 +103,32 @@ test("a failure stays until it is dismissed by tap or by keyboard, and leaves th
   await page.context().close();
 });
 
+test("Tab stays inside the delete sheet before and after its message is dismissed", async ({ browser }) => {
+  const { path } = await createParty("Trap");
+  const host = await hostPage(browser, COMPUTER);
+  await host.route("**/delete", (route) => route.abort());
+  await host.goto(path);
+  await host.locator("button.open").first().click();
+  await host.locator("#delete").click();
+  const sheet = host.locator("#delete-sheet");
+  await sheet.locator("#delete-confirm").click();
+  const dismiss = sheet.getByRole("button", { name: "Dismiss message" });
+  await expect(dismiss).toBeVisible();
+  const focusIn = () => host.evaluate(() => document.activeElement?.closest("dialog")?.id);
+  const pressTabAround = async () => {
+    for (let i = 0; i < 6; i++) {
+      await host.keyboard.press("Tab");
+      expect(await focusIn()).toBe("delete-sheet");
+    }
+  };
+  await pressTabAround();
+  await dismiss.click();
+  await expect(dismiss).toBeHidden();
+  await sheet.locator("#delete-cancel").focus();
+  await pressTabAround();
+  await host.context().close();
+});
+
 test("a failure goes once the same action works", async ({ browser }) => {
   const { path } = await createParty("Works");
   const page = await guestPage(browser, PHONE);
