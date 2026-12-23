@@ -75,7 +75,7 @@ This is for sessions on the owner's laptop. The builder and fixer on GitHub Acti
 1. Right after opening a pull request, run `node scripts/watch-pr.ts <number>` in the background (`run_in_background`), without asking. It exits when the pull request merges, closes, fails a check or conflicts with `main`, and that wakes you up.
 2. When it reports a failure or a conflict, pull the branch first, because the merge gate also pushes to it. Fix the cause, or merge `origin/main` and resolve the conflict keeping both sides' intent. Run the checks, push, and start the watcher again.
 3. Once the owner has agreed to a pull request, you may push these fixes to its branch without asking again. Never force-push, and never touch another session's pull request.
-4. Being behind `main` is not a problem to fix. The merge gate updates the branch once its checks pass.
+4. Being behind `main` is not a problem to fix. Merge `main` into the branch only to resolve a conflict or to get something the change needs, because every push reruns all the checks and takes runners from other pull requests. The merge gate updates passing branches itself, one at a time and oldest first.
 5. Stop and tell the owner after three failed fixes for the same problem, or when a conflict needs a product decision.
 
 If a subagent opened the pull request, the session that started it does the watching.
