@@ -130,7 +130,7 @@ test("the sample's camera button opens the camera and shows a pretend upload wit
   await page.goto("/demo");
   const posts: string[] = [];
   page.on("request", (request) => {
-    if (request.method() === "POST") posts.push(request.url());
+    if (request.method() !== "GET") posts.push(request.url());
   });
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Take a photo" }).click();
@@ -138,6 +138,6 @@ test("the sample's camera button opens the camera and shows a pretend upload wit
   expect(picked.isMultiple()).toBe(false);
   expect(await picked.element().getAttribute("capture")).toBe("environment");
   await picked.setFiles({ name: "mine.png", mimeType: "image/png", buffer: PNG });
-  await expect(page.locator("#grid figure[data-demo='done']")).toHaveCount(1);
+  await expect(page.locator("#grid figure[data-mine='1']")).toHaveCount(1);
   expect(posts).toEqual([]);
 });
