@@ -41,8 +41,9 @@ async function openFirstPhoto(page: Page, path: string) {
   await expect(page.locator("#viewer")).toBeVisible();
 }
 
-test("a key press brings the viewer's controls back, and they stay while one has focus", async ({ browser, page }) => {
+test("on a computer a key press brings the viewer's controls back, and they stay while one has focus", async ({ browser, page }) => {
   const { path } = await createParty(browser, "keys", 3);
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.install();
   await openFirstPhoto(page, path);
   await page.clock.runFor(PAST_BAR_HIDE_MS);
@@ -53,13 +54,13 @@ test("a key press brings the viewer's controls back, and they stay while one has
 
   await page.clock.runFor(PAST_BAR_HIDE_MS);
   await expect(page.locator("#viewer-bar")).toBeHidden();
-  const comments = page.locator("#comments-btn");
+  const like = page.locator("#like-full");
   await expect(async () => {
     await page.keyboard.press("Tab");
-    await expect(comments).toBeFocused({ timeout: 200 });
+    await expect(like).toBeFocused({ timeout: 200 });
   }).toPass();
   await page.clock.runFor(PAST_BAR_HIDE_MS);
-  await expect(comments).toBeVisible();
+  await expect(like).toBeVisible();
 });
 
 test("the viewer says who each photo is from and its position, once someone stops on it", async ({ browser, page }) => {
