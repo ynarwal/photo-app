@@ -13,8 +13,8 @@ function onSwitch(e: Event): void {
   const input = e.target;
   if (!(input instanceof HTMLInputElement) || input.getAttribute("role") !== "switch" || !input.form) return;
   const needsPassword = input.form.classList.contains("protect") && input.checked;
+  showFormState(input.form);
   if (!needsPassword) return input.form.requestSubmit();
-  showPasswordField(input.form);
   find(input.form, ".pw input").focus();
 }
 
