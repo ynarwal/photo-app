@@ -136,7 +136,7 @@ describe("the landing page", () => {
 
   it("makes only the claims that are true today", async () => {
     const page = await (await get("/")).text();
-    expect(page).toContain(`<p class="lead">Guests scan a QR code and add their photos: nothing to install, free for small events, pay once for bigger ones.</p>`);
+    expect(page).toContain(`<p class="lead">Make a page for your wedding, party or trip, and guests add photos from their phones by scanning a code, with no app to install.</p>`);
     expect(page).not.toContain('class="promises"');
     expect(page).toContain("Each photo can be up to 25 MB, and each video up to 100 MB and 30 seconds.");
     expect(page).toContain("Nothing is sent to analytics or ad services.");
