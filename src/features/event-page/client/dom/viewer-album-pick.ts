@@ -1,5 +1,6 @@
 import { closest, find } from "../../../../client/dom/find";
 import { refocusAfterBusy, whileBusy } from "../../../../client/dom/busy";
+import { onTapOutside } from "../../../../client/dom/tap-outside";
 
 type AlbumPickHost = {
   host: Window["viewerHost"];
@@ -40,9 +41,7 @@ export function setUpAlbumPick({ host, photoUrl, current }: AlbumPickHost): void
     albumSheet.showModal();
   });
   find(albumSheet, "#album-pick-close").addEventListener("click", () => albumSheet.close());
-  albumSheet.addEventListener("click", (e) => {
-    if (e.target === albumSheet) albumSheet.close();
-  });
+  onTapOutside(albumSheet, () => albumSheet.close());
   list.addEventListener("click", async (e) => {
     const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button.album-choice");
     if (!button) return;

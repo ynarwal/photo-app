@@ -1,4 +1,5 @@
 import { byId, closest, find } from "../../../../client/dom/find";
+import { onTapOutside } from "../../../../client/dom/tap-outside";
 import { readStored, writeStored } from "../_stored";
 
 type ReactionsHost = {
@@ -27,6 +28,9 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     const count = find(src, ".n").textContent!;
     find(dst, ".n").textContent = count;
     byId("like-label").textContent = count === "1" ? "Like" : "Likes";
+    const likedBy = byId("liked-by");
+    likedBy.hidden = count === "0";
+    likedBy.ariaLabel = likedBy.textContent = `Liked by ${count}`;
   }
 
   function syncStar() {
@@ -125,8 +129,6 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     }
   }
   async function showLikers() {
-    const count = find(byId("like-full"), ".n").textContent;
-    if (count === "0") return;
     const names = await fetchLikers(current()!.dataset.id!);
     if (!names) {
       host.showToast("Couldn’t show who liked the photo.");
@@ -142,14 +144,9 @@ export function setUpReactions({ host, photoUrl, current }: ReactionsHost) {
     if (!likersSheet.open) likersSheet.showModal();
   }
   byId("likers-close").addEventListener("click", () => likersSheet.close());
-  likersSheet.addEventListener("click", (e) => {
-    if (e.target === likersSheet) likersSheet.close();
-  });
-  byId("like-full").addEventListener("click", (e) => {
-    const tappedCount = (e.target as HTMLElement).closest(".n") !== null;
-    if (tappedCount) showLikers();
-    else toggleLike(figureOf(current()!));
-  });
+  onTapOutside(likersSheet, () => likersSheet.close());
+  byId("like-full").addEventListener("click", () => toggleLike(figureOf(current()!)));
+  byId("liked-by").addEventListener("click", showLikers);
 
   return { syncLike, syncStar };
 }

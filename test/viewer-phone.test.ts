@@ -44,6 +44,11 @@ describe("the photo viewer on phones", () => {
     expect(EVENT_PAGE_CSS).toContain("#stage:not(.zoomed) ~ #viewer-bar, #stage:not(.zoomed) ~ #viewer-bar .who-box { background: none; }");
   });
 
+  it("keeps the name and buttons on screen until the photo is zoomed", () => {
+    expect(EVENT_PAGE_CSS).toContain("#stage:not(.zoomed) ~ #viewer-bar.away { opacity: 1; visibility: visible; }");
+    expect(EVENT_PAGE_CSS).not.toContain("#viewer-bar.away .actions { opacity: 0; }");
+  });
+
   it("comes after the viewer's shared rules, so it wins over them", () => {
     expect(EVENT_PAGE_CSS.indexOf("#viewer .actions .pill, #viewer #comments-btn {")).toBeGreaterThan(EVENT_PAGE_CSS.lastIndexOf("#viewer .pill {"));
   });

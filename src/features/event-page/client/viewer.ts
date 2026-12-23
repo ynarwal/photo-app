@@ -9,6 +9,7 @@ import { byId, closest, find } from "../../../client/dom/find";
 import { recentTime } from "../../../core/comment-format";
 import { refocusAfterBusy, whileBusy } from "../../../client/dom/busy";
 import { setUpStrip } from "../../../client/dom/strip";
+import { onTapOutside } from "../../../client/dom/tap-outside";
 import { loadUntil, neighbour } from "../../../client/dom/tile-order";
 import { centreOf, containRect, dragPose, fling, poseCss, poseFor, progressSpeed, REST, spring, type Point, type Pose, type Rect, type Sample } from "./_flight";
 import { ANNOUNCE_WAIT_MS, photoAnnouncement } from "./_photo-announcement";
@@ -587,9 +588,7 @@ byId("delete").addEventListener("click", () => {
 });
 byId("delete-cancel").addEventListener("click", () => deleteSheet.close());
 byId("delete-x").addEventListener("click", () => deleteSheet.close());
-deleteSheet.addEventListener("click", (e) => {
-  if (e.target === deleteSheet) deleteSheet.close();
-});
+onTapOutside(deleteSheet, () => deleteSheet.close());
 deleteSheet.addEventListener("close", () => byId("delete").focus());
 deleteSheet.addEventListener("keydown", (e) => {
   if (e.key !== "Tab") return;

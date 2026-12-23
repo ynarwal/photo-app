@@ -26,6 +26,7 @@ export const REELS_CSS = `
 :is(#reels-over, #reels-left, #reels-right) svg { width: 22px; height: 22px; }
 #reels-close { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); }
 .reels-playback { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); display: flex; gap: var(--space-sm); }
+#reels .round span { display: flex; }
 #reels-play[aria-label="Pause"] .play, #reels-play:not([aria-label="Pause"]) .pause, #reels-sound[aria-pressed="true"] .muted, #reels-sound[aria-pressed="false"] .sound { display: none; }
 .reels-rail { position: absolute; right: calc(8px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: var(--space-xs); }
 .reels-rail > * { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 56px; min-height: 52px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; box-shadow: none; color: var(--fg); font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; text-decoration: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.56)); }

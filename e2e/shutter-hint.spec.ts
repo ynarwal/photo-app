@@ -11,7 +11,7 @@ const PNG = Buffer.from(
 
 test.use({ viewport: { width: 375, height: 667 } });
 
-test("a first-time guest sees the shutter hint once, and not after a reload", async ({ page, browser }) => {
+test("a first-time guest sees the shutter hint once, not after a reload, and can tap it to add photos", async ({ page, browser }) => {
   const token = randomBytes(16).toString("hex");
   runSql(
     `INSERT INTO events (host_email, name, event_date, share_token, created_at) VALUES ('hint-${RUN}@example.com', 'Hint ${RUN}', '2027-01-15', '${token}', ${Date.now()})`,
@@ -34,4 +34,13 @@ test("a first-time guest sees the shutter hint once, and not after a reload", as
   await expect(guest.locator("#shutter-hint")).toBeHidden();
   await expect(guest.locator("#shutter-hint")).toHaveText("");
   await other.close();
+
+  const third = await browser.newContext({ viewport: { width: 375, height: 667 } });
+  const newcomer = await third.newPage();
+  await newcomer.goto(`/e/${token}`);
+  await newcomer.getByText("Tap to add your photos").click();
+  await expect(newcomer.locator("#name-sheet")).toBeVisible();
+  await expect(newcomer.locator("#viewer")).toBeHidden();
+  await expect(newcomer.locator("#shutter-hint")).toHaveText("");
+  await third.close();
 });

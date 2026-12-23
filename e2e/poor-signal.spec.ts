@@ -110,6 +110,35 @@ test("photos the server refused stay put when the signal returns", async ({ brow
   await expect(page.locator('.uploading[data-state="failed"]')).toHaveCount(1);
 });
 
+test("a tapped tab is selected at once on a slow signal, and tapping the old tab goes back to it", async ({ browser, page }) => {
+  const path = await createEvent(browser, "Slow tabs");
+  await page.goto(path);
+  await joinAs(page, "Cleo");
+  await page.locator("#pick").setInputFiles([{ name: "a.png", mimeType: "image/png", buffer: distinct(PNG) }]);
+  await expect(page.locator("#grid button.open")).toHaveCount(1, { timeout: 15_000 });
+  const all = page.locator('#tabs .tab[data-album=""]');
+  const mine = page.locator('#tabs .tab[data-album="mine"]');
+
+  let asked = 0;
+  await page.route("**/*fragment=1*", () => {
+    asked++;
+  });
+  await mine.click();
+  await expect(mine).toHaveAttribute("aria-pressed", "true");
+  await expect(all).toHaveAttribute("aria-pressed", "false");
+  await mine.click();
+  expect(asked).toBe(1);
+
+  await all.click();
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+  await expect(mine).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("body.switching")).toHaveCount(0);
+
+  await page.unroute("**/*fragment=1*");
+  await mine.click();
+  await expect(page).toHaveURL(/mine=1/);
+});
+
 test("switching tabs or sorting with no signal keeps the photos on screen", async ({ browser, page }) => {
   const path = await createEvent(browser, "Signal tabs");
   await page.goto(path);
