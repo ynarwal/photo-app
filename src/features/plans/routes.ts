@@ -15,7 +15,7 @@ import {
 import { emailGiftRecipient, giftFormValues, parseGift } from "./gift";
 import { findCreditCheckout, isSignedByStripe, openCheckout, parseFullRefund, parsePurchase, refundCheckout, packMetadata, type GiftPurchase, type PackPurchase, type Payment } from "./stripe";
 import { claimPackRefund, findRefundablePacks, releasePackRefund } from "./pack-refunds/queries";
-import { packCost, parsePack } from "./packs";
+import { packCost, parsePack, START_PACK } from "./packs";
 import { currencyFor, PACK_REFUND_DAYS, paidTier, parseCurrency, price, upgradeOffers, type Currency } from "./tiers";
 import { EMPTY_GIFT, giftPage } from "./gift-page";
 import { packsPage } from "./packs-page";
@@ -94,12 +94,16 @@ async function usePrepaidEvent(request: Request, env: Env, event: OwnedEvent): P
 async function showPacks(request: Request, env: Env): Promise<Response> {
   const email = await sessionEmail(request, env);
   const url = new URL(request.url);
-  if (!email) return Response.redirect(new URL(`/login?next=${encodeURIComponent(PACKS_PATH)}`, url).href, 302);
+  const picked = parsePack(url.searchParams.get("events"), url.searchParams.get("tier"));
+  if (!email) {
+    const next = picked ? `${PACKS_PATH}?events=${picked.events}&tier=${picked.tier.plan}` : PACKS_PATH;
+    return Response.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, url).href, 302);
+  }
   const boughtSession = url.searchParams.get("bought");
   const [{ sizes: credits, arrived }, refundable] = await Promise.all([findPackCredits(env, email, boughtSession), findRefundablePacks(env, email, Date.now())]);
   const isRefunded = url.searchParams.get("refunded") !== null;
   const returning = boughtSession === null ? null : { arrived };
-  return packsPage({ email, currency: currencyFor(requestCountry(request)), credits, refundable, returning, isRefunded });
+  return packsPage({ email, currency: currencyFor(requestCountry(request)), start: picked ?? START_PACK, credits, refundable, returning, isRefunded });
 }
 
 // The credits come out before Stripe is asked, so none can be spent meanwhile, and go back if Stripe refuses.

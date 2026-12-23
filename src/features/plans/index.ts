@@ -10,7 +10,9 @@ export { GIFT_LINES_CSS, GiftLines } from "./gift-page";
 export type { UnusedGift } from "./tiers";
 export { countUploader, emailHostAtLimits, emailHostNearPhotoLimit, fullEventMessage, isNearPhotoLimit, noRoomForClipMessage } from "./limits";
 export { currencyFor, FREE_LIMIT, GUEST_LIMITS, paidPhotoLimits, PHOTO_LIMITS, prepaidLine, price, priceList, upgradeOffers, type Currency } from "./tiers";
-export { PACK_RANGE } from "./packs";
+export { PackPicker } from "./pack-picker";
+export { PACK_PICKER_CSS } from "./pack-picker-styles";
+export { PACK_RANGE, START_PACK } from "./packs";
 export { UPGRADE_CSS } from "./views";
 
 function prepaidIn(spots: HostEventPageSpots[]) {

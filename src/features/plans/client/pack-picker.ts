@@ -45,7 +45,7 @@ function pick(wanted: number): void {
   if (!count) return;
   count.checked = true;
   show();
-  announceSoon();
+  count.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
 less.addEventListener("click", () => pick(movedBy(place(), -1, last)));
