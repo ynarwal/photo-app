@@ -107,6 +107,15 @@ describe("host event list", () => {
     expect(empty).toContain(">E<");
   });
 
+  it("says that the button on each event copies its link", async () => {
+    const cookie = await hostCookie("copies@example.com");
+    await addEvent("copies@example.com", "Party", "2026-01-01", "12".repeat(16));
+
+    const row = rowFor(await page(cookie), "Party");
+    const button = /<button [^>]*class="copy-row"[^>]*aria-label="Copy link for Party"[^>]*>([^<]*)<\/button>/.exec(row);
+    expect(button?.[1]?.trim()).toBe("Copy link");
+  });
+
   it("never uses another host's photos as a thumbnail", async () => {
     const cookie = await hostCookie("mine@example.com");
     const other = await addEvent("theirs@example.com", "Theirs", "2026-01-01", "d".repeat(32));
