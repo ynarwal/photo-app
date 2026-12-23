@@ -10,7 +10,10 @@ test.use({ viewport: VIEWPORT });
 
 test("sign-in page has the top bar", async ({ page }) => {
   await page.goto("/login");
-  await expect(page.locator(".appbar")).toHaveCSS("background-color", MATERIAL);
+  const wordmark = page.getByRole("banner").locator("a.wordmark");
+  await expect(wordmark).toHaveText("everyone.camera");
+  await expect(wordmark).toHaveAttribute("href", "/");
+  expect((await wordmark.boundingBox())!.y).toBeLessThan(30);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });
 
