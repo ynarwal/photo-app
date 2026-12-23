@@ -1,6 +1,6 @@
 import { KIND_PATHS, SAMPLE_KINDS, type SampleKind } from "../features/demo";
-import type { Currency } from "../features/plans";
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
+import { FREE_LIMIT, PHOTO_LIMITS, type Currency } from "../features/plans";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, formatCount, homeLink, previewTags, safeHtml, trusted, type SafeHtml } from "../core/html";
 import { CLOSING_TITLE, FAQ_TITLE, HERO_LEAD, KIND_PAGES, PRICING_GIFT_LINK, questions } from "./landing-copy";
 import { accessSection } from "./landing-access";
 import { NEARBY_SCRIPTS, landingSample, say } from "./landing-demo";
@@ -15,7 +15,7 @@ import { bigScreenSection } from "./landing-big-screen";
 import { tableTentSection } from "./landing-table-tent";
 
 const LANDING_TITLE = "everyone.camera: one link for everyone’s photos";
-const LANDING_DESCRIPTION = "Photo sharing for weddings, trips and parties, free for small events. No cap on photos, and no app to install. Guests scan a QR code and add photos.";
+const LANDING_DESCRIPTION = `Photo sharing for weddings, trips and parties. Guests scan a QR code and add photos, with no app to install. Free for up to ${FREE_LIMIT} guests and ${formatCount(PHOTO_LIMITS.free)} photos.`;
 const LANDING_SUBHEAD = "Make an event for your wedding, trip or party. Guests scan a QR code and add their photos. No app, no sign-up for guests.";
 
 export type LandingShown = "home" | SampleKind;

@@ -66,7 +66,7 @@ describe("the kind of event the demos show", () => {
       const served = await (await exports.default.fetch(`https://example.com${qr}`)).text();
       const onPage = qrSvg(`http://localhost:8787${demo}`);
       expect(served, kind).toBe(onPage);
-      expect(landingPage(false, undefined, kind).split(onPage), kind).toHaveLength(4);
+      expect(landingPage(false, undefined, kind).split(onPage), kind).toHaveLength(5);
     }
   });
 });
