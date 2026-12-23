@@ -39,7 +39,10 @@ test("a cover that couldn't be saved leaves the old one marked, on the Share pag
     await expect(sheet.locator(".tile").first()).toHaveAttribute("aria-current", "true");
     await expect(sheet.locator('.tile[aria-current="true"]')).toHaveCount(1);
   };
-  await host.route(saves, (route) => route.fulfill({ status: 500, body: "" }));
+  await host.route(saves, (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    return route.fulfill({ status: 500, body: "" });
+  });
   await changeButton(host).click();
   await sheet.locator(".tile").nth(1).click();
   await expect(host.locator("#toast")).toContainText("again");
@@ -60,9 +63,12 @@ test("a cover that couldn't be saved leaves the old one marked, on the Share pag
 test("a save still works when the answer comes from the version before the round cover button", async ({ browser }) => {
   const { host, id } = await hostEvent(browser, { name: "Deploy", photos: 1 });
   await host.goto(`/host/events/${id}`);
-  await host.route(`**/host/events/${id}`, async (route) => {
+  // The save is answered with a redirect, which a route never sees, so the whole save is answered here.
+  await host.route(`**/host/events/${id}/welcome`, async (route) => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replace('id="cover-slot"', 'class="cover-hero"') });
+    const page = await response.text();
+    expect(page).toContain('id="cover-slot"');
+    await route.fulfill({ response, body: page.replace('id="cover-slot"', 'class="cover-hero"') });
   });
   await addButton(host).click();
   await host.getByRole("dialog", { name: "Cover photo" }).locator(".tile").first().click();
