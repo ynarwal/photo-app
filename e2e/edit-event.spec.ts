@@ -112,18 +112,22 @@ test("a host picks a cover and it keeps the note", async ({ browser }) => {
   await expect(host.locator("#welcome")).toContainText("From Maya");
 });
 
-test("a paid setting on a free event leads to the plans", async ({ browser }) => {
-  const { host, path } = await hostEvent(browser, { name: "Free", photos: 1, settings: "plan = 'free'" });
-  await host.goto(path);
-  await startEditing(host);
-  await host.getByRole("button", { name: /^Colour/ }).click();
-  const plans = host.locator("#upgrade-sheet");
-  await expect(plans).toBeVisible();
+test.describe("without the offline copy, which would answer before the stand-in for Stripe does", () => {
+  test.use({ serviceWorkers: "block" });
 
-  // Stands in for Stripe's page, which the real answer sends the host to.
-  await host.route("**/upgrade", (route) => route.fulfill({ contentType: "text/html", body: `<h1>Checkout for ${route.request().postData()}</h1>` }));
-  await plans.locator('form[action$="/upgrade"] button').first().click();
-  await expect(host.getByRole("heading", { name: /^Checkout for tier=/ })).toBeVisible();
+  test("a paid setting on a free event leads to the plans", async ({ browser }) => {
+    const { host, path } = await hostEvent(browser, { name: "Free", photos: 1, settings: "plan = 'free'" });
+    await host.goto(path);
+    await startEditing(host);
+    await host.getByRole("button", { name: /^Colour/ }).click();
+    const plans = host.locator("#upgrade-sheet");
+    await expect(plans).toBeVisible();
+
+    // Stands in for Stripe's page, which the real answer sends the host to.
+    await host.route("**/upgrade", (route) => route.fulfill({ contentType: "text/html", body: `<h1>Checkout for ${route.request().postData()}</h1>` }));
+    await plans.locator('form[action$="/upgrade"] button').first().click();
+    await expect(host.getByRole("heading", { name: /^Checkout for tier=/ })).toBeVisible();
+  });
 });
 
 test("Escape closes the sheet, then leaves the page as it was, and photos can't be opened until then", async ({ browser }) => {
