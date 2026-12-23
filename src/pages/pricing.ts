@@ -1,5 +1,5 @@
 import { clientScriptUrl } from "../core/client-scripts";
-import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, homeLink, previewTags } from "../core/html";
+import { ALBERT_FONT_PRELOAD, ALUMNI_FONT_PRELOAD, ICON_LINKS, SHARE_ORIGIN, escapeHtml, previewTags } from "../core/html";
 import { demoPath, photoAt } from "../features/demo";
 import type { Currency } from "../features/plans";
 import { siteFooter } from "./landing";
@@ -9,6 +9,7 @@ import { NearbyScripts } from "./nearby-scripts";
 import { packsHref } from "./landing-price";
 import { PRICING_EVERY_EVENT, PRICING_GIFT_TITLE, PRICING_INCLUDES_TITLE, PRICING_NOTES, PRICING_PACK, PRICING_PAGE_GIFT_TEXT, PRICING_PAGE_TEXT, PRICING_PAGE_TITLE, PRICING_PAID_EVENTS, PRICING_QUESTION, PRICING_QUESTIONS, PRICING_START, priceSizes, pricingDescription, type PriceSize } from "./pricing-copy";
 import { CREATE_SIGN_IN, SIGNIN_SCRIPT, SIGNIN_SHEET } from "./signin-sheet";
+import { siteBar } from "./site-menu";
 import { stylesheetLink } from "./stylesheet";
 
 function samplePhotos(): string {
@@ -81,7 +82,7 @@ ${stylesheetLink()}
 ${ALBERT_FONT_PRELOAD}${ALUMNI_FONT_PRELOAD}
 </head>
 <body class="landing">
-<header class="band"><div class="brand">${homeLink()}<a href="${isHost ? "/host" : "/login"}">${isHost ? "Your events" : "Sign in"}</a></div></header>
+<header class="band">${siteBar({ isHost, current: "/pricing" })}</header>
 <main>
 ${sizesSection(currency, createHref)}
 ${includesSection()}

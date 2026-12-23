@@ -225,6 +225,20 @@ describe("what we promise", () => {
     }
   });
 
+  it("offers a company its own look only in the company section of the organisers page, apart from packs", async () => {
+    const page = await pageText("/organisers");
+    const section = (name: string) => {
+      const start = page.indexOf(`<section class="${name} `);
+      expect(start, name).toBeGreaterThan(0);
+      return page.slice(start, page.indexOf("</section>", start) + "</section>".length);
+    };
+    const company = section("company");
+    expect(company).toContain("A pack bought without this keeps the everyone.camera name and look.");
+    const rest = page.replace(company, "").replace(/<style>.*?<\/style>|<[^>]*>/gs, " ");
+    expect(rest).toContain("Buy more events");
+    expect(rest).not.toMatch(/your ([\w’]+ )?(colour|logo|name|web address)|our logo|branding|band colour/i);
+  });
+
   it("lists what a free event's upgrade gets, without branding", async () => {
     const { id } = await makeBrandedEvent("plan = 'free'");
     const page = await pageText(`/host/events/${id}`, HOST);

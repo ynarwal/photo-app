@@ -29,7 +29,7 @@ const EVENTS: Record<string, string> = {
   "about to expire": `expires_at = ${Date.now() + 3 * 24 * 3600_000}`,
   "with no photos": "name = name",
 };
-const SITE_PAGES = ["/", "/demo", "/demo?kind=trip", "/login", "/host", "/host/new", "/offline", "/privacy", "/feedback"];
+const SITE_PAGES = ["/", "/demo", "/demo?kind=trip", "/login", "/host", "/host/new", "/offline", "/privacy", "/feedback", "/gift", "/organisers"];
 
 const TAGS: Record<string, string> = {
   HTMLAnchorElement: "a", HTMLAudioElement: "audio", HTMLButtonElement: "button", HTMLCanvasElement: "canvas", HTMLDialogElement: "dialog", HTMLDivElement: "div",

@@ -24,6 +24,7 @@ describe("sitemap.xml", () => {
       "https://photos.example.org/street-parties",
       "https://photos.example.org/pricing",
       "https://photos.example.org/gift",
+      "https://photos.example.org/organisers",
       "https://photos.example.org/feedback",
     ]);
     expect(xml).not.toContain("/e/");

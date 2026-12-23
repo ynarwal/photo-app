@@ -1,7 +1,7 @@
 import { DAY_MS, EVENT_LIFETIME_MS, PAID_EVENT_LIFETIME_MS } from "../core/event";
 import { photoCount } from "../core/html";
 import { FREE_LIMIT, PACK_RANGE, priceList, type Currency } from "../features/plans";
-import { PRICING_TEXT } from "./landing-copy";
+import { PRICING_TEXT, UPLOADS_QUESTION } from "./landing-copy";
 
 export const PRICING_PAGE_TEXT = `${PRICING_TEXT} Guests never pay.`;
 
@@ -11,7 +11,7 @@ export const PRICING_START = ["Every event starts free.", "You pay when you need
 
 const FREE_DAYS = EVENT_LIFETIME_MS / DAY_MS;
 const PAID_DAYS = PAID_EVENT_LIFETIME_MS / DAY_MS;
-const PAID_KEPT = PAID_DAYS === 365 ? "a year" : `${PAID_DAYS} days`;
+export const PAID_KEPT = PAID_DAYS === 365 ? "a year" : `${PAID_DAYS} days`;
 
 export type PriceSize = { guests: number; label: string; isFree: boolean; facts: [string, string] };
 
@@ -68,4 +68,4 @@ export function pricingDescription(currency: Currency): string {
   return `Events of up to ${freeTier?.guests} guests are free. Bigger ones pay once, from ${cheapestTier?.label}, by how many guests add photos. No subscription, and guests never pay or install anything.`;
 }
 
-export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", "Is there a limit on uploads?"];
+export const PRICING_QUESTIONS = ["Is it really free?", "How long are photos kept?", UPLOADS_QUESTION];

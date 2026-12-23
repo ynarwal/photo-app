@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { landingPage, type LandingShown } from "./pages/landing";
+import { organisersPage } from "./pages/organisers";
 import { pricingPage } from "./pages/pricing";
 import { privacyPage } from "./pages/privacy";
 import { termsPage } from "./pages/terms";
@@ -54,7 +55,7 @@ import { nightlyFinishedAt, recordNightlyFinished } from "./features/expiry";
 export { formatEventDate } from "./core/html";
 export { expirySheet, formatExpiry, runDigests, runExpiry, runHostSummaries, runRecaps } from "./features/expiry";
 
-const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift", "/feedback"];
+const PUBLIC_PATHS = ["/", "/demo", "/privacy", "/terms", ...Object.values(KIND_PATHS), "/pricing", "/gift", "/organisers", "/feedback"];
 const CRAWLABLE_FILES = ["/assets/", "/fonts/", "/icon.svg$", "/icon-180.png$", "/preview.png$"];
 const ZIP_FILES = FEATURES.flatMap((feature) => feature.zipFiles ?? []);
 const HOST_EVENT_PAGE_PARTS = FEATURES.flatMap((feature) => feature.hostEventPage ?? []);
@@ -189,10 +190,13 @@ app.get("/sitemap.xml", (c) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`;
   return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } });
 });
-app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env)));
-app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env)));
+async function isSignedIn(request: Request, env: Env): Promise<boolean> {
+  return (await sessionEmail(request, env)) !== null;
+}
+app.get("/privacy", async (c) => privacyPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
+app.get("/terms", async (c) => termsPage(await companyFor(c.req.raw, c.env), await isSignedIn(c.req.raw, c.env)));
 async function landingResponse(request: Request, env: Env, shown: LandingShown): Promise<Response> {
-  const isHost = (await sessionEmail(request, env)) !== null;
+  const isHost = await isSignedIn(request, env);
   return html(landingPage(isHost, new URL(request.url).origin, shown, currencyFor(requestCountry(request))));
 }
 app.all("/", async (c) => {
@@ -205,9 +209,10 @@ app.all("/", async (c) => {
 });
 for (const kind of SAMPLE_KINDS) app.get(KIND_PATHS[kind], (c) => landingResponse(c.req.raw, c.env, kind));
 app.get("/pricing", async (c) => {
-  const isHost = (await sessionEmail(c.req.raw, c.env)) !== null;
+  const isHost = await isSignedIn(c.req.raw, c.env);
   return html(pricingPage(isHost, new URL(c.req.url).origin, currencyFor(requestCountry(c.req.raw))));
 });
+app.get("/organisers", async (c) => organisersPage({ currency: currencyFor(requestCountry(c.req.raw)), isHost: await isSignedIn(c.req.raw, c.env) }));
 for (const feature of FEATURES) {
   if (feature.routes) app.route(feature.basePath, feature.routes);
 }

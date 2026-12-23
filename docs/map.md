@@ -122,6 +122,9 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/client/_reveal-demo.ts`: what a guest sees at each time before and after the reveal.
 - `src/features/demo/client/price-demo.ts`: makes the landing page's guest slider show the price and the guests at the door.
 - `src/features/demo/client/_price-demo.ts`: the price for a number of guests, and whose photos wait for the host on a free event.
+- `src/features/demo/client/present-demo.ts`: opens the landing page's present once it is on screen, and wraps it again on a tap.
+- `src/features/demo/client/event-fan.ts`: uses a card of the fan on a tap, counts what is left and follows the pack picker beside it.
+- `src/features/demo/client/_event-fan.ts`: how many cards fit in the fan, and what a card says about its use.
 - `src/features/demo/client/dom/find.ts`: finds an element a landing page demo needs, and says which one is missing.
 - `src/features/demo/sample-photos.tsx`: turns a sample photo's drawing into a picture of the right shape, and holds the marble statue in the landing page's demo of the AI photo check.
 - `src/features/demo/drawings/brush.tsx`: the shapes every drawing is made from: backgrounds, lights, bunting, flowers and drawn letters.
@@ -137,7 +140,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/demo/evening-sky.ts`: how light the sky is and where the sun and moon stand at each hour behind the landing page's reveal.
 - `src/features/demo/drawings/evening.tsx`: that sky, and the back of a photo.
 - `src/features/demo/drawings/door.tsx`: the door in the landing page's demo of who gets in, with a guest and a stranger.
-- `src/features/demo/drawings/scenes.tsx`: the table, party, confetti and guestbook backgrounds on the landing page.
+- `src/features/demo/drawings/scenes.tsx`: the table, party, confetti and guestbook backgrounds on the landing page, and the present's paper, ribbon and bow.
 - `src/features/faces/index.ts`: the "photos I'm in" feature: its routes, its styles for the site's stylesheet, the host's row and sheet on the host event page, the guest's opt-in switch in the "Your name" sheet, and the "Photos I'm in" tab on the event page.
 - `src/features/faces/routes.ts`: the host turning faces on or off, a guest opting in or out, and the "Photos I'm in" tab for a guest who has just given their name.
 - `src/features/faces/queries.ts`: saving the event's faces setting and a guest's opt-in, and reading both for the event page's batch.
@@ -164,6 +167,14 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/feedback/client/feedback.ts`: the feedback page in the browser: sending without a reload, and telling the crowd when someone writes.
 - `src/features/feedback/client/_crowd.ts`: where each person in the crowd stands, who comes over to listen, and how they walk.
 - `src/features/feedback/client/dom/crowd.ts`: draws the crowd round the feedback form and walks it into the shape of the camera.
+- `src/features/gift/index.ts`: the gift feature: the `/gift` page. The payment, the email and the credit are in plans.
+- `src/features/gift/routes.ts`: shows the gift page, and sends a gift to Checkout or back with what was wrong.
+- `src/features/gift/views.tsx`: the gift page: the present beside the form, and the page after payment.
+- `src/features/gift/styles.ts`: that page's styles.
+- `src/features/gift/gift-words.ts`: the first words of the letter in the present, and tidying the giver's name.
+- `src/features/gift/client/gift-form.ts`: puts the name and note in the present as they are typed, and keeps them for the page after payment.
+- `src/features/gift/client/gift-sent.ts`: opens the present after payment on what the giver typed.
+- `src/features/gift/client/_gift-draft.ts`: writes and reads what the giver typed.
 - `src/features/guestbook/index.ts`: the guestbook feature: its routes under the event link, its folder in the host's photos zip, its styles for the site's stylesheet, and its section and tab on the event page.
 - `src/features/guestbook/routes.ts`: the guestbook routes: written notes and voice messages, playing and deleting them, and the host's guestbook zip.
 - `src/features/guestbook/queries.ts`: the guestbook's D1 rows, their count for the event page's batch, and the voice recordings in R2.
@@ -258,13 +269,17 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/photo-review/queries.ts`: the statement for the photos waiting for review, held and reported on the host event page, and the D1 rows for approving, checking pending and resolving reports.
 - `src/features/photo-review/views.tsx`: the cards for photos waiting for review, held photos and reported photos with their styles, and the sheets to review or delete one.
 - `src/features/plans/index.ts`: the plans feature: Checkout and the Stripe webhook, the limit emails sent when a guest contributes, the upgrade card and sheet it adds to the host event page, the guest limits and price list that other features and the landing page show, and the lines about unused gifts on the host home.
-- `src/features/plans/routes.ts`: the page where a host buys a pack of events of any size and count and refunds an unused one within 14 days, the `/gift` page where anyone gives someone an event, starting Stripe Checkout for a pack, a gift or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's or gift's credits once its signature checks out, emails a gift's recipient and answers 500 when that email fails so Stripe retries, removes a pack's or gift's unused credits once its payment is refunded in full, and logs a payment that was ignored, underpaid or more than the difference due.
+- `src/features/plans/routes.ts`: the page where a host buys a pack of events of any size and count and refunds an unused one within 14 days, starting Stripe Checkout for a pack, a gift or a bigger tier, and the Stripe webhook that marks an event paid or adds a pack's or gift's credits once its signature checks out, emails a gift's recipient and answers 500 when that email fails so Stripe retries, removes a pack's or gift's unused credits once its payment is refunded in full, and logs a payment that was ignored, underpaid or more than the difference due.
 - `src/features/plans/stripe.ts`: opening a Stripe Checkout page, refunding a pack's whole payment, checking a webhook's signature, reading it as an event upgrade, a pack, a gift or a full refund, and asking Stripe which pack or gift an older refunded payment bought.
 - `src/features/plans/packs.ts`: the counts and discounts of event packs, reading a pack's count and size from a form or from Checkout metadata, what each pack costs, and the one pack sold before December 2026.
-- `src/features/plans/packs-page.tsx`: the event packs page: what the host has left of each size, the refund buttons, and the form that picks how many events and guests with every price already in it.
-- `src/features/plans/packs-styles.ts`: that page's styles, including the rules that show the price of the checked count and size without a script.
+- `src/features/plans/packs-page.tsx`: the event packs page: what the host has left of each size, the refund buttons, and the picker.
+- `src/features/plans/pack-picker.tsx`: the form that picks how many events and guests, with every price already in it, on the packs page and the organisers page.
+- `src/features/plans/pack-picker-styles.ts`: the picker's styles, including the rules that show the price of the checked count and size without a script.
+- `src/features/plans/packs-styles.ts`: that page's styles.
 - `src/features/plans/gift.ts`: reading a gift from the `/gift` form or its Checkout metadata, and the email that tells the recipient about it.
-- `src/features/plans/gift-page.tsx`: the `/gift` page with its form and thank-you state, and the host home's line for each unused gift.
+- `src/features/plans/gift-lines.tsx`: the host home's line for each unused gift.
+- `src/features/plans/gift-checkout.ts`: opens Stripe Checkout for a gift, or says which field was refused.
+- `src/features/plans/checkout-form.ts`: what every payment form shares: reading it, its currency and the way to Checkout.
 - `src/features/plans/queries.ts`: counting guests, claiming the limit emails, recording a Stripe payment while moving an event up to a paid tier and releasing the photos that now fit, adding a gift's credit and claiming or releasing its email, keeping the Stripe payment behind each pack or gift and removing its unused credits when it is refunded, and counting and spending a host's prepaid credits at the tier the host picks, a gift before a pack's, with gifts left out of the pack count, which is kept for each size.
 - `src/features/plans/pack-refunds/queries.ts`: finding the packs a host can still refund, within 14 days and with none of their events used, taking out their credits while Stripe refunds them, and putting the credits back if Stripe refuses.
 - `src/features/plans/host-page/queries.ts`: the plans part's statement in the host event page's batch: the event's photo count, so the page can say when it is full, and the host's unused credits above the event's plan for the plan card and upgrade sheet.
@@ -272,7 +287,7 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/features/plans/tiers.ts`: the free plan and paid tiers: guest and photo limits, prices, the offers above a plan, and the plan line and the plan card's row of marks on the host event page.
 - `src/features/plans/limits.ts`: holding the photos of guests past the plan's limit, and the emails to the host near and past the free limit and past a paid tier's limit; and turning photos away from a full event, with the email to the host when it is nearly full.
 - `src/features/plans/views.tsx`: the plan card and upgrade sheet on the host event page, both offering the host's prepaid events, and the card that leads it while the event is full of photos.
-- `src/features/plans/client/pack-picker.ts`: moves the packs page's count with a slider, plus and minus buttons and the discounts, and reads the new price aloud.
+- `src/features/plans/client/pack-picker.ts`: moves the picker's count with a slider, plus and minus buttons and the discounts, and reads the new price aloud.
 - `src/features/plans/client/_pack-picker.ts`: where a step lands, which discount a count reaches and how the slider reads aloud.
 - `src/features/plans/client/price-sizes.ts`: picks a size on the `/pricing` page by tapping, swiping, dragging or the arrow keys, and keeps the photos, the cards and the price at one position.
 - `src/features/plans/client/_price-sizes.ts`: that position: where a scroll or a drag puts it, which size it settles on, how it glides there and how much of each price shows.
@@ -475,6 +490,8 @@ One folder per feature, each listed in the registry. A feature's browser code is
 ## src/pages/
 
 - `src/pages/landing.ts`: the landing page, at `/` and at each kind of event's own page such as `/weddings`, and the footer every marketing page shares.
+- `src/pages/site-menu.ts`: the top row of every marketing page: the name, the links between pages, and the menu sheet that holds them on phones.
+- `src/pages/site-menu-styles.ts`: that row's and the menu's styles.
 - `src/pages/landing-hero.ts`: the landing page's first screen: the headline and the table of photos.
 - `src/pages/landing-table-sketches.ts`: the thin drawings under the photos on the landing page's table.
 - `src/pages/landing-demo.ts`: what the landing page's sections share: the sample of the chosen kind of event and the words and photos that follow it, demo headings, a small event screen, and loading each demo's script when it comes near.
@@ -491,6 +508,16 @@ One folder per feature, each listed in the registry. A feature's browser code is
 - `src/pages/landing-reveal-styles.ts`: the styles of the reveal's clock, evening sky, pile of photos and phone.
 - `src/pages/landing-reveal.ts`: the landing page's demo of a surprise reveal, with a clock to drag.
 - `src/pages/landing-price.ts`: the landing page's prices: the guest slider, the guests at the door, the full price list and a link to `/pricing`.
+- `src/pages/landing-offers.ts`: the landing page's gift section and its section for people who run several events.
+- `src/pages/offer-styles.ts`: the styles of a section with words on one side and something to play with on the other.
+- `src/pages/present.ts`: a wrapped present that opens on photos and a letter, on the landing page and the gift page.
+- `src/pages/present-styles.ts`: the present's styles, wrapped and open, moving and still.
+- `src/pages/organisers.tsx`: the `/organisers` page: event packs, the company version and what an event day looks like.
+- `src/pages/organisers-copy.ts`: that page's words, title and description.
+- `src/pages/organisers-styles.ts`: that page's styles.
+- `src/pages/company-demo.tsx`: three made-up companies' looks to try, and the phone that wears the chosen one.
+- `src/pages/event-fan.ts`: a pack of events as cards in a fan, on the landing page and the organisers page.
+- `src/pages/event-fan-styles.ts`: the fan's styles, which place each card from its number and how many there are.
 - `src/pages/landing-copy.ts`: the landing page's words, and each kind of event's own: its page's title and lead, a lede for each section and two questions.
 - `src/pages/pricing.ts`: the `/pricing` page: the six sizes to pick from with their prices in the visitor's currency, what's included, packs, gifts and the pricing questions.
 - `src/pages/pricing-copy.ts`: the `/pricing` page's words, and what each size costs, holds and is kept for.
@@ -521,6 +548,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/sheet-keyboard.ts`: keeps an open sheet and its focused field above the phone keyboard.
 - `src/client/_sheet-keyboard.ts`: how far to lift a sheet and how tall it may be while the keyboard is open.
 - `src/client/_counter-roll.ts`: whether a changing counter rolls digit by digit or jumps, and how fast it rolls.
+- `src/client/_confetti.ts`: where each piece of confetti flies when a present opens.
 - `src/client/_reveal-time.ts`: the words for a reveal time, and how long to wait before reloading at the reveal.
 - `src/client/_stored.ts`: reads and writes the browser's storage without failing when the browser blocks it.
 - `src/client/_event-name-draft.ts`: checks the event name kept in the browser from the landing page: its length, its age and whether a form has offered it.
@@ -529,6 +557,7 @@ Browser code that several features share, and `offline.ts`, the page script ever
 - `src/client/dom/tile-order.ts`: the photo or video before or after another in the grid, and loading more of the grid to find one.
 - `src/client/_tap-outside.ts`: whether a tap landed outside a sheet.
 - `src/client/dom/may-close.ts`: asks a sheet's listeners whether it may close.
+- `src/client/dom/present.ts`: opens and wraps a present on a tap, or once when it comes on screen.
 - `src/client/dom/tap-outside.ts`: closes a sheet when the guest or host taps outside it, but not when they just miss a button inside it.
 - `src/client/dom/server-html.ts`: turns HTML the server rendered into page elements.
 - `src/client/dom/show-view.ts`: how the albums view asks the guest page's grid for photos.

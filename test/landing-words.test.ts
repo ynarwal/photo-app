@@ -5,7 +5,7 @@ import { landingPage, type LandingShown } from "../src/pages/landing";
 
 const QUESTIONS = questions("usd");
 const NOT_SHOWN_AT_FIRST = "head, script, template, noscript, dialog, .sticky-bar, .picker, .tap-hint, [data-way=password], [data-way=invite], .check-done, details > p";
-const PICTURES_OF_THE_APP = ".frame, .sign, .steps-phone, .door-view, .desk, .pile, .viewer, .slide-frame, .tent, .doorway";
+const PICTURES_OF_THE_APP = ".frame, .sign, .steps-phone, .door-view, .desk, .pile, .viewer, .slide-frame, .tent, .doorway, .present, .pack-fan";
 const WORD = /[\p{L}\p{N}]/u;
 const MOST_WORDS = 600;
 

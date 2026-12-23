@@ -6,10 +6,11 @@ import { landingPage } from "../src/pages/landing";
 import { LANDING_CSS } from "../src/pages/landing-styles";
 
 const ORIGIN = "https://example.com";
-const TIER_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const LANDING_ROW = /<span class="title">(\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
+const UPGRADE_ROW = /<span class="title">Up to (\d+) guests<\/span><span class="price">([^<]+)<\/span>/g;
 
-function tiers(html: string): string[][] {
-  return [...html.matchAll(TIER_ROW)].map((m) => [m[1]!, m[2]!]);
+function tiers(html: string, row: RegExp): string[][] {
+  return [...html.matchAll(row)].map((m) => [m[1]!, m[2]!]);
 }
 
 async function hash(text: string) {
@@ -38,7 +39,7 @@ describe("landing price list", () => {
   it("lists every tier with its price, and says small events are free and bigger ones pay once", async () => {
     const page = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const section = page.slice(page.indexOf('class="pricing"'), page.indexOf('class="faq"'));
-    expect(tiers(section)).toEqual([
+    expect(tiers(section, LANDING_ROW)).toEqual([
       ["10", "Free"],
       ["25", "$2.49"],
       ["50", "$7.49"],
@@ -50,7 +51,7 @@ describe("landing price list", () => {
     expect(section).toContain("No subscription");
     expect(section).not.toContain("Just looking never counts.");
     expect(page).not.toContain("free to start");
-    expect(section).toContain('<a class="price-all" href="/pricing">See packs, gifts and what’s included</a>');
+    expect(section).toContain('<a class="price-all" href="/pricing">See what’s included</a>');
   });
 
   it("offers packs at the discounts Checkout gives, and links to the page that sells it", async () => {
@@ -81,8 +82,8 @@ describe("landing price list", () => {
     const landing = await (await exports.default.fetch(`${ORIGIN}/`)).text();
     const host = await freeEventPage();
     const sheet = host.slice(host.indexOf('id="upgrade-sheet"'));
-    const paidOnLanding = tiers(landing).filter(([, label]) => label !== "Free");
-    expect(tiers(sheet).length).toBe(5);
-    expect(tiers(sheet)).toEqual(paidOnLanding);
+    const paidOnLanding = tiers(landing, LANDING_ROW).filter(([, label]) => label !== "Free");
+    expect(tiers(sheet, UPGRADE_ROW).length).toBe(5);
+    expect(tiers(sheet, UPGRADE_ROW)).toEqual(paidOnLanding);
   });
 });

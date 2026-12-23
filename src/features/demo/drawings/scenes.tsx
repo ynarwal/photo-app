@@ -32,6 +32,27 @@ function confettiInTheAir(): Scene {
   };
 }
 
+const RIBBON = "#d9483b";
+const RIBBON_FOLD = "#a8301f";
+
+function wrappingPaper(): Scene {
+  return {
+    width: 600, height: 600,
+    defs: shade("paper", "down", [0, "#fdf1e2"], [1, "#f7dfc8"]),
+    body: box(0, 0, 600, 600, "url(#paper)") + confetti(91, 110, [0, 600], [0, 600]),
+  };
+}
+
+function ribbon(): Scene {
+  return { width: 54, height: 270, defs: "", body: box(0, 0, 54, 270, RIBBON) };
+}
+
+function bow(): Scene {
+  const loops = shape("M60 50C40 52 6 46 5 24 4 4 34 2 60 46Z", RIBBON) + shape("M60 50c20 2 54-4 55-26C116 4 86 2 60 46Z", RIBBON);
+  const folds = shape("M56 45C40 43 18 38 18 25c0-10 18-10 38 20Z", RIBBON_FOLD) + shape("M64 45c16-2 38-7 38-20 0-10-18-10-38 20Z", RIBBON_FOLD);
+  return { width: 120, height: 55, defs: "", body: loops + folds + box(51, 38, 18, 17, RIBBON, 4) };
+}
+
 function guestbookTable(): Scene {
   const weave = line(repeat(19, (i) => `M${i * 50} 0V640M0 ${i * 50}H900`), "#fff", 3, 'opacity="0.1"');
   const pen = `<g transform="translate(700 560) rotate(-24)">${line("M0 10h190", "#000", 16, 'opacity="0.18"')}${line("M0 0h190", "#23304a", 16)}${box(118, -8, 18, 17, "#e8cd8d")}${shape("M-8 -7L-34 0L-8 7Z", "#e8cd8d")}</g>`;
@@ -42,4 +63,4 @@ function guestbookTable(): Scene {
   };
 }
 
-export const SCENES = new Map<string, () => Scene>([["table", signOnATable], ["party", partyAtNight], ["confetti", confettiInTheAir], ["guestbook", guestbookTable]]);
+export const SCENES = new Map<string, () => Scene>([["table", signOnATable], ["party", partyAtNight], ["confetti", confettiInTheAir], ["guestbook", guestbookTable], ["wrapping", wrappingPaper], ["ribbon", ribbon], ["bow", bow]]);

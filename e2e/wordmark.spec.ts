@@ -26,8 +26,9 @@ test("the privacy and terms pages put the wordmark above a sentence-case Page ti
     await page.goto(path);
     const wordmark = page.locator("header.band .wordmark");
     await expect(wordmark).toHaveText("everyone.camera");
-    await expect(wordmark).toHaveCSS("border-bottom-width", "1px");
-    expect((await wordmark.boundingBox())!.height).toBe(56);
+    const bar = page.locator("header.band .brand");
+    await expect(bar).toHaveCSS("border-bottom-width", "1px");
+    await expect(bar).toHaveCSS("height", "60px");
     const heading = page.getByRole("heading", { level: 1, name: title });
     await expect(heading).toHaveCSS("text-transform", "none");
     await expect(heading).toHaveCSS("font-weight", "300");

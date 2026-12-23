@@ -14,7 +14,7 @@ describe("home page", () => {
     expect(page).toContain('<button type="button" id="add"');
     expect(page).not.toContain('class="add"');
     expect(page.indexOf('class="table"')).toBeLessThan(page.indexOf("how-title"));
-    expect(page).toContain('<header class="band">\n<div class="brand"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a><nav aria-label="Site"><a href="/pricing">Pricing</a><a href="/login">Sign in</a></nav></div>');
+    expect(page).toContain('<header class="band">\n<div class="brand"><a class="wordmark" href="/">everyone<span class="wm-dot">.</span>camera</a><nav aria-label="Site"><a href="/pricing">Pricing</a><a href="/gift">Gift an event</a><a href="/organisers">For organisers</a><a href="/login">Sign in</a></nav>');
   });
 
   it("answers questions instead of showing tiles or the guest and host bullet lists", async () => {
@@ -37,7 +37,7 @@ describe("home page", () => {
     expect(page).toContain('<meta name="description"');
     expect(page).not.toContain("Coming soon");
     expect(page).toContain("Looking for an event? Open your host’s link or QR code.");
-    expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
+    expect(page).toContain(`<footer>${homeLink()}<a href="/weddings">Weddings</a><a href="/birthdays">Birthdays</a><a href="/races">Races</a><a href="/conferences">Conferences</a><a href="/trips">Trips</a><a href="/work-events">Work events</a><a href="/street-parties">Street parties</a><a href="/pricing">Pricing</a><a href="/gift">Give an event</a><a href="/organisers">For organisers</a><a href="/demo">Sample event</a><a href="/feedback">Feedback</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><small>`);
     expect(page).toContain("Everyone can see and download every photo, unless you hold some back.");
     expect(page.match(/<p class="step-text">/g)).toHaveLength(3);
     expect(page).toContain("The host gets a warning email first, with a link to download every photo as a zip, and can extend once.");

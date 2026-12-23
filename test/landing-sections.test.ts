@@ -49,8 +49,8 @@ describe("landing sections on the light table", () => {
     const page = landingPage(false);
     const steps = [...page.matchAll(/<p class="step-text">([^<]*)<\/p>/g)].map((match) => match[1]);
     expect(steps).toEqual([
-      "You create an event and get a link and QR code.",
-      "Guests point their phone’s camera at the code, type their name and add photos.",
+      "Create an event and get a link and QR code.",
+      "Guests scan it, type their name and add photos.",
       "Everyone can see and download every photo, unless you hold some back.",
     ]);
   });

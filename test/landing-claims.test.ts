@@ -51,7 +51,7 @@ describe("landing claims match pricing", () => {
 
   it("never says photos are unlimited on any public page, its search description or its link preview", async () => {
     const kindPages = SAMPLE_KINDS.map((kind) => KIND_PATHS[kind]);
-    for (const path of ["/", ...kindPages, "/pricing", "/gift", "/feedback", "/privacy", "/terms", "/demo", "/login"]) {
+    for (const path of ["/", ...kindPages, "/pricing", "/gift", "/organisers", "/feedback", "/privacy", "/terms", "/demo", "/login"]) {
       const response = await exports.default.fetch(`https://example.com${path}`);
       expect(response.status, path).toBe(200);
       expect(await response.text(), path).not.toMatch(/\bno (cap|limit|maximum|(photo|shot|upload) limits?)\b|unlimited|limitless|without (a )?limits?|as many (photos|pictures)/i);

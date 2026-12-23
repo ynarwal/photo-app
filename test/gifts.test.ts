@@ -109,8 +109,11 @@ describe("the gift page", () => {
     expect(res.status).toBe(200);
     const page = await res.text();
     for (const tier of PAID_TIERS) {
-      expect(page).toContain(`<input type="radio" name="tier" value="${tier.plan}" required> Up to ${tier.guests} guests`);
-      expect(page).toContain(`$${(tier.prices.usd / 100).toFixed(2)}`);
+      const label = `$${(tier.prices.usd / 100).toFixed(2)}`;
+      const isUsual = tier.plan === "guests_100";
+      expect(page).toContain(`<input type="radio" name="tier" value="${tier.plan}"${isUsual ? " checked" : ""} required aria-label="Up to ${tier.guests} guests, ${label}"`);
+      expect(page).toContain(`<p class="quote of-${tier.plan}"><b>${label}</b> once</p>`);
+      expect(page).toContain(`.picker:has(input[name="tier"][value="${tier.plan}"]:checked) .quote.of-${tier.plan}`);
     }
     expect(page).toContain('name="email"');
     expect(page).toContain('name="from_name" value="" maxlength="60"');
@@ -118,10 +121,10 @@ describe("the gift page", () => {
     expect(page).not.toContain('id="gift-sent"');
   });
 
-  it("calls itself Give an event once, in the title and the app bar, and keeps the paragraph on how a gift works", async () => {
+  it("has one heading, calls itself Give an event in the title, and keeps the paragraph on how a gift works", async () => {
     const page = await pageText("/gift");
     expect(page).toContain("<title>Give an event");
-    expect(page).toContain("<h1>Give an event</h1>");
+    expect(page.match(/<h1[^>]*>[^<]*<\/h1>/g)).toEqual(['<h1 id="gift-title">Give them every photo from their day</h1>']);
     expect(page).not.toContain("<h2");
     expect(page).not.toContain("Give someone a photo event");
     expect(page).toContain("They get an email with your name and note, then set up the event themselves and use your gift on it.");
@@ -129,7 +132,8 @@ describe("the gift page", () => {
 
   it("thanks the gifter on return from Stripe, without repeating anything from the link", async () => {
     const page = await pageText("/gift?sent=%3Cb%3Ecouple%40example.com");
-    expect(page).toContain("Thanks for your gift");
+    expect(page).toContain("Your gift is on its way</h1>");
+    expect(page).toContain("As soon as Stripe confirms your payment,");
     expect(page).toContain('id="gift-sent"');
     expect(page).toContain("we email them about your gift, with your name and note.");
     expect(page).not.toContain("couple");

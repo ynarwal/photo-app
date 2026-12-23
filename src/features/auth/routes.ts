@@ -7,7 +7,7 @@ import { createSession, deleteSession, isLoginTokenUsable, isOverSignInLimit, re
 import { AFTER_SIGN_IN, checkEmailPage, confirmSignInPage, linkExpiredPage, signInMessage, signInPage } from "./views";
 
 const INVALID_EMAIL = "Please enter a valid email address.";
-const RETURN_PAGE = /^\/host\/(new|packs|events\/\d+(\/upgrade|\/cards)?)$/;
+const RETURN_PAGE = /^\/host\/(new|packs(\?events=\d{1,2}&tier=guests_\d{1,3})?|events\/\d+(\/upgrade|\/cards)?)$/;
 
 export const routes = new Hono<AppEnv>();
 
