@@ -51,13 +51,15 @@ test("on a phone on its side nothing in the viewer covers a wide photo", async (
   await expectPhotoUncovered(page, 16 / 9);
 });
 
-test("on a phone the name stays after the viewer's buttons fade", async ({ browser }) => {
+test("on a phone the name and the viewer's buttons stay, so the first tap on a button counts", async ({ browser }) => {
   const page = await openPhoto(browser, "caption-stays");
   await page.clock.runFor(PAST_BAR_HIDE_MS);
-  await expect(page.locator("#viewer-bar")).toBeHidden();
-  await expect(page.locator("#download")).toBeHidden();
+  await expect(page.locator("#viewer-bar")).toHaveClass(/away/);
+  await expect(page.locator("#viewer .actions")).toHaveCSS("opacity", "1");
   await expect(page.locator("#who")).toBeVisible();
   await expect(page.locator("#who")).toHaveText("Cleo");
+  await page.locator("#more-btn").click();
+  await expect(page.locator("#more-sheet")).toBeVisible();
 });
 
 test("on a phone every viewer button says what it does", async ({ browser }) => {

@@ -19,11 +19,8 @@ export const VIEWER_PHONE_CSS = `#viewer .pill .phone-label { display: none; }
   #viewer #more-btn { display: flex; }
   #viewer:has(#more-btn) .actions :is(#use-as-cover, #add-to-album, #copy-link, #delete) { display: none; }
   #viewer-bar, #viewer .who-box { background: var(--photo-ground); }
-  #viewer .actions { transition: opacity var(--dur-base) var(--ease); }
   #stage:not(.zoomed) ~ #viewer-bar, #stage:not(.zoomed) ~ #viewer-bar .who-box { background: none; }
-  #stage:not(.zoomed) ~ #viewer-bar.away { opacity: 1; }
-  #stage:not(.zoomed) ~ #viewer-bar.away .actions { opacity: 0; }
-  #stage:not(.zoomed) ~ #viewer-bar .who-box { visibility: visible; }
+  #stage:not(.zoomed) ~ #viewer-bar.away { opacity: 1; visibility: visible; }
 }
 @media ${BOTTOM_BAR_SCREEN} {
   #viewer { --caption-height: calc(68px + env(safe-area-inset-top)); --actions-height: calc(64px + env(safe-area-inset-bottom)); --photo-inset: max(var(--caption-height), var(--actions-height)); }
@@ -43,5 +40,4 @@ export const VIEWER_PHONE_CSS = `#viewer .pill .phone-label { display: none; }
   #viewer #next { right: 156px; }
   #viewer #prev { left: 156px; }
 }
-@media (max-width: 899px) and (prefers-reduced-motion: reduce) { #viewer .actions { transition: none; } }
 `;
