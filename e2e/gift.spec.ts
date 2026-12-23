@@ -44,6 +44,13 @@ async function openGift(page: Page) {
   return page.locator(".present");
 }
 
+test("the wrapped present covers nothing around it", async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 713 });
+  await openGift(page);
+  await page.getByRole("button", { name: "Menu" }).click({ position: { x: 4, y: 22 } });
+  await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+});
+
 test("the present shows the name, size and note as they are typed, and opens for the note", async ({ page }) => {
   const present = await openGift(page);
   const letter = present.locator(".letter");

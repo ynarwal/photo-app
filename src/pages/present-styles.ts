@@ -17,7 +17,7 @@ const WRAPPED = "[data-scripted] .present:not(.open)";
 export const PRESENT_CSS = `
 .present { container-type: inline-size; position: relative; width: 100%; max-width: min(620px, 92svh); aspect-ratio: 1; margin: 0 auto; --ribbon: url(/e/demo/scenes/ribbon.svg) 50% / cover; --paper: url(/e/demo/scenes/wrapping.svg) 50% 100% / 44cqw; }
 .present > *, .present .pack > *, .present .shots > * { position: absolute; }
-.present .pack { inset: 0; z-index: 30; transform-origin: 50% 100%; transition: transform 460ms cubic-bezier(0.34, 1.2, 0.5, 1); }
+.present .pack { inset: 0; z-index: 30; pointer-events: none; transform-origin: 50% 100%; transition: transform 460ms cubic-bezier(0.34, 1.2, 0.5, 1); }
 .present .floor { left: 24cqw; bottom: 4cqw; width: 52cqw; height: 5cqw; border-radius: 50%; background: rgb(0 0 0 / 0.22); filter: blur(2cqw); }
 .present .box { left: 28cqw; bottom: 6cqw; width: 44cqw; height: 27cqw; border-radius: 0.8cqw; background: var(--paper); box-shadow: inset -7cqw 0 8cqw -4cqw rgb(60 30 0 / 0.16); }
 .present :is(.box, .lid)::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 5.4cqw; margin-left: -2.7cqw; background: var(--ribbon); }

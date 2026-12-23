@@ -15,6 +15,8 @@ test("the landing page's present opens once it is in view, and a tap wraps and o
   await expect(letter).toHaveCSS("opacity", "0");
   await section.getByRole("button", { name: "Open the present" }).press("Enter");
   await expect(letter).toHaveCSS("opacity", "1");
+  await section.getByRole("button", { name: "Wrap the present again" }).click();
+  await expect(letter).toHaveCSS("opacity", "0");
   await section.getByRole("link", { name: "Gift an event" }).click();
   await expect(page).toHaveURL(/\/gift$/);
 });
